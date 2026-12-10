@@ -1,6 +1,6 @@
 import { useParams } from 'common'
 import { PlusIcon, XIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Alert,
   AlertDescription,
@@ -34,6 +34,7 @@ import {
   hasRoleConfigurationChanges,
   ProjectRoleConfiguration,
 } from './UpdateRolesPanel.utils'
+import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { OrganizationProjectsMultiSelect } from '@/components/ui/OrganizationProjectsMultiSelect'
@@ -43,8 +44,14 @@ import { usePermissionsQueryV2 } from '@/data/permissions/permissions-query-v2'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useHasAccessToProjectLevelPermissions } from '@/data/subscriptions/org-subscription-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
+
+interface RoleConfigurationDraft {
+  baseline: ProjectRoleConfiguration[]
+  configuration: ProjectRoleConfiguration[]
+}
 
 interface UpdateRolesPanelProps {
   visible: boolean
@@ -74,12 +81,13 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
   const isStripeProjectsOrg = organization?.managed_by === MANAGED_BY.STRIPE_PROJECTS
 
   const [showConfirmation, setShowConfirmation] = useState(false)
-  const [projectsRoleConfiguration, setProjectsRoleConfiguration] = useState<
-    ProjectRoleConfiguration[]
-  >([])
+  const [draft, setDraft] = useState<RoleConfigurationDraft | null>(null)
 
   const originalConfiguration =
     allRoles !== undefined ? formatMemberRoleToProjectRoleConfiguration(member, allRoles) : []
+  const projectsRoleConfiguration = draft?.configuration ?? originalConfiguration
+  const hasExternalChanges =
+    draft !== null && hasRoleConfigurationChanges(draft.baseline, originalConfiguration)
   const originalConfigurationType =
     originalConfiguration.length === 1 &&
     !!orgScopedRoles.find((r) => r.id === originalConfiguration[0].roleId)
@@ -112,9 +120,33 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
     .filter((p) => !canManageRole(orgRole, getRoleForProject(p)?.name))
     .map((p) => p.ref)
 
+  const handleClose = () => {
+    setDraft(null)
+    onClose()
+  }
+
+  const updateDraft = (next: ProjectRoleConfiguration[]) => {
+    setDraft((current) => {
+      const baseline = current?.baseline ?? originalConfiguration
+      if (!hasRoleConfigurationChanges(baseline, next)) {
+        return null
+      }
+      return { baseline, configuration: next }
+    })
+  }
+
+  const {
+    confirmOnClose,
+    handleOpenChange,
+    modalProps: closeConfirmationModalProps,
+  } = useConfirmOnClose({
+    checkIsDirty: () => draft !== null,
+    onClose: handleClose,
+  })
+
   const onRemoveProject = (ref?: string) => {
     if (ref === undefined) return
-    setProjectsRoleConfiguration(projectsRoleConfiguration.filter((p) => p.ref !== ref))
+    updateDraft(projectsRoleConfiguration.filter((p) => p.ref !== ref))
   }
 
   const onProjectSelectionChange = (refs: string[], selected: { ref: string; name: string }[]) => {
@@ -122,7 +154,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
     const addedProjects = selected.filter((p) => !selectedRefs.includes(p.ref))
     const roleIdToApply = lowerPermissionsRole ?? orgScopedRoles[0].id
 
-    setProjectsRoleConfiguration(
+    updateDraft(
       projectsRoleConfiguration
         .filter((p) => p.ref === undefined || !removedRefs.includes(p.ref))
         .concat(addedProjects.map((p) => ({ ref: p.ref, name: p.name, roleId: roleIdToApply })))
@@ -131,7 +163,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
   const onSelectRole = (value: string, project: ProjectRoleConfiguration) => {
     if (project.ref !== undefined) {
-      setProjectsRoleConfiguration(
+      updateDraft(
         projectsRoleConfiguration.map((p) => {
           if (p.ref === project.ref) {
             return { ref: p.ref, name: p.name, roleId: Number(value) }
@@ -141,7 +173,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
         })
       )
     } else {
-      setProjectsRoleConfiguration([{ ref: undefined, roleId: Number(value) }])
+      updateDraft([{ ref: undefined, roleId: Number(value) }])
     }
   }
 
@@ -150,30 +182,22 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
     if (isApplyAllProjects) {
       if (originalConfigurationType === 'org-scope') {
-        setProjectsRoleConfiguration(originalConfiguration)
+        updateDraft(originalConfiguration)
       } else {
-        setProjectsRoleConfiguration([{ ref: undefined, name: undefined, roleId: roleIdToApply }])
+        updateDraft([{ ref: undefined, name: undefined, roleId: roleIdToApply }])
       }
     } else {
       if (originalConfigurationType === 'project-scope') {
-        setProjectsRoleConfiguration(originalConfiguration)
+        updateDraft(originalConfiguration)
       } else {
-        setProjectsRoleConfiguration([])
+        updateDraft([])
       }
     }
   }
 
-  useEffect(() => {
-    if (visible && isSuccessRoles) {
-      const roleConfiguration = formatMemberRoleToProjectRoleConfiguration(member, allRoles)
-      setProjectsRoleConfiguration(roleConfiguration)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, isSuccessRoles])
-
   return (
     <>
-      <Sheet open={visible} onOpenChange={() => onClose()}>
+      <Sheet open={visible} onOpenChange={handleOpenChange}>
         <SheetContent
           showClose={false}
           size="default"
@@ -215,6 +239,20 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
                 </div>
               )}
 
+              {hasExternalChanges && !showConfirmation && (
+                <Admonition
+                  type="warning"
+                  className="shrink-0"
+                  title="Roles changed while you were editing"
+                  description="Reload the latest roles before saving to avoid overwriting external changes."
+                  actions={
+                    <Button type="button" variant="default" onClick={() => setDraft(null)}>
+                      Reload roles
+                    </Button>
+                  }
+                />
+              )}
+
               {projectsRoleConfiguration.length === 0 && (
                 <Alert>
                   <WarningIcon />
@@ -248,6 +286,8 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
                       return (
                         <div
                           key={`${project.ref}-${project.roleId}`}
+                          role="group"
+                          aria-label={name}
                           className="flex items-center justify-between px-4 py-3"
                         >
                           <p className="text-sm">{name}</p>
@@ -309,9 +349,15 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
                                           <div className="flex flex-col gap-0.5 max-w-xs">
                                             <span>{role.name}</span>
                                             <span className="text-xs text-foreground-lighter">
-                                              {ROLE_DESCRIPTIONS[role.name] ??
-                                                'Permissions are based on the configured organization role.'}
-                                              {disabledReason && ` ${disabledReason}`}
+                                              {ROLE_DESCRIPTIONS[role.name] ?? (
+                                                <span>
+                                                  Permissions are based on the configured
+                                                  organization role.
+                                                </span>
+                                              )}
+                                              {disabledReason && (
+                                                <span>{` ${disabledReason}`}</span>
+                                              )}
                                             </span>
                                           </div>
                                         </SelectItem>
@@ -349,13 +395,13 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
             </SheetSection>
 
             <SheetFooter className="flex items-center justify-end! px-5 py-4 w-full border-t">
-              <Button disabled={false} onClick={() => onClose()}>
+              <Button disabled={false} onClick={confirmOnClose}>
                 Cancel
               </Button>
               <Button
                 variant="primary"
                 loading={false}
-                disabled={!canSaveRoles || hasNoChanges}
+                disabled={!canSaveRoles || hasNoChanges || hasExternalChanges}
                 onClick={() => {
                   setShowConfirmation(true)
                 }}
@@ -371,11 +417,18 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
         visible={showConfirmation}
         member={member}
         projectsRoleConfiguration={projectsRoleConfiguration}
-        onClose={(success) => {
+        hasExternalChanges={hasExternalChanges}
+        onClose={(result) => {
           setShowConfirmation(false)
-          if (success) onClose()
+          if (result === 'success' || result === 'refresh-error') {
+            handleClose()
+          } else if (result === 'error') {
+            setDraft(null)
+          }
         }}
       />
+
+      <DiscardChangesConfirmationDialog {...closeConfirmationModalProps} />
     </>
   )
 }

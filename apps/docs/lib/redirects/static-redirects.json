@@ -1105,6 +1105,11 @@
     "permanent": true
   },
   {
+    "source": "/docs/guides/database/replication/pipelines-guarantees",
+    "destination": "/docs/guides/database/replication/pipelines-faq#can-data-be-processed-more-than-once",
+    "permanent": true
+  },
+  {
     "source": "/docs/guides/database/replication/replication-faq",
     "destination": "/docs/guides/database/replication/pipelines-faq",
     "permanent": true
@@ -1142,6 +1147,11 @@
   {
     "source": "/docs/guides/database/timeouts",
     "destination": "/docs/guides/database/postgres/timeouts",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/database/triggers",
+    "destination": "/docs/guides/database/postgres/triggers",
     "permanent": true
   },
   {
@@ -1380,11 +1390,6 @@
     "permanent": true
   },
   {
-    "source": "/docs/guides/integrations/build-a-supabase-integration",
-    "destination": "/docs/guides/integrations/build-a-supabase-oauth-integration",
-    "permanent": true
-  },
-  {
     "source": "/docs/guides/integrations/build-a-supabase-integration/oauth-scopes",
     "destination": "/docs/guides/integrations/build-a-supabase-oauth-integration",
     "permanent": true
@@ -1540,6 +1545,11 @@
     "permanent": true
   },
   {
+    "source": "/docs/guides/local-development/cli/customizing-email-templates",
+    "destination": "/docs/guides/local-development/customizing-email-templates",
+    "permanent": true
+  },
+  {
     "source": "/docs/guides/local-development/cli/github-action/generating-types",
     "destination": "/docs/guides/deployment/ci/generating-types",
     "permanent": true
@@ -1547,6 +1557,11 @@
   {
     "source": "/docs/guides/local-development/cli/github-action/testing",
     "destination": "/docs/guides/deployment/ci/testing",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/local-development/cli/managing-config",
+    "destination": "/docs/guides/local-development/managing-config",
     "permanent": true
   },
   {
@@ -1930,8 +1945,43 @@
     "permanent": false
   },
   {
+    "source": "/docs/guides/platform/team-database-access",
+    "destination": "/docs/guides/platform/database-token-access/member-access-rules",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/platform/temporary-access",
+    "destination": "/docs/guides/platform/database-token-access",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/deployment/terraform",
+    "destination": "/docs/guides/iac/terraform",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/deployment/terraform/reference",
+    "destination": "https://registry.terraform.io/providers/supabase/supabase/latest/docs",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/deployment/terraform/tutorial",
+    "destination": "/docs/guides/iac/terraform",
+    "permanent": true
+  },
+  {
     "source": "/docs/guides/platform/terraform",
-    "destination": "/docs/guides/deployment/terraform",
+    "destination": "/docs/guides/iac/terraform",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/platform/terraform/reference",
+    "destination": "https://registry.terraform.io/providers/supabase/supabase/latest/docs",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/platform/terraform/tutorial",
+    "destination": "/docs/guides/iac/terraform",
     "permanent": true
   },
   {
@@ -2495,6 +2545,11 @@
     "permanent": true
   },
   {
+    "source": "/docs/reference/cli/supabase-inspect-db-role-connections",
+    "destination": "/docs/reference/cli/supabase-inspect-db-role-stats",
+    "permanent": true
+  },
+  {
     "source": "/docs/reference/csharp",
     "destination": "/docs/reference/csharp/introduction",
     "permanent": true
@@ -2817,6 +2872,11 @@
   {
     "source": "/docs/guides/platform/sso/enterprise-mcp-authentication",
     "destination": "/docs/guides/platform/sso/enterprise-mcp-authorization",
+    "permanent": true
+  },
+  {
+    "source": "/docs/guides/platform/token-access",
+    "destination": "/docs/guides/platform/database-token-access",
     "permanent": true
   }
 ]

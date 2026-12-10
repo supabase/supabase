@@ -8,7 +8,7 @@ breadcrumb: 'Framework Quickstarts'
 
 <$Partial path="quickstart_db_setup.mdx" />
 
-## 3. Create an Astro app
+## 3. Create an Astro app [#create-an-app]
 
 Create an Astro app using the `npm create` command.
 
@@ -17,11 +17,11 @@ npm create astro@latest my-app
 cd my-app
 ```
 
-## 4. Set up AI tooling (optional)
+## 4. Set up AI tooling (optional) [#set-up-ai-tooling]
 
 <$Partial path="quickstart_ai_tooling.mdx" />
 
-## 5. Install Supabase client library and Node adapter
+## 5. Install Supabase client library and Node adapter [#install-the-client-library]
 
 Install the `supabase-js` client library and the `@astrojs/node` adapter to enable [server-side rendering](/docs/guides/auth/server-side).
 
@@ -29,7 +29,7 @@ Install the `supabase-js` client library and the `@astrojs/node` adapter to enab
 npm install @supabase/supabase-js @astrojs/node
 ```
 
-## 6. Configure Astro for SSR
+## 6. Configure Astro for SSR [#configure-astro-for-ssr]
 
 Update your `astro.config.mjs`.
 
@@ -45,9 +45,9 @@ export default defineConfig({
 })
 ```
 
-## 7. Declare Supabase environment variables
+## 7. Declare Supabase environment variables [#declare-environment-variables]
 
-Create a `.env.local` file and populate with your Supabase connection variables that you can get from the helper below, or [from the project **Connect** panel](/dashboard/project/_?showConnect=true&framework=astro&connectTab=frameworks):
+Create a `.env.local` file and add your Supabase connection variables. Get them from the following helper, or from the project [**Connect** panel](/dashboard/project/_?showConnect=true&framework=astro&connectTab=frameworks):
 
 <Button variant="primary" asChild>
   <a href="/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=astro">
@@ -62,7 +62,7 @@ PUBLIC_SUPABASE_PUBLISHABLE_KEY=<SUBSTITUTE_SUPABASE_PUBLISHABLE_KEY>
 
 <$Partial path="api_settings.mdx" variables={{ "framework": "astro", "tab": "frameworks" }} />
 
-## 8. Create a Supabase client helper
+## 8. Create the Supabase client [#create-the-client]
 
 Create a utility file to initialize the Supabase client:
 
@@ -77,11 +77,11 @@ export function createServerClient() {
 }
 ```
 
-## 9. Query Supabase data from Astro
+## 9. Query data from the app [#query-data]
 
-Create a new file at `src/pages/instruments.astro` and populate with the following.
+Create a file at `src/pages/instruments.astro` and add the following code.
 
-This queries all rows from the `instruments` table you created earlier and renders them on the page.
+This page queries all rows from the `instruments` table you created earlier and renders them on the page.
 
 ```astro name=src/pages/instruments.astro
 ---
@@ -109,9 +109,9 @@ const { data: instruments, error } = await supabase.from("instruments").select()
 </html>
 ```
 
-## 10. Start the app
+## 10. Start the app [#start-the-app]
 
-Run the development server, go to http://localhost:4321/instruments in your browser of choice to check the list of instruments.
+Run the development server and go to `http://localhost:4321/instruments` in a browser. The page lists the instruments.
 
 ```bash
 npm run dev
@@ -120,6 +120,8 @@ npm run dev
 <$Partial path="quickstart_going_to_production.mdx" />
 
 ## Next steps
+
+Build on this app with the following resources:
 
 - Set up [Auth](/docs/guides/auth) for your app
 - [Insert more data](/docs/guides/database/import-data) into your database

@@ -46,8 +46,6 @@ public/docs/
 # scripts/federated-content/fetch-federated-content.ts
 /content/guides/graphql/
 /content/guides/graphql.mdx
-/content/guides/deployment/terraform.mdx
-/content/guides/deployment/terraform/tutorial.mdx
 /content/guides/deployment/ci/
 /content/guides/ai/python/
 /content/guides/database/extensions/wrappers/*

@@ -1,4 +1,11 @@
-import { FlutterIcon, JsIcon, PythonIcon, SwiftIcon } from '~/components/svg-icons'
+import {
+  CsharpIcon,
+  FlutterIcon,
+  JsIcon,
+  KotlinIcon,
+  PythonIcon,
+  SwiftIcon,
+} from '~/components/svg-icons'
 import {
   Activity,
   BarChart,
@@ -13,6 +20,7 @@ import {
   DatabaseZap,
   Eye,
   FileCode2,
+  FileStack,
   Folders,
   GitBranch,
   Globe,
@@ -48,6 +56,12 @@ enum ADDITIONAL_PRODUCTS {
   PLATFORM = 'platform',
   STUDIO = 'studio',
 }
+
+/**
+ * Placeholder in a feature description where the CTA button is rendered.
+ * Renders as nothing in markdown; FeatureDescription splits on it.
+ */
+export const FEATURE_CTA_MARKER = '<!-- feature-cta -->'
 
 export type FeatureProductType = PRODUCT | PRODUCT_MODULE | ADDITIONAL_PRODUCTS
 
@@ -108,6 +122,11 @@ export type FeatureType = {
    */
   blogUrl?: string
   /**
+   * label for the CTA button rendered at the `FEATURE_CTA_MARKER` position in the description.
+   * Defaults to "Start your project".
+   */
+  ctaLabel?: string
+  /**
    * feature metadata on its status
    */
   status?: {
@@ -126,9 +145,9 @@ export const features: FeatureType[] = [
     title: 'Postgres database',
     subtitle: 'Every project is a full Postgres database.',
     description: `
-Every Supabase project is a dedicated [Postgres database](https://www.postgresql.org/) - _"a powerful, open source object-relational database system with over 35 years of active development that has earned it a strong reputation for reliability, feature robustness, and performance"_.
+Every Supabase project is a dedicated [Postgres database](https://www.postgresql.org/), which is a powerful, open source object-relational database. Start building for free.
 
-It's 100% portable, which means you can easily migrate your data to and from other Postgres databases, ensuring that your data is never locked into a proprietary system.
+${FEATURE_CTA_MARKER}
 
 ## Key benefits
 1. Advanced data types: Utilize JSON, arrays, and custom types to store complex data structures efficiently.
@@ -154,7 +173,9 @@ It's 100% portable, which means you can easily migrate your data to and from oth
     title: 'Vector database',
     subtitle: 'Store vector embeddings right next to the rest of your data.',
     description: `
-Supabase provides an open source toolkit for developing AI applications using Postgres and pgvector. Use the Supabase client libraries to store, index, and query your vector embeddings at scale.
+Use the Supabase client libraries to store, index, and query your vector embeddings at scale.
+
+${FEATURE_CTA_MARKER}
 
 ## Key benefits
 1. Unified data storage: Keep vector embeddings and relational data in one place, simplifying your data architecture.
@@ -169,6 +190,7 @@ Supabase provides an open source toolkit for developing AI applications using Po
     products: [PRODUCT_SHORTNAMES.DATABASE],
     heroImage: 'https://www.youtube-nocookie.com/embed/6xchFWcHkaI',
     docsUrl: 'https://supabase.com/docs/guides/ai',
+    blogUrl: 'https://supabase.com/blog/openai-embeddings-postgres-vector',
     slug: 'vector-database',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -228,6 +250,7 @@ Supabase offers lightning-fast GraphQL APIs through its custom-built Postgres Gr
     heroImage: '/images/features/auto-generated-graphql-api.png',
     heroImageLight: '/images/features/auto-generated-graphql-api-light.png',
     docsUrl: 'https://supabase.com/docs/guides/graphql/api',
+    blogUrl: 'https://supabase.com/blog/pg-graphql',
     slug: 'auto-generated-graphql-api',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -267,6 +290,7 @@ Supabase's backup solutions provide a balance of security, flexibility, and ease
     heroImage: '/images/features/backups.png',
     heroImageLight: '/images/features/backups-light.png',
     docsUrl: 'https://supabase.com/docs/guides/platform/backups',
+    blogUrl: 'https://supabase.com/blog/postgres-point-in-time-recovery',
     slug: 'database-backups',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -300,6 +324,7 @@ By using custom domains, you create a more cohesive brand experience and gain fl
     heroImage: '/images/features/custom-domains.png',
     heroImageLight: '/images/features/custom-domains-light.png',
     docsUrl: 'https://supabase.com/docs/guides/platform/custom-domains',
+    blogUrl: 'https://supabase.com/blog/custom-domain-names',
     slug: 'custom-domains',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -340,6 +365,7 @@ Once configured, your users sign in with \`signInWithOAuth({ provider: 'custom:m
     products: [PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: 'https://www.youtube-nocookie.com/embed/WrX3FfKj6I8',
     docsUrl: 'https://supabase.com/docs/guides/auth/custom-oauth-providers',
+    blogUrl: 'https://supabase.com/blog/custom-oauth-oidc-providers',
     slug: 'custom-oidc-providers',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -423,6 +449,61 @@ By enabling SSL Enforcement, you implement a fundamental best practice in data p
     },
   },
   {
+    title: 'Database token access',
+    subtitle: 'Connect to Postgres with a Supabase access token instead of the database password.',
+    description: `
+Database token access replaces the database password with a Supabase access token. Team members, approved OAuth apps, and automated jobs each connect with their own token. You decide which Postgres roles each person can assume, for how long, and from which networks.
+
+Database token access is in public alpha on the Supabase platform. In the Supabase Dashboard, turn on the [Database token access feature preview](/dashboard/project/_/database/settings?featurePreviewModal=supabase-ui-jit-db-access) to manage it.
+
+## Key features
+1. Personal credentials: Each team member connects with their own token. Nobody needs the \`postgres\` password.
+2. Supabase access tokens: Connect with a personal access token or an approved OAuth app's token. A scoped personal access token needs the Database token access permission. Vercel Marketplace projects can also connect with Vercel resource tokens.
+3. Member access rules: Map each team member to the Postgres roles they can assume. The role's own permissions apply.
+4. Expiry and network limits: End a rule on a date you set. Limit it to the IP ranges a team member connects from.
+5. Preview branches: Rules on your main project apply to all of its preview branches. You can also limit a role to preview branches only.
+6. Existing connection strings: Replace the password in a direct or shared pooler connection string with your token and connect as a role your member access rule allows. Direct connections work as they are. Shared pooler connections also need SSL and the \`jit=true\` option.
+
+## Database token access is particularly valuable for:
+- Teams where everyone connects to the database directly or through the shared pooler
+- Contractors and support engineers who need database access for a limited time
+- CI jobs such as GitHub Actions that should use their own scoped token instead of the role's password
+- Removing one person's access without rotating the database password
+
+## Frequently asked questions
+
+### Which permission does a scoped personal access token need?
+
+When you create the token, set **Database token access** to at least **Read only** for the project.
+
+### Does the role's password stop working?
+
+No. The role's own password keeps working. Long-lived service connections that use it don't change.
+
+### Does removing access close open connections?
+
+No. Removing access, an expiry passing, or a revoked token blocks new connections only. Connections that are already open remain open until you terminate them.
+
+The shared pooler in transaction mode is the exception. After one of these changes it can disconnect clients, including team members whose access hasn't changed. Reconnect with a valid token to continue.
+
+Revoking a Trusted Partner app also closes the app's open connections. See [OAuth apps with database token access](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access#oauth-apps-with-database-token-access).
+
+### What does a project need?
+
+The project needs SSL enforcement turned on and Postgres 17.6.1.081 or later.
+`,
+    icon: KeyRound,
+    products: [PRODUCT_SHORTNAMES.DATABASE],
+    heroImage: '',
+    hideHero: true,
+    docsUrl: 'https://supabase.com/docs/guides/platform/database-token-access',
+    slug: 'database-token-access',
+    status: {
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      availableOnSelfHosted: false,
+    },
+  },
+  {
     title: 'Branching',
     subtitle: 'Test schema changes without touching production.',
     description: `
@@ -457,6 +538,7 @@ Connect a GitHub repo to your project. Migrations live in version control, and b
     heroImage: '/images/features/branching.png',
     heroImageLight: '/images/features/branching-light.png',
     docsUrl: 'https://supabase.com/docs/guides/deployment/branching',
+    blogUrl: 'https://supabase.com/blog/branching-2-0',
     slug: 'branching',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -465,41 +547,34 @@ Connect a GitHub repo to your project. Migrations live in version control, and b
   },
   {
     title: 'Terraform provider',
-    subtitle: 'Manage Supabase infrastructure via Terraform.',
+    subtitle: 'Manage Supabase projects from your Terraform configuration.',
     description: `
-The Supabase Terraform provider enables developers and DevOps teams to manage their Supabase infrastructure as code. This integration brings the benefits of Infrastructure as Code (IaC) to your database and backend services, allowing for version-controlled, reproducible, and scalable management of Supabase resources.
+Use the Supabase Terraform provider to create projects and manage their settings, branches, API keys, Edge Functions, and third-party auth alongside the rest of your infrastructure. Run \`terraform plan\` to see each change before \`terraform apply\` sends it to your project. The provider is in Beta, so breaking changes wait for the next major release, and your existing configurations keep working. The repo is \`supabase/terraform-provider-supabase\` and the registry address is \`supabase/supabase\`. The Supabase SDK team maintains the provider, reviews community pull requests, and publishes its releases.
 
-## Key features
-1. Resource management: Define and control database resources, authentication settings, storage buckets, and API configurations.
-2. Project-level control: Manage project settings and configurations through code.
-3. Integration with existing workflows: Seamlessly incorporate Supabase management into your existing Terraform setups.
-4. Import capability: Easily import existing Supabase projects into your Terraform state.
+## Key benefits
+1. Projects in code: Declare a project with \`supabase_project\`, so you can stand up another environment without clicking through the dashboard.
+2. Settings in pull requests: Put your API, Auth, database, network, and Storage settings in \`supabase_settings\`, so a change can go through a pull request before it reaches production.
+3. Preview branches: Pass production's API settings to every branch with \`for_each\`, so you test against the same ones you ship.
+4. Edge Functions and secrets: Deploy a function with \`supabase_edge_function\` and set the project's function secrets with \`supabase_edge_function_secrets\`, so both ship in one \`terraform apply\`.
+5. API keys and third-party auth: Create API keys with \`supabase_apikey\` and register an identity provider such as Auth0 with \`supabase_third_party_auth\`, so your project accepts the tokens that provider issues.
 
-## Benefits:
-- Version control: Track and manage infrastructure changes alongside application code.
-- Reproducibility: Easily recreate entire environments for development, staging, and production.
-- Automated provisioning: Streamline the setup of new projects or environments.
-- Consistency: Ensure uniformity across all environments, reducing configuration discrepancies.
-- Scalability: Effortlessly manage multiple Supabase projects across various teams or clients.
-- Collaboration: Improve team coordination by reviewing infrastructure changes through pull requests.
+## When to use the Terraform provider
+- Your staging and production settings keep drifting apart (the same \`supabase_settings\` values declared for both)
+- Each preview branch needs the same API settings as production (\`for_each\` over your branches)
+- Terraform manages the rest of your stack, but you still set up Supabase by hand (the \`supabase/supabase\` provider in the same configuration)
 
-## The Terraform provider is particularly valuable for:
-- Enterprise-level projects requiring strict infrastructure governance
-- DevOps teams implementing continuous deployment pipelines
-- Multi-environment setups (development, staging, production)
-- Agencies or consultancies managing multiple client projects
-- Open-source projects aiming for easy contributor onboarding
-
-By adopting the Supabase Terraform provider, teams can implement GitOps practices, automate environment creation, easily roll back changes, and audit infrastructure modifications over time. This approach leads to more reliable, maintainable, and scalable backend infrastructures, ultimately accelerating development cycles and improving overall product quality.
+## Get started
+Create a personal access token under **Account preferences > Access Tokens**, set it as \`SUPABASE_ACCESS_TOKEN\`, and add the \`supabase/supabase\` provider to your configuration. The [Supabase Terraform guide](https://supabase.com/docs/guides/iac/terraform) shows how to import an existing project, and the [Terraform Registry](https://registry.terraform.io/providers/supabase/supabase/latest/docs) lists every resource.
 `,
     icon: Package,
-    products: [PRODUCT_SHORTNAMES.DATABASE],
+    products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '/images/features/terraform-provider.png',
     heroImageLight: '/images/features/terraform-provider-light.png',
-    docsUrl: 'https://supabase.com/docs/guides/deployment/terraform',
+    docsUrl: 'https://supabase.com/docs/guides/iac/terraform',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
     slug: 'terraform-provider',
     status: {
-      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      stage: PRODUCT_STAGES.BETA,
       availableOnSelfHosted: false,
     },
   },
@@ -533,6 +608,7 @@ Deploy your first Read Replica in minutes from Project Settings > Infrastructure
     products: [PRODUCT_SHORTNAMES.DATABASE],
     heroImage: 'https://www.youtube-nocookie.com/embed/PX3R1fXjJ2M',
     docsUrl: 'https://supabase.com/docs/guides/platform/read-replicas',
+    blogUrl: 'https://supabase.com/blog/introducing-read-replicas',
     slug: 'read-replicas',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -607,6 +683,7 @@ Dedicated Poolers provide an alternative to Supavisor for specific use cases, gi
     heroImage: '',
     docsUrl:
       'https://supabase.com/docs/guides/database/connecting-to-postgres/pooling-and-limits#shared-pooler',
+    blogUrl: 'https://supabase.com/blog/dedicated-poolers',
     slug: 'dedicated-poolers',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -641,6 +718,7 @@ Foreign Data Wrappers simplify data integration by bringing external data into y
     products: [PRODUCT_SHORTNAMES.DATABASE],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/database/extensions/wrappers/overview',
+    blogUrl: 'https://supabase.com/blog/postgres-foreign-data-wrappers-rust',
     slug: 'foreign-data-wrappers',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -649,37 +727,29 @@ Foreign Data Wrappers simplify data integration by bringing external data into y
   },
   {
     title: 'Supabase Pipelines',
-    subtitle: 'Replicate Postgres data to analytical destinations.',
-    description: `Supabase Pipelines is a managed change data capture (CDC) product that uses Postgres logical replication to deliver published data to analytical destinations in near real time.
+    subtitle: 'Bring your Postgres data into your analytics stack.',
+    description: `Supabase Pipelines sends data from Supabase Postgres to BigQuery, ClickHouse, DuckLake, or Snowflake in near real time. Build reports on recent application data in the tools your team already uses.
 
 ## Key benefits
-1. Initial sync: Copy existing rows from published tables.
-2. Ongoing replication: Capture and deliver subsequent INSERT, UPDATE, DELETE, and TRUNCATE operations selected by the publication.
-3. Managed operation: Monitor pipeline status, lag, table state, and errors in the Dashboard.
-4. Workload isolation: Keep analytical queries away from the primary database.
 
-## Destinations
-BigQuery, ClickHouse, DuckLake, and Snowflake are available in public alpha. See the [destination guides](/docs/guides/database/replication#supported-destinations) to get started.
+- **Start with the data you already have.** Choose which tables to replicate and which ones to include in the first copy.
+- **Keep reporting queries off your production database.** Run large reports and dashboards at your destination, leaving Postgres to serve your app.
+- **See how current your data is.** Supabase runs the pipeline. In the Dashboard, see which tables are live, check how far behind replication is, and review errors.
 
-## Setup
-Create a Postgres publication for the tables to replicate. In Database > Pipelines, add a Pipelines destination, configure its settings, and monitor the pipeline from the Dashboard.
+## When to use Pipelines
 
-## Requirements
-Requirements depend on the destination. BigQuery and ClickHouse ReplacingMergeTree require source tables to have primary keys and require the publication to include those columns. ClickHouse updates require REPLICA IDENTITY FULL. ClickHouse deletes require primary-key or full identity. DuckLake updates and deletes require a primary-key identity, replica-identity index, or full identity. With a primary-key identity or replica-identity index, include every identity column in the publication. Snowflake updates require REPLICA IDENTITY FULL. Snowflake deletes require a published row identity.
+- **Business reporting.** Bring orders, customer accounts, and billing records together to track revenue and retention.
+- **Product analytics.** Combine signup and activity data to find where users get stuck during onboarding.
+- **Customer dashboards.** Give customers a view of how they use your product over time.
 
-## Pipelines is valuable for:
-- Near real-time analytics data movement
-- Analytics separation from production
-- Managed replication to supported destination systems
+## Get started
 
-## Limitations
-Schema change support is destination-specific and limited. Destination-specific constraints apply.
-
-BigQuery and DuckLake keep current-state tables synchronized. ClickHouse supports current-state ReplacingMergeTree tables or append-only MergeTree CDC history. Snowflake stores append-only CDC history. Source \`TRUNCATE\` operations and table resets erase accumulated destination data. Schema changes can alter retained history in append-only ClickHouse and Snowflake tables.`,
+Pipelines is available on Pro, Team, and Enterprise plans. In the Supabase Dashboard, go to **Database > Pipelines** and click **Add pipeline**. The [destination guides](/docs/guides/database/replication#supported-destinations) cover the requirements and walk you through setup.`,
     icon: CloudCog,
     products: [PRODUCT_SHORTNAMES.DATABASE],
     heroImage: 'https://www.youtube-nocookie.com/embed/8o3duiYqppA',
     docsUrl: 'https://supabase.com/docs/guides/database/replication/pipelines',
+    blogUrl: 'https://supabase.com/blog/introducing-supabase-pipelines',
     slug: 'supabase-pipelines',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_ALPHA,
@@ -731,6 +801,7 @@ This feature is particularly useful for teams looking to enhance their security 
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: 'https://supabase.com/docs/img/guides/database/vault-hello-compressed.mp4',
     docsUrl: 'https://supabase.com/docs/guides/database/vault',
+    blogUrl: 'https://supabase.com/blog/supabase-vault',
     slug: 'vault',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_ALPHA,
@@ -755,7 +826,8 @@ This feature is particularly valuable for teams looking to optimize their databa
     icon: Zap,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: 'https://www.youtube-nocookie.com/embed/ogYNmJOFEpk',
-    docsUrl: 'https://supabase.com/blog/supavisor-postgres-connection-pooler',
+    docsUrl: 'https://supabase.com/docs/guides/database/connecting-to-postgres/pooling-and-limits',
+    blogUrl: 'https://supabase.com/blog/supavisor-postgres-connection-pooler',
     slug: 'supavisor',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_BETA,
@@ -794,6 +866,7 @@ Supabase's Realtime Postgres Changes feature allows you to listen to database ch
     products: [PRODUCT_SHORTNAMES.REALTIME],
     heroImage: 'https://www.youtube-nocookie.com/embed/_-y_Lnujq64',
     docsUrl: 'https://supabase.com/docs/guides/realtime/postgres-changes',
+    blogUrl: 'https://supabase.com/blog/postgres-changes-filters-and-column-selection',
     slug: 'realtime-postgres-changes',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -835,6 +908,7 @@ Supabase's Realtime Broadcast feature provides a powerful tool for creating resp
     products: [PRODUCT_SHORTNAMES.REALTIME],
     heroImage: 'https://www.youtube-nocookie.com/embed/_-y_Lnujq64',
     docsUrl: 'https://supabase.com/docs/guides/realtime/broadcast',
+    blogUrl: 'https://supabase.com/blog/supabase-realtime-multiplayer-general-availability',
     slug: 'realtime-broadcast',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -900,6 +974,7 @@ This feature is particularly valuable for applications that require controlled a
     products: [PRODUCT_SHORTNAMES.REALTIME, PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: 'https://www.youtube-nocookie.com/embed/IXRrU9MpA8Q',
     docsUrl: 'https://supabase.com/docs/guides/realtime/authorization#broadcast',
+    blogUrl: 'https://supabase.com/blog/supabase-realtime-broadcast-and-presence-authorization',
     slug: 'realtime-broadcast-authorization',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_BETA,
@@ -924,6 +999,7 @@ This feature is particularly useful for collaborative applications where knowing
     products: [PRODUCT_SHORTNAMES.REALTIME, PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: 'https://www.youtube-nocookie.com/embed/IXRrU9MpA8Q',
     docsUrl: 'https://supabase.com/docs/guides/realtime/authorization#presence',
+    blogUrl: 'https://supabase.com/blog/supabase-realtime-broadcast-and-presence-authorization',
     slug: 'realtime-presence-authorization',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_BETA,
@@ -959,6 +1035,7 @@ Broadcast from Database provides a powerful way to trigger real-time events dire
     products: [PRODUCT_SHORTNAMES.REALTIME],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/realtime/broadcast#broadcast-from-database',
+    blogUrl: 'https://supabase.com/blog/realtime-broadcast-from-database',
     slug: 'realtime-broadcast-from-database',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_BETA,
@@ -993,6 +1070,7 @@ Broadcast Replay ensures users never miss important real-time updates, even when
     products: [PRODUCT_SHORTNAMES.REALTIME],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/realtime/broadcast#broadcast-replay',
+    blogUrl: 'https://supabase.com/blog/realtime-broadcast-replay',
     slug: 'realtime-broadcast-replay',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_ALPHA,
@@ -1110,6 +1188,7 @@ Supabase's Phone Login feature enables a seamless authentication experience, par
     heroImage: '/images/features/phone-login.png',
     heroImageLight: '/images/features/phone-login-light.png',
     docsUrl: 'https://supabase.com/docs/guides/auth/phone-login',
+    blogUrl: 'https://supabase.com/blog/supabase-auth-passwordless-sms-login',
     slug: 'phone-logins',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1177,7 +1256,7 @@ SSO with SAML provides the enterprise-grade authentication capabilities required
     icon: Lock,
     products: [PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/guides/auth/sso/auth-sso-saml',
+    docsUrl: 'https://supabase.com/docs/guides/auth/enterprise-sso/auth-sso-saml',
     slug: 'sso-with-saml',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1213,6 +1292,7 @@ Third-Party Authentication bridges your existing auth system with Supabase's bac
     products: [PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/auth/third-party/overview',
+    blogUrl: 'https://supabase.com/blog/third-party-auth-mfa-phone-send-hooks',
     slug: 'third-party-authentication',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1246,6 +1326,7 @@ Auth Hooks provide the flexibility to customize authentication while leveraging 
     products: [PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/auth/auth-hooks',
+    blogUrl: 'https://supabase.com/blog/supabase-auth-identity-linking-hooks',
     slug: 'auth-hooks',
     status: {
       stage: PRODUCT_STAGES.BETA,
@@ -1282,6 +1363,7 @@ JWT Signing Keys provide modern, secure JWT management with the flexibility requ
     products: [PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/auth/signing-keys',
+    blogUrl: 'https://supabase.com/blog/jwt-signing-keys',
     slug: 'jwt-signing-keys',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1319,6 +1401,7 @@ OAuth 2.1 Server provides enterprise-grade identity provider capabilities built 
     products: [PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/auth/oauth-server',
+    blogUrl: 'https://supabase.com/blog/oauth2-provider',
     slug: 'oauth2-1-server',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_BETA,
@@ -1358,6 +1441,7 @@ Web3 Authentication provides the wallet-based identity infrastructure required f
     products: [PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/auth/auth-web3',
+    blogUrl: 'https://supabase.com/blog/login-with-solana-ethereum',
     slug: 'web3-authentication',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1398,6 +1482,7 @@ Email Templates provide complete control over your authentication email experien
     products: [PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/auth/auth-email-templates',
+    blogUrl: 'https://supabase.com/blog/introducing-seven-new-email-templates-for-auth',
     slug: 'email-templates',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1437,6 +1522,7 @@ Supabase's MFA feature provides a robust tool for enhancing application security
     products: [PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/auth/auth-mfa',
+    blogUrl: 'https://supabase.com/blog/mfa-auth-via-rls',
     slug: 'multi-factor-authentication',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1475,7 +1561,7 @@ Supabase's RLS feature provides a powerful tool for implementing sophisticated a
     icon: Lock,
     products: [PRODUCT_SHORTNAMES.DATABASE, PRODUCT_SHORTNAMES.AUTHENTICATION],
     heroImage: `https://xguihxuzqibwxjnimxev.supabase.co/storage/v1/object/public/videos/marketing/website/supabase-rls.mp4`,
-    docsUrl: 'https://supabase.com/docs/guides/auth/row-level-security',
+    docsUrl: 'https://supabase.com/docs/guides/database/postgres/row-level-security',
     slug: 'row-level-security',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1601,6 +1687,7 @@ Supabase Storage simplifies adding robust file management to your applications, 
     heroImage: '/images/features/file-storage.png',
     heroImageLight: '/images/features/file-storage-light.png',
     docsUrl: 'https://supabase.com/docs/guides/storage',
+    blogUrl: 'https://supabase.com/blog/supabase-storage',
     slug: 'file-storage',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1638,6 +1725,7 @@ Analytics Buckets provide the scalable, cost-effective storage layer required fo
     products: [PRODUCT_SHORTNAMES.STORAGE],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/storage/analytics/introduction',
+    blogUrl: 'https://supabase.com/blog/introducing-analytics-buckets',
     slug: 'analytics-buckets-with-iceberg',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_ALPHA,
@@ -1675,6 +1763,7 @@ Vector Buckets provide the scalable vector storage required for AI-powered appli
     products: [PRODUCT_SHORTNAMES.STORAGE],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/storage/vector/introduction',
+    blogUrl: 'https://supabase.com/blog/vector-buckets',
     slug: 'vector-buckets',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_ALPHA,
@@ -1713,7 +1802,7 @@ Supabase's CDN significantly improves the performance and user experience of you
     icon: Cloud,
     products: [PRODUCT_SHORTNAMES.STORAGE],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/guides/storage/cdn',
+    docsUrl: 'https://supabase.com/docs/guides/storage/cdn/fundamentals',
     slug: 'cdn',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1837,7 +1926,7 @@ Automatic format optimization detects the capabilities of the user’s browser a
     icon: Image,
     products: [PRODUCT_SHORTNAMES.STORAGE],
     heroImage: 'https://www.youtube-nocookie.com/embed/dLqSmxX3r7I',
-    docsUrl: 'https://supabase.com/docs/guides/storage/image-transformations',
+    docsUrl: 'https://supabase.com/docs/guides/storage/serving/image-transformations',
     slug: 'image-transformations',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1878,6 +1967,7 @@ Supabase's Resumable Uploads feature significantly improves the reliability and 
     products: [PRODUCT_SHORTNAMES.STORAGE],
     heroImage: 'https://www.youtube-nocookie.com/embed/pT2PcZFq_M0',
     docsUrl: 'https://supabase.com/docs/guides/storage/uploads/resumable-uploads',
+    blogUrl: 'https://supabase.com/blog/storage-v3-resumable-uploads',
     slug: 'resumable-uploads',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1919,9 +2009,47 @@ Supabase's S3 compatibility allows seamless integration with existing workflows 
     heroImage: '/images/features/s3-compatibility.png',
     heroImageLight: '/images/features/s3-compatibility-light.png',
     docsUrl: 'https://supabase.com/docs/guides/storage/s3/compatibility',
+    blogUrl: 'https://supabase.com/blog/s3-compatible-storage',
     slug: 's3-compatibility',
     status: {
       stage: PRODUCT_STAGES.GA,
+      availableOnSelfHosted: true,
+    },
+  },
+  {
+    title: 'Object versioning',
+    subtitle: 'Restore a Storage file after a delete or an overwrite.',
+    description: `
+Use object versioning to restore a file in Supabase Storage after a script, a coding agent, or a wrong click deletes or overwrites the file. Object versioning is a bucket setting that keeps the earlier version of a file after an overwrite or a delete. Your upload, download, and delete calls stay the same, so you protect a bucket without changing how your app reads and writes files.
+
+## Key benefits
+1. Overwrites keep the earlier version: When an upload replaces a file, Storage keeps the earlier version under its own version ID, and you can restore the file from before the upload.
+2. Deletes hide the file: After a delete, your app gets "not found" and Storage keeps the file, so you can bring the file back. Turn on Show archived in the dashboard to see deleted files.
+3. Restore in the dashboard: The file preview panel shows the version history of a file, and you restore the version you pick without a support ticket.
+4. Restore from code: supabase-js lists, downloads, and restores versions by version ID, so you can restore a file from your own code.
+5. Access rules cover every version: Row Level Security policies on \`storage.objects\` apply to every version of a file, so earlier versions follow the access rules you already wrote.
+6. Set how long earlier versions stay: A lifecycle policy on the bucket deletes earlier versions after the number of days you set, so those versions stop counting toward your storage size.
+
+## When to use object versioning
+- A migration script overwrites files it should have left alone. List the versions with supabase-js and restore the earlier version of each file.
+- A coding agent or an automation has write access to a bucket. With versioning on, Storage keeps the earlier version of each file the agent overwrites or deletes, so you can restore the file.
+- A user deletes their own upload, then asks you to bring the upload back. Turn on Show archived in the dashboard, open the file, and restore the file.
+
+## How it works
+A bucket keeps earlier versions from the day you turn versioning on, so a file deleted or overwritten before that day stays gone. When you delete by version ID, Storage removes that version for good, and when you empty a bucket, Storage removes every version. Kept versions count toward your storage size. Versioning works on file buckets only, and you list, read, and restore versions in the dashboard or with supabase-js. In a public bucket, anyone with a version ID can fetch an earlier version of a file.
+
+## Get started
+- In the dashboard, open Storage, edit a file bucket, and turn on Object versioning. With supabase-js, call \`updateBucket\` with \`versioningStatus: 'ENABLED'\` and the bucket's current \`public\` value.
+- Read [Object versioning](https://supabase.com/docs/guides/storage/buckets/object-versioning) to list, read, and restore versions with supabase-js.
+`,
+    icon: FileStack,
+    products: [PRODUCT_SHORTNAMES.STORAGE],
+    heroImage: '',
+    docsUrl: 'https://supabase.com/docs/guides/storage/buckets/object-versioning',
+    blogUrl: 'https://supabase.com/blog/storage-versioning',
+    slug: 'object-versioning',
+    status: {
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
       availableOnSelfHosted: true,
     },
   },
@@ -1964,6 +2092,7 @@ Supabase's Deno Edge Functions enable you to build responsive, globally distribu
     products: [PRODUCT_SHORTNAMES.FUNCTIONS],
     heroImage: 'https://www.youtube-nocookie.com/embed/EQ5h3NSWMbk',
     docsUrl: 'https://supabase.com/docs/guides/functions',
+    blogUrl: 'https://supabase.com/blog/supabase-edge-functions',
     slug: 'deno-edge-functions',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -1996,6 +2125,7 @@ Supabase's Deno Edge Functions enable you to build responsive, globally distribu
     products: [PRODUCT_SHORTNAMES.FUNCTIONS],
     heroImage: 'https://www.youtube-nocookie.com/embed/kL4M0auf4UU',
     docsUrl: 'https://supabase.com/docs/reference/middleware/introduction',
+    blogUrl: 'https://supabase.com/blog/supabase-middleware',
     slug: 'supabase-middleware',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2036,6 +2166,7 @@ Turn on the OAuth 2.1 server and dynamic client registration under Authenticatio
     products: [PRODUCT_SHORTNAMES.AUTHENTICATION, PRODUCT_SHORTNAMES.FUNCTIONS],
     heroImage: 'https://www.youtube-nocookie.com/embed/vEv87D-eJK4',
     docsUrl: 'https://supabase.com/docs/reference/server/introduction',
+    blogUrl: 'https://supabase.com/blog/introducing-supabase-server',
     slug: 'server-sdk',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_BETA,
@@ -2075,6 +2206,7 @@ Persistent Storage transforms Edge Functions into stateful, high-performance com
     products: [PRODUCT_SHORTNAMES.FUNCTIONS],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/functions/ephemeral-storage',
+    blogUrl: 'https://supabase.com/blog/persistent-storage-for-faster-edge-functions',
     slug: 'persistent-storage',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2189,6 +2321,7 @@ Automatic Embeddings eliminate the manual work of generating and maintaining vec
     products: [PRODUCT_MODULES_SHORTNAMES.VECTOR],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/ai/automatic-embeddings',
+    blogUrl: 'https://supabase.com/blog/automatic-embeddings',
     slug: 'automatic-embeddings',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2221,6 +2354,7 @@ Update to CLI v2.119.0 or later, then turn it on with \`SUPABASE_EXPERIMENTAL_ST
     heroImage: '/images/features/local-development.png',
     heroImageLight: '/images/features/local-development-light.png',
     docsUrl: 'https://supabase.com/docs/guides/local-development/running-multiple-local-projects',
+    blogUrl: 'https://supabase.com/blog/supabase-local-dev',
     slug: 'local-development',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_ALPHA,
@@ -2252,6 +2386,7 @@ The Supabase CLI runs the full Supabase stack on your machine or in CI, captures
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: 'https://www.youtube-nocookie.com/embed/vyHyYpvjaks',
     docsUrl: 'https://supabase.com/docs/guides/local-development',
+    blogUrl: 'https://supabase.com/blog/supabase-cli',
     slug: 'cli',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2286,6 +2421,7 @@ Running several local projects is experimental and needs CLI v2.119.0 or later. 
     heroImage: '',
     hideHero: true,
     docsUrl: 'https://supabase.com/docs/guides/local-development/running-multiple-local-projects',
+    blogUrl: 'https://supabase.com/blog/local-supabase-project-per-agent-with-or-without-docker',
     slug: 'parallel-local-projects',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_ALPHA,
@@ -2352,6 +2488,7 @@ By utilizing the Supabase Management API, you can create more efficient, scalabl
     heroImage: '/images/features/management-api.png',
     heroImageLight: '/images/features/management-api-light.png',
     docsUrl: 'https://supabase.com/docs/reference/api/introduction',
+    blogUrl: 'https://supabase.com/blog/supabase-cli-v1-and-admin-api-beta',
     slug: 'management-api',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2437,7 +2574,7 @@ By leveraging Role-Based Access Control, you can create a secure, scalable, and 
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: 'https://www.youtube-nocookie.com/embed/168PHFnxkok',
     docsUrl:
-      'https://supabase.com/docs/guides/database/postgres/custom-claims-and-role-based-access-control-rbac',
+      'https://supabase.com/docs/guides/api/custom-claims-and-role-based-access-control-rbac',
     slug: 'role-based-access-control',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2474,7 +2611,8 @@ By leveraging Supabase Reports, you gain a understanding of your project's perfo
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '/images/features/reports-and-metrics.png',
     heroImageLight: '/images/features/reports-and-metrics-light.png',
-    docsUrl: 'https://supabase.com/blog/supabase-reports-and-metrics',
+    docsUrl: 'https://supabase.com/docs/guides/observability/reports',
+    blogUrl: 'https://supabase.com/blog/supabase-reports-and-metrics',
     slug: 'reports-and-metrics',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2555,6 +2693,7 @@ By building on Supabase's SOC 2 compliant platform, you gain a significant advan
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/guides/security/soc-2-compliance',
+    blogUrl: 'https://supabase.com/blog/supabase-soc2',
     slug: 'soc-2-compliance',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2583,7 +2722,7 @@ With Supabase AI Assistant, you gain a powerful ally in your development process
     icon: Brain,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: 'https://www.youtube-nocookie.com/embed/_fdP-aaTHgw',
-    docsUrl: '/blog/supabase-ai-assistant-v2',
+    blogUrl: '/blog/supabase-ai-assistant-v2',
     slug: 'ai-assistant',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_ALPHA,
@@ -2621,7 +2760,8 @@ This feature is particularly valuable for teams looking to enhance their applica
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '/images/features/logs-analytics.png',
     heroImageLight: '/images/features/logs-analytics-light.png',
-    docsUrl: 'https://supabase.com/docs/guides/monitoring-troubleshooting/logs',
+    docsUrl: 'https://supabase.com/docs/guides/observability/logs',
+    blogUrl: 'https://supabase.com/blog/new-observability-features-in-supabase',
     slug: 'logs-analytics',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2693,7 +2833,7 @@ Multiple users can collaborate on schema design in real-time, enhancing teamwork
     products: [ADDITIONAL_PRODUCTS.STUDIO],
     heroImage: '/images/features/visual-schema-designer.png',
     heroImageLight: '/images/features/visual-schema-designer-light.png',
-    docsUrl: 'https://supabase.com/blog/supabase-studio-3-0#schema-visualizer',
+    blogUrl: 'https://supabase.com/blog/supabase-studio-3-0#schema-visualizer',
     slug: 'visual-schema-designer',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2719,7 +2859,6 @@ This feature is essential for organizations looking to maintain robust security 
     products: [ADDITIONAL_PRODUCTS.STUDIO],
     heroImage: '/images/features/policy-templates.png',
     heroImageLight: '/images/features/policy-templates-light.png',
-    docsUrl: '',
     slug: 'policy-templates',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2730,7 +2869,9 @@ This feature is essential for organizations looking to maintain robust security 
     title: 'SQL Editor',
     subtitle: 'A powerful interface for writing and executing SQL queries.',
     description: `
-The SQL Editor in [Supabase Studio](/features?products=studio) provides users with a robust platform for writing, executing, and managing SQL queries directly within their browser. This feature is designed to enhance productivity by offering syntax highlighting, auto-completion, and error detection, making it easier for developers to interact with their databases efficiently.
+The SQL Editor in [Supabase Studio](/features?products=studio) provides users with a robust platform for writing, executing, and managing SQL queries directly within their browser. 
+
+${FEATURE_CTA_MARKER}
 
 ## Key benefits
 1. User-friendly interface: Intuitive design that simplifies the process of writing SQL queries.
@@ -2795,7 +2936,7 @@ Yes, the editor is available locally through [Supabase CLI](/features/cli).
     products: [ADDITIONAL_PRODUCTS.STUDIO],
     heroImage: '/images/features/sql-editor.png',
     heroImageLight: '/images/features/sql-editor-light.png',
-    docsUrl: '',
+    blogUrl: 'https://supabase.com/blog/supabase-studio-3-0',
     slug: 'sql-editor',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2822,7 +2963,8 @@ This feature is essential for organizations aiming to maintain high security sta
     products: [ADDITIONAL_PRODUCTS.STUDIO],
     heroImage: '/images/features/security-and-performance-advisor.png',
     heroImageLight: '/images/features/security-and-performance-advisor-light.png',
-    docsUrl: 'https://supabase.com/blog/security-performance-advisor',
+    docsUrl: 'https://supabase.com/docs/guides/observability/advisors',
+    blogUrl: 'https://supabase.com/blog/security-performance-advisor',
     slug: 'security-and-performance-advisor',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2887,6 +3029,7 @@ This feature is particularly valuable for teams looking to implement robust secu
     heroImage: '/images/features/postgres-roles.png',
     heroImageLight: '/images/features/postgres-roles-light.png',
     docsUrl: 'https://supabase.com/docs/guides/database/postgres/roles',
+    blogUrl: 'https://supabase.com/blog/postgres-roles-and-privileges',
     slug: 'postgres-roles',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2918,7 +3061,7 @@ By leveraging User Impersonation, you can ensure that your application delivers 
     products: [PRODUCT_SHORTNAMES.AUTHENTICATION, ADDITIONAL_PRODUCTS.STUDIO],
     heroImage: '/images/blog/launch-week-x/day-1/3.png',
     heroImageLight: '/images/blog/launch-week-x/day-1/3.png',
-    docsUrl: '/blog/studio-introducing-assistant#user-impersonation',
+    blogUrl: '/blog/studio-introducing-assistant#user-impersonation',
     slug: 'user-impersonation',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_BETA,
@@ -2944,7 +3087,7 @@ This feature is particularly beneficial for developers working with complex data
     products: [ADDITIONAL_PRODUCTS.STUDIO],
     heroImage:
       'https://xguihxuzqibwxjnimxev.supabase.co/storage/v1/object/public/videos/docs/fk-lookup.mp4',
-    docsUrl: 'https://supabase.com/blog/supabase-studio-2.0#foreign-key-selector',
+    blogUrl: 'https://supabase.com/blog/supabase-studio-2.0#foreign-key-selector',
     slug: 'foreign-key-selector',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2974,6 +3117,7 @@ $60 per drain per project, plus $0.20 per million events and $0.09 per GB egress
     products: [ADDITIONAL_PRODUCTS.STUDIO],
     heroImage: 'https://www.youtube-nocookie.com/embed/A4GFmvgxS-E',
     docsUrl: 'https://supabase.com/docs/guides/observability/log-drains',
+    blogUrl: 'https://supabase.com/blog/log-drains',
     slug: 'log-drains',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -2999,6 +3143,7 @@ This feature is particularly valuable for developers looking to build dynamic we
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '',
     docsUrl: 'https://supabase.com/docs/reference/javascript/introduction',
+    blogUrl: 'https://supabase.com/blog/supabase-js-v2',
     slug: 'client-library-javascript',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -3007,76 +3152,218 @@ This feature is particularly valuable for developers looking to build dynamic we
   },
   {
     title: 'Client Library - Flutter',
-    subtitle: 'Integrate Supabase into your Flutter applications effortlessly.',
+    subtitle: 'Build Flutter apps with typed Supabase queries and Dart types.',
     description: `
-The Supabase Flutter Client Library allows developers to easily integrate Supabase into their Flutter applications. This library provides a comprehensive set of tools for managing database interactions, user authentication, and real-time data updates, all tailored for the Flutter framework.
+Use \`supabase_flutter\` to query Postgres, sign in users, and listen for database changes from your Flutter app. With \`table()\`, rows come back as generated Dart types, and the compiler rejects a misspelled column before you ship.
 
-Key benefits:
-1. Seamless integration: Connect your Flutter app to Supabase with minimal configuration.
-2. User Authentication: Manage user sign-ups, logins, and sessions directly within your Flutter application.
-3. Real-time updates: Receive live updates from your database, enhancing user experience.
-4. Detailed documentation: Access extensive resources and examples to facilitate development.
-5. Active community: Engage with other Flutter developers leveraging Supabase for their projects.
+## Key benefits
+1. Typed queries: \`table()\` returns rows as generated types such as \`BooksRow\`, so \`books.first.title\` is already a \`String\`.
+2. Compiler-checked columns: Columns are generated constants such as \`Books.title\`, so a misspelled column or a wrong value type fails at build time.
+3. Dart types: Rows from \`table()\` carry timestamps as \`DateTime\`, and \`OAuthResponse.url\` from \`getOAuthSignInUrl()\` is a \`Uri\`, so you skip \`DateTime.parse\` and \`Uri.parse\`.
+4. Streams: Realtime listeners such as \`onPostgresChanges\` and \`onBroadcast\` return Dart \`Stream\`s, so you handle changes with \`listen()\` like any other stream.
+5. Agent skills: \`dart run skills@ get --all\` installs package skills, so a coding agent writes v3 code from the start.
+6. One table at a time: \`from()\` keeps working next to \`table()\`, so you move to typed queries one table at a time.
 
-This feature is particularly useful for Flutter developers aiming to create responsive mobile applications backed by a powerful database solution.
+## When to use the Flutter SDK
+- You parse \`Map<String, dynamic>\` rows by hand (\`table()\` returns \`BooksRow\` getters)
+- You want the compiler to catch a misspelled column (\`table()\` with \`supabase gen types --lang dart\`)
+- You use a coding agent to build or migrate your app (package skills)
+
+## How it works
+Run \`flutter pub add dev:supabase_typegen\`, then run \`supabase gen types --lang dart > lib/supabase_schema.g.dart\` with your local stack running (add \`--remote\` for your linked project). It needs Supabase CLI 3.0.0 or newer.
+
+## Get started
+Run \`flutter pub add supabase_flutter:^3.0.0-dev.19\`, then generate your table definitions (see How it works). Upgrading from v2? The [Flutter v3 migration guide](https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md) lists the v3 breaking changes.
 `,
     icon: FlutterIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/reference/dart/introduction',
+    docsUrl: 'https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
     slug: 'client-library-flutter',
     status: {
-      stage: PRODUCT_STAGES.GA,
+      stage: PRODUCT_STAGES.BETA,
       availableOnSelfHosted: true,
     },
   },
   {
     title: 'Client Library - Swift',
-    subtitle: 'Effortlessly connect your Swift applications to Supabase.',
+    subtitle: 'Query Postgres from Swift with compiler-checked columns.',
     description: `
-The Supabase Swift Client Library provides an easy way for developers to integrate their iOS applications with Supabase services. This library simplifies database access, user authentication, and real-time data handling, making it an essential tool for Swift developers.
+Use \`supabase-swift\` to sign in users, query Postgres, upload files, and listen for database changes from your Swift app. The \`@Table\` macro lets the compiler check column names and value types.
 
-Key benefits:
-1. Easy integration: Quickly connect your Swift app to Supabase with straightforward setup instructions.
-2. Authentication management: Handle user authentication seamlessly within your iOS applications.
-3. Real-time data handling: Subscribe to changes in your database and receive updates instantly.
-4. Comprehensive guides: Utilize detailed documentation and examples to streamline development.
-5. Supportive community: Join a community of Swift developers using Supabase for their app development needs.
+## Key benefits
+1. async/await: Auth, Postgres, Storage, and Realtime calls use async/await, so a sign-in, a query, or an upload reads as one line of Swift.
+2. Typed queries: Describe a table as a Swift struct with \`@Table\`, or generate the structs with \`supabase gen types --lang swift\`, so the compiler checks column names and value types.
+3. Realtime as async streams: Realtime delivers Postgres changes as \`AsyncStream\` values, so you handle each change as it arrives.
+4. Storage progress: Storage uploads and downloads report progress, so your UI can show a progress bar.
+5. Apple platforms: One package runs on iOS, macOS, Mac Catalyst, tvOS, watchOS, and visionOS, so your Apple apps share one Supabase client.
+6. Sessions in the Keychain: Auth stores the session in the Keychain on Apple platforms, so your users stay signed in.
 
-This feature is particularly valuable for iOS developers looking to leverage the capabilities of Supabase in their mobile applications.
+## When to use the Swift SDK
+- Your iOS app needs email and OAuth sign-in with the session stored in the Keychain (Auth)
+- A misspelled column name reaches production (\`@Table\` typed queries)
+- Your upload screen needs a progress bar (progress reporting on uploads and downloads)
+
+## How it works
+v3 needs Xcode 26 and Swift 6.2. Typed queries need \`@_spi(Experimental) import Supabase\`. The untyped API, \`from("todos")\`, is supported. Supabase CLI 3.3.0 or newer builds the struct generator from \`supabase-swift\` source, so the first run takes a few minutes.
+
+## Get started
+Add the package with \`.package(url: "https://github.com/supabase/supabase-swift.git", from: "3.0.0-alpha.4")\`. Add the \`Supabase\` product to your target. To use \`@Table\`, add the \`PostgrestMacros\` product and \`import PostgrestMacros\` too.
+
+Then read the [Swift v3 reference](https://supabase.com/docs/reference/swift/v3/introduction) and the [Swift v3 migration guide](https://github.com/supabase/supabase-swift/blob/main/V3_MIGRATION.md). The [README quick start](https://github.com/supabase/supabase-swift/tree/v3.0.0-alpha.4#quick-start) shows sign-in, queries, Storage, and Realtime on v3.
 `,
     icon: SwiftIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/reference/swift/start',
+    docsUrl: 'https://supabase.com/docs/reference/swift/v3/introduction',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
     slug: 'client-library-swift',
     status: {
-      stage: PRODUCT_STAGES.GA,
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
       availableOnSelfHosted: true,
     },
   },
   {
     title: 'Client Library - Python',
-    subtitle: 'Integrate Supabase easily into your Python applications.',
+    subtitle: 'Query Postgres and sign in users from sync or async Python.',
     description: `
-The Supabase Python Client Library enables developers to connect their Python applications with Supabase effortlessly. This library provides tools for interacting with the database, managing user authentication, and handling real-time updates, tailored specifically for Python developers.
+Use the Supabase Python SDK to query Postgres, sign in users, store files, and, in async code, listen for database changes.
 
-Key benefits:
-1. Simple connection setup: Easily connect your Python application to Supabase with minimal configuration.
-2. User authentication support: Manage user accounts and sessions directly within your Python code.
-3. Real-time data updates: Subscribe to changes in your database and receive live updates as they occur.
-4. In-depth documentation: Access comprehensive guides and examples to assist in development.
-5. Engaged community support: Connect with other Python developers utilizing Supabase in their projects.
+## Key benefits
+1. One core: \`Client\` and \`AsyncClient\` share one base, so you learn one set of Database, Auth, and Storage methods and use it in sync and async code.
+2. One base error: Errors from Auth, Database, Storage, Edge Functions, and Realtime inherit from \`SupabaseError\`, so one \`except SupabaseError\` catches every service error.
+3. Typed queries: A \`Table\` subclass lets your type checker check each query and decode rows into your model, so a misspelled column fails before you run.
+4. Your HTTP client: Requests use \`httpx\` by default, and async code can use \`aiohttp\`, so you keep the client your service already runs.
+5. Safe writes: \`update()\` and \`delete()\` without a filter raise \`ValueError\` before any request, so a missing filter cannot change every row.
+6. Storage uploads: \`resumable_upload\` sends a large file in 6 MiB chunks and continues a failed upload from the last chunk, so a dropped connection does not restart the file.
 
-This feature is especially beneficial for Python developers looking to build robust applications powered by a scalable backend service like Supabase.
+## When to use the Python SDK
+- Your server applies Row Level Security per request (\`with_token()\` on a shared client)
+- Your code mixes sync scripts and async services (one core for both)
+- You upload large files (streamed and resumable Storage uploads)
+
+## How it works
+v3 needs Python 3.12 or newer. Query builders are immutable: each method returns a new builder, so a call whose result you ignore leaves the query unchanged. Add \`.all()\` to an \`update()\` or \`delete()\` when you mean every row.
+
+## Get started
+Run \`pip install --pre supabase\`. Without \`--pre\`, \`pip install supabase\` installs v2. Then read the [Python v3 migration guide](https://github.com/supabase/supabase-py/blob/v3.0.0-a2/MIGRATION.md).
 `,
     icon: PythonIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/reference/python/start',
+    docsUrl: 'https://github.com/supabase/supabase-py/blob/v3.0.0-a2/MIGRATION.md',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
     slug: 'client-library-python',
     status: {
-      stage: PRODUCT_STAGES.BETA,
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      availableOnSelfHosted: true,
+    },
+  },
+  {
+    title: 'Client Library - Kotlin',
+    subtitle: 'Add Auth, Database, Storage, and Realtime to your Kotlin Multiplatform app.',
+    description: `
+Use the Supabase Kotlin SDK, \`supabase-kt\`, to sign in users, query Postgres, store files, and listen for database changes from your Kotlin app. \`supabase-kt\` is a Kotlin Multiplatform library, so one shared module calls Supabase on Android, iOS, desktop, and the browser. v4 uses the \`io.supabase\` Maven group and package.
+
+## Key benefits
+1. One client across platforms: Write your Auth and database calls once in shared Kotlin code, so you maintain one copy of that logic for Android, iOS, desktop, and browser.
+2. Only the modules you use: Auth, Postgrest, Storage, Realtime, and Functions ship as separate modules, so your app includes only the ones it calls.
+3. Versions that match: The \`io.supabase:bom\` dependency sets one version for every module, so \`auth-kt\`, \`postgrest-kt\`, and the rest stay on matching releases.
+4. Official SDK: \`supabase-kt\` is the official Kotlin SDK, so you file bugs and questions in the \`supabase/supabase-kt\` repo.
+
+## When to use the Kotlin SDK
+- You build an Android app and need sign-in, database queries, and file storage (separate modules you add as you need them)
+- You share code between Android and iOS with Kotlin Multiplatform (one client in your shared module)
+- You build a Windows or Linux desktop app and call Postgres, Storage, Realtime, and Functions (all four modules run on every target)
+
+## Supported targets
+Postgrest, Storage, Realtime, and Functions support JVM, Android, JS, Wasm, Apple, Windows, and Linux targets. Auth supports the same targets, with built-in OAuth on JVM, Android, JS, Wasm, iOS, and macOS. On Linux, Auth doesn't keep the session after a restart.
+
+## Get started
+Add \`io.supabase:bom:4.0.0-alpha-1\`, the modules your app calls, and a Ktor 3 client engine for each target to your Gradle build. [Installing](https://supabase.com/docs/reference/kotlin/v4/installing) lists the modules, and the [Kotlin reference](https://supabase.com/docs/reference/kotlin/v4/introduction) covers each one. To move an app from 3.x, follow the [migration guide](https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md#migrating-from-version-3x-to-400).
+`,
+    icon: KotlinIcon,
+    products: [ADDITIONAL_PRODUCTS.PLATFORM],
+    heroImage: '',
+    docsUrl: 'https://supabase.com/docs/reference/kotlin/v4/introduction',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
+    slug: 'client-library-kotlin',
+    status: {
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      availableOnSelfHosted: true,
+    },
+  },
+  {
+    title: 'Client Library - Go',
+    subtitle: "Verify a user's token and query Postgres from your Go API.",
+    description: `
+Use the Supabase Go SDK in your Go API to verify each request's access token, then query the database as that user. The SDK has an Auth client for the token check and a Database client (the \`postgrest\` module) that sends that user's token with the query. With a secret key, the Auth client also manages users, MFA factors, and custom OAuth and OIDC providers. A process can also sign in and keep its session fresh.
+
+## Key benefits
+1. Token checks against cached signing keys: \`GetClaims\` verifies an access token signed with your project's asymmetric signing key against its cached key set, so the request skips a round trip to the Auth server.
+2. Queries as the signed-in user: \`WithAccessTokenProvider\` attaches the user's token to a query, so each query returns only the rows that user's Row Level Security policies allow.
+3. No third-party dependencies: The SDK's modules require only each other, so your build inherits no third-party code.
+4. Credentials stay out of logs: The SDK never logs request bodies, query strings, or header values, so API keys and user tokens stay out of your log files.
+5. One module at a time: Import \`postgrest\` or \`auth\` on its own, so a service that only queries the database carries no Auth code.
+
+## When to use the Go SDK
+- Your Go API receives a user's access token and has to check it first (token verification with \`GetClaims\`)
+- Your API has to return each user's own rows and nobody else's (queries as that user, under Row Level Security)
+- Your Go service only queries Postgres and needs no Auth code (the \`postgrest\` module on its own)
+
+## How it works
+The SDK covers database queries and Auth, and has no Storage, Edge Functions, or Realtime client. A project that signs with the legacy JWT secret (HS256) gets an Auth server call on every \`GetClaims\`, the same round trip \`GetUser\` makes.
+
+## Get started
+Run \`go get github.com/supabase/supabase-go\`, then follow the [RLS walkthrough](https://github.com/supabase/supabase-go/blob/main/docs/RLS%20Walkthrough.md) to build an API that verifies a token and returns that user's rows.
+
+The [Premium Access walkthrough](https://github.com/supabase/supabase-go/blob/main/docs/Premium%20Access%20Walkthrough.md) uses the \`auth\` module on its own.
+
+The package documentation on [pkg.go.dev](https://pkg.go.dev/github.com/supabase/supabase-go) covers the rest of the API.
+
+If you use the community client \`supabase-community/supabase-go\`, try this SDK in a new service.
+`,
+    icon: Package,
+    products: [ADDITIONAL_PRODUCTS.PLATFORM],
+    heroImage: '',
+    docsUrl: 'https://pkg.go.dev/github.com/supabase/supabase-go',
+    blogUrl: 'https://supabase.com/blog/official-supabase-sdks',
+    slug: 'client-library-go',
+    status: {
+      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      availableOnSelfHosted: true,
+    },
+  },
+  {
+    title: 'Client Library - .NET',
+    subtitle: 'Add Auth, Database, Storage, and Realtime to your .NET app.',
+    description: `
+Use the Supabase .NET SDK from C#, F#, or any other .NET language to sign in users, query Postgres, store files, and listen for database changes.
+
+## Key benefits
+1. Official support: Supabase maintains the SDK in \`supabase/supabase-csharp\`, so Supabase triages its issues and ships its fixes.
+2. One version for every package: All Supabase .NET packages ship under one version number, so you always know which ones go together.
+3. ASP.NET Core ready: \`Supabase.Extensions.DependencyInjection\` runs every client on pooled \`HttpClient\`s, so heavy traffic doesn't use up your connections.
+4. Retries with backoff: Set \`RetryOptions\` on a client so the request retries after a brief network error instead of failing.
+5. Publishable and secret keys: Ship the publishable key in client apps and keep the secret key on your server, so a leaked app key can't bypass RLS.
+6. Web, desktop, mobile, and game apps: Every package targets \`netstandard2.1\`, so the same packages run in ASP.NET Core, MAUI, and Unity.
+
+## When to use the .NET SDK
+- You build a .NET app and want Supabase Auth, Database, Storage, Realtime, or Edge Functions in it
+- You build web apps with ASP.NET Core, desktop and mobile apps with MAUI, or games with Unity
+- Your team only uses SDKs the vendor maintains
+
+## Get started
+In the dashboard, click **Connect**, pick **.NET**, and choose ASP.NET Core & Blazor, Console / desktop, or Unity to get setup code. Or run \`dotnet add package Supabase\`. Read the [C# reference](https://supabase.com/docs/reference/csharp/introduction).
+`,
+    icon: CsharpIcon,
+    products: [ADDITIONAL_PRODUCTS.PLATFORM],
+    heroImage: '',
+    docsUrl: 'https://supabase.com/docs/reference/csharp/introduction',
+    slug: 'client-library-dotnet',
+    status: {
+      stage: PRODUCT_STAGES.GA,
       availableOnSelfHosted: true,
     },
   },
@@ -3099,6 +3386,7 @@ Supabase Cron is a Postgres module designed to schedule recurring Jobs with cron
     products: [PRODUCT_SHORTNAMES.DATABASE, ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: 'https://www.youtube-nocookie.com/embed/miRQPbIJOuQ',
     docsUrl: 'https://supabase.com/docs/guides/cron',
+    blogUrl: 'https://supabase.com/blog/supabase-cron',
     slug: 'supabase-cron',
     status: {
       stage: PRODUCT_STAGES.BETA,
@@ -3130,6 +3418,7 @@ OrioleDB is a PostgreSQL storage extension built on its pluggable storage framew
     heroImage: '/images/features/orioledb.png',
     heroImageLight: '/images/features/orioledb-light.png',
     docsUrl: 'https://supabase.com/docs/guides/database/orioledb',
+    blogUrl: 'https://supabase.com/blog/orioledb-launch',
     slug: 'orioledb',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_BETA,
@@ -3155,6 +3444,7 @@ Supabase Queues provides the reliability of Postgres with the simplicity of Supa
     products: [PRODUCT_SHORTNAMES.DATABASE, ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: 'https://www.youtube-nocookie.com/embed/UEwfaElBnZk',
     docsUrl: 'https://supabase.com/docs/guides/queues',
+    blogUrl: 'https://supabase.com/blog/supabase-queues',
     slug: 'queues',
     status: {
       stage: PRODUCT_STAGES.PUBLIC_ALPHA,
@@ -3270,7 +3560,8 @@ Yes, the MCP Server can perform actions like creating tables, running queries, a
     icon: CloudCog,
     products: [PRODUCT_SHORTNAMES.DATABASE, ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: 'https://www.youtube-nocookie.com/embed/1SMldLoOhbg',
-    docsUrl: 'https://supabase.com/docs/guides/getting-started/mcp',
+    docsUrl: 'https://supabase.com/docs/guides/ai-tools/mcp',
+    blogUrl: 'https://supabase.com/blog/mcp-server',
     slug: 'mcp-server',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -3391,6 +3682,7 @@ Get started with the [Declarative Schemas documentation](https://supabase.com/do
     products: [PRODUCT_SHORTNAMES.DATABASE],
     heroImage: 'https://www.youtube-nocookie.com/embed/EALkUlOKvAs',
     docsUrl: 'https://supabase.com/docs/guides/local-development/declarative-database-schemas',
+    blogUrl: 'https://supabase.com/blog/declarative-schemas',
     slug: 'declarative-schemas',
     status: {
       stage: PRODUCT_STAGES.GA,
@@ -3443,6 +3735,7 @@ By leveraging PrivateLink, you can satisfy stringent compliance requirements, re
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
     heroImage: '/images/blog/2026/security-retro/privatelink.png',
     docsUrl: 'https://supabase.com/docs/guides/platform/privatelink',
+    blogUrl: 'https://supabase.com/blog/supabase-privatelink-available',
     slug: 'privatelink',
     status: {
       stage: PRODUCT_STAGES.BETA,

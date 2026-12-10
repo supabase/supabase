@@ -1,13 +1,13 @@
 ---
 id: 'storage-creating-buckets'
-title: 'Creating Buckets'
+title: 'Creating buckets'
 description: 'Learn how to create Supabase Storage buckets.'
 sidebar_label: 'Buckets'
 tocVideo: ch2UGHMreB0
 ---
 
 You can create a bucket using the Supabase Dashboard. Since storage is interoperable with your Postgres database, you can also use SQL or our client libraries.
-Here we create a bucket called "avatars":
+The following code examples create a private bucket called `avatars`. A bucket is private unless you set `public` to `true`. Keep files that belong to one user in a private bucket, and control who can reach them with [access policies](/docs/guides/storage/security/access-control). For when a public bucket fits, see [Storage buckets](/docs/guides/storage/buckets/fundamentals#access-model).
 
 <Tabs
   scrollable
@@ -26,7 +26,7 @@ const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_KE
 // Use the JS library to create a bucket.
 
 const { data, error } = await supabase.storage.createBucket('avatars', {
-  public: true, // default: false
+  public: false,
 })
 ```
 
@@ -37,8 +37,8 @@ const { data, error } = await supabase.storage.createBucket('avatars', {
 <TabPanel id="dashboard" label="Dashboard">
 
 1. Go to the [Storage](/dashboard/project/_/storage/buckets) page in the Dashboard.
-2. Click **New Bucket** and enter a name for the bucket.
-3. Click **Create Bucket**.
+2. Click **New bucket** and enter a name for the bucket.
+3. Click **Create**.
 
 </TabPanel>
 <TabPanel id="sql" label="SQL">
@@ -49,7 +49,7 @@ const { data, error } = await supabase.storage.createBucket('avatars', {
 insert into storage.buckets
   (id, name, public)
 values
-  ('avatars', 'avatars', true);
+  ('avatars', 'avatars', false);
 ```
 
 </TabPanel>
@@ -76,7 +76,7 @@ void main() async {
 ```swift
 try await supabase.storage.createBucket(
   "avatars",
-  options: BucketOptions(public: true)
+  options: BucketOptions(public: false)
 )
 ```
 
@@ -90,7 +90,7 @@ try await supabase.storage.createBucket(
 ```python
 supabase.storage.create_bucket(
   'avatars',
-  options={"public": True}
+  options={"public": False}
 )
 ```
 
@@ -102,10 +102,10 @@ supabase.storage.create_bucket(
 <TabPanel id="csharp" label="C#">
 
 ```c#
-var bucket = await supabase.Storage.CreateBucket("avatars", new BucketUpsertOptions { Public = true });
+var bucket = await supabase.Storage.CreateBucket("avatars", new BucketUpsertOptions { Public = false });
 ```
 
-[Reference.](/docs/reference/csharp/create-bucket)
+[Reference.](/docs/reference/csharp/storage-createbucket)
 
 </TabPanel>
 </$Show>
@@ -115,7 +115,7 @@ var bucket = await supabase.Storage.CreateBucket("avatars", new BucketUpsertOpti
 
 When creating a bucket you can add additional configurations to restrict the type or size of files you want this bucket to contain.
 
-For example, imagine you want to allow your users to upload only images to the `avatars` bucket and the size must not be greater than 1MB. You can achieve the following by providing `allowedMimeTypes` and `maxFileSize`:
+For example, to allow only images of up to 1 MB in the `avatars` bucket, set `allowedMimeTypes` and `fileSizeLimit`:
 
 ```js
 import { createClient } from '@supabase/supabase-js'
@@ -125,10 +125,28 @@ const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_KE
 // Use the JS library to create a bucket.
 
 const { data, error } = await supabase.storage.createBucket('avatars', {
-  public: true,
+  public: false,
   allowedMimeTypes: ['image/*'],
   fileSizeLimit: '1MB',
 })
 ```
 
-If an upload request doesn't meet the above restrictions it will be rejected. See [File Limits](/docs/guides/storage/uploads/file-limits) for more information.
+Storage rejects an upload that doesn't meet the bucket's restrictions. For more information, see [Storage upload limits](/docs/guides/storage/uploads/file-limits).
+
+To change the restrictions of an existing bucket, call `updateBucket`. The JavaScript SDK requires `public`, so read the bucket's current value with `getBucket` and pass it back to keep the bucket's visibility.
+
+```js
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient('your_project_url', 'your_supabase_api_key')
+
+// ---cut---
+const { data: bucket, error: getError } = await supabase.storage.getBucket('avatars')
+if (getError) throw getError
+
+await supabase.storage.updateBucket('avatars', {
+  public: bucket.public,
+  allowedMimeTypes: ['image/*'],
+  fileSizeLimit: '1MB',
+})
+```

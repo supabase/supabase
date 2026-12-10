@@ -16,8 +16,6 @@ dayjs.extend(utc)
 dayjs.extend(timezone)
 dayjs.extend(relativeTime)
 
-vi.mock('next/router', () => import('next-router-mock'))
-
 vi.mock('react-data-grid', async () => {
   const { createContext, useContext, useRef } = await import('react')
 
@@ -146,7 +144,7 @@ vi.mock('react-data-grid', async () => {
             </RowSelectionContext.Provider>
           )
         })}
-        {rows.length === 0 && renderers?.noRowsFallback}
+        {rows.length === 0 && <span>{renderers?.noRowsFallback}</span>}
       </div>
     )
   }

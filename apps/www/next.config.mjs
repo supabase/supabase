@@ -6,9 +6,10 @@ import codeHikeTheme from 'config/code-hike.theme.json' with { type: 'json' }
 import rehypeSlug from 'rehype-slug'
 import remarkGfm from 'remark-gfm'
 
-import redirects from './lib/redirects.js'
+import redirects from './lib/redirects/index.js'
 import remotePatterns from './lib/remotePatterns.js'
 import rewrites from './lib/rewrites.js'
+import securityHeaders from './lib/security-headers.js'
 
 const withMDX = nextMdx({
   extension: /\.mdx?$/,
@@ -30,6 +31,8 @@ const withMDX = nextMdx({
   },
 })
 
+const { getSecurityHeaderRules } = securityHeaders
+
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 })
@@ -39,7 +42,6 @@ const withBundleAnalyzer = bundleAnalyzer({
  */
 const nextConfig = {
   basePath: '',
-  assetPrefix: getAssetPrefix(),
   pageExtensions: ['js', 'jsx', 'ts', 'tsx', 'md', 'mdx'],
   trailingSlash: false,
   transpilePackages: [
@@ -73,17 +75,6 @@ const nextConfig = {
       // Static assets
       'public/**/*',
     ],
-  },
-  /**
-   * /llms.txt enumerates top-level guide directories at runtime via fs.readdir
-   * on apps/docs/content/guides and reads each <dir>.mdx for its frontmatter
-   * title. /llms-full.txt recursively reads the generated .md files under
-   * apps/docs/public/markdown/. Both directories live in a sibling app, so
-   * they have to be explicitly traced into this lambda's bundle.
-   */
-  outputFileTracingIncludes: {
-    '/llms.txt': ['../docs/content/guides/*'],
-    '/llms-full.txt': ['../docs/public/markdown/guides/**/*.md'],
   },
   reactStrictMode: true,
   images: {
@@ -136,7 +127,8 @@ const nextConfig = {
         headers: [
           {
             key: 'Link',
-            value: '</.well-known/api-catalog>; rel="api-catalog"',
+            value:
+              '</.well-known/api-catalog>; rel="api-catalog", </.well-known/ai-catalog.json>; rel="ai-catalog"',
           },
         ],
       },
@@ -179,8 +171,9 @@ const nextConfig = {
           },
         ],
       },
+      ...getSecurityHeaderRules(rewrites),
       {
-        source: '/(docs|blog|kb)/:path*',
+        source: '/(docs|blog|kb|library)/:path*',
         headers: [
           {
             key: 'X-Robots-Tag',
@@ -200,6 +193,15 @@ const nextConfig = {
       },
       {
         source: '/enterprise-terms',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow',
+          },
+        ],
+      },
+      {
+        source: '/sla',
         headers: [
           {
             key: 'X-Robots-Tag',
@@ -271,17 +273,3 @@ export default withSentryConfig(configExport, {
   // side errors will fail.
   // tunnelRoute: "/monitoring",
 })
-
-function getAssetPrefix() {
-  // If not force enabled, but not production env, disable CDN
-  if (process.env.FORCE_ASSET_CDN !== '1' && process.env.VERCEL_ENV !== 'production') {
-    return undefined
-  }
-
-  // Force disable CDN
-  if (process.env.FORCE_ASSET_CDN === '-1') {
-    return undefined
-  }
-
-  return `https://frontend-assets.supabase.com/${process.env.SITE_NAME}/${process.env.VERCEL_GIT_COMMIT_SHA.substring(0, 12)}`
-}

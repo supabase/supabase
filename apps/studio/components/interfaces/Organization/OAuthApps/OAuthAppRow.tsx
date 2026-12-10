@@ -14,7 +14,7 @@ import {
 } from 'ui'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import CopyButton from '@/components/ui/CopyButton'
+import { OAuthAppId } from './OAuthAppId'
 import type { OAuthApp } from '@/data/oauth/oauth-apps-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
@@ -48,12 +48,10 @@ export const OAuthAppRow = ({ app, onSelectEdit, onSelectDelete }: OAuthAppRowPr
         </p>
       </TableCell>
       <TableCell>
-        <div className="flex items-center gap-x-2">
-          <p className="text-xs font-mono truncate" title={app.client_id}>
-            {app.client_id}
-          </p>
-          <CopyButton variant="default" iconOnly text={app.client_id ?? ''} className="px-1" />
-        </div>
+        <OAuthAppId id={app.id} />
+      </TableCell>
+      <TableCell>
+        <OAuthAppId id={app.client_id ?? ''} />
       </TableCell>
       <TableCell>
         <TimestampInfo
