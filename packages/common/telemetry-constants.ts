@@ -1344,7 +1344,8 @@ export interface AssistantToolConfirmationClickedEvent {
   properties: {
     /**
      * The tool the Assistant asked to run: a SQL query, an Edge Function deploy, a notebook
-     * create, update or delete, or a notebook run.
+     * create, update or delete, or a notebook run. Opt-in level requests
+     * (`update_opt_in_level`) are not tracked.
      */
     toolType: 'sql' | 'edge_function' | 'notebook' | 'notebook_run'
     /** Whether the user approved or skipped the tool action. */

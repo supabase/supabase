@@ -187,15 +187,14 @@ export const Confirm = ({
               return onCancel()
             })
           }
-          onConfirm={
-            onConfirm &&
-            (() => {
+          onConfirm={async () => {
+            if (onConfirm) {
+              await onConfirm()
               if (toolType) {
                 track('assistant_tool_confirmation_clicked', { toolType, decision: 'approve' })
               }
-              return onConfirm()
-            })
-          }
+            }
+          }}
         />
       )}
     </div>
