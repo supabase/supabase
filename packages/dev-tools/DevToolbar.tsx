@@ -8,6 +8,7 @@ import {
   useState,
   type ChangeEvent,
   type Dispatch,
+  type ReactNode,
   type SetStateAction,
 } from 'react'
 import {
@@ -18,6 +19,9 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
   Sheet,
   SheetClose,
   SheetContent,
@@ -207,6 +211,35 @@ function FlagRow({
   )
 }
 
+function DevToolbarPanel({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  return (
+    <SheetContent
+      side="bottom"
+      size="full"
+      className="h-dvh gap-0 border-none bg-transparent p-0 shadow-none"
+      showClose={false}
+      hasOverlay={false}
+      onOpenAutoFocus={(event) => event.preventDefault()}
+      // The resize handle captures pointer events before the sheet can mark them as inside.
+      onPointerDownOutside={(event) => event.preventDefault()}
+    >
+      <ResizablePanelGroup orientation="vertical" autoSaveId="dev-toolbar">
+        <ResizablePanel id="page-space" aria-hidden onClick={onClose} />
+        <ResizableHandle withHandle aria-label="Dev Toolbar height" />
+        <ResizablePanel
+          id="toolbar"
+          defaultSize="50%"
+          minSize="20%"
+          maxSize="85%"
+          className="flex flex-col bg-popover shadow-lg"
+        >
+          {children}
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    </SheetContent>
+  )
+}
+
 export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
   const { isEnabled, isOpen, setIsOpen, events, setEvents } = useDevToolbar()
   const [activeTab, setActiveTab] = useState<string>('events')
@@ -372,14 +405,7 @@ export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetContent
-        side="bottom"
-        size="lg"
-        className="flex flex-col p-0 gap-0 overflow-hidden"
-        showClose={false}
-        hasOverlay={false}
-        onOpenAutoFocus={(event) => event.preventDefault()}
-      >
+      <DevToolbarPanel onClose={() => setIsOpen(false)}>
         <Tabs
           value={activeTab}
           onValueChange={setActiveTab}
@@ -392,7 +418,7 @@ export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
             </SheetDescription>
             <div className="flex items-center px-6">
               <DevToolbarLogo className="shrink-0 mr-4" />
-              <TabsList className="flex gap-x-4 rounded-none border-none! h-auto">
+              <TabsList className="flex min-w-0 gap-x-4 overflow-x-auto rounded-none border-none! h-auto">
                 <TabsTrigger value="events" className="text-xs py-3 border-b font-mono uppercase">
                   Events ({filteredEvents.length})
                 </TabsTrigger>
@@ -409,7 +435,7 @@ export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
                   </TabsTrigger>
                 ))}
               </TabsList>
-              <div className="ml-auto flex items-center gap-2">
+              <div className="ml-auto flex shrink-0 items-center gap-2">
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <SheetClose asChild>
@@ -595,7 +621,7 @@ export function DevToolbar({ extraTabs = [] }: { extraTabs?: ExtraTab[] }) {
             ))}
           </div>
         </Tabs>
-      </SheetContent>
+      </DevToolbarPanel>
     </Sheet>
   )
 }

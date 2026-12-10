@@ -2,6 +2,8 @@ import { useFlag } from 'common'
 import { PropsWithChildren } from 'react'
 
 import { OrganizationResourceBanner } from '../Organization/HeaderBanner'
+import { SHOW_PROJECT_UPDATES_PREVIEW } from '@/components/interfaces/ProjectUpdates/preview'
+import { ProjectUpdateBanner } from '@/components/interfaces/ProjectUpdates/ProjectUpdateBanner'
 import { ClockSkewBanner } from '@/components/layouts/AppLayout/ClockSkewBanner'
 import { NoticeBanner } from '@/components/layouts/AppLayout/NoticeBanner'
 import { StatusBanner } from '@/components/layouts/AppLayout/StatusBanner'
@@ -20,7 +22,10 @@ export const AppBannerWrapper = ({
       {!signedOut && <LaunchWeek16BannerRegistration />}
       {!signedOut && <TermsDpaUpdateBannerRegistration />}
       <div className="shrink-0">
-        <StatusBanner signedOut={signedOut} />
+        <StatusBanner
+          signedOut={signedOut}
+          fallback={SHOW_PROJECT_UPDATES_PREVIEW && !signedOut ? <ProjectUpdateBanner /> : null}
+        />
         {showNoticeBanner && <NoticeBanner />}
         <OrganizationResourceBanner />
         {clockSkewBanner && <ClockSkewBanner />}

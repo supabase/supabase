@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { StatusBanner } from './StatusBanner'
+import { ProjectUpdateBanner } from '@/components/interfaces/ProjectUpdates/ProjectUpdateBanner'
 import { platformKeys } from '@/data/platform/keys'
 import { BASE_PATH } from '@/lib/constants'
 import type { StatusPageResponse } from '@/lib/status-page/status-page.schema'
@@ -98,7 +99,7 @@ const { mockUseFlag } = vi.hoisted(() => ({
 
 vi.mock(import('common'), async (importOriginal) => {
   const actual = await importOriginal()
-  return { ...actual, useFlag: mockUseFlag }
+  return { ...actual, useFlag: mockUseFlag, useParams: () => ({ ref: 'project-a' }) }
 })
 
 vi.mock(import('@/lib/constants'), async (importOriginal) => {
@@ -109,6 +110,17 @@ vi.mock(import('@/lib/constants'), async (importOriginal) => {
 describe('StatusBanner', () => {
   beforeEach(() => {
     window.localStorage.clear()
+  })
+
+  test('keeps the project update banner without a self-link on Updates', async () => {
+    customRender(<ProjectUpdateBanner />, {
+      initialUrl: '/project/project-a/settings/updates#upcoming-update',
+    })
+
+    expect(await screen.findByText('Project update scheduled')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'View details', hidden: true })
+    ).not.toBeInTheDocument()
   })
 
   test('renders nothing while orgs are loading', async () => {
@@ -151,7 +163,7 @@ describe('StatusBanner', () => {
     })
   })
 
-  test('dismissing persists the incident key, and a new incident brings the banner back', async () => {
+  test('shows a project update only when no status banner takes priority', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
     mswServer.use(
@@ -163,9 +175,13 @@ describe('StatusBanner', () => {
     )
     mockOrgProjectEndpoints()
 
-    customRender(<StatusBanner />, { profileContext: createMockProfileContext(), queryClient })
+    customRender(<StatusBanner fallback={<ProjectUpdateBanner />} />, {
+      profileContext: createMockProfileContext(),
+      queryClient,
+    })
 
     await screen.findByText(INCIDENT_TITLE)
+    expect(screen.queryByRole('link', { name: 'View details' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss banner' }))
 
@@ -174,6 +190,11 @@ describe('StatusBanner', () => {
     })
     expect(JSON.parse(window.localStorage.getItem('status-banner-dismissed-keys') ?? '[]')).toEqual(
       ['incident:inc-1']
+    )
+
+    expect(await screen.findByRole('link', { name: 'View details' })).toHaveAttribute(
+      'href',
+      '/project/project-a/settings/updates#upcoming-update'
     )
 
     mswServer.use(
@@ -191,6 +212,7 @@ describe('StatusBanner', () => {
     await waitFor(() => {
       expect(screen.getByText(INCIDENT_TITLE)).toBeInTheDocument()
     })
+    expect(screen.queryByRole('link', { name: 'View details' })).not.toBeInTheDocument()
   })
 
   test('the emergency override renders without fetching anything', async () => {

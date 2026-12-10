@@ -99,6 +99,7 @@ import { Route as AppOrgSlugBillingRouteImport } from './routes/_app/org/$slug/b
 import { Route as AppOrgSlugDocumentsRouteImport } from './routes/_app/org/$slug/documents'
 import { Route as AppOrgSlugGeneralRouteImport } from './routes/_app/org/$slug/general'
 import { Route as AppOrgSlugIntegrationsRouteImport } from './routes/_app/org/$slug/integrations'
+import { Route as AppOrgSlugProjectUpdatesRouteImport } from './routes/_app/org/$slug/project-updates'
 import { Route as AppOrgSlugSecurityRouteImport } from './routes/_app/org/$slug/security'
 import { Route as AppOrgSlugSsoRouteImport } from './routes/_app/org/$slug/sso'
 import { Route as AppOrgSlugTeamRouteImport } from './routes/_app/org/$slug/team'
@@ -204,6 +205,7 @@ import { Route as ProjectRefSettingsDashboardRouteImport } from './routes/projec
 import { Route as ProjectRefSettingsGeneralRouteImport } from './routes/project/$ref/settings/general'
 import { Route as ProjectRefSettingsIntegrationsRouteImport } from './routes/project/$ref/settings/integrations'
 import { Route as ProjectRefSettingsLogDrainsRouteImport } from './routes/project/$ref/settings/log-drains'
+import { Route as ProjectRefSettingsUpdatesRouteImport } from './routes/project/$ref/settings/updates'
 import { Route as ProjectRefSqlIndexRouteImport } from './routes/project/$ref/sql/index'
 import { Route as ProjectRefSqlIdRouteImport } from './routes/project/$ref/sql/$id'
 import { Route as ProjectRefSqlExamplesRouteImport } from './routes/project/$ref/sql/examples'
@@ -775,6 +777,12 @@ const AppOrgSlugIntegrationsRoute = AppOrgSlugIntegrationsRouteImport.update({
   path: '/$slug/integrations',
   getParentRoute: () => AppOrgRoute,
 } as any)
+const AppOrgSlugProjectUpdatesRoute =
+  AppOrgSlugProjectUpdatesRouteImport.update({
+    id: '/$slug/project-updates',
+    path: '/$slug/project-updates',
+    getParentRoute: () => AppOrgRoute,
+  } as any)
 const AppOrgSlugSecurityRoute = AppOrgSlugSecurityRouteImport.update({
   id: '/$slug/security',
   path: '/$slug/security',
@@ -1361,6 +1369,12 @@ const ProjectRefSettingsLogDrainsRoute =
   ProjectRefSettingsLogDrainsRouteImport.update({
     id: '/log-drains',
     path: '/log-drains',
+    getParentRoute: () => ProjectRefSettingsRoute,
+  } as any)
+const ProjectRefSettingsUpdatesRoute =
+  ProjectRefSettingsUpdatesRouteImport.update({
+    id: '/updates',
+    path: '/updates',
     getParentRoute: () => ProjectRefSettingsRoute,
   } as any)
 const ProjectRefSqlIndexRoute = ProjectRefSqlIndexRouteImport.update({
@@ -2115,6 +2129,7 @@ export interface FileRoutesByFullPath {
   '/org/$slug/documents': typeof AppOrgSlugDocumentsRoute
   '/org/$slug/general': typeof AppOrgSlugGeneralRoute
   '/org/$slug/integrations': typeof AppOrgSlugIntegrationsRoute
+  '/org/$slug/project-updates': typeof AppOrgSlugProjectUpdatesRoute
   '/org/$slug/security': typeof AppOrgSlugSecurityRoute
   '/org/$slug/sso': typeof AppOrgSlugSsoRoute
   '/org/$slug/team': typeof AppOrgSlugTeamRoute
@@ -2207,6 +2222,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/settings/general': typeof ProjectRefSettingsGeneralRoute
   '/project/$ref/settings/integrations': typeof ProjectRefSettingsIntegrationsRoute
   '/project/$ref/settings/log-drains': typeof ProjectRefSettingsLogDrainsRoute
+  '/project/$ref/settings/updates': typeof ProjectRefSettingsUpdatesRoute
   '/project/$ref/sql/$id': typeof ProjectRefSqlIdRoute
   '/project/$ref/sql/examples': typeof ProjectRefSqlExamplesRoute
   '/project/$ref/sql/templates': typeof ProjectRefSqlTemplatesRoute
@@ -2410,6 +2426,7 @@ export interface FileRoutesByTo {
   '/org/$slug/documents': typeof AppOrgSlugDocumentsRoute
   '/org/$slug/general': typeof AppOrgSlugGeneralRoute
   '/org/$slug/integrations': typeof AppOrgSlugIntegrationsRoute
+  '/org/$slug/project-updates': typeof AppOrgSlugProjectUpdatesRoute
   '/org/$slug/security': typeof AppOrgSlugSecurityRoute
   '/org/$slug/sso': typeof AppOrgSlugSsoRoute
   '/org/$slug/team': typeof AppOrgSlugTeamRoute
@@ -2498,6 +2515,7 @@ export interface FileRoutesByTo {
   '/project/$ref/settings/general': typeof ProjectRefSettingsGeneralRoute
   '/project/$ref/settings/integrations': typeof ProjectRefSettingsIntegrationsRoute
   '/project/$ref/settings/log-drains': typeof ProjectRefSettingsLogDrainsRoute
+  '/project/$ref/settings/updates': typeof ProjectRefSettingsUpdatesRoute
   '/project/$ref/sql/$id': typeof ProjectRefSqlIdRoute
   '/project/$ref/sql/examples': typeof ProjectRefSqlExamplesRoute
   '/project/$ref/sql/templates': typeof ProjectRefSqlTemplatesRoute
@@ -2716,6 +2734,7 @@ export interface FileRoutesById {
   '/_app/org/$slug/documents': typeof AppOrgSlugDocumentsRoute
   '/_app/org/$slug/general': typeof AppOrgSlugGeneralRoute
   '/_app/org/$slug/integrations': typeof AppOrgSlugIntegrationsRoute
+  '/_app/org/$slug/project-updates': typeof AppOrgSlugProjectUpdatesRoute
   '/_app/org/$slug/security': typeof AppOrgSlugSecurityRoute
   '/_app/org/$slug/sso': typeof AppOrgSlugSsoRoute
   '/_app/org/$slug/team': typeof AppOrgSlugTeamRoute
@@ -2808,6 +2827,7 @@ export interface FileRoutesById {
   '/project/$ref/settings/general': typeof ProjectRefSettingsGeneralRoute
   '/project/$ref/settings/integrations': typeof ProjectRefSettingsIntegrationsRoute
   '/project/$ref/settings/log-drains': typeof ProjectRefSettingsLogDrainsRoute
+  '/project/$ref/settings/updates': typeof ProjectRefSettingsUpdatesRoute
   '/project/$ref/sql/$id': typeof ProjectRefSqlIdRoute
   '/project/$ref/sql/examples': typeof ProjectRefSqlExamplesRoute
   '/project/$ref/sql/templates': typeof ProjectRefSqlTemplatesRoute
@@ -3025,6 +3045,7 @@ export interface FileRouteTypes {
     | '/org/$slug/documents'
     | '/org/$slug/general'
     | '/org/$slug/integrations'
+    | '/org/$slug/project-updates'
     | '/org/$slug/security'
     | '/org/$slug/sso'
     | '/org/$slug/team'
@@ -3117,6 +3138,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings/general'
     | '/project/$ref/settings/integrations'
     | '/project/$ref/settings/log-drains'
+    | '/project/$ref/settings/updates'
     | '/project/$ref/sql/$id'
     | '/project/$ref/sql/examples'
     | '/project/$ref/sql/templates'
@@ -3320,6 +3342,7 @@ export interface FileRouteTypes {
     | '/org/$slug/documents'
     | '/org/$slug/general'
     | '/org/$slug/integrations'
+    | '/org/$slug/project-updates'
     | '/org/$slug/security'
     | '/org/$slug/sso'
     | '/org/$slug/team'
@@ -3408,6 +3431,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings/general'
     | '/project/$ref/settings/integrations'
     | '/project/$ref/settings/log-drains'
+    | '/project/$ref/settings/updates'
     | '/project/$ref/sql/$id'
     | '/project/$ref/sql/examples'
     | '/project/$ref/sql/templates'
@@ -3625,6 +3649,7 @@ export interface FileRouteTypes {
     | '/_app/org/$slug/documents'
     | '/_app/org/$slug/general'
     | '/_app/org/$slug/integrations'
+    | '/_app/org/$slug/project-updates'
     | '/_app/org/$slug/security'
     | '/_app/org/$slug/sso'
     | '/_app/org/$slug/team'
@@ -3717,6 +3742,7 @@ export interface FileRouteTypes {
     | '/project/$ref/settings/general'
     | '/project/$ref/settings/integrations'
     | '/project/$ref/settings/log-drains'
+    | '/project/$ref/settings/updates'
     | '/project/$ref/sql/$id'
     | '/project/$ref/sql/examples'
     | '/project/$ref/sql/templates'
@@ -4583,6 +4609,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgSlugIntegrationsRouteImport
       parentRoute: typeof AppOrgRoute
     }
+    '/_app/org/$slug/project-updates': {
+      id: '/_app/org/$slug/project-updates'
+      path: '/$slug/project-updates'
+      fullPath: '/org/$slug/project-updates'
+      preLoaderRoute: typeof AppOrgSlugProjectUpdatesRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
     '/_app/org/$slug/security': {
       id: '/_app/org/$slug/security'
       path: '/$slug/security'
@@ -5316,6 +5349,13 @@ declare module '@tanstack/react-router' {
       path: '/log-drains'
       fullPath: '/project/$ref/settings/log-drains'
       preLoaderRoute: typeof ProjectRefSettingsLogDrainsRouteImport
+      parentRoute: typeof ProjectRefSettingsRoute
+    }
+    '/project/$ref/settings/updates': {
+      id: '/project/$ref/settings/updates'
+      path: '/updates'
+      fullPath: '/project/$ref/settings/updates'
+      preLoaderRoute: typeof ProjectRefSettingsUpdatesRouteImport
       parentRoute: typeof ProjectRefSettingsRoute
     }
     '/project/$ref/sql/': {
@@ -6136,6 +6176,7 @@ interface AppOrgRouteChildren {
   AppOrgSlugDocumentsRoute: typeof AppOrgSlugDocumentsRoute
   AppOrgSlugGeneralRoute: typeof AppOrgSlugGeneralRoute
   AppOrgSlugIntegrationsRoute: typeof AppOrgSlugIntegrationsRoute
+  AppOrgSlugProjectUpdatesRoute: typeof AppOrgSlugProjectUpdatesRoute
   AppOrgSlugSecurityRoute: typeof AppOrgSlugSecurityRoute
   AppOrgSlugSsoRoute: typeof AppOrgSlugSsoRoute
   AppOrgSlugTeamRoute: typeof AppOrgSlugTeamRoute
@@ -6155,6 +6196,7 @@ const AppOrgRouteChildren: AppOrgRouteChildren = {
   AppOrgSlugDocumentsRoute: AppOrgSlugDocumentsRoute,
   AppOrgSlugGeneralRoute: AppOrgSlugGeneralRoute,
   AppOrgSlugIntegrationsRoute: AppOrgSlugIntegrationsRoute,
+  AppOrgSlugProjectUpdatesRoute: AppOrgSlugProjectUpdatesRoute,
   AppOrgSlugSecurityRoute: AppOrgSlugSecurityRoute,
   AppOrgSlugSsoRoute: AppOrgSlugSsoRoute,
   AppOrgSlugTeamRoute: AppOrgSlugTeamRoute,
@@ -6686,6 +6728,7 @@ interface ProjectRefSettingsRouteChildren {
   ProjectRefSettingsGeneralRoute: typeof ProjectRefSettingsGeneralRoute
   ProjectRefSettingsIntegrationsRoute: typeof ProjectRefSettingsIntegrationsRoute
   ProjectRefSettingsLogDrainsRoute: typeof ProjectRefSettingsLogDrainsRoute
+  ProjectRefSettingsUpdatesRoute: typeof ProjectRefSettingsUpdatesRoute
   ProjectRefSettingsBillingUsageRoute: typeof ProjectRefSettingsBillingUsageRoute
   ProjectRefSettingsJwtLegacyRoute: typeof ProjectRefSettingsJwtLegacyRoute
   ProjectRefSettingsWebhooksEndpointIdRoute: typeof ProjectRefSettingsWebhooksEndpointIdRoute
@@ -6705,6 +6748,7 @@ const ProjectRefSettingsRouteChildren: ProjectRefSettingsRouteChildren = {
   ProjectRefSettingsGeneralRoute: ProjectRefSettingsGeneralRoute,
   ProjectRefSettingsIntegrationsRoute: ProjectRefSettingsIntegrationsRoute,
   ProjectRefSettingsLogDrainsRoute: ProjectRefSettingsLogDrainsRoute,
+  ProjectRefSettingsUpdatesRoute: ProjectRefSettingsUpdatesRoute,
   ProjectRefSettingsBillingUsageRoute: ProjectRefSettingsBillingUsageRoute,
   ProjectRefSettingsJwtLegacyRoute: ProjectRefSettingsJwtLegacyRoute,
   ProjectRefSettingsWebhooksEndpointIdRoute:

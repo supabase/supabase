@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import {
   Badge,
@@ -29,8 +30,9 @@ import {
   ValidationWarningsAdmonition,
 } from '../../Infrastructure/UpgradeWarnings'
 import { ProjectUpgradeAlert } from '../Infrastructure/ProjectUpgradeAlert'
+import { SHOW_PROJECT_UPDATES_PREVIEW } from '@/components/interfaces/ProjectUpdates/preview'
 import { AlertError } from '@/components/ui/AlertError'
-import { InlineLink } from '@/components/ui/InlineLink'
+import { InlineLink, InlineLinkClassName } from '@/components/ui/InlineLink'
 import { useProjectUpgradeEligibilityQuery } from '@/data/config/project-upgrade-eligibility-query'
 import { useProjectServiceVersionsQuery } from '@/data/projects/project-service-versions'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
@@ -105,6 +107,18 @@ export const ServiceVersionsSection = () => {
           <PageSectionTitle>Service versions</PageSectionTitle>
           <PageSectionDescription>
             Service versions and upgrade eligibility for your provisioned instance.
+            {SHOW_PROJECT_UPDATES_PREVIEW && ref && (
+              <>
+                {' '}
+                <Link
+                  to="/project/$ref/settings/updates"
+                  params={{ ref }}
+                  className={InlineLinkClassName}
+                >
+                  View project updates
+                </Link>
+              </>
+            )}
           </PageSectionDescription>
         </PageSectionSummary>
       </PageSectionMeta>

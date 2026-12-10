@@ -2,6 +2,7 @@ import { useFlag, useParams } from 'common'
 import { ArrowUpRightIcon } from 'lucide-react'
 
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { SHOW_PROJECT_UPDATES_PREVIEW } from '@/components/interfaces/ProjectUpdates/preview'
 import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -47,6 +48,16 @@ export const useGenerateSettingsMenu = () => {
             url: `/project/${ref}/settings/general`,
             items: [],
           },
+          ...(SHOW_PROJECT_UPDATES_PREVIEW
+            ? [
+                {
+                  name: 'Updates',
+                  key: 'updates',
+                  url: `/project/${ref}/settings/updates`,
+                  items: [],
+                },
+              ]
+            : []),
           {
             name: 'API Keys',
             key: 'api-keys',
@@ -111,7 +122,7 @@ export const useGenerateSettingsMenu = () => {
         ...(showConfigDrift
           ? [
               {
-                name: 'Code configuration',
+                name: 'Code Configuration',
                 key: 'code-configuration',
                 url: `/project/${ref}/settings/code-configuration`,
                 items: [],
@@ -127,7 +138,16 @@ export const useGenerateSettingsMenu = () => {
           isLoading: isPending,
           shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_INFRASTRUCTURE,
         },
-
+        ...(SHOW_PROJECT_UPDATES_PREVIEW
+          ? [
+              {
+                name: 'Updates',
+                key: 'updates',
+                url: `/project/${ref}/settings/updates`,
+                items: [],
+              },
+            ]
+          : []),
         {
           name: 'Integrations',
           key: 'integrations',

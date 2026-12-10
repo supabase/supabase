@@ -3,6 +3,7 @@ import { useFlag, useParams } from 'common'
 import { PropsWithChildren, useMemo } from 'react'
 
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { SHOW_PROJECT_UPDATES_PREVIEW } from '@/components/interfaces/ProjectUpdates/preview'
 import type { SidebarSection } from '@/components/layouts/AccountLayout/AccountLayout.types'
 import { toSubMenuSections } from '@/components/layouts/AccountLayout/AccountLayout.utils'
 import { WithSidebar } from '@/components/layouts/AccountLayout/WithSidebar'
@@ -120,6 +121,9 @@ export const generateOrganizationSettingsSections = ({
       href: `/org/${slug}/general`,
       shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_GENERAL,
     },
+    ...(SHOW_PROJECT_UPDATES_PREVIEW
+      ? [{ key: 'project-updates', label: 'Project Updates', href: `/org/${slug}/project-updates` }]
+      : []),
     ...(showSecuritySettings
       ? [
           {

@@ -1,0 +1,35 @@
+---
+title: Maintenance windows
+description: Learn when Supabase schedules project maintenance, what can happen during an update, and how to review upcoming updates and past runs in the Studio prototype.
+---
+
+Use maintenance windows to plan for project updates that may interrupt connections.
+
+## How maintenance windows work
+
+A maintenance window is a weekly period when Supabase schedules routine work that may disrupt your project. It has a day of the week, a start time, and a duration. The dashboard displays the schedule in UTC.
+
+Maintenance can include database upgrades, platform updates, and operating system or security patches. Connections can drop during an update, and your project may be briefly unavailable. When urgent work is needed to protect your project, Supabase may apply an update outside your window.
+
+## Review project updates
+
+The dashboard pages and actions in this guide describe the Studio prototype. The prototype uses sample data and simulates actions.
+
+| Where to look                                    | What you can see                                                                                                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Project Settings > Updates > Upcoming update** | When the next update is scheduled, its status, and its expected impact.                                                                                |
+| **Project Settings > Updates > History**         | Previous runs and their outcomes. Select a row to see its scheduled window, actual start and end times, measured downtime, and changes when available. |
+| **Organization Settings > Project Updates**      | Scheduled updates across the organization. Select a row to open that project's Updates page.                                                           |
+
+If maintenance fails, check the update status to see whether a retry is scheduled.
+
+## Manage the update schedule
+
+In the Studio prototype, projects with editing access can change their weekly window in **Project Settings > Updates > Update schedule**. An update that already has a scheduled time keeps that time when you save the weekly schedule.
+
+When available, use **Defer update** to move the scheduled update to the next window or **Apply now** to start it immediately. Before confirming, check the proposed time or the interruption described in the dialog.
+
+## Related resources
+
+- [Database backups](/docs/guides/platform/backups) explains backup schedules and restore options.
+- [Upgrading Postgres](/docs/guides/platform/upgrading) explains how to request a database upgrade and prepare for downtime.

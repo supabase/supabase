@@ -67,6 +67,7 @@ import { RouteValidationWrapper } from '@/components/interfaces/App/RouteValidat
 import { ServerErrorPage } from '@/components/interfaces/App/ServerErrorPage'
 import { ShellFallback } from '@/components/interfaces/App/ShellFallback'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
+import { SHOW_PROJECT_UPDATES_PREVIEW } from '@/components/interfaces/ProjectUpdates/preview'
 import { MainScrollContainerProvider } from '@/components/layouts/MainScrollContainerContext'
 import { BannerStackProvider } from '@/components/ui/BannerStack/BannerStackProvider'
 import {
@@ -188,6 +189,15 @@ const MetricsTab = IS_DEV_TOOLBAR_ENABLED
     )
   : () => null
 
+const ProjectUpdatesTab =
+  IS_DEV_TOOLBAR_ENABLED && SHOW_PROJECT_UPDATES_PREVIEW
+    ? lazy(() =>
+        import('@/components/ui/DevToolbar/ProjectUpdatesTab').then((m) => ({
+          default: m.ProjectUpdatesTab,
+        }))
+      )
+    : null
+
 const devToolbarExtraTabs: ExtraTab[] = IS_DEV_TOOLBAR_ENABLED
   ? [
       {
@@ -217,6 +227,19 @@ const devToolbarExtraTabs: ExtraTab[] = IS_DEV_TOOLBAR_ENABLED
           </Suspense>
         ),
       },
+      ...(ProjectUpdatesTab
+        ? [
+            {
+              id: 'prototype',
+              label: 'Prototype',
+              content: (
+                <Suspense fallback={null}>
+                  <ProjectUpdatesTab />
+                </Suspense>
+              ),
+            },
+          ]
+        : []),
     ]
   : []
 

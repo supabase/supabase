@@ -73,10 +73,13 @@ function getBannerDescription({
  * Global banner for incident.io status page items — a relevant active incident,
  * in-progress maintenance, or upcoming maintenance, in that priority order.
  */
-export const StatusBanner = ({ signedOut = false }: { signedOut?: boolean } = {}) => {
+export const StatusBanner = ({
+  signedOut = false,
+  fallback = null,
+}: { signedOut?: boolean; fallback?: ReactNode } = {}) => {
   const state = useStatusBanner({ signedOut })
 
-  if (state.type === 'hidden') return null
+  if (state.type === 'hidden') return fallback
 
   if (state.type === 'override') {
     return (

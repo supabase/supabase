@@ -177,6 +177,30 @@ describe('DevToolbar', () => {
         expect(screen.getByRole('tab', { name: /Flags/i })).toBeInTheDocument()
       })
     })
+
+    it('resizes the panel with the keyboard and keeps its height when reopened', async () => {
+      vi.resetModules()
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400)
+      const user = userEvent.setup()
+      await renderFullToolbar()
+
+      const trigger = screen.getByRole('button')
+      await user.click(trigger)
+
+      const handle = screen.getByRole('separator', { name: 'Dev Toolbar height' })
+      handle.focus()
+      await user.keyboard('{ArrowUp}')
+      expect(handle).toHaveAttribute('aria-valuenow', '45')
+      await user.keyboard('{Home}{ArrowUp}')
+      expect(handle).toHaveAttribute('aria-valuenow', '15')
+      await user.keyboard('{Escape}')
+
+      await user.click(trigger)
+      expect(screen.getByRole('separator', { name: 'Dev Toolbar height' })).toHaveAttribute(
+        'aria-valuenow',
+        '15'
+      )
+    })
   })
 
   describe('when in staging environment and enabled', () => {
@@ -478,7 +502,8 @@ describe('DevToolbar', () => {
       })
 
       const flagsTab = screen.getByRole('tab', { name: /Flags/i })
-      await user.click(flagsTab)
+      // jsdom puts the separator and the tabs at the same coordinates.
+      await user.pointer({ target: flagsTab, keys: '[MouseLeft]', coords: { clientY: 100 } })
 
       await waitFor(() => {
         expect(screen.getByRole('button', { name: /PostHog/i })).toBeInTheDocument()
