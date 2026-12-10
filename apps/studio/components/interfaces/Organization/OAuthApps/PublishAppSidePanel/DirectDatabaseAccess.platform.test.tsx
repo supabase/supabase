@@ -160,7 +160,7 @@ describe('Database token access in OAuth app settings', () => {
     ).not.toBeInTheDocument()
     expect(screen.queryByText('Fix the errors above to continue.')).not.toBeInTheDocument()
     expect(confirm).toBeEnabled()
-  }, 15_000)
+  })
 
   test.each([false, undefined])(
     'hides the permission unless the backend confirms eligibility (%s)',

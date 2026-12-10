@@ -55,9 +55,10 @@ export const formatMemberRoleToProjectRoleConfiguration = (
   return roleConfiguration
 }
 
-// A project row read from the member holds a project-scoped role id with its org base role in
-// baseRoleId, while a role picked in the panel holds the org base role id directly, so a picked
-// role matches a project row when it is that row's base role.
+// Project rows loaded from a member hold a project-scoped role id with its org base role in
+// baseRoleId, while rows edited or added in the panel hold the org base role id directly.
+// Match against baseRoleId only when one side omits it so distinct project-scoped roles sharing
+// a base role still count as changed.
 const isSameRole = (a: ProjectRoleConfiguration, b: ProjectRoleConfiguration) =>
   a.roleId === b.roleId ||
   (a.baseRoleId === undefined && a.roleId === b.baseRoleId) ||

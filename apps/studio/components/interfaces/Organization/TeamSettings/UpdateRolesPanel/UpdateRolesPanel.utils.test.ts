@@ -459,6 +459,7 @@ describe('UpdateRolesPanel.utils.ts:hasRoleConfigurationChanges', () => {
   test('returns false when a project role is changed and then reverted to its base role', () => {
     const reverted = [original[0], { ref: 'b', name: 'B', roleId: 3 }]
     expect(hasRoleConfigurationChanges(original, reverted)).toBe(false)
+    expect(hasRoleConfigurationChanges(reverted, original)).toBe(false)
     expect(deriveChanges(original, reverted)).toEqual({ removed: [], added: [], updated: [] })
   })
 
