@@ -22,6 +22,7 @@ import {
 } from './AIAssistant.utils'
 import { AIOnboarding } from './AIOnboarding'
 import { AssistantAgentHarnessFooter } from './AssistantAgentHarnessFooter'
+import { getToolTypeForApproval } from './AssistantChat.utils'
 import { AssistantChatForm } from './AssistantChatForm'
 import {
   Conversation,
@@ -29,7 +30,7 @@ import {
   ConversationScrollButton,
 } from './elements/Conversation'
 import { Message } from './Message'
-import type { ToolDecisionHandler } from './Message.Context'
+import type { AddToolApprovalResponse } from './Message.Context'
 import { groupMessageParts } from './Message.Parts.utils'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { useCheckOpenAIKeyQuery } from '@/data/ai/check-api-key-query'
@@ -236,11 +237,20 @@ export const AssistantChat = ({
     [trackRef, onBranchChat]
   )
 
-  const handleToolDecision = useCallback<ToolDecisionHandler>(
-    (toolType, decision) => {
-      trackRef.current('assistant_tool_confirmation_clicked', { toolType, decision })
+  // The one place approve and skip clicks are tracked. Auto-denials of parallel tool calls
+  // call `addToolApprovalResponse` directly, so they aren't counted as user decisions.
+  const handleToolApprovalResponse = useCallback<AddToolApprovalResponse>(
+    (args) => {
+      const toolType = getToolTypeForApproval(messagesRef.current, args.id)
+      if (toolType) {
+        trackRef.current('assistant_tool_confirmation_clicked', {
+          toolType,
+          decision: args.approved ? 'approve' : 'deny',
+        })
+      }
+      return addToolApprovalResponse(args)
     },
-    [trackRef]
+    [messagesRef, trackRef, addToolApprovalResponse]
   )
 
   const handleCopyMessage = useCallback(() => {
@@ -355,7 +365,7 @@ export const AssistantChat = ({
               message={message}
               isLoading={chatStatus === 'submitted' || chatStatus === 'streaming'}
               readOnly={message.role === 'user'}
-              addToolApprovalResponse={addToolApprovalResponse}
+              addToolApprovalResponse={handleToolApprovalResponse}
               onDelete={handleDeleteMessage}
               onEdit={editMessage}
               isAfterEditedMessage={isAfterEditedMessage}
@@ -366,7 +376,6 @@ export const AssistantChat = ({
               rating={messageRatings[message.id] ?? null}
               onBranch={handleBranchMessage}
               onCopy={handleCopyMessage}
-              onToolDecision={handleToolDecision}
             />
             {branchedConversation && branchedFrom?.messageId === message.id && (
               <div className="flex items-center gap-2 mt-6">
@@ -395,7 +404,7 @@ export const AssistantChat = ({
       editingMessageId,
       editedMessageIndex,
       chatStatus,
-      addToolApprovalResponse,
+      handleToolApprovalResponse,
       handleRateMessage,
       messageRatings,
       branchedConversation,

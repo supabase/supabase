@@ -1,12 +1,8 @@
-import type { AssistantToolConfirmationClickedEvent } from 'common/telemetry-constants'
 import { CheckIcon, XIcon } from 'lucide-react'
 import { type PropsWithChildren, type ReactNode } from 'react'
 import { Button, cn } from 'ui'
 
 import { getConfirmFooterBar, type ConfirmFooterApprovalState } from './Confirm.utils'
-import { useToolDecisionHandler } from './Message.Context'
-
-type AssistantToolType = AssistantToolConfirmationClickedEvent['properties']['toolType']
 
 interface ConfirmFooterProps {
   message: string
@@ -108,8 +104,6 @@ interface ConfirmProps {
   className?: string
   /** Omit the confirm button so only Skip remains. */
   denyOnly?: boolean
-  /** The tool the Assistant asked to run. When set, approve and skip clicks are tracked. */
-  toolType?: AssistantToolType
   onCancel?: () => void | Promise<void>
   onConfirm?: () => void | Promise<void>
 }
@@ -136,11 +130,9 @@ export const Confirm = ({
   fill = false,
   className,
   denyOnly = false,
-  toolType,
   onCancel,
   onConfirm,
 }: PropsWithChildren<ConfirmProps>) => {
-  const onToolDecision = useToolDecisionHandler()
   const bar = getConfirmFooterBar(state)
   const showLoading = bar.isLoading || extraLoading || isLoading
   const isApprovalRequested = state === 'approval-requested'
@@ -178,23 +170,8 @@ export const Confirm = ({
           showActions={showActions}
           action={footerAction}
           denyOnly={denyOnly}
-          onCancel={
-            onCancel &&
-            (() => {
-              if (toolType) {
-                onToolDecision?.(toolType, 'deny')
-              }
-              return onCancel()
-            })
-          }
-          onConfirm={async () => {
-            if (onConfirm) {
-              await onConfirm()
-              if (toolType) {
-                onToolDecision?.(toolType, 'approve')
-              }
-            }
-          }}
+          onCancel={onCancel}
+          onConfirm={onConfirm}
         />
       )}
     </div>
