@@ -2583,6 +2583,7 @@ export const local_development: NavMenuConstant = {
     { name: 'Overview & quickstart', url: '/guides/local-development' },
     { name: 'Install and run the CLI', url: '/guides/local-development/cli/getting-started' },
     { name: 'Migrating to CLI v3', url: '/guides/local-development/cli/migrating-to-v3' },
+    { name: 'Deploy a hosted starter', url: '/guides/local-development/cli/hosted-starters' },
     { name: 'Local development workflow', url: '/guides/local-development/cli-workflows' },
     {
       name: 'Local and hosted projects',
