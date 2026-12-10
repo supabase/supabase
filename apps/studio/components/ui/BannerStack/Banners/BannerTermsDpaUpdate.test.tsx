@@ -29,8 +29,11 @@ describe('BannerTermsDpaUpdate', () => {
     await user.click(screen.getByRole('button', { name: 'Learn more' }))
     expect(screen.getByText(/Version 5 - December 7, 2026/)).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByText('What’s new in our ToS')).toBeInTheDocument()
-    expect(screen.getByText('What’s new in our DPA')).toBeInTheDocument()
+    expect(screen.queryByText('Turso is covered.')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'What’s new in our ToS' }))
+    expect(screen.getByText('Turso is covered.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'What’s new in our DPA' }))
+    expect(screen.getByText('Clear deletion timelines.')).toBeInTheDocument()
     expect(localStorage.getItem(LOCAL_STORAGE_KEYS.TERMS_DPA_UPDATE_2026_12)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Got it' }))
     await waitFor(() =>
