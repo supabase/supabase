@@ -253,6 +253,32 @@ export function keyword(value: string): SafeSqlFragment {
   )
 }
 
+/**
+ * Marks a PostgreSQL type spelling (e.g. `text`, `character varying(255)`,
+ * `numeric(10,2)`, `timestamp with time zone`, `public.my_type`, `text[]`)
+ * as safe for interpolation.
+ *
+ * `keyword()` is the wrong tool here: it only accepts a single word, so every
+ * parameterized or multi-word type that `format_type()` returns throws. A type
+ * spelling is a dotted identifier path (each segment unquoted or
+ * double-quoted), optional multi-word qualifiers, an optional `(n[, m])`
+ * typmod, and optional `[]` array markers. Anything else — semicolons,
+ * quotes outside identifiers, comments, non-numeric typmods — is rejected.
+ * This is a structural check, not full type-system validation: unknown but
+ * well-formed spellings still fail at execution, they just cannot break out
+ * of the type position.
+ */
+export function sqlTypeName(value: string): SafeSqlFragment {
+  if (
+    /^(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)(?:\.(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*))*(?: +[A-Za-z]+)*(?:\(\d+(?:,\s*\d+)?\))?(?: +[A-Za-z]+)*(?:\[\])*$/.test(
+      value
+    )
+  ) {
+    return value as SafeSqlFragment
+  }
+  throw new Error(`Not a valid type name: "${value}".`)
+}
+
 type Stringifyable =
   | SafeSqlFragment
   | number
