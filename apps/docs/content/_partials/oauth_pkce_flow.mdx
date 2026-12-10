@@ -296,41 +296,42 @@ export async function loader({ request }: LoaderFunctionArgs) {
 </TabPanel>
 <TabPanel id="express" label="Express">
 
-Create a new route in your express app and populate with the following:
+Add a callback route to your Express app:
 
 ```js name=app.js
-...
-app.get("/auth/callback", async function (req, res) {
+const { createServerClient, parseCookieHeader, serializeCookieHeader } = require('@supabase/ssr')
+
+app.get('/auth/callback', async function (req, res) {
   const code = req.query.code
   // Keep "next" only when it points to this site
-  const site = URL.parse(`${req.protocol}://${req.get("host")}`)
-  const target = site && URL.parse(typeof req.query.next === "string" ? req.query.next : "/", site)
+  const site = URL.parse(`${req.protocol}://${req.get('host')}`)
+  const target = site && URL.parse(typeof req.query.next === 'string' ? req.query.next : '/', site)
   const next =
     target &&
-    ["http:", "https:"].includes(target.protocol) &&
+    ['http:', 'https:'].includes(target.protocol) &&
     target.host === site.host &&
-    !target.pathname.startsWith("//")
+    !target.pathname.startsWith('//')
       ? `${target.pathname}${target.search}${target.hash}`
-      : "/"
+      : '/'
 
   if (code) {
     const supabase = createServerClient(
       process.env.SUPABASE_URL,
-      process.env.SUPABASE_PUBLISHABLE_KEY, {
-    cookies: {
-      getAll() {
-        return parseCookieHeader(req.headers.cookie ?? '')
-      },
-      setAll(cookiesToSet, headers) {
-        cookiesToSet.forEach(({ name, value, options }) =>
-          res.appendHeader('Set-Cookie', serializeCookieHeader(name, value, options))
-        )
-        Object.entries(headers).forEach(([key, value]) =>
-          res.setHeader(key, value)
-        )
-      },
-    },
-  })
+      process.env.SUPABASE_PUBLISHABLE_KEY,
+      {
+        cookies: {
+          getAll() {
+            return parseCookieHeader(req.headers.cookie ?? '')
+          },
+          setAll(cookiesToSet, headers) {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              res.appendHeader('Set-Cookie', serializeCookieHeader(name, value, options))
+            )
+            Object.entries(headers).forEach(([key, value]) => res.setHeader(key, value))
+          },
+        },
+      }
+    )
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
       return res.redirect(303, next)
