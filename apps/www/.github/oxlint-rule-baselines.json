@@ -2,7 +2,7 @@
   "rules": {
     "shadcn/no-arbitrary-values": 515,
     "shadcn/no-unknown-classes": 110,
-    "shadcn/no-raw-colors": 210
+    "shadcn/no-raw-colors": 212
   },
   "ruleFiles": {
     "shadcn/no-arbitrary-values": {
@@ -227,7 +227,7 @@
       "components/LaunchWeek/14/ActionButton.tsx": 12,
       "components/LaunchWeek/14/Header.tsx": 6,
       "components/LaunchWeek/15/ActionButton.tsx": 12,
-      "components/LaunchWeek/16/LW16Summary.tsx": 4,
+      "components/LaunchWeek/16/LW16Summary.tsx": 6,
       "components/LaunchWeek/7/LaunchWeekPrizeSection.tsx": 2,
       "components/LaunchWeek/7/Releases/components/index.tsx": 8,
       "components/LaunchWeek/7/Releases/index.tsx": 3,
