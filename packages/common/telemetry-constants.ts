@@ -2148,6 +2148,243 @@ export interface SqlEditorQueryRunButtonClickedEvent {
   properties: {
     /** Which backend the query ran against. */
     source: 'database' | 'logs'
+    /** Whether the user ran only the selected part of the snippet. */
+    hasSelection: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User prettified the SQL in the SQL editor.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorPrettifyClickedEvent {
+  action: 'sql_editor_prettify_clicked'
+  properties: {
+    /**
+     * How the user prettified the SQL: the toolbar button or its More actions menu item,
+     * the editor's context menu, or the Alt+Shift+F shortcut (also run from the command menu).
+     */
+    trigger: 'toolbar' | 'context_menu' | 'shortcut'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User added or removed the current snippet from favorites in the SQL editor toolbar.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorSnippetFavoriteUpdatedEvent {
+  action: 'sql_editor_snippet_favorite_updated'
+  properties: {
+    /** Whether the snippet is a favorite after the change. */
+    isFavorite: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User saved the current snippet by hand in the SQL editor.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorSaveClickedEvent {
+  action: 'sql_editor_save_clicked'
+  properties: {
+    /** How the user saved: the Save button, Cmd/Ctrl+S, or the editor's context menu. */
+    trigger: 'button' | 'shortcut' | 'context_menu'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User picked the Postgres role to run queries or view data as.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id} or /dashboard/project/{ref}/editor/{id}
+ */
+export interface RoleImpersonationUpdatedEvent {
+  action: 'role_impersonation_updated'
+  properties: {
+    /** The role the user picked. `postgres` is the default superuser role. */
+    role: 'postgres' | 'anon' | 'authenticated'
+    /** The editor the role selector is in. */
+    surface: 'sql_editor' | 'table_editor'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User picked the database to run queries against in the SQL editor.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorDatabaseUpdatedEvent {
+  action: 'sql_editor_database_updated'
+  properties: {
+    /** Whether the user picked the primary database or a read replica. */
+    databaseType: 'primary' | 'read_replica'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed the row limit of query results in the SQL editor.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorRowLimitUpdatedEvent {
+  action: 'sql_editor_row_limit_updated'
+  properties: {
+    /** The row limit the user picked: 100, 500 or 1000, or -1 for no limit. */
+    rowLimit: number
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User switched the query source of the SQL editor between the database and logs.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorQuerySourceUpdatedEvent {
+  action: 'sql_editor_query_source_updated'
+  properties: {
+    /** The query source the user switched to. */
+    querySource: 'database' | 'logs'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked a tab of the results panel in the SQL editor.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorResultTabClickedEvent {
+  action: 'sql_editor_result_tab_clicked'
+  properties: {
+    /** The tab the user opened. */
+    tab: 'results' | 'chart'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed a chart option in the Chart tab of the SQL editor results panel.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorChartConfigUpdatedEvent {
+  action: 'sql_editor_chart_config_updated'
+  properties: {
+    /** The chart option the user changed. */
+    setting: 'x_axis' | 'y_axis' | 'cumulative' | 'show_labels' | 'show_grid' | 'flip'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User submitted a prompt in the SQL editor's inline AI widget (opened with Cmd/Ctrl+Shift+K).
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorInlineAiSubmittedEvent {
+  action: 'sql_editor_inline_ai_submitted'
+  properties: {
+    /** Whether the user selected part of the SQL before opening the inline AI widget. */
+    hasSelection: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked "Explain Code" in the SQL editor's context menu.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorExplainCodeClickedEvent {
+  action: 'sql_editor_explain_code_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User toggled an editor setting in the SQL editor toolbar's More actions menu.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorSettingUpdatedEvent {
+  action: 'sql_editor_setting_updated'
+  properties: {
+    /** The setting the user toggled. */
+    setting: 'intellisense' | 'confirm_unsaved_changes'
+    /** Whether the setting is on after the toggle. */
+    enabled: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * A query run from the SQL editor returned, with a result or an error. Fires once for each run
+ * that `sql_editor_query_run_button_clicked` counts, after the response arrives.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorQueryCompletedEvent {
+  action: 'sql_editor_query_completed'
+  properties: {
+    /** Which backend the query ran against. */
+    source: 'database' | 'logs'
+    /** Whether the query returned rows or an error. */
+    result: 'success' | 'error'
+    /**
+     * Size of the result, only on success. `zero`: no rows. `inRowLimit`: one or more rows, and the
+     * SQL editor's row limit didn't cut them off. `aboveRowLimit`: the SQL editor added its row
+     * limit to the query and the result reached it, so more rows may exist. Logs queries have no
+     * row limit, so they never send `aboveRowLimit`.
+     */
+    resultSize?: 'zero' | 'inRowLimit' | 'aboveRowLimit'
+    /** Category of the error. Only on error. Never the error message. */
+    errorType?:
+      | 'sql_error'
+      | 'connection_timeout'
+      | 'session_pool_limit'
+      | 'network_unreachable'
+      | 'request_aborted'
+      | 'platform_error'
+      | 'api_error'
+      | 'malformed_response'
+      | 'logs_query_error'
+      | 'unexpected'
+    /** Postgres SQLSTATE code (e.g. `42601`) when Postgres rejected the SQL. Only on error. */
+    sqlState?: string
   }
   groups: TelemetryGroups
 }
@@ -2930,6 +3167,60 @@ export interface OrgListSearchSubmittedEvent {
   properties: {
     /** Number of organizations matching the search. The search text is never sent. */
     orgCount: number
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when accepting an organization invite succeeds on the invite page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteCompletedEvent {
+  action: 'organization_invite_completed'
+  properties: {
+    /**
+     * Whether the joined organization was in the organizations list refetched after the accept.
+     * Omitted when that list has not loaded.
+     */
+    orgInListAfterAccept?: boolean
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when the Decline link is clicked on the organization invite page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteDeclineButtonClickedEvent {
+  action: 'organization_invite_decline_button_clicked'
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered once when the invite lookup on the organization invite page resolves to a screen
+ * where the invite cannot be accepted.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteFailedEvent {
+  action: 'organization_invite_failed'
+  properties: {
+    /** Why the invite cannot be accepted. `no_longer_valid` means already accepted or declined. */
+    failureReason:
+      | 'expired'
+      | 'wrong_account'
+      | 'invalid'
+      | 'no_longer_valid'
+      | 'mfa_required'
+      | 'error'
   }
   groups: Omit<TelemetryGroups, 'project'>
 }
@@ -3973,6 +4264,29 @@ export interface ApiDocsCodeCopyButtonClickedEvent {
 }
 
 /**
+ * User added an auth user from the Auth Users page, either by creating the user
+ * directly or by sending an invitation email. Fires after the request succeeds.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/auth/users
+ */
+export interface AuthUserCreatedEvent {
+  action: 'auth_user_created'
+  properties: {
+    /**
+     * How the user was added: created with a password, or invited by email
+     */
+    method: 'create' | 'invite'
+    /**
+     * Whether "Auto confirm user" was checked. Only sent when method is create
+     */
+    autoConfirm?: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User performed a search via the Auth Users page.
  *
  * @group Events
@@ -4597,6 +4911,8 @@ export interface AddonSidePanelOpenedEvent {
   properties: {
     /** Add-on the side panel configures */
     addon: 'pitr' | 'customDomain' | 'ipv4'
+    /** Where the link that opened the page came from, read from its `source` query parameter */
+    origin?: string
   }
   groups: TelemetryGroups
 }
@@ -5808,6 +6124,19 @@ export type TelemetryEvent =
   | ImportDataAddedEvent
   | SendFeedbackButtonClickedEvent
   | SqlEditorQueryRunButtonClickedEvent
+  | SqlEditorQueryCompletedEvent
+  | SqlEditorPrettifyClickedEvent
+  | SqlEditorSnippetFavoriteUpdatedEvent
+  | SqlEditorSaveClickedEvent
+  | RoleImpersonationUpdatedEvent
+  | SqlEditorDatabaseUpdatedEvent
+  | SqlEditorRowLimitUpdatedEvent
+  | SqlEditorQuerySourceUpdatedEvent
+  | SqlEditorResultTabClickedEvent
+  | SqlEditorChartConfigUpdatedEvent
+  | SqlEditorInlineAiSubmittedEvent
+  | SqlEditorExplainCodeClickedEvent
+  | SqlEditorSettingUpdatedEvent
   | LogExplorerQueryRunButtonClickedEvent
   | StorageExplorerNavigateClickedEvent
   | StorageExplorerNavigateSubmittedEvent
@@ -5856,6 +6185,9 @@ export type TelemetryEvent =
   | OrgProjectsViewModeUpdatedEvent
   | OrgProjectCardActionClickedEvent
   | OrgListSearchSubmittedEvent
+  | OrganizationInviteCompletedEvent
+  | OrganizationInviteDeclineButtonClickedEvent
+  | OrganizationInviteFailedEvent
   | ForeignDataWrapperCreatedEvent
   | StorageBucketCreatedEvent
   | StorageBucketVersioningEnabledEvent
@@ -5909,6 +6241,7 @@ export type TelemetryEvent =
   | TableEditorRowUpdatedEvent
   | TableEditorCellEditorOpenedEvent
   | AuthUsersSearchSubmittedEvent
+  | AuthUserCreatedEvent
   | CommandMenuOpenedEvent
   | CommandMenuClosedEvent
   | CommandMenuSearchSubmittedEvent

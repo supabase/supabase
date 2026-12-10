@@ -1,8 +1,7 @@
 import { IS_PLATFORM } from 'common'
-import { ArrowUpRightIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from 'ui'
-import { LaunchWeek16DotField } from 'ui-patterns/Banners/LaunchWeek16DotField'
+import { LaunchWeek16Stickers } from 'ui-patterns/Banners/LaunchWeek16Stickers'
 
 import { BannerCard } from '../BannerCard'
 import { BANNER_ID, useBannerStack } from '../BannerStackProvider'
@@ -26,26 +25,48 @@ export const BannerLaunchWeek16 = () => {
     <BannerCard
       className="w-72 bg-alternative"
       background={
-        <LaunchWeek16DotField className="[mask-image:linear-gradient(to_bottom,black,transparent_65%)]" />
+        <LaunchWeek16Stickers
+          spots={[
+            '-top-2 left-5 -rotate-12',
+            '-top-3 left-24 rotate-12',
+            'top-10 left-14 rotate-6',
+            'top-9 left-40 -rotate-12',
+            'top-2 left-44 rotate-16',
+          ]}
+        />
       }
       dismissButtonClassName="bg-alternative/50 hover:bg-foreground/10"
       onDismiss={handleDismiss}
     >
       <div className="flex flex-col gap-y-2">
-        <div className="h-10" aria-hidden="true" />
+        <div className="h-14" aria-hidden="true" />
         <div className="mb-2 flex flex-col gap-y-1">
           <p className="text-sm font-medium text-foreground text-balance">Launch Week 16</p>
           <p className="text-xs text-foreground-lighter text-balance">
-            Join us December 7–11 for a week of daily launches. Explore what’s new and what you can
-            build.
+            A new launch every day, December 7 to 11.
           </p>
         </div>
         <Button
           asChild
           variant="default"
           size="tiny"
-          className="w-min"
-          iconRight={<ArrowUpRightIcon aria-hidden="true" size={14} strokeWidth={1.5} />}
+          className="group w-min space-x-1"
+          iconRight={
+            <svg
+              viewBox="0 0 10 10"
+              fill="none"
+              aria-hidden="true"
+              className="relative -top-0.5 size-2! transition-transform duration-160 ease-out group-hover:translate-x-px group-hover:-translate-y-px group-focus-visible:translate-x-px group-focus-visible:-translate-y-px motion-reduce:transition-none"
+            >
+              <path
+                d="M2 8 8 2M3.5 2H8v4.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          }
         >
           <a
             href="https://supabase.com/launch-week"
@@ -53,7 +74,7 @@ export const BannerLaunchWeek16 = () => {
             rel="noopener noreferrer"
             onClick={handleDismiss}
           >
-            Claim your ticket
+            See the launches
           </a>
         </Button>
       </div>
