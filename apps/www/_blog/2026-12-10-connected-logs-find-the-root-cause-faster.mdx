@@ -1,0 +1,119 @@
+---
+title: 'Connected Logs: find the root cause faster, with your agents'
+description: 'You and your coding agent can now follow one request, or one user, across your Supabase logs.'
+author: steven_eubank,jordi,kemal_y
+date: '2026-12-10'
+categories:
+  - product
+tags:
+  - observability
+  - logs
+  - ai
+imgSocial: '2026-12-10-connected-logs-find-the-root-cause-faster/og.png'
+imgThumb: '2026-12-10-connected-logs-find-the-root-cause-faster/thumb.png'
+launchweek: '16'
+toc_depth: 2
+---
+
+When your backend has a problem, you want to find the root cause fast. More and more often, the one finding it is an agent working for you.
+
+A single request to your project can pass through several Supabase services, and each one writes its own logs. To find a root cause you need to connect them, and until now that meant writing SQL that joined log sources together. That SQL only worked if you knew how our logging system is put together, and that's knowledge we don't want you to need.
+
+We've launched a collection of changes to make this easier for you and your agents. Supabase attaches a shared set of unique IDs to your logs, and you can use them everywhere you read those logs. The Dashboard gives you new views and shortcuts. Your agents get even more: the CLI, the MCP server, our docs, and our agent skills all describe the same IDs, so an agent can go from an error to the logs around it without you explaining how our logging works.
+
+## Four questions, four IDs
+
+When you debug a failure, you're usually asking: which request was this, who made it, what else were they doing, and how does it fit with what my app was doing? Each question has an ID that Supabase now records on your logs:
+
+<div className="overflow-x-auto">
+
+| ID           | What it answers                                               | Where it comes from                                                                                      |
+| ------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Request ID   | Which request was this, and what did each service do with it? | Set by the API Gateway on every request, and returned in the `sb-request-id` response header.            |
+| Auth user ID | Which user made the request?                                  | The signed-in user, from the login token (JWT) sent with the request.                                    |
+| Session ID   | What else did this user do in the same session?               | The Auth session, from the same login token.                                                             |
+| Trace ID     | How does this connect to what my app was doing?               | Sent by your app when you turn on [client-side tracing](/docs/guides/observability/client-side-tracing). |
+
+</div>
+
+You don't need to learn the differences to get started. Start with whichever ID you have. Request ID, Auth user ID, and session ID need no setup. Trace ID is there if your app already uses tracing. If you send logs to your own tools through a [log drain](/docs/guides/observability/log-drains), they also line up with the traces you already collect.
+
+## In the Dashboard
+
+A log line in the Logs tab now has four tabs: Overview, Raw JSON, Timeline, and User.
+
+**Timeline:** When a log line has a request ID, the Timeline tab shows what every service logged for that request, in order. Select any line to see its details, then go back to the timeline.
+
+**User:** When a log line belongs to a signed-in user, the User tab shows who they are and links to their page in Auth, where you can open all of that user's logs.
+
+You can also filter the logs list by `requestId`, `traceId`, or user attributes.
+
+## In your terminal, and for your agents
+
+The same IDs work anywhere you can run a query: from your laptop, from a script on a server, or from a coding agent like Claude Code or Cursor. The steps are the same every time:
+
+1. **Start with an ID.** Take one from a log line in the Dashboard, the `sb-request-id` header your app logged next to an error, an Auth user ID from a support ticket, or a trace ID from your own tracing tool.
+2. **Point at the right project or branch.** Every query takes a project ref, so you can investigate production, staging, or a preview branch without switching anything.
+3. **Ask for every log that carries that ID.** Logs from all services come back together, in order.
+
+## The Supabase CLI v3
+
+[Supabase CLI v3](/blog/supabase-cli-v3-agentic-debugging) adds `supabase logs`, so you can read and search your logs from the terminal, with SQL when you need it.
+
+```bash
+supabase logs --remote=<project-or-branch-ref> --level warn --since 24h
+```
+
+Then pass relevant IDs to a SQL query to bring together all the logs which carry the same ID. Here's the query for a trace ID:
+
+```bash
+supabase logs --remote=<project-or-branch-ref> --since 24h --sql "
+select source, timestamp, event_message
+from logs
+where log_attributes['trace_id'] = '<trace_id>'
+order by timestamp
+"
+```
+
+To search by a different ID, change the attribute you filter on:
+
+<div className="overflow-x-auto">
+
+| To follow    | Filter on                                                           |
+| ------------ | ------------------------------------------------------------------- |
+| A request    | `log_attributes['request.sb.request_id']`                           |
+| An Auth user | `log_attributes['request.sb.jwt.sub']`                              |
+| A session    | `log_attributes['request.sb.jwt.authorization.payload.session_id']` |
+| A trace      | `log_attributes['trace_id']`                                        |
+
+</div>
+
+`--remote` takes any project or branch ref you have access to. A query covers up to 24 hours; set the range with `--since`, or with `--from` and `--to`. Add `--output-format json` when a script or an agent will read the results instead of a person.
+
+<video className="rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
+  <source
+    src="/images/blog/2026-12-10-connected-logs-find-the-root-cause-faster/connected-logs-cli.mp4"
+    type="video/mp4"
+  />
+</video>
+
+## The Supabase MCP server and agent skills
+
+Coding agents can run the same queries with the read-only `query_logs` tool in the [Supabase MCP server](/docs/guides/ai-tools/mcp#debugging). The `supabase` [agent skill](/docs/guides/ai-tools/ai-skills) teaches them how our logs fit together: which IDs to look for and how to query them across services. Give your agent an ID and a project or branch, and ask what happened. It finds the related logs and works out the cause, so you're not writing the SQL yourself.
+
+## Signal from noise
+
+Logs are a bit like insurance. You collect them all the time, at a cost, and most days you never look at them. On the day something breaks, they're often the only record of what happened. A pile of unconnected log lines doesn't help much on that day, for you or for your agent.
+
+That's what this release is about: the structure that turns noise into signal. The same IDs on logs across our services, recorded consistently, and described the same way in the Dashboard, the CLI, the MCP server, our docs, and our skills. You get shortcuts in the Dashboard. Your agents get everything they need to follow the trail on their own.
+
+## Pricing and availability
+
+Logs are available on all projects. Logs pricing will be based upon usage starting in 2027, you can follow along with our [changelog](/changelog/50925-logs-usage-based-pricing).
+
+## Getting started
+
+- **Dashboard:** open the Logs tab and click into a log line.
+- **CLI:** update to the latest Supabase CLI v3 and run `supabase logs --remote=<ref>`. See [logs in the CLI](/docs/guides/observability/cli-logs).
+- **MCP:** connect the [Supabase MCP server](/docs/guides/ai-tools/mcp#debugging) to your coding agent.
+- **Skills:** install the Supabase agent skills with `npx skills add supabase/agent-skills`. See [Agent Skills](/docs/guides/ai-tools/ai-skills). The [Supabase Plugin](/docs/guides/ai-tools/plugins) sets up the MCP server and skills together in one step.

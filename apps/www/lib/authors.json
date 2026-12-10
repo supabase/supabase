@@ -1226,5 +1226,21 @@
     "position": "Storage Engineer",
     "author_url": "https://github.com/TylerHillery",
     "author_image_url": "https://github.com/TylerHillery.png"
+  },
+  {
+    "author_id": "carlos_robles",
+    "author": "Carlos Robles",
+    "username": "croblesm",
+    "position": "Product",
+    "author_url": "https://github.com/croblesm",
+    "author_image_url": "https://github.com/croblesm.png"
+  },
+  {
+    "author_id": "colum_ferry",
+    "author": "Colum Ferry",
+    "username": "Coly010",
+    "position": "Engineering",
+    "author_url": "https://github.com/Coly010",
+    "author_image_url": "https://github.com/Coly010.png"
   }
 ]
