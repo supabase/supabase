@@ -1,0 +1,164 @@
+---
+title: 'Use Supabase with ASP.NET Core'
+subtitle: 'Learn how to create a Supabase project, add some sample data to your database, and query the data from an ASP.NET Core app.'
+breadcrumb: 'Framework Quickstarts'
+---
+
+<AiPrompt id="aspnet-core" />
+
+<$Partial path="quickstart_db_setup.mdx" />
+
+## 3. Create an ASP.NET Core app [#create-an-app]
+
+Create a web API with the `webapi` template, and go to its folder. This guide uses .NET 11.
+
+```bash
+dotnet new webapi -o my-app
+cd my-app
+```
+
+## 4. Set up AI tooling (optional) [#set-up-ai-tooling]
+
+<$Partial path="quickstart_ai_tooling.mdx" />
+
+## 5. Install the Supabase client library [#install-the-client-library]
+
+Install the [`Supabase.Extensions.DependencyInjection`](https://www.nuget.org/packages/Supabase.Extensions.DependencyInjection) package. It registers the Supabase client with ASP.NET Core dependency injection, and it installs the [`Supabase`](https://www.nuget.org/packages/Supabase) package too.
+
+```bash
+dotnet add package Supabase.Extensions.DependencyInjection
+```
+
+## 6. Declare Supabase environment variables [#declare-environment-variables]
+
+Store your project URL and publishable key with the [Secret Manager](https://learn.microsoft.com/aspnet/core/security/app-secrets) tool, so they stay out of your project files. Get both values from the following helper, or from the project [**Connect** panel](/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=dotnet&using=aspnetcore):
+
+<Button variant="primary" asChild>
+  <a href="/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=dotnet&using=aspnetcore">
+    Open Connect panel
+  </a>
+</Button>
+
+```bash
+dotnet user-secrets init
+dotnet user-secrets set "Supabase:Url" "<SUBSTITUTE_SUPABASE_URL>"
+dotnet user-secrets set "Supabase:Key" "<SUBSTITUTE_SUPABASE_PUBLISHABLE_KEY>"
+```
+
+<$Partial path="api_settings.mdx" variables={{ "framework": "dotnet", "tab": "frameworks" }} />
+
+## 7. Create the Supabase client [#create-the-client]
+
+In `Program.cs`, add the `using` directive and register the client with `AddSupabase()`, before `builder.Build()`. The code reads the URL and key from configuration. Each request gets its own `Supabase.Client`, and the clients share pooled HTTP connections.
+
+```csharp name=Program.cs
+using Supabase.Extensions.DependencyInjection;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddOpenApi();
+
+builder.Services.AddSupabase(
+    supabaseUrl: builder.Configuration["Supabase:Url"]!,
+    supabaseKey: builder.Configuration["Supabase:Key"]!);
+
+var app = builder.Build();
+```
+
+## 8. Create a data model for instruments [#create-a-data-model-for-instruments]
+
+Create an `Instrument.cs` file. The attributes map the class to the `instruments` table and its properties to the columns.
+
+```csharp name=Instrument.cs
+using Supabase.Postgrest.Attributes;
+using Supabase.Postgrest.Models;
+
+[Table("instruments")]
+public class Instrument : BaseModel
+{
+    [PrimaryKey("id")]
+    public long Id { get; set; }
+
+    [Column("name")]
+    public string Name { get; set; } = string.Empty;
+}
+```
+
+## 9. Query data from the app [#query-data]
+
+In `Program.cs`, replace the `/weatherforecast` endpoint and the `WeatherForecast` record with a `/instruments` endpoint. The endpoint gets the client from dependency injection and returns the rows as JSON. If the query fails, it logs the error and returns a problem response.
+
+```csharp name=Program.cs
+using Supabase.Extensions.DependencyInjection;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddOpenApi();
+
+builder.Services.AddSupabase(
+    supabaseUrl: builder.Configuration["Supabase:Url"]!,
+    supabaseKey: builder.Configuration["Supabase:Key"]!);
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseHttpsRedirection();
+
+app.MapGet("/instruments", async (Supabase.Client supabase) =>
+{
+    try
+    {
+        var response = await supabase.From<Instrument>().Get();
+        return Results.Ok(response.Models);
+    }
+    catch (Exception e)
+    {
+        app.Logger.LogError(e, "Error loading instruments");
+        return Results.Problem("Error loading instruments");
+    }
+});
+
+app.Run();
+```
+
+## 10. Start the app [#start-the-app]
+
+Run the app:
+
+```bash
+dotnet run
+```
+
+The app's URL appears after `Now listening on`. Open that URL with `/instruments` at the end, such as `http://localhost:5188/instruments`. The browser shows the instruments as JSON:
+
+```json
+[
+  { "id": 1, "name": "violin" },
+  { "id": 2, "name": "viola" },
+  { "id": 3, "name": "cello" }
+]
+```
+
+<$Partial path="quickstart_going_to_production.mdx" />
+
+### Settings outside development
+
+ASP.NET Core loads user secrets only when the app runs in the `Development` environment. In other environments, set the `Supabase__Url` and `Supabase__Key` environment variables. ASP.NET Core reads the double underscore as the `:` in `Supabase:Url`.
+
+## Next steps
+
+Build on this app with the following resources:
+
+- Set up [Auth](/docs/guides/auth) for your app
+- Explore the [C# reference](/docs/reference/csharp/introduction)
+- [Insert more data](/docs/guides/database/import-data) into your database
+- Upload and serve static files using [Storage](/docs/guides/storage)

@@ -446,6 +446,11 @@ export const gettingstarted: NavMenuConstant = {
           enabled: sdkCsharpEnabled,
         },
         {
+          name: 'ASP.NET Core',
+          url: '/guides/getting-started/quickstarts/aspnet-core',
+          enabled: sdkCsharpEnabled,
+        },
+        {
           name: 'Flask (Python)',
           url: '/guides/getting-started/quickstarts/flask' as `/${string}`,
           enabled: !jsOnly,
