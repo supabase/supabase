@@ -27,8 +27,10 @@ export const useGitHubAuthorizationQuery = <TData = GitHubAuthorizationData>({
     queryFn: ({ signal }) => getGitHubAuthorization(signal),
     enabled,
     staleTime: 0,
-    // A failed authorization check (e.g. 404 when GitHub isn't connected) is a final answer, not transient.
-    retry: false,
+    // An unconnected account resolves to `null` (the 404 is swallowed above), and several components
+    // mount this hook at once. Without this, each mount refetches that stale `null`. Window focus
+    // still refreshes it once the user returns from connecting GitHub.
+    refetchOnMount: (query) => query.state.data !== null,
     ...options,
   })
 }
