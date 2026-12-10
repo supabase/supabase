@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { ActivityIcon, BookOpenIcon, ChevronRightIcon, MailIcon, WrenchIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import SVG from 'react-inlinesvg'
 import { AiIconAnimation } from 'ui'
 
@@ -118,9 +118,14 @@ export const HelpOptionsList = ({
     <ResourceList className="rounded-none border-0 bg-transparent shadow-none">
       {filteredIds.map((id) => {
         const option = options[id]
+        const trackClick = () => track('help_panel_option_clicked', { option: id, source })
         const handleClick = () => {
-          track('help_panel_option_clicked', { option: id, source })
+          trackClick()
           option.onClick?.()
+        }
+        // Middle-clicking a link opens it in a new tab without firing `click`
+        const handleAuxClick = (event: MouseEvent<HTMLElement>) => {
+          if (event.button === 1) trackClick()
         }
 
         if (option.href) {
@@ -134,6 +139,7 @@ export const HelpOptionsList = ({
               target="_blank"
               rel="noreferrer noopener"
               onClick={handleClick}
+              onAuxClick={handleAuxClick}
             >
               {renderOption(option.title, option.description)}
             </ResourceItem>

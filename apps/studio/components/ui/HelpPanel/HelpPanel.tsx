@@ -43,6 +43,8 @@ export const HelpPanel = ({
   }, [helpSnap.requestedView])
 
   const isSupportView = view === 'support'
+  const trackDiscordClick = () =>
+    track('help_panel_option_clicked', { option: 'discord', source: 'help_panel' })
   const openAssistant = () => {
     onClose()
     openSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
@@ -110,12 +112,10 @@ export const HelpPanel = ({
                     target="_blank"
                     rel="noreferrer"
                     className="group dark block cursor-pointer"
-                    onClick={() =>
-                      track('help_panel_option_clicked', {
-                        option: 'discord',
-                        source: 'help_panel',
-                      })
-                    }
+                    onClick={trackDiscordClick}
+                    onAuxClick={(event) => {
+                      if (event.button === 1) trackDiscordClick()
+                    }}
                   >
                     <img
                       className="absolute inset-0 h-full w-full object-cover opacity-50 transition-opacity group-hover:opacity-40"
