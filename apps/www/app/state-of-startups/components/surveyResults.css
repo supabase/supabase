@@ -62,8 +62,12 @@
 }
 
 .marquee-row:hover .marquee-track,
-.marquee-row:focus-within .marquee-track {
+.marquee-row:has(:focus-visible) .marquee-track {
   animation-play-state: paused;
+}
+
+.marquee-row {
+  scroll-padding-inline: 4%;
 }
 
 @media (prefers-reduced-motion: reduce) {

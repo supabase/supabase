@@ -28,6 +28,7 @@ export function CohortToggle({ eyebrow, options, value, onValueChange }: CohortT
               tabIndex={0}
               key={option.label}
               type="button"
+              aria-pressed={isActive}
               onClick={() => onValueChange(option.label)}
               className={cn(
                 'relative px-3 py-1 text-xs font-mono uppercase tracking-wider border rounded-full transition-colors',
