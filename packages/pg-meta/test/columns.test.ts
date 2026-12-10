@@ -880,6 +880,38 @@ withTestDatabase('dropping column checks', async ({ executeQuery }) => {
   expect(updatedColumn!.check).toMatchInlineSnapshot(`null`)
 })
 
+withTestDatabase(
+  'adding a column check when a same-named table in another schema has the same constraint',
+  async ({ executeQuery }) => {
+    // The other schema's constraint shares its name (`t_amount_check`) but sits on a
+    // different column position, so a lookup by name alone validates against the wrong table.
+    await executeQuery(`
+      create schema archive;
+      create table public.t(amount int8 constraint t_amount_check check (amount > 0));
+      create table archive.t(id int8, amount int8);
+    `)
+
+    const { sql: retrieveSql, zod: retrieveZod } = await pgMeta.columns.retrieve({
+      schema: 'archive',
+      table: 't',
+      name: 'amount',
+    })
+    const column = retrieveZod.parse((await executeQuery(retrieveSql))[0])
+
+    const { sql: updateSql } = await pgMeta.columns.update(column!, { check: 'amount > 0' })
+    await executeQuery(updateSql)
+
+    const { sql: verifySql, zod: verifyZod } = await pgMeta.columns.retrieve({
+      schema: 'archive',
+      table: 't',
+      name: 'amount',
+    })
+    const updatedColumn = verifyZod.parse((await executeQuery(verifySql))[0])
+
+    expect(updatedColumn!.check).toBe('amount > 0')
+  }
+)
+
 withTestDatabase('column with fully-qualified type', async ({ executeQuery }) => {
   // Setup: Create table and type in separate schema
   await executeQuery(`
