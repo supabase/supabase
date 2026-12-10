@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useNavigate } from '@tanstack/react-router'
 import { IS_PLATFORM, useParams } from 'common'
 import { CheckIcon, CodeIcon, PlusIcon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -42,6 +42,8 @@ import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation
 import { useSQLSnippetFolderCreateMutation } from '@/data/content/sql-folder-create-mutation'
 import { Snippet } from '@/data/content/sql-folders-query'
 import type { SnippetWithContent } from '@/data/content/sql-folders-query'
+import { navigateToUrl } from '@/lib/navigation'
+import { useTrack } from '@/lib/telemetry/track'
 import { useSnippetFolders, useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
@@ -63,7 +65,8 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
   const { ref } = useParams()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const tabsSnap = useTabsStateSnapshot()
-  const router = useRouter()
+  const navigate = useNavigate()
+  const track = useTrack()
 
   const [open, setOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string>()
@@ -132,6 +135,12 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
         folderId = id
       }
 
+      // Computed before the moves run, so it reflects each snippet's original folder
+      const destinationFolderId = selectedId === 'root' ? null : folderId
+      const movedSnippetCount = snippets.filter(
+        (snippet) => (snippet.folder_id ?? null) !== destinationFolderId
+      ).length
+
       await Promise.all(
         snippets.map(async (snippet) => {
           let snippetContent = (snippet as SnippetWithContent)?.content
@@ -177,12 +186,20 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
               const tabId = createTabId('sql', { id: snippet.id })
               if (tabsSnap.hasTab(tabId)) {
                 tabsSnap.removeTab(tabId)
-                await router.push(`/project/${ref}/sql/${movedSnippet.id}`)
+                await navigateToUrl(navigate, `/project/${ref}/sql/${movedSnippet.id}`)
               }
             }
           }
         })
       )
+
+      if (movedSnippetCount > 0) {
+        track(
+          'sql_editor_snippet_folder_updated',
+          { snippetCount: movedSnippetCount, toNewFolder: selectedId === 'new-folder' },
+          { project: ref }
+        )
+      }
 
       toast.success(
         `Successfully moved ${snippets.length === 1 ? `"${snippets[0].name}"` : `${snippets.length} snippets`} to ${selectedId === 'root' ? 'the root of the editor' : selectedFolder}`

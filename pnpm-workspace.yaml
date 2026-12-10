@@ -11,6 +11,7 @@ updateNotifier: false
 enableGlobalVirtualStore: false
 
 catalog:
+  '@base-ui/react': ^1.9.0
   '@monaco-editor/react': 4.8.0-rc.3
   '@sentry/nextjs': ^10.75.2
   '@sentry/node': ^10.75.2
@@ -36,6 +37,7 @@ catalog:
   '@vitest/coverage-v8': ^5.1.1
   '@vitest/ui': ^5.1.1
   cn: ^0.4.0
+  github-slugger: ^2.0.0
   lodash: ^4.18.1
   lodash-es: ^4.18.1
   # Latest v1.x that satisfies minimumReleaseAge (72h). Newer patch releases
@@ -47,6 +49,7 @@ catalog:
   next-themes: ^0.4.6
   # Pin exact version while oxfmt is 0.x so patch releases don't cause surprise CI diffs.
   oxfmt: 0.79.0
+  oxlint: 1.96.0
   postcss: ^8.5.18
   radix-ui: ^1.4.3
   react: ^19.2.6

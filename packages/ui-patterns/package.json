@@ -54,25 +54,13 @@
       "import": "./src/AuthenticatedDropdownMenu/index.tsx",
       "types": "./src/AuthenticatedDropdownMenu/index.tsx"
     },
-    "./Banners/Announcement": {
-      "import": "./src/Banners/Announcement.tsx",
-      "types": "./src/Banners/Announcement.tsx"
-    },
-    "./Banners/AnnouncementBanner": {
-      "import": "./src/Banners/AnnouncementBanner.tsx",
-      "types": "./src/Banners/AnnouncementBanner.tsx"
-    },
     "./Banners/Countdown": {
       "import": "./src/Banners/Countdown.tsx",
       "types": "./src/Banners/Countdown.tsx"
     },
-    "./Banners/LW15Banner": {
-      "import": "./src/Banners/LW15Banner.tsx",
-      "types": "./src/Banners/LW15Banner.tsx"
-    },
-    "./Banners": {
-      "import": "./src/Banners/index.ts",
-      "types": "./src/Banners/index.ts"
+    "./Banners/LaunchWeek16Stickers": {
+      "import": "./src/Banners/LaunchWeek16Stickers.tsx",
+      "types": "./src/Banners/LaunchWeek16Stickers.tsx"
     },
     "./Chart/charts/chart-bar": {
       "import": "./src/Chart/charts/chart-bar.tsx",
@@ -431,6 +419,10 @@
       "import": "./src/FilterBar/utils.ts",
       "types": "./src/FilterBar/utils.ts"
     },
+    "./GlassLens": {
+      "import": "./src/GlassLens/index.tsx",
+      "types": "./src/GlassLens/index.tsx"
+    },
     "./GlassPanel": {
       "import": "./src/GlassPanel/index.tsx",
       "types": "./src/GlassPanel/index.tsx"
@@ -647,23 +639,6 @@
     "./PrivacySettings": {
       "import": "./src/PrivacySettings/index.tsx",
       "types": "./src/PrivacySettings/index.tsx"
-    },
-    "./PromoToast/PromoBg": {
-      "import": "./src/PromoToast/PromoBg.tsx",
-      "types": "./src/PromoToast/PromoBg.tsx"
-    },
-    "./PromoToast/PromoToast": {
-      "import": "./src/PromoToast/PromoToast.tsx",
-      "types": "./src/PromoToast/PromoToast.tsx"
-    },
-    "./PromoToast": {
-      "import": "./src/PromoToast/index.ts",
-      "types": "./src/PromoToast/index.ts"
-    },
-    "./PromoToast/styles.css": {
-      "style": "./src/PromoToast/styles.css",
-      "import": "./src/PromoToast/styles.css",
-      "types": "./src/PromoToast/styles.css"
     },
     "./Row/Row.utils": {
       "import": "./src/Row/Row.utils.ts",
@@ -936,7 +911,7 @@
     "common": "workspace:*",
     "common-tags": "^1.8.2",
     "dayjs": "^1.11.13",
-    "github-slugger": "^2.0.0",
+    "github-slugger": "catalog:",
     "highlightjs-curl": "^1.3.0",
     "icons": "workspace:*",
     "js-yaml": "^3.14.1",
@@ -993,7 +968,6 @@
     "@vitest/coverage-v8": "catalog:",
     "api-types": "workspace:*",
     "config": "workspace:*",
-    "next-router-mock": "^0.9.13",
     "tailwindcss": "^4.2.4",
     "tsx": "catalog:",
     "typescript": "catalog:",
@@ -1001,8 +975,5 @@
     "vfile": "^6.0.3",
     "vite": "catalog:",
     "vitest": "catalog:"
-  },
-  "peerDependencies": {
-    "next": "catalog:"
   }
 }

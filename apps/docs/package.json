@@ -11,6 +11,8 @@
     "build:federated-content": "tsx --conditions=react-server ./scripts/federated-content/fetch-federated-content.ts",
     "build:reference-markdown": "maybe-turbo tsx ./internals/generate-reference-markdown.ts",
     "build:markdown": "maybe-turbo",
+    "build:markdown-sitemap": "maybe-turbo tsx ./internals/generate-markdown-sitemap.ts",
+    "build:markdown-full": "maybe-turbo tsx ./internals/generate-markdown-full.ts",
     "check:removed-anchors": "tsx ./scripts/check-removed-anchors.ts",
     "build:gz-archive": "maybe-turbo tsx ./internals/generate-gz-archive.ts",
     "build:sitemap": "maybe-turbo tsx ./internals/generate-sitemap.ts",
@@ -40,7 +42,7 @@
     "test:local": "vitest --exclude \"**/*.smoke.test.ts\" --exclude \"**/*.nav-check.test.ts\"",
     "test:local:unwatch": "vitest --exclude \"**/*.smoke.test.ts\" --exclude \"**/*.nav-check.test.ts\" --run",
     "test:nav-checks": "vitest --run nav-check",
-    "test:smoke": "maybe-turbo vitest -t \"prod smoke test\"",
+    "test:smoke": "maybe-turbo vitest --run smoke.test",
     "typecheck": "maybe-turbo \"next typegen && tsc --noEmit\""
   },
   "dependencies": {
@@ -69,7 +71,7 @@
     "config": "workspace:*",
     "dev-tools": "workspace:*",
     "eslint-config-supabase": "workspace:*",
-    "github-slugger": "^2.0.0",
+    "github-slugger": "catalog:",
     "graphql": "^16.10.0",
     "graphql-validation-complexity": "^0.4.2",
     "gray-matter": "^4.0.3",
