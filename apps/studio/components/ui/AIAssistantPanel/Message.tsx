@@ -5,7 +5,7 @@ import { cn, copyToClipboard } from 'ui'
 
 import { DeleteMessageConfirmModal } from './DeleteMessageConfirmModal'
 import { MessageActions } from './Message.Actions'
-import type { AddToolApprovalResponse, MessageInfo } from './Message.Context'
+import type { AddToolApprovalResponse, MessageInfo, ToolDecisionHandler } from './Message.Context'
 import { MessageProvider, useMessageActionsContext, useMessageInfoContext } from './Message.Context'
 import { MessageDisplay } from './Message.Display'
 
@@ -108,6 +108,7 @@ interface MessageProps {
   onEdit: (id: string) => void
   onBranch: (id: string) => void
   onCopy?: () => void
+  onToolDecision?: ToolDecisionHandler
   isAfterEditedMessage: boolean
   isBeingEdited: boolean
   onCancelEdit: () => void
@@ -154,6 +155,7 @@ export const Message = memo(function Message(props: MessageProps) {
       onEdit: props.onEdit,
       onBranch: props.onBranch,
       onCopy: props.onCopy,
+      onToolDecision: props.onToolDecision,
       onCancelEdit: props.onCancelEdit,
       onRate: props.onRate,
     }),
@@ -163,6 +165,7 @@ export const Message = memo(function Message(props: MessageProps) {
       props.onEdit,
       props.onBranch,
       props.onCopy,
+      props.onToolDecision,
       props.onCancelEdit,
       props.onRate,
     ]

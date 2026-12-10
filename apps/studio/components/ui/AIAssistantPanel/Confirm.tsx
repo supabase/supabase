@@ -4,7 +4,7 @@ import { type PropsWithChildren, type ReactNode } from 'react'
 import { Button, cn } from 'ui'
 
 import { getConfirmFooterBar, type ConfirmFooterApprovalState } from './Confirm.utils'
-import { useTrack } from '@/lib/telemetry/track'
+import { useToolDecisionHandler } from './Message.Context'
 
 type AssistantToolType = AssistantToolConfirmationClickedEvent['properties']['toolType']
 
@@ -140,7 +140,7 @@ export const Confirm = ({
   onCancel,
   onConfirm,
 }: PropsWithChildren<ConfirmProps>) => {
-  const track = useTrack()
+  const onToolDecision = useToolDecisionHandler()
   const bar = getConfirmFooterBar(state)
   const showLoading = bar.isLoading || extraLoading || isLoading
   const isApprovalRequested = state === 'approval-requested'
@@ -182,7 +182,7 @@ export const Confirm = ({
             onCancel &&
             (() => {
               if (toolType) {
-                track('assistant_tool_confirmation_clicked', { toolType, decision: 'deny' })
+                onToolDecision?.(toolType, 'deny')
               }
               return onCancel()
             })
@@ -191,7 +191,7 @@ export const Confirm = ({
             if (onConfirm) {
               await onConfirm()
               if (toolType) {
-                track('assistant_tool_confirmation_clicked', { toolType, decision: 'approve' })
+                onToolDecision?.(toolType, 'approve')
               }
             }
           }}

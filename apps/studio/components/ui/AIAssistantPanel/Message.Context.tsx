@@ -1,3 +1,4 @@
+import type { AssistantToolConfirmationClickedEvent } from 'common/telemetry-constants'
 import { createContext, useContext, type PropsWithChildren } from 'react'
 
 export type AddToolApprovalResponse = (args: {
@@ -5,6 +6,11 @@ export type AddToolApprovalResponse = (args: {
   approved: boolean
   reason?: string
 }) => void | PromiseLike<void>
+
+export type ToolDecisionHandler = (
+  toolType: AssistantToolConfirmationClickedEvent['properties']['toolType'],
+  decision: AssistantToolConfirmationClickedEvent['properties']['decision']
+) => void
 
 export interface MessageInfo {
   id: string
@@ -28,6 +34,7 @@ export interface MessageActions {
   onEdit: (id: string) => void
   onBranch: (id: string) => void
   onCopy?: () => void
+  onToolDecision?: ToolDecisionHandler
   onCancelEdit: () => void
   onRate?: (id: string, rating: 'positive' | 'negative', reason?: string) => void
 }
@@ -49,6 +56,14 @@ export function useMessageActionsContext() {
     throw Error('useMessageActionsContext must be used within a MessageProvider')
   }
   return ctx
+}
+
+/**
+ * Tracking lives behind this handler so `Confirm` doesn't call `useTrack`, which subscribes
+ * every tool card to the project and org queries. Returns undefined outside a message.
+ */
+export function useToolDecisionHandler() {
+  return useContext(MessageActionsContext)?.onToolDecision
 }
 
 export function MessageProvider({

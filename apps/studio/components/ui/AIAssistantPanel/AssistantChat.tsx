@@ -29,6 +29,7 @@ import {
   ConversationScrollButton,
 } from './elements/Conversation'
 import { Message } from './Message'
+import type { ToolDecisionHandler } from './Message.Context'
 import { groupMessageParts } from './Message.Parts.utils'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { useCheckOpenAIKeyQuery } from '@/data/ai/check-api-key-query'
@@ -235,6 +236,13 @@ export const AssistantChat = ({
     [trackRef, onBranchChat]
   )
 
+  const handleToolDecision = useCallback<ToolDecisionHandler>(
+    (toolType, decision) => {
+      trackRef.current('assistant_tool_confirmation_clicked', { toolType, decision })
+    },
+    [trackRef]
+  )
+
   const handleCopyMessage = useCallback(() => {
     trackRef.current('assistant_message_action_clicked', { action: 'copy' })
   }, [trackRef])
@@ -358,6 +366,7 @@ export const AssistantChat = ({
               rating={messageRatings[message.id] ?? null}
               onBranch={handleBranchMessage}
               onCopy={handleCopyMessage}
+              onToolDecision={handleToolDecision}
             />
             {branchedConversation && branchedFrom?.messageId === message.id && (
               <div className="flex items-center gap-2 mt-6">
