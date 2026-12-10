@@ -341,3 +341,44 @@ withTestDatabase('includes provider information from identities', async ({ execu
   expect(result[0].providers).toContain('google')
   expect(result[0].providers).toContain('github')
 })
+
+// Pure SQL-string tests: no database needed. The optimized email search
+// compares lower(email) against the keyword range, so the bounds must be
+// lowercased too: an uppercase letter in the keyword made the range empty
+// under bytewise collation (lower(email) starts lowercase, the upper bound
+// starts with the same uppercase letter).
+test('optimized email search lowercases the keyword bounds', () => {
+  const sql = getPaginatedUsersSQL({
+    sort: 'created_at',
+    order: 'desc',
+    keywords: 'John',
+    column: 'email',
+  })
+  expect(sql).toContain("lower(email) >= 'john'")
+  expect(sql).toContain("lower(email) < 'joho'")
+  expect(sql).not.toContain("'John'")
+})
+
+test('optimized email search lowercases the keyset cursor', () => {
+  const sql = getPaginatedUsersSQL({
+    sort: 'created_at',
+    order: 'desc',
+    keywords: 'John',
+    column: 'email',
+    startAt: 'John@supabase.io',
+  })
+  expect(sql).toContain("lower(email) > 'john@supabase.io'")
+  expect(sql).not.toContain("'John@supabase.io'")
+})
+
+test('optimized id search lowercases an uppercase hex prefix', () => {
+  const sql = getPaginatedUsersSQL({
+    sort: 'created_at',
+    order: 'desc',
+    keywords: 'AB12',
+    column: 'id',
+  })
+  expect(sql).toContain("id >= 'ab120000-0000-4000-8000-000000000000'")
+  expect(sql).toContain("id < 'ab12ffff-ffff-4fff-bfff-ffffffffffff'")
+  expect(sql).not.toContain("'AB12")
+})
