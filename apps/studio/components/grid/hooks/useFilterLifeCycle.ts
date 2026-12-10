@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef } from 'react'
 import { filtersToUrlParams, formatFilterURLParams } from '../SupabaseGrid.utils'
 import type { Filter } from '../types'
 import { useTableEditorFiltersSort } from '@/hooks/misc/useTableEditorFiltersSort'
+import { parseSearch } from '@/lib/router-search-params'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 
 const getUrlTableId = (path: string) => path.match(/\/editor\/(\d+)\/?$/)?.[1]
@@ -65,7 +66,9 @@ export function useSyncFiltersToUrl() {
     pushedUrlFiltersKeyRef.current = null
     if (getUrlTableId(window.location.pathname) !== String(snap.originalTable.id)) return
 
-    const filters = new URLSearchParams(window.location.search).getAll('filter')
+    const rawFilter = parseSearch(window.location.search).filter
+    const filters =
+      rawFilter === undefined ? [] : Array.isArray(rawFilter) ? rawFilter : [rawFilter]
     const filtersKey = JSON.stringify(filters)
     lastUrlFiltersKeyRef.current = filtersKey
     if (filtersKey !== JSON.stringify(toUrlFilters(snap.filters))) {

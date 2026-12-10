@@ -14,9 +14,7 @@ export const Route = createFileRoute('/project/$ref/functions/$functionSlug')({
 
 function FunctionDetailsShell() {
   const title = useMatches({
-    select: (matches) =>
-      (matches[matches.length - 1]?.staticData as { edgeFunctionDetailsTitle?: string } | undefined)
-        ?.edgeFunctionDetailsTitle ?? '',
+    select: (matches) => matches[matches.length - 1]?.staticData.edgeFunctionDetailsTitle ?? '',
   })
 
   return (
