@@ -82,11 +82,21 @@ If a custom role still inherits privileges you didn't grant explicitly, see [Cus
 
 ## Supabase roles
 
-Postgres comes with a set of [predefined roles](https://www.postgresql.org/docs/current/predefined-roles.html). Supabase extends this with a default set of roles which are configured on your database when you start a new project:
+Postgres comes with a set of [predefined roles](https://www.postgresql.org/docs/current/predefined-roles.html). Supabase extends this with a default set of roles which are configured on your database when you start a new project. Supabase creates some of these roles only when you enable a feature, such as Database Webhooks.
+
+To list the roles in your database, run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
+
+```sql
+select rolname, rolcanlogin, rolbypassrls
+from pg_roles
+order by rolname;
+```
+
+You can't drop or alter the roles that Supabase services depend on, such as `supabase_admin`, `supabase_auth_admin`, and `supabase_storage_admin`, or grant membership in them.
 
 ### `postgres`
 
-The default Postgres role. This has admin privileges.
+The default role you connect as, in the Dashboard and with your database password. This role has administrator privileges, such as creating roles and bypassing Row Level Security, but it isn't a superuser. See [Superuser access and unsupported operations](/docs/guides/database/postgres/roles-superuser). Tables and functions you create as `postgres` belong to `postgres`.
 
 ### `anon`
 
@@ -107,11 +117,23 @@ For elevated access. This role is used by the API (PostgREST) to bypass Row Leve
 
 ### `supabase_auth_admin`
 
-Used by the Auth middleware to connect to the database and run migration. Access is scoped to the `auth` schema.
+Used by the Auth middleware to connect to the database and run migration. Access is scoped to the `auth` schema, and the role owns its tables and functions.
 
 ### `supabase_storage_admin`
 
-Used by the Storage middleware to connect to the database and run migration. Access is scoped to the `storage` schema.
+Used by the Storage middleware to connect to the database and run migration. Access is scoped to the `storage` schema, and the role owns its tables and functions, such as `storage.objects` and `storage.buckets`.
+
+### `supabase_functions_admin`
+
+Used by [Database Webhooks](/docs/guides/database/webhooks). Supabase creates it when you enable Database Webhooks or the [`pg_net`](/docs/guides/database/extensions/pg_net) extension. It owns the `supabase_functions` tables and the `supabase_functions.http_request()` function, and webhook requests run as this role.
+
+### `supabase_realtime_admin`
+
+Owns Realtime tables and functions in the `realtime` schema, such as `realtime.messages`. `supabase_admin` owns the rest.
+
+### `supabase_replication_admin`
+
+Used to synchronize [Read Replicas](/docs/guides/platform/read-replicas). It can log in and has replication privileges.
 
 ### `supabase_etl_admin`
 
@@ -125,13 +147,85 @@ This role:
 - Can create event triggers
 - Can write to the `etl` schema
 
+### `supabase_read_only_user`
+
+A role for read-only access that can log in. It reads every table through the predefined `pg_read_all_data` role, bypasses Row Level Security, and starts every transaction as read-only. SQL snippets that a project member with the [Read-Only role](/docs/guides/platform/access-control) runs use this role.
+
+### `supabase_privileged_role`
+
+A group role, granted to `postgres` and `supabase_etl_admin`. Its members can run some operations that are normally restricted to superusers, such as setting logging parameters like `log_min_duration_statement` and `pgaudit.log`.
+
+### `pgbouncer`
+
+Used by the dedicated pooler (PgBouncer) to look up the credentials of the roles that connect through it.
+
+### `cli_login_postgres`
+
+Used by the [Supabase CLI](/docs/guides/local-development/cli/getting-started) when you run a command against a linked project without your database password. The CLI connects as this temporary role and then switches to `postgres`. Your migrations and queries run as `postgres`, so the objects they create belong to `postgres`.
+
 ### `dashboard_user`
 
 The Supabase Dashboard doesn't connect as this role. Queries you run in the Dashboard execute as `postgres` and include a `-- source: dashboard` comment, which you can use to [find them in the Postgres logs](/kb/troubleshooting/how-to-interpret-and-explore-the-postgres-logs-OuCIOj).
 
 ### `supabase_admin`
 
-An internal role Supabase uses for administrative tasks, such as running upgrades and automations.
+An internal role Supabase uses for administrative tasks, such as running upgrades and automations. It's the only superuser in your database, and Realtime connects as it.
+
+### Extension roles
+
+Some extensions create their own roles. `pg_tle` creates `pgtle_admin`. [`pgsodium`](/docs/guides/database/extensions/pgsodium), which is pending deprecation, creates `pgsodium_keyholder`, `pgsodium_keyiduser`, and `pgsodium_keymaker`.
+
+## Ownership of Supabase schemas
+
+Auth, Storage, Realtime, and Database Webhooks keep their data in their own schemas. `supabase_admin` owns each of these schemas, and the service's role owns the tables and functions in it:
+
+| Schema               | Owner of its tables and functions             |
+| -------------------- | --------------------------------------------- |
+| `auth`               | `supabase_auth_admin`                         |
+| `storage`            | `supabase_storage_admin`                      |
+| `realtime`           | `supabase_admin` or `supabase_realtime_admin` |
+| `supabase_functions` | `supabase_functions_admin`                    |
+
+`postgres` isn't a member of `supabase_admin`, `supabase_auth_admin`, or `supabase_storage_admin`. It is a member of `supabase_functions_admin`, so it can alter the `supabase_functions` tables, but changing them can break Database Webhooks.
+
+To check who owns the tables in a schema, run:
+
+```sql
+select tablename, tableowner
+from pg_tables
+where schemaname = 'storage';
+```
+
+## Restrictions on the `auth`, `storage`, and `realtime` schemas
+
+On the Supabase Platform, `postgres` can't change the structure of the `auth`, `storage`, and `realtime` schemas. These restrictions started on April 21, 2025. See the [changelog announcement](/changelog/34270-restricting-access-on-auth-storage-and-realtime-schemas-on-april-21-2025).
+
+In these schemas, you can't:
+
+- Create tables or functions
+- Drop tables or functions
+- Create indexes on tables
+- Insert, update, delete, or truncate rows in the migration tables `auth.schema_migrations`, `storage.migrations`, and `realtime.schema_migrations`
+- Revoke privileges on their tables from the API roles, such as `anon`
+
+A `revoke` on these tables returns no error, but the API roles keep their privileges.
+
+You can still:
+
+- Create foreign keys that reference tables in these schemas, such as `auth.users`
+- Create RLS policies and triggers on the tables that the changelog announcement lists:
+  - `auth.users`, `auth.identities`, `auth.sessions`, `auth.refresh_tokens`, and `auth.audit_log_entries`
+  - `storage.objects`, `storage.buckets`, `storage.migrations`, `storage.s3_multipart_uploads`, and `storage.s3_multipart_uploads_parts`
+  - `realtime.messages`
+
+These errors are expected and don't mean your project is misconfigured:
+
+- `permission denied for schema auth` (or `storage`, or `realtime`) when you create a table or function in the schema.
+- `must be owner of table users` (or another table name) when you create an index, drop a table, or alter a table in the schema.
+
+Row Level Security is already enabled on `storage.objects`, `realtime.messages`, and `auth.users`. Leave `enable row level security` statements for them out of your migrations, because they fail with the `must be owner` error.
+
+Create your own tables and functions in `public` or in a schema you own. To connect them to a service's data, add foreign keys to its tables, or triggers on them.
 
 ## Resources
 
