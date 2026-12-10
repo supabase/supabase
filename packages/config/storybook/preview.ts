@@ -2,18 +2,28 @@ import { definePreview } from '@storybook/react-vite'
 import addonA11y from '@storybook/addon-a11y'
 import addonVitest from '@storybook/addon-vitest'
 import addonDocs from '@storybook/addon-docs'
-import addonThemes, { withThemeByClassName } from '@storybook/addon-themes'
+import addonThemes, { withThemeByDataAttribute } from '@storybook/addon-themes'
+import { theme } from './theme'
+import { getPreferredColorScheme } from './get-preferred-color-scheme'
+
+const preferredColorScheme = getPreferredColorScheme()
 
 export default definePreview({
   addons: [addonThemes(), addonA11y(), addonVitest(), addonDocs()],
   decorators: [
-    withThemeByClassName({
-      themes: {
-        light: 'light',
-        dark: 'dark',
-      },
-      defaultTheme: 'light',
-    }),
+    (storyFn, context) => {
+      // In documentation mode, we want the stories to be in the storybook app theme,
+      // otherwise they'll look odd inside the docs
+      if (context.viewMode === 'docs') return storyFn()
+
+      return withThemeByDataAttribute({
+        themes: {
+          light: 'light',
+          dark: 'dark',
+        },
+        defaultTheme: preferredColorScheme,
+      })(storyFn, context)
+    },
   ],
   parameters: {
     backgrounds: { disable: true },
@@ -23,6 +33,9 @@ export default definePreview({
       // 'error' - fail CI on a11y violations
       // 'off' - skip a11y checks entirely
       test: 'todo',
+    },
+    docs: {
+      theme,
     },
   },
 })
