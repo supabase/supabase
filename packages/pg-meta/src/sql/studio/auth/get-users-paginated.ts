@@ -123,18 +123,25 @@ export const getPaginatedUsersSQL = ({
   const firstOperator = startAt ? safeSql`>` : safeSql`>=`
 
   if (column === 'email') {
-    const range = stringRange(keywords ?? '')
+    // The column is lowercased in the comparison, so the keyword bounds and
+    // the keyset cursor must be too: an uppercase letter in either makes the
+    // range empty under bytewise collation (lower(email) starts lowercase,
+    // the bound starts with the same uppercase letter).
+    const range = stringRange((keywords ?? '').toLowerCase())
 
-    whereStatement = safeSql`where lower(email) ${firstOperator} ${literal(startAt ? startAt : range[0])} ${range[1] ? safeSql`and lower(email) < ${literal(range[1])}` : safeSql``} and instance_id = '00000000-0000-0000-0000-000000000000'::uuid order by instance_id, lower(email) asc limit ${literal(limit)}`
+    whereStatement = safeSql`where lower(email) ${firstOperator} ${literal(startAt ? startAt.toLowerCase() : range[0])} ${range[1] ? safeSql`and lower(email) < ${literal(range[1])}` : safeSql``} and instance_id = '00000000-0000-0000-0000-000000000000'::uuid order by instance_id, lower(email) asc limit ${literal(limit)}`
   } else if (column === 'phone') {
     const range = stringRange(keywords ?? '')
     whereStatement = safeSql`where phone ${firstOperator} ${literal(startAt ? startAt : range[0])} ${range[1] ? safeSql`and phone < ${literal(range[1])}` : safeSql``} order by phone asc limit ${literal(limit)}`
   } else if (column === 'id') {
-    const isMatchingUUIDValue = prefixToUUID(keywords ?? '', false) === keywords
+    // UUIDs are stored lowercase, so an uppercase hex prefix needs the same
+    // lowercasing as the email bounds above, or the range is empty.
+    const searchKeywords = (keywords ?? '').toLowerCase()
+    const isMatchingUUIDValue = prefixToUUID(searchKeywords, false) === searchKeywords
     if (isMatchingUUIDValue) {
-      whereStatement = safeSql`where id = ${literal(keywords)} order by id asc limit ${literal(limit)}`
+      whereStatement = safeSql`where id = ${literal(searchKeywords)} order by id asc limit ${literal(limit)}`
     } else {
-      whereStatement = safeSql`where id ${firstOperator} ${literal(startAt ? startAt : prefixToUUID(keywords ?? '', false))} and id < ${literal(prefixToUUID(keywords ?? '', true))} order by id asc limit ${literal(limit)}`
+      whereStatement = safeSql`where id ${firstOperator} ${literal(startAt ? startAt : prefixToUUID(searchKeywords, false))} and id < ${literal(prefixToUUID(searchKeywords, true))} order by id asc limit ${literal(limit)}`
     }
   }
 
