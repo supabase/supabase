@@ -93,7 +93,7 @@ export const lw16Days: LW16Day[] = [
       { title: 'Connected Logs', blog: '/blog/connected-logs-find-the-root-cause-faster' },
     ],
     stickers: [
-      { file: 'day-4-bug-catcher.svg', width: 56, height: 53 },
+      { file: 'day-4-bug-catcher.webp', width: 56, height: 53 },
       { file: 'day-4-terminal.svg', width: 52, height: 52 },
       { file: 'day-4-matching-ids.svg', width: 78, height: 26 },
       { file: 'day-4-live-logs.svg', width: 42, height: 53 },
