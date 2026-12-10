@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   formatRoundedCurrency,
+  getActiveProjectsOnNano,
   getDueTodayBreakdown,
   getPausedProjects,
   getPlanChangeSummary,
@@ -303,6 +304,33 @@ describe('getPausedProjects', () => {
     ] as OrgProject[]
 
     expect(getPausedProjects(projects).map((project) => project.ref)).toEqual(['b', 'd', 'e'])
+  })
+})
+
+describe('getActiveProjectsOnNano', () => {
+  it('keeps healthy projects and projects coming up on nano compute', () => {
+    const projects = [
+      { ref: 'a', status: 'ACTIVE_HEALTHY', databases: [] },
+      {
+        ref: 'b',
+        status: 'COMING_UP',
+        databases: [{ identifier: 'b', infra_compute_size: 'nano' }],
+      },
+      {
+        ref: 'c',
+        status: 'COMING_UP',
+        databases: [{ identifier: 'c', infra_compute_size: 'micro' }],
+      },
+      { ref: 'd', status: 'INACTIVE', databases: [] },
+    ] as unknown as OrgProject[]
+
+    expect(getActiveProjectsOnNano(projects).map((project) => project.ref)).toEqual(['a', 'b'])
+  })
+
+  it('skips a project that is coming up with no databases yet', () => {
+    const projects = [{ ref: 'a', status: 'COMING_UP', databases: [] }] as unknown as OrgProject[]
+
+    expect(getActiveProjectsOnNano(projects)).toEqual([])
   })
 })
 

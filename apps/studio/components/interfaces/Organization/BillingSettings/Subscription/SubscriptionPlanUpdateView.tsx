@@ -13,6 +13,7 @@ import PaymentMethodSelection from './PaymentMethodSelection'
 import { PlanChangeBill } from './PlanChangeBill'
 import { PlanChangeNotes } from './PlanChangeNotes'
 import {
+  getActiveProjectsOnNano,
   getDueTodayBreakdown,
   getPausedProjects,
   getPlanChangeSummary,
@@ -316,11 +317,7 @@ export const SubscriptionPlanUpdateView = ({
 
   // If there is only a single project, we can directly link to the specific project - otherwise we default to the generic `_` placeholder
   // which opens a project selection page
-  const activeProjectsOnNano = projects.filter(
-    (it) =>
-      it.status === 'ACTIVE_HEALTHY' ||
-      (it.status === 'COMING_UP' && it.databases[0].infra_compute_size === 'nano')
-  )
+  const activeProjectsOnNano = getActiveProjectsOnNano(projects)
   const exampleProjectRef = activeProjectsOnNano.length === 1 ? activeProjectsOnNano[0].ref : '_'
 
   const showPaymentMethodSelection =
