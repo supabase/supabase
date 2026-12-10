@@ -162,10 +162,6 @@ Future<void> signOut() async {
 When your user signs out, call [signOut()](/docs/reference/kotlin/auth-signout) to remove them from the browser session and any objects from localStorage:
 
 ```kotlin
-import { createClient } from '@supabase/supabase-js';
-const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...');
-
-// ---cut---
 suspend fun signOut() {
 	supabase.auth.signOut()
 }

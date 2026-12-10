@@ -20,6 +20,7 @@ import { RowMenu } from './RowMenu'
 import { UpdateVersionModal } from './UpdateVersionModal'
 import { useDestinationInformation } from './useDestinationInformation'
 import { AlertError } from '@/components/ui/AlertError'
+import { RegionFlag } from '@/components/ui/RegionFlag'
 import { useDeleteDestinationPipelineMutation } from '@/data/replication/delete-destination-pipeline-mutation'
 import { useReplicationPipelineReplicationStatusQuery } from '@/data/replication/pipeline-replication-status-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
@@ -37,12 +38,14 @@ interface DestinationRowProps {
   /** The cluster this destination belongs to. `undefined` means the default cluster. */
   clusterId: string | undefined
   pipelineRegion?: string
+  pipelineRegionCode?: string | null
 }
 
 export const DestinationRow = ({
   destinationId,
   clusterId,
   pipelineRegion,
+  pipelineRegionCode,
 }: DestinationRowProps) => {
   const navigate = useNavigate()
   const { ref: projectRef } = useParams()
@@ -230,7 +233,12 @@ export const DestinationRow = ({
           </TableCell>
 
           <TableCell className="text-foreground-light whitespace-nowrap">
-            {pipelineRegion ?? 'Unavailable'}
+            <span className="inline-flex items-center gap-2">
+              {pipelineRegion && pipelineRegionCode && (
+                <RegionFlag className="w-4 shrink-0" region={pipelineRegionCode} />
+              )}
+              <span>{pipelineRegion ?? 'Unavailable'}</span>
+            </span>
           </TableCell>
 
           <TableCell>
