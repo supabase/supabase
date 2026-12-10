@@ -58,7 +58,7 @@ export const BannerTermsDpaUpdate = () => {
               Learn more
             </Button>
           </DialogTrigger>
-          <DialogContent size="large" aria-describedby={undefined}>
+          <DialogContent size="medium" aria-describedby={undefined}>
             <DialogHeader>
               <DialogTitle>Terms of Service and DPA update</DialogTitle>
             </DialogHeader>
@@ -80,7 +80,7 @@ export const BannerTermsDpaUpdate = () => {
             </DialogSection>
             <DialogSectionSeparator />
             <DialogDisclosure>
-              <DialogDisclosureTrigger className="px-4 py-4 md:px-5">
+              <DialogDisclosureTrigger className="px-4 py-4 font-medium text-foreground md:px-5">
                 What’s new in our ToS
               </DialogDisclosureTrigger>
               <DialogDisclosureContent>
@@ -113,7 +113,7 @@ export const BannerTermsDpaUpdate = () => {
             </DialogDisclosure>
             <DialogSectionSeparator />
             <DialogDisclosure>
-              <DialogDisclosureTrigger className="px-4 py-4 md:px-5">
+              <DialogDisclosureTrigger className="px-4 py-4 font-medium text-foreground md:px-5">
                 What’s new in our DPA
               </DialogDisclosureTrigger>
               <DialogDisclosureContent>
