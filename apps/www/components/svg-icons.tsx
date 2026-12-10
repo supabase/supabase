@@ -104,3 +104,15 @@ export const CsharpIcon = (props: any) => (
     />
   </svg>
 )
+export const KotlinIcon = (props: any) => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 125 125"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path d="M0 0h125L62.669 62.5 125 125H0z" fill="currentColor" />
+  </svg>
+)

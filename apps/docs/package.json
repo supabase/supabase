@@ -71,7 +71,7 @@
     "config": "workspace:*",
     "dev-tools": "workspace:*",
     "eslint-config-supabase": "workspace:*",
-    "github-slugger": "^2.0.0",
+    "github-slugger": "catalog:",
     "graphql": "^16.10.0",
     "graphql-validation-complexity": "^0.4.2",
     "gray-matter": "^4.0.3",
