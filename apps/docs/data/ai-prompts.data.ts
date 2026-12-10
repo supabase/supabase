@@ -54,8 +54,9 @@ database.new and run the instruments table SQL. Then:
    \`dotnet add package Supabase.Extensions.DependencyInjection\`.
 3. Run \`dotnet user-secrets init\`, then store your project URL and publishable
    key as the \`Supabase:Url\` and \`Supabase:Key\` user secrets.
-4. In \`Program.cs\`, register the client with \`builder.Services.AddSupabase()\`,
-   reading the URL and key from configuration.
+4. In \`Program.cs\`, register the client with
+   \`builder.Services.AddSupabase(supabaseUrl, supabaseKey)\`, reading both values
+   from configuration.
 5. Add an \`Instrument\` model class for the instruments table.
 6. Replace the \`/weatherforecast\` endpoint with a \`GET /instruments\` endpoint that
    injects \`Supabase.Client\`, queries the table, and returns the rows.
