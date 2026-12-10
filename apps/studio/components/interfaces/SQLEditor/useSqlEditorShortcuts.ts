@@ -6,13 +6,14 @@ import { resolveDiffKeyAction } from './SQLEditor.utils'
 import { useSQLEditorContext } from './SQLEditorContext'
 import { detectOS } from '@/lib/helpers'
 import { navigateToUrl } from '@/lib/navigation'
+import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 type UseSqlEditorShortcutsArgs = {
   isDiffOpen: boolean
   isPromptOpen: boolean
-  prettifyQuery: () => void
+  prettifyQuery: () => Promise<boolean>
   acceptAiHandler: () => void
   discardAiHandler: () => void
   resetPrompt: () => void
@@ -35,6 +36,7 @@ export function useSqlEditorShortcuts({
   const navigate = useNavigate()
   const { ref } = useParams()
   const { editor, refocusEditor } = useSQLEditorContext()
+  const track = useTrack()
 
   const openNewSnippet = useCallback(() => {
     if (!ref) return
@@ -52,7 +54,13 @@ export function useSqlEditorShortcuts({
     registerInCommandMenu: true,
   })
 
-  useShortcut(SHORTCUT_IDS.SQL_EDITOR_FORMAT, prettifyQuery, {
+  const prettifyFromShortcut = useCallback(async () => {
+    if (await prettifyQuery()) {
+      track('sql_editor_prettify_clicked', { trigger: 'shortcut' })
+    }
+  }, [prettifyQuery, track])
+
+  useShortcut(SHORTCUT_IDS.SQL_EDITOR_FORMAT, prettifyFromShortcut, {
     registerInCommandMenu: true,
   })
 
