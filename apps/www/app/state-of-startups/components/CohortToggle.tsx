@@ -1,5 +1,7 @@
 'use client'
 
+import { cn } from 'ui'
+
 export interface CohortToggleOption {
   label: string
   filter: string | string[] | null
@@ -27,11 +29,13 @@ export function CohortToggle({ eyebrow, options, value, onValueChange }: CohortT
               key={option.label}
               type="button"
               onClick={() => onValueChange(option.label)}
-              className={`px-3 py-1 text-xs font-mono uppercase tracking-wider border rounded-full transition-colors ${
+              className={cn(
+                'relative px-3 py-1 text-xs font-mono uppercase tracking-wider border rounded-full transition-colors',
+                'after:absolute after:inset-x-0 after:-top-0.5 after:-bottom-4',
                 isActive
                   ? 'border-brand-500/40 bg-brand-300/40 text-primary'
-                  : 'border-overlay text-foreground-light hover:text-foreground hover:bg-surface-100'
-              }`}
+                  : 'border-overlay text-foreground-light hover:text-foreground hover:bg-surface-100 focus-visible:text-foreground focus-visible:bg-surface-100'
+              )}
             >
               {option.label}
             </button>

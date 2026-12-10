@@ -61,7 +61,8 @@
   animation-name: marqueeRight;
 }
 
-.marquee-row:hover .marquee-track {
+.marquee-row:hover .marquee-track,
+.marquee-row:focus-within .marquee-track {
   animation-play-state: paused;
 }
 
