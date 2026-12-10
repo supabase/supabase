@@ -1,4 +1,5 @@
-import { useFlag, useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
+import { useFlag } from 'common'
 import { Realtime } from 'icons'
 import {
   BookOpenTextIcon,
@@ -8,7 +9,6 @@ import {
   PlusCircleIcon,
   UnlockIcon,
 } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -57,18 +57,21 @@ import { useTableUpdateMutation } from '@/data/tables/table-update-mutation'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 
+const editorEntityRoute = getRouteApi('/project/$ref/editor/$id')
+
 export interface GridHeaderActionsProps {
   table: Entity
   isRefetching: boolean
 }
 export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProps) => {
-  const { ref } = useParams()
+  const ref = editorEntityRoute.useParams({ select: (p) => p.ref })
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const track = useTrack()
   const appSnap = useAppStateSnapshot()
@@ -82,10 +85,14 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
   const [isExposedMaterializedViewDialogOpen, setIsExposedMaterializedViewDialogOpen] =
     useState(false)
 
-  const [showWarning, setShowWarning] = useQueryState(
-    'showWarning',
-    parseAsBoolean.withDefault(false)
-  )
+  const showWarning = editorEntityRoute.useSearch({
+    select: (search) => search.showWarning ?? false,
+  })
+  const updateSearch = useUpdateSearch('/project/$ref/editor/$id')
+
+  const handleShowWarningChange = (open: boolean) => {
+    void updateSearch({ showWarning: open ? true : undefined })
+  }
 
   // need project lints to get security status for views
   const { data: lints = [] } = useProjectLintsQuery({ projectRef: project?.ref })
@@ -258,7 +265,7 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
                 )}
               </>
             ) : tableHasLints ? (
-              <Popover modal={false} open={showWarning} onOpenChange={setShowWarning}>
+              <Popover modal={false} open={showWarning} onOpenChange={handleShowWarningChange}>
                 <PopoverTrigger asChild>
                   <Button variant="danger" icon={<LockIcon strokeWidth={1.5} />}>
                     RLS disabled
@@ -351,7 +358,7 @@ export const GridHeaderActions = ({ table, isRefetching }: GridHeaderActionsProp
           )}
 
           {isForeignTable && table.schema === 'public' && (
-            <Popover modal={false} open={showWarning} onOpenChange={setShowWarning}>
+            <Popover modal={false} open={showWarning} onOpenChange={handleShowWarningChange}>
               <PopoverTrigger asChild>
                 <Button variant="warning" icon={<UnlockIcon strokeWidth={1.5} />}>
                   Unprotected Data API access
