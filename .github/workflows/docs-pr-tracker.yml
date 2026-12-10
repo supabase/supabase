@@ -130,6 +130,7 @@ jobs:
             const now = Date.now()
             const reminderMarker = '<!-- docs-inactive-reminder -->'
             const warningMarker = '<!-- docs-inactive-warning'
+            const closedMarker = '<!-- docs-inactive-closed -->'
             const formatDate = (time) =>
               new Date(time).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 
@@ -170,12 +171,14 @@ jobs:
             const failed = []
             const act = async (pr, body, close) => {
               if (dryRun) {
-                core.info(`Would ${close ? 'close' : 'comment on'} #${pr.number}:\n${body}`)
+                core.info(`Would ${close ? 'close' : 'comment on'} #${pr.number}${body ? `:\n${body}` : ' without a new comment'}`)
                 return
               }
               try {
-                await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body })
-                await pause()
+                if (body) {
+                  await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body })
+                  await pause()
+                }
                 if (close) {
                   await github.rest.pulls.update({ owner, repo, pull_number: pr.number, state: 'closed' })
                   await pause()
@@ -223,7 +226,9 @@ jobs:
                 const reopen = isFork
                   ? 'To continue this change, open a new PR.'
                   : 'To continue this change, reopen the PR.'
-                await act(pr, [`${mention}This PR had no activity for ${days} days, so it's closed. ${reopen}`, ...footer].join('\n'), true)
+                // If an earlier close failed after its comment posted, retry the close without commenting again.
+                const commented = current.some((c) => c.body?.includes(closedMarker))
+                await act(pr, commented ? null : [closedMarker, `${mention}This PR had no activity for ${days} days, so it's closed. ${reopen}`, ...footer].join('\n'), true)
               } else if (days >= 30) {
                 // Every warning gives 30 days' notice, including PRs that were already past 30 days on the first run.
                 const closesAt = Math.max(lastActivity + 60 * day, now + 30 * day)
