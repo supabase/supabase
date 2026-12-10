@@ -87,4 +87,4 @@ const { data, error } = await supabase.rpc('list_objects', {
 
 ## Optimizing RLS
 
-On the Supabase Platform, you can't add indexes to the storage tables. See [Restrictions on the `auth`, `storage`, and `realtime` schemas](/docs/guides/database/postgres/roles#restrictions-on-the-auth-storage-and-realtime-schemas). To keep RLS policies on `storage.objects` fast, filter on columns that the table already indexes, such as `bucket_id` and `name`.
+On the Supabase Platform, you can't add indexes to the storage tables. See [Restrictions on the `auth`, `storage`, and `realtime` schemas](/docs/guides/database/postgres/roles#restrictions-on-the-auth--storage--and-realtime-schemas). To keep RLS policies on `storage.objects` fast, filter on columns that the table already indexes, such as `bucket_id` and `name`.

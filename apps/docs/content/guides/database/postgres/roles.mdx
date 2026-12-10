@@ -117,19 +117,19 @@ For elevated access. This role is used by the API (PostgREST) to bypass Row Leve
 
 ### `supabase_auth_admin`
 
-Used by the Auth middleware to connect to the database and run migration. Access is scoped to the `auth` schema, and the role owns its tables and functions.
+Used by the Auth middleware to connect to the database and run migration. Access is scoped to the `auth` schema. See [Ownership of Supabase schemas](#ownership-of-supabase-schemas).
 
 ### `supabase_storage_admin`
 
-Used by the Storage middleware to connect to the database and run migration. Access is scoped to the `storage` schema, and the role owns its tables and functions, such as `storage.objects` and `storage.buckets`.
+Used by the Storage middleware to connect to the database and run migration. Access is scoped to the `storage` schema. See [Ownership of Supabase schemas](#ownership-of-supabase-schemas).
 
 ### `supabase_functions_admin`
 
-Used by [Database Webhooks](/docs/guides/database/webhooks). Supabase creates it when you enable Database Webhooks or the [`pg_net`](/docs/guides/database/extensions/pg_net) extension. It owns the `supabase_functions` tables and the `supabase_functions.http_request()` function, and webhook requests run as this role.
+Used by [Database Webhooks](/docs/guides/database/webhooks). Supabase creates it when you enable Database Webhooks or the [`pg_net`](/docs/guides/database/extensions/pg_net) extension. Webhook requests run as this role, through the `supabase_functions.http_request()` function. See [Ownership of Supabase schemas](#ownership-of-supabase-schemas).
 
 ### `supabase_realtime_admin`
 
-Owns Realtime tables and functions in the `realtime` schema, such as `realtime.messages`. `supabase_admin` owns the rest.
+Used by Realtime. See [Ownership of Supabase schemas](#ownership-of-supabase-schemas).
 
 ### `supabase_replication_admin`
 
@@ -179,16 +179,16 @@ Some extensions create their own roles. `pg_tle` creates `pgtle_admin`. [`pgsodi
 
 Auth, Storage, Realtime, and Database Webhooks keep their data in their own schemas. `supabase_admin` owns each of these schemas, and the service's role owns the tables and functions in it:
 
-| Schema               | Owner of its tables and functions             |
-| -------------------- | --------------------------------------------- |
-| `auth`               | `supabase_auth_admin`                         |
-| `storage`            | `supabase_storage_admin`                      |
-| `realtime`           | `supabase_admin` or `supabase_realtime_admin` |
-| `supabase_functions` | `supabase_functions_admin`                    |
+| Schema               | Owner of its tables and functions                                                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth`               | `supabase_auth_admin`                                                                                                                                                                 |
+| `storage`            | `supabase_storage_admin`, for example `storage.objects` and `storage.buckets`                                                                                                         |
+| `realtime`           | `supabase_realtime_admin` owns `realtime.messages`, `realtime.subscription`, and the Realtime functions. `supabase_admin` owns the other tables, such as `realtime.schema_migrations` |
+| `supabase_functions` | `supabase_functions_admin`                                                                                                                                                            |
 
 `postgres` isn't a member of `supabase_admin`, `supabase_auth_admin`, or `supabase_storage_admin`. It is a member of `supabase_functions_admin`, so it can alter the `supabase_functions` tables, but changing them can break Database Webhooks.
 
-To check who owns the tables in a schema, run:
+To check who owns the tables in the `storage` schema, run the following SQL. Replace `storage` with another schema name to check that schema.
 
 ```sql
 select tablename, tableowner
@@ -220,12 +220,12 @@ You can still:
 
 These errors are expected and don't mean your project is misconfigured:
 
-- `permission denied for schema auth` (or `storage`, or `realtime`) when you create a table or function in the schema.
-- `must be owner of table users` (or another table name) when you create an index, drop a table, or alter a table in the schema.
+- `permission denied for schema auth` (or `storage`, or `realtime`) when you create a table or function in the schema
+- `must be owner of table users` (or another table name) when you create an index, drop a table, or alter a table in the schema
 
-Row Level Security is already enabled on `storage.objects`, `realtime.messages`, and `auth.users`. Leave `enable row level security` statements for them out of your migrations, because they fail with the `must be owner` error.
+Row Level Security is already enabled on `storage.objects`, `realtime.messages`, and `auth.users`. Leave `enable row level security` statements for them out of your migrations, because they fail with the `must be owner` error. In a migration that the CLI applies, the error rolls back the whole migration, so none of its statements, such as `create policy`, take effect.
 
-Create your own tables and functions in `public` or in a schema you own. To connect them to a service's data, add foreign keys to its tables, or triggers on them.
+Create your own tables and functions in `public` or in a schema you own.
 
 ## Resources
 
