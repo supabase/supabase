@@ -241,29 +241,6 @@ function NotebookConfirm({
   )
 }
 
-function NotebookLoadFailure({
-  mode,
-  confirmState,
-  error,
-  onDeny,
-}: Pick<NotebookProposalRendererProps, 'mode' | 'confirmState' | 'onDeny'> & {
-  error: { message: string } | null
-}) {
-  return (
-    <NotebookConfirm
-      mode={mode}
-      confirmState={confirmState}
-      message={`Couldn't load this notebook to ${mode} it`}
-      denyOnly
-      onDeny={onDeny}
-    >
-      <div className="p-3">
-        <AlertError error={error} subject="Failed to load notebook" />
-      </div>
-    </NotebookConfirm>
-  )
-}
-
 function NotebookParseFailure({
   mode,
   confirmState,
@@ -492,12 +469,20 @@ function UpdateNotebookProposal({
 
   if (isError || !notebook) {
     return (
-      <NotebookLoadFailure
-        mode="update"
-        confirmState={confirmState}
-        error={error}
-        onDeny={onDeny}
-      />
+      <div className="w-auto overflow-x-hidden my-4 flex flex-col gap-2">
+        <AlertError error={error} subject="Failed to load notebook" />
+        {confirmState !== undefined && (
+          <Button
+            variant="outline"
+            size="tiny"
+            className="w-fit"
+            disabled={confirmState !== 'approval-requested'}
+            onClick={onDeny}
+          >
+            Skip
+          </Button>
+        )}
+      </div>
     )
   }
 
@@ -598,12 +583,20 @@ function DeleteNotebookProposal({
 
   if (isError || !notebook) {
     return (
-      <NotebookLoadFailure
-        mode="delete"
-        confirmState={confirmState}
-        error={error}
-        onDeny={onDeny}
-      />
+      <div className="w-auto overflow-x-hidden my-4 flex flex-col gap-2">
+        <AlertError error={error} subject="Failed to load notebook" />
+        {confirmState !== undefined && (
+          <Button
+            variant="outline"
+            size="tiny"
+            className="w-fit"
+            disabled={confirmState !== 'approval-requested'}
+            onClick={onDeny}
+          >
+            Skip
+          </Button>
+        )}
+      </div>
     )
   }
 
