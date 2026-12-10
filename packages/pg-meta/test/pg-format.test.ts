@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 
-import { ident, keyword, literal, safeSql } from '../src/pg-format'
+import { ident, keyword, literal, safeSql, sqlTypeName } from '../src/pg-format'
 
 describe('pg-format', () => {
   describe('ident', () => {
@@ -190,6 +190,68 @@ describe('pg-format', () => {
       expect(() => keyword('DROP TABLE')).toThrow('Not a valid keyword')
       expect(() => keyword('DELETE FROM users')).toThrow('Not a valid keyword')
       expect(() => keyword('Each Row')).toThrow('Not a valid keyword')
+    })
+  })
+
+  describe('sqlTypeName', () => {
+    test('accepts plain type names', () => {
+      expect(sqlTypeName('text')).toBe('text')
+      expect(sqlTypeName('integer')).toBe('integer')
+      expect(sqlTypeName('boolean')).toBe('boolean')
+      expect(sqlTypeName('uuid')).toBe('uuid')
+      expect(sqlTypeName('jsonb')).toBe('jsonb')
+    })
+
+    test('accepts parameterized types from format_type', () => {
+      expect(sqlTypeName('character varying(255)')).toBe('character varying(255)')
+      expect(sqlTypeName('character(1)')).toBe('character(1)')
+      expect(sqlTypeName('numeric(10,2)')).toBe('numeric(10,2)')
+      expect(sqlTypeName('numeric(10, 2)')).toBe('numeric(10, 2)')
+      expect(sqlTypeName('vector(1536)')).toBe('vector(1536)')
+      expect(sqlTypeName('bit varying(8)')).toBe('bit varying(8)')
+    })
+
+    test('accepts multi-word types', () => {
+      expect(sqlTypeName('double precision')).toBe('double precision')
+      expect(sqlTypeName('timestamp with time zone')).toBe('timestamp with time zone')
+      expect(sqlTypeName('timestamp without time zone')).toBe('timestamp without time zone')
+      expect(sqlTypeName('time(3) with time zone')).toBe('time(3) with time zone')
+      expect(sqlTypeName('interval year to month')).toBe('interval year to month')
+      expect(sqlTypeName('interval day to second(6)')).toBe('interval day to second(6)')
+    })
+
+    test('accepts array types and schema-qualified types', () => {
+      expect(sqlTypeName('text[]')).toBe('text[]')
+      expect(sqlTypeName('character varying(10)[]')).toBe('character varying(10)[]')
+      expect(sqlTypeName('public.my_type')).toBe('public.my_type')
+      expect(sqlTypeName('pg_catalog.text')).toBe('pg_catalog.text')
+      expect(sqlTypeName('"MyType"')).toBe('"MyType"')
+      expect(sqlTypeName('public."MyType"[]')).toBe('public."MyType"[]')
+    })
+
+    test('rejects empty string', () => {
+      expect(() => sqlTypeName('')).toThrow('Not a valid type name')
+    })
+
+    test('rejects strings starting with a digit', () => {
+      expect(() => sqlTypeName('123text')).toThrow('Not a valid type name')
+    })
+
+    test('rejects semicolons and comments', () => {
+      expect(() => sqlTypeName('text; DROP TABLE users')).toThrow('Not a valid type name')
+      expect(() => sqlTypeName('text--comment')).toThrow('Not a valid type name')
+      expect(() => sqlTypeName('text/*comment*/')).toThrow('Not a valid type name')
+    })
+
+    test('rejects quotes outside identifiers', () => {
+      expect(() => sqlTypeName("text'")).toThrow('Not a valid type name')
+      expect(() => sqlTypeName('text"')).toThrow('Not a valid type name')
+    })
+
+    test('rejects non-numeric typmods', () => {
+      expect(() => sqlTypeName('varchar(x)')).toThrow('Not a valid type name')
+      expect(() => sqlTypeName('numeric(10,2,3)')).toThrow('Not a valid type name')
+      expect(() => sqlTypeName('text()')).toThrow('Not a valid type name')
     })
   })
 
