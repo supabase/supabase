@@ -121,7 +121,7 @@ flowchart TB
   published, but completely federated"_ — no MDX under `content/guides/graphql/`.
 
 Canonical starter example:
-`apps/docs/app/guides/ai/python/[slug]/page.tsx` (vecs).
+`apps/docs/app/guides/ai/python/[[...slug]]/page.tsx` (vecs).
 
 ## Link and markdown transforms
 
