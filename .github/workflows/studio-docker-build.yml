@@ -19,8 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   # Decides before a Blacksmith runner starts. Reads the PR's files from the API,
