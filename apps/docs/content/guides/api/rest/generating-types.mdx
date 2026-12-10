@@ -311,6 +311,8 @@ Add the following script to your `package.json` to run it using `npm run update-
 "update-types": "npx supabase gen types --lang=typescript --remote=\"$PROJECT_REF\" > database.types.ts"
 ```
 
+Make sure the Supabase CLI is listed as a development dependency and commit both `package.json` and `package-lock.json`. The workflow uses `npm ci` to install the locked dependencies.
+
 Create a file `.github/workflows/update-types.yml` with the following snippet to define the action along with the environment variables. This script will commit new type changes to your repo every night.
 
 ```yaml
@@ -337,6 +339,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci
       - run: npm run update-types
       - name: check for file changes
         id: git_status
