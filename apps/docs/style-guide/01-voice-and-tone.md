@@ -151,6 +151,12 @@ A vague verb makes the reader guess at the operation. Name the operation instead
 principle extends past that list: if a verb could describe five different operations,
 it's the wrong verb.
 
+When two settings with similar names are in neighboring sentences, name the setting each
+time. `It` could point to either one.
+
+- **Recommended**: `The request timeout is separate from statement_timeout. To stop long queries, lower statement_timeout.`
+- **Not recommended**: `The request timeout is separate from statement_timeout. To stop long queries, lower it.`
+
 ### Keep coordinate ideas parallel
 
 List items and procedure steps are coordinate ideas, so give them the same grammatical
