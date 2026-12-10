@@ -166,8 +166,14 @@ jobs:
               cursor = search.pageInfo.hasNextPage ? search.pageInfo.endCursor : null
             } while (cursor)
 
-            // GitHub's secondary rate limit allows 80 writes a minute.
-            const pause = () => new Promise((resolve) => setTimeout(resolve, 1000))
+            // GitHub's secondary rate limit allows 80 writes a minute, and failed writes count too.
+            const write = async (request) => {
+              try {
+                await request()
+              } finally {
+                await new Promise((resolve) => setTimeout(resolve, 1000))
+              }
+            }
             const failed = []
             const act = async (pr, body, close) => {
               if (dryRun) {
@@ -175,14 +181,8 @@ jobs:
                 return
               }
               try {
-                if (body) {
-                  await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body })
-                  await pause()
-                }
-                if (close) {
-                  await github.rest.pulls.update({ owner, repo, pull_number: pr.number, state: 'closed' })
-                  await pause()
-                }
+                if (body) await write(() => github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body }))
+                if (close) await write(() => github.rest.pulls.update({ owner, repo, pull_number: pr.number, state: 'closed' }))
                 core.info(`${close ? 'Closed' : 'Commented on'} #${pr.number}`)
               } catch (error) {
                 core.warning(`Couldn't update #${pr.number}: ${error.message}`)
@@ -204,11 +204,15 @@ jobs:
                 ...pr.reviews.nodes.filter(isPerson).map((r) => r.submittedAt),
                 ...pr.timelineItems.nodes.map((e) => e.createdAt),
               ].filter(Boolean)
-              const lastActivity = Math.max(...activity.map((date) => Date.parse(date)))
-              const days = Math.floor((now - lastActivity) / day)
+              let lastActivity = Math.max(...activity.map((date) => Date.parse(date)))
+              let days = Math.floor((now - lastActivity) / day)
               if (days < 15) continue
 
               const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pr.number, per_page: 100 })
+              // The search only has the last 50 comments as of the start of the run, so check every comment.
+              lastActivity = Math.max(lastActivity, ...comments.filter((c) => c.user?.type !== 'Bot').map((c) => Date.parse(c.created_at)))
+              days = Math.floor((now - lastActivity) / day)
+              if (days < 15) continue
               // Reminders from before the last activity belong to an earlier stretch of inactivity.
               const current = comments.filter((c) => c.user?.type === 'Bot' && Date.parse(c.created_at) > lastActivity)
               const warning = current.find((c) => c.body?.includes(warningMarker))
@@ -231,7 +235,8 @@ jobs:
                 await act(pr, commented ? null : [closedMarker, `${mention}This PR had no activity for ${days} days, so it's closed. ${reopen}`, ...footer].join('\n'), true)
               } else if (days >= 30) {
                 // Every warning gives 30 days' notice, including PRs that were already past 30 days on the first run.
-                const closesAt = Math.max(lastActivity + 60 * day, now + 30 * day)
+                // Rounding up to midnight UTC keeps the date in the marker from shortening the notice.
+                const closesAt = Math.ceil(Math.max(lastActivity + 60 * day, now + 30 * day) / day) * day
                 const marker = `${warningMarker} closes=${new Date(closesAt).toISOString().slice(0, 10)} -->`
                 await act(pr, [marker, `${mention}This PR has had no activity for ${days} days, so it closes on ${formatDate(closesAt)}. ${keepOpen}`, ...footer].join('\n'), false)
               } else if (!current.some((c) => c.body?.includes(reminderMarker))) {
