@@ -1,6 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
 import { safeLocalStorage, useParams } from 'common'
-import { partition } from 'lodash'
 import {
   createContext,
   PropsWithChildren,
@@ -253,26 +252,36 @@ export function createTabsState(projectRef: string) {
         // If it exists, update its timestamp
         existingItem.timestamp = Date.now()
         syncRecentItemWithTab(existingItem, tab)
-        return // Exit the function
+
+        // Move the revisited item to the front to keep newest-first order
+        store.recentItems = [
+          existingItem,
+          ...store.recentItems.filter((item) => item.id !== tab.id),
+        ]
+      } else {
+        // If it doesn't exist, create and add a new item
+        const recentItem: RecentItem = {
+          id: tab.id, // Set the ID
+          type: tab.type, // Set the type
+          label: getRecentItemLabel(tab), // Set the label or default to 'Untitled'
+          timestamp: Date.now(), // Set the current timestamp
+          metadata: tab.metadata, // Set the metadata
+        }
+
+        // Add the new recent item to the beginning of the list
+        store.recentItems.unshift(recentItem)
       }
 
-      // If it doesn't exist, create and add a new item
-      const recentItem: RecentItem = {
-        id: tab.id, // Set the ID
-        type: tab.type, // Set the type
-        label: getRecentItemLabel(tab), // Set the label or default to 'Untitled'
-        timestamp: Date.now(), // Set the current timestamp
-        metadata: tab.metadata, // Set the metadata
-      }
-
-      // Add the new recent item to the beginning of the list
-      store.recentItems.unshift(recentItem)
-
-      // Ensure that there's only up to max of MAX_RECENT_ITEMS items per tab type
-      const [itemsOfSameType, itemsOfDifferentType] = partition(store.recentItems, (item) => {
-        if (editorEntityTypes.table.includes(item.type)) return item
+      // Cap recent items at MAX_RECENT_ITEMS per editor type group while preserving recency order
+      const sameEditorTypes = Object.values(editorEntityTypes).find((types) =>
+        types.includes(tab.type)
+      ) ?? [tab.type]
+      let sameGroupCount = 0
+      store.recentItems = store.recentItems.filter((item) => {
+        if (!sameEditorTypes.includes(item.type)) return true
+        sameGroupCount += 1
+        return sameGroupCount <= MAX_RECENT_ITEMS
       })
-      store.recentItems = [...itemsOfSameType.slice(0, MAX_RECENT_ITEMS), ...itemsOfDifferentType]
     },
     clearRecentItems: () => {
       store.recentItems = []
