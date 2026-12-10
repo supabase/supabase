@@ -1,6 +1,6 @@
 ---
-title: 'Making Supabase ETL’s initial copy 6.1× faster on half a CPU'
-description: 'How we traced CPU work through a Rust replication engine and cut a 114.6-minute initial copy to 18.8 minutes, with the same half-CPU limit.'
+title: 'Making Supabase ETL’s copy phase 6.1× faster on half a CPU'
+description: 'How we traced CPU work through a Rust replication engine and cut the copy phase of an initial sync from 114.6 to 18.8 minutes, with the same half-CPU limit.'
 author: riccardo_busetti
 imgSocial: supabase-etl-initial-copy/og-fast-lanes.png
 imgThumb: supabase-etl-initial-copy/thumb-fast-lanes.png
@@ -27,14 +27,14 @@ This post follows that investigation through [Supabase ETL](https://github.com/s
 
 </Admonition>
 
-## Why the initial copy matters
+## Why the copy phase matters
 
-Supabase Pipelines replicates data from Postgres into analytical destinations such as BigQuery. Teams can then run large analytical queries in a system built for them, keeping that load away from the Postgres database serving their application. ETL moves the data in two phases:
+Supabase Pipelines replicates data from Postgres into analytical destinations: BigQuery, ClickHouse, DuckLake, and Snowflake. Teams can then run large analytical queries in a system built for them, keeping that load away from the Postgres database serving their application. ETL moves the data in two phases:
 
-1. **Initial sync:** copy the table’s existing rows to the destination.
-2. **Ongoing replication:** catch up with changes made during the copy, then keep applying new inserts, updates, and deletes.
+1. **Initial sync:** copy the table’s existing rows to the destination, then catch up with changes made during the copy.
+2. **Ongoing replication:** stream new inserts, updates, and deletes to the destination as they happen.
 
-For a large table, the initial sync, also called the initial copy, keeps the engine busy reading and sending existing data for a long time. That sustained workload makes it a good place to look for throughput bottlenecks, and a faster copy means less time waiting for existing data to reach the destination.
+For a large table, the copy phase of the initial sync keeps the engine busy reading and sending existing data for a long time. That sustained workload makes it a good place to look for throughput bottlenecks, and a faster copy phase means less time waiting for existing data to reach the destination. The measurements in this post use BigQuery as the destination.
 
 The 6.1× speedup describes this workload and deployment. Network conditions, CPU allocation, table size, row size, and column types all affect it; the results section covers how.
 
@@ -123,7 +123,7 @@ With the other BigQuery client tuning, steady copy throughput rose from about 17
 
 We also removed repeated work in BigQuery row encoding. Previously, checking a row’s encoded length and then encoding it could format values such as dates, numerics, UUIDs, and JSON more than once. Now we keep the encoded row bytes: size checks read the buffer length, and the final encoding copies those bytes instead of formatting the source values again.
 
-Initial-copy rows and ongoing replication events use the same encoding and append path, so both changes also reduce work when sending ongoing changes. We measured their effect only during the initial copy and did not benchmark ongoing replication separately.
+Copied rows and streamed changes use the same encoding and append path, so both changes also reduce work when streaming changes. We measured their effect only during the copy phase and did not benchmark change streaming separately.
 
 These changes shipped with the first parser rewrite in [PR #878](https://github.com/supabase/etl/pull/878). The staging runs show the combined effect of the client changes; they don’t isolate the effect of disabling GZIP. Compression can still be the right choice when bandwidth, not CPU, is the tighter constraint.
 
@@ -135,7 +135,7 @@ Our “batch send duration” timer **starts after source rows have been parsed 
 
 ## Scanning bytes instead of characters
 
-Next, we looked at the work done before a batch reached the BigQuery client. Every initial-copy row passes through ETL’s Postgres `COPY` parser, whatever its destination, so a faster parser helps initial copies beyond BigQuery. Ongoing replication uses a different decoder for row-change messages.
+Next, we looked at the work done before a batch reached the BigQuery client. Every row copied during the initial sync passes through ETL’s Postgres `COPY` parser, whatever its destination, so a faster parser speeds up the copy phase beyond BigQuery. Changes streamed after the copy, during catch-up and ongoing replication, use a different decoder for row-change messages.
 
 The old parser validated the row as UTF-8, then walked it one character at a time. For each ordinary character, it checked parser state and pushed the character onto a temporary string:
 
@@ -386,6 +386,6 @@ It can also confidently propose incorrect explanations, or tests that reinforce 
 
 ## Wrapping up
 
-For the staging workload, removing work from the BigQuery client and the `COPY` parser cut the initial copy from 114.6 to 18.8 minutes, with the same resource limits. The client changes also reduce work during ongoing replication, and the parser improvements apply to initial sync for every destination that uses the `COPY` path.
+For the staging workload, removing work from the BigQuery client and the `COPY` parser cut the copy phase from 114.6 to 18.8 minutes, with the same resource limits. The client changes also reduce work when streaming changes, and the parser improvements apply to the copy phase for every destination.
 
 You can [set up Supabase Pipelines](/docs/guides/database/replication/pipelines) to replicate your Postgres data, or [explore Supabase ETL](https://github.com/supabase/etl) to see how the engine works.
