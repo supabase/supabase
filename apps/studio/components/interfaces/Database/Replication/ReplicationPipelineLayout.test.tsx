@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { PipelineClusterScope } from './PipelineClusterScope'
 import { ReplicationPipelineLayout } from './ReplicationPipelineLayout'
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus/ReplicationPipelineStatus'
+import { projectKeys } from '@/data/projects/keys'
 import type { DestinationWireResponse, PipelineWireResponse } from '@/data/replication/api-types'
 import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
@@ -213,28 +214,37 @@ describe('ReplicationPipelineLayout', () => {
   })
 
   test.each([
-    { clusterId: 'eu-west-1', singleRegion: false, label: 'Ireland (eu-west-1)' },
-    { clusterId: undefined, singleRegion: false, label: 'Singapore (ap-southeast-1)' },
-    { clusterId: undefined, singleRegion: true, label: 'Singapore (ap-southeast-1)' },
+    { clusterId: undefined, databaseRegion: 'ap-southeast-1', visible: false },
+    { clusterId: undefined, databaseRegion: 'eu-west-1', visible: true },
+    { clusterId: 'eu-west-1', databaseRegion: 'eu-west-1', visible: false },
+    { clusterId: 'eu-west-1', databaseRegion: 'ap-southeast-1', visible: true },
+    { clusterId: 'eu-west-1', databaseRegion: undefined, visible: false },
   ])(
-    'shows $label for a pipeline with $clusterId (single region: $singleRegion)',
-    async ({ clusterId, singleRegion, label }) => {
+    'shows region=$visible for cluster $clusterId and database region $databaseRegion',
+    async ({ clusterId, databaseRegion, visible }) => {
       mockStatus('stopped')
-      const regions = [{ cluster_id: '1', region_code: 'ap-southeast-1', region_name: 'Singapore' }]
-      if (!singleRegion) {
-        regions.push({ cluster_id: 'eu-west-1', region_code: 'eu-west-1', region_name: 'Ireland' })
-      }
       const queryClient = new QueryClient()
       queryClient.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
         default_cluster_id: '1',
-        regions,
+        regions: [
+          { cluster_id: '1', region_code: 'ap-southeast-1', region_name: 'Singapore' },
+          { cluster_id: 'eu-west-1', region_code: 'eu-west-1', region_name: 'Ireland' },
+        ],
       })
+      if (databaseRegion) {
+        queryClient.setQueryData(projectKeys.detail('default'), { region: databaseRegion })
+      }
 
       renderLayout(undefined, queryClient, clusterId)
 
       expect(await screen.findByRole('heading', { name: 'Analytics warehouse' })).toBeVisible()
-      expect(screen.getByText('Pipeline region:')).toBeVisible()
-      expect(screen.getByText(label)).toBeVisible()
+      const label = clusterId ? 'Ireland (eu-west-1)' : 'Singapore (ap-southeast-1)'
+      if (visible) {
+        expect(await screen.findByText(label)).toBeVisible()
+      } else {
+        expect(screen.queryByText(label)).not.toBeInTheDocument()
+      }
+      expect(screen.queryByText('Pipeline region:')).not.toBeInTheDocument()
     }
   )
 

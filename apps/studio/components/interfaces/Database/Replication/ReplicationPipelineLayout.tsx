@@ -72,6 +72,7 @@ import { useReplicationPipelineVersionQuery } from '@/data/replication/pipeline-
 import { useRestartPipelineMutation } from '@/data/replication/restart-pipeline-mutation'
 import { useStartPipelineMutation } from '@/data/replication/start-pipeline-mutation'
 import { useStopPipelineMutation } from '@/data/replication/stop-pipeline-mutation'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import {
@@ -93,10 +94,14 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   const navigate = useNavigate()
   const { ref: projectRef, pipelineId } = useParams()
   const clusterId = useUrlReplicationClusterId()
+  const { data: project } = useSelectedProjectQuery()
   const { clusters } = useReplicationClusters()
   const region = clusters.find(
     (cluster) => (cluster.isDefault ? undefined : cluster.clusterId) === clusterId
   )
+  const showRegion =
+    Boolean(region?.regionName && region.regionCode && project?.region) &&
+    region?.regionCode !== project?.region
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
   const [showUpdateVersionModal, setShowUpdateVersionModal] = useState(false)
@@ -336,13 +341,12 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
                     <span>{destinationType ?? pipeline?.destination_name ?? 'Unknown'}</span>
                   )}
                 </span>
-                {region?.regionName && (
+                {showRegion && region && (
                   <>
                     <span aria-hidden className="text-foreground-lighter">
                       &middot;
                     </span>
                     <span className="inline-flex items-center gap-1 text-foreground-light">
-                      <span>Pipeline region:</span>
                       {region.regionCode && (
                         <RegionFlag className="w-4 shrink-0" region={region.regionCode} />
                       )}
