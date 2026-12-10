@@ -238,9 +238,10 @@ describe('ReplicationPipelineLayout', () => {
       renderLayout(undefined, queryClient, clusterId)
 
       expect(await screen.findByRole('heading', { name: 'Analytics warehouse' })).toBeVisible()
-      const label = clusterId ? 'Ireland (eu-west-1)' : 'Singapore (ap-southeast-1)'
+      const label = clusterId ? 'Ireland' : 'Singapore'
       if (visible) {
         expect(await screen.findByText(label)).toBeVisible()
+        expect(screen.getByText(clusterId ? '(eu-west-1)' : '(ap-southeast-1)')).toBeVisible()
       } else {
         expect(screen.queryByText(label)).not.toBeInTheDocument()
       }

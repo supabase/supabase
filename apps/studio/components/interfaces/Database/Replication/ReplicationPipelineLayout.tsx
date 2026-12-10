@@ -351,9 +351,10 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
                         <RegionFlag className="w-4 shrink-0" region={region.regionCode} />
                       )}
                       <span>
-                        {region.regionCode
-                          ? `${region.regionName} (${region.regionCode})`
-                          : region.regionName}
+                        {region.regionName}
+                        {region.regionCode && (
+                          <span className="text-foreground-lighter"> ({region.regionCode})</span>
+                        )}
                       </span>
                     </span>
                   </>
