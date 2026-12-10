@@ -5,7 +5,6 @@ import { get } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomQueryOptions } from '@/types'
 
-// FIXME(kamil): Do not retry, a single check is fine.
 export async function getGitHubAuthorization(signal?: AbortSignal) {
   const { data, error } = await get('/platform/integrations/github/authorization', {
     signal,
@@ -28,6 +27,8 @@ export const useGitHubAuthorizationQuery = <TData = GitHubAuthorizationData>({
     queryFn: ({ signal }) => getGitHubAuthorization(signal),
     enabled,
     staleTime: 0,
+    // A failed authorization check (e.g. 404 when GitHub isn't connected) is a final answer, not transient.
+    retry: false,
     ...options,
   })
 }
