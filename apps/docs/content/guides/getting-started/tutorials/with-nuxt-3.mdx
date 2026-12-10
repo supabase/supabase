@@ -14,6 +14,8 @@ If you get stuck while working through this guide, you can find the [full exampl
 
 </Admonition>
 
+## Project setup
+
 <$Partial path="project_setup.mdx" variables={{ "framework": "nuxt", "tab": "frameworks" }} />
 
 ## Building the app
@@ -171,9 +173,7 @@ async function updateProfile() {
       updated_at: new Date(),
     }
 
-    const { error } = await supabase.from('profiles').upsert(updates, {
-      returning: 'minimal', // Don't return the value after inserting
-    })
+    const { error } = await supabase.from('profiles').upsert(updates)
     if (error) throw error
   } catch (error) {
     alert(error.message)

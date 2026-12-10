@@ -59,7 +59,7 @@ const COMPUTE_CHART_CONFIG = {
   },
   ramUsage: {
     label: 'Memory',
-    color: 'hsl(var(--warning-default))',
+    color: 'var(--chart-status-warning)',
   },
   diskIoBalance: {
     label: 'Disk IO balance',
@@ -74,7 +74,7 @@ const DISK_CHART_CONFIG = {
   },
   walUsagePercent: {
     label: 'WAL',
-    color: 'hsl(var(--warning-default))',
+    color: 'var(--chart-status-warning)',
   },
   systemUsagePercent: {
     label: 'System',
