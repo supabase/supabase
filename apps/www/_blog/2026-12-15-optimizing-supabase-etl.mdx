@@ -104,9 +104,9 @@ We had metrics, but no detailed CPU profile showing which functions were expensi
 
 ## Turning off compression
 
-Compression makes requests smaller, but it costs CPU to produce them. We had turned it on expecting smaller requests to transfer faster. With large, text-heavy rows and only half a CPU, the CPU cost won.
+Compression makes requests to destination smaller but costs CPU time. We had turned on compression expecting smaller requests to transfer faster. But with large, text-heavy rows and only half a CPU the cost of compression outweighed the benefit of smaller requests.
 
-It had a second, less obvious cost. The BigQuery client’s tasks ran on the same single worker as everything else. Compressing a message is pure CPU work, and the client does it directly on that worker, in one uninterrupted step, instead of handing it off to another thread. While a message was being compressed, the worker couldn’t run anything else. Network transfers already under way continued, but parsing rows, building batches, and handling BigQuery’s responses all had to wait.
+Compression has a second, less obvious cost: it blocked ETL’s only worker thread. The BigQuery client compresses each message directly on that worker, in one uninterrupted step, instead of handing it off to another thread. Until a message was compressed, nothing else could run. Parsing rows, building batches, and handling BigQuery’s responses all had to wait.
 
 The fix was a single setting. We made GZIP optional in the client and turned it off for ETL:
 
@@ -120,11 +120,11 @@ let storage_config = StorageApiConfig {
 };
 ```
 
-Together with some other client tuning, this raised copy throughput from about 17.5 MB/s to 79–80 MB/s. At the same time, the worker’s busy time _fell_, from 86–90% to about 60%. The network could easily carry the uncompressed data. The CPU just couldn’t compress it fast enough.
+Together with some other client tuning, this raised copy throughput from about 17.5 MB/s to 79–80 MB/s. At the same time, the worker thread's busy time _fell_, from 86–90% to about 60%. This tradeoff yielded better performance as the network could easily carry the uncompressed data but the limited CPU couldn’t compress fast enough.
 
 We also stopped encoding rows twice. Before, checking a row’s size and then encoding it for sending could format values like dates, UUIDs, and JSON twice. Now ETL encodes each row once and reuses the bytes.
 
-Both changes shipped in [PR #878](https://github.com/supabase/etl/pull/878). They also apply when streaming changes after the copy, though we only measured the copy phase. Our runs in the testing environment measured the client changes together, not compression on its own. And compression is still the right choice when bandwidth, not CPU, is the tighter limit.
+Both changes shipped in [PR #878](https://github.com/supabase/etl/pull/878). The changes also help the streaming phase after the copy, but we only measured the copy phase. Compression is still the right choice when bandwidth, not CPU, is the tighter limit.
 
 ## Reading bytes instead of characters
 
