@@ -218,6 +218,7 @@ assert_file_contains  ".env" "NEW_KEY=new-default"               "new .env key a
 assert_file_contains  ".env" "EXTRA_USER_KEY=mine"               "extra user key kept"
 assert_line           ".env" "^#KEEP_ME=base-default"            "user's commented key left commented"
 assert_no_line        ".env" "^KEEP_ME="                         "commented .env key not re-added uncommented"
+
 assert_file_contains  "docker-compose.override.yml" "my override" "override untouched"
 assert_file_contains  "volumes/db/data/keep.txt" "DBDATA"        "db data untouched"
 assert_file_contains  "volumes/storage/keep.txt" "OBJ"           "storage untouched"
@@ -382,6 +383,72 @@ assert_no_line "./update.sh" '^(<<<<<<<|=======|>>>>>>>)'      "no conflict mark
 assert_path_exists "$SELFDEP/update.sh.dist"                   "target's update.sh staged as update.sh.dist"
 assert_file_contains "$SELFDEP/update.sh.dist" "THIS-IS-THE-NEW-UPDATE-SH" "update.sh.dist holds the target's version"
 assert_file_contains "$WORK/self.log" "update.sh.dist"         "summary points the user at update.sh.dist"
+
+echo ""
+echo "=== update.sh: unsupported .env assignments stop before any writes ==="
+
+BAD_ENV="$WORK/bad-env"
+make_deploy "$BAD_ENV"
+cd "$BAD_ENV"
+sedi 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD = do-not-print-password/' .env
+sedi 's/^JWT_SECRET=.*/JWT_SECRET: do-not-print-secret/' .env
+cp .env "$WORK/bad-env.original"
+cp docker-compose.yml "$WORK/bad-env.compose"
+for mode in --dry-run --yes; do
+    rc=0
+    SUPABASE_REPO_URL="$SRC" sh ./update.sh --to self-hosted/v1.1.0 "$mode" > "$WORK/bad-env.log" 2>&1 || rc=$?
+    if [ "$rc" -eq 1 ]; then ok "$mode stops for unsupported .env assignments"; else bad "$mode expected exit 1, got $rc"; fi
+    assert_file_contains "$WORK/bad-env.log" "POSTGRES_PASSWORD" "$mode reports the key with a spaced delimiter"
+    assert_file_contains "$WORK/bad-env.log" "JWT_SECRET" "$mode reports the key with a colon delimiter"
+    assert_file_contains "$WORK/bad-env.log" "KEY=value" "$mode explains the supported format"
+    assert_file_missing_pattern "$WORK/bad-env.log" "do-not-print-" "$mode keeps assignment values out of output"
+    cmp -s .env "$WORK/bad-env.original" && ok "$mode leaves .env byte-identical" || bad "$mode changed .env"
+    cmp -s docker-compose.yml "$WORK/bad-env.compose" && ok "$mode leaves Compose config unchanged" || bad "$mode changed Compose config"
+    assert_file_contains ".supabase-version" "ref=self-hosted/v0.9.0" "$mode leaves the version stamp unchanged"
+    assert_path_absent "backups" "$mode takes no backup"
+done
+
+echo ""
+echo "=== update.sh: quoted .env continuation lines do not trigger preflight ==="
+
+QUOTED_ENV="$WORK/quoted-env"
+make_deploy "$QUOTED_ENV"
+cd "$QUOTED_ENV"
+cat > "$WORK/quoted-values" <<'EOF'
+CUSTOM_TEXT='first\' part
+OTHER: do-not-print-quoted-value
+last'
+CUSTOM_JSON="{\"first\": 1,
+DETAIL : 2}"
+CUSTOM.TEXT='first
+DOTTED_DETAIL: quoted
+last'
+CUSTOM-TEXT="first
+HYPHENATED_DETAIL : quoted
+last"
+EOF
+cat "$WORK/quoted-values" >> .env
+cp .env "$WORK/quoted-env.original"
+
+rc=0
+SUPABASE_REPO_URL="$SRC" sh ./update.sh --to self-hosted/v1.1.0 --dry-run > "$WORK/quoted-env.log" 2>&1 || rc=$?
+if [ "$rc" -eq 0 ]; then ok "quoted .env dry run succeeds"; else bad "quoted .env dry run expected exit 0, got $rc"; fi
+assert_file_contains "$WORK/quoted-env.log" "NEW_KEY" "quoted .env dry run previews the new key"
+cmp -s .env "$WORK/quoted-env.original" && ok "quoted .env dry run leaves .env byte-identical" || bad "quoted .env dry run changed .env"
+
+rc=0
+SUPABASE_REPO_URL="$SRC" sh ./update.sh --to self-hosted/v1.1.0 --yes > "$WORK/quoted-env.log" 2>&1 || rc=$?
+if [ "$rc" -eq 0 ]; then ok "quoted .env apply succeeds"; else bad "quoted .env apply expected exit 0, got $rc"; fi
+assert_line ".env" "^NEW_KEY=new-default$" "quoted .env apply appends the new key"
+head -n "$(wc -l < "$WORK/quoted-env.original" | tr -d ' ')" .env > "$WORK/quoted-env.prefix"
+cmp -s "$WORK/quoted-env.prefix" "$WORK/quoted-env.original" && ok "quoted .env apply preserves original lines byte-for-byte" || bad "quoted .env apply modified original lines"
+
+printf '%s\n' 'OTHER: do-not-print-top-level' >> .env
+rc=0
+SUPABASE_REPO_URL="$SRC" sh ./update.sh --to self-hosted/v1.1.0 --dry-run > "$WORK/quoted-env.log" 2>&1 || rc=$?
+if [ "$rc" -eq 1 ]; then ok "top-level colon assignment after quoted values still fails"; else bad "top-level colon assignment expected exit 1, got $rc"; fi
+assert_file_contains "$WORK/quoted-env.log" ".env:$(wc -l < .env | tr -d ' '): OTHER" "only the top-level OTHER is reported"
+assert_file_missing_pattern "$WORK/quoted-env.log" "do-not-print-" "quoted and top-level values stay out of output"
 
 # --- summary -----------------------------------------------------------------
 
