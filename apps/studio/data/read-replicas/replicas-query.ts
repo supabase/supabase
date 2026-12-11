@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { LOCAL_STORAGE_KEYS, useFeatureFlags, useFlag, useParams } from 'common'
+import { useQuery, type QueryClient } from '@tanstack/react-query'
+import { LOCAL_STORAGE_KEYS, safeLocalStorage, useFeatureFlags, useFlag, useParams } from 'common'
 
 import { replicaKeys } from './keys'
 import { DashboardPreference } from '@/components/interfaces/Settings/General/DashboardPreferences'
@@ -82,6 +82,54 @@ export const usePrimaryDatabase = ({ projectRef }: { projectRef?: string }) => {
   return { database: primaryDatabase, error, isLoading, isError, isSuccess }
 }
 
+function resolveReadOpsDatabase(
+  project: { ref: string; connectionString?: string | null },
+  databases: ReadReplicasData | undefined,
+  defaultDatabase: string | undefined
+) {
+  const readReplica =
+    defaultDatabase && defaultDatabase !== project.ref
+      ? databases?.find(
+          (x) =>
+            x.identifier !== project.ref &&
+            x.status === 'ACTIVE_HEALTHY' &&
+            x.identifier === defaultDatabase
+        )
+      : undefined
+
+  return readReplica
+    ? {
+        type: 'replica' as const,
+        identifier: readReplica.identifier,
+        connectionString: readReplica.connectionString,
+      }
+    : {
+        type: 'primary' as const,
+        identifier: project.ref,
+        connectionString: project.connectionString,
+      }
+}
+
+export function getConnectionStringForReadOps(
+  queryClient: QueryClient,
+  project: { ref: string; connectionString?: string | null }
+) {
+  const item = safeLocalStorage.getItem(LOCAL_STORAGE_KEYS.DASHBOARD_PREFERENCES(project.ref))
+  let defaultDatabase: string | undefined
+  if (item) {
+    try {
+      defaultDatabase = (JSON.parse(item) as DashboardPreference)?.defaultDatabase
+    } catch {
+      // Ignore corrupt localStorage and fall back to primary
+    }
+  }
+
+  const databases = defaultDatabase
+    ? queryClient.getQueryData<ReadReplicasData>(replicaKeys.list(project.ref))
+    : undefined
+  return resolveReadOpsDatabase(project, databases, defaultDatabase)
+}
+
 /**
  * [Joshen] JFYI this logic here can and should be optimized
  * Returns the connection string of read replica if available, otherwise default to project's (primary)
@@ -116,16 +164,5 @@ export const useConnectionStringForReadOps = (): {
     return { type: 'primary', identifier: project.ref, connectionString: project.connectionString }
   }
 
-  const readReplicas = databases.filter(
-    (x) => x.identifier !== project?.ref && x.status === 'ACTIVE_HEALTHY'
-  )
-  const readReplica = readReplicas.find(
-    (x) => x.identifier === dashboardPreferences.defaultDatabase
-  )
-
-  return {
-    type: !!readReplica ? 'replica' : 'primary',
-    identifier: !!readReplica ? readReplica.identifier : project.ref,
-    connectionString: !!readReplica ? readReplica.connectionString : project.connectionString,
-  }
+  return resolveReadOpsDatabase(project, databases, dashboardPreferences.defaultDatabase)
 }

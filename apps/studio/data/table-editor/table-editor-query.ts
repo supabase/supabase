@@ -1,5 +1,5 @@
 import { getTableEditorSql } from '@supabase/pg-meta'
-import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { tableEditorKeys } from './keys'
 import { Entity } from './table-editor-types'
@@ -45,31 +45,6 @@ export async function getTableEditor(
 export type TableEditorData = Awaited<ReturnType<typeof getTableEditor>>
 export type TableEditorError = StudioError
 
-export const useTableEditorQuery = <TData = TableEditorData>(
-  { projectRef, connectionString, id }: TableEditorVariables,
-  {
-    enabled = true,
-    ...options
-  }: UseCustomQueryOptions<TableEditorData, TableEditorError, TData> = {}
-) => {
-  return useQuery<TableEditorData, TableEditorError, TData>({
-    ...tableEditorQueryOptions({ projectRef, connectionString, id }),
-    enabled:
-      enabled && typeof projectRef !== 'undefined' && typeof id !== 'undefined' && !isNaN(id),
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-    staleTime: 5 * 60 * 1000,
-    ...options,
-  })
-}
-
-export function prefetchTableEditor(
-  client: QueryClient,
-  { projectRef, connectionString, id }: TableEditorVariables
-) {
-  return client.fetchQuery(tableEditorQueryOptions({ projectRef, connectionString, id }))
-}
-
 export const tableEditorQueryOptions = <TData = TableEditorData>({
   projectRef,
   connectionString,
@@ -78,5 +53,24 @@ export const tableEditorQueryOptions = <TData = TableEditorData>({
   return queryOptions<TableEditorData, TableEditorError, TData>({
     queryKey: tableEditorKeys.tableEditor(projectRef, id),
     queryFn: ({ signal }) => getTableEditor({ projectRef, connectionString, id }, signal),
+    enabled: typeof projectRef !== 'undefined' && typeof id !== 'undefined' && !isNaN(id),
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export const useTableEditorQuery = <TData = TableEditorData>(
+  { projectRef, connectionString, id }: TableEditorVariables,
+  {
+    enabled = true,
+    ...options
+  }: UseCustomQueryOptions<TableEditorData, TableEditorError, TData> = {}
+) => {
+  return useQuery<TableEditorData, TableEditorError, TData>({
+    ...tableEditorQueryOptions<TData>({ projectRef, connectionString, id }),
+    enabled:
+      enabled && typeof projectRef !== 'undefined' && typeof id !== 'undefined' && !isNaN(id),
+    ...options,
   })
 }

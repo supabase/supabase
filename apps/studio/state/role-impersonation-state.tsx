@@ -116,6 +116,13 @@ export type RoleImpersonationController = Pick<
   'role' | 'claims' | 'setRole'
 >
 
+const activeRoleImpersonationStates = new Map<string, RoleImpersonationState>()
+
+export function getRoleImpersonationState(projectRef: string) {
+  const state = activeRoleImpersonationStates.get(projectRef)
+  return state ? (snapshot(state) as RoleImpersonationState) : undefined
+}
+
 export const RoleImpersonationStateContext = createContext<RoleImpersonationState>(
   createRoleImpersonationState('', { current: async () => undefined })
 )
@@ -128,6 +135,17 @@ export const RoleImpersonationStateContextProvider = ({ children }: PropsWithChi
   const state = useConstant(() =>
     createRoleImpersonationState(project?.ref ?? '', customizeAccessTokenRef)
   )
+
+  useEffect(() => {
+    const ref = project?.ref
+    if (!ref) return
+    activeRoleImpersonationStates.set(ref, state)
+    return () => {
+      if (activeRoleImpersonationStates.get(ref) === state) {
+        activeRoleImpersonationStates.delete(ref)
+      }
+    }
+  }, [project?.ref, state])
 
   return (
     <RoleImpersonationStateContext.Provider value={state}>

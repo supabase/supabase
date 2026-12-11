@@ -33,11 +33,10 @@ import { updateDatabaseColumn } from '@/data/database-columns/database-column-up
 import type { Constraint } from '@/data/database/constraints-query'
 import { ForeignKeyConstraint } from '@/data/database/foreign-key-constraints-query'
 import { unguarded } from '@/data/fetchers'
-import { prefetchEditorTablePage } from '@/data/prefetchers/project.$ref.editor.$id'
 import { getQueryClient } from '@/data/query-client'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import { prefetchTableEditor } from '@/data/table-editor/table-editor-query'
-import { executeWithRetry } from '@/data/table-rows/table-rows-query'
+import { tableEditorQueryOptions } from '@/data/table-editor/table-editor-query'
+import { executeWithRetry, tableRowsQueryOptions } from '@/data/table-rows/table-rows-query'
 import { tableKeys } from '@/data/tables/keys'
 import { invalidateTableMetadata } from '@/data/tables/table-metadata-invalidation'
 import { getTable, getTableQuery, RetrieveTableResult } from '@/data/tables/table-retrieve-query'
@@ -52,7 +51,7 @@ import { RoleImpersonationState, wrapWithRoleImpersonation } from '@/lib/role-im
 import type { useTrack } from '@/lib/telemetry/track'
 import type { DeepReadonly } from '@/lib/type-helpers'
 import { isRoleImpersonationEnabled } from '@/state/role-impersonation-state'
-import type { SidePanel } from '@/state/table-editor'
+import { TABLE_EDITOR_DEFAULT_ROWS_PER_PAGE, type SidePanel } from '@/state/table-editor'
 
 const BATCH_SIZE = 1000
 const CHUNK_SIZE = 1024 * 1024 * 0.1 // 0.1MB
@@ -755,12 +754,23 @@ export const createTable = async ({
   await Sentry.startSpan(
     { name: 'create_table.prefetch_editor', op: 'db.table.prefetch' },
     async () => {
-      await prefetchEditorTablePage({
-        queryClient,
-        projectRef,
-        connectionString,
-        id: table.id,
-      })
+      const entity = await queryClient.fetchQuery(
+        tableEditorQueryOptions({ projectRef, connectionString, id: table.id })
+      )
+      if (entity) {
+        await queryClient.fetchQuery(
+          tableRowsQueryOptions({
+            projectRef,
+            connectionString,
+            readReplicaIdentifier: projectRef,
+            tableId: table.id,
+            sorts: [],
+            filters: [],
+            page: 1,
+            limit: TABLE_EDITOR_DEFAULT_ROWS_PER_PAGE,
+          })
+        )
+      }
     }
   )
 
@@ -962,11 +972,13 @@ export const updateTable = async ({
     hasForeignKeyChanges
 
   return {
-    table: await prefetchTableEditor(queryClient, {
-      projectRef,
-      connectionString,
-      id: table.id,
-    }),
+    table: await queryClient.fetchQuery(
+      tableEditorQueryOptions({
+        projectRef,
+        connectionString,
+        id: table.id,
+      })
+    ),
     hasError,
     hasChanges,
     columnCountChanged: columns.length !== originalColumns.length,

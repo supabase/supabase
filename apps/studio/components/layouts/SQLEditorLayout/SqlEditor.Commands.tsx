@@ -1,4 +1,5 @@
 import type { PGColumn } from '@supabase/pg-meta'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useDebounce, useIntersectionObserver } from '@uidotdev/usehooks'
 import { useParams } from 'common'
@@ -28,8 +29,8 @@ import { orderCommandSectionsByPriority } from '@/components/interfaces/App/Comm
 import { type SnippetWithContent } from '@/data/content/sql-folders-query'
 import { useSqlSnippetsQuery } from '@/data/content/sql-snippets-query'
 import {
+  tablesQueryOptions,
   useInfiniteTablesQuery,
-  usePrefetchTables,
   type TablesData,
 } from '@/data/tables/tables-query'
 import {
@@ -269,6 +270,7 @@ function snippetValue(snippet: SnippetWithContent) {
 const QUERY_TABLE_PAGE_NAME = 'Query a table'
 
 export function useQueryTableCommands(options?: CommandOptions) {
+  const queryClient = useQueryClient()
   const { data: project } = useSelectedProjectQuery()
   const setPage = useSetPage()
 
@@ -278,10 +280,6 @@ export function useQueryTableCommands(options?: CommandOptions) {
   // a new ref prefetches while the menu stays open. cleared on close.
   const prefetchedProjectRef = useRef<string | undefined>(undefined)
 
-  const prefetchTables = usePrefetchTables({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-  })
   useEffect(() => {
     if (!commandMenuOpen) {
       prefetchedProjectRef.current = undefined
@@ -294,9 +292,15 @@ export function useQueryTableCommands(options?: CommandOptions) {
       return
     }
 
-    prefetchedProjectRef.current = project?.ref
-    prefetchTables(undefined, true)
-  }, [commandMenuOpen, project, prefetchTables])
+    prefetchedProjectRef.current = project.ref
+    void queryClient.prefetchQuery(
+      tablesQueryOptions({
+        projectRef: project.ref,
+        connectionString: project.connectionString,
+        includeColumns: true,
+      })
+    )
+  }, [commandMenuOpen, project, queryClient])
 
   useRegisterPage(
     QUERY_TABLE_PAGE_NAME,

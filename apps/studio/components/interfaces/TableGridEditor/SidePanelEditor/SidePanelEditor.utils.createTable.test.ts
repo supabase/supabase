@@ -9,7 +9,6 @@ import { createTable } from './SidePanelEditor.utils'
 const mockExecuteSql = vi.fn()
 const mockGetTable = vi.fn()
 const mockTrack = vi.fn()
-const mockPrefetchEditorTablePage = vi.fn()
 const mockToastLoading = vi.fn()
 const mockToastSuccess = vi.fn()
 const mockToastError = vi.fn()
@@ -29,10 +28,6 @@ vi.mock('@/data/sql/execute-sql-mutation', () => ({
 vi.mock('@/data/tables/table-retrieve-query', () => ({
   getTable: (...args: unknown[]) => mockGetTable(...args),
   getTableQuery: (...args: unknown[]) => mockGetTable(...args),
-}))
-
-vi.mock('@/data/prefetchers/project.$ref.editor.$id', () => ({
-  prefetchEditorTablePage: (...args: unknown[]) => mockPrefetchEditorTablePage(...args),
 }))
 
 vi.mock('sonner', () => ({
@@ -94,8 +89,14 @@ describe('createTable', () => {
     mockExecuteSql.mockResolvedValue({ result: [] })
     mockGetTable.mockResolvedValue(mockTableResult)
     mockTrack.mockReset()
-    mockPrefetchEditorTablePage.mockResolvedValue(undefined)
-    mockFetchQuery.mockImplementation(({ queryFn }) => {
+    mockFetchQuery.mockReset()
+    mockFetchQuery.mockImplementation(({ queryKey, queryFn }) => {
+      if (Array.isArray(queryKey) && queryKey[2] === 'table-editor') {
+        return Promise.resolve(mockTableResult)
+      }
+      if (Array.isArray(queryKey) && queryKey[2] === 'table-rows') {
+        return Promise.resolve({ rows: [] })
+      }
       if (queryFn) {
         return queryFn({ signal: new AbortController().signal })
       }
@@ -135,12 +136,27 @@ describe('createTable', () => {
       table_name: 'test_table',
     })
 
-    // Should prefetch the editor table page
-    expect(mockPrefetchEditorTablePage).toHaveBeenCalledWith(
+    // Should warm the table-editor and table-rows queries for the created table
+    expect(mockFetchQuery).toHaveBeenCalledWith(
       expect.objectContaining({
-        projectRef,
-        connectionString,
-        id: mockTableResult.id,
+        queryKey: ['projects', projectRef, 'table-editor', mockTableResult.id],
+      })
+    )
+    expect(mockFetchQuery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: [
+          'projects',
+          projectRef,
+          'table-rows',
+          mockTableResult.id,
+          'rows',
+          expect.objectContaining({
+            readReplicaIdentifier: projectRef,
+            sorts: [],
+            filters: [],
+            page: 1,
+          }),
+        ],
       })
     )
 

@@ -1,5 +1,6 @@
 import type { PGTable } from '@supabase/pg-meta'
 import { keepPreviousData } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { KeyIcon } from 'lucide-react'
 import { useMemo, useRef } from 'react'
@@ -25,7 +26,6 @@ import {
   isBoolColumn,
   isJsonColumn,
 } from '@/components/grid/utils/types'
-import { EditorTablePageLink } from '@/data/prefetchers/project.$ref.editor.$id'
 import { useTableRowsQuery } from '@/data/table-rows/table-rows-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -55,10 +55,6 @@ export const ReferenceRecordPeek = ({ table, filters }: ReferenceRecordPeekProps
     },
     { placeholderData: keepPreviousData }
   )
-
-  const filterSearchParams = filtersToUrlParams(filters)
-    .map((filter) => `filter=${encodeURIComponent(filter)}`)
-    .join('&')
 
   const rows = useMemo(() => data?.rows ?? [], [data?.rows])
   const selectedCellRef = useRef<{ idx: number; rowIdx: number } | null>(null)
@@ -163,14 +159,15 @@ export const ReferenceRecordPeek = ({ table, filters }: ReferenceRecordPeekProps
         />
       </div>
       <div className="flex items-center justify-end px-2 py-1">
-        <EditorTablePageLink
-          href={`/project/${ref}/editor/${table.id}?schema=${table.schema}&${filterSearchParams}`}
-          projectRef={ref}
-          id={String(table.id)}
-          filters={filters}
-        >
-          <Button>Open table</Button>
-        </EditorTablePageLink>
+        <Button asChild>
+          <Link
+            to="/project/$ref/editor/$id"
+            params={{ ref: ref ?? '_', id: String(table.id) }}
+            search={{ schema: table.schema, filter: filtersToUrlParams(filters) }}
+          >
+            Open table
+          </Link>
+        </Button>
       </div>
     </>
   )

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { useDebounce, useIntersectionObserver } from '@uidotdev/usehooks'
 import { useParams } from 'common'
 import { TableEditor } from 'icons'
@@ -48,7 +48,7 @@ import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ProtectedSchemaWarning } from '../ProtectedSchemaWarning'
 import { ViewPartitionsButton, ViewPartitionsMenuItem } from './ViewPartitions'
-import { buildTableEditorUrl } from '@/components/grid/SupabaseGrid.utils'
+import { getTableEditorSearchParams } from '@/components/grid/SupabaseGrid.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
@@ -60,13 +60,11 @@ import { useDatabasePublicationsQuery } from '@/data/database-publications/datab
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import { useEntityTypesQuery } from '@/data/entity-types/entity-types-infinite-query'
 import { partitionInfoQueryOptions } from '@/data/entity-types/partition-info-query'
-import { usePrefetchEditorTablePage } from '@/data/prefetchers/project.$ref.editor.$id'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { navigateToUrl } from '@/lib/navigation'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
@@ -93,11 +91,8 @@ export const TableList = ({
   onEditTable = noop,
   onDeleteTable = noop,
 }: TableListProps) => {
-  const navigate = useNavigate()
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
-
-  const prefetchEditorTablePage = usePrefetchEditorTablePage()
 
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
 
@@ -547,26 +542,19 @@ export const TableList = ({
                                   <TooltipContent side="bottom">More options</TooltipContent>
                                 </Tooltip>
                                 <DropdownMenuContent side="bottom" align="end" className="w-40">
-                                  <DropdownMenuItem
-                                    className="flex items-center space-x-2"
-                                    onClick={() =>
-                                      void navigateToUrl(
-                                        navigate,
-                                        buildTableEditorUrl({
-                                          projectRef: project?.ref,
-                                          tableId: x.id,
-                                          schema: x.schema,
-                                        })
-                                      )
-                                    }
-                                    onMouseEnter={() =>
-                                      prefetchEditorTablePage({
-                                        id: x.id ? String(x.id) : undefined,
-                                      })
-                                    }
-                                  >
-                                    <TableEditor size={12} />
-                                    <p>View in Table Editor</p>
+                                  <DropdownMenuItem asChild className="flex items-center space-x-2">
+                                    <Link
+                                      to="/project/$ref/editor/$id"
+                                      params={{ ref: project?.ref ?? 'default', id: String(x.id) }}
+                                      search={getTableEditorSearchParams({
+                                        projectRef: project?.ref,
+                                        tableId: x.id,
+                                        schema: x.schema,
+                                      })}
+                                    >
+                                      <TableEditor size={12} />
+                                      <p>View in Table Editor</p>
+                                    </Link>
                                   </DropdownMenuItem>
 
                                   {x.type === ENTITY_TYPE.PARTITIONED_TABLE && (

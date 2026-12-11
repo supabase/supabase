@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { GlobeIcon, LayersIcon, MoreVerticalIcon } from 'lucide-react'
 import { type CSSProperties } from 'react'
@@ -22,7 +23,7 @@ import { EntityActionMenuItems } from './EntityActionMenuItems'
 import { getEntityActions, isTableLikeEntity } from './EntityActions.utils'
 import { useEntityActionHandlers } from './useEntityActionHandlers'
 import { useUrlTableFilters } from '@/components/grid/hooks/useTableFilter'
-import { buildTableEditorUrl } from '@/components/grid/SupabaseGrid.utils'
+import { getTableEditorSearchParams } from '@/components/grid/SupabaseGrid.utils'
 import { getEntityLintDetails } from '@/components/interfaces/TableGridEditor/TableEntity.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { EntityTypeIcon } from '@/components/ui/EntityTypeIcon'
@@ -31,7 +32,6 @@ import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import { Entity } from '@/data/entity-types/entity-types-infinite-query'
 import { partitionCountQueryOptions } from '@/data/entity-types/partition-count-query'
 import { useProjectLintsQuery } from '@/data/lint/lint-query'
-import { EditorTablePageLink } from '@/data/prefetchers/project.$ref.editor.$id'
 import type {
   TableApiAccessData,
   TableApiAccessMap,
@@ -179,11 +179,16 @@ export const EntityListItem = ({
     <>
       <ContextMenu modal={false}>
         <ContextMenuTrigger asChild>
-          <EditorTablePageLink
+          <Link
+            to="/project/$ref/editor/$id"
+            params={{ ref: projectRef, id: String(entity.id) }}
+            search={getTableEditorSearchParams({
+              projectRef,
+              tableId: entity.id,
+              schema: entity.schema,
+            })}
             title={entity.name}
             style={style}
-            id={String(entity.id)}
-            href={buildTableEditorUrl({ projectRef, tableId: entity.id, schema: entity.schema })}
             role="button"
             tabIndex={0}
             aria-label={`View ${entity.name}`}
@@ -306,7 +311,7 @@ export const EntityListItem = ({
                 </DropdownMenu>
               )}
             </>
-          </EditorTablePageLink>
+          </Link>
         </ContextMenuTrigger>
         <ContextMenuContent className="w-52" onCloseAutoFocus={(e) => e.stopPropagation()}>
           <EntityActionMenuItems

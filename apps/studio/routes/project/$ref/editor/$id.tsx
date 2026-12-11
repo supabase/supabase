@@ -1,18 +1,96 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect } from 'react'
 
+import {
+  formatFilterURLParams,
+  formatSortURLParams,
+  loadTableEditorStateFromLocalStorage,
+} from '@/components/grid/SupabaseGrid.utils'
 import { TableGridEditor } from '@/components/interfaces/TableGridEditor/TableGridEditor'
-import { useTableEditorQuery } from '@/data/table-editor/table-editor-query'
+import { isValidConnString } from '@/data/fetchers'
+import { projectDetailQueryOptions } from '@/data/projects/project-detail-query'
+import { getConnectionStringForReadOps } from '@/data/read-replicas/replicas-query'
+import {
+  tableEditorQueryOptions,
+  useTableEditorQuery,
+} from '@/data/table-editor/table-editor-query'
+import { tableRowsQueryOptions } from '@/data/table-rows/table-rows-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
+import { getRoleImpersonationState } from '@/state/role-impersonation-state'
+import { TABLE_EDITOR_DEFAULT_ROWS_PER_PAGE } from '@/state/table-editor'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
+function toStringArray(value: unknown): string[] | undefined {
+  if (typeof value === 'string') return [value]
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === 'string')
+  return undefined
+}
+
 export const Route = createFileRoute('/project/$ref/editor/$id')({
+  loaderDeps: ({ search }) => {
+    const record = search as Record<string, unknown>
+    return {
+      sort: toStringArray(record.sort),
+      filter: toStringArray(record.filter),
+    }
+  },
+  loader: ({ context, params, deps, cause }) => {
+    const id = Number(params.id)
+    if (!params.ref || params.ref === '_' || !id || isNaN(id)) return
+
+    void (async () => {
+      const project = await context.queryClient.ensureQueryData(
+        projectDetailQueryOptions({
+          ref: params.ref,
+          skipWake: cause === 'preload',
+        })
+      )
+      if (
+        !isValidConnString(project.connectionString) ||
+        (IS_PLATFORM && project.status !== PROJECT_STATUS.ACTIVE_HEALTHY)
+      ) {
+        return
+      }
+
+      const { connectionString, identifier: readReplicaIdentifier } = getConnectionStringForReadOps(
+        context.queryClient,
+        project
+      )
+
+      const entity = await context.queryClient.ensureQueryData(
+        tableEditorQueryOptions({
+          projectRef: project.ref,
+          connectionString,
+          id,
+        })
+      )
+      if (!entity) return
+
+      const { sorts: localSorts = [], filters: localFilters = [] } =
+        loadTableEditorStateFromLocalStorage(project.ref, entity.id) ?? {}
+      const roleImpersonationState = getRoleImpersonationState(project.ref)
+
+      await context.queryClient.ensureQueryData(
+        tableRowsQueryOptions({
+          projectRef: project.ref,
+          connectionString,
+          readReplicaIdentifier,
+          tableId: id,
+          sorts: formatSortURLParams(entity, deps.sort ?? localSorts),
+          filters: formatFilterURLParams(deps.filter ?? localFilters),
+          page: 1,
+          limit: TABLE_EDITOR_DEFAULT_ROWS_PER_PAGE,
+          roleImpersonationState,
+        })
+      )
+    })().catch(() => {})
+  },
   component: TableEditorPage,
 })
 
 function TableEditorPage() {
-  const { id: _id, ref: projectRef } = useParams()
+  const { id: _id, ref: projectRef } = Route.useParams()
   const id = _id ? Number(_id) : undefined
   const store = useTabsStateSnapshot()
 

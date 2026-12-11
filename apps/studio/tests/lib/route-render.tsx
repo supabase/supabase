@@ -1,6 +1,7 @@
+import { QueryClient } from '@tanstack/react-query'
 import {
   createMemoryHistory,
-  createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
   Outlet,
@@ -56,7 +57,9 @@ function toRouteNodes(routeId: string): RouteNode[] {
 // routeTree.gen.ts does, so `Route.useParams()` and friends resolve without
 // loading the app's real layouts.
 function buildRouteTree(route: AnyRoute, routeId: string) {
-  const rootRoute = createRootRoute({ component: RenderedRouteRoot })
+  const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+    component: RenderedRouteRoot,
+  })
   const nodes = toRouteNodes(routeId)
   const parents = nodes.slice(0, -1).reduce<AnyRoute[]>((acc, node) => {
     const parent = acc.at(-1) ?? rootRoute
@@ -80,8 +83,17 @@ export async function renderRoute(
   route: AnyRoute,
   { routeId, url, renderOptions, ...wrapper }: RenderRouteOptions
 ) {
+  const queryClient =
+    wrapper.queryClient ??
+    new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    })
   const router = createRouter({
     routeTree: buildRouteTree(route, routeId),
+    context: { queryClient },
     history: createMemoryHistory({ initialEntries: [url] }),
     parseSearch,
     stringifySearch,
@@ -90,11 +102,11 @@ export async function renderRoute(
   await act(() => router.load())
   const result = render(<RouterProvider router={router} />, {
     wrapper: ({ children }) => (
-      <CustomWrapper {...wrapper} router={router}>
+      <CustomWrapper {...wrapper} queryClient={queryClient} router={router}>
         {children}
       </CustomWrapper>
     ),
     ...renderOptions,
   })
-  return { ...result, router }
+  return { ...result, router, queryClient }
 }

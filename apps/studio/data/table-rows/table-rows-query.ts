@@ -4,7 +4,7 @@ import {
   formatPatternMatchFilterValue,
   getTableRowsSql,
 } from '@supabase/pg-meta/src/query/table-row-query'
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
 import { IS_PLATFORM } from 'common'
 
 import { tableRowKeys } from './keys'
@@ -15,7 +15,7 @@ import { isUserFaultForValues } from '@/data/error-classification'
 import { handleError, unguarded } from '@/data/fetchers'
 import { useConnectionStringForReadOps } from '@/data/read-replicas/replicas-query'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import { prefetchTableEditor } from '@/data/table-editor/table-editor-query'
+import { tableEditorQueryOptions } from '@/data/table-editor/table-editor-query'
 import { isMsSqlForeignTable } from '@/data/table-editor/table-editor-types'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { isStudioError } from '@/lib/errors/studio-errors'
@@ -372,11 +372,13 @@ async function getTableRows(
   }: TableRowsVariables,
   signal?: AbortSignal
 ) {
-  const entity = await prefetchTableEditor(queryClient, {
-    projectRef,
-    connectionString,
-    id: tableId,
-  })
+  const entity = await queryClient.fetchQuery(
+    tableEditorQueryOptions({
+      projectRef,
+      connectionString,
+      id: tableId,
+    })
+  )
   if (!entity) {
     throw new Error('Table not found')
   }
@@ -434,56 +436,56 @@ async function getTableRows(
   }
 }
 
-export const useTableRowsQuery = <TData = TableRowsData>(
-  { projectRef, tableId, ...args }: Omit<TableRowsVariables, 'queryClient' | 'connectionString'>,
-  { enabled = true, ...options }: UseCustomQueryOptions<TableRowsData, TableRowsError, TData> = {}
-) => {
-  const queryClient = useQueryClient()
-  const { connectionString, identifier: readReplicaIdentifier } = useConnectionStringForReadOps()
+export type TableRowsQueryOptionsVariables = Omit<TableRowsVariables, 'queryClient'> & {
+  readReplicaIdentifier?: string
+}
 
+export const tableRowsQueryOptions = <TData = TableRowsData>({
+  projectRef,
+  connectionString,
+  tableId,
+  readReplicaIdentifier,
+  ...args
+}: TableRowsQueryOptionsVariables) => {
   // [Ali] Exclude preflightCheck from query key — it controls how the query
   // executes (whether an EXPLAIN guard runs first), not what data is returned.
   const { preflightCheck, ...queryKeyArgs } = args
 
-  return useQuery<TableRowsData, TableRowsError, TData>({
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- preflightCheck is intentionally excluded from the key and readReplicaIdentifier stands in for connectionString
+  return queryOptions<TableRowsData, TableRowsError, TData>({
     queryKey: tableRowKeys.tableRows(projectRef, {
       table: { id: tableId },
       readReplicaIdentifier,
       ...queryKeyArgs,
     }),
-    queryFn: ({ signal }) =>
-      getTableRows({ queryClient, projectRef, connectionString, tableId, ...args }, signal),
+    queryFn: ({ client, signal }) =>
+      getTableRows({ queryClient: client, projectRef, connectionString, tableId, ...args }, signal),
+    enabled:
+      typeof projectRef !== 'undefined' &&
+      typeof tableId !== 'undefined' &&
+      (!IS_PLATFORM || typeof connectionString !== 'undefined'),
+  })
+}
+
+export const useTableRowsQuery = <TData = TableRowsData>(
+  { projectRef, tableId, ...args }: Omit<TableRowsVariables, 'queryClient' | 'connectionString'>,
+  { enabled = true, ...options }: UseCustomQueryOptions<TableRowsData, TableRowsError, TData> = {}
+) => {
+  const { connectionString, identifier: readReplicaIdentifier } = useConnectionStringForReadOps()
+
+  return useQuery<TableRowsData, TableRowsError, TData>({
+    ...tableRowsQueryOptions<TData>({
+      projectRef,
+      connectionString,
+      tableId,
+      readReplicaIdentifier,
+      ...args,
+    }),
     enabled:
       enabled &&
       typeof projectRef !== 'undefined' &&
       typeof tableId !== 'undefined' &&
       (!IS_PLATFORM || typeof connectionString !== 'undefined'),
     ...options,
-  })
-}
-
-type PrefetchTableRowsVariables = Omit<TableRowsVariables, 'queryClient'> & {
-  readReplicaIdentifier?: string
-}
-
-export function prefetchTableRows(
-  client: QueryClient,
-  {
-    projectRef,
-    connectionString,
-    tableId,
-    readReplicaIdentifier,
-    ...args
-  }: PrefetchTableRowsVariables
-) {
-  return client.fetchQuery({
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- readReplicaIdentifier is used as a stable version of connectionString
-    queryKey: tableRowKeys.tableRows(projectRef, {
-      table: { id: tableId },
-      readReplicaIdentifier,
-      ...args,
-    }),
-    queryFn: ({ signal }) =>
-      getTableRows({ queryClient: client, projectRef, connectionString, tableId, ...args }, signal),
   })
 }
