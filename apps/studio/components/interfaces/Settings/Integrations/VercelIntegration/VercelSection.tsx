@@ -56,13 +56,12 @@ export const VercelSection = ({ isProjectScoped = false }: { isProjectScoped?: b
     'integrations.vercel_connections'
   )
 
-  const { mutate: deleteVercelConnection } = useIntegrationsVercelInstalledConnectionDeleteMutation(
-    {
+  const { mutateAsync: deleteVercelConnection } =
+    useIntegrationsVercelInstalledConnectionDeleteMutation({
       onSuccess: () => {
         toast.success('Successfully deleted Vercel connection')
       },
-    }
-  )
+    })
 
   const vercelIntegrations = useMemo(() => {
     return data
@@ -110,11 +109,12 @@ export const VercelSection = ({ isProjectScoped = false }: { isProjectScoped?: b
   )
 
   const onDeleteVercelConnection = useCallback(
-    async (connection: IntegrationProjectConnection) => {
-      deleteVercelConnection({
+    async (connection: IntegrationProjectConnection, envVarIds?: string[]) => {
+      await deleteVercelConnection({
         id: connection.id,
         organization_integration_id: connection.organization_integration_id,
         orgSlug: org?.slug,
+        envVarIds,
       })
     },
     [deleteVercelConnection, org?.slug]

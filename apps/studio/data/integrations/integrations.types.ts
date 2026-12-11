@@ -1,3 +1,5 @@
+import type { components } from 'api-types'
+
 export type VercelGitLink =
   | {
       /**
@@ -107,6 +109,8 @@ export type IntegrationProjectConnection = {
   foreign_project_id: string
   organization_integration_id: string
   env_sync_targets?: string[]
+  /** `null` syncs every key; `[]` syncs none. */
+  env_sync_keys?: string[] | null
   public_env_var_prefix?: string
   metadata: Imetadata
 }
@@ -199,6 +203,7 @@ export type IntegrationConnectionsCreateVariables = {
     supabase_project_ref: string
     integration_id: string
     metadata: any
+    env_sync_keys?: VercelEnvSyncKey[] | null
   }
   orgSlug: string | undefined
   new?: {
@@ -209,6 +214,10 @@ export type IntegrationConnectionsCreateVariables = {
 }
 
 export type EnvironmentTargets = 'production' | 'preview' | 'development'
+
+export type VercelEnvSyncKey = NonNullable<
+  components['schemas']['UpdateVercelConnectionsBody']['env_sync_keys']
+>[number]
 
 // GitHub specific connection type based on the API response
 export type GitHubConnection = {
