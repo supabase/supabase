@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common/hooks'
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 import {
@@ -109,7 +109,9 @@ export const EdgeFunctionSection = ({ form }: HTTPRequestFieldsProps) => {
             <div className="px-4 py-4 border rounded-sm bg-surface-300 border-strong flex items-center justify-between space-x-4">
               <p className="text-sm">No edge functions created yet</p>
               <Button variant="primary" asChild>
-                <Link href={`/project/${ref}/functions`}>Create an edge function</Link>
+                <Link to="/project/$ref/functions" params={{ ref: ref ?? '_' }}>
+                  Create an edge function
+                </Link>
               </Button>
             </div>
           )}

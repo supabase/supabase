@@ -1,5 +1,4 @@
 import { ChevronRightIcon, MoreVerticalIcon } from 'lucide-react'
-import Link from 'next/link'
 import { forwardRef, HTMLAttributes, KeyboardEvent, ReactNode } from 'react'
 import {
   Button,
@@ -10,6 +9,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from 'ui'
+
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 export interface ResourceAction {
   label: string
@@ -105,14 +106,14 @@ export const ResourceItem = forwardRef<HTMLDivElement, ResourceItemProps>(
 
     if (href) {
       return (
-        <Link
+        <DynamicLink
           href={href}
           target={target}
           rel={rel}
           className={cn('py-4 px-(--card-padding-x) border-b last:border-none', rootClassName)}
         >
           {content}
-        </Link>
+        </DynamicLink>
       )
     }
 

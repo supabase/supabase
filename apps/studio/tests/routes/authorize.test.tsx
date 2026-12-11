@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { mockIntersectionObserver } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { afterEach, describe, expect, test, vi } from 'vitest'
@@ -8,11 +8,11 @@ import { addAPIMock } from '../lib/msw'
 import { createMockProfileContext } from '../lib/profile-helpers'
 import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
 import { OAuthAppsPreflightValidationData } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { OrgProject, OrgProjectsResponse } from '@/data/projects/org-projects-infinite-query'
 import { ProjectDetail } from '@/data/projects/project-detail-query'
 import { Route } from '@/routes/authorize'
 import { renderRoute } from '@/tests/lib/route-render'
-import { Organization } from '@/types'
 
 vi.mock('@/hooks/misc/withAuth', () => ({
   withAuth: (Component: React.ComponentType) => Component,
@@ -130,10 +130,22 @@ describe('/authorize', () => {
 
   afterEach(() => {
     flags.consent = false
+    document.title = ''
   })
 
   test('renders loading interstitial while the authorization request loads', async () => {
     flags.consent = true
+
+    addAPIMock({
+      path: '/platform/oauth/authorizations/:id',
+      method: 'get',
+      response: () => new Promise<Response>(() => {}),
+    })
+    addAPIMock({
+      path: '/platform/organizations',
+      method: 'get',
+      response: () => HttpResponse.json<Organization[]>([]),
+    })
 
     await renderAuthorize('/authorize?auth_id=some_id')
 
@@ -145,6 +157,38 @@ describe('/authorize', () => {
 
     expect(screen.getByText('Missing authorization link')).toBeInTheDocument()
     expect(screen.queryByText(/is connected/)).not.toBeInTheDocument()
+  })
+
+  test('does not let a draft preview parameter bypass the consent feature flag', async () => {
+    await renderAuthorize('/authorize?mock_scenario=trusted_partner_read')
+
+    expect(screen.getByText('Missing authorization link')).toBeInTheDocument()
+    expect(screen.queryByText('Example Partner')).not.toBeInTheDocument()
+  })
+
+  test('updates the document title with the requester name in the legacy authorize screen', async () => {
+    addAPIMock({
+      path: '/platform/oauth/authorizations/:id',
+      method: 'get',
+      response: () => HttpResponse.json<OAuthAppsAuthorizeRequestData>(createMockRequest()),
+    })
+    addAPIMock({
+      path: '/platform/organizations',
+      method: 'get',
+      response: () =>
+        HttpResponse.json<Organization[]>([
+          createMockOrganization({
+            slug: 'northwind-traders',
+            name: 'Northwind Traders',
+          }),
+        ]),
+    })
+
+    await renderAuthorize('/authorize?auth_id=some_id')
+
+    await waitFor(() => {
+      expect(document.title).toBe('Authorize Vercel | Supabase')
+    })
   })
 
   test('correctly select the organization from the organization_slug', async () => {

@@ -1,111 +1,130 @@
 ---
 id: 'storage-access-control'
-title: 'Storage Access Control'
-description: 'Learn how to restrict Supabase file uploads.'
-sidebar_label: 'Uploads'
+title: 'Control access to Storage files'
+description: 'Write Row Level Security policies on storage.objects so each user can upload, list, and download only their own files in a private Supabase Storage bucket.'
+sidebar_label: 'Access control'
 tocVideo: '4ERX__Y908k'
 ---
 
-Supabase Storage is designed to work perfectly with Postgres [Row Level Security](/docs/guides/database/postgres/row-level-security) (RLS).
-
-You can use RLS to create [Security Access Policies](https://www.postgresql.org/docs/current/sql-createpolicy.html) that are incredibly powerful and flexible, allowing you to restrict access based on your business needs.
+Control who can upload, download, list, and delete files in Supabase Storage with Postgres [Row Level Security](/docs/guides/database/postgres/row-level-security) (RLS) policies. For how public and private buckets differ, see [Storage buckets](/docs/guides/storage/buckets/fundamentals).
 
 ## Access policies
 
-By default Storage does not allow any uploads to buckets without RLS policies. You selectively allow certain operations by creating RLS policies on the `storage.objects` table.
+Storage denies every file operation until a policy on the `storage.objects` table allows it. Write [access policies](https://www.postgresql.org/docs/current/sql-createpolicy.html) on that table to allow each operation your app needs. File operations don't need any policy on `storage.buckets`. Requests made with a [secret key](/docs/guides/getting-started/api-keys) skip every policy, so use one only on servers you control.
 
-You can find the documentation for the storage schema [here](/docs/guides/storage/schema/design) , and to simplify the process of crafting your policies, you can use these [helper functions](/docs/guides/storage/schema/helper-functions) .
+Policies control uploading, listing, moving, copying, updating, deleting, and creating signed URLs in every bucket. For the permissions each one needs, see [Storage permissions](/docs/guides/storage/security/permissions). Whether they control a download depends on the bucket and on how the client asks for the file:
 
-If you need different `SELECT` policies for different Storage actions, such as listing objects versus reading authenticated objects, use the operation-aware helpers `storage.allow_only_operation()` and `storage.allow_any_operation()` documented in [Storage Helper Functions](/docs/guides/storage/schema/helper-functions).
+| Request                                            | Private bucket           | Public bucket                               |
+| -------------------------------------------------- | ------------------------ | ------------------------------------------- |
+| List files                                         | Policies apply           | Policies apply                              |
+| Download with the user's JWT, such as `download()` | Policies apply           | Served to anyone, without checking policies |
+| Download through the bucket's public URL           | Not served               | Served to anyone, without checking policies |
+| Download or upload through a signed URL            | Allowed until it expires | Allowed until it expires                    |
 
-<Admonition type="note">
+A signed URL skips the policy check because Storage checked the policies when it created the URL.
 
-The RLS policies required for different operations are documented [here](/docs/reference/javascript/file-buckets-createbucket)
+<Admonition type="danger">
+
+A public bucket exposes every file it holds to anyone who has the file's path, whatever policies you write. Use a private bucket for files that belong to one user.
 
 </Admonition>
 
-For example, the only RLS policy required for [uploading](/docs/reference/javascript/file-buckets-upload) objects is to grant the `INSERT` permission to the `storage.objects` table.
+A single `select` policy covers both listing and downloading. A policy that matches a whole bucket, such as `using (bucket_id = 'avatars')`, lets every client list every file in it, in a public bucket too. To allow one without the other, use the operation-aware helpers `storage.allow_only_operation()` and `storage.allow_any_operation()` from [Storage helper functions](/docs/guides/storage/schema/helper-functions).
 
-To allow overwriting files using the `upsert` functionality you will need to additionally grant `SELECT` and `UPDATE` permissions.
+## Prerequisites
+
+Before you write policies, you need the following:
+
+- A private bucket. Buckets are private by default. To create one, see [Creating buckets](/docs/guides/storage/buckets/creating-buckets).
+- Users who sign in with [Supabase Auth](/docs/guides/auth), so each request carries a JWT with the user's ID.
 
 ## Policy examples
 
-An easy way to get started would be to create RLS policies for `SELECT`, `INSERT`, `UPDATE`, `DELETE` operations and restrict the policies to meet your security requirements. For example, one can start with the following `INSERT` policy:
+The following policies give each user a folder named with their user ID, in a bucket called `YOUR_BUCKET_ID`. Replace `YOUR_BUCKET_ID` with your bucket's ID.
+
+Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
+
+### Let users upload to their own folder
+
+This policy lets a signed-in user upload a file only when the first folder in its path is their user ID, such as `USER_ID/avatar.png`. Your app builds that path when it uploads.
 
 ```sql
-create policy "policy_name"
-ON storage.objects
-for insert with check (
-  true
-);
-```
-
-and modify it to only allow authenticated users to upload assets to a specific bucket by changing it to:
-
-```sql
-create policy "policy_name"
-on storage.objects for insert to authenticated with check (
-    -- restrict bucket
-    bucket_id = 'my_bucket_id'
-);
-```
-
-This example demonstrates how you would allow authenticated users to upload files to a folder called `private` inside `my_bucket_id`:
-
-```sql
-create policy "Allow authenticated uploads"
+create policy "Allow users to upload to their own folder"
 on storage.objects
 for insert
 to authenticated
 with check (
-  bucket_id = 'my_bucket_id' and
-  (storage.foldername(name))[1] = 'private'
-);
-```
-
-This example demonstrates how you would allow authenticated users to upload files to a folder called with their `users.id` inside `my_bucket_id`:
-
-```sql
-create policy "Allow authenticated uploads"
-on storage.objects
-for insert
-to authenticated
-with check (
-  bucket_id = 'my_bucket_id' and
+  bucket_id = 'YOUR_BUCKET_ID' and
   (storage.foldername(name))[1] = (select auth.jwt()->>'sub')
 );
 ```
 
-Allow a user to access a file that was previously uploaded by the same user:
+### Let users read their own files
+
+An upload policy doesn't let anyone read the file back, its owner included. This policy lets a user download, list, and create signed URLs for the files they uploaded:
 
 ```sql
-create policy "Individual user Access"
-on storage.objects for select
+create policy "Individual user access"
+on storage.objects
+for select
 to authenticated
-using ( (select auth.jwt()->>'sub') = owner_id );
+using (
+  bucket_id = 'YOUR_BUCKET_ID' and
+  (select auth.jwt()->>'sub') = owner_id
+);
 ```
 
-Allow anyone to access objects in the `avatars` bucket via publishable key. The `allow_any_operation()` filter is critical here as without it users would be able to list the bucket contents.
+With both policies, each user can upload only to their own folder and read only the files they uploaded to this bucket. Another signed-in user can't read, list, or overwrite those files.
 
-<Admonition type="note">
+### Let anyone read files in a bucket
 
-This is not needed for public buckets, as they are already publicly accessible
+To let anyone with the publishable key download files from the `avatars` bucket without listing them, limit a `select` policy to the download operations. The `allow_any_operation()` filter keeps the bucket's contents from being listed.
+
+```sql
+create policy "Avatar images are publicly accessible."
+on storage.objects
+for select
+using (
+  bucket_id = 'avatars' and
+  storage.allow_any_operation(array['object.get_authenticated_info', 'object.get_authenticated'])
+);
+```
+
+A public bucket doesn't need this policy, because it serves downloads without one.
+
+### Allow uploads shared across users
+
+This policy doesn't isolate users from each other. It lets signed-in users upload anywhere in `YOUR_BUCKET_ID`, for a bucket whose files every signed-in user shares:
+
+```sql
+create policy "Allow signed-in uploads to a bucket"
+on storage.objects
+for insert
+to authenticated
+with check (
+  bucket_id = 'YOUR_BUCKET_ID'
+);
+```
+
+<Admonition type="caution">
+
+Pairing this policy with the per-user read policy lets any signed-in user store a file in another user's folder. In a bucket that holds per-user files, use only the per-user upload policy.
 
 </Admonition>
 
-```sql
-create policy "Avatar images are publicly accessible." on storage.objects
-  for select using (bucket_id = 'avatars' and storage.allow_any_operation(array['object.get_authenticated_info', 'object.get_authenticated']));
-```
+## Next steps
 
----
+To put these policies to work, use these pages:
 
-{/* Finish with a video. This also appears in the Sidebar via the "tocVideo" metadata */}
+- [Standard uploads](/docs/guides/storage/uploads/standard-uploads): upload a file to the user's folder from your app.
+- [Serve assets](/docs/guides/storage/serving/downloads): download a file or create a signed URL to share it.
 
-<YouTube id="4ERX__Y908k" title="Storage access control policy examples" />
+## Related resources
 
-## Bypassing access controls
+To read more about how Storage controls access, see these pages:
 
-If you exclusively use Storage from trusted clients, such as your own servers, and need to bypass the RLS policies, you can use the `service key` in the `Authorization` header. Service keys entirely bypass RLS policies, granting you unrestricted access to all Storage APIs.
-
-Remember you should not share the service key publicly.
+- [Storage buckets](/docs/guides/storage/buckets/fundamentals): how public and private buckets serve files.
+- [Storage permissions](/docs/guides/storage/security/permissions): the permissions and operation name for each Storage operation.
+- [Storage ownership](/docs/guides/storage/security/ownership): how Storage sets `owner_id` on each file.
+- [Storage helper functions](/docs/guides/storage/schema/helper-functions): `storage.foldername()` and the operation-aware helpers.
+- [Fix RLS upload errors](/kb/troubleshooting/storage-error-403-forbidden-new-row-violates-row-level-security-policy-on-upload-a94384): resolve a `403` when a policy rejects an upload.

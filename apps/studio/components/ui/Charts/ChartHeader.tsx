@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import {
   ActivityIcon,
@@ -6,7 +7,6 @@ import {
   InfoIcon,
   SquareTerminalIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Badge, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
@@ -233,13 +233,14 @@ export const ChartHeader = ({
               {docsUrl && (
                 <>
                   {' '}
-                  <Link
+                  <a
                     href={docsUrl}
                     target="_blank"
+                    rel="noreferrer"
                     className="underline text-foreground hover:text-foreground-light"
                   >
                     Read docs
-                  </Link>
+                  </a>
                 </>
               )}
             </TooltipContent>
@@ -258,9 +259,9 @@ export const ChartHeader = ({
             },
           }}
         >
-          <Link href={docsUrl} target="_blank">
+          <a href={docsUrl} target="_blank" rel="noreferrer">
             <InfoIcon className="w-4 h-4 text-foreground-lighter" />
-          </Link>
+          </a>
         </ButtonTooltip>
       )}
     </div>
@@ -344,7 +345,7 @@ export const ChartHeader = ({
               },
             }}
           >
-            <Link href={`/project/${ref}/logs/explorer?q=${encodeURIComponent(sql)}`}>
+            <Link to="/project/$ref/logs/explorer" params={{ ref: ref ?? '_' }} search={{ q: sql }}>
               <SquareTerminalIcon className="w-4 h-4 text-foreground-lighter" />
             </Link>
           </ButtonTooltip>

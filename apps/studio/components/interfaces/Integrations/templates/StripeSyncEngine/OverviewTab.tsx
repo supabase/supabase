@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -295,22 +294,22 @@ const StripeSyncContent = () => {
 
                   <div className="flex items-center gap-x-2">
                     <Button asChild icon={<ExternalLinkIcon />}>
-                      <Link
+                      <a
                         target="_blank"
                         rel="noopener noreferrer"
                         href="https://dashboard.stripe.com/apikeys"
                       >
                         Get Stripe API key
-                      </Link>
+                      </a>
                     </Button>
                     <Button asChild icon={<ExternalLinkIcon />}>
-                      <Link
+                      <a
                         target="_blank"
                         rel="noopener noreferrer"
                         href="https://support.stripe.com/questions/what-are-stripe-api-keys-and-how-to-find-them"
                       >
                         What are Stripe API keys?
-                      </Link>
+                      </a>
                     </Button>
                   </div>
                 </div>

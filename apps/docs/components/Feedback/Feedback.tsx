@@ -8,6 +8,7 @@ import { Bug, Check, MessageSquareQuote, ThumbsDown, ThumbsUp, X } from 'lucide-
 import { usePathname } from 'next/navigation'
 import {
   forwardRef,
+  useId,
   useReducer,
   useRef,
   useState,
@@ -95,6 +96,7 @@ function Feedback({ className, variant = 'default' }: FeedbackProps) {
   const pathname = usePathname() ?? ''
   const sendTelemetryEvent = useSendTelemetryEvent()
   const isRail = variant === 'rail'
+  const titleId = useId()
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   const supabase = useConstant(() =>
@@ -157,9 +159,9 @@ function Feedback({ className, variant = 'default' }: FeedbackProps) {
   }
 
   return (
-    <section className={cn('@container', className)} aria-labelledby="feedback-title">
+    <section className={cn('@container', className)} aria-labelledby={titleId}>
       <h2
-        id="feedback-title"
+        id={titleId}
         className={cn('block font-mono text-xs text-foreground-light mb-3', isRail && 'sr-only')}
       >
         Is this helpful?
@@ -174,7 +176,7 @@ function Feedback({ className, variant = 'default' }: FeedbackProps) {
               variant={isRail ? 'text' : 'outline'}
               rounded={!isRail}
               className={cn(
-                isRail ? 'size-8 p-0' : 'px-1 w-7 h-7',
+                isRail ? 'size-8 p-0 hover:bg-transparent' : 'px-1 w-7 h-7',
                 'text-foreground-light',
                 '[transition-property:opacity,transform,color] [transition-duration:150ms,250ms,250ms]',
                 'motion-reduce:[transition-duration:150ms,1ms,300ms]',
@@ -206,7 +208,7 @@ function Feedback({ className, variant = 'default' }: FeedbackProps) {
               variant={isRail ? 'text' : 'outline'}
               rounded={!isRail}
               className={cn(
-                isRail ? 'size-8 p-0' : 'px-1 w-7 h-7',
+                isRail ? 'size-8 p-0 hover:bg-transparent' : 'px-1 w-7 h-7',
                 'text-foreground-light',
                 '[transition-property:opacity,transform,color] [transition-duration:150ms,250ms,250ms]',
                 'motion-reduce:[transition-duration:150ms,1ms,300ms]',
@@ -238,7 +240,8 @@ function Feedback({ className, variant = 'default' }: FeedbackProps) {
                 asChild
                 variant="text"
                 className={cn(
-                  'size-8 p-0 text-foreground-light transition-opacity',
+                  'size-8 p-0 text-foreground-light transition-opacity hover:bg-transparent',
+                  'hover:text-foreground focus-visible:text-foreground',
                   state.type === StateType.Followup && 'opacity-0 invisible'
                 )}
               >

@@ -78,7 +78,7 @@ type RunContextValue = {
   isExecuting: boolean
   potentialIssues: SqlEditorExecution['potentialIssues']
   resetPotentialIssues: () => void
-  prettifyQuery: () => void
+  prettifyQuery: () => Promise<boolean>
   runSource: QuerySourceBinding
   executeLogsQuery: (sql: SafeLogSqlFragment) => void
   readEditorLogsSql: () => UntrustedLogSqlFragment | undefined
@@ -179,7 +179,10 @@ export const SQLEditorControllersProvider = ({ children }: PropsWithChildren) =>
     setAiTitle,
   })
 
-  const { executeLogsQuery, isExecuting: isExecutingLogs } = useLogsSqlExecution({ id })
+  const { executeLogsQuery, isExecuting: isExecutingLogs } = useLogsSqlExecution({
+    id,
+    hasSelection,
+  })
 
   const isExecuting = isExecutingDb || isExecutingLogs
 

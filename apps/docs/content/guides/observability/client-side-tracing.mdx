@@ -272,7 +272,7 @@ async def query(client: AsyncClient):
 
 <TabPanel id="csharp" label="C#">
 
-Requires `supabase-csharp` `8.13.0` or later. The Auth, Database, Storage, and Edge Functions clients propagate trace context. Realtime does not.
+Every client propagates trace context, except the Realtime WebSocket.
 
 The C# SDK has no dependency on OpenTelemetry. It reads `Activity.Current` from `System.Diagnostics`, so any OpenTelemetry setup, or a plain `ActivityListener`, can supply the trace.
 
@@ -298,7 +298,7 @@ The C# SDK has no dependency on OpenTelemetry. It reads `Activity.Current` from 
 
    The OTLP exporter reads its endpoint and headers from the standard `OTEL_EXPORTER_OTLP_*` environment variables.
 
-3. **Create your `SupabaseClient`**. When there is an active `Activity`, the SDK sets the `traceparent`, `tracestate`, and `baggage` headers on each request. It never overwrites a header you already set.
+3. **Create your `SupabaseClient`**. When an `Activity` is active, the SDK sets the `traceparent`, `tracestate`, and `baggage` headers on each request. When none is, it sends a new unsampled `traceparent`, so the Supabase logs of every request still carry a trace ID. Retries of a request share its trace ID. The SDK never overwrites a header you already set.
 
    ```csharp
    var supabase = new Supabase.Client(url, key);
@@ -319,7 +319,41 @@ var options = new Supabase.SupabaseOptions
 var supabase = new Supabase.Client(url, key, options);
 ```
 
+To forward an active trace, but never start one, use `TracePropagation.ForwardOnly`. Storage doesn't read this value from `SupabaseOptions`, so set it on `StorageClientOptions` too:
+
+```csharp
+var options = new Supabase.SupabaseOptions
+{
+    TracePropagation = Supabase.Core.Http.TracePropagation.ForwardOnly,
+    StorageClientOptions = new Supabase.Storage.ClientOptions
+    {
+        TracePropagation = Supabase.Core.Http.TracePropagation.ForwardOnly
+    }
+};
+
+var supabase = new Supabase.Client(url, key, options);
+```
+
 This option controls only what the SDK injects. The .NET runtime has its own injection for `HttpClient`, which you control through `DistributedContextPropagator.Current`.
+
+## Find the trace of a failed request
+
+`GetTraceId()` returns the trace ID of the `traceparent` a failed request was sent with. Search for it in your Supabase logs. It works on the SDK's exceptions and on transport exceptions such as `HttpRequestException`, and returns `null` when the request carried no `traceparent`:
+
+```csharp
+using Supabase.Core.Http;
+
+try
+{
+    await supabase.From<Todo>().Get();
+}
+catch (Exception e)
+{
+    logger.LogError(e, "Loading the todos failed, trace {TraceId}", e.GetTraceId());
+}
+```
+
+`PostgrestException`, `GotrueException`, `SupabaseStorageException`, `FunctionsException`, and `RealtimeException` also expose it as a `TraceId` property. On `RealtimeException`, it is set only for HTTP broadcasts.
 
 ## SDK spans and metrics
 
@@ -329,10 +363,10 @@ Each client exposes one `ActivitySource` and one `Meter` that share a name. Regi
 
 | Client    | Constant                          | Name                 |
 | --------- | --------------------------------- | -------------------- |
-| Auth      | `GotrueDiagnostics.SourceName`    | `Supabase.Gotrue`    |
-| Database  | `PostgrestDiagnostics.SourceName` | `Supabase.Postgrest` |
-| Storage   | `StorageDiagnostics.SourceName`   | `Supabase.Storage`   |
-| Functions | `FunctionsDiagnostics.SourceName` | `Supabase.Functions` |
+| Auth      | `GotrueDiagnostics.SourceName`    | `supabase.gotrue`    |
+| Database  | `PostgrestDiagnostics.SourceName` | `supabase.postgrest` |
+| Storage   | `StorageDiagnostics.SourceName`   | `supabase.storage`   |
+| Functions | `FunctionsDiagnostics.SourceName` | `supabase.functions` |
 
 To export metrics as well as traces, add the meters to the provider from step 2:
 
@@ -348,20 +382,26 @@ builder.Services.AddOpenTelemetry()
 
 ### Spans
 
-Every HTTP request the SDK sends produces a client span named `{METHOD} {path}`, for example `POST /auth/v1/token`. A 4xx or 5xx response, or an exception, sets the span status to `Error`.
+Each call produces an internal span named `{METHOD} {path}`, for example `POST /auth/v1/token`, that carries the outcome the caller sees. Each HTTP attempt of the call is a client span of the same name under it, and a retried attempt adds `http.request.resend_count`. The `traceparent` sent with an attempt names that attempt's client span. A Storage upload is a single client span. A 4xx or 5xx response, or an exception, sets the span status to `Error`.
 
 | Tag                         | Value                                                                          |
 | --------------------------- | ------------------------------------------------------------------------------ |
 | `http.request.method`       | The HTTP method                                                                |
 | `server.address`            | The host                                                                       |
 | `server.port`               | The port, only when it is not the default for the scheme                       |
-| `url.full`                  | `scheme://host[:port]/path`, without the query string, fragment, or user info  |
+| `url.full`                  | `scheme://host[:port]/path`, never with the fragment or user info              |
 | `http.response.status_code` | The response status code                                                       |
 | `error.type`                | The status code for a 4xx or 5xx response, or the exception type for a failure |
 
 Each client adds its own tags and spans:
 
-- **Database:** the `db.operation` tag holds the logical operation (`select`, `insert`, `update`, `upsert`, `delete`, `count`, or `rpc`). Several operations share an HTTP method, so use this tag to tell them apart.
+- **Database:** spans carry these tags:
+  - `supabase.postgrest.operation` holds the logical operation (`select`, `insert`, `update`, `upsert`, `delete`, or `rpc`). Several operations share an HTTP method, so use this tag to tell them apart. A count is reported as `select`.
+  - `supabase.postgrest.table` holds the table name, on table calls.
+  - `supabase.postgrest.function` holds the function name, on RPC calls.
+
+  The `url.full` tag includes the query string with its values redacted. Keys are kept and every value becomes `REDACTED`, except the values of `select`, `order`, `limit`, and `offset`. For example, `?select=id,email&email=eq.john@doe.com&order=created_at.desc&limit=10` is recorded as `?select=id,email&email=REDACTED&order=created_at.desc&limit=10`. The client percent-encodes the query it sends, so a comma appears as `%2c`. For Auth, Storage, and Functions, the query string is not yet recorded.
+
 - **Storage:** upload and download spans carry `storage.transfer.direction` (`upload` or `download`). A resumable (TUS) upload is one span for the whole transfer, not one per chunk.
 - **Functions:** the `faas.invoked_name` tag holds the name of the invoked function. A relay error is a failed span even when the HTTP status is a success.
 - **Auth:** each public operation produces a span of its own, named `gotrue.*` (for example `gotrue.sign_in`, `gotrue.refresh_session`, or `gotrue.verify_otp`), with the HTTP span as its child. These spans can carry `gotrue.provider`, `gotrue.otp.channel`, `gotrue.sign_out.scope`, and similar tags. Each value is a category such as a provider name, never a credential or a user identifier.
@@ -370,16 +410,15 @@ Each client adds its own tags and spans:
 
 All metrics are histograms.
 
-| Metric                                     | Unit | Measures                                               |
-| ------------------------------------------ | ---- | ------------------------------------------------------ |
-| `supabase.gotrue.http.request.duration`    | `s`  | Duration of Auth HTTP requests                         |
-| `supabase.postgrest.http.request.duration` | `s`  | Duration of Database HTTP requests                     |
-| `supabase.storage.http.request.duration`   | `s`  | Duration of Storage requests other than file transfers |
-| `supabase.storage.transfer.duration`       | `s`  | Duration of file uploads and downloads                 |
-| `supabase.storage.transfer.size`           | `By` | Bytes moved by file uploads and downloads              |
-| `supabase.functions.invoke.duration`       | `s`  | Duration of function invocations                       |
+| Metric                               | Unit | Measures                                                  |
+| ------------------------------------ | ---- | --------------------------------------------------------- |
+| `http.client.request.duration`       | `s`  | Duration of each HTTP attempt, on each client's own meter |
+| `supabase.storage.transfer.duration` | `s`  | Duration of file uploads and downloads                    |
+| `supabase.storage.transfer.size`     | `By` | Bytes moved by file uploads and downloads                 |
 
-Every measurement carries `http.request.method`, `server.address`, and `url.path`. It also carries `http.response.status_code` when the request got a response, and `error.type` when it failed. Database measurements add `db.operation`, Storage transfers add `storage.transfer.direction`, and Functions measurements add `faas.invoked_name`.
+Every client records `http.client.request.duration` once per attempt. Storage records it for requests other than uploads. Its attributes are `http.request.method`, `server.address`, `server.port`, and `url.scheme`, plus `http.response.status_code` when the request got a response and `error.type` when it failed. It has no `url.path` and never carries a URL. Database measurements add `supabase.postgrest.operation`, and `supabase.postgrest.table` or `supabase.postgrest.function`. Functions measurements add `faas.invoked_name`.
+
+The Storage transfer metrics carry `http.request.method`, `server.address`, `url.path`, and `storage.transfer.direction`. They also carry `http.response.status_code` when the request got a response, and `error.type` when it failed.
 
 ### Without the OpenTelemetry SDK
 
@@ -402,18 +441,40 @@ using var activityListener = new ActivityListener
 ActivitySource.AddActivityListener(activityListener);
 ```
 
-Use a `MeterListener` the same way for metrics. The duration histograms record `double` values, and `supabase.storage.transfer.size` records `long` values, so register a callback for each type.
+For metrics, use a `MeterListener`. The duration histograms record `double` values, and `supabase.storage.transfer.size` records `long` values, so register a callback for each type:
+
+```csharp
+using System.Diagnostics.Metrics;
+
+using var meterListener = new MeterListener
+{
+    InstrumentPublished = (instrument, listener) =>
+    {
+        if (SupabaseDiagnostics.SourceNames.Contains(instrument.Meter.Name))
+        {
+            listener.EnableMeasurementEvents(instrument);
+        }
+    }
+};
+
+meterListener.SetMeasurementEventCallback<double>((instrument, value, tags, state) =>
+    Console.WriteLine($"{instrument.Meter.Name} {instrument.Name} {value}{instrument.Unit}"));
+meterListener.SetMeasurementEventCallback<long>((instrument, value, tags, state) =>
+    Console.WriteLine($"{instrument.Meter.Name} {instrument.Name} {value}{instrument.Unit}"));
+
+meterListener.Start();
+```
 
 ### Privacy
 
-- URLs are recorded as `scheme://host[:port]/path`. The query string and fragment are never recorded, because query strings can hold column filters and their values, grant types, API keys, and signed URL tokens.
-- No tag holds an access token, refresh token, API key, request body, response body, row data, or file contents.
+- URLs are recorded as `scheme://host[:port]/path`. The fragment and user info are never recorded. For Database, the query string is redacted: keys are kept and values are replaced with `REDACTED`, except for `select`, `order`, `limit`, and `offset`. For Auth, Storage, and Functions, the query string is never recorded, because query strings can hold grant types, API keys, and signed URL tokens.
+- No tag ever holds an access token, refresh token, API key, request body, response body, row data, or file contents.
 - Function names and Storage object paths are recorded because they are part of the URL path. Payloads and file contents are not.
 - The SDK doesn't send telemetry anywhere. It goes only to the listeners and exporters that you register.
 
 ### Realtime
 
-The Realtime client emits no spans or metrics and doesn't propagate trace context. To observe a connection, use `supabase.Realtime.AddStateChangedHandler`, `supabase.Realtime.AddHeartbeatHandler`, or pass an `ILoggerFactory` as `SupabaseOptions.LoggerFactory`. Realtime logs lifecycle events such as connect, disconnect, reconnect, heartbeat timeout, and channel state changes. It never logs credentials, tokens, payloads, or the query string of the endpoint.
+The Realtime client emits no spans or metrics. Only broadcasts sent over HTTP propagate trace context, not the WebSocket. To observe a connection, use `supabase.Realtime.AddStateChangedHandler`, `supabase.Realtime.AddHeartbeatHandler`, or pass an `ILoggerFactory` as `SupabaseOptions.LoggerFactory`. Realtime logs lifecycle events such as connect, disconnect, reconnect, heartbeat timeout, and channel state changes. It never logs credentials, tokens, payloads, or the query string of the endpoint.
 
 </TabPanel>
 

@@ -199,6 +199,12 @@ const additionalResources = [
     href: '/reference/api/introduction',
   },
   {
+    title: 'Infrastructure-as-code',
+    description: 'Use tools like Terraform to manage your infrastructure.',
+    icon: 'deployment',
+    href: '/guides/iac',
+  },
+  {
     title: 'Integrations',
     description: 'Explore a variety of integrations from Supabase partners.',
     icon: 'integrations',

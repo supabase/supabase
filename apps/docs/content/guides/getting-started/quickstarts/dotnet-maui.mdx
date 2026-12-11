@@ -1,0 +1,173 @@
+---
+title: 'Use Supabase with .NET MAUI'
+subtitle: 'Learn how to create a Supabase project, add some sample data to your database, and query the data from a .NET MAUI app.'
+breadcrumb: 'Framework Quickstarts'
+---
+
+<AiPrompt id="dotnet-maui" />
+
+<$Partial path="quickstart_db_setup.mdx" />
+
+## 3. Create a .NET MAUI app [#create-an-app]
+
+Create a .NET MAUI app using the `dotnet new maui` command. The command needs the .NET MAUI workload. You also need the tools for each platform you build for, such as the Android SDK. See [Install .NET MAUI](https://learn.microsoft.com/dotnet/maui/get-started/installation) on Microsoft Learn. This guide uses .NET 11.
+
+```bash
+dotnet new maui -o MyApp
+cd MyApp
+```
+
+## 4. Set up AI tooling (optional) [#set-up-ai-tooling]
+
+<$Partial path="quickstart_ai_tooling.mdx" />
+
+## 5. Install the Supabase client library [#install-the-client-library]
+
+Add the [`Supabase`](https://www.nuget.org/packages/Supabase) package from NuGet to the project.
+
+```bash
+dotnet add package Supabase
+```
+
+## 6. Create the Supabase client [#create-the-client]
+
+Open `MauiProgram.cs` and register one client for the whole app. Register `MainPage` too, so the app can pass the client to the page. Replace the two placeholders with your project URL and publishable key. You can get both from the following helper, or from the project [**Connect** panel](/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=dotnet&using=console):
+
+<Button variant="primary" asChild>
+  <a href="/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=dotnet&using=console">
+    Open Connect panel
+  </a>
+</Button>
+
+```csharp name=MauiProgram.cs
+using Microsoft.Extensions.Logging;
+
+namespace MyApp;
+
+public static class MauiProgram
+{
+    public static MauiApp CreateMauiApp()
+    {
+        var builder = MauiApp.CreateBuilder();
+        builder
+            .UseMauiApp<App>()
+            .ConfigureFonts(fonts =>
+            {
+                fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
+                fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+            });
+
+        builder.Services.AddSingleton(new Supabase.Client(
+            "YOUR_SUPABASE_URL",
+            "YOUR_SUPABASE_PUBLISHABLE_KEY"));
+        builder.Services.AddTransient<MainPage>();
+
+#if DEBUG
+        builder.Logging.AddDebug();
+#endif
+
+        return builder.Build();
+    }
+}
+```
+
+<$Partial path="api_settings.mdx" variables={{ "framework": "dotnet", "tab": "frameworks" }} />
+
+<$Partial path="quickstart_mobile_env_note.mdx" />
+
+## 7. Create a data model for instruments [#create-a-data-model-for-instruments]
+
+Create an `Instrument.cs` file. The attributes map the class to the `instruments` table and its properties to the columns.
+
+```csharp name=Instrument.cs
+using Supabase.Postgrest.Attributes;
+using Supabase.Postgrest.Models;
+
+namespace MyApp;
+
+[Table("instruments")]
+public class Instrument : BaseModel
+{
+    [PrimaryKey("id")]
+    public long Id { get; set; }
+
+    [Column("name")]
+    public string Name { get; set; } = string.Empty;
+}
+```
+
+## 8. Query data from the app [#query-data]
+
+Replace the contents of `MainPage.xaml` with a `CollectionView` that shows the name of each instrument.
+
+```xml name=MainPage.xaml
+<ContentPage x:Class="MyApp.MainPage"
+             xmlns:local="clr-namespace:MyApp"
+             Title="Instruments">
+
+    <CollectionView x:Name="InstrumentList">
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="local:Instrument">
+                <Label Text="{Binding Name}" Padding="20,10" />
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
+
+</ContentPage>
+```
+
+Then replace the contents of `MainPage.xaml.cs`. The page gets the client from its constructor and queries the table each time the page appears.
+
+```csharp name=MainPage.xaml.cs
+namespace MyApp;
+
+public partial class MainPage : ContentPage
+{
+    private readonly Supabase.Client _supabase;
+
+    public MainPage(Supabase.Client supabase)
+    {
+        InitializeComponent();
+        _supabase = supabase;
+    }
+
+    // OnAppearing returns void, so an uncaught error here crashes the app.
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+
+        try
+        {
+            var response = await _supabase.From<Instrument>().Get();
+            InstrumentList.ItemsSource = response.Models;
+        }
+        catch (Exception e)
+        {
+            await DisplayAlertAsync("Error loading instruments", e.Message, "OK");
+        }
+    }
+}
+```
+
+## 9. Start the app [#start-the-app]
+
+Start an Android emulator or connect a device, then run the app:
+
+```bash
+dotnet build -t:Run -f net11.0-android
+```
+
+The app shows `violin`, `viola`, and `cello`.
+
+To run the app on another platform, change the target framework, such as `net11.0-ios` or `net11.0-maccatalyst` on macOS, or `net11.0-windows10.0.19041.0` on Windows.
+
+<$Partial path="quickstart_going_to_production.mdx" />
+
+## Next steps
+
+Build on this app with the following resources:
+
+- Set up [Auth](/docs/guides/auth) for your app
+- Explore the [C# reference](/docs/reference/csharp/introduction)
+- [Insert more data](/docs/guides/database/import-data) into your database
+- Upload and serve static files using [Storage](/docs/guides/storage)

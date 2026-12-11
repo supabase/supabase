@@ -1,5 +1,6 @@
 import Breadcrumbs from '~/components/Breadcrumbs'
-import { GuidesSidebar } from '~/components/GuidesSidebar'
+import { GuidePageLinks, GuidesSidebar } from '~/components/GuidesSidebar'
+import { LayoutSwitchButton } from '~/features/DocsLayout/LayoutSwitchButton'
 import { GuideTocMenu, TocAnchorsProvider } from '~/features/docs/GuidesMdx.client'
 import { MDXRemoteBase } from '~/features/docs/MdxBase'
 import type { WithRequired } from '~/features/helpers.types'
@@ -11,6 +12,7 @@ import { type GuideFrontmatter } from '~/lib/docs'
 import { breadcrumbListSchema, serializeJsonLd, techArticleSchema } from '~/lib/json-ld'
 import { mdToPlainText } from '~/lib/md-to-plain-text'
 import { SerializeOptions } from '~/types/next-mdx-remote-serialize'
+import { Clock } from 'lucide-react'
 import { type ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { cn, IconGitHubSolid } from 'ui'
@@ -99,14 +101,29 @@ const GuideTemplate = ({
       )
     : null
 
+  const timeEstimate = meta?.timeEstimate ? (
+    <span className="flex items-center gap-1 whitespace-nowrap">
+      <Clock size={14} aria-hidden />
+      Estimated time: {meta.timeEstimate} min
+    </span>
+  ) : null
+
   const updatedAt = lastUpdated ? (
-    <p className="text-sm text-foreground-lighter">
+    <span>
       Updated{' '}
       <time dateTime={new Date(lastUpdated).toISOString()} className="whitespace-nowrap">
         {formatLastUpdated(lastUpdated)}
       </time>
-    </p>
+    </span>
   ) : null
+
+  const pageInfo =
+    timeEstimate || updatedAt ? (
+      <p className="flex items-center gap-x-3 text-sm text-foreground-lighter">
+        {timeEstimate}
+        {updatedAt}
+      </p>
+    ) : null
 
   return (
     <TocAnchorsProvider>
@@ -139,9 +156,9 @@ const GuideTemplate = ({
             )}
           >
             <Breadcrumbs />
-            {updatedAt}
+            {pageInfo}
           </div>
-          <UpdatedAtSlotPortal>{updatedAt}</UpdatedAtSlotPortal>
+          <UpdatedAtSlotPortal>{pageInfo}</UpdatedAtSlotPortal>
           <article
             // Used to get headings for the table of contents
             id="sb-docs-guide-main-article"
@@ -170,8 +187,9 @@ const GuideTemplate = ({
               <a
                 href={editHref}
                 className={cn(
+                  'hidden md:flex layout-v2:hidden',
                   'relative w-fit',
-                  'flex items-center gap-1.5',
+                  'items-center gap-1.5',
                   'text-sm text-tertiary-foreground hover:text-foreground',
                   'transition-colors',
                   'after:absolute after:-inset-y-3 after:inset-x-0'
@@ -182,6 +200,10 @@ const GuideTemplate = ({
                 <IconGitHubSolid size={14} aria-hidden />
                 Edit this page
               </a>
+              <div className="flex flex-col md:hidden layout-v2:md:flex">
+                <LayoutSwitchButton className="mb-3 pl-2.5 md:self-start" />
+                <GuidePageLinks editHref={editHref} className="border-t py-2 pl-3" />
+              </div>
             </footer>
           </article>
         </div>

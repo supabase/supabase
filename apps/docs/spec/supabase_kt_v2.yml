@@ -4386,7 +4386,7 @@ functions:
   - id: mfa-delete-factor
     title: 'mfa.deleteFactor()'
     notes: |
-      Deletes a factor on a user. This will log the user out of all active sessions if the deleted factor was verified.
+      Deletes a factor on a user. Sessions that reached `aal2` by verifying the deleted factor are downgraded to `aal1`.
     params:
       - name: uid
         isOptional: false
@@ -4483,7 +4483,7 @@ functions:
     title: 'stream()'
     description: |
       Return real-time data from your table as a [Flow](https://kotlinlang.org/docs/flow.html).
-      - Realtime is disabled by default for new tables. You can turn it on by [managing replication](/docs/guides/realtime/postgres-changes#replication-setup).
+      - Realtime is disabled by default for new tables. You can turn it on by [managing replication](/docs/guides/realtime/postgres-changes#prepare-a-table).
       - `selectAsFlow` and `selectSingleValueAsFlow` will emit the initial data and then listen for changes.
       - Takes in a `filter` parameter to filter the data and a `primaryKey` parameter to cache the data by the primary key.
       - This method requires both the `Realtime` and `Postgrest` plugins to be installed.

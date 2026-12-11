@@ -41,12 +41,15 @@ export const useJitDbAccessUpdateMutation = ({
 
     async onSuccess(data, variables, context) {
       const { projectRef } = variables
-      await queryClient.invalidateQueries({ queryKey: jitDbAccessKeys.list(projectRef) })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: jitDbAccessKeys.list(projectRef) }),
+        queryClient.invalidateQueries({ queryKey: jitDbAccessKeys.status(projectRef) }),
+      ])
       await onSuccess?.(data, variables, context)
     },
     async onError(data, variables, context) {
       if (onError === undefined) {
-        toast.error(`Failed to update temporary access: ${data.message}`)
+        toast.error(`Failed to update database token access: ${data.message}`)
       } else {
         onError(data, variables, context)
       }

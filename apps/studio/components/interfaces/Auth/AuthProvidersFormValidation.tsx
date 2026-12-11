@@ -648,7 +648,7 @@ const EXTERNAL_PROVIDER_APPLE = {
               header.alg === 'ES256' &&
               body.aud === 'https://appleid.apple.com'
             )
-          } catch (e: any) {
+          } catch (e) {
             console.log(e)
             return false
           }
@@ -659,7 +659,7 @@ const EXTERNAL_PROVIDER_APPLE = {
             const parts = value.split('.').map((value) => parseBase64URL(value))
             const body = JSON.parse(parts[1])
             return Date.now() < body.exp * 1000 - 7 * 24 * 60 * 60 * 1000
-          } catch (e: any) {
+          } catch (e) {
             console.log(e)
             return false
           }

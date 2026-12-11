@@ -112,7 +112,7 @@ export const CompositionCol: React.FC<CompositionColProps> = ({ column, classNam
             onClick={() =>
               sendTelemetryEvent({
                 action: 'homepage_customer_story_card_clicked',
-                properties: { customer: customer.organization, cardType: 'expanded' },
+                properties: { customer: customer.organization },
               })
             }
           >
@@ -126,7 +126,7 @@ export const CompositionCol: React.FC<CompositionColProps> = ({ column, classNam
             onClick={() =>
               sendTelemetryEvent({
                 action: 'homepage_customer_story_card_clicked',
-                properties: { customer: customer.organization, cardType: 'narrow' },
+                properties: { customer: customer.organization },
               })
             }
           >

@@ -3,7 +3,7 @@ import ReactMarkdown, { type Options } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'ui'
 
-import { InlineLink } from '@/components/ui/InlineLink'
+import { UntrackedInlineLink } from '@/components/ui/InlineLink'
 
 interface MarkdownProps extends Omit<Options, 'children' | 'node'> {
   className?: string
@@ -21,7 +21,8 @@ const A = ({
   href,
   children,
 }: React.DetailedHTMLProps<React.AnchorHTMLAttributes<HTMLAnchorElement>, HTMLAnchorElement>) => (
-  <InlineLink href={href ?? '/'}>{children}</InlineLink>
+  // Markdown content can be user-written (cell values, row text), so a link's path must not reach telemetry
+  <UntrackedInlineLink href={href ?? '/'}>{children}</UntrackedInlineLink>
 )
 
 export const Markdown = ({

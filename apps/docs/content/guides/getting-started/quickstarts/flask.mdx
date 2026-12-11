@@ -8,9 +8,9 @@ breadcrumb: 'Framework Quickstarts'
 
 <$Partial path="quickstart_db_setup.mdx" />
 
-## 3. Create a Python app with Flask
+## 3. Create a Python app with Flask [#create-an-app]
 
-Create a new directory for your Python app and set up a virtual environment.
+Create a directory for your Python app and set up a virtual environment.
 
 ```bash
 mkdir my-app && cd my-app
@@ -18,23 +18,23 @@ python3 -m venv venv
 source venv/bin/activate
 ```
 
-## 4. Set up AI tooling (optional)
+## 4. Set up AI tooling (optional) [#set-up-ai-tooling]
 
 <$Partial path="quickstart_ai_tooling.mdx" />
 
-## 5. Install Flask and the Supabase client library
+## 5. Install Flask and the Supabase client library [#install-the-client-library]
 
-The fastest way to get started is to use Flask for the web framework and the `supabase-py` client library which provides a convenient interface for working with Supabase from a Python app.
+Use Flask as the web framework and the `supabase-py` client library to query and update your Supabase data from a Python app.
 
-Install both packages using pip.
+Install both packages using `pip`.
 
 ```bash
 pip install flask supabase
 ```
 
-## 6. Create environment variables file
+## 6. Declare Supabase environment variables [#declare-environment-variables]
 
-Create a `.env` file in your project root and populate it with your Supabase connection variables that you can get from the helper below, or [from the project **Connect** panel](/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=flask):
+Create a `.env` file in your project root and add your Supabase connection variables. Get them from the following helper, or from the project [**Connect** panel](/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=flask):
 
 <Button variant="primary" asChild>
   <a href="/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=flask">
@@ -49,7 +49,7 @@ SUPABASE_PUBLISHABLE_KEY=<SUBSTITUTE_SUPABASE_PUBLISHABLE_KEY>
 
 <$Partial path="api_settings.mdx" variables={{ "framework": "flask", "tab": "frameworks" }} />
 
-## 7. Create the Supabase client
+## 7. Create the Supabase client [#create-the-client]
 
 Install the `python-dotenv` package to load environment variables:
 
@@ -76,7 +76,7 @@ supabase: Client = create_client(
 )
 ```
 
-## 8. Query data from the app
+## 8. Query data from the app [#query-data]
 
 Add a route to `app.py` that fetches data from your `instruments` table.
 
@@ -101,9 +101,9 @@ if __name__ == '__main__':
     app.run(debug=True)
 ```
 
-## 9. Start the app
+## 9. Start the app [#start-the-app]
 
-Run the Flask development server, and go to http://localhost:5000 in your browser, you should see the list of instruments.
+Run the Flask development server and go to `http://localhost:5000` in a browser. The page lists the instruments.
 
 ```bash
 python app.py
@@ -111,13 +111,15 @@ python app.py
 
 <Admonition type="note">
 
-On macOS, port 5000 is used by the AirPlay Receiver service. If the page doesn't load, turn AirPlay Receiver off in **System Settings > General > AirDrop & Handoff**, or run the app on another port with `app.run(debug=True, port=5001)`.
+On macOS, the page might not load because the AirPlay Receiver service uses port 5000. Turn off **AirPlay Receiver** in **System Settings > General > AirDrop & Handoff**, or run the app on another port with `app.run(debug=True, port=5001)`.
 
 </Admonition>
 
 <$Partial path="quickstart_going_to_production.mdx" />
 
 ## Next steps
+
+Build on this app with the following resources:
 
 - Set up [Auth](/docs/guides/auth) for your app
 - [Insert more data](/docs/guides/database/import-data) into your database

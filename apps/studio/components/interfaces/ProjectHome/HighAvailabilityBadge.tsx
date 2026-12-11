@@ -1,5 +1,4 @@
 import { ArrowRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import { cn, HoverCard, HoverCardContent, HoverCardTrigger, Separator } from 'ui'
 
 import { ServerLightGrid } from './ServerLightGrid'
@@ -41,15 +40,16 @@ export function HighAvailabilityBadge({ size = 'default' }: HighAvailabilityBadg
             A horizontally scalable Postgres architecture that supports highly-available and
             globally distributed deployments.
           </p>
-          <Link
+          <a
             href={`${DOCS_URL}/guides/database/multigres`}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="Read the Multigres documentation"
             className="mt-1 inline-flex items-center gap-1 text-xs text-foreground-lighter transition-colors hover:text-foreground"
           >
             Read more
-            <ArrowRightIcon size={12} strokeWidth={1.5} />
-          </Link>
+            <ArrowRightIcon size={12} strokeWidth={1.5} aria-hidden="true" />
+          </a>
         </div>
       </HoverCardContent>
     </HoverCard>

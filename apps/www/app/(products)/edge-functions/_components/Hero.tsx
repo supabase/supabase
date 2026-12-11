@@ -1,7 +1,7 @@
 import SectionContainerWithCn from '~/components/Layouts/SectionContainerWithCn'
-import { Button } from 'ui'
 
 import { Highlights } from './Highlights'
+import { DocumentationButton } from '@/components/DocumentationButton'
 import { StartYourProjectButton } from '@/components/StartYourProjectButton'
 
 export function Hero() {
@@ -27,9 +27,10 @@ export function Hero() {
             variant="primary"
             buttonLocation="Product Page Hero - Edge Functions"
           />
-          <Button asChild size="medium">
-            <a href="/docs/guides/functions">Documentation</a>
-          </Button>
+          <DocumentationButton
+            href="/docs/guides/functions"
+            buttonLocation="Product Page Hero - Edge Functions"
+          />
         </div>
       </div>
     </SectionContainerWithCn>

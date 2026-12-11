@@ -102,7 +102,7 @@ export const PublishableApps = () => {
               if (canCreateOAuthApps) setShowPublishModal(true)
             }}
             side="bottom"
-            tooltipOpen={showPublishModal ? false : undefined}
+            tooltipOpen={showPublishModal || !canCreateOAuthApps ? false : undefined}
           >
             <ButtonTooltip
               disabled={!canCreateOAuthApps}
@@ -206,6 +206,9 @@ export const PublishableApps = () => {
                     Name
                   </TableHead>
                   <TableHead className={cn(!hasPublishedApps && 'text-foreground-muted')}>
+                    App ID
+                  </TableHead>
+                  <TableHead className={cn(!hasPublishedApps && 'text-foreground-muted')}>
                     Client ID
                   </TableHead>
                   <TableHead className={cn(!hasPublishedApps && 'text-foreground-muted')}>
@@ -243,7 +246,7 @@ export const PublishableApps = () => {
                   ))
                 ) : (
                   <TableRow className="[&>td]:hover:bg-inherit">
-                    <TableCell colSpan={5}>
+                    <TableCell colSpan={6}>
                       <p className="text-sm text-foreground">No results found</p>
                       <p className="text-sm text-foreground-lighter">
                         You do not have any published applications yet

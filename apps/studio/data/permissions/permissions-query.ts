@@ -1,11 +1,26 @@
+import type { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { useIsLoggedIn } from 'common'
+import type jsonLogic from 'json-logic-js'
 
 import { permissionKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
 import { IS_PLATFORM } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
-import type { Permission, UseCustomQueryOptions } from '@/types'
+import type { UseCustomQueryOptions } from '@/types'
+
+export interface Permission {
+  actions: PermissionAction[]
+  condition: jsonLogic.RulesLogic
+  organization_slug: string
+  resources: string[]
+  restrictive?: boolean
+  /**
+   * Projects the row is limited to. Organization-wide rows arrive as [] or null — the API
+   * contract is nullable and some view-synthesized rows serialize as null.
+   */
+  project_refs: string[] | null
+}
 
 export type PermissionsResponse = Permission[]
 

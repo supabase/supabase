@@ -37,6 +37,7 @@ import {
 import { PageBreadcrumbs, PageBreadcrumbsActions } from 'ui-patterns/PageBreadcrumbs'
 import * as z from 'zod'
 
+import { getUnimportedFiles } from '@/components/interfaces/EdgeFunctions/EdgeFunctions.utils'
 import { EDGE_FUNCTION_TEMPLATES } from '@/components/interfaces/Functions/Functions.templates'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
@@ -175,6 +176,9 @@ function NewFunctionPage() {
       }, 150)
     },
   })
+
+  // No entrypoint is sent on create, so deploy picks one from the files (see getFallbackEntrypointPath)
+  const unimportedFiles = getUnimportedFiles(files)
 
   const onSubmit = (values: FormValues) => {
     if (isDeploying || !ref) return
@@ -373,6 +377,7 @@ function NewFunctionPage() {
       </PageBreadcrumbs>
       <FileExplorerAndEditor
         files={files}
+        unimportedFileNames={unimportedFiles}
         onFilesChange={setFiles}
         aiEndpoint={`${BASE_PATH}/api/ai/code/complete`}
         aiMetadata={{

@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { ReactNode } from 'react'
 import { BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator, cn } from 'ui'
 import { PageBreadcrumbs } from 'ui-patterns/PageBreadcrumbs'
@@ -68,7 +68,9 @@ export const ComputeInstanceDetailSkeleton = ({ children }: ComputeInstanceDetai
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link href={`/project/${projectRef}/compute`}>{PRODUCT_NAME}</Link>
+              <Link to="/project/$ref/compute" params={{ ref: projectRef ?? '_' }}>
+                {PRODUCT_NAME}
+              </Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />

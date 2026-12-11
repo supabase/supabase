@@ -5,9 +5,12 @@ import Link from 'next/link'
 import { useEffect } from 'react'
 import { Button } from 'ui'
 
+import { reportGlobalCrashMetric } from '@/lib/frontend-metrics'
+
 const ErrorPage = ({ error }) => {
   useEffect(() => {
     Sentry.captureException(error, { tags: { globalErrorBoundary: true } })
+    reportGlobalCrashMetric(error)
   }, [error])
 
   return (

@@ -1,8 +1,8 @@
 import { safeSql } from '@supabase/pg-meta'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { isEmpty, noop } from 'lodash'
 import { ExternalLinkIcon, PlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import {
   Button,
@@ -304,19 +304,20 @@ export const ColumnEditor = ({
                       <Link
                         target="_blank"
                         rel="noreferrer"
-                        href={`/project/${ref}/database/types`}
+                        to="/project/$ref/database/types"
+                        params={{ ref: ref ?? '_' }}
                       >
                         Create enum types
                       </Link>
                     </Button>
                     <Button asChild icon={<ExternalLinkIcon />}>
-                      <Link
+                      <a
                         target="_blank"
                         rel="noreferrer"
                         href={`${DOCS_URL}/guides/database/tables#data-types`}
                       >
                         About data types
-                      </Link>
+                      </a>
                     </Button>
                   </div>
                 }

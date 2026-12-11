@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { BoxPlus } from 'icons'
 import { PlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import {
   Button,
   Card,
@@ -85,7 +85,9 @@ export const NoProjectsState = ({ slug }: { slug: string }) => {
     >
       {projectCreationEnabled && (
         <Button size="tiny" asChild icon={<PlusIcon />}>
-          <Link href={`/new/${slug}`}>New project</Link>
+          <Link to="/new/$slug" params={{ slug: slug ?? '_' }}>
+            New project
+          </Link>
         </Button>
       )}
     </EmptyStatePresentational>
@@ -99,7 +101,7 @@ export const NoOrganizationsState = () => {
       description="Manage your team and projects in one place."
     >
       <Button size="tiny" variant="primary" asChild icon={<PlusIcon />}>
-        <Link href="/new">New organization</Link>
+        <Link to="/new">New organization</Link>
       </Button>
     </EmptyStatePresentational>
   )

@@ -59,5 +59,6 @@ export const useAPIKeyDeleteMutation = ({
       }
     },
     ...options,
+    meta: { telemetry: 'api_key_delete' },
   })
 }

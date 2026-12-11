@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { PropsWithChildren } from 'react'
 import { Button } from 'ui'
 
@@ -24,10 +24,14 @@ export const ToggleSpendCapButton = ({
   const subject = `Enquiry to ${action} spend cap for organization`
   const message = `Name: ${organization?.name}\nSlug: ${organization?.slug}`
 
-  const href = billingAll ? `/org/${slug}/billing?panel=costControl` : ''
   const linkChildren = children || `${action} spend cap`
   const link = billingAll ? (
-    <Link href={href} className="capitalize">
+    <Link
+      to="/org/$slug/billing"
+      params={{ slug }}
+      search={{ panel: 'costControl' }}
+      className="capitalize"
+    >
       {linkChildren}
     </Link>
   ) : (

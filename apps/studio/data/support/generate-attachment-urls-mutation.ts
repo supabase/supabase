@@ -39,7 +39,7 @@ export async function generateAttachmentURLs({
 
     const signedUrls = await response.json()
     return signedUrls as string[]
-  } catch (error: any) {
+  } catch (error) {
     // [Joshen] Should throw an error i think but doing so causes some errors in the unit tests which i'm not exactly sure how to resolve
     // [MSW] Cannot bypass a request when using the "error" strategy for the "onUnhandledRequest" option.
     return []

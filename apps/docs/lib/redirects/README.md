@@ -51,7 +51,7 @@ Dev and preview only redirects (`/`, `/dashboard/*`, `/blog/*`) are in a separat
 
 `scripts/generate-static-redirects-md-variants.mjs` builds `generated/static-redirects-md-variants.json` from `static-redirects.json`:
 
-- It adds a `.md` variant for every `/docs/guides/` entry with a string destination.
+- It adds a `.md` variant for every `/docs/guides/` entry. Internal destinations get `.md` appended. External destinations, such as the Terraform Registry, keep the same URL.
 - It fails if a hand-written `.md` entry conflicts with a generated variant, or if a source is duplicated.
 - It groups each base entry with its `.md` variant, base first, and sorts the groups by base path.
 

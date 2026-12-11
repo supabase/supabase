@@ -7,8 +7,8 @@ import { BranchDropdown } from '@/components/layouts/AppLayout/BranchDropdown'
 import { OrganizationDropdown } from '@/components/layouts/AppLayout/OrganizationDropdown'
 import { ProjectDropdown } from '@/components/layouts/AppLayout/ProjectDropdown'
 import type { Branch } from '@/data/branches/branches-query'
+import type { Organization } from '@/data/organizations/organizations-query'
 import type { ProjectDetail } from '@/data/projects/project-detail-query'
-import type { Organization } from '@/types'
 
 const EMBEDDED_CLASSNAME =
   'bg-transparent border-0 shadow-none min-h-0 flex-1 flex flex-col overflow-hidden rounded-none'

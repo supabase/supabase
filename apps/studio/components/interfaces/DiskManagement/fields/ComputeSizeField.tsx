@@ -30,6 +30,7 @@ import FormMessage from '../ui/FormMessage'
 import { useShowMicroUpgradeBadge } from './useShowMicroUpgradeBadge'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -78,9 +79,16 @@ export function ComputeSectionBillingBadge({
 export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
   const { ref } = useParams()
   const { data: org } = useSelectedOrganizationQuery()
-  const { project, isProjectLoading, isEntitlementLoading, showMicroUpgradeBadge } =
-    useShowMicroUpgradeBadge()
+  const {
+    project,
+    isLoading: isMicroUpgradeLoading,
+    showMicroUpgradeBadge,
+  } = useShowMicroUpgradeBadge()
   const { isHighAvailability } = useHighAvailability()
+
+  const { can: canUpdateDiskConfiguration } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.INFRA_DISK_CONFIG_WRITE
+  )
 
   // High Availability projects run on a fixed compute size during Alpha,
   // so every option other than the project's current size is locked
@@ -96,7 +104,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
     error: addonsError,
   } = useProjectAddonsQuery({ projectRef: ref })
 
-  const isLoading = isProjectLoading || isAddonsLoading || isEntitlementLoading
+  const isLoading = isMicroUpgradeLoading || isAddonsLoading
 
   const { control, setValue, trigger } = form
 
@@ -142,7 +150,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                 .fill(0)
                 .map((_, i) => <Skeleton key={i} className="w-full h-[110px] rounded-md" />)}
             {showLoadError && (
-              <FormMessage message={'Failed to load Compute size options'} type="error">
+              <FormMessage message={'Failed to load compute size options'} type="error">
                 <p>{addonsError?.message}</p>
               </FormMessage>
             )}
@@ -195,7 +203,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                                       onClick={(e) => e.stopPropagation()}
                                       onPointerDown={(e) => e.stopPropagation()}
                                     >
-                                      <span>Free Upgrade</span>
+                                      <span>Upgrade available</span>
                                     </div>
                                   </HoverCardTrigger>
                                   <HoverCardContent
@@ -205,11 +213,11 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                                     onClick={(e) => e.stopPropagation()}
                                   >
                                     <p className="text-sm font-medium text-foreground">
-                                      Upgrade to Micro Compute
+                                      Upgrade to Micro compute
                                     </p>
                                     <p className="text-sm text-foreground-light">
-                                      This Project is already paying for Micro Compute. You can
-                                      upgrade to Micro Compute at any time when convenient.
+                                      This Project is already paying for Micro compute. You can
+                                      upgrade to Micro compute at any time when convenient.
                                     </p>
                                   </HoverCardContent>
                                 </HoverCard>
@@ -288,7 +296,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                     />
                   )
                 })}
-                {!isHighAvailability && (
+                {canUpdateDiskConfiguration && !isHighAvailability && (
                   <div
                     className={cn(
                       'relative text-sm text-left flex flex-col gap-0 px-0 py-3 w-full h-[110px]',

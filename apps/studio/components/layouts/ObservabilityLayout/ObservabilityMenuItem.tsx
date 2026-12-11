@@ -1,5 +1,4 @@
 import { Edit2Icon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
-import Link from 'next/link'
 import {
   Button,
   DropdownMenu,
@@ -10,6 +9,7 @@ import {
   Menu,
 } from 'ui'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ContentBase } from '@/data/content/content-query'
 import {
   FGA_PERMISSIONS,
@@ -105,8 +105,8 @@ export const ObservabilityMenuItem = ({
   )
 
   return (
-    <Link key={item.key + '-menukey'} href={item.url} className="block">
+    <DynamicLink key={item.key + '-menukey'} href={item.url} className="block">
       {menuItem}
-    </Link>
+    </DynamicLink>
   )
 }

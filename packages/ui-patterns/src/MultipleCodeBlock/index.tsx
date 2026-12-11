@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { cn, Tabs, TabsContent, TabsList, TabsTrigger } from 'ui'
 import { CodeBlock, type CodeBlockLang } from 'ui-patterns/CodeBlock'
+
+import { CopyCallbackContext } from '../SimpleCodeBlock/SimpleCodeBlock'
 
 interface MultipleCodeBlockFile {
   name: string
@@ -105,6 +107,7 @@ export const MultipleCodeBlock = ({
   const defaultValue = files[0]?.name ?? ''
   const isControlled = value !== undefined
   const [internalValue, setInternalValue] = useState(defaultValue)
+  const onCopy = useContext(CopyCallbackContext)
 
   const trimmedFiles = files.map((file) => ({
     ...file,
@@ -161,6 +164,7 @@ export const MultipleCodeBlock = ({
             value={typeof file.code === 'string' ? file.code.trim() : file.code}
             language={resolveLanguage(file.language, file.name)}
             className="min-h-72 !bg-surface-75 rounded-none border-0"
+            onCopyCallback={onCopy}
           />
         </TabsContent>
       ))}

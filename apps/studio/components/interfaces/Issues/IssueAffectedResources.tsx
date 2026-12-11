@@ -1,11 +1,11 @@
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useState } from 'react'
 import { Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 
 import { LintCTA } from '../Linter/Linter.utils'
 import { Markdown } from '../Markdown'
 import { formatIssueResource, sortAffected } from './Issues.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import type { Issue, IssueAffectedResource } from '@/data/issues/issue.types'
 
 const COLLAPSED_ROW_COUNT = 5
@@ -19,7 +19,7 @@ const AffectedResourceFix = ({ affected }: { affected: IssueAffectedResource }) 
   if (affected.action) {
     return (
       <Button asChild variant="default">
-        <Link href={affected.action.href}>{affected.action.label}</Link>
+        <DynamicLink href={affected.action.href}>{affected.action.label}</DynamicLink>
       </Button>
     )
   }

@@ -3,12 +3,12 @@ import { Elements } from '@stripe/react-stripe-js'
 import type { PaymentIntentResult, PaymentMethod, StripeElementsOptions } from '@stripe/stripe-js'
 import { loadStripe } from '@stripe/stripe-js'
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { groupBy } from 'lodash'
 import { HelpCircleIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { useRouter } from 'next/router'
 import { parseAsBoolean, parseAsString, useQueryStates } from 'nuqs'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
@@ -31,15 +31,6 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { z } from 'zod'
 
-import {
-  ORG_KIND_DEFAULT,
-  ORG_SIZE_DEFAULT,
-  ORG_SIZE_TYPES,
-  OrganizationDetailsFields,
-  organizationDetailsSchema,
-  type OrgKind,
-  type OrgSize,
-} from './OrganizationDetailsFields'
 import { UpgradeExistingOrganizationCallout } from './UpgradeExistingOrganizationCallout'
 import { ChargeBreakdown } from '@/components/interfaces/Billing/ChargeBreakdown'
 import { getStripeElementsAppearanceOptions } from '@/components/interfaces/Billing/Payment/Payment.utils'
@@ -50,13 +41,14 @@ import {
 } from '@/components/interfaces/Billing/Payment/PaymentMethods/NewPaymentMethodElement'
 import SpendCapModal from '@/components/interfaces/Billing/SpendCapModal'
 import {
-  BUILDING_OPTIONS,
-  CAN_CODE_OPTIONS,
-  SURVEY_ORG_KIND_OPTIONS,
+  ORG_KIND_DEFAULT,
+  ORG_SIZE_DEFAULT,
+  onboardingSurveySchema,
+  type OrgKind,
+  type OrgSize,
 } from '@/components/interfaces/OnboardingSurvey/OnboardingSurvey.constants'
+import { OnboardingSurveyFields } from '@/components/interfaces/OnboardingSurvey/OnboardingSurveyFields'
 import { markFollowUpPending } from '@/components/interfaces/OnboardingSurvey/OnboardingSurveyFollowUp.utils'
-import { OnboardingSurveySelect } from '@/components/interfaces/OnboardingSurvey/OnboardingSurveySelect'
-import { useOnboardingSurveyVariant } from '@/components/interfaces/OnboardingSurvey/useOnboardingSurveyVariant'
 import { InlineLink } from '@/components/ui/InlineLink'
 import Panel from '@/components/ui/Panel'
 import { useOnboardingSurveyMutation } from '@/data/organizations/onboarding-survey-mutation'
@@ -73,6 +65,7 @@ import { getLocalStorageQueryKey } from '@/hooks/misc/useLocalStorage'
 import { PRICING_TIER_LABELS_ORG, STRIPE_PUBLIC_KEY } from '@/lib/constants'
 import { validateReturnTo } from '@/lib/gotrue'
 import { timeout } from '@/lib/helpers'
+import { navigateToUrl } from '@/lib/navigation'
 import { useProfile } from '@/lib/profile'
 import {
   classifyApiError,
@@ -92,34 +85,27 @@ interface NewOrgFormProps {
 
 const plans = ['FREE', 'PRO', 'TEAM'] as const
 
-const formSchema = organizationDetailsSchema.extend({
+const formSchema = onboardingSurveySchema.extend({
+  name: z.string().trim().min(1, 'Organization name is required'),
   plan: z
     .string()
     .transform((val) => val.toUpperCase())
     .pipe(z.enum(plans)),
   spend_cap: z.boolean(),
-  building: z.string(),
-  can_code: z.string(),
 })
 
 type FormState = z.infer<typeof formSchema>
-
-type OrgSubmission = { values: FormState; hasSurveyInOrgForm: boolean }
 
 const stripePromise = loadStripe(STRIPE_PUBLIC_KEY)
 
 const FORM_ID = 'new-org-form'
 
-/**
- * No org selected yet, create a new one
- * [Joshen] Need to refactor to use Form_Shadcn here
- */
 export const NewOrgForm = ({
   onPaymentMethodReset,
   setupIntent,
   onPlanSelected,
 }: NewOrgFormProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const user = useProfile()
   const track = useTrack()
   const { resolvedTheme } = useTheme()
@@ -178,17 +164,12 @@ export const NewOrgForm = ({
     },
   })
 
-  const { variant: onboardingSurveyVariant } = useOnboardingSurveyVariant({
-    isFormExposed: user.isSuccess,
-  })
-  const showOnboardingSurveyInOrgForm = onboardingSurveyVariant === 'org_form'
-  // What was submitted and whether the survey was on the form, fixed at submit:
-  // the survey step runs after creation (much later after a card confirmation),
-  // when the form values and flag may have moved on. With the survey on the
-  // form, kind/size are left out of org creation: the survey endpoint saves them
-  // and keeps only the first response per user and org, so sending them on both
-  // paths would swallow the survey call.
-  const orgSubmission = useRef<OrgSubmission | null>(null)
+  // What was submitted, fixed at submit: the survey step runs after creation
+  // (much later after a card confirmation), when the form values may have moved
+  // on. kind/size are left out of org creation: the survey endpoint saves them
+  // and keeps only the first response per user and org, so sending them at
+  // creation too would swallow the survey call.
+  const orgSubmission = useRef<FormState | null>(null)
 
   useEffect(() => {
     form.reset({
@@ -240,8 +221,10 @@ export const NewOrgForm = ({
   }, [])
 
   const selectedPlan = useWatch({ control: form.control, name: 'plan' })
-  const selectedSpendCap = useWatch({ control: form.control, name: 'spend_cap' })
-  const selectedOrgKind = useWatch({ control: form.control, name: 'kind' })
+  const selectedSpendCap = useWatch({
+    control: form.control,
+    name: 'spend_cap',
+  })
 
   useEffect(() => {
     if (selectedPlan === 'FREE' || !setupIntent) {
@@ -292,7 +275,11 @@ export const NewOrgForm = ({
       }
     },
     onError: (data) => {
-      const toastId = toast.error(data.message, { duration: 10_000 })
+      const toastId = toast.error(data.message, {
+        duration: 10_000,
+        dismissible: true,
+        position: 'bottom-center',
+      })
       trackFunnelError('org_creation', classifyApiError('org_creation', data), 'toast', toastId)
       setNewOrgLoading(false)
     },
@@ -302,10 +289,10 @@ export const NewOrgForm = ({
 
   const submitOrganizationSurvey = async (slug: string) => {
     const submission = orgSubmission.current
-    if (!submission?.hasSurveyInOrgForm) return
+    if (!submission) return
 
-    const { building, can_code: canCode, kind } = submission.values
-    const size = kind === 'COMPANY' ? submission.values.size : undefined
+    const { building, can_code: canCode, kind } = submission
+    const size = kind === 'COMPANY' ? submission.size : undefined
     // Kind and size always hold a value, so only count them as answered when changed
     const hasKind = kind !== defaultValues.kind.toUpperCase()
     const hasSize = size !== undefined && size !== defaultValues.size
@@ -369,7 +356,10 @@ export const NewOrgForm = ({
       }
     },
     onError: (error) => {
-      const toastId = toast.error(error.message, { dismissible: true, duration: 10_000 })
+      const toastId = toast.error(error.message, {
+        dismissible: true,
+        duration: 10_000,
+      })
       trackFunnelError('org_creation', classifyApiError('org_creation', error), 'toast', toastId)
     },
   })
@@ -382,13 +372,7 @@ export const NewOrgForm = ({
     if (paymentIntentConfirmation.paymentIntent?.status === 'succeeded' && submission) {
       await confirmPendingSubscriptionChange({
         payment_intent_id: paymentIntentConfirmation.paymentIntent.id,
-        name: submission.values.name,
-        ...(submission.hasSurveyInOrgForm
-          ? {}
-          : {
-              kind: submission.values.kind,
-              size: submission.values.size,
-            }),
+        name: submission.name,
       })
     } else {
       // If the payment intent is not successful, we reset the payment method and show an error
@@ -431,9 +415,13 @@ export const NewOrgForm = ({
         url.searchParams.set('token', searchParams.token)
       }
 
-      router.push(url.toString(), undefined, { shallow: false })
+      navigateToUrl(navigate, `${url.pathname}${url.search}${url.hash}`)
     } else {
-      router.push(`/new/${org.slug}?projectName=${prefilledProjectName}`)
+      navigate({
+        to: '/new/$slug',
+        params: { slug: org.slug },
+        search: { projectName: prefilledProjectName },
+      })
     }
   }
 
@@ -447,7 +435,7 @@ export const NewOrgForm = ({
   const submittedTier = useRef<'tier_free' | 'tier_pro' | 'tier_payg' | 'tier_team' | null>(null)
 
   async function createOrg(
-    { values: formValues, hasSurveyInOrgForm }: OrgSubmission,
+    formValues: FormState,
     paymentMethodId?: string,
     customerData?: {
       address: CustomerAddress | null
@@ -465,12 +453,6 @@ export const NewOrgForm = ({
 
     createOrganization({
       name: formValues.name,
-      ...(hasSurveyInOrgForm
-        ? {}
-        : {
-            kind: formValues.kind,
-            ...(formValues.kind == 'COMPANY' ? { size: formValues.size } : {}),
-          }),
       tier,
       payment_method: paymentMethodId,
       billing_name: dbTier === 'FREE' ? undefined : customerData?.billing_name,
@@ -483,11 +465,10 @@ export const NewOrgForm = ({
 
   const onSubmit: SubmitHandler<z.infer<typeof formSchema>> = async (formValues) => {
     setNewOrgLoading(true)
-    const submission = { values: formValues, hasSurveyInOrgForm: showOnboardingSurveyInOrgForm }
-    orgSubmission.current = submission
+    orgSubmission.current = formValues
 
     if (formValues.plan === 'FREE') {
-      await createOrg(submission)
+      await createOrg(formValues)
       return
     }
 
@@ -498,7 +479,7 @@ export const NewOrgForm = ({
     }
 
     setPaymentMethod(result.paymentMethod)
-    createOrg(submission, result.paymentMethod.id, {
+    createOrg(formValues, result.paymentMethod.id, {
       address: result.address,
       billing_name: result.customerName,
       tax_id: result.taxId,
@@ -509,82 +490,6 @@ export const NewOrgForm = ({
     setPaymentMethod(undefined)
     return onPaymentMethodReset()
   }
-
-  // Org type always has a value, so What are you building? shows right away.
-  const onboardingSurveyFields = (
-    <div className="flex flex-col gap-y-5">
-      <FormField
-        control={form.control}
-        name="kind"
-        render={({ field }) => (
-          <FormItemLayout label="Who is this org for?" layout="horizontal">
-            <FormControl>
-              <OnboardingSurveySelect
-                value={field.value}
-                onValueChange={field.onChange}
-                options={SURVEY_ORG_KIND_OPTIONS}
-              />
-            </FormControl>
-          </FormItemLayout>
-        )}
-      />
-      {selectedOrgKind == 'COMPANY' && (
-        <FormField
-          control={form.control}
-          name="size"
-          render={({ field }) => (
-            <FormItemLayout label="How many people?" layout="horizontal">
-              <FormControl>
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {Object.entries(ORG_SIZE_TYPES).map(([k, v]) => (
-                      <SelectItem key={k} value={k}>
-                        {v}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormControl>
-            </FormItemLayout>
-          )}
-        />
-      )}
-      <FormField
-        control={form.control}
-        name="building"
-        render={({ field }) => (
-          <FormItemLayout label="What are you building?" layout="horizontal">
-            <FormControl>
-              <OnboardingSurveySelect
-                value={field.value}
-                onValueChange={field.onChange}
-                options={BUILDING_OPTIONS}
-              />
-            </FormControl>
-          </FormItemLayout>
-        )}
-      />
-      <FormField
-        control={form.control}
-        name="can_code"
-        render={({ field }) => (
-          <FormItemLayout label="Do you know how to code?" layout="horizontal">
-            <FormControl>
-              <OnboardingSurveySelect
-                value={field.value}
-                onValueChange={field.onChange}
-                options={CAN_CODE_OPTIONS}
-              />
-            </FormControl>
-          </FormItemLayout>
-        )}
-      />
-    </div>
-  )
 
   return (
     <Form {...form}>
@@ -609,8 +514,11 @@ export const NewOrgForm = ({
               <Button
                 disabled={newOrgLoading || paymentConfirmationLoading}
                 onClick={() => {
-                  if (!!lastVisitedOrganization) router.push(`/org/${lastVisitedOrganization}`)
-                  else router.push('/organizations')
+                  if (!!lastVisitedOrganization) {
+                    navigate({ to: '/org/$slug', params: { slug: lastVisitedOrganization } })
+                  } else {
+                    navigate({ to: '/organizations' })
+                  }
                 }}
               >
                 Cancel
@@ -634,42 +542,32 @@ export const NewOrgForm = ({
           footerClasses="rounded-b-md"
         >
           <div className="divide-y divide-border-muted">
-            {showOnboardingSurveyInOrgForm ? (
-              <Panel.Content>
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItemLayout
-                      label="Name"
-                      layout="horizontal"
-                      description="What's the name of your company or team? You can change this later."
-                    >
-                      <FormControl>
-                        <Input
-                          autoFocus
-                          type="text"
-                          placeholder="Organization name"
-                          data-1p-ignore
-                          data-lpignore="true"
-                          data-form-type="other"
-                          data-bwignore
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItemLayout>
-                  )}
-                />
-              </Panel.Content>
-            ) : (
-              <OrganizationDetailsFields
+            <Panel.Content>
+              <FormField
                 control={form.control}
-                kind={selectedOrgKind}
-                renderFieldWrapper={(children, field) => (
-                  <Panel.Content key={field}>{children}</Panel.Content>
+                name="name"
+                render={({ field }) => (
+                  <FormItemLayout
+                    label="Name"
+                    layout="horizontal"
+                    description="What's the name of your company or team? You can change this later."
+                  >
+                    <FormControl>
+                      <Input
+                        autoFocus
+                        type="text"
+                        placeholder="Organization name"
+                        data-1p-ignore
+                        data-lpignore="true"
+                        data-form-type="other"
+                        data-bwignore
+                        {...field}
+                      />
+                    </FormControl>
+                  </FormItemLayout>
                 )}
               />
-            )}
+            </Panel.Content>
 
             {isBillingEnabled && (
               <Panel.Content>
@@ -802,17 +700,15 @@ export const NewOrgForm = ({
               <UpgradeExistingOrganizationCallout />
             )}
 
-            {showOnboardingSurveyInOrgForm && (
-              <Panel.Content>
-                <CollapsibleCardSection
-                  title="Help improve Supabase"
-                  description="Optional questions to help improve the Supabase experience"
-                  defaultOpen
-                >
-                  {onboardingSurveyFields}
-                </CollapsibleCardSection>
-              </Panel.Content>
-            )}
+            <Panel.Content>
+              <CollapsibleCardSection
+                title="Help improve Supabase"
+                description="Optional questions to help improve the Supabase experience"
+                defaultOpen
+              >
+                <OnboardingSurveyFields control={form.control} />
+              </CollapsibleCardSection>
+            </Panel.Content>
           </div>
         </Panel>
 

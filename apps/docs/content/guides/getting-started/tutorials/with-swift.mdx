@@ -13,6 +13,8 @@ If you get stuck while working through this guide, you can find the [full exampl
 
 </Admonition>
 
+## Project setup
+
 <$Partial path="project_setup.mdx" variables={{ "framework": "swift", "tab": "mobiles" }} />
 
 ## Building the app
@@ -140,6 +142,7 @@ Create a new view for that called `ProfileView.swift`.
 
 ```swift name=ProfileView.swift
 import SwiftUI
+import Supabase
 
 struct ProfileView: View {
   @State var username = ""
@@ -286,6 +289,7 @@ Start by creating a new type to hold the picked avatar image:
 
 ```swift name=AvatarImage.swift
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct AvatarImage: Transferable, Equatable {
   let image: Image
@@ -530,6 +534,7 @@ Add a new `AppView.swift` file.
 
 ```swift name=AppView.swift
 import SwiftUI
+import Supabase
 
 struct AppView: View {
   @State var isAuthenticated = false

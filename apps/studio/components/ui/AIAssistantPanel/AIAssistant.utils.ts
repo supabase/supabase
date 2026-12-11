@@ -153,7 +153,7 @@ export const onErrorChat = (error: Error) => {
 
   try {
     handleError(parsedError?.error || parsedError || error, { reportImmediately: true })
-  } catch (e: any) {
+  } catch (e) {
     if (isStudioError(e)) {
       toast.error(e.message)
     } else if (e instanceof Error) {

@@ -7,22 +7,21 @@ import {
   QueuedOperation,
   QueuedOperationType,
 } from '@/state/table-editor-operation-queue.types'
-import type { Dictionary } from '@/types'
 
 // Client-only marker that preserves the original SQL WHERE identifiers after PK edits.
 const ORIGINAL_ROW_IDENTIFIERS_KEY = '__originalRowIdentifiers'
 
 export function getStableRowIdentifiers(
-  row: Dictionary<unknown>,
-  fallbackIdentifiers: Dictionary<unknown>
-): Dictionary<unknown> {
+  row: Record<string, unknown>,
+  fallbackIdentifiers: Record<string, unknown>
+): Record<string, unknown> {
   const identifiers = row[ORIGINAL_ROW_IDENTIFIERS_KEY]
   return { ...(isObject(identifiers) ? identifiers : fallbackIdentifiers) }
 }
 
 function withOriginalRowIdentifiers<T extends SupaRow>(
   row: T,
-  rowIdentifiers: Dictionary<unknown>
+  rowIdentifiers: Record<string, unknown>
 ): T {
   return { ...row, [ORIGINAL_ROW_IDENTIFIERS_KEY]: { ...rowIdentifiers } }
 }
@@ -35,7 +34,7 @@ interface EditCellKeyOperation extends Omit<
   tableId: number
   payload: {
     columnName: string
-    rowIdentifiers: Dictionary<unknown>
+    rowIdentifiers: Record<string, unknown>
   }
 }
 
@@ -70,8 +69,8 @@ export function generateTableChangeKey(
 }
 
 export function rowMatchesIdentifiers(
-  row: Dictionary<unknown>,
-  rowIdentifiers: Dictionary<unknown>
+  row: Record<string, unknown>,
+  rowIdentifiers: Record<string, unknown>
 ): boolean {
   const identifierEntries = Object.entries(rowIdentifiers)
   if (identifierEntries.length === 0) return false
@@ -79,14 +78,14 @@ export function rowMatchesIdentifiers(
 }
 
 function rowMatchesOperationIdentifiers(
-  row: Dictionary<unknown>,
-  rowIdentifiers: Dictionary<unknown>
+  row: Record<string, unknown>,
+  rowIdentifiers: Record<string, unknown>
 ): boolean {
   const identifiers = row[ORIGINAL_ROW_IDENTIFIERS_KEY]
   return rowMatchesIdentifiers(isObject(identifiers) ? identifiers : row, rowIdentifiers)
 }
 
-export function removeRow(rows: SupaRow[], rowIdentifiers: Dictionary<unknown>): SupaRow[] {
+export function removeRow(rows: SupaRow[], rowIdentifiers: Record<string, unknown>): SupaRow[] {
   return rows.filter((row) => !rowMatchesIdentifiers(row, rowIdentifiers))
 }
 
@@ -95,7 +94,7 @@ interface QueueCellEditParams {
   tableId: number
   table: Entity
   row: SupaRow
-  rowIdentifiers: Dictionary<unknown>
+  rowIdentifiers: Record<string, unknown>
   columnName: string
   oldValue: unknown
   newValue: unknown

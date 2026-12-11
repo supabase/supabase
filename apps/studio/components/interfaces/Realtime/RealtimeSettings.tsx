@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -428,7 +428,10 @@ export const RealtimeSettings = () => {
                                 }
                                 actions={
                                   <Button asChild>
-                                    <Link href={`/project/${projectRef}/realtime/policies`}>
+                                    <Link
+                                      to="/project/$ref/realtime/policies"
+                                      params={{ ref: projectRef ?? '_' }}
+                                    >
                                       Create policy
                                     </Link>
                                   </Button>

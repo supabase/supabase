@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ContainerIcon, PackageIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsStringEnum, useQueryState } from 'nuqs'
 import {
   BreadcrumbItem,
@@ -90,7 +90,9 @@ export const ComputeInstanceDetail = () => {
           Instance "{instanceName}" does not exist in this project
         </p>
         <Button asChild>
-          <Link href={`/project/${projectRef}/compute`}>Back to {PRODUCT_NAME}</Link>
+          <Link to="/project/$ref/compute" params={{ ref: projectRef ?? '_' }}>
+            Back to {PRODUCT_NAME}
+          </Link>
         </Button>
       </div>
     )
@@ -104,7 +106,9 @@ export const ComputeInstanceDetail = () => {
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link href={`/project/${projectRef}/compute`}>{PRODUCT_NAME}</Link>
+              <Link to="/project/$ref/compute" params={{ ref: projectRef ?? '_' }}>
+                {PRODUCT_NAME}
+              </Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />

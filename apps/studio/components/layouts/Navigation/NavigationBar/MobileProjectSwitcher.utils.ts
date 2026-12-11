@@ -1,5 +1,5 @@
 import type { Branch } from '@/data/branches/branches-query'
-import type { Organization } from '@/types'
+import type { Organization } from '@/data/organizations/organizations-query'
 
 export interface MobileProjectSwitcherState {
   selectedBranch: Branch | undefined

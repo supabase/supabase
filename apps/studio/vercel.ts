@@ -19,10 +19,8 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 // Run once per prefix and concatenated so no rule is hand-duplicated.
 function headersFor(prefix: string) {
   return [
-    // Security headers for every response. The Next build sets these via
-    // next.config.ts `headers()`; the TanStack build serves a static shell
-    // from the CDN, so they live at the edge. Matches next.config's `/(.*?)`
-    // block (CSP, X-Frame-Options, HSTS, etc.).
+    // Security headers for every response (CSP, X-Frame-Options, HSTS, etc.).
+    // Studio serves a static shell from the CDN, so these live at the edge.
     { source: `${prefix}/(.*)`, headers: getSecurityHeaders() },
     // Deployment metadata sets its own cache policy based on lookup success.
     // All other API paths retain the private default, including nested paths.
@@ -33,9 +31,7 @@ function headersFor(prefix: string) {
     routes.cacheControl(`${prefix}/_serverFn/(.*)`, { private: true, noStore: true }),
     // Hashed chunks are covered by Nitro (`/_vercel/immutable/*`, immutable).
     // Static images and favicons aren't content-hashed, so they can't be
-    // `immutable`, but they change rarely — mirror next.config's
-    // `cache-control` for these paths (img: max-age=2592000 = 30 days,
-    // favicon: max-age=86400 = 1 day).
+    // `immutable`, but they change rarely (img: 30 days, favicon: 1 day).
     routes.cacheControl(`${prefix}/img/(.*)`, { public: true, maxAge: '30days' }),
     routes.cacheControl(`${prefix}/favicon/(.*)`, { public: true, maxAge: '1day' }),
     // Deno declarations are public TypeScript assets. Keep this override
@@ -45,9 +41,8 @@ function headersFor(prefix: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Redirects — entries live in `redirects.shared.ts`, consumed by both
-// `next.config.ts` and this file. Next auto-prepends `basePath` to its
-// redirects; Vercel doesn't, so we apply it here.
+// Redirects — entries live in `redirects.shared.ts`. Vercel doesn't
+// auto-prepend `basePath` to redirects, so we apply it here.
 // ---------------------------------------------------------------------------
 
 function applyBasePath(r: StudioRedirect): Redirect {
@@ -78,11 +73,9 @@ function buildRedirects(): Redirect[] {
 
 function buildConfig(): VercelConfig {
   // Vercel's Flags Explorer probes `/.well-known/vercel/flags` and expects
-  // JSON. next.config.ts proxies it to supabase.com's endpoint and forces
-  // `content-type: application/json`; mirror that here. It lives at the domain
-  // root (once, NOT per prefix) because next.config's rewrite sets
-  // `basePath: false` — well-known URLs are at the root regardless of the
-  // app's basePath.
+  // JSON. Proxy it to supabase.com's endpoint and force
+  // `content-type: application/json`. Well-known URLs live at the domain root
+  // (once, NOT per prefix) regardless of the app's basePath.
   const wellKnownFlags = '/.well-known/vercel/flags'
 
   return {

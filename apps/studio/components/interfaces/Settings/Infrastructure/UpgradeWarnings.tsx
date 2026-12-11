@@ -1,8 +1,9 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import {
   ProjectUpgradeEligibilityValidationError,
@@ -22,7 +23,9 @@ export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: stri
       description={`You will need to remove all read replicas prior to upgrading your Postgres version to the latest available (${latestPgVersion}).`}
       actions={
         <Button asChild>
-          <Link href={`/project/${ref}/settings/infrastructure`}>Manage read replicas</Link>
+          <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
+            Manage read replicas
+          </Link>
         </Button>
       }
     />
@@ -131,7 +134,7 @@ const ValidationErrorItem = ({ error }: { error: ProjectUpgradeEligibilityValida
       </div>
       {manageLink && (
         <Button size="tiny" asChild>
-          <Link href={manageLink}>Manage</Link>
+          <DynamicLink href={manageLink}>Manage</DynamicLink>
         </Button>
       )}
     </li>
@@ -158,7 +161,9 @@ const PipelinesValidationErrorItem = ({ pipelineCount }: { pipelineCount: number
         <p className="text-foreground-lighter text-xs">{description}</p>
       </div>
       <Button size="tiny" asChild>
-        <Link href={`/project/${projectRef}/database/pipelines`}>Manage</Link>
+        <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
+          Manage
+        </Link>
       </Button>
     </li>
   )
@@ -257,9 +262,9 @@ export const ValidationWarningsAdmonition = ({
       description={getWarningDescription(warning)}
     >
       <Button asChild className="mt-2">
-        <Link href={getWarningLink(warning)} target="_blank" rel="noreferrer">
+        <a href={getWarningLink(warning)} target="_blank" rel="noreferrer noopener">
           Read upgrade notes
-        </Link>
+        </a>
       </Button>
     </Admonition>
   ))

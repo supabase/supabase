@@ -171,6 +171,26 @@ describe('#Button', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
 
+  it('should size an asChild link with only an icon as a square icon button', () => {
+    render(
+      <Button asChild icon={<svg />}>
+        <a href="/docs" aria-label="Docs" />
+      </Button>
+    )
+
+    expect(screen.getByRole('link', { name: 'Docs' })).toHaveClass('w-6.5')
+  })
+
+  it('should keep text padding on an asChild link with a label', () => {
+    render(
+      <Button asChild icon={<svg />}>
+        <a href="/docs">Docs</a>
+      </Button>
+    )
+
+    expect(screen.getByRole('link', { name: 'Docs' })).not.toHaveClass('w-6.5')
+  })
+
   it('should forward ref', () => {
     const ref: React.MutableRefObject<HTMLButtonElement | null> = {
       current: null,

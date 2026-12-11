@@ -191,3 +191,50 @@ withTestDatabase(
     ).toEqual(['cross_child r partition'])
   }
 )
+
+withTestDatabase('enrich adds column count, and size and rows only for tables', async (db) => {
+  await db.executeQuery(`
+    create table public.dye_base (id int, label text);
+    create view public.dye_view as select id from public.dye_base;
+  `)
+
+  const [row] = await db.executeQuery<
+    Array<{
+      data: {
+        entities: Array<{
+          name: string
+          columns_count: number
+          size: string | null
+          bytes: number | null
+        }>
+      }
+    }>
+  >(
+    getEntityTypesSQL({
+      schemas: ['public'],
+      sort: 'alphabetical',
+      filterTypes: ['r', 'v'],
+      search: 'dye_',
+      limit: 100,
+      page: 0,
+      enrich: true,
+    })
+  )
+
+  const [table, view] = row.data.entities
+  expect(table).toMatchObject({ name: 'dye_base', columns_count: 2 })
+  expect(table.size).toBeTruthy()
+  expect(view).toMatchObject({ name: 'dye_view', columns_count: 1, size: null, bytes: null })
+})
+
+withTestDatabase('search matches % and _ literally, not as wildcards', async (db) => {
+  await db.executeQuery(`
+    create table public.lit_a_table (id int);
+    create table public."litXaXtable" (id int);
+    create table public."lit%table" (id int);
+    create table public.litzzzzzzzztable (id int);
+  `)
+
+  expect(await listEntities(db, 'lit_a_')).toEqual(['lit_a_table r'])
+  expect(await listEntities(db, 'lit%')).toEqual(['lit%table r'])
+})

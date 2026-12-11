@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import type { GlobalMenuItems } from '../Navigation.types'
-import { getMenuGroupLabelByPath } from './NavigationMenu.utils'
+import type { GlobalMenuItems, NavMenuSection } from '../Navigation.types'
+import * as currentNavItems from './NavigationMenu.constants'
+import { getListedMenuId, getMenuGroupLabelByPath } from './NavigationMenu.utils'
+import { isEnabled, isMenu } from '~/features/IaNav/navTree'
+import * as option1NavItems from '~/features/IaNav/option1.constants'
 
 const MENU: GlobalMenuItems = [
   [{ label: 'Start', href: '/guides/getting-started' }],
@@ -18,6 +21,37 @@ const MENU: GlobalMenuItems = [
   ],
   [{ label: 'Hidden', href: '/guides/hidden', enabled: false }],
 ]
+
+const pageUrls = (entry: Partial<NavMenuSection>): string[] =>
+  isEnabled(entry)
+    ? [...(entry.url?.startsWith('/') ? [entry.url] : []), ...(entry.items ?? []).flatMap(pageUrls)]
+    : []
+
+describe('getListedMenuId', () => {
+  // reference pages pass their own menu id, so only guide pages resolve from the tree
+  it('opens every guide of the option-1 trees in a sidebar that lists it', () => {
+    const navItems: Record<string, unknown> = option1NavItems
+    const menus = Object.values(navItems).filter(isMenu).filter(isEnabled)
+    const unlistedUrls = menus
+      .flatMap((menu) => menu.items.flatMap(pageUrls))
+      .filter((pathname) => pathname.startsWith('/guides/'))
+      .filter((pathname) => {
+        const menu = navItems[getListedMenuId({ pathname, navItems })]
+        return !isMenu(menu) || !menu.items.flatMap(pageUrls).includes(pathname)
+      })
+
+    expect(unlistedUrls).toEqual([])
+  })
+
+  it('keeps a page that two trees list on the tree of its url prefix', () => {
+    expect(
+      getListedMenuId({
+        pathname: '/guides/storage/schema/custom-roles',
+        navItems: currentNavItems,
+      })
+    ).toBe('storage')
+  })
+})
 
 describe('getMenuGroupLabelByPath', () => {
   it('finds the group whose link is the page', () => {

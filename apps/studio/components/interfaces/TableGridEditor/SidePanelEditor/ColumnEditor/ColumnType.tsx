@@ -8,7 +8,6 @@ import {
   ToggleRightIcon,
   TypeIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { ReactNode, useId, useState } from 'react'
 import {
   Alert,
@@ -318,9 +317,9 @@ const ColumnType = ({
             </p>
             <div className="flex items-center space-x-2 mt-3">
               <Button asChild icon={<ExternalLinkIcon />}>
-                <Link href={recommendation.reference} target="_blank" rel="noreferrer">
+                <a href={recommendation.reference} target="_blank" rel="noreferrer">
                   Read more
-                </Link>
+                </a>
               </Button>
               <Button
                 variant="primary"

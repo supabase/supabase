@@ -22,14 +22,11 @@ export default defineConfig({
     globals: true,
     // Retry flaky tests in CI only; failures locally should surface immediately.
     retry: IS_CI ? 2 : 0,
-    // The DOM setup files (`dom.ts`, `radix.js`) no-op when there's no jsdom environment.
+    // The DOM setup file (`dom.ts`) no-ops when there's no jsdom environment.
     setupFiles: [
       resolve(dirname, './tests/setup/dom.ts'),
       resolve(dirname, './tests/vitestSetup.ts'),
-      resolve(dirname, './tests/setup/radix.js'),
     ],
-    // Don't look for tests in the nextjs output directory
-    exclude: [...configDefaults.exclude, `.next/*`],
     // jsdom costs ~1s of setup per file, so pure-logic `.test.ts` files run in node.
     // A `.test.ts` file that needs the DOM (e.g. `renderHook`) opts in with a
     // `// @vitest-environment jsdom` docblock at the top of the file.
@@ -41,7 +38,7 @@ export default defineConfig({
           name: 'jsdom',
           environment: 'jsdom',
           include: ['**/*.test.tsx'],
-          exclude: [...configDefaults.exclude, '.next/*', '**/*.platform.test.tsx'],
+          exclude: [...configDefaults.exclude, '**/*.platform.test.tsx'],
         },
       },
       {
@@ -50,7 +47,6 @@ export default defineConfig({
           name: 'jsdom-platform',
           environment: 'jsdom',
           include: ['**/*.platform.test.tsx'],
-          exclude: [...configDefaults.exclude, '.next/*'],
           env: { NEXT_PUBLIC_IS_PLATFORM: 'true' },
         },
       },

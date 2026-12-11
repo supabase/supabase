@@ -18,7 +18,7 @@ export const useProjectApiUrl = (
     isSuccess: isSuccessCustomDomains,
     isError: isErrorCustomDomains,
   } = useCustomDomainsQuery({ projectRef }, { enabled })
-  const isCustomDomainsActive = customDomainData?.customDomain?.status === 'active'
+  const isCustomDomainsActive = customDomainData?.status === '5_services_reconfigured'
   const customEndpoint =
     hasCustomDomainsAddon && isCustomDomainsActive
       ? `https://${customDomainData?.customDomain?.hostname}`

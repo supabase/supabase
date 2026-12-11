@@ -90,7 +90,7 @@ export const RouteValidationWrapper = ({ children }: PropsWithChildren<{}>) => {
       if (projectError?.code !== 404) {
         toast.error('You do not have access to this project')
       }
-      void navigate({ href: DEFAULT_HOME })
+      void navigate({ href: DEFAULT_HOME, replace: true })
       return
     }
   }, [isErrorProject])

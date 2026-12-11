@@ -61,7 +61,7 @@ export const CreateKeyDialog = ({
     let jwk
     try {
       jwk = JSON.parse(privateKey)
-    } catch (e: any) {
+    } catch (e) {
       return 'Private key is not valid JSON'
     }
 

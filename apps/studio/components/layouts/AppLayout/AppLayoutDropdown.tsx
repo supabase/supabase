@@ -1,7 +1,8 @@
 import { AlertCircleIcon, ChevronsUpDownIcon } from 'lucide-react'
-import Link from 'next/link'
 import { forwardRef, type ReactNode } from 'react'
 import { Button, cn, Popover, PopoverContent, PopoverTrigger } from 'ui'
+
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface AppLayoutDropdownErrorProps {
   message: string
@@ -39,6 +40,12 @@ export interface AppLayoutDropdownWithPopoverProps {
   linkHref: string
   linkContent: ReactNode
   linkClassName?: string
+  /**
+   * Optional content rendered as a sibling of (i.e. outside) the navigation link. Use this
+   * for interactive elements that need their own link/handler, since nesting them inside
+   * `linkContent` would render an `<a>` within an `<a>` (invalid markup).
+   */
+  trailingContent?: ReactNode
   commandContent: ReactNode
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -49,6 +56,7 @@ export function AppLayoutDropdownWithPopover({
   linkHref,
   linkContent,
   linkClassName = 'flex items-center gap-2 shrink-0 text-sm',
+  trailingContent,
   commandContent,
   open,
   onOpenChange,
@@ -57,9 +65,10 @@ export function AppLayoutDropdownWithPopover({
   return (
     <Popover open={open} onOpenChange={onOpenChange} modal={false}>
       <div className="flex items-center shrink-0">
-        <Link href={linkHref} className={linkClassName}>
+        <DynamicLink href={linkHref} className={linkClassName}>
           {linkContent}
-        </Link>
+        </DynamicLink>
+        {trailingContent}
         <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
       </div>
       <PopoverContent className="p-0" side="bottom" align="start">

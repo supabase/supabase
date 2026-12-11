@@ -1,9 +1,7 @@
-import type { IncomingHttpHeaders } from 'node:http'
 import { snakeCase } from 'lodash'
-import type { NextApiRequest } from 'next'
 import z from 'zod'
 
-import { IS_PLATFORM, PG_META_URL } from '@/lib/constants'
+import { IS_PLATFORM } from '@/lib/constants'
 
 /**
  * Construct headers for api request.
@@ -73,21 +71,6 @@ export const toSnakeCase = (object) => {
 }
 
 /**
- * Converts Node.js `IncomingHttpHeaders` to Fetch API `Headers`.
- */
-export function fromNodeHeaders(nodeHeaders: IncomingHttpHeaders): Headers {
-  const headers = new Headers()
-  for (const [key, value] of Object.entries(nodeHeaders)) {
-    if (Array.isArray(value)) {
-      value.forEach((v) => headers.append(key, v))
-    } else if (value !== undefined) {
-      headers.append(key, value)
-    }
-  }
-  return headers
-}
-
-/**
  * Zod transformer to parse boolean values from strings.
  *
  * Use when accepting a boolean value in a query parameter.
@@ -122,6 +105,19 @@ export function commaSeparatedStringIntoArray(value: string): string[] {
     .filter(Boolean)
 }
 
+/**
+ * Collect URL search params into a record. A key that appears more than once maps to an array of
+ * its values, so zod string schemas reject repeated params.
+ */
+export function getSearchParamsRecord(searchParams: URLSearchParams) {
+  const record: Record<string, string | string[]> = {}
+  for (const key of new Set(searchParams.keys())) {
+    const values = searchParams.getAll(key)
+    record[key] = values.length === 1 ? values[0] : values
+  }
+  return record
+}
+
 const BEARER_SCHEME = 'bearer'
 
 /**
@@ -150,27 +146,23 @@ export class InternalServerError extends Error {
   }
 }
 
-/**
- * Construct the pgMeta redirection url passing along the filtering query params
- * @param req
- * @param endpoint
- */
-export function getPgMetaRedirectUrl(req: NextApiRequest, endpoint: string) {
-  const query = Object.entries(req.query).reduce((query, entry) => {
-    const [key, value] = entry
-    if (Array.isArray(value)) {
-      for (const v of value) {
-        query.append(key, v)
-      }
-    } else if (value) {
-      query.set(key, value)
-    }
-    return query
-  }, new URLSearchParams())
-
-  let url = `${PG_META_URL}/${endpoint}`
-  if (Object.keys(req.query).length > 0) {
-    url += `?${query}`
+export class InvalidJsonError extends Error {
+  constructor(message = 'Invalid JSON') {
+    super(message)
+    this.name = 'InvalidJsonError'
   }
-  return url
+}
+
+/**
+ * Parse a JSON request body. Empty bodies resolve to `{}` (matching prior API behavior);
+ * malformed JSON throws `InvalidJsonError` so route wrappers can return a 400 response.
+ */
+export async function parseJsonBody<T = unknown>(request: Request): Promise<T> {
+  const text = await request.text()
+  if (!text) return {} as T
+  try {
+    return JSON.parse(text) as T
+  } catch {
+    throw new InvalidJsonError()
+  }
 }

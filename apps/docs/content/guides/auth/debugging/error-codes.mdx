@@ -16,7 +16,7 @@ Supabase Auth errors are generally categorized into two main types:
 - API Errors: Originate from the Supabase Auth API.
 - Client Errors: Originate from the client library's state.
 
-Client errors differ by language so do refer to the appropriate section below:
+Client errors differ by language, so refer to the section for your language:
 
 <Tabs
   scrollable
@@ -26,7 +26,7 @@ Client errors differ by language so do refer to the appropriate section below:
 <TabPanel id="javascript" label="JavaScript">
 All errors originating from the `supabase.auth` namespace of the client library will be wrapped by the `AuthError` class.
 
-Error objects are split in a few classes:
+Error objects are split into a few classes:
 
 - `AuthApiError` -- errors which originate from the Supabase Auth API.
   - Use `isAuthApiError` instead of `instanceof` checks to see if an error you caught is of this type.
@@ -40,7 +40,7 @@ Errors originating from the server API classed as `AuthApiError` always have a `
 <TabPanel id="dart" label="Dart">
 All errors originating from the `supabase.auth` namespace of the client library will be wrapped by the `AuthException` class.
 
-Error objects are split in a few classes. `AuthApiException` is an exception which originates from the Supabase Auth API.
+Error objects are split into a few classes. `AuthApiException` is an exception that originates from the Supabase Auth API.
 
 Errors originating from the server API classed as `AuthApiException` always have a `code` property that can be used to identify the error returned by the server. The `statusCode` property is also present, encoding the HTTP status code received in the response.
 
@@ -50,7 +50,7 @@ Errors originating from the server API classed as `AuthApiException` always have
 <TabPanel id="swift" label="Swift">
 All errors originating from the `supabase.auth` namespace of the client library will be a case of the `AuthError` enum.
 
-The `api(message:errorCode:underlyingData:underlyingResponse:)` case is a special case for errors which originates from the Supabase Auth API, this error always have an `errorCode` property that can be used to identify the error returned by the server.
+The `api(message:errorCode:underlyingData:underlyingResponse:)` case is a special case for errors which originate from the Supabase Auth API; this error always has an `errorCode` property that can be used to identify the error returned by the server.
 
 </TabPanel>
 </$Show>
@@ -58,7 +58,7 @@ The `api(message:errorCode:underlyingData:underlyingResponse:)` case is a specia
 <TabPanel id="python" label="Python">
 All errors originating from the `supabase.auth` namespace of the client library will be wrapped by the `AuthError` class.
 
-Error objects are split in a few classes. `AuthApiError` is an error which originate from the Supabase Auth API.
+Error objects are split into a few classes. `AuthApiError` is an error that originates from the Supabase Auth API.
 
 Errors originating from the server API classed as `AuthApiError` always have a `code` property that can be used to identify the error returned by the server. The `status` property is also present, encoding the HTTP status code received in the response.
 
@@ -74,7 +74,7 @@ Rest exceptions are split into a few classes:
 - `AuthWeakPasswordException` -- an `AuthRestException` which indicates that the password is too weak.
 - `AuthSessionMissingException` -- an `AuthRestException` which indicates that the session is missing, if the user was logged out or deleted.
 
-All instances and subclasses of a `AuthRestException` have a `errorCode` property that can be used to identify the error returned by the server.
+All instances and subclasses of `AuthRestException` have a `errorCode` property that can be used to identify the error returned by the server.
 
 </TabPanel>
 </$Show>
@@ -98,11 +98,11 @@ Below are the most common HTTP status codes you might encounter, along with thei
 
 ### [403 Forbidden](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403)
 
-Sent out in rare situations where a certain Auth feature is not available for the user, and you as the developer are not checking a precondition whether that API is available for the user.
+The 403 Forbidden error is sent out in rare situations where a certain Auth feature is not available for the user, and you, as the developer, are not checking a precondition to see whether that API is available for the user.
 
 ### [422 Unprocessable Entity](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422)
 
-Sent out when the API request is accepted, but cannot be processed because the user or Auth server is in a state where it cannot satisfy the request.
+The 422 Unprocessable Entity error is sent out when the API request is accepted, but cannot be processed because the user or Auth server is in a state where it cannot satisfy the request.
 
 ### [429 Too Many Requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429)
 
@@ -110,11 +110,11 @@ Sent out when rate-limits are breached for an API. You should handle this status
 
 ### [500 Internal Server Error](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/500)
 
-Indicate that the [Auth server's service is degraded](/kb/troubleshooting/resolving-500-status-authentication-errors-7bU5U8). Most often it points to issues in your database setup such as a misbehaving trigger on a schema, function, view or other database object.
+Indicates that the [Auth server's service is degraded](/kb/troubleshooting/resolving-500-status-authentication-errors-7bU5U8). Most often it points to issues in your database setup such as a misbehaving trigger on a schema, function, view, or other database object.
 
 ### [501 Not Implemented](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/501)
 
-Sent out when a feature is not enabled on the Auth server, and you are trying to use an API which requires it.
+Sent out when a feature is not enabled on the Auth server, and you are trying to use an API that requires it.
 
 ## Auth error codes table
 

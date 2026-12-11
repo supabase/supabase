@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ChevronRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -172,7 +172,9 @@ export const EmailTemplates = () => {
                 layout="horizontal"
                 actions={
                   <Button asChild>
-                    <Link href={`/project/${projectRef}/auth/smtp`}>Set up SMTP</Link>
+                    <Link to="/project/$ref/auth/smtp" params={{ ref: projectRef ?? '_' }}>
+                      Set up SMTP
+                    </Link>
                   </Button>
                 }
               />
@@ -192,7 +194,8 @@ export const EmailTemplates = () => {
                   return (
                     <CardContent key={`${template.id}`} className="p-0">
                       <Link
-                        href={`/project/${projectRef}/auth/templates/${templateSlug}`}
+                        to="/project/$ref/auth/templates/$templateId"
+                        params={{ ref: projectRef ?? '_', templateId: templateSlug }}
                         className="flex items-center justify-between hover:bg-surface-200 transition-colors py-4 px-6 w-full h-full"
                       >
                         <div className="flex flex-col">
@@ -235,7 +238,8 @@ export const EmailTemplates = () => {
                             className="p-0 flex items-center justify-between hover:bg-surface-200 transition-colors w-full h-full"
                           >
                             <Link
-                              href={`/project/${projectRef}/auth/templates/${templateSlug}`}
+                              to="/project/$ref/auth/templates/$templateId"
+                              params={{ ref: projectRef ?? '_', templateId: templateSlug }}
                               className="flex flex-col flex-1 py-4 px-6"
                             >
                               <h3 className="text-sm text-foreground">{template.title}</h3>
@@ -262,7 +266,8 @@ export const EmailTemplates = () => {
                               />
 
                               <Link
-                                href={`/project/${projectRef}/auth/templates/${templateSlug}`}
+                                to="/project/$ref/auth/templates/$templateId"
+                                params={{ ref: projectRef ?? '_', templateId: templateSlug }}
                                 className="py-6 pr-6"
                               >
                                 <ChevronRightIcon size={16} className="text-foreground-muted" />

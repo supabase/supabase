@@ -1,6 +1,7 @@
 import { CodeBlock } from 'ui-patterns/CodeBlock'
 
 import type { StepContentProps } from '@/components/interfaces/ConnectSheet/Connect.types'
+import { useTrackConnectCopy } from '@/components/interfaces/ConnectSheet/useTrackConnectCopy'
 
 const ORM_INSTALL_COMMANDS: Record<string, string[]> = {
   prisma: ['npm install prisma --save-dev', 'npx prisma init'],
@@ -8,6 +9,7 @@ const ORM_INSTALL_COMMANDS: Record<string, string[]> = {
 }
 
 function OrmInstallContent({ state }: StepContentProps) {
+  const trackCopy = useTrackConnectCopy(state)
   const ormKey = String(state.orm ?? '')
   const commands = ORM_INSTALL_COMMANDS[ormKey]
 
@@ -25,6 +27,7 @@ function OrmInstallContent({ state }: StepContentProps) {
           value={cmd}
           hideLineNumbers
           language="bash"
+          onCopyCallback={() => trackCopy('Install command')}
         >
           {cmd}
         </CodeBlock>

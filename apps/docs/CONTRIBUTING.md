@@ -2,9 +2,67 @@
 
 Our docs help developers to get started and keep succeeding with Supabase. We welcome contributions from everyone.
 
-If you'd like to contribute, pick a [recommended issue](https://github.com/supabase/supabase/issues?q=is%3Aopen+is%3Aissue+label%3Adocumentation+label%3A%22help+wanted%22) or [open an issue](https://github.com/supabase/supabase/issues/new/choose) with your question or idea first. Link the issue in your pull request. GitHub automatically requests a review from the Docs team (`@supabase/docs`).
+If you'd like to contribute, pick a [recommended issue](https://github.com/supabase/supabase/issues?q=is%3Aopen+is%3Aissue+label%3Adocumentation+label%3A%22help+wanted%22) or [open an issue](https://github.com/supabase/supabase/issues/new/choose) with your question or idea first. Link the issue in your pull request. GitHub automatically requests a review from the Docs team (`@supabase/docs`). To learn how your PR gets reviewed and merged, see [Pull request review](#pull-request-review).
 
 How to write a docs page is covered by the [style guide](./style-guide/README.md). If you write with an agent, use our [AI agent skills for docs authoring](#ai-agent-skills-for-docs-authoring), including the skills that help you frame a page and place it in the information architecture. Be sure to give your changes human review.
+
+## Pull request review
+
+The Docs team (`@supabase/docs`) reviews every docs pull request (PR). How a PR gets reviewed and merged depends on where it comes from:
+
+- **Branch PRs** come from a branch in the `supabase/supabase` repository. Most Supabase team members open these.
+- **Fork PRs** come from a fork of the repository. Most community contributors open these.
+
+### Pick a review priority
+
+Every branch PR has a review priority. In the **Review priority** section of the PR template, Low is selected by default. If your change needs a faster review, select the priority that fits it. When more than one priority is selected, the PR is reviewed at the highest one.
+
+| Priority | Use it when                                                  |
+| -------- | ------------------------------------------------------------ |
+| Critical | The change needs a review as soon as possible                |
+| Urgent   | The feature ships soon, or the change is blocking other work |
+| Moderate | The change is good to have soon, but not urgent              |
+| Low      | The change can wait until a reviewer has time                |
+
+Fork PRs don't need a priority. They're always reviewed at Low priority.
+
+### Keep PRs that aren't ready as drafts
+
+The Docs team reviews every PR that isn't a draft. If your PR is still in progress, or depends on another PR or on a feature that hasn't shipped, keep it as a draft until it's ready for review. Drafts don't get inactivity reminders, so they can wait as long as they need to.
+
+If your PR is blocked, start the PR description with a callout that names the blocker:
+
+```markdown
+> [!IMPORTANT]
+> This PR relies on #000 being merged first.
+```
+
+If a blocked PR is marked ready for review, a Docs team reviewer converts it back to a draft.
+
+### Claim a PR to review it
+
+Every docs PR requests a review from `@supabase/docs`. To claim a PR, a Docs team member adds themselves as a reviewer. A PR counts as claimed when a Docs team member is requested as a reviewer by name, or has submitted a review. More than one person can claim the same PR.
+
+### Merge an approved PR
+
+Who merges depends on the type of PR:
+
+- **Branch PRs:** the author merges their own PR after a Docs team member approves it.
+- **Fork PRs:** the Docs team member who approves the PR merges it, because fork authors can't merge.
+
+Approvals from community reviewers still need a Docs team member to claim, approve, and merge the PR.
+
+If an approved PR has passing checks and no activity for 3 days, a bot comment reminds the person who needs to merge it.
+
+### Inactive PRs
+
+A PR that's ready for review gets reminders when it has no activity, and then closes:
+
+| Days without activity | What happens                                               |
+| --------------------- | ---------------------------------------------------------- |
+| 15                    | A comment reminds the author that the PR closes at 60 days |
+| 30                    | A comment warns that the PR closes on a specific date      |
+| 60                    | The PR closes                                              |
 
 ## Style guide
 
@@ -77,7 +135,7 @@ Adding a new guide requires:
 - YAML frontmatter
 - A navigation entry in a separate file
 
-Frontmatter looks like this. `title` and `description` are required. Optional properties control the page display, including `subtitle`, `tocVideo`, and `hideToc`. For what goes in `description` and `subtitle`, see [Write good frontmatter](./style-guide/03-page-structure.md#write-good-frontmatter).
+Frontmatter looks like this. `title` and `description` are required. Optional properties control the page display, including `subtitle`, `tocVideo`, `hideToc`, and `timeEstimate` for tutorials. For what goes in `description` and `subtitle`, see [Write good frontmatter](./style-guide/03-page-structure.md#write-good-frontmatter).
 
 ```yaml
 ---

@@ -7,11 +7,13 @@ import { useEffect, useSyncExternalStore } from 'react'
 
 import {
   IA_NAV_FLAG,
+  IA_NAV_FLAG_OFF,
   IA_NAV_OVERRIDE_KEY,
   isIaNavVariant as isVariant,
   type IaNavVariant,
 } from './constants'
 import { useIaNavRouteVariant } from './IaNavRouteProvider'
+import { subscribeToLayoutChoice, useLayoutChoice } from './layoutChoice'
 
 const subscribeToNothing = () => () => {}
 
@@ -29,7 +31,7 @@ const readKnownFlag = () => {
 }
 
 /**
- * Reads the `docs-ia-mvp-v1` PostHog experiment flag.
+ * Reads the `docs-ia-mvp-v1` PostHog experiment flag. A layout the user picked wins over the flag, unless the flag is off.
  * While the flags load, or when the posthog request fails, it uses the value from the last visit.
  * If neither is known, it returns `'control'`, the current navigation.
  */
@@ -38,9 +40,14 @@ export function useIaNavVariant(): IaNavVariant {
   const { hasAccepted } = useConsentState()
   const searchParams = useSearchParamsShallow()
   const routeVariant = useIaNavRouteVariant()
-  const sessionOverride = useSyncExternalStore(subscribeToNothing, readSessionOverride, () => null)
+  // a layout pick clears the session override, so the override reads again on each pick
+  const sessionOverride = useSyncExternalStore(
+    subscribeToLayoutChoice,
+    readSessionOverride,
+    () => null
+  )
+  const layoutChoice = useLayoutChoice()
   const urlOverride = searchParams.get(IA_NAV_FLAG)
-  const override = routeVariant ?? (isVariant(urlOverride) ? urlOverride : sessionOverride)
   // the value known before the flags load. it is null on the server and on a first visit
   const knownFlag = useSyncExternalStore(subscribeToNothing, readKnownFlag, () => null)
 
@@ -56,23 +63,41 @@ export function useIaNavVariant(): IaNavVariant {
   // `false` means the visitor is outside the rollout, not assigned to control.
   const isAssigned = isVariant(flagValue)
   const flagVariant: IaNavVariant = flagValue === 'option-1' ? 'option-1' : 'control'
+  // a disabled flag ignores the picked layout, so the flag stays the kill switch
+  const isFlagOff = hasPosthogFlags ? !(IA_NAV_FLAG in posthog) : knownFlag === IA_NAV_FLAG_OFF
+  const override =
+    routeVariant ??
+    (isVariant(urlOverride) ? urlOverride : sessionOverride) ??
+    (isFlagOff ? null : layoutChoice)
 
   // exception: the flags arrive through context, with no event to hook
   useEffect(() => {
     if (!hasPosthogFlags) return
     // a missing key means the flag is gone, so the cache drops the old assignment
-    safeLocalStorage.setItem(LOCAL_STORAGE_KEYS.IA_NAV_FLAG, String(posthog[IA_NAV_FLAG] ?? false))
+    safeLocalStorage.setItem(
+      LOCAL_STORAGE_KEYS.IA_NAV_FLAG,
+      IA_NAV_FLAG in posthog ? String(posthog[IA_NAV_FLAG]) : IA_NAV_FLAG_OFF
+    )
   }, [hasPosthogFlags, posthog])
 
   useEffect(() => {
     // the cached flag can be stale, so only the loaded flag records an exposure
-    if (!hasPosthogFlags || !isAssigned || routeVariant) return
+    // a layout the user picked is not the flag assignment, so it records no exposure
+    if (!hasPosthogFlags || !isAssigned || routeVariant || layoutChoice) return
     // useSearchParamsShallow is empty until its own effect runs, so read the URL directly.
     const urlOverride = new URLSearchParams(window.location.search).get(IA_NAV_FLAG)
     if (isVariant(urlOverride) || sessionOverride) return
 
     posthogClient.captureExperimentExposure(IA_NAV_FLAG, { variant: flagVariant }, hasAccepted)
-  }, [hasPosthogFlags, isAssigned, routeVariant, sessionOverride, flagVariant, hasAccepted])
+  }, [
+    hasPosthogFlags,
+    isAssigned,
+    routeVariant,
+    layoutChoice,
+    sessionOverride,
+    flagVariant,
+    hasAccepted,
+  ])
 
   return isVariant(override) ? override : flagVariant
 }

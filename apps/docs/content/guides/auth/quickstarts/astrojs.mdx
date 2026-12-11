@@ -117,7 +117,9 @@ hideToc: true
   <StepHikeCompact.Step step={6}>
     <StepHikeCompact.Details title="Create a Supabase client helper">
 
-    Create a utility file to initialize the Supabase client with SSR support:
+    Create a utility file to initialize the Supabase client with SSR support.
+
+    In later steps, your pages pass `Astro.response.headers` to the helper. When the Supabase client sets a session cookie, the helper adds cache headers to that response. These headers stop a content delivery network (CDN) or proxy from serving one user's cookie to another user. See [CDN and reverse proxy caching](/docs/guides/auth/server-side/advanced-guide#cdn-and-reverse-proxy-caching). `Astro.redirect()` returns a new response without the cache headers, so your pages build their redirects from `Astro.response.headers`. Actions can't access their response, so they leave `responseHeaders` out.
 
     </StepHikeCompact.Details>
 
@@ -133,9 +135,11 @@ hideToc: true
       export function createClient({
         request,
         cookies,
+        responseHeaders,
       }: {
         request: Request;
         cookies: AstroCookies;
+        responseHeaders?: Headers;
       }) {
         return createServerClient(
           supabaseUrl,
@@ -147,9 +151,12 @@ hideToc: true
                   request.headers.get("Cookie") ?? ""
                 );
               },
-              setAll(cookiesToSet) {
+              setAll(cookiesToSet, cacheHeaders) {
                 cookiesToSet.forEach(({ name, value, options }) =>
                   cookies.set(name, value, options)
+                );
+                Object.entries(cacheHeaders).forEach(([key, value]) =>
+                  responseHeaders?.set(key, value)
                 );
               },
             },
@@ -322,6 +329,7 @@ hideToc: true
       const supabase = createClient({
         request: Astro.request,
         cookies: Astro.cookies,
+        responseHeaders: Astro.response.headers,
       });
 
       const requestUrl = new URL(Astro.request.url);
@@ -335,11 +343,13 @@ hideToc: true
         });
 
         if (!error) {
-          return Astro.redirect("/dashboard");
+          Astro.response.headers.set("Location", "/dashboard");
+          return new Response(null, { status: 302, headers: Astro.response.headers });
         }
       }
 
-      return Astro.redirect("/auth/signin");
+      Astro.response.headers.set("Location", "/auth/signin");
+      return new Response(null, { status: 302, headers: Astro.response.headers });
       ---
 
       <html>
@@ -372,12 +382,14 @@ hideToc: true
       const supabase = createClient({
         request: Astro.request,
         cookies: Astro.cookies,
+        responseHeaders: Astro.response.headers,
       });
 
       const { data } = await supabase.auth.getUser();
 
       if (data?.user) {
-        return Astro.redirect("/dashboard");
+        Astro.response.headers.set("Location", "/dashboard");
+        return new Response(null, { status: 302, headers: Astro.response.headers });
       }
       ---
 
@@ -478,12 +490,14 @@ hideToc: true
       const supabase = createClient({
         request: Astro.request,
         cookies: Astro.cookies,
+        responseHeaders: Astro.response.headers,
       });
 
       const { data } = await supabase.auth.getUser();
 
       if (data?.user) {
-        return Astro.redirect("/dashboard");
+        Astro.response.headers.set("Location", "/dashboard");
+        return new Response(null, { status: 302, headers: Astro.response.headers });
       }
       ---
 
@@ -583,13 +597,15 @@ hideToc: true
       const supabase = createClient({
         request: Astro.request,
         cookies: Astro.cookies,
+        responseHeaders: Astro.response.headers,
       });
 
       const { data } = await supabase.auth.getUser();
       const user = data?.user;
 
       if (!user) {
-        return Astro.redirect("/auth/signin");
+        Astro.response.headers.set("Location", "/auth/signin");
+        return new Response(null, { status: 302, headers: Astro.response.headers });
       }
       ---
 

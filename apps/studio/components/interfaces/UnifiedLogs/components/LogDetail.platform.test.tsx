@@ -4,8 +4,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import type { platformComponents } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { HttpResponse } from 'msw'
-import { createDynamicRouteParser } from 'next-router-mock/dynamic-routes'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { columnSchema, querySearchParamsSchema } from '../UnifiedLogs.schema'
 import { LogDetail } from './LogDetail'
@@ -16,11 +15,6 @@ import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
 type AnalyticsResponse = platformComponents['schemas']['AnalyticsResponse_Output']
-vi.unmock('common')
-const { default: routerMock } =
-  await vi.importMock<typeof import('next-router-mock')>('next/router')
-const removeRouteParser = routerMock.useParser(createDynamicRouteParser(['/project/[ref]/logs']))
-afterAll(removeRouteParser)
 
 const row = columnSchema.parse({
   id: 'realtime-log',
@@ -105,13 +99,11 @@ const renderDetail = (tab: 'overview' | 'raw-json') => {
         <Harness tab={tab} />
       </FeaturePreviewContextProvider>
     </FeatureFlagContext.Provider>,
-    { queryClient }
+    { queryClient, initialUrl: '/project/default/logs' }
   )
 }
 
 describe('log detail attributes', () => {
-  beforeEach(() => routerMock.setCurrentUrl('/project/default/logs'))
-
   it.each(['overview', 'raw-json'] as const)(
     'shows retrieval failures in the %s tab',
     async (tab) => {

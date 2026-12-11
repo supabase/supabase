@@ -16,6 +16,7 @@ on:
       - 'packages/config/**'
       - 'packages/tsconfig/**'
       - 'packages/eslint-config-supabase/**'
+      - 'packages/oxlint-config-supabase/**'
       - 'patches/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'

@@ -1,9 +1,14 @@
 import { CodeBlock } from 'ui-patterns/CodeBlock'
 
+import type { StepContentProps } from '@/components/interfaces/ConnectSheet/Connect.types'
+import { useTrackConnectCopy } from '@/components/interfaces/ConnectSheet/useTrackConnectCopy'
+
 const nugetForUnityGitUrl =
   'https://github.com/GlitchEnzo/NuGetForUnity.git?path=/src/NuGetForUnity'
 
-const InstallContent = () => {
+const InstallContent = ({ state }: StepContentProps) => {
+  const trackCopy = useTrackConnectCopy(state)
+
   return (
     <div className="flex flex-col gap-y-4">
       <div className="flex flex-col gap-y-2">
@@ -16,6 +21,7 @@ const InstallContent = () => {
           value={nugetForUnityGitUrl}
           hideLineNumbers
           language="bash"
+          onCopyCallback={() => trackCopy('Install command')}
         >
           {nugetForUnityGitUrl}
         </CodeBlock>

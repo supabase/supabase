@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { Button, Card, CardContent } from 'ui'
 import {
   PageSection,
@@ -78,10 +78,12 @@ export const Project = () => {
                 {isPaused ? (
                   shouldShowDashboardLink ? (
                     <Button asChild>
-                      <Link href={`/project/${project?.ref}`}>View project dashboard</Link>
+                      <Link to="/project/$ref" params={{ ref: project?.ref ?? '_' }}>
+                        View project dashboard
+                      </Link>
                     </Button>
                   ) : (
-                    <ResumeProjectButton />
+                    <ResumeProjectButton source="settings_general" />
                   )
                 ) : (
                   <RestartServerButton />

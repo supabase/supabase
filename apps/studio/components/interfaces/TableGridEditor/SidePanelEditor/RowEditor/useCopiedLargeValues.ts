@@ -7,7 +7,6 @@ import { useRowLargeValuesQuery } from '@/data/table-rows/row-large-values-query
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import type { RoleImpersonationState } from '@/lib/role-impersonation'
 import { useRoleImpersonationStateSnapshot } from '@/state/role-impersonation-state'
-import type { Dictionary } from '@/types'
 
 type Request = { columns: string[]; pkMatch: Record<string, unknown> }
 
@@ -23,13 +22,13 @@ export const useCopiedLargeValues = ({
   onValuesLoaded,
 }: {
   table: PGTable
-  onValuesLoaded: (values: Dictionary<unknown>) => void
+  onValuesLoaded: (values: Record<string, unknown>) => void
 }) => {
   const { data: project } = useSelectedProjectQuery()
   const roleImpersonationState = useRoleImpersonationStateSnapshot()
 
   const [request, setRequest] = useState<Request>()
-  const [statuses, setStatuses] = useState<Dictionary<LargeValueStatus>>({})
+  const [statuses, setStatuses] = useState<Record<string, LargeValueStatus>>({})
 
   const { data, error, isFetching } = useRowLargeValuesQuery(
     {

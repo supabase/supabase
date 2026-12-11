@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useEffectEvent, type PropsWithChildren, type ReactNode } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -116,7 +116,7 @@ export const NotebookProposalRenderer = (props: NotebookProposalRendererProps) =
   const footerAction =
     canOpenNotebook && parsedOutput.success && ref ? (
       <Button asChild size="tiny">
-        <Link href={`/project/${ref}/explorer/notebook/${parsedOutput.data.id}`}>
+        <Link to="/project/$ref/explorer/notebook/$id" params={{ ref, id: parsedOutput.data.id }}>
           Open notebook
         </Link>
       </Button>
@@ -181,7 +181,7 @@ function UpdateNotebookTerminalSummary({
       <span className="text-foreground-light truncate">{label}</span>
       {state === 'output-available' && parsedOutput.success && ref && (
         <Button asChild size="tiny">
-          <Link href={`/project/${ref}/explorer/notebook/${parsedOutput.data.id}`}>
+          <Link to="/project/$ref/explorer/notebook/$id" params={{ ref, id: parsedOutput.data.id }}>
             Open notebook
           </Link>
         </Button>

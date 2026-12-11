@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -25,10 +25,9 @@ import {
 } from '@/components/layouts/InterstitialLayout'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useOrganizationLinkAwsMarketplaceMutation } from '@/data/organizations/organization-link-aws-marketplace-mutation'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { DOCS_URL } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
-import type { Organization } from '@/types'
 
 const EMPTY_ORGANIZATIONS: Organization[] = []
 
@@ -151,7 +150,6 @@ export const AwsMarketplaceOnboardingScreen = ({ buyerId }: { buyerId?: string }
 
   useEffect(() => {
     resetOnBuyerChange()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- useEffectEvent fn intentionally not a dep (eslint-plugin-react-hooks v5 doesn't recognize stable useEffectEvent yet)
   }, [buyerId])
 
   if (!buyerId) {
@@ -169,7 +167,7 @@ export const AwsMarketplaceOnboardingScreen = ({ buyerId }: { buyerId?: string }
             }
           />
           <Button block asChild>
-            <Link href="/organizations">Back to dashboard</Link>
+            <Link to="/organizations">Back to dashboard</Link>
           </Button>
         </div>
       </AwsMarketplaceInterstitial>
@@ -205,7 +203,7 @@ export const AwsMarketplaceOnboardingScreen = ({ buyerId }: { buyerId?: string }
             }
           />
           <Button block asChild>
-            <Link href="/organizations">Back to dashboard</Link>
+            <Link to="/organizations">Back to dashboard</Link>
           </Button>
         </div>
       </AwsMarketplaceInterstitial>
@@ -220,7 +218,7 @@ export const AwsMarketplaceOnboardingScreen = ({ buyerId }: { buyerId?: string }
         <div className="flex flex-col gap-3">
           <ContractIneligibilityNotice reason={reason} />
           <Button block asChild>
-            <Link href="/organizations">Back to dashboard</Link>
+            <Link to="/organizations">Back to dashboard</Link>
           </Button>
         </div>
       </AwsMarketplaceInterstitial>
@@ -241,7 +239,10 @@ export const AwsMarketplaceOnboardingScreen = ({ buyerId }: { buyerId?: string }
             }
           />
           <Button variant="primary" block asChild>
-            <Link href={`/org/${linkedOrganization?.slug ?? linkedOrgSlug}`}>
+            <Link
+              to="/org/$slug"
+              params={{ slug: linkedOrganization?.slug ?? linkedOrgSlug ?? '_' }}
+            >
               Go to organization
             </Link>
           </Button>

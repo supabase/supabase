@@ -1,5 +1,15 @@
 # Docker image version updates in docker-compose.yml
 
+## 2026-11-30
+- supabase/studio:2026.11.30-sha-2135b29 (prev supabase/studio:2026.11.23-sha-4a73166)
+- supabase/gotrue:v2.199.0 (prev supabase/gotrue:v2.198.0)
+- supabase/realtime:v2.177.1 (prev supabase/realtime:v2.174.6)
+- supabase/storage-api:v1.98.7 (prev supabase/storage-api:v1.98.6)
+- ghcr.io/imgproxy/imgproxy:v4.0.25 (prev ghcr.io/imgproxy/imgproxy:v4.0.24)
+- supabase/supavisor:2.10.2 (prev supabase/supavisor:2.10.1)
+- jonasal/nginx-certbot:6.2.0-nginx1.31.10 (prev jonasal/nginx-certbot:6.2.0-nginx1.31.9)
+- supabase/logflare:1.56.0 (prev supabase/logflare:1.50.15)
+
 ## 2026-11-23
 - supabase/studio:2026.11.23-sha-4a73166 (prev supabase/studio:2026.11.02-sha-a05e7ec)
 - supabase/gotrue:v2.198.0 (prev supabase/gotrue:v2.197.0)

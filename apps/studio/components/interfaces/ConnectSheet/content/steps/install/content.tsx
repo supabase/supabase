@@ -7,6 +7,7 @@ import {
 } from '@/components/interfaces/ConnectSheet/connect.schema'
 import type { StepContentProps } from '@/components/interfaces/ConnectSheet/Connect.types'
 import { resolveFrameworkLibraryKey } from '@/components/interfaces/ConnectSheet/Connect.utils'
+import { useTrackConnectCopy } from '@/components/interfaces/ConnectSheet/useTrackConnectCopy'
 
 /**
  * Gets the install command for the current framework selection.
@@ -34,6 +35,7 @@ function getInstallCommand(state: StepContentProps['state']): string | null {
 }
 
 function InstallContent({ state }: StepContentProps) {
+  const trackCopy = useTrackConnectCopy(state)
   const installCommand = useMemo(() => getInstallCommand(state), [state])
 
   if (!installCommand) {
@@ -47,6 +49,7 @@ function InstallContent({ state }: StepContentProps) {
       value={installCommand}
       hideLineNumbers
       language="bash"
+      onCopyCallback={() => trackCopy('Install command')}
     >
       {installCommand}
     </CodeBlock>

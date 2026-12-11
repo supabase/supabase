@@ -62,6 +62,7 @@ import { filterFields as defaultFilterFields } from './UnifiedLogs.fields'
 import {
   buildDefaultColumnFilters,
   buildFilterSearchUpdate,
+  countLogsFilterUrlParams,
   parseLogsFilterUrlParams,
 } from './UnifiedLogs.filters'
 import {
@@ -81,10 +82,12 @@ import {
   getLogRowClassName,
   getLogTypeVisibility,
   getUniqueLogRows,
+  isOfferedColumnFilter,
   isOfferedFilter,
   toQuerySearchParams,
 } from './UnifiedLogs.utils'
 import { applyView, isViewModified, serializeView, type LogsView } from './UnifiedLogs.views'
+import { useLiveLogBatches } from './useLiveLogBatches'
 import { LOGS_SAVED_VIEWS_FLAG, useLogsViews } from './useLogsViews'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -104,7 +107,10 @@ import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { unifiedLogQueryOptions } from '@/data/logs/unified-log-query'
 import { useUnifiedLogsChartQuery } from '@/data/logs/unified-logs-chart-query'
 import { useUnifiedLogsCountQuery } from '@/data/logs/unified-logs-count-query'
-import { useUnifiedLogsInfiniteQuery } from '@/data/logs/unified-logs-infinite-query'
+import {
+  useUnifiedLogsBackend,
+  useUnifiedLogsInfiniteQuery,
+} from '@/data/logs/unified-logs-infinite-query'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useShowMultigresLogs } from '@/hooks/misc/useShowMultigresLogs'
@@ -146,6 +152,7 @@ export const UnifiedLogs = ({
   useResetFocus()
 
   const { ref: projectRef } = useParams()
+  const useOtel = useUnifiedLogsBackend()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const orgSlug = selectedOrganization?.slug
   const track = useTrack()
@@ -153,7 +160,7 @@ export const UnifiedLogs = ({
   const showMultigresLogs = useShowMultigresLogs()
   const { showPipelinesLogs, isLoading: isLoadingPipelinesLogs } = useShowPipelinesLogs()
   const canShowPipelinesLogs = showPipelinesLogs || isLoadingPipelinesLogs
-  const { hasLoaded: flagsLoaded } = useFeatureFlags()
+  const { hasLoaded: flagsLoaded, isConfigCatStale } = useFeatureFlags()
   const computeEnabled = useFlag('compute')
   const savedViewsFlag = useFlag(LOGS_SAVED_VIEWS_FLAG)
   const showSavedViews = IS_PLATFORM && savedViewsFlag
@@ -210,17 +217,15 @@ export const UnifiedLogs = ({
     flagsLoaded,
     computeEnabled,
   })
-  const visibleSearchFilters = gateLogTypeFilters(
-    search.filter,
-    getLogTypeVisibility(
-      {
-        multigres: showMultigresLogs,
-        pipelines: canShowPipelinesLogs,
-        compute: computeAvailability.preserveComputeFilter,
-      },
-      scope
-    )
+  const preservedLogTypeVisibility = getLogTypeVisibility(
+    {
+      multigres: showMultigresLogs || !flagsLoaded || !!isConfigCatStale,
+      pipelines: canShowPipelinesLogs,
+      compute: computeAvailability.preserveComputeFilter || (IS_PLATFORM && !!isConfigCatStale),
+    },
+    scope
   )
+  const visibleSearchFilters = gateLogTypeFilters(search.filter, preservedLogTypeVisibility)
 
   const defaultColumnSorting = search.sort ? [search.sort] : []
   const defaultColumnFilters = buildDefaultColumnFilters({
@@ -276,7 +281,7 @@ export const UnifiedLogs = ({
     }
     return parameters
   }, [search, scope, queryLogTypeVisibility])
-  const urlFilterScope = JSON.stringify([searchParameters.filter, searchParameters.date])
+  const urlFilterScope = JSON.stringify([projectRef, search.filter, search.date, scope])
   const parsedFilters = parseLogsFilterUrlParams(searchParameters.filter)
   const selectedLogTypes = [...parsedFilters, ...(scope?.filters ?? [])].filter(
     (filter) => filter.column === 'log_type' && filter.operator === '='
@@ -315,13 +320,14 @@ export const UnifiedLogs = ({
     isFetching,
     isSuccess: hasLoadedLogs,
     isPlaceholderData,
-    isFetchingNextPage,
-    isFetchingPreviousPage,
     hasNextPage,
     refetch: refetchLogs,
     fetchNextPage,
     fetchPreviousPage,
-  } = useUnifiedLogsInfiniteQuery({ projectRef, search: searchParameters })
+  } = useUnifiedLogsInfiniteQuery({
+    projectRef,
+    search: searchParameters,
+  })
 
   const {
     data: counts,
@@ -351,8 +357,6 @@ export const UnifiedLogs = ({
 
   const isRefetchingData = isFetching || isFetchingCounts || isFetchingCharts
 
-  const isFetchingButNotPaginating = isFetching && !isFetchingNextPage && !isFetchingPreviousPage
-
   const flatData: ColumnSchema[] = useMemo(
     () => getUniqueLogRows(unifiedLogsData?.pages),
     [unifiedLogsData?.pages]
@@ -374,6 +378,12 @@ export const UnifiedLogs = ({
         : flatData,
     [flatData, missingSelectedId, selectedLogQuery.data]
   )
+  const { fetchLiveLogs } = useLiveLogBatches({
+    scope: JSON.stringify([projectRef, useOtel, searchParameters, columnFilters, sorting]),
+    isPlaceholderData,
+    fetchPreviousPage,
+    refetchCounts,
+  })
   const liveMode = useLiveMode(flatData)
 
   const totalDBRowCount = counts?.totalRowCount
@@ -507,7 +517,7 @@ export const UnifiedLogs = ({
     [...PRESET_VIEWS, ...savedViews].find((view) => view.id === activeViewId) ?? null
   const isActiveViewPreset = isPresetViewId(activeViewId)
   const isActiveViewModified = activeView ? isViewModified(activeView, search) : false
-  const activeFilterCount = parseLogsFilterUrlParams(search.filter).length
+  const activeFilterCount = countLogsFilterUrlParams(search.filter)
   const logSource = getLogAttributeSources(searchParameters)[0] ?? 'edge_logs'
   const filterCombinationKey = getFilterCombinationKey(search.filter)
   const updateSuggestionKey = activeView ? `${activeView.id}:${filterCombinationKey}` : null
@@ -642,14 +652,13 @@ export const UnifiedLogs = ({
   }
 
   const applyFilterSearch = () => {
-    const offeredColumnFilters = columnFilters.filter(
-      ({ id }) =>
-        !defaultFilterFields.some((field) => field.value === id) ||
-        isOfferedFilter(id, offeredFilters)
+    const builtInFilterNames = defaultFilterFields.map((field) => field.value)
+    const offeredColumnFilters = columnFilters.filter((columnFilter) =>
+      isOfferedColumnFilter(columnFilter, builtInFilterNames, offeredFilters)
     )
     const update = buildFilterSearchUpdate(offeredColumnFilters, filterFields)
     if (Array.isArray(update.filter)) {
-      update.filter = gateLogTypeFilters(update.filter.map(String), queryLogTypeVisibility)
+      update.filter = gateLogTypeFilters(update.filter.map(String), preservedLogTypeVisibility)
     }
     setSearch(update)
   }
@@ -657,7 +666,9 @@ export const UnifiedLogs = ({
   useFilterSearchSync({
     applyFilterSearch,
     columnFilters,
-    enabled: computeAvailability.readyToSyncFilters && !isLoadingPipelinesLogs,
+    enabled:
+      localFilterOrigin === urlFilterScope ||
+      (computeAvailability.readyToSyncFilters && !isLoadingPipelinesLogs),
   })
 
   useEffect(() => {
@@ -946,12 +957,10 @@ export const UnifiedLogs = ({
                     />
                     <DataTableViewOptions />
                     <DownloadLogsButton searchParameters={searchParameters} />
-                    {fetchPreviousPage ? (
-                      <LiveButton
-                        fetchPreviousPage={fetchPreviousPage}
-                        searchParamsParser={SEARCH_PARAMS_PARSER}
-                      />
-                    ) : null}
+                    <LiveButton
+                      fetchPreviousPage={fetchLiveLogs}
+                      searchParamsParser={SEARCH_PARAMS_PARSER}
+                    />
                   </div>
                 </div>
 
@@ -985,14 +994,7 @@ export const UnifiedLogs = ({
                 className="flex-1 border-t"
                 orientation={dock === 'bottom' ? 'vertical' : 'horizontal'}
               >
-                <ResizablePanel
-                  defaultSize="100"
-                  minSize="10"
-                  className={cn(
-                    'bg',
-                    isFetchingButNotPaginating && 'opacity-60 transition-opacity duration-150'
-                  )}
-                >
+                <ResizablePanel defaultSize="100" minSize="10" className="bg">
                   <LogsTable
                     columns={UNIFIED_LOGS_COLUMNS}
                     totalRows={totalDBRowCount}

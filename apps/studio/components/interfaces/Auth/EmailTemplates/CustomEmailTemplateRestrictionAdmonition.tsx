@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ChevronDownIcon } from 'lucide-react'
-import Link from 'next/link'
 import {
   Button,
   DropdownMenu,
@@ -27,7 +27,9 @@ export const CustomEmailTemplateRestrictionAdmonition = () => {
       actions={
         <SplitButtonGroup className="w-full @lg:w-auto">
           <Button asChild className="flex-1 px-3 @lg:flex-none">
-            <Link href={`/project/${projectRef}/auth/smtp`}>Set up SMTP</Link>
+            <Link to="/project/$ref/auth/smtp" params={{ ref: projectRef ?? '_' }}>
+              Set up SMTP
+            </Link>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -40,7 +42,9 @@ export const CustomEmailTemplateRestrictionAdmonition = () => {
             <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuItem asChild>
                 <Link
-                  href={`/org/${organizationSlug}/billing?panel=subscriptionPlan&source=authEmailTemplates`}
+                  to="/org/$slug/billing"
+                  params={{ slug: organizationSlug }}
+                  search={{ panel: 'subscriptionPlan', source: 'authEmailTemplates' }}
                 >
                   <div className="flex flex-col gap-y-0.5">
                     <p className="block text-foreground">Upgrade to Pro</p>
@@ -51,7 +55,11 @@ export const CustomEmailTemplateRestrictionAdmonition = () => {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href={`/project/${projectRef}/auth/hooks?hook=send-email`}>
+                <Link
+                  to="/project/$ref/auth/hooks"
+                  params={{ ref: projectRef ?? '_' }}
+                  search={{ hook: 'send-email' }}
+                >
                   <div className="flex flex-col gap-y-0.5">
                     <p className="block text-foreground">Configure Send Email hook</p>
                     <p className="block text-foreground-lighter text-balance">

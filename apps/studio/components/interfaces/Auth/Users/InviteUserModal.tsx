@@ -21,6 +21,7 @@ import * as z from 'zod'
 
 import { useUserInviteMutation } from '@/data/auth/user-invite-mutation'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useTrack } from '@/lib/telemetry/track'
 
 export type InviteUserModalProps = {
   visible: boolean
@@ -34,6 +35,7 @@ const formId = 'invite-user-form'
 
 const InviteUserModal = ({ visible, setVisible }: InviteUserModalProps) => {
   const { ref: projectRef } = useParams()
+  const track = useTrack()
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -44,6 +46,7 @@ const InviteUserModal = ({ visible, setVisible }: InviteUserModalProps) => {
   const handleToggle = () => setVisible(!visible)
   const { mutate: inviteUser, isPending: isInviting } = useUserInviteMutation({
     onSuccess: (_, variables) => {
+      track('auth_user_created', { method: 'invite' }, { project: variables.projectRef })
       toast.success(`Sent invite email to ${variables.email}`)
       setVisible(false)
     },

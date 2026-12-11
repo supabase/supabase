@@ -68,7 +68,7 @@ Returns `true` when the current Storage API operation exactly matches the provid
 
 This is useful when a single SQL privilege such as `SELECT` is used by multiple Storage actions, but you want a policy to apply to only one of them, such as object listing versus object download.
 
-The current operation names are defined in [`src/http/routes/operations.ts`](https://github.com/supabase/storage/blob/master/src/http/routes/operations.ts).
+For the operation name of each file operation, see [Storage permissions](/docs/guides/storage/security/permissions#file-operations).
 
 Storage normalizes operation names before comparing them, so both of the following forms are treated as equivalent:
 

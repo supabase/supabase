@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
@@ -26,7 +26,10 @@ export const NoProjectsOnPaidOrgInfo = () => {
         <div className="max-w-full! prose text-sm">
           The monthly fees for the paid plan still apply. To cancel your subscription, head over to
           your{' '}
-          <Link href={`/org/${organization?.slug}/billing`}>organization billing settings</Link>.
+          <Link to="/org/$slug/billing" params={{ slug: organization?.slug ?? '_' }}>
+            organization billing settings
+          </Link>
+          .
         </div>
       }
     />

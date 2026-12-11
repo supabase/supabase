@@ -1,7 +1,12 @@
-import dynamic from 'next/dynamic'
-import Link from 'next/link'
-import React, { isValidElement, memo, ReactNode, useMemo, type ReactElement } from 'react'
-import type { StreamdownProps } from 'streamdown'
+import React, {
+  isValidElement,
+  lazy,
+  memo,
+  ReactNode,
+  Suspense,
+  useMemo,
+  type ReactElement,
+} from 'react'
 import {
   Button,
   cn,
@@ -22,11 +27,9 @@ import { AssistantSnippetProps } from './AIAssistant.types'
 import { AssistantQueryCell } from './AssistantQueryCell'
 import { CollapsibleCodeBlock } from './CollapsibleCodeBlock'
 import { defaultUrlTransform, wrapPlaceholderUrls } from './Message.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
-const Streamdown = dynamic<StreamdownProps>(
-  () => import('streamdown').then((mod) => mod.Streamdown),
-  { ssr: false }
-)
+const Streamdown = lazy(() => import('streamdown').then((mod) => ({ default: mod.Streamdown })))
 
 // Streamdown splits ordered lists with complex content (e.g. code blocks) into
 // separate <ol> elements. The `start` attribute preserves semantics for screen
@@ -106,7 +109,7 @@ export const Hyperlink = memo(({ href, children }: { href?: string; children?: R
                   Head to link
                 </a>
               ) : (
-                <Link href={safeUrl}>Head to link</Link>
+                <DynamicLink href={safeUrl}>Head to link</DynamicLink>
               )}
             </Button>
           </DialogClose>
@@ -167,9 +170,11 @@ export const MessageMarkdown = memo(function MessageMarkdown({
   )
 
   return (
-    <Streamdown className={className} components={allMarkdownComponents}>
-      {markdownSource}
-    </Streamdown>
+    <Suspense fallback={null}>
+      <Streamdown className={className} components={allMarkdownComponents}>
+        {markdownSource}
+      </Streamdown>
+    </Suspense>
   )
 })
 

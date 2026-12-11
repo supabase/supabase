@@ -1,0 +1,106 @@
+---
+title: 'Database token access connection errors'
+description: 'Find the cause and fix for errors when you connect to Postgres with a Supabase access token, such as password authentication failed and too many authentication failures.'
+---
+
+This guide addresses errors that you might see when you connect to your project's Postgres database with [database token access](/docs/guides/platform/database-token-access). Each error lists its cause, the fix, and how to check that the fix worked.
+
+## Errors
+
+### `SSL connection is required for user`
+
+#### Cause and fix [#fix-ssl-connection-required]
+
+The shared pooler accepts token connections only over SSL. Connect with `sslmode=require` or a stricter mode.
+
+#### Verify [#verify-ssl-connection-required]
+
+Connect again. If the connection succeeds, the fix worked.
+
+### `JIT authentication is not enabled for user`
+
+#### Cause and fix [#fix-jit-authentication-not-enabled]
+
+The connection sets `jit=true` while database token access is off for the project. The shared pooler can also report this case as `password authentication failed`. Turn token access on or connect with the role's password and without `jit=true`.
+
+#### Verify [#verify-jit-authentication-not-enabled]
+
+Connect again. If the connection succeeds, the fix worked.
+
+### `server requested a cleartext password`
+
+#### Cause and fix [#fix-cleartext-password]
+
+Your client accepts only SCRAM authentication, for example libpq with `require_auth=scram-sha-256`. Because database token access needs the token itself, Postgres and the shared pooler ask for it in cleartext over SSL. Remove the SCRAM-only setting from your connection string.
+
+#### Verify [#verify-cleartext-password]
+
+Connect again. If the connection succeeds, the fix worked.
+
+### `too many authentication failures`
+
+#### Cause and fix [#fix-too-many-authentication-failures]
+
+The shared pooler blocks an address for two minutes after 10 failed authentication attempts from it within 150 seconds. Rejected tokens and wrong passwords both count. Fix the failing credential and wait two minutes before you connect again.
+
+#### Verify [#verify-too-many-authentication-failures]
+
+Connect again. If the connection succeeds, the fix worked.
+
+### `password authentication failed` or `PAM authentication failed`
+
+#### Cause and fix [#fix-password-authentication-failed]
+
+The database rejected the token. Check that:
+
+- The token's owner has a member access rule for the role in the connection string. Through the shared pooler, a missing rule shows as [`failed to reach JIT provider for user`](#failed-to-reach-jit-provider-for-user) instead.
+- The role's expiry hasn't passed.
+- You connect from an address in the role's allowed networks.
+- The role isn't limited to preview branches while you connect to the main project.
+- The token is still valid. A scoped personal access token also needs at least **Read only** on the **Database token access** permission. An OAuth app needs the `database:read` scope and Supabase's approval.
+- Shared pooler connections include `jit=true`. Without it, the pooler checks the token as a regular password.
+
+#### Verify [#verify-password-authentication-failed]
+
+Connect again. If the connection succeeds, the fix worked.
+
+### `Authentication credentials are invalid` [#authentication-credentials-are-invalid]
+
+#### Cause and fix [#fix-authentication-credentials-invalid]
+
+The shared pooler closes an open transaction-mode connection with the error `Authentication credentials are invalid. Please reconnect with fresh credentials to restore pool functionality.`
+
+In transaction mode, clients share a pool of database connections. The pooler opens each new database connection with the token from the most recent token connection. When that token stops working, the pooler can't open new database connections and disconnects clients. Because clients share the pool, you can see this error while your own token and member access rule are still valid.
+
+A token stops working when its owner's member access rule is removed or no longer allows the role, the role's expiry passes, or the token expires or is revoked.
+
+Reconnect with a valid token. The pooler then uses it to open new database connections.
+
+#### Verify [#verify-authentication-credentials-invalid]
+
+Connect again. If the connection succeeds, the fix worked.
+
+### `failed to reach JIT provider for user`
+
+#### Cause and fix [#fix-failed-to-reach-jit-provider]
+
+This error comes only from the shared pooler and starts with the code `(EJITREQUESTFAILED)`. It means the pooler sent the token to Supabase for a check and didn't get an answer that allows or rejects the role. Check that:
+
+- The token's owner has a member access rule on the project. When a person doesn't have any rule, the pooler shows this error instead of `password authentication failed`.
+- You haven't opened too many token connections in a short time. By default, each user can open 120 token connections per minute to each project. Further connections fail until the minute is over.
+
+If neither applies, retry the connection. The check might have failed for a temporary reason.
+
+#### Verify [#verify-failed-to-reach-jit-provider]
+
+Connect again. If the connection succeeds, the fix worked.
+
+### The dashboard says database token access is unavailable
+
+#### Cause and fix [#fix-dashboard-unavailable]
+
+Projects on a Postgres 17 version older than 17.6.1.081 can show this message instead of an upgrade prompt. Check your version on the [General Settings](/dashboard/project/_/settings/general) page and [upgrade the project](/docs/guides/platform/upgrading) if it's older.
+
+#### Verify [#verify-dashboard-unavailable]
+
+Reload the dashboard. If the message is gone, the fix worked.

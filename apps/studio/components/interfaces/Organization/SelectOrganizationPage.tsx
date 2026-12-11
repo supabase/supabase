@@ -22,7 +22,7 @@ import { withAuth } from '@/hooks/misc/withAuth'
 import { buildStudioPageTitle } from '@/lib/page-title'
 
 function SelectOrganization() {
-  const { pathname, searchStr } = useLocation()
+  const { pathname, searchStr, hash } = useLocation()
   // `/org/_/billing` → ['billing']; the splat route nests under the `/org/_` route,
   // which renders this page, so the trailing path is read from the location
   const trailingSegments = pathname
@@ -75,7 +75,12 @@ function SelectOrganization() {
                       <OrganizationCard
                         key={org.id}
                         organization={org}
-                        href={buildOrgUrl({ slug: routeSlug, orgSlug: org.slug, queryString })}
+                        href={buildOrgUrl({
+                          slug: routeSlug,
+                          orgSlug: org.slug,
+                          queryString,
+                          hash,
+                        })}
                       />
                     ))}
                   </ul>

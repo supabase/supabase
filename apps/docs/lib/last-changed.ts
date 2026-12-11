@@ -1,13 +1,8 @@
 import 'server-only'
 
 import * as Sentry from '@sentry/nextjs'
+import { fetchGuidePageDates } from '~/lib/last-changed.utils'
 import { supabaseAdmin } from '~/lib/supabaseAdmin'
-
-/**
- * PostgREST returns at most 1,000 rows per request by default, so the table
- * is read in pages of this size.
- */
-const PAGE_SIZE = 1000
 
 /**
  * Upper bound on the whole paginated read. Guide pages wait on this lookup, so
@@ -23,37 +18,6 @@ const LOOKUP_TIMEOUT_MS = 30_000
 const FAILURE_COOLDOWN_MS = 60_000
 
 /**
- * Reads every guide row from `last_changed` and reduces them to one date per
- * page: the newest `last_updated` across that page's section rows.
- */
-async function fetchAllPageDates(signal: AbortSignal) {
-  const dates = new Map<string, string>()
-
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabaseAdmin()
-      .from('last_changed')
-      .select('id, parent_page, last_updated')
-      .like('parent_page', '/content/guides/%')
-      .order('id', { ascending: true })
-      .abortSignal(signal)
-      .range(from, from + PAGE_SIZE - 1)
-
-    if (error) throw error
-
-    for (const row of data) {
-      const current = dates.get(row.parent_page)
-      if (!current || Date.parse(row.last_updated) > Date.parse(current)) {
-        dates.set(row.parent_page, row.last_updated)
-      }
-    }
-
-    if (data.length < PAGE_SIZE) break
-  }
-
-  return dates
-}
-
-/**
  * Builds map of all pages and then reads from this, so the table is read once per worker
  * rather than once per page. A failed load is not cached: it starts a cooldown, and
  * the first call after it retries.
@@ -67,12 +31,17 @@ function loadPageDates() {
   }
 
   if (!pageDates) {
-    pageDates = fetchAllPageDates(AbortSignal.timeout(LOOKUP_TIMEOUT_MS)).catch((error) => {
-      Sentry.captureException(error)
-      pageDates = undefined
-      cooldownUntil = Date.now() + FAILURE_COOLDOWN_MS
-      return new Map<string, string>()
-    })
+    // Async wrapper so a synchronous throw from `supabaseAdmin()` (missing env)
+    // lands in the catch below instead of failing the page render.
+    pageDates = (async () =>
+      fetchGuidePageDates(supabaseAdmin(), AbortSignal.timeout(LOOKUP_TIMEOUT_MS)))().catch(
+      (error) => {
+        Sentry.captureException(error)
+        pageDates = undefined
+        cooldownUntil = Date.now() + FAILURE_COOLDOWN_MS
+        return new Map<string, string>()
+      }
+    )
   }
 
   return pageDates

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -281,7 +281,10 @@ export const RateLimits = () => {
                                   </p>
                                   <div className="mt-3">
                                     <Button asChild size="tiny">
-                                      <Link href={`/project/${projectRef}/auth/providers`}>
+                                      <Link
+                                        to="/project/$ref/auth/providers"
+                                        params={{ ref: projectRef ?? '_' }}
+                                      >
                                         View auth providers
                                       </Link>
                                     </Button>
@@ -300,12 +303,18 @@ export const RateLimits = () => {
                                   </p>
                                   <div className="mt-3 flex gap-2">
                                     <Button asChild size="tiny">
-                                      <Link href={`/project/${projectRef}/auth/smtp`}>
+                                      <Link
+                                        to="/project/$ref/auth/smtp"
+                                        params={{ ref: projectRef ?? '_' }}
+                                      >
                                         View SMTP settings
                                       </Link>
                                     </Button>
                                     <Button asChild size="tiny">
-                                      <Link href={`/project/${projectRef}/auth/hooks`}>
+                                      <Link
+                                        to="/project/$ref/auth/hooks"
+                                        params={{ ref: projectRef ?? '_' }}
+                                      >
                                         View hooks
                                       </Link>
                                     </Button>
@@ -356,7 +365,10 @@ export const RateLimits = () => {
                               </p>
                               <div className="mt-3">
                                 <Button asChild size="tiny">
-                                  <Link href={`/project/${projectRef}/auth/providers`}>
+                                  <Link
+                                    to="/project/$ref/auth/providers"
+                                    params={{ ref: projectRef ?? '_' }}
+                                  >
                                     View auth providers
                                   </Link>
                                 </Button>
@@ -499,7 +511,10 @@ export const RateLimits = () => {
                               </p>
                               <div className="mt-3">
                                 <Button asChild size="tiny">
-                                  <Link href={`/project/${projectRef}/auth/providers`}>
+                                  <Link
+                                    to="/project/$ref/auth/providers"
+                                    params={{ ref: projectRef ?? '_' }}
+                                  >
                                     View auth settings
                                   </Link>
                                 </Button>
@@ -594,7 +609,10 @@ export const RateLimits = () => {
                               </p>
                               <div className="mt-3">
                                 <Button asChild size="tiny">
-                                  <Link href={`/project/${projectRef}/auth/providers`}>
+                                  <Link
+                                    to="/project/$ref/auth/providers"
+                                    params={{ ref: projectRef ?? '_' }}
+                                  >
                                     View Auth provider settings
                                   </Link>
                                 </Button>
@@ -656,7 +674,10 @@ export const RateLimits = () => {
                                   </p>
                                   <div className="mt-3">
                                     <Button asChild size="tiny">
-                                      <Link href={`/project/${projectRef}/auth/smtp`}>
+                                      <Link
+                                        to="/project/$ref/auth/smtp"
+                                        params={{ ref: projectRef ?? '_' }}
+                                      >
                                         View SMTP settings
                                       </Link>
                                     </Button>
