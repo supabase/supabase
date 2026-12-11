@@ -4,6 +4,7 @@ import {
   formatFunctionBodyToFiles,
   getDefaultSelectedFileId,
   getEntrypointFileName,
+  getFallbackImportMapPath,
   getFunctionZipEntries,
   getUnimportedFiles,
 } from './EdgeFunctions.utils'
@@ -459,5 +460,40 @@ describe('getEntrypointFileName', () => {
   it('falls back to the deploy heuristic when the configured entrypoint is missing', () => {
     expect(getEntrypointFileName(files, 'index.ts')).toBe('main.ts')
     expect(getEntrypointFileName(files)).toBe('main.ts')
+  })
+})
+
+describe('getFallbackImportMapPath', () => {
+  it.each([
+    'deno.json',
+    'deno.jsonc',
+    'import_map.json',
+    'functions/hello/deno.jsonc',
+    'custom_import_map.json',
+    'dir/myimport_map.json',
+    'notdeno.json',
+  ])('finds %s', (name) => {
+    const files = [{ name: 'index.ts' }, { name }]
+    expect(getFallbackImportMapPath(files)).toBe(name)
+  })
+
+  it.each([
+    [['notdeno.jsonc', 'deno.jsonc'], 'deno.jsonc'],
+    [['custom_import_map.json', 'functions/hello/import_map.json'], 'custom_import_map.json'],
+    [['custom_import_map.json', 'other_import_map.json'], 'custom_import_map.json'],
+    [['custom_import_map.json', 'deno.json'], 'custom_import_map.json'],
+    [['deno.json', 'custom_import_map.json'], 'deno.json'],
+  ])('selects the first supported file name in %j', (names, expected) => {
+    const files = [{ name: 'index.ts' }, ...names.map((name) => ({ name }))]
+    expect(getFallbackImportMapPath(files)).toBe(expected)
+  })
+
+  it.each(['notdeno.jsonc', 'functions/hello/notdeno.jsonc'])('ignores %s', (name) => {
+    expect(getFallbackImportMapPath([{ name: 'index.ts' }, { name }])).toBeUndefined()
+  })
+
+  it.each(['deno.jso', 'deno-json', 'import_map.jsonn', 'deno.json.bak'])('ignores %s', (name) => {
+    const files = [{ name: 'index.ts' }, { name }]
+    expect(getFallbackImportMapPath(files)).toBeUndefined()
   })
 })
