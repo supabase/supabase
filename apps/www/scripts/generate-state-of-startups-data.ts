@@ -33,9 +33,9 @@ const OUT = join(__dirname, '..', 'data', 'surveys', 'state-of-startups-data.jso
 
 // This is a standalone, manually-run generator (not a turbo task), so these
 // env vars don't affect any build output and need not be declared in turbo.json.
-// eslint-disable-next-line turbo/no-undeclared-env-vars
+// oxlint-disable-next-line turbo/no-undeclared-env-vars
 const URL = process.env.SURVEY_DB_URL ?? 'http://127.0.0.1:55321'
-// eslint-disable-next-line turbo/no-undeclared-env-vars
+// oxlint-disable-next-line turbo/no-undeclared-env-vars
 const KEY = process.env.SURVEY_DB_KEY ?? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'
 const YEARS = [2025, 2026] as const
 

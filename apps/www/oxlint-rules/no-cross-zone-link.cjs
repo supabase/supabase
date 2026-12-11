@@ -48,37 +48,43 @@ function staticHrefPrefix(value) {
   return null
 }
 
-/** @type {import('eslint').Rule.RuleModule} */
 module.exports = {
   meta: {
-    type: 'problem',
-    messages: {
-      crossZone:
-        "'{{href}}' is served by another zone. Use a plain <a>: Next.js can't prefetch or client-navigate across zones, so <Link> 404s its prefetch.",
-    },
-    schema: [],
+    name: 'www',
   },
-  create(context) {
-    const linkNames = new Set()
+  rules: {
+    'no-cross-zone-link': {
+      meta: {
+        type: 'problem',
+        messages: {
+          crossZone:
+            "'{{href}}' is served by another zone. Use a plain <a>: Next.js can't prefetch or client-navigate across zones, so <Link> 404s its prefetch.",
+        },
+        schema: [],
+      },
+      create(context) {
+        const linkNames = new Set()
 
-    return {
-      ImportDeclaration(node) {
-        if (node.source.value !== 'next/link') return
-        for (const specifier of node.specifiers) {
-          if (specifier.type === 'ImportDefaultSpecifier') linkNames.add(specifier.local.name)
+        return {
+          ImportDeclaration(node) {
+            if (node.source.value !== 'next/link') return
+            for (const specifier of node.specifiers) {
+              if (specifier.type === 'ImportDefaultSpecifier') linkNames.add(specifier.local.name)
+            }
+          },
+          JSXOpeningElement(node) {
+            if (node.name.type !== 'JSXIdentifier' || !linkNames.has(node.name.name)) return
+
+            const hrefAttribute = node.attributes.find(
+              (attribute) => attribute.type === 'JSXAttribute' && attribute.name.name === 'href'
+            )
+            const href = staticHrefPrefix(hrefAttribute?.value)
+            if (!href || !isCrossZonePath(href)) return
+
+            context.report({ node: hrefAttribute, messageId: 'crossZone', data: { href } })
+          },
         }
       },
-      JSXOpeningElement(node) {
-        if (node.name.type !== 'JSXIdentifier' || !linkNames.has(node.name.name)) return
-
-        const hrefAttribute = node.attributes.find(
-          (attribute) => attribute.type === 'JSXAttribute' && attribute.name.name === 'href'
-        )
-        const href = staticHrefPrefix(hrefAttribute?.value)
-        if (!href || !isCrossZonePath(href)) return
-
-        context.report({ node: hrefAttribute, messageId: 'crossZone', data: { href } })
-      },
-    }
+    },
   },
 }

@@ -147,7 +147,6 @@ export const metadata: Metadata = {
   alternates: canonicalAlternates('/contribute/about'),
 }
 
-// eslint-disable-next-line no-restricted-exports
 export default function AboutPage() {
   return (
     <DefaultLayout>

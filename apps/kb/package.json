@@ -13,8 +13,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest --run",
-    "lint": "eslint .",
-    "lint:ratchet": "tsx node_modules/eslint-config-supabase/ratchet-eslint-rules.ts --rules-file node_modules/eslint-config-supabase/ratchet-rules.json"
+    "lint": "oxlint .",
+    "lint:ratchet": "tsx node_modules/oxlint-config-supabase/ratchet-oxlint-rules.ts --rules-file node_modules/oxlint-config-supabase/ratchet-rules.json"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.2.4",
@@ -51,13 +51,12 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@typescript-eslint/parser": "^8.48.0",
-    "astro-eslint-parser": "^1.4.0",
     "config": "workspace:*",
     "dotenv": "^16.5.0",
-    "eslint-config-supabase": "workspace:*",
     "lodash-es": "catalog:",
     "maybe-turbo": "workspace:*",
+    "oxlint": "catalog:",
+    "oxlint-config-supabase": "workspace:*",
     "tailwindcss": "catalog:",
     "tsx": "catalog:",
     "vitest": "catalog:"

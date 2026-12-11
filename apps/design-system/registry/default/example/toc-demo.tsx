@@ -219,7 +219,7 @@ const TocAnchorsProvider = ({ children }: PropsWithChildren) => {
      * window.location.href needed to recalculate toc when page changes,
      * `useSubscribeTocRerender` above will trigger the rerender
      */
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [typeof window !== 'undefined' && window.location.href])
 
   return (
