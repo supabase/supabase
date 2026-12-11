@@ -73,4 +73,16 @@ describe('useTableEditorFilters', () => {
       unsubscribe()
     }
   })
+
+  it('preserves a single comma-containing filter encoded as filter[] after removal and reload', async () => {
+    const { router, result } = await renderAt('/test?filter=status:eq:open&filter=id:in:1,2')
+    expect(result.current.filters).toEqual(['status:eq:open', 'id:in:1,2'])
+
+    await act(async () => result.current.setParams(() => ({ filter: ['id:in:1,2'] })))
+    expect(router.state.location.href).toBe('/test?filter%5B%5D=id%3Ain%3A1%2C2')
+    expect(result.current.filters).toEqual(['id:in:1,2'])
+
+    const reloaded = await renderAt(router.state.location.href)
+    expect(reloaded.result.current.filters).toEqual(['id:in:1,2'])
+  })
 })

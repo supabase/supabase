@@ -64,8 +64,16 @@ describe('stringifySearch', () => {
     expect(stringifySearch({ q: '{"a":1}' })).toBe('?q=%7B%22a%22%3A1%7D')
   })
 
-  it('emits repeated keys for arrays', () => {
+  it('emits repeated keys for arrays and suffixes ambiguous singleton arrays with []', () => {
     expect(stringifySearch({ filter: ['a', 'b'], x: '1' })).toBe('?filter=a&filter=b&x=1')
+    expect(stringifySearch({ roles: ['postgres'] })).toBe('?roles=postgres')
+    expect(stringifySearch({ roles: [''] })).toBe('?roles=')
+    expect(stringifySearch({ roles: ['team,analytics'] })).toBe('?roles%5B%5D=team%2Canalytics')
+    expect(stringifySearch({ roles: ['a%2Cb'] })).toBe('?roles%5B%5D=a%252Cb')
+    expect(stringifySearch({ tables: ['[custom]'] })).toBe('?tables%5B%5D=%5Bcustom%5D')
+    expect(stringifySearch({ tables: ['["a"]'] })).toBe('?tables%5B%5D=%5B%22a%22%5D')
+    // Multi-element arrays with commas or leading `[` stay plain repeated keys.
+    expect(stringifySearch({ roles: ['a,b', 'c'] })).toBe('?roles=a%2Cb&roles=c')
   })
 
   it('serializes numbers and booleans from TanStack-native code with String()', () => {
@@ -80,6 +88,15 @@ describe('stringifySearch', () => {
 
   it('keeps empty-string values', () => {
     expect(stringifySearch({ a: '' })).toBe('?a=')
+  })
+
+  it('serializes plain objects as JSON instead of "[object Object]"', () => {
+    expect(stringifySearch({ callsFilter: { operator: '>=', value: 100 } })).toBe(
+      `?callsFilter=${encodeURIComponent('{"operator":">=","value":100}')}`
+    )
+    expect(stringifySearch({ items: [{ a: 1 }, { b: 2 }] })).toBe(
+      `?items=${encodeURIComponent('{"a":1}')}&items=${encodeURIComponent('{"b":2}')}`
+    )
   })
 })
 
@@ -107,6 +124,21 @@ describe('round-trip stability', () => {
     expect(roundTrip(once)).toBe(once)
   })
 
+  it('round-trips ambiguous singleton arrays via [] suffix idempotently', () => {
+    for (const record of [
+      { roles: ['team,analytics'] },
+      { roles: ['a%2Cb'] },
+      { tables: ['[orders'] },
+      { tables: ['["a"]'] },
+      { filter: ['id:in:1,2'] },
+    ]) {
+      const encoded = stringifySearch(record)
+      const parsed = parseSearch(encoded)
+      expect(parsed).toEqual(record)
+      expect(stringifySearch(parsed)).toBe(encoded)
+    }
+  })
+
   it('round-trips unicode', () => {
     const input = `?name=${encodeURIComponent('日本語')}`
     expect(roundTrip(input)).toBe(input)
@@ -118,6 +150,25 @@ describe('searchParamsToRecord', () => {
     expect(searchParamsToRecord(new URLSearchParams('a=1&b=2&b=3'))).toEqual({
       a: '1',
       b: ['2', '3'],
+    })
+  })
+
+  it('decodes []-suffixed keys as string arrays and merges repeated or mixed keys in order', () => {
+    expect(searchParamsToRecord(new URLSearchParams('roles[]=team,analytics'))).toEqual({
+      roles: ['team,analytics'],
+    })
+    expect(searchParamsToRecord(new URLSearchParams('roles[]=a&roles[]=b'))).toEqual({
+      roles: ['a', 'b'],
+    })
+    expect(searchParamsToRecord(new URLSearchParams('roles=a&roles[]=b'))).toEqual({
+      roles: ['a', 'b'],
+    })
+    expect(searchParamsToRecord(new URLSearchParams('roles[]=a&roles=b'))).toEqual({
+      roles: ['a', 'b'],
+    })
+    // Bare `[]` has no base key and stays literal.
+    expect(searchParamsToRecord(new URLSearchParams('[]=literal'))).toEqual({
+      '[]': 'literal',
     })
   })
 })
