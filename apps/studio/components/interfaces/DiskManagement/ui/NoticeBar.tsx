@@ -8,7 +8,7 @@ interface NoticeBarProps extends AdmonitionProps {
   visible: boolean
 }
 
-export function NoticeBar({ visible, description, actions, ...props }: NoticeBarProps) {
+export function NoticeBar({ visible, layout = 'responsive', className, ...props }: NoticeBarProps) {
   return (
     <AnimatePresence>
       {visible && (
@@ -18,12 +18,7 @@ export function NoticeBar({ visible, description, actions, ...props }: NoticeBar
           exit={{ opacity: 0, height: 0, y: 4 }}
           transition={{ duration: 0.15 }}
         >
-          <Admonition
-            {...props}
-            description={description}
-            actions={actions}
-            className={cn(props.className, 'mb-0')}
-          />
+          <Admonition {...props} layout={layout} className={cn(className, 'mb-0')} />
         </motion.div>
       )}
     </AnimatePresence>
