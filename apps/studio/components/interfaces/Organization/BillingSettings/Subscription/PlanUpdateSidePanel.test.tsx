@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PlanUpdateSidePanel } from './PlanUpdateSidePanel'
+import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { createMockOrganization } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
@@ -10,6 +11,8 @@ import { customRender } from '@/tests/lib/custom-render'
 const mockSelectedOrganization = vi.hoisted(() => vi.fn())
 const mockPartnerManagedResource = vi.hoisted(() => vi.fn())
 const mockTrack = vi.hoisted(() => vi.fn())
+const mockProjectUpdateDisabled = vi.hoisted(() => vi.fn())
+const mockCanRead = vi.hoisted(() => vi.fn())
 const mockSubscriptionPlan = vi.hoisted(() => ({ id: 'free', name: 'Free' }))
 
 vi.mock('common', async (importOriginal) => {
@@ -17,6 +20,7 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...original,
     useParams: () => ({ slug: 'stripe-org' }),
+    useFlag: () => mockProjectUpdateDisabled(),
   }
 })
 
@@ -58,7 +62,9 @@ vi.mock('@/lib/telemetry/track', () => ({
 
 vi.mock('@/hooks/misc/useCheckPermissionsV2', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/misc/useCheckPermissionsV2')>()),
-  useAsyncCheckPermissionsV2: () => ({ can: true }),
+  useAsyncCheckPermissionsV2: (permission: string) => ({
+    can: permission === FGA_PERMISSIONS.ORGANIZATION.BILLING_READ ? mockCanRead() : true,
+  }),
 }))
 
 vi.mock('@/data/projects/org-projects-infinite-query', () => ({
@@ -154,6 +160,8 @@ vi.mock('./PlanUpgradeSuccessView', () => ({
 describe('PlanUpdateSidePanel', () => {
   beforeEach(() => {
     mockTrack.mockClear()
+    mockProjectUpdateDisabled.mockReturnValue(false)
+    mockCanRead.mockReturnValue(true)
     Object.assign(mockSubscriptionPlan, { id: 'free', name: 'Free' })
     mockSelectedOrganization.mockReturnValue(
       createMockOrganization({
@@ -260,6 +268,26 @@ describe('PlanUpdateSidePanel', () => {
           managed_by: MANAGED_BY.AWS_MARKETPLACE,
         })
       )
+
+      render(<PlanUpdateSidePanel />)
+
+      expect(
+        screen.queryByText('Prefer purchasing through AWS Marketplace?')
+      ).not.toBeInTheDocument()
+    })
+
+    it('does not offer AWS Marketplace while project updates are disabled', () => {
+      mockProjectUpdateDisabled.mockReturnValue(true)
+
+      render(<PlanUpdateSidePanel />)
+
+      expect(
+        screen.queryByText('Prefer purchasing through AWS Marketplace?')
+      ).not.toBeInTheDocument()
+    })
+
+    it('does not offer AWS Marketplace without billing read access', () => {
+      mockCanRead.mockReturnValue(false)
 
       render(<PlanUpdateSidePanel />)
 
