@@ -3346,15 +3346,17 @@ Use the Supabase .NET SDK from C#, F#, or any other .NET language to sign in use
 3. ASP.NET Core ready: \`Supabase.Extensions.DependencyInjection\` runs every client on pooled \`HttpClient\`s, so heavy traffic doesn't use up your connections.
 4. Retries with backoff: Set \`RetryOptions\` on a client so the request retries after a brief network error instead of failing.
 5. Publishable and secret keys: Ship the publishable key in client apps and keep the secret key on your server, so a leaked app key can't bypass RLS.
-6. Web, desktop, mobile, and game apps: Every package targets \`netstandard2.1\`, so the same packages run in ASP.NET Core, MAUI, and Unity.
+6. Web, desktop, mobile, and game apps: Every package targets \`netstandard2.1\`, so the same packages run in ASP.NET Core, Blazor, MAUI, and Unity.
 
 ## When to use the .NET SDK
 - You build a .NET app and want Supabase Auth, Database, Storage, Realtime, or Edge Functions in it
-- You build web apps with ASP.NET Core, desktop and mobile apps with MAUI, or games with Unity
+- You build web apps with ASP.NET Core or Blazor, desktop and mobile apps with MAUI, or games with Unity
 - Your team only uses SDKs the vendor maintains
 
 ## Get started
-In the dashboard, click **Connect**, pick **.NET**, and choose ASP.NET Core & Blazor, Console / desktop, or Unity to get setup code. Or run \`dotnet add package Supabase\`. Read the [C# reference](https://supabase.com/docs/reference/csharp/introduction).
+Follow a quickstart to build an app that reads data from Supabase: [Blazor WebAssembly](https://supabase.com/docs/guides/getting-started/quickstarts/blazor-webassembly), [ASP.NET Core](https://supabase.com/docs/guides/getting-started/quickstarts/aspnet-core), [.NET MAUI](https://supabase.com/docs/guides/getting-started/quickstarts/dotnet-maui), or [Unity](https://supabase.com/docs/guides/getting-started/quickstarts/unity).
+
+To add Supabase to an existing project, run \`dotnet add package Supabase\`. For setup code, click **Connect** in the dashboard and pick **.NET**. Then read the [C# reference](https://supabase.com/docs/reference/csharp/introduction).
 `,
     icon: CsharpIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
