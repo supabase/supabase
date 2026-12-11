@@ -5604,7 +5604,7 @@
     },
     "/v1/projects/{ref}/database/query": {
       "post": {
-        "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.",
+                "description": "This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.\n\nThis endpoint is currently in its **Beta** stage.\n\nQueries have a hard limit of 125 seconds. If exceeded, the API returns a Cloudflare 524 error.\n\n```sql\nset local statement_timeout = '30s';\n```",
         "operationId": "v1-run-a-query",
         "parameters": [
           {
@@ -5649,7 +5649,7 @@
     },
     "/v1/projects/{ref}/database/query/read-only": {
       "post": {
-        "description": "All entity references must be schema qualified.\n\nThis endpoint is currently in its **Beta** stage.",
+               "description": "All entity references must be schema qualified.\n\nThis endpoint is currently in its **Beta** stage.\n\nQueries have a hard limit of 125 seconds. If exceeded, the API returns a Cloudflare 524 error.\n\n```sql\nset local statement_timeout = '30s';\n```",
         "operationId": "v1-read-only-query",
         "parameters": [
           {
