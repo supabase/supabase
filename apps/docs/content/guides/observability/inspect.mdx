@@ -62,6 +62,13 @@ supabase link --project-ref <project-id>
 
 Then pass `--remote` and the CLI connects to your Supabase project whenever you are in the project folder, so you no longer need to provide a connection string.
 
+For non-interactive use — CI pipelines, scripts, and AI agents — set the `SUPABASE_ACCESS_TOKEN` environment variable instead of running `supabase login`:
+
+```bash
+export SUPABASE_ACCESS_TOKEN=<your-access-token>
+supabase inspect db outliers --remote=<project-ref>
+```
+
 ### Inspection commands
 
 Below are the `db` inspection commands provided, grouped by different use cases.
@@ -88,7 +95,7 @@ These commands are handy if you are running low on disk storage:
 The commands below are useful if your Postgres database consumes a lot of resources like CPU, RAM or Disk IO. You can also use them to investigate slow queries.
 
 - [cache-hit](/docs/reference/cli/supabase-inspect-db-cache-hit) - shows how efficient your cache usage is overall
-- [unused-indexes](/docs/reference/cli/supabase-inspect-db-unused-indexes) - shows indexes with low index scans
+- [index-stats](/docs/reference/cli/supabase-inspect-db-index-stats) - shows indexes with low index scans (previously `unused-indexes`)
 - [index-usage](/docs/reference/cli/supabase-inspect-db-index-usage) - shows information about the efficiency of indexes
 - [seq-scans](/docs/reference/cli/supabase-inspect-db-seq-scans) - show number of sequential scans recorded against all tables
 - [long-running-queries](/docs/reference/cli/supabase-inspect-db-long-running-queries) - shows long running queries that are executing right now
@@ -106,7 +113,7 @@ The commands below are useful if your Postgres database consumes a lot of resour
 
 ## Using SQL
 
-Open [Explorer](/dashboard/project/_/explorer), select **Run SQL**, and choose **Database** as the query source. You can also run read-only diagnostics through MCP `execute_sql`.
+Open [Explorer](/dashboard/project/_/explorer), select **Run SQL**, and choose **Database** as the query source. You can also run read-only diagnostics through MCP `execute_sql`, or from the CLI with `supabase db query --read-only --remote=<project-ref> '<sql>'` (requires CLI 2.79.0 or later).
 
 Use [Performance checks](/docs/guides/observability/detecting#performance) for active sessions, blockers, expensive statements, and cache hit rates. Use [Capacity checks](/docs/guides/observability/detecting#usage) for relation sizes and connection counts.
 
