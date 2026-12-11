@@ -3,7 +3,7 @@ import { buildAgentSetupPrompt } from 'common/agent-setup-prompt'
 import { useMemo } from 'react'
 import { getMcpUrl } from 'ui-patterns/McpUrlBuilder/utils/getMcpUrl'
 
-import { getCopyableConnectionStrings } from './ProjectConnectionValues.utils'
+import { getCopyableConnectionStrings } from '@/components/interfaces/ConnectSheet/ConnectionString.utils'
 import {
   useConnectionStringDatabases,
   useIsLoadingConnectionStringDatabases,

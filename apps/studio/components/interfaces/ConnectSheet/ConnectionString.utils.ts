@@ -100,6 +100,14 @@ export const buildSafeConnectionString = (
 export const toSafeConnectionString = (connectionString: string) =>
   buildSafeConnectionString(connectionString, parseConnectionParams(connectionString))
 
+/** A database's connection strings, each in the form the Connect sheet copies */
+export const getCopyableConnectionStrings = (pooler: ConnectionStringPooler) => ({
+  direct: toSafeConnectionString(pooler.direct ?? ''),
+  sessionPooler: toSafeConnectionString(pooler.sessionShared),
+  transactionPooler: toSafeConnectionString(pooler.transactionShared),
+  dedicatedPooler: toSafeConnectionString(pooler.transactionDedicated ?? ''),
+})
+
 export const buildPsqlCommand = (params: ConnectionParams) =>
   params.search
     ? // Query params (e.g. sslmode) can't be expressed as psql flags, so fall

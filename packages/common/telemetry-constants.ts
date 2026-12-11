@@ -3442,7 +3442,7 @@ export interface HomeCustomReportBlockRemovedEvent {
 }
 
 /**
- * User copied a connection value from the row under the project title on the project homepage.
+ * User copied a credential from the "Copy" popover next to the project URL on the project homepage.
  *
  * @group Events
  * @source studio
@@ -3454,13 +3454,7 @@ export interface HomeProjectCredentialCopiedEvent {
     /**
      * The kind of credential copied. The copied value itself is never sent.
      */
-    credentialType:
-      | 'project_url'
-      | 'publishable_key'
-      | 'direct_connection_string'
-      | 'session_pooler_connection_string'
-      | 'transaction_pooler_connection_string'
-      | 'dedicated_pooler_connection_string'
+    credentialType: 'project_url' | 'publishable_key' | 'direct_connection_string' | 'cli_setup'
   }
   groups: TelemetryGroups
 }
@@ -3543,7 +3537,11 @@ export interface HomeAgentPromptExperimentExposedEvent {
   groups: TelemetryGroups
 }
 
-export type ConnectSheetSource = 'header_button' | 'connect_section' | 'keyboard_shortcut'
+export type ConnectSheetSource =
+  | 'header_button'
+  | 'connect_section'
+  | 'keyboard_shortcut'
+  | 'home_popover'
 
 /**
  * User opened the ConnectSheet panel.

@@ -5,7 +5,7 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { InstanceConfiguration } from '../Settings/Infrastructure/InfrastructureConfiguration/InstanceConfiguration'
 import { ActivityStats } from '@/components/interfaces/ProjectHome/ActivityStats'
-import { ProjectConnectionValues } from '@/components/interfaces/ProjectHome/ProjectConnectionValues'
+import { ProjectConnectionPopover } from '@/components/interfaces/ProjectHome/ProjectConnectionPopover'
 import { ProjectPausedState } from '@/components/layouts/ProjectLayout/PausedState/ProjectPausedState'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { ProjectUpgradeFailedBanner } from '@/components/ui/ProjectUpgradeFailedBanner'
@@ -86,7 +86,7 @@ export const TopSection = () => {
                   </Tooltip>
                 )}
               </div>
-              <ProjectConnectionValues projectRef={project?.ref} />
+              <ProjectConnectionPopover projectRef={project?.ref} />
             </div>
           </div>
           {IS_PLATFORM && (

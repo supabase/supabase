@@ -4,17 +4,13 @@ import type { components } from 'api-types'
 import { HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 
-import { ProjectConnectionValues } from './ProjectConnectionValues'
+import { ProjectConnectionPopover } from './ProjectConnectionPopover'
 import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { mockPermissionsError } from '@/tests/lib/msw-permissions'
 import { ALL_FGA_PERMISSIONS, type PermissionsV2Response } from '@/tests/lib/permissions-fixtures'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
-import {
-  mockProjectConnectionDeps,
-  mockProjectSettings,
-} from '@/tests/lib/project-connection-mocks'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 vi.mock('common', async () => {
@@ -63,48 +59,96 @@ const mockApiKeys = () => {
   return handler
 }
 
-const hoverPublishableKey = async () => {
-  const user = userEvent.setup()
-  customRender(<ProjectConnectionValues projectRef="default" />, { profileContext })
-  await user.hover(await screen.findByRole('button', { name: /Publishable key/ }))
+const mockSettings = () =>
+  addAPIMock({
+    method: 'get',
+    path: '/platform/projects/:ref/settings',
+    response: {
+      app_config: {
+        endpoint: 'default.supabase.co',
+        db_schema: 'public',
+        storage_endpoint: 'default.supabase.co',
+      },
+      cloud_provider: 'AWS',
+      db_dns_name: 'db.default.supabase.co',
+      db_host: 'db.default.supabase.co',
+      db_name: 'postgres',
+      db_port: 5432,
+      db_user: 'postgres',
+      inserted_at: '2026-01-01T00:00:00.000Z',
+      name: 'Production',
+      ref: 'default',
+      region: 'us-east-1',
+      ssl_enforced: false,
+      status: 'ACTIVE_HEALTHY',
+    },
+  })
+
+const mockEndpointDeps = () => {
+  addAPIMock({
+    method: 'get',
+    path: '/platform/profile/access-tokens',
+    response: [],
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/projects/:ref/billing/addons',
+    response: { selected_addons: [], available_addons: [], ref: 'default' },
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/v1/projects/:ref/custom-hostname',
+    response: {
+      status: '1_not_started',
+      custom_hostname: '',
+      data: {
+        errors: [],
+        messages: [],
+        success: true,
+        result: { hostname: 'api.example.com', id: 'hostname-id' },
+      },
+    },
+  })
 }
 
-describe('ProjectConnectionValues', () => {
-  it('shows the publishable key on hover so people can check it before copying', async () => {
+const renderPopover = async () => {
+  const user = userEvent.setup()
+  customRender(<ProjectConnectionPopover projectRef="default" />, { profileContext })
+  await user.click(await screen.findByRole('button', { name: /Copy/ }))
+}
+
+describe('ProjectConnectionPopover', () => {
+  it('shows the publishable key when api-keys are readable', async () => {
     mockProjectGrantContext({ ref: 'default' })
     mockApiKeys()
-    mockProjectSettings()
-    mockProjectConnectionDeps()
+    mockSettings()
+    mockEndpointDeps()
 
-    await hoverPublishableKey()
+    await renderPopover()
 
-    expect((await screen.findAllByText('sb_publishable_abc'))[0]).toBeInTheDocument()
+    expect(await screen.findByText('sb_publishable_abc')).toBeVisible()
   })
 
   it('explains the missing permission and skips the request when denied', async () => {
     mockProjectGrantContext({ ref: 'default', permissions: withoutKeysRead() })
     const requests = mockApiKeys()
-    mockProjectSettings()
-    mockProjectConnectionDeps()
+    mockSettings()
+    mockEndpointDeps()
 
-    await hoverPublishableKey()
+    await renderPopover()
 
-    expect(
-      (await screen.findAllByText(/don't have permission to view API keys/))[0]
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/don't have permission to view API keys/)).toBeVisible()
     expect(requests).not.toHaveBeenCalled()
   })
 
   it('shows an error when permissions fail to load', async () => {
     mockProjectGrantContext({ ref: 'default' })
     mockPermissionsError()
-    mockProjectSettings()
-    mockProjectConnectionDeps()
+    mockSettings()
+    mockEndpointDeps()
 
-    await hoverPublishableKey()
+    await renderPopover()
 
-    expect(
-      (await screen.findAllByText(/Failed to check API key permissions/))[0]
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/Failed to check API key permissions/)).toBeVisible()
   })
 })
