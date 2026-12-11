@@ -61,10 +61,26 @@ normalize_override() {
     esac
 }
 
-# Read COMPOSE_FILE from .env (stripping quotes and CR).
+# Default compose files when COMPOSE_FILE is unset. Docker Compose loads
+# docker-compose.override.yml automatically, so include it here. Otherwise
+# `config add` would write an explicit list and silently drop the override.
+default_compose_file() {
+    if [ -f docker-compose.override.yml ]; then
+        printf '%s' "docker-compose.yml:docker-compose.override.yml"
+    fi
+}
+
+# Read COMPOSE_FILE from .env (stripping quotes and CR). Falls back to the
+# default compose files when the variable is missing or empty.
 read_compose_file() {
-    [ -f .env ] || return 0
-    grep '^COMPOSE_FILE=' .env | head -n1 | cut -d= -f2- | tr -d "\r\"'"
+    if [ -f .env ]; then
+        _value=$(grep '^COMPOSE_FILE=' .env | head -n1 | cut -d= -f2- | tr -d "\r\"'")
+        if [ -n "$_value" ]; then
+            printf '%s' "$_value"
+            return 0
+        fi
+    fi
+    default_compose_file
 }
 
 # Pretty-print the effective compose file list.
@@ -99,9 +115,10 @@ write_compose_file() {
 ############
 # Docker compose override files to layer on top of docker-compose.yml.
 # Colon-separated list. Manage with: sh run.sh config add|remove <name>.
+# This replaces Docker Compose's defaults, so the list includes
+# docker-compose.override.yml when that file exists.
 #
-# Examples:
-#   COMPOSE_FILE=docker-compose.yml
+# Example:
 #   COMPOSE_FILE=docker-compose.yml:docker-compose.pg17.yml
 ############
 $new_line
