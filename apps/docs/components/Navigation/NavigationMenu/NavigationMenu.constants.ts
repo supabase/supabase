@@ -446,6 +446,11 @@ export const gettingstarted: NavMenuConstant = {
           enabled: sdkCsharpEnabled,
         },
         {
+          name: 'ASP.NET Core',
+          url: '/guides/getting-started/quickstarts/aspnet-core',
+          enabled: sdkCsharpEnabled,
+        },
+        {
           name: '.NET MAUI',
           url: '/guides/getting-started/quickstarts/dotnet-maui',
           enabled: sdkCsharpEnabled,
