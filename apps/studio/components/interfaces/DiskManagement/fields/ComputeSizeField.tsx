@@ -146,7 +146,7 @@ export function ComputeSizeField({ form, disabled, showSalesEnquiry }: ComputeSi
                 .fill(0)
                 .map((_, i) => <Skeleton key={i} className="w-full h-[110px] rounded-md" />)}
             {showLoadError && (
-              <FormMessage message={'Failed to load Compute size options'} type="error">
+              <FormMessage message={'Failed to load compute size options'} type="error">
                 <p>{addonsError?.message}</p>
               </FormMessage>
             )}
@@ -209,11 +209,11 @@ export function ComputeSizeField({ form, disabled, showSalesEnquiry }: ComputeSi
                                     onClick={(e) => e.stopPropagation()}
                                   >
                                     <p className="text-sm font-medium text-foreground">
-                                      Upgrade to Micro Compute
+                                      Upgrade to Micro compute
                                     </p>
                                     <p className="text-sm text-foreground-light">
-                                      This Project is already paying for Micro Compute. You can
-                                      upgrade to Micro Compute at any time when convenient.
+                                      This Project is already paying for Micro compute. You can
+                                      upgrade to Micro compute at any time when convenient.
                                     </p>
                                   </HoverCardContent>
                                 </HoverCard>
