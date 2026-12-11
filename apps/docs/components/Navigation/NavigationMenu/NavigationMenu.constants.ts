@@ -451,6 +451,11 @@ export const gettingstarted: NavMenuConstant = {
           enabled: sdkCsharpEnabled,
         },
         {
+          name: '.NET MAUI',
+          url: '/guides/getting-started/quickstarts/dotnet-maui',
+          enabled: sdkCsharpEnabled,
+        },
+        {
           name: 'Flask (Python)',
           url: '/guides/getting-started/quickstarts/flask' as `/${string}`,
           enabled: !jsOnly,
