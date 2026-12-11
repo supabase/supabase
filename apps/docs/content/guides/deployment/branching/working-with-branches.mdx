@@ -183,6 +183,83 @@ Migrations are run in sequential order. Each migration builds upon the previous 
 
 The preview branch inherits the migration history of your base project, so it only applies migrations that haven't been run yet. This can create an issue when rolling back migrations.
 
+### Squashing migrations
+
+`supabase migration squash` replaces your local migration files with one file. Each hosted database keeps its own migration history, and that history still lists the versions of the files you removed. The `migrate` step fails when a version in the history has no matching file. See [Migrations](/docs/guides/deployment/branching/github-integration#migrations).
+
+Before you push the squashed files, repair the history of every persistent branch and of your base project. A new preview branch inherits the history of your base project, so the base project needs the repair too.
+
+Squash only when every database you repair has already applied every migration that the squash folds in. Repairing changes the migration history, not the schema, so a database that is behind never receives the changes it is missing. Bring a database that is behind up to date before you squash. Run `supabase migration list --remote="YOUR_BRANCH_NAME"`, and if a migration you are about to fold shows only in the **LOCAL** column, apply it with `supabase db push --remote="YOUR_BRANCH_NAME"` first. Replace `YOUR_BRANCH_NAME` with the name of the branch, or with the project reference for your base project. The same replacement applies to every command in the following steps.
+
+<StepHikeCompact>
+  <StepHikeCompact.Step step={1}>
+    <StepHikeCompact.Details title="Squash your migrations locally" fullWidth>
+
+      The squashed file keeps the version of the latest migration it replaces, which each database lists as applied after it has run all of them, unless you pass `--version`.
+
+      ```bash
+      supabase migration squash
+      ```
+
+    </StepHikeCompact.Details>
+
+  </StepHikeCompact.Step>
+
+  <StepHikeCompact.Step step={2}>
+    <StepHikeCompact.Details title="Check the history of each database" fullWidth>
+
+      Run the following command for each persistent branch and for your base project:
+
+      ```bash
+      supabase migration list --remote="YOUR_BRANCH_NAME"
+      ```
+
+      Versions that show only in the **REMOTE** column no longer have a file. The squashed version can show only in the **LOCAL** column, for example when you passed `--version`. The changes in that version are already in the database, so you mark it as applied in the next step instead of running it. A migration that is later than the squash and that you didn't fold also shows only in the **LOCAL** column. That migration is pending, and you apply it in step 4.
+
+    </StepHikeCompact.Details>
+
+  </StepHikeCompact.Step>
+
+  <StepHikeCompact.Step step={3}>
+    <StepHikeCompact.Details title="Repair the history" fullWidth>
+
+      Pass every version that shows only in the **REMOTE** column. Replace `YOUR_VERSION_1` and `YOUR_VERSION_2` with those versions, and add one argument for each additional version. This changes the migration history table only. It doesn't change your schema or data.
+
+      ```bash
+      supabase migration repair YOUR_VERSION_1 YOUR_VERSION_2 --status reverted --remote="YOUR_BRANCH_NAME"
+      ```
+
+      If the squashed version is missing from the history, mark it as applied with `--status applied` instead of running it again. The `--status applied` option only adds a row to the history. It doesn't run the migration, so use it only for a database that already contains every change in the squashed file.
+
+    </StepHikeCompact.Details>
+
+  </StepHikeCompact.Step>
+
+  <StepHikeCompact.Step step={4}>
+    <StepHikeCompact.Details title="Apply migrations that are not part of the squash" fullWidth>
+
+      Run this step only after the repair. `supabase db push` refuses to run while the history lists a version that has no local file, and it fails with "Remote migration versions not found in local migrations directory". `--include-all` doesn't change that. Skip this step if no migration is pending.
+
+      ```bash
+      supabase db push --remote="YOUR_BRANCH_NAME"
+      ```
+
+    </StepHikeCompact.Details>
+
+  </StepHikeCompact.Step>
+
+  <StepHikeCompact.Step step={5}>
+    <StepHikeCompact.Details title="Commit and push" fullWidth>
+
+      Commit the squashed migration file and push it. The `migrate` step now finds a file for every version in the history.
+
+    </StepHikeCompact.Details>
+
+  </StepHikeCompact.Step>
+</StepHikeCompact>
+
+For more information about the options, see [`supabase migration squash`](/docs/reference/cli/supabase-migration-squash) and [`supabase migration repair`](/docs/reference/cli/supabase-migration-repair).
+
 ### Default privileges on branches
 
 New branches are secure by default. They are created without [default privileges](/docs/guides/api/securing-your-api#default-privileges) on the `public` schema, regardless of the setting on your base project. New tables and sequences on a branch require explicit grants before `anon`, `authenticated`, or `service_role` can reach them through the Data API. New functions stay callable, because Postgres grants `execute` on every new function to `PUBLIC`. For how to restrict them, see [Revoke default privileges](/docs/guides/api/securing-your-api#revoke-default-privileges).
@@ -346,7 +423,9 @@ To rerun migrations that your base project has already applied, reset the branch
 
 Your Preview Branches are seeded with sample data using the same as [local seeding behavior](/docs/guides/local-development/seeding-your-database).
 
-The database is only seeded once, when the preview branch is created. To rerun seeding, delete the preview branch and recreate it by closing, and reopening your pull request.
+A preview branch is seeded once, when it's created. To rerun seeding, delete the preview branch and recreate it by closing, and reopening your pull request.
+
+A persistent branch runs the seed step on every push, but only when a `remotes` entry enables seeding for that branch. See [Remote-specific configuration](/docs/guides/deployment/branching/configuration#remote-specific-configuration).
 
 ## Developing with branches
 
