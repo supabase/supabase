@@ -3356,7 +3356,7 @@ Use the Supabase .NET SDK from C#, F#, or any other .NET language to sign in use
 ## Get started
 Follow a quickstart to build an app that reads data from Supabase: [Blazor WebAssembly](https://supabase.com/docs/guides/getting-started/quickstarts/blazor-webassembly), [ASP.NET Core](https://supabase.com/docs/guides/getting-started/quickstarts/aspnet-core), [.NET MAUI](https://supabase.com/docs/guides/getting-started/quickstarts/dotnet-maui), or [Unity](https://supabase.com/docs/guides/getting-started/quickstarts/unity).
 
-To add Supabase to an existing project, run \`dotnet add package Supabase\`. For setup code, click **Connect** in the dashboard and pick **.NET**. Then read the [C# reference](https://supabase.com/docs/reference/csharp/introduction).
+To add Supabase to an existing project, run \`dotnet add package Supabase\`. For setup code, click **Connect** in the dashboard, pick **.NET**, and choose **ASP.NET Core & Blazor**, **Console / desktop**, or **Unity**. Then read the [C# reference](https://supabase.com/docs/reference/csharp/introduction).
 `,
     icon: CsharpIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],
