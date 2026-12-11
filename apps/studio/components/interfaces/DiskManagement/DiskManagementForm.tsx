@@ -236,13 +236,14 @@ export function DiskManagementForm({
 
   const disableDiskInputs = disableDiskSizeInput || isSpendCapEnabled || isHighAvailability
 
-  const noPermissions = isPermissionsLoaded && !canUpdateDiskConfiguration
+  const noPermissions = !canUpdateDiskConfiguration
   // Compute resizing is not supported for High Availability projects during Alpha
   const disableComputeInputs = isPlanUpgradeRequired || isHighAvailability || noPermissions
   const isDirty = !!Object.keys(form.formState.dirtyFields).length
   const isProjectResizing = project?.status === PROJECT_STATUS.RESIZING
   const isProjectRequestingDiskChanges = isRequestingChanges && !isProjectResizing
-  const showPermissionsNotice = isEntitlementsLoaded && !isPlanUpgradeRequired && noPermissions
+  const showPermissionsNotice =
+    isEntitlementsLoaded && !isPlanUpgradeRequired && isPermissionsLoaded && noPermissions
 
   const isDiskNoticeVisible = !isProjectPending && !(isAws || isAwsNimbus)
 
@@ -270,6 +271,8 @@ export function DiskManagementForm({
   const isUpdatingConfig = isUpdatingDisk || isUpdatingCompute || isUpdatingDiskAutoscaleConfig
 
   const onSubmit = async (data: DiskStorageSchemaType) => {
+    if (noPermissions) return
+
     let payload = data
     let willUpdateDiskConfiguration = false
     setMessageState(null)
