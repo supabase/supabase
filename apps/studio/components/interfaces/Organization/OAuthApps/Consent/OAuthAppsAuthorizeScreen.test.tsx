@@ -8,6 +8,7 @@ import { OAuthAppsAuthorizeScreen } from './OAuthAppsAuthorizeScreen'
 import { OAuthAppsAuthorizeApproveData } from '@/data/oauth-apps/oauth-apps-authorize-approve-mutation'
 import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
 import { OAuthAppsPreflightValidationData } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { OrgProject, OrgProjectsResponse } from '@/data/projects/org-projects-infinite-query'
 import { ProjectDetail } from '@/data/projects/project-detail-query'
 import { mockConsent } from '@/tests/components/OAuthApps/consent-fixtures'
@@ -15,7 +16,6 @@ import { createMockOrganization } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
-import { Organization } from '@/types'
 
 type RenderScreenOptions = {
   authId?: string

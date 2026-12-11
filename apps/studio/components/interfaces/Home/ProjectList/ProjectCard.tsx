@@ -19,13 +19,13 @@ import { ComputeBadgeWrapper } from '@/components/ui/ComputeBadgeWrapper'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import type { IntegrationProjectConnection } from '@/data/integrations/integrations.types'
 import { getManagedByFromOrganizationPartner } from '@/data/organizations/managed-by-utils'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { ProjectIndexPageLink } from '@/data/prefetchers/project.$ref'
 import { getComputeSize, OrgProject } from '@/data/projects/org-projects-infinite-query'
 import type { ResourceWarning } from '@/data/usage/resource-warnings-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { BASE_PATH } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
-import type { Organization } from '@/types'
 
 export interface ProjectCardProps {
   slug?: string

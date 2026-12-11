@@ -33,8 +33,8 @@ import {
   InterstitialLayout,
 } from '@/components/layouts/InterstitialLayout'
 import type { ApiAuthorizationResponse } from '@/data/api-authorization/api-authorization-query'
+import type { Organization } from '@/data/organizations/organizations-query'
 import type { StudioError } from '@/lib/errors/studio-errors'
-import type { Organization } from '@/types'
 
 type OrganizationsState_Loading = {
   _tag: 'loading'

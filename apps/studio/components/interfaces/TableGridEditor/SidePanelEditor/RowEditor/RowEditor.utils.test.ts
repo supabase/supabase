@@ -952,7 +952,7 @@ describe('large values when duplicating', () => {
 
     it('matches on every primary key column', () => {
       const match = getPrimaryKeyMatch({
-        row: { org_id: 7, id: { type: 'Buffer', data: [1, 2] }, other: 'x' },
+        row: { idx: 0, org_id: 7, id: { type: 'Buffer', data: [1, 2] }, other: 'x' },
         table,
       })
       expect(match).toEqual({ org_id: 7, id: '\\x0102' })
@@ -960,11 +960,11 @@ describe('large values when duplicating', () => {
 
     it('returns undefined when the table has no primary key', () => {
       const noPk = { primary_keys: [], columns: [] } as unknown as PGTable
-      expect(getPrimaryKeyMatch({ row: { id: 1 }, table: noPk })).toBeUndefined()
+      expect(getPrimaryKeyMatch({ row: { idx: 0, id: 1 }, table: noPk })).toBeUndefined()
     })
 
     it('returns undefined when the row is missing a primary key value', () => {
-      expect(getPrimaryKeyMatch({ row: { org_id: 7 }, table })).toBeUndefined()
+      expect(getPrimaryKeyMatch({ row: { idx: 0, org_id: 7 }, table })).toBeUndefined()
     })
   })
 
