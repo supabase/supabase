@@ -1,12 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import dayjs from 'dayjs'
 import { RefreshCwIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { useUnifiedLogsPreview } from '../App/FeaturePreview/FeaturePreviewContext'
+import {
+  getBucketLogRange,
+  getServiceHealthDateTimeFormat,
+  type ChartIntervalKey,
+  type LogsBarChartDatum,
+} from '../ProjectHome/ProjectUsage.metrics'
 import { DatabaseInfrastructureSection } from './DatabaseInfrastructureSection'
 import { OBSERVABILITY_DOCS_HREFS } from './Observability.constants'
 import { useObservabilityOverviewData } from './ObservabilityOverview.utils'
@@ -33,8 +38,6 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 const REPORT_TITLE = 'Overview'
 
-type ChartIntervalKey = '1hr' | '1day' | '7day'
-
 export const ObservabilityOverview = () => {
   const navigate = useNavigate()
   const { ref: projectRef } = useParams()
@@ -52,10 +55,7 @@ export const ObservabilityOverview = () => {
 
   const selectedInterval = CHART_INTERVALS.find((i) => i.key === interval) || CHART_INTERVALS[1]
 
-  const { datetimeFormat } = useMemo(() => {
-    const format = selectedInterval.format || 'MMM D, ha'
-    return { datetimeFormat: format }
-  }, [selectedInterval])
+  const datetimeFormat = getServiceHealthDateTimeFormat(interval, selectedInterval.format)
 
   const overviewData = useObservabilityOverviewData(projectRef!, interval, refreshKey)
 
@@ -160,14 +160,10 @@ export const ObservabilityOverview = () => {
 
   // Navigate to the log view scoped to the clicked bar's bucket window
   const handleBarClick = useCallback(
-    (service: { logType: UnifiedLogType; logsUrl: string }) => (datum: any) => {
+    (service: { logType: UnifiedLogType; logsUrl: string }) => (datum: LogsBarChartDatum) => {
       if (!datum?.timestamp) return
 
-      // datum.timestamp is already the UTC-truncated bucket boundary from timestamp_trunc(),
-      // so use it directly to avoid local-timezone startOf() misalignment (e.g. UTC+5:30).
-      const unit = interval === '1hr' ? 'minute' : 'hour'
-      const start = datum.timestamp
-      const end = dayjs.utc(datum.timestamp).add(1, unit).toISOString()
+      const { start, end } = getBucketLogRange(datum.timestamp, interval)
 
       if (isUnifiedLogsEnabled) {
         navigateToUrl(

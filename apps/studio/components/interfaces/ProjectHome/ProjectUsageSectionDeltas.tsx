@@ -10,6 +10,7 @@ import {
   buildServiceCards,
   computeSuccessAndNonSuccessRates,
   getBucketLogRange,
+  getServiceHealthDateTimeFormat,
   isServiceDisabled,
   type LogsBarChartDatum,
 } from './ProjectUsage.metrics'
@@ -64,7 +65,7 @@ export const ProjectUsageSectionDeltas = () => {
   const interval = resolveChartInterval(storedInterval, retentionDays)
 
   const selectedInterval = CHART_INTERVALS.find((i) => i.key === interval) || CHART_INTERVALS[1]
-  const datetimeFormat = selectedInterval.format || 'MMM D, ha'
+  const datetimeFormat = getServiceHealthDateTimeFormat(interval, selectedInterval.format)
 
   const { services: serviceData, isLoading } = useServiceHealthMetrics(
     projectRef ?? '',
