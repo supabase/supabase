@@ -1,11 +1,10 @@
 import { getCreateMigrationsTableSQL, getInsertMigrationSQL } from '@supabase/pg-meta'
 
-import { isResponseOk } from './api/apiWrapper'
+import { isResponseOk, type ResponseFailure } from './api/apiWrapper'
 import { classifyError, classifyResponseError } from '@/data/error-classification'
 import { fetchHandler } from '@/data/fetchers'
 import type { Integration } from '@/data/integrations/integrations.types'
 import { BASE_PATH } from '@/lib/constants'
-import { type ResponseFailure } from '@/types'
 
 async function fetchGitHub<T>(url: string, responseJson = true): Promise<T | ResponseFailure> {
   const response = await fetchHandler(url)

@@ -13,7 +13,3 @@ export interface Permission {
    */
   project_refs: string[] | null
 }
-
-export interface ResponseFailure {
-  error: Error
-}
