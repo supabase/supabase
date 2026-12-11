@@ -1,0 +1,339 @@
+---
+title: 'Making Supabase ETL’s copy phase 6.1× faster on half a CPU'
+description: 'How we cut the copy phase of an initial sync from 114.6 to 18.8 minutes without adding CPU, by turning off compression and rewriting our Postgres COPY parser.'
+author: riccardo_busetti
+imgSocial: supabase-etl-initial-copy/og-fast-lanes.png
+imgThumb: supabase-etl-initial-copy/thumb-fast-lanes.png
+categories:
+  - engineering
+tags:
+  - pipelines
+  - postgres
+  - rust
+  - performance
+date: '2026-12-15'
+toc_depth: 2
+---
+
+Supabase Pipelines replicates a Postgres table to a destination of your choice. It begins replication with a copy phase, in which it copies every existing row in the table to the destination. In our testing environment, this copy phase took **114.6 minutes** for one large table replicating to BigQuery. After rounds of performance improvements, the same copy phase took **18.8 minutes**, about 6.1× faster, with the same hardware resources.
+
+This post walks through how we found where the copy phase was losing time in [Supabase ETL](https://github.com/supabase/etl), the open-source Rust engine behind [Supabase Pipelines](/blog/introducing-supabase-pipelines). The two changes that made the most difference were turning off compression and parsing rows as bytes instead of characters. The second change alone made our row parser up to 27× faster.
+
+## Why the copy phase matters
+
+Supabase Pipelines replicates data from Postgres into analytical destinations: BigQuery, ClickHouse, DuckLake, and Snowflake. These destinations allow teams to run large analytical queries, keeping that load away from the Postgres database serving their application.
+
+Supabase ETL, the engine behind Supabase Pipelines, moves the data in two phases:
+
+1. **Initial sync:** copy the table’s existing rows to the destination, followed by a catch-up with the changes made to the table during the copy.
+2. **Ongoing replication:** stream new inserts, updates, and deletes to the destination as they happen after initial sync.
+
+For a large table, the copy phase of the initial sync can run for a long time, and a slow copy causes two problems:
+
+- **The destination falls behind the source.** The copy phase blocks the catch-up phase of the initial sync. Until the copy and catch-up finish, the destination has neither the table’s full contents nor its latest changes.
+- **WAL builds up on the source database.** For the catch-up phase, ETL holds a [replication slot](https://www.postgresql.org/docs/current/logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS) from the moment the copy phase starts. As long as the slot is held, Postgres keeps every change written since the copy started in its write-ahead log (WAL), so on a busy database a long copy can use a lot of disk space.
+
+A faster copy shrinks both the lag and the WAL buildup. And because the copy is a long, steady workload, it is also a good place to find bottlenecks. The measurements in this post use BigQuery as the destination.
+
+## The setup: a big table and half a CPU
+
+ETL reads existing rows with Postgres’s `COPY` command. It parses each row into typed values, groups rows into batches, and, for BigQuery, encodes each batch into a request. Every step costs CPU time, and in our test ETL had only half a CPU to work with.
+
+<Img
+  wide
+  fill={false}
+  width={1200}
+  height={472}
+  src={{
+    dark: '/images/blog/supabase-etl-initial-copy/copy-path-dark.svg',
+    light: '/images/blog/supabase-etl-initial-copy/copy-path-light.svg',
+  }}
+  alt="Postgres sends COPY text to ETL for parsing, batching, and BigQuery encoding. Many ETL and client tasks shared one Tokio runtime worker in these runs in our testing environment. BigQuery is a remote service. The send timer starts after parsing and batching."
+  caption="In these runs in our testing environment, all of ETL’s tasks and the BigQuery client’s tasks shared one worker thread, so CPU-heavy work in one task held up the others."
+/>
+
+Our test table had large rows full of text. These settings stayed the same for every copy we measured:
+
+<div className="overflow-x-auto">
+
+|               | Setting                      | Value                                        |
+| ------------- | ---------------------------- | -------------------------------------------- |
+| **Data**      | Rows                         | 1.82 million                                 |
+|               | Source `COPY` data           | 119.4 GB, about 66 kB of `COPY` text per row |
+| **Location**  | Source database and ETL      | AWS, Singapore region                        |
+|               | Destination                  | BigQuery, GCP Singapore region               |
+| **Resources** | ETL container CPU            | 0.25 request, 0.5 limit                      |
+|               | ETL container memory         | 500 MiB request, 600 MiB limit               |
+|               | Tokio runtime worker threads | 1                                            |
+
+</div>
+
+The 66 kB is the size of each row in the text format Postgres sends during `COPY`. On disk, Postgres [compresses large values](https://www.postgresql.org/docs/current/storage-toast.html), so the rows take less space there.
+
+### Why half a CPU meant one worker
+
+ETL is built on Tokio, Rust’s most popular async runtime. Tokio runs many lightweight tasks on a small pool of worker threads. ETL can have many tasks running at any given time: it can copy several tables at once, split large tables across multiple copy tasks, and keep several requests to BigQuery in flight.
+
+Tokio sizes its worker thread pool by reading the CPUs provided to ETL’s environment. With a limit of half a CPU on the container running ETL, the pool gets **one worker thread**. Our metrics confirmed this and showed us a single worker.
+
+So every task took turns on one thread. Before our changes, that worker was busy 86–90% of the time, and the container was using about 0.45 of its 0.5 CPU. Adding more tasks to speed up the copy phase wouldn’t help, because the new tasks would just wait for the same worker and the same CPU budget. The only way to go faster was to make each task do less work.
+
+<BlogCollapsible title="How Tokio ended up with one worker" containerClassName="my-8 rounded-lg border p-5">
+
+ETL [builds a multithreaded runtime](https://github.com/supabase/etl/blob/681396ea4de9ab788a172c1581510e1b2ccc1eec/crates/etl-replicator/src/main.rs#L116-L125) without setting a worker count. Unless the `TOKIO_WORKER_THREADS` environment variable overrides it, Tokio picks the count at startup using Rust’s [`available_parallelism`](https://doc.rust-lang.org/stable/std/thread/fn.available_parallelism.html). On Linux, that function takes the container’s cgroup CPU quota into account and returns a whole number, with a minimum of one. A 0.5-CPU quota gives one.
+
+The CPU limit [caps total CPU time through throttling](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/). It doesn’t restrict the process to one OS thread, so background and blocking threads could still run. But all the async work, which is where the copy happens, shared that single worker.
+
+</BlogCollapsible>
+
+We had metrics, but no detailed CPU profile showing which functions were expensive. So we followed the symptoms through the code, using AI to help us read both our own code and [our fork of the BigQuery client library](https://github.com/supabase/gcp-bigquery-client). The first suspect was compression: the client compressed every message it sent to BigQuery with gzip.
+
+## Turning off compression
+
+Compression makes requests to the destination smaller, but it costs CPU time. We had turned on compression expecting smaller requests to transfer faster. But with large, text-heavy rows and only half a CPU, the cost of compression outweighed the benefit of smaller requests.
+
+Compression has a second, less obvious cost: it blocks ETL’s only worker thread. The BigQuery client compresses each message directly on that worker, in one uninterrupted step, instead of handing it off to another thread. Until a message was compressed, nothing else could run. Parsing rows, building batches, and handling BigQuery’s responses all had to wait.
+
+The fix was a single setting. We made gzip optional in the client and turned it off for ETL:
+
+```rust
+// Gzip is CPU-bound on every append with no compression-level
+// control, and rows can carry large text/JSON payloads.
+let storage_config = StorageApiConfig {
+    connection_pool_size,
+    max_inflight_requests,
+    compression: false,
+};
+```
+
+Together with some other client tuning, this raised copy throughput from about 17.5 MB/s to 79–80 MB/s. At the same time, the worker thread’s busy time _fell_, from 86–90% to about 60%. The tradeoff paid off: the network could easily carry the uncompressed data, but the limited CPU couldn’t compress it fast enough.
+
+We also stopped encoding rows twice. Before, checking a row’s size and then encoding it for sending could format values like dates, UUIDs, and JSON twice. Now ETL encodes each row once and reuses the bytes.
+
+Both changes shipped in [PR #878](https://github.com/supabase/etl/pull/878). The changes also help the streaming phase after the copy, but we only measured the copy phase. Compression is still the right choice when bandwidth, not CPU, is the tighter limit.
+
+## Reading bytes instead of characters
+
+Turning off compression freed up CPU, but the worker was still busy about 60% of the time. Next, we looked at the parser: the code that turns Postgres’s `COPY` text into rows. Every copied row goes through it, whatever the destination, so a faster parser speeds up the copy phase for every destination, not just BigQuery. It doesn’t help the streaming phase, which uses a different decoder.
+
+In `COPY` text, only three characters matter to the parser: a tab separates fields, a newline (also called line feed, or LF) ends a row, and a backslash starts an escape sequence, such as `\t`. Everything else is just data.
+
+The old parser didn’t take advantage of that. It walked through each row one character at a time, checking each one and copying it into a temporary string:
+
+```rust
+// Simplified from the original parser.
+let row_str = str::from_utf8(row)?;
+let mut chars = row_str.chars();
+
+loop {
+    match chars.next() {
+        // Decode \n, \t, \N, and other escapes.
+        Some(c) if in_escape => { /* ... */ }
+        // Tab ends the field.
+        Some('\t') => break,
+        // Newline ends the row.
+        Some('\n') => { row_terminated = true; break }
+        Some('\\') => in_escape = true,
+        // Every other character is pushed one at a time.
+        Some(c) => val_str.push(c),
+        None => { /* end of input */ }
+    }
+}
+```
+
+A 50,000-character text field meant 50,000 trips through that loop, even if it contained none of the three special characters.
+
+The new parser jumps straight to the next special character and handles everything before it in one step. The [first rewrite (PR #878)](https://github.com/supabase/etl/pull/878) copied that whole stretch of text at once. A [follow-up (PR #889)](https://github.com/supabase/etl/pull/889) went further: when a field has no escapes, the parser hands it on directly, without copying it into a temporary string first.
+
+<Img
+  wide
+  fill={false}
+  width={1184}
+  height={480}
+  src={{
+    dark: '/images/blog/supabase-etl-initial-copy/parser-dark.svg',
+    light: '/images/blog/supabase-etl-initial-copy/parser-light.svg',
+  }}
+  alt="The same illustrative COPY row, alpha then a tab delimiter then beta and a newline. The original scanner appends ordinary characters to a temporary string. The optimized parser finds field boundaries and borrows the unescaped fields. TAB and LF mark single tab and newline bytes."
+  caption="The same row, read two ways. TAB and LF stand for the tab and newline characters."
+/>
+
+Reading raw bytes instead of characters is safe because ETL first checks that the whole row is valid UTF-8. In valid UTF-8, a [tab, newline, or backslash byte can never appear inside another character](https://www.rfc-editor.org/rfc/rfc3629), so the parser can never split one in half.
+
+<BlogCollapsible title="Parser details: fast search and edge cases" containerClassName="my-8 rounded-lg border p-5">
+
+For longer inputs, the parser finds the next special byte with [`memchr3`](https://docs.rs/memchr/latest/memchr/fn.memchr3.html), which can use SIMD (single instruction, multiple data) instructions to check many bytes at once:
+
+```rust
+const MEMCHR_MIN_LEN: usize = 32;
+
+fn find_next_special(haystack: &[u8]) -> Option<usize> {
+    if haystack.len() < MEMCHR_MIN_LEN {
+        return haystack.iter().position(|&b| matches!(b, b'\t' | b'\n' | b'\\'));
+    }
+
+    memchr::memchr3(b'\t', b'\n', b'\\', haystack)
+}
+```
+
+`haystack` is the rest of the row. Below 32 bytes, a simple loop avoids the setup cost of the vectorized search. The threshold only looks at how much of the row is left, so rows packed with escapes can still need many searches.
+
+The illustration shows the parser after the PR #889 follow-up. The runs in our testing environment measured the first rewrite; the local benchmarks below include the follow-up. Even with borrowing, each final text value still owns its own string.
+
+A parser rewrite is a good time to check the edges. Our tests covered invalid UTF-8, missing row terminators, dangling escapes, multibyte text, escaped delimiters, and rows with the wrong number of columns. The follow-up also tightened `NULL` handling: the raw `\N` marker means `NULL`, but an escaped backslash followed by `N` is literal text, so the parser must tell them apart before unescaping.
+
+</BlogCollapsible>
+
+## Fast and cheap
+
+We copied the same table three times in our testing environment, with the same resource limits:
+
+1. The original implementation.
+2. With the BigQuery client changes, including turning off compression.
+3. With the client changes plus the new parser from PR #878.
+
+<Img
+  wide
+  fill={false}
+  width={1200}
+  height={750}
+  src={{
+    dark: '/images/blog/supabase-etl-initial-copy/results-dark.svg',
+    light: '/images/blog/supabase-etl-initial-copy/results-light.svg',
+  }}
+  alt="Across three copies in our testing environment, complete duration fell from 114.6 to 26.0 to 18.8 minutes. Steady source COPY throughput rose from about 17.5 to 79–80 to 110–115 MB/s. Tokio worker busy time fell from 86–90% to about 60% to 25–28%."
+  caption="Rounded measurements from three runs in our testing environment with the same table and limits. Copy time covers the whole table; throughput and busy time describe steady copying. Whiskers show the reported ranges."
+/>
+
+The client changes cut the copy from 114.6 to 26.0 minutes, and the new parser brought it down to 18.8 minutes: **about 6.1× faster** overall. Throughput rose from about 17.5 MB/s to 110–115 MB/s.
+
+The copy also got cheaper. The container used about 0.26 CPU instead of 0.45, and the worker was busy 25–28% of the time instead of 86–90%. The copy finished sooner and used less CPU, with the same limits.
+
+It’s important to note that this speedup is specific to the workload we tested. The speedup you see will depend on network speed, CPU allocation, table size, row size, and column types.
+
+<BlogCollapsible title="How we measured, with the original Grafana panels" containerClassName="my-8 rounded-lg border p-5">
+
+Each run bundles several changes, so the results show their combined effect, not the contribution of every individual edit.
+
+Throughput is measured as source `COPY` bytes processed per second. It is not the same as compressed network traffic or the data’s size in BigQuery.
+
+Worker busy time comes from [Tokio’s busy-duration metric](https://docs.rs/tokio/latest/tokio/runtime/struct.RuntimeMetrics.html#method.worker_total_busy_duration), which measures elapsed time while the worker is processing tasks. It is not the same as CPU use, and it can include time when the operating system pauses or throttles the thread.
+
+The panels below show the same three runs, from left to right. Compare the active copy periods, not the idle gaps between them. Select a panel to enlarge it.
+
+**Batch send duration**
+
+<Img
+  fill={false}
+  width={2128}
+  height={762}
+  src="/images/blog/supabase-etl-initial-copy/grafana-batch-send-duration.png"
+  alt="Original Grafana panel showing p50 and p99 batch send duration falling across the three copies in our testing environment."
+  caption="Yellow: estimated median (p50). Green: estimated 99th percentile (p99). The dashboard shows the highest reported estimate in each rolling five-minute window."
+/>
+
+This timer starts _after_ rows have been parsed and batched. It covers encoding for BigQuery, sending the request, and waiting for it to complete, so a high value doesn’t by itself mean the network or BigQuery is slow. The third run’s lower send duration is consistent with less competition for the worker; it is not a direct measurement of parser speed.
+
+**Source `COPY` throughput**
+
+<Img
+  fill={false}
+  width={2124}
+  height={766}
+  src="/images/blog/supabase-etl-initial-copy/grafana-bytes-received-processed-rate.png"
+  alt="Original Grafana panel showing source COPY byte rates increasing across the three copies in our testing environment, with received bytes mirrored below zero."
+  caption="The received series is mirrored below zero for comparison; it does not represent negative throughput. Both counters use the same raw row length during table copy."
+/>
+
+**Tokio worker busy time**
+
+<Img
+  fill={false}
+  width={2124}
+  height={762}
+  src="/images/blog/supabase-etl-initial-copy/grafana-tokio-worker-busy-ratio.png"
+  alt="Original Grafana panel showing the single Tokio worker’s busy ratio falling across the three copies in our testing environment."
+  caption="The busy ratio comes from the rate of cumulative worker busy time over the dashboard’s rate window. It is distinct from container CPU utilization."
+/>
+
+**Worker park and unpark rate**
+
+<Img
+  fill={false}
+  width={2118}
+  height={762}
+  src="/images/blog/supabase-etl-initial-copy/grafana-tokio-worker-park-unpark-rate.png"
+  alt="Original Grafana panel showing worker park and unpark transitions becoming more frequent across the three copies in our testing environment."
+  caption="These are transitions per second, not I/O operations. A full park/wake cycle contributes two transitions. A task waiting for I/O does not park the worker if other tasks are runnable."
+/>
+
+</BlogCollapsible>
+
+## Benchmarking the parser on its own
+
+The copies in our testing environment timed the whole copy phase, not the parser by itself. To measure the parser alone, we benchmarked it on a laptop.
+
+The laptop benchmarks also include two improvements we made after those copies:
+
+- **A:** the PR #889 follow-up, which passes fields without escapes straight through, without copying them into a temporary string.
+- **B:** a faster UTF-8 check using [`simdutf8` (PR #927)](https://github.com/supabase/etl/pull/927). Once the parser spent less time scanning and copying text, checking that each row is valid UTF-8 became a large share of the work left, so we sped that up too.
+
+Each test parses one text field of 50,000 bytes:
+
+<div className="overflow-x-auto">
+
+| Input shape               | Character scan | Byte scan + A | Byte scan + A + B |
+| ------------------------- | -------------: | ------------: | ----------------: |
+| ASCII literal             |         157 µs |       8.95 µs |       **5.77 µs** |
+| Non-ASCII UTF-8 (`é`)     |         154 µs |       45.3 µs |       **11.6 µs** |
+| Sparse escapes            |         138 µs |       11.6 µs |       **10.9 µs** |
+| An escape every few bytes |         118 µs |        113 µs |        **106 µs** |
+
+</div>
+
+_Rounded median parse times on a MacBook Pro with an Apple M4 chip. Lower is better._
+
+- Plain ASCII text got about 27× faster in total.
+- Non-ASCII text gained the most from B, which made it about 4× faster on its own.
+- Text full of escapes barely improved. With little plain text to skip over, the parser still handles escapes one by one.
+
+These timings come from a different machine than our testing environment and from synthetic rows, so they don’t predict the speedup we saw there. Different row shapes expose different limits, which is why we test several.
+
+<BlogCollapsible title="Benchmark method" containerClassName="my-8 rounded-lg border p-5">
+
+We used [Criterion](https://bheisler.github.io/criterion.rs/book/) to compare three parser versions, from left to right in the table:
+
+1. A reconstruction of the original character scanner for valid inputs.
+2. Byte scanning and borrowing with standard UTF-8 validation.
+3. The same byte-oriented parser with SIMD validation.
+
+All three use the same current type-conversion code, so we are comparing parsers, not running three historical ETL builds. The middle column includes both the first rewrite and the PR #889 follow-up; it doesn’t measure borrowing alone.
+
+Each synthetic row contains one `TEXT` field with 50,000 raw field bytes, including any escape sequences, followed by a newline. Criterion warmed each case for two seconds and collected 100 samples over about five seconds. Each version receives the same raw bytes and produces a cell value, so the timings include validation, parsing, and building the output. We checked that all three returned matching values.
+
+The benchmarks ran on an Apple M4 MacBook Pro (`arm64`, macOS) with an optimized build and Rust 1.95.
+
+</BlogCollapsible>
+
+## What we learned
+
+- **Know your runtime and its limits.** Half a CPU meant one Tokio worker. More tasks can overlap waiting on the network, but they can’t create more CPU time.
+- **Question sensible defaults.** Compression saves bandwidth, but under our CPU limit it cost us throughput. A default can be right in general and wrong for a specific deployment.
+- **Remove repeated work from hot paths.** Encoding each value once and skipping unnecessary copies adds up when you do it for millions of rows.
+- **Measure the whole system, then measure again.** A big local speedup doesn’t always mean a big end-to-end gain, and each fix reveals the next limit: faster scanning made UTF-8 validation worth optimizing.
+
+We found all of this with metrics and code reading, without a function-level profiler. Knowing exactly what each metric measured mattered as much as having it. Profiling is our next step when metrics and code can’t explain what’s left.
+
+## Where AI helped, and where it didn’t
+
+AI helped us follow leads further than we otherwise could have: into library internals, runtime settings, and alternative implementations. It also challenged our assumptions. When you design a system, you tend to look where you expect problems to be, and AI widened that search. It raised questions worth checking, such as whether reading bytes could split a Unicode character, and helped us compare several approaches before picking one.
+
+It also proposed confident explanations that turned out to be wrong, and tests that repeated the same assumption as the code. We treated its suggestions as hypotheses. The `COPY` format specification, our tests, and our benchmarks decided what shipped.
+
+## Wrapping up
+
+For the workload in our testing environment, removing work from the BigQuery client and the `COPY` parser cut the copy phase from 114.6 to 18.8 minutes, with the same resource limits. The client changes also help when streaming changes, and the parser improvements speed up the copy phase for every destination.
+
+You can [set up Supabase Pipelines](/docs/guides/database/replication/pipelines) to replicate your Postgres data, or [explore Supabase ETL](https://github.com/supabase/etl) to see how the engine works.
+
+_Thanks to Mrinal Paliwal for reviewing this post._
