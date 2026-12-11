@@ -3,10 +3,10 @@ import { useParams } from 'common'
 import { XIcon } from 'lucide-react'
 import { useRef } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
-import ReactMarkdown from 'react-markdown'
 import { Button, cn, ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { Markdown } from '../Markdown'
 import { LintDetail } from './LintDetail'
 import { EntityTypeIcon } from './Linter.utils'
 import { LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.constants'
@@ -60,11 +60,7 @@ const lintCols = [
     name: 'Description',
     description: undefined,
     minWidth: 400,
-    value: (row: Lint) => (
-      <div className="text-xs">
-        <ReactMarkdown>{row.description}</ReactMarkdown>
-      </div>
-    ),
+    value: (row: Lint) => <Markdown className="text-xs">{row.description}</Markdown>,
   },
 ]
 

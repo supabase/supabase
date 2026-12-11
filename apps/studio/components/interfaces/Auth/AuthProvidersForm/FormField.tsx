@@ -2,7 +2,6 @@ import { format } from 'date-fns'
 import { CalendarIcon, ExternalLinkIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useFormContext, type Control } from 'react-hook-form'
-import ReactMarkdown from 'react-markdown'
 import {
   Button,
   Calendar,
@@ -45,7 +44,7 @@ interface FormFieldProps {
   readOnly?: boolean
 }
 
-const FormField = ({
+export const FormField = ({
   projectRef,
   name,
   properties,
@@ -113,9 +112,9 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
+                      <Markdown unwrapDisallowed disallowedElements={['p']}>
                         {description}
-                      </ReactMarkdown>
+                      </Markdown>
                     ) : null
                   }
                 >
@@ -165,7 +164,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
@@ -198,7 +197,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
@@ -231,7 +230,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
@@ -266,7 +265,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
@@ -282,9 +281,9 @@ const FormField = ({
                           readOnly={readOnly}
                         />
                         <InputGroupAddon align="inline-end">
-                          <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
+                          <Markdown unwrapDisallowed disallowedElements={['p']}>
                             {properties.units}
-                          </ReactMarkdown>
+                          </Markdown>
                         </InputGroupAddon>
                       </InputGroup>
                     </FormControl>
@@ -322,7 +321,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     <div className="flex flex-col gap-1">
-                      {description ? <Markdown content={description} /> : null}
+                      {description ? <Markdown>{description}</Markdown> : null}
                       {properties.link && (
                         <span>
                           <Button asChild size="tiny" icon={<ExternalLinkIcon />}>
@@ -360,11 +359,9 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <div className="form-field-markdown">
-                        <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
-                          {description}
-                        </ReactMarkdown>
-                      </div>
+                      <Markdown unwrapDisallowed disallowedElements={['p']}>
+                        {description}
+                      </Markdown>
                     ) : null
                   }
                 >
@@ -407,5 +404,3 @@ const FormField = ({
       return null
   }
 }
-
-export default FormField

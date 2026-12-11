@@ -12,7 +12,7 @@ vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => track }))
 
 test('clicking a docs link written in markdown content tracks nothing', async () => {
   const user = userEvent.setup()
-  customRender(<Markdown content={`[notes](${DOCS_URL}/text-a-user-typed)`} />)
+  customRender(<Markdown>{`[notes](${DOCS_URL}/text-a-user-typed)`}</Markdown>)
 
   await user.click(screen.getByRole('link', { name: 'notes' }))
 

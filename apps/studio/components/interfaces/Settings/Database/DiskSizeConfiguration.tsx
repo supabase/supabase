@@ -152,17 +152,14 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
                             <InfoIcon size={16} />
                             <AlertTitle>Importing a lot of data?</AlertTitle>
                             <AlertDescription>
-                              <Markdown
-                                className="max-w-full"
-                                content={`
+                              <Markdown className="max-w-full">{`
 We auto-scale your disk as you need more storage, up to 4 modifications within a rolling 24-hour window.
 If you upload more than 1.5x the current size of your storage, your database will go
 into read-only mode. If you know how big your database is going to be, you can
 manually increase the size here.
 
 Read more about [disk management](${DOCS_URL}/guides/platform/database-size#disk-management) and how to [free up storage space](${DOCS_URL}/guides/platform/database-size#vacuum-operations).
-`}
-                              />
+`}</Markdown>
                             </AlertDescription>
                           </Alert>
                         </div>

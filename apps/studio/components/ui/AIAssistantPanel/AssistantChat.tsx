@@ -515,11 +515,9 @@ export const AssistantChat = ({
             type="default"
             title="OpenAI API key not set"
             description={
-              <Markdown
-                content={
-                  'Add your `OPENAI_API_KEY` to your environment variables to use the AI Assistant.'
-                }
-              />
+              <Markdown>
+                {'Add your `OPENAI_API_KEY` to your environment variables to use the AI Assistant.'}
+              </Markdown>
             }
           />
         )}
