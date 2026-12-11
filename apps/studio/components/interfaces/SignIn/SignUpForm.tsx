@@ -17,6 +17,7 @@ import { useSignUpMutation } from '@/data/misc/signup-mutation'
 import { BASE_PATH } from '@/lib/constants'
 import { buildSignUpReturnPath } from '@/lib/gotrue'
 import { classifyApiError, classifyValidationError } from '@/lib/telemetry/funnel-errors'
+import { useTrack } from '@/lib/telemetry/track'
 import { useTrackFunnelError } from '@/lib/telemetry/use-track-funnel-error'
 
 const schema = z.object({
@@ -61,6 +62,7 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
     organization_slug: parseAsString.withDefault(''),
   })
 
+  const track = useTrack()
   const trackFunnelError = useTrackFunnelError()
 
   const { mutate: signup, isPending: isSigningUp } = useSignUpMutation({
@@ -149,9 +151,12 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
             id={formId}
             method="POST"
             className="flex flex-col gap-4"
-            onSubmit={form.handleSubmit(onSubmit, (errors) =>
-              trackFunnelError('signup', classifyValidationError('signup', errors), 'form')
-            )}
+            onSubmit={(e) => {
+              track('sign_up_submitted', { category: 'account', method: 'email' })
+              return form.handleSubmit(onSubmit, (errors) =>
+                trackFunnelError('signup', classifyValidationError('signup', errors), 'form')
+              )(e)
+            }}
           >
             <FormField
               key="email"
