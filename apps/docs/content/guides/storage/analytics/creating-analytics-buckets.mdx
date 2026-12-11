@@ -4,7 +4,7 @@ subtitle: 'Set up your first analytics bucket using the SDK or dashboard.'
 description: 'Create an analytics bucket in your Supabase project with the SDK or the Dashboard, then store Apache Iceberg tables in it and query them with Iceberg clients.'
 ---
 
-Create an analytics bucket to store large analytical datasets as Apache Iceberg tables.
+Create an analytics bucket in your Supabase project to store large analytical datasets.
 
 <Admonition type="caution">
 
@@ -75,9 +75,9 @@ print('Analytics bucket created:', response)
 
 To create the bucket in the Dashboard:
 
-1. Navigate to the **Storage** section in the Supabase Dashboard.
+1. Open **Storage** in the Supabase Dashboard.
 2. Click **Create Bucket**.
-3. Enter a name for your bucket (e.g., `my-analytics-bucket`).
+3. Enter a name for your bucket (for example, `my-analytics-bucket`).
 4. Select **Analytics Bucket** as the bucket type.
 5. Click **Create**.
 
@@ -92,8 +92,8 @@ To create the bucket in the Dashboard:
 
 After you create your analytics bucket, you can:
 
-- [Connect with Iceberg clients](/docs/guides/storage/analytics/connecting-to-analytics-bucket) like PyIceberg or Apache Spark
-- [Query data with Postgres](/docs/guides/storage/analytics/query-with-postgres) using the Iceberg Foreign Data Wrapper
+- [Connect with Iceberg clients](/docs/guides/storage/analytics/connecting-to-analytics-bucket): read and write tables from an Iceberg client.
+- [Query data with Postgres](/docs/guides/storage/analytics/query-with-postgres): query the bucket with the Iceberg Foreign Data Wrapper.
 
 ## Related resources
 
