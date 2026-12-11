@@ -12,6 +12,7 @@ const REFERENCE_PATH = `${BASE_PATH ?? ''}/reference`
 const GUIDES_PATH = `${BASE_PATH ?? ''}/guides`
 const GUIDES_MARKDOWN_SLUGS = new Set(MARKDOWN_SLUGS)
 const REFERENCE_MARKDOWN_LIBS = new Set([...clientSdkIds, 'cli', 'api'])
+const REFERENCE_ORIGINAL_PATH_HEADER = 'x-reference-original-path'
 const LLMS_FILE_NAMES: Record<string, string> = { javascript: 'js' }
 
 function markdownUrl(section: string, lib: string | undefined) {
@@ -41,6 +42,13 @@ There is no markdown version of \`${BASE_PATH}/${relativePath}\`.
       'X-Content-Type-Options': 'nosniff',
     },
   })
+}
+
+function rewriteReference(url: URL, request: NextRequest) {
+  const requestHeaders = new Headers(request.headers)
+  const pathname = new URL(request.url).pathname
+  requestHeaders.set(REFERENCE_ORIGINAL_PATH_HEADER, pathname)
+  return NextResponse.rewrite(url, { request: { headers: requestHeaders } })
 }
 
 function forcedVariantRewrite(url: URL, path: string) {
@@ -119,7 +127,7 @@ export function proxy(request: NextRequest) {
 
   if (lib === 'cli') {
     const rewritePath = [REFERENCE_PATH, 'cli'].join('/')
-    return NextResponse.rewrite(new URL(rewritePath, request.url))
+    return rewriteReference(new URL(rewritePath, request.url), request)
   }
 
   // Spike (DOCS-1268): only the bare /reference/api needs normalizing now.
@@ -127,18 +135,18 @@ export function proxy(request: NextRequest) {
   // collapse it back to the monolith.
   if (lib === 'api' && !maybeVersion) {
     const rewritePath = [REFERENCE_PATH, 'api'].join('/')
-    return NextResponse.rewrite(new URL(rewritePath, request.url))
+    return rewriteReference(new URL(rewritePath, request.url), request)
   }
 
   if (lib?.startsWith('self-hosting-')) {
     const rewritePath = [REFERENCE_PATH, lib].join('/')
-    return NextResponse.rewrite(new URL(rewritePath, request.url))
+    return rewriteReference(new URL(rewritePath, request.url), request)
   }
 
   if (clientSdkIds.includes(lib)) {
-    const version = /^v\d+$/.test(maybeVersion) ? maybeVersion : null
-    const rewritePath = [REFERENCE_PATH, lib, version].filter(Boolean).join('/')
-    return NextResponse.rewrite(new URL(rewritePath, request.url))
+    // The catch-all route pre-renders SDK roots only; the rewrite helper preserves the requested path for validation.
+    const rewritePath = [REFERENCE_PATH, lib].join('/')
+    return rewriteReference(new URL(rewritePath, request.url), request)
   }
 
   return NextResponse.next()
