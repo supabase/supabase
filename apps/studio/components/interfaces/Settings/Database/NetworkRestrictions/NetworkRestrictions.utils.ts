@@ -42,7 +42,7 @@ export const getAddressEndRange = (type: 'IPv4' | 'IPv6', address: string) => {
       const start = cidr.getFirst().octets.join('.')
       const end = cidr.getLast().octets.join('.')
       return { start, end }
-    } catch (error: any) {
+    } catch (error) {
       return undefined
     }
   } else {
@@ -51,7 +51,7 @@ export const getAddressEndRange = (type: 'IPv4' | 'IPv6', address: string) => {
       const start = cidr.getFirst().hexadecatet.toString().split(',').map(padHexadecimal).join(':')
       const end = cidr.getLast().hexadecatet.toString().split(',').map(padHexadecimal).join(':')
       return { start, end }
-    } catch (error: any) {
+    } catch (error) {
       return undefined
     }
   }
@@ -192,13 +192,11 @@ export const getRestrictionsDiff = (enforced: string[], pending: string[]) => {
   const enforcedIssues = getRestrictionIssues(enforced)
   const pendingIssues = getRestrictionIssues(pending)
   return [
-    ...enforced.map(
-      (entry, index): ReviewedRestriction => ({
-        entry,
-        change: pendingKeys.has(getNetworkKey(entry)) ? 'unchanged' : 'removing',
-        issue: enforcedIssues[index],
-      })
-    ),
+    ...enforced.map((entry, index): ReviewedRestriction => ({
+      entry,
+      change: pendingKeys.has(getNetworkKey(entry)) ? 'unchanged' : 'removing',
+      issue: enforcedIssues[index],
+    })),
     ...pending.flatMap((entry, index): ReviewedRestriction[] =>
       enforcedKeys.has(getNetworkKey(entry))
         ? []

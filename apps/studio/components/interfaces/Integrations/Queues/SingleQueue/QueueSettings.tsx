@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { isEqual } from 'lodash'
 import { HelpCircleIcon, SettingsIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -272,7 +272,8 @@ export const QueueSettings = ({}: QueueSettingsProps) => {
                   You may opt to manage your queues via any Supabase client libraries or PostgREST
                   endpoints by enabling this in the{' '}
                   <Link
-                    href={`/project/${project?.ref}/integrations/queues/settings`}
+                    to="/project/$ref/integrations/$id/$pageId"
+                    params={{ ref: project?.ref ?? '_', id: 'queues', pageId: 'settings' }}
                     className="underline transition underline-offset-2 decoration-foreground-lighter hover:decoration-foreground"
                   >
                     queues settings

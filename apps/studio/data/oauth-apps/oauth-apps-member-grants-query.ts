@@ -11,11 +11,10 @@ export type OAuthAppMemberGrantsVariables = {
   cursor?: string
 }
 
-export async function getOAuthAppMemberGrants({
-  slug,
-  appId,
-  cursor,
-}: OAuthAppMemberGrantsVariables) {
+export async function getOAuthAppMemberGrants(
+  { slug, appId, cursor }: OAuthAppMemberGrantsVariables,
+  signal?: AbortSignal
+) {
   if (!slug) throw new Error('Organization slug is required')
   if (!appId) throw new Error('App id is required')
 
@@ -23,6 +22,7 @@ export async function getOAuthAppMemberGrants({
     '/platform/organizations/{slug}/oauth/approvals/{app_id}/grants',
     {
       params: { path: { slug, app_id: appId }, query: { page: { after: cursor } } },
+      signal,
     }
   )
 

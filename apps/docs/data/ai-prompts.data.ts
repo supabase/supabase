@@ -47,6 +47,23 @@ or execute remediation. Never treat a failed or incomplete check as clear.`
 
 /** Embedded AI prompt bodies keyed by `AiPrompt` `id`. */
 export const aiPrompts = {
+  'aspnet-core': `Help me add Supabase to my ASP.NET Core project. Create a Supabase project at
+database.new and run the instruments table SQL. Then:
+1. Run \`dotnet new webapi -o my-app\` to scaffold the app.
+2. Install the client with
+   \`dotnet add package Supabase.Extensions.DependencyInjection\`.
+3. Run \`dotnet user-secrets init\`, then store your project URL and publishable
+   key as the \`Supabase:Url\` and \`Supabase:Key\` user secrets.
+4. In \`Program.cs\`, register the client with
+   \`builder.Services.AddSupabase(supabaseUrl, supabaseKey)\`, reading both values
+   from configuration.
+5. Add an \`Instrument\` model class for the instruments table.
+6. Replace the \`/weatherforecast\` endpoint with a \`GET /instruments\` endpoint that
+   injects \`Supabase.Client\`, queries the table, and returns the rows.
+7. Run \`dotnet run\` and open \`/instruments\` on the URL it prints.
+
+REFERENCE
+https://supabase.com/docs/guides/getting-started/quickstarts/aspnet-core.md`,
   astrojs: `Help me add Supabase to my Astro project. Create a Supabase project at
 database.new and run the instruments table SQL. Then:
 1. Run \`npm create astro@latest my-app\` to scaffold the app.
@@ -61,6 +78,32 @@ database.new and run the instruments table SQL. Then:
 
 REFERENCE
 https://supabase.com/docs/guides/getting-started/quickstarts/astrojs.md`,
+  'blazor-webassembly': `Help me add Supabase to my Blazor WebAssembly project. Create a Supabase
+project at database.new and run the instruments table SQL. Then:
+1. Run \`dotnet new blazorwasm -o InstrumentsApp\` to scaffold the app.
+2. Run \`dotnet add package Supabase.Extensions.DependencyInjection\`.
+3. In \`Program.cs\`, register the client with \`builder.Services.AddSupabase()\`,
+   passing your project URL and publishable key.
+4. Add an \`Instrument\` model class for the instruments table.
+5. Replace \`Pages/Home.razor\` with a page that injects \`Supabase.Client\`, queries
+   the table in \`OnInitializedAsync\`, and lists each name.
+6. Run \`dotnet run\` and open the localhost URL it prints.
+
+REFERENCE
+https://supabase.com/docs/guides/getting-started/quickstarts/blazor-webassembly.md`,
+  'dotnet-maui': `Help me add Supabase to my .NET MAUI project. Create a Supabase project at
+database.new and run the instruments table SQL. Then:
+1. Run \`dotnet new maui -o MyApp\` to scaffold the app.
+2. Run \`dotnet add package Supabase\` to install the client library.
+3. In \`MauiProgram.cs\`, register a singleton \`Supabase.Client\` created from your
+   project URL and publishable key, and register \`MainPage\` as transient.
+4. Add an \`Instrument\` model class for the instruments table.
+5. Replace \`MainPage\` with a \`CollectionView\` that queries the table when the
+   page appears and lists each name.
+6. Run \`dotnet build -t:Run -f net11.0-android\` to start the app.
+
+REFERENCE
+https://supabase.com/docs/guides/getting-started/quickstarts/dotnet-maui.md`,
   'expo-react-native': `Help me add Supabase to my Expo React Native project. Create a Supabase project
 at database.new and run the instruments table SQL. Then:
 1. Run \`npx create-expo-app my-app --template blank-typescript\` to scaffold the

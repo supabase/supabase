@@ -2,7 +2,7 @@ import { CheckIcon } from 'lucide-react'
 
 import { CommandItemLink } from '@/components/ui/CommandItemLink'
 import PartnerIcon from '@/components/ui/PartnerIcon'
-import type { Organization } from '@/types'
+import type { Organization } from '@/data/organizations/organizations-query'
 
 export interface OrgCommandItemProps {
   org: Organization
@@ -19,7 +19,7 @@ export function OrgCommandItem({
   hasRouteSlug,
   onClose,
 }: OrgCommandItemProps) {
-  const href = hasRouteSlug ? routePathname.replace('[slug]', org.slug) : `/org/${org.slug}`
+  const href = hasRouteSlug ? routePathname.replace('$slug', org.slug) : `/org/${org.slug}`
 
   return (
     <CommandItemLink

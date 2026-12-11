@@ -16,23 +16,30 @@ const SCOPE_GROUPS: OAuthScope[] = [
 ]
 
 describe('ScopeGroupCard', () => {
-  test('renders READ and READ-WRITE badge labels', () => {
+  test('renders Read only and Read and write headings', () => {
     customRender(<ScopeGroupCard scopes={SCOPE_GROUPS} />)
 
-    expect(screen.getByText('READ-WRITE')).toBeInTheDocument()
-    expect(screen.getByText('READ')).toBeInTheDocument()
+    expect(screen.getByText('Read and write')).toBeInTheDocument()
+    expect(screen.getByText('Read only')).toBeInTheDocument()
   })
 
-  test('renders a WRITE badge for a write-only group', () => {
+  test('renders a Write heading for a write-only group', () => {
     customRender(<ScopeGroupCard scopes={['analytics:write']} />)
 
-    expect(screen.getByText('WRITE')).toBeInTheDocument()
+    expect(screen.getByText('Write')).toBeInTheDocument()
+  })
+
+  test('groups direct database read-write access with the requested database management permission', () => {
+    customRender(<ScopeGroupCard scopes={[...SCOPE_GROUPS, 'database_token_access:write']} />)
+
+    const databaseManagement = screen.getByRole('button', { name: 'Database management' })
+    const directDatabaseAccess = screen.getByRole('button', { name: 'Database token access' })
+    expect(databaseManagement.parentElement).toContainElement(directDatabaseAccess)
   })
 
   test('renders no over-role annotation', () => {
     customRender(<ScopeGroupCard scopes={SCOPE_GROUPS} />)
 
     expect(screen.queryByText('Read-only for your role')).not.toBeInTheDocument()
-    expect(screen.queryByText('READ + WRITE')).not.toBeInTheDocument()
   })
 })

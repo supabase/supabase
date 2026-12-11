@@ -4,6 +4,7 @@ Supabase is 100% remote.
 
 Aaron Brooks
 Aaron Byrne
+Aaron Johnson
 Adam Howard
 Adam Mohammed
 Adam Mokan
@@ -59,21 +60,23 @@ Brad Gyger
 Brendan Stephens
 Brent Graveland
 Brent Newson
-Brian Cullen
 Brent Schroeter
+Brian Cullen
 Bruno Kilian
 Burhan A
 Caleb Boylan
-Carel de Waal
-Carlos Robles
-Carson Adam
 Cameron Blackwood
 Cameron Michie
+Carel de Waal
+Carlos Robles
+Carlos Rodriguez
+Carson Adam
 Cemal Kılıç
 Chandana Anumula
 Charis Lam
 Chase Cresgy
 Chase Granberry
+Chloe Kavanagh
 Chris Caruso
 Chris Chandler
 Chris Chapman (Chappie)
@@ -97,6 +100,7 @@ Daniel Chapman
 Daniel Guerra
 Daniel Mitterdorfer
 Daniel Velázquez Lara
+Danny Kulchinsky
 Danny White
 Dave Wilson
 David A. Ventimiglia
@@ -112,13 +116,15 @@ Deji I
 Dennis Senn
 Dhruv Sehgal
 Dimitrios Liappis
-Div Arora
+Diogo Biazus
 Dion Zeneli
+Div Arora
 Divit D
 Divya Sharma
 Donna Alexandra
 Douglas Hunley
 Drew McLellan
+Duncan Lutz
 Eduardo Gurgel
 Eleftheria Trivyzaki
 Eliot Daigneault-Mestre
@@ -126,6 +132,7 @@ Eliot Whalan
 Emmett Folger
 Erfi Anugrah
 Eric Kharitonashvili
+Etienne Cournoyer
 Etienne Stalmans
 Evan Cummack
 Fabrizio Fenoglio
@@ -135,10 +142,13 @@ Farley Thomas
 Fatuma Abdullahi
 Felipe Stival
 Ferhat Elmas
+Fernando Crespo Grávalos
 Filipe Cabaco
 Firas El Rachidi
+Firdaws Farukh
 Francesco Sansalvadore
 Francisco Ulate
+Franco Victorio
 Franek Richardson
 Gabriel Claudino
 Garrett Crowell
@@ -152,8 +162,8 @@ Greg Kress
 Greg P
 Greg Richardson
 Gregor Vand
-Guillaume Faas
 Guilherme Souza
+Guillaume Faas
 Hanefi Önaldı
 Hannah Bowers
 Hardik Maheshwari
@@ -169,10 +179,10 @@ Inian P
 Iryna Deans
 Isaac Dawson
 Ivan Vasilov
-Jagpreet Singh
-Jamie Boyd
 Jack Secord
+Jagpreet Singh
 Jake Ng
+Jamie Boyd
 Jared Patterson
 Jason Farber
 Jason Harley
@@ -192,14 +202,15 @@ Joanna Lisiewicz
 Joanna Michniewicz
 Joaquim Moreno
 Joel Low
+Joel Martin
+Joey Coleman
 Joey Freeland
 Joey Lei
+Johan Bergström
 John Fitzgerald
 John Jarvis
 John Kerry
 John Murret
-Joel Martin
-Johan Bergström
 John Pena
 Jon M
 Jonathan Eng
@@ -214,27 +225,28 @@ Julian Domke
 Julien Goux
 Kacper Mentel
 Kai M
+Kai Paro
 Kalleby Santos
-Kanad Gupta
-Kanishk Dudeja
 Kamil Ogórek
+Kanad Gupta
 Kang Ming Tay
+Kanishk Dudeja
 Karan S
 Karlo Ison
 Katerina Skroumpelou
-Keith Resar
 Keith Fiske
+Keith Resar
 Kemal Y
 Kevin Brolly
 Kevin Grüneberg
 Kevin Shaffer-Morrison
 Kevin Strong-Holte
 Kevin Webb
-Kody Jackson
 Kostas Botsas
 Krishna Sai Vandavasi
 Lakshan Perera
 Laura C
+Lauren Godfrey
 Laurence Isla
 Leandro Pereira
 Leigh Anne Applewhite
@@ -248,24 +260,26 @@ Lukas Bernert
 Lukas Klingsbo
 Łukasz Korbasiewicz
 Łukasz Niemier
+Lyric Hartley
 Maksym Ionutsa
-Manuel Mendez
 Manan Gupta
+Mandy Raff
+Manuel Mendez
 Marcus Weiner
 Marija Milicevic
 Mario Karuza
 Mark Burggraf
 Márton Boros
 Masha Koltsova
-Matthew Hambright
+Mats Kindahl
 Matt Hudson
 Matt Johnston
 Matt McGill
 Matt Robinson
 Matt Rossman
 Matt Smiley
+Matthew Hambright
 Matthias Luft
-Mats Kindahl
 Meg Corren
 Mert Yerekapan
 Michael Zalimeni
@@ -291,6 +305,7 @@ Nicola Ferraro
 Nicolas Nosenzo
 Nik Richers
 Nikita Sivukhin
+Noah Baculi
 Noah Moss
 Nyannyacha
 Oli R
@@ -306,12 +321,14 @@ Paweł Gulbinowicz
 Pedro Rodrigues
 Peter Lyn
 Peter Soderberg
+Phil Tardif-Nadon
 Pierre Ducroquet
 Pierre Frances
 Ping-Min Lin
 Prashansa Kulshrestha
 Qiao Han
 Quintin Willison
+Rachel Macasek
 Rafael Chacón
 Rakesh Patel
 Raminder Singh
@@ -330,20 +347,21 @@ Roman Hernandez
 Ronan Lehane
 Rory Hunter
 Rory Wilding
+Ruan Maia
 Ryan Goulet
 Ryan Senior
-Ruan Maia
 Saba Pochkhua
 Safa Orhan
 Sagar Shedge
 Sam Meech-Ward
 Sam Rome
 Sam Rose
+Sam Ruberti
 Samir Ketema
 Sana Cordeaux
 Santos Flores de Leon
-Sasi Kanumuri
 Sara Read
+Sasi Kanumuri
 Satya Rohith Gannamanedi
 Satyanarayana Uppada
 Sean Geoghegan
@@ -353,8 +371,8 @@ Sean Thompson
 Sergio Cioban Filho
 Shaii O
 Shane Adams
-Shaun Newman
 Shardul Borhade
+Shaun Newman
 Shreekar Shetty
 Simon Tomlinson
 Sreyas Udayavarman
@@ -365,10 +383,10 @@ Steve Abrams
 Steve Chavez
 Steven Eubank
 Stojan Dimitrovski
-Szymon Mentel
 Sugat Mahanti
 Sugu Sougoumarane
 Supun Sudaraka Kalidasa
+Szymon Mentel
 Taha Le Bras
 Tanun Chalermsinsuwan
 Tarun Khandelwal
@@ -388,8 +406,8 @@ Tom G
 Tomás Pozo
 Tomás Torgal
 Tomohiro Mitani
-Tyler Hillery
 Tyler Fontaine
+Tyler Hillery
 Tyler Shukert
 TzeYiing L
 Utkarash Singh

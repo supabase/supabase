@@ -1,5 +1,4 @@
 import { useParams } from 'common'
-import Link from 'next/link'
 import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
 
@@ -7,6 +6,7 @@ import { Markdown } from '../../Markdown'
 import { getIndexAdvisorExtensions } from './index-advisor.utils'
 import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useDatabaseExtensionEnableMutation } from '@/data/database-extensions/database-extension-enable-mutation'
 import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-extensions-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -78,7 +78,7 @@ export const IndexAdvisorDisabledState = () => {
         <div className="flex items-center gap-x-2">
           {indexAdvisor === undefined ? (
             <Button asChild>
-              <Link href={getServiceVersionsPath(ref)}>Upgrade Postgres version</Link>
+              <DynamicLink href={getServiceVersionsPath(ref)}>Upgrade Postgres version</DynamicLink>
             </Button>
           ) : (
             <Button

@@ -1,5 +1,5 @@
 import { CheckIcon, LightbulbIcon, Table2Icon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Accordion,
   AccordionContent,
@@ -67,7 +67,6 @@ export const QueryIndexes = ({
   const [showStartupCosts, setShowStartupCosts] = useState(false)
   const [isExecuting, setIsExecuting] = useState(false)
   const track = useTrack()
-  const [hasTrackedTabView, setHasTrackedTabView] = useState(false)
 
   const {
     data: usedIndexes,
@@ -126,22 +125,6 @@ export const QueryIndexes = ({
   const totalImprovement = calculateImprovement(total_cost_before, total_cost_after)
 
   const invalidateQueries = useIndexInvalidation()
-
-  useEffect(() => {
-    if (!isLoadingIndexAdvisorResult && !hasTrackedTabView) {
-      track('index_advisor_tab_clicked', {
-        hasRecommendations: hasIndexRecommendation,
-        isIndexAdvisorEnabled: isIndexAdvisorEnabled,
-      })
-      setHasTrackedTabView(true)
-    }
-  }, [
-    isLoadingIndexAdvisorResult,
-    hasIndexRecommendation,
-    hasTrackedTabView,
-    track,
-    isIndexAdvisorEnabled,
-  ])
 
   const createIndex = async () => {
     if (index_statements.length === 0) return

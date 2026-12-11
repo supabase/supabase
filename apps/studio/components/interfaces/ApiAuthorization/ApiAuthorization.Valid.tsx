@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import Head from 'next/head'
 import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react'
 import { useForm, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -16,9 +15,9 @@ import {
 import { useApiAuthorizationApproveMutation } from '@/data/api-authorization/api-authorization-approve-mutation'
 import { useApiAuthorizationDeclineMutation } from '@/data/api-authorization/api-authorization-decline-mutation'
 import { useApiAuthorizationQuery } from '@/data/api-authorization/api-authorization-query'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { buildStudioPageTitle } from '@/lib/page-title'
-import type { Organization } from '@/types'
+import { isSafeRedirectUri } from '@/lib/redirect-safety'
 
 function getMatchingOrganization(
   organization_slug: string | undefined,
@@ -177,6 +176,21 @@ export function ApiAuthorizationValidScreen({
     resetDeclineError()
   }
 
+  // Guard against a `redirect_uri` whose scheme could execute script (e.g. `javascript:`) once
+  // navigated to via `window.location.href` on approval. Skip the flow entirely rather than
+  // render or follow it.
+  const hasUnsafeRedirect = Boolean(
+    requester && !isSafeRedirectUri(requester.redirect_uri ?? requester.website)
+  )
+
+  useEffect(() => {
+    if (!hasUnsafeRedirect) return
+    toast.error('This authorization request has an invalid redirect URL', {
+      id: 'invalid-redirect-url',
+    })
+    navigate('/organizations')
+  }, [hasUnsafeRedirect, navigate])
+
   const onApproveRequest = form.handleSubmit((values) => {
     if (approvalState !== 'indeterminate') {
       return
@@ -208,11 +222,16 @@ export function ApiAuthorizationValidScreen({
   const effectiveOrganizationSlug = organization_slug
   const effectiveApprovalState = approvalState
   const pageTitle = effectiveRequester
-    ? buildStudioPageTitle({ section: `Authorize ${effectiveRequester.name}`, brand: 'Supabase' })
+    ? buildStudioPageTitle({ entity: `Authorize ${effectiveRequester.name}`, brand: 'Supabase' })
     : undefined
 
   if (!effectiveRequester) {
     return <ApiAuthorizationErrorScreen error={undefined} />
+  }
+
+  // Render nothing from the requester while redirecting away, so an unsafe URL is never shown
+  if (hasUnsafeRedirect) {
+    return <ApiAuthorizationLoadingScreen />
   }
 
   if (isApproved) {
@@ -225,7 +244,7 @@ export function ApiAuthorizationValidScreen({
 
     return (
       <>
-        <Head>{pageTitle && <title>{pageTitle}</title>}</Head>
+        {pageTitle && <title>{pageTitle}</title>}
         <ApiAuthorizationApprovedScreen
           requester={effectiveRequester}
           organization={approvedOrganization}
@@ -236,7 +255,7 @@ export function ApiAuthorizationValidScreen({
 
   return (
     <>
-      <Head>{pageTitle && <title>{pageTitle}</title>}</Head>
+      {pageTitle && <title>{pageTitle}</title>}
       <ApiAuthorizationMainView
         auth_id={auth_id}
         approvalState={effectiveApprovalState}
