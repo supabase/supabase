@@ -205,7 +205,7 @@ We copied the same table three times in our testing environment, with the same r
   caption="Rounded measurements from three runs in our testing environment with the same table and limits. Copy time covers the whole table; throughput and busy time describe steady copying. Whiskers show the reported ranges."
 />
 
-The client changes cut the copy from 114.6 to 26.0 minutes, and the new parser brought it down to 18.8 minutes: **about 6.1× faster** overall (`114.6 / 18.8`). Throughput rose from about 17.5 MB/s to 110–115 MB/s.
+The client changes cut the copy from 114.6 to 26.0 minutes, and the new parser brought it down to 18.8 minutes: **about 6.1× faster** overall. Throughput rose from about 17.5 MB/s to 110–115 MB/s.
 
 The copy also got cheaper. The container used about 0.26 CPU instead of 0.45, and the worker was busy 25–28% of the time instead of 86–90%. **The copy finished sooner and used less CPU, with the same limits.**
 
