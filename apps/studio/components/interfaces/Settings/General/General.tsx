@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { useQuery } from '@tanstack/react-query'
 import { IS_PLATFORM, useParams } from 'common'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -21,31 +21,38 @@ import { AVAILABLE_REPLICA_REGIONS } from '../Infrastructure/InfrastructureConfi
 import { ProjectAccessSection } from './ProjectAccessSection'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { InlineLink } from '@/components/ui/InlineLink'
-import { useBranchesQuery } from '@/data/branches/branches-query'
+import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useProjectUpdateMutation } from '@/data/projects/project-update-mutation'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
+import { useGrant } from '@/lib/grants'
+import { useTrack } from '@/lib/telemetry/track'
 
 export const General = () => {
   const { ref } = useParams()
+  const track = useTrack()
   const { data: project } = useSelectedProjectQuery()
   const isBranch = Boolean(project?.parent_project_ref)
   const entityLabel = isBranch ? 'Branch' : 'Project'
 
-  const { data: branches } = useBranchesQuery(
-    { projectRef: project?.parent_project_ref },
-    { enabled: isBranch }
+  const branchesGrant = useGrant('GET /v1/projects/{ref}/branches', {
+    projectRef: project?.parent_project_ref,
+  })
+  const { data: branches } = useQuery(
+    branchesQueryOptions(
+      {
+        projectRef: project?.parent_project_ref,
+        grant: branchesGrant.grant,
+      },
+      { enabled: isBranch }
+    )
   )
   const branch = branches?.find((x) => x.project_ref === ref)
   const projectName = isBranch ? branch?.name : project?.name
 
-  const { can: canUpdateProject } = useAsyncCheckPermissions(PermissionAction.UPDATE, 'projects', {
-    resource: {
-      project_id: project?.id,
-    },
-  })
+  const { can: canUpdateProject } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.ADMIN_WRITE)
 
   const { mutate: updateProject, isPending: isUpdating } = useProjectUpdateMutation()
 
@@ -72,12 +79,14 @@ export const General = () => {
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!project?.ref) return console.error('Ref is required')
+    if (values.name.trim() === projectName) return
 
     updateProject(
       { ref: project.ref, name: values.name.trim() },
       {
         onSuccess: ({ name }) => {
           form.reset({ name })
+          track('project_name_updated')
           toast.success('Successfully saved settings')
         },
       }
@@ -122,9 +131,8 @@ export const General = () => {
               title="Local development with the Supabase CLI"
               description={
                 <p>
-                  Project settings are configured in{' '}
-                  <code className="text-code-inline">supabase/config.toml</code> — applied on{' '}
-                  <code className="text-code-inline">supabase start</code>.
+                  Project settings are configured in <code>supabase/config.toml</code> — applied on{' '}
+                  <code>supabase start</code>.
                 </p>
               }
               actions={<DocsButton href={`${DOCS_URL}/guides/local-development`} />}
@@ -223,7 +231,15 @@ export const General = () => {
                       className="[&>div]:md:w-1/2 [&>div>div]:md:w-full"
                     >
                       <FormControl>
-                        <PasswordInput copy readOnly size="small" value={project.ref} />
+                        <PasswordInput
+                          copy
+                          readOnly
+                          size="small"
+                          value={project.ref}
+                          onCopied={() =>
+                            track('project_settings_value_copied', { field: 'projectRef' })
+                          }
+                        />
                       </FormControl>
                     </FormItemLayout>
                   </CardContent>
@@ -236,7 +252,15 @@ export const General = () => {
                       className="[&>div]:md:w-1/2 [&>div>div]:md:w-full"
                     >
                       <FormControl>
-                        <PasswordInput copy readOnly size="small" value={project.region} />
+                        <PasswordInput
+                          copy
+                          readOnly
+                          size="small"
+                          value={project.region}
+                          onCopied={() =>
+                            track('project_settings_value_copied', { field: 'region' })
+                          }
+                        />
                       </FormControl>
                     </FormItemLayout>
                   </CardContent>

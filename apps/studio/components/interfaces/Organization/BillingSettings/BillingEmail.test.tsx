@@ -1,4 +1,3 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { QueryClient } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -9,6 +8,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import BillingEmail from './BillingEmail'
 import { organizationKeys } from '@/data/organizations/keys'
+import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
@@ -31,8 +31,9 @@ vi.mock('common', async (importOriginal) => {
   }
 })
 
-vi.mock('@/hooks/misc/useCheckPermissions', () => ({
-  useAsyncCheckPermissions: (action: string) => mockCheckPermissions(action),
+vi.mock('@/hooks/misc/useCheckPermissionsV2', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/misc/useCheckPermissionsV2')>()),
+  useAsyncCheckPermissionsV2: (permission: string) => mockCheckPermissions(permission),
 }))
 
 vi.mock('react-intersection-observer', () => ({
@@ -72,24 +73,18 @@ const mockUpdateCustomerProfile = () => {
 }
 
 const addRecipient = async (email: string) => {
-  const input = screen
-    .getAllByRole('combobox')
-    .find((element): element is HTMLInputElement => element instanceof HTMLInputElement)
+  const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: /Additional emails/ })
 
   expect(input).toBeDefined()
   if (!input) return
 
-  await userEvent.click(input)
-  await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'true'))
-  // fireEvent.change (rather than userEvent.type) avoids racing the popover's open-state
-  // transition character-by-character, which otherwise drops the first keystroke(s).
-  fireEvent.change(input, { target: { value: email } })
-  fireEvent.click(await screen.findByRole('option', { name: new RegExp(`Create "${email}"`) }))
+  await userEvent.type(input, `{End}${input.value.length > 0 ? `, ${email}` : email}`)
 }
 
 const removeRecipient = (email: string) => {
-  const badge = screen.getByText(email)
-  fireEvent.click(badge.querySelector('svg')!.parentElement!)
+  const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: /Additional emails/ })
+  const value = input.value.replace(email, '').replaceAll(',,', ',')
+  fireEvent.change(input, { target: { value } })
 }
 
 describe('BillingEmail', () => {
@@ -110,8 +105,8 @@ describe('BillingEmail', () => {
   })
 
   test('shows a permission notice when the user cannot read billing data', async () => {
-    mockCheckPermissions.mockImplementation((action: string) => ({
-      can: action !== PermissionAction.BILLING_READ,
+    mockCheckPermissions.mockImplementation((permission) => ({
+      can: permission !== FGA_PERMISSIONS.ORGANIZATION.BILLING_READ,
       isSuccess: true,
     }))
 
@@ -122,8 +117,8 @@ describe('BillingEmail', () => {
   })
 
   test('disables the email controls when the user cannot update billing data', async () => {
-    mockCheckPermissions.mockImplementation((action: string) => ({
-      can: action !== PermissionAction.BILLING_WRITE,
+    mockCheckPermissions.mockImplementation((permission) => ({
+      can: permission !== FGA_PERMISSIONS.ORGANIZATION.BILLING_WRITE,
       isSuccess: true,
     }))
     mockCustomerProfile({ email: 'billing@example.com', additional_emails: [] })
@@ -131,7 +126,7 @@ describe('BillingEmail', () => {
     customRender(<BillingEmail />)
 
     expect(await screen.findByPlaceholderText('Email')).toBeDisabled()
-    expect(await screen.findByPlaceholderText('Add additional recipients')).toBeDisabled()
+    expect(await screen.findByRole('textbox', { name: /Additional emails/ })).toBeDisabled()
     expect(
       screen.getByText('You need additional permissions to update billing emails')
     ).toBeInTheDocument()
@@ -148,7 +143,7 @@ describe('BillingEmail', () => {
 
     const emailInput = await screen.findByPlaceholderText('Email')
     await userEvent.clear(emailInput)
-    await userEvent.type(emailInput, 'new-billing@example.com')
+    await userEvent.paste('new-billing@example.com')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
 
@@ -238,7 +233,7 @@ describe('BillingEmail', () => {
     await waitFor(() => expect(emailInput).toHaveValue('initial@example.com'))
 
     await userEvent.clear(emailInput)
-    await userEvent.type(emailInput, 'edited@example.com')
+    await userEvent.paste('edited@example.com')
 
     // Simulate an unrelated refetch of the same shared customer-profile query (e.g. triggered
     // by another section, or a background refetch) returning newer server data.

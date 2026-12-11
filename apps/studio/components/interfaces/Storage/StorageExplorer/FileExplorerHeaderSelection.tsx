@@ -1,18 +1,17 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { ArchiveIcon, DownloadIcon, MoveIcon, Trash2Icon, XIcon } from 'lucide-react'
-import { Button } from 'ui'
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { isVersioningActive } from '../StorageVersioning.constants'
 import { bulkActionBarClassName } from './storageExplorerChrome'
 import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 export const FileExplorerHeaderSelection = () => {
-  const { can: canUpdateFiles } = useAsyncCheckPermissions(PermissionAction.STORAGE_WRITE, '*')
+  const { can: canUpdateFiles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.STORAGE_WRITE)
 
   const {
     selectedBucket,
@@ -33,7 +32,8 @@ export const FileExplorerHeaderSelection = () => {
   return (
     <div className={bulkActionBarClassName}>
       <span className="font-mono text-xs text-foreground-light">
-        <span className="tabular-nums">{count}</span> item{count !== 1 ? 's' : ''} selected
+        <span className="tabular-nums">{count}</span> item{count !== 1 ? <span>s</span> : ''}{' '}
+        <span>selected</span>
       </span>
 
       <div className="ml-auto flex items-center gap-1">
@@ -117,14 +117,21 @@ export const FileExplorerHeaderSelection = () => {
           </ButtonTooltip>
         </ShortcutTooltip>
 
-        <Button
-          variant="text"
-          size="tiny"
-          icon={<XIcon size={12} />}
-          title="Clear selection"
-          className="px-1.5 text-foreground-lighter hover:text-foreground"
-          onClick={() => clearSelectedItems()}
-        />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="text"
+              size="tiny"
+              icon={<XIcon size={12} />}
+              aria-label="Clear selection"
+              className="px-1.5 text-foreground-lighter hover:text-foreground"
+              onClick={() => clearSelectedItems()}
+              // Tooltip repeats the label; screen readers would read it twice
+              aria-describedby={undefined}
+            />
+          </TooltipTrigger>
+          <TooltipContent side="bottom">Clear selection</TooltipContent>
+        </Tooltip>
       </div>
     </div>
   )

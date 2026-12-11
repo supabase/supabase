@@ -1,9 +1,9 @@
 // End of third-party imports
 
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { CheckIcon, ChevronsUpDownIcon, ExternalLinkIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import Link from 'next/link'
 import type { UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Button, cn, CommandGroup, CommandItem, FormControl, FormField } from 'ui'
@@ -143,8 +143,7 @@ function ProjectRefHighlighted({ projectRef }: ProjectRefHighlightedProps) {
           className="flex items-center gap-x-1"
         >
           <p className="text-sm transition text-foreground-lighter">
-            Project ID:{' '}
-            <code className="text-code-inline text-foreground-light!">{projectRef}</code>
+            Project ID: <code className="text-foreground-light!">{projectRef}</code>
           </p>
           <CopyButton
             iconOnly
@@ -200,15 +199,17 @@ export const PlanExpectationInfoContent = ({
         <div className="flex flex-wrap gap-2 pt-1">
           <Button variant="primary" asChild size="tiny">
             <Link
-              href={`/org/${orgSlug}/billing?panel=subscriptionPlan&source=planSupportExpectationInfoBox`}
+              to="/org/$slug/billing"
+              params={{ slug: orgSlug ?? '_' }}
+              search={{ panel: 'subscriptionPlan', source: 'planSupportExpectationInfoBox' }}
             >
               Upgrade plan
             </Link>
           </Button>
           <Button asChild size="tiny" icon={<ExternalLinkIcon />}>
-            <Link href="https://supabase.com/contact/enterprise" target="_blank" rel="noreferrer">
+            <a href="https://supabase.com/contact/enterprise" target="_blank" rel="noreferrer">
               Enquire about Enterprise
-            </Link>
+            </a>
           </Button>
         </div>
       )}

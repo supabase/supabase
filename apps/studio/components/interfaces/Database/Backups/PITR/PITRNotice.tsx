@@ -1,22 +1,20 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { CalendarIcon } from 'lucide-react'
-import Link from 'next/link'
 
 import { getPITRRetentionDuration } from './PITR.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { FormPanel } from '@/components/ui/Forms/FormPanel'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 export const PITRNotice = () => {
   const { ref: projectRef } = useParams()
   const { data: addonsResponse } = useProjectAddonsQuery({ projectRef })
   const retentionPeriod = getPITRRetentionDuration(addonsResponse?.selected_addons ?? [])
 
-  const { can: canUpdateSubscription } = useAsyncCheckPermissions(
-    PermissionAction.BILLING_WRITE,
-    'stripe.subscriptions'
+  const { can: canUpdateSubscription } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.INFRA_ADDONS_WRITE
   )
 
   return (
@@ -39,7 +37,11 @@ export const PITRNotice = () => {
               },
             }}
           >
-            <Link href={`/project/${projectRef}/settings/addons?panel=pitr`}>
+            <Link
+              to="/project/$ref/settings/addons"
+              params={{ ref: projectRef ?? '_' }}
+              search={{ panel: 'pitr' }}
+            >
               Increase retention period
             </Link>
           </ButtonTooltip>

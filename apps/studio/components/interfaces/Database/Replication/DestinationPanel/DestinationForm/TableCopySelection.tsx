@@ -22,8 +22,10 @@ import { useReplicationSourceId } from '@/data/replication/sources-query'
 import { useReplicationTablesQuery } from '@/data/replication/tables-query'
 
 interface TableCopySelectionProps {
+  showLoadError?: boolean
   form: UseFormReturn<DestinationPanelSchemaType>
   editMode: boolean
+  clusterId?: string
 }
 
 const isSelectiveMode = (mode: DestinationPanelSchemaType['tableSyncCopyMode']) =>
@@ -31,9 +33,14 @@ const isSelectiveMode = (mode: DestinationPanelSchemaType['tableSyncCopyMode']) 
 
 const tableLabel = ({ schema, name }: { schema: string; name: string }) => `${schema}.${name}`
 
-export const TableCopySelection = ({ form, editMode }: TableCopySelectionProps) => {
+export const TableCopySelection = ({
+  form,
+  editMode,
+  clusterId,
+  showLoadError = true,
+}: TableCopySelectionProps) => {
   const { ref: projectRef } = useParams()
-  const sourceId = useReplicationSourceId({ projectRef })
+  const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
   const [publicationName, tableSyncCopyMode, tableSyncCopyTableIds] = useWatch({
     control: form.control,
@@ -47,7 +54,7 @@ export const TableCopySelection = ({ form, editMode }: TableCopySelectionProps) 
     isError: isErrorPublications,
     isSuccess: isSuccessPublication,
     refetch: refetchPublication,
-  } = useReplicationPublicationQuery({ projectRef, sourceId, publicationName })
+  } = useReplicationPublicationQuery({ projectRef, clusterId, sourceId, publicationName })
   const isLoadingPublicationTables =
     !!publicationName && isMetadataValueLoading(isPending || isFetching, selectedPublication)
   const { handleOpenChange: handleRefreshPublicationOnOpen } = useRefreshOnOpen({
@@ -72,7 +79,7 @@ export const TableCopySelection = ({ form, editMode }: TableCopySelectionProps) 
       ? 0
       : tableSyncCopyTableIds.filter((id) => !publicationTableIds.has(id)).length
   const { data: sourceTables = [] } = useReplicationTablesQuery(
-    { projectRef, sourceId },
+    { projectRef, clusterId, sourceId },
     { enabled: staleSelectedCount > 0 }
   )
   const sourceTableLabelsById = new Map(
@@ -126,7 +133,7 @@ export const TableCopySelection = ({ form, editMode }: TableCopySelectionProps) 
         )}
       />
 
-      {isErrorPublications && (
+      {isErrorPublications && showLoadError && (
         <Admonition type="warning" title="Publication tables could not be loaded">
           <p className="leading-normal!">
             Refresh the page before changing or saving the initial sync settings.

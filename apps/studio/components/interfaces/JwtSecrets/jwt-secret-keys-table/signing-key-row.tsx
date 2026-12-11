@@ -1,4 +1,4 @@
-import { components } from 'api-types'
+import { components, type FgaGuardedEndpoint } from 'api-types'
 import dayjs from 'dayjs'
 import {
   CircleArrowDownIcon,
@@ -25,9 +25,11 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { AlgorithmHoverCard } from '../algorithm-hover-card'
 import { statusLabels } from '../jwt.constants'
+import { CopyableKey } from './copyable-key'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import { JWTSigningKey } from '@/data/jwt-signing-keys/jwt-signing-keys-query'
+import { getWriteGrantTooltip, type GrantResult } from '@/lib/grants'
 
 interface SigningKeyRowProps {
   signingKey: components['schemas']['SigningKeyResponse_Output']
@@ -35,6 +37,8 @@ interface SigningKeyRowProps {
   setShownDialog: (dialog?: 'key-details' | 'revoke' | 'delete') => void
   handlePreviouslyUsedKey: (keyId: string) => void
   handleStandbyKey: (keyId: string) => void
+  updateGrantStatus: GrantResult<FgaGuardedEndpoint>['status']
+  deleteGrantStatus: GrantResult<FgaGuardedEndpoint>['status']
   legacyKey?: JWTSigningKey | null
   standbyKey?: JWTSigningKey | null
   isLoading?: boolean
@@ -103,6 +107,8 @@ export const SigningKeyRow = ({
   setShownDialog,
   handlePreviouslyUsedKey,
   handleStandbyKey,
+  updateGrantStatus,
+  deleteGrantStatus,
   legacyKey,
   standbyKey,
   isLoading = false,
@@ -125,14 +131,23 @@ export const SigningKeyRow = ({
       signingKey.status !== 'in_use' ? 'border-b border-dashed border-border' : 'border-b'
     )}
   >
-    <TableCell className={cn(signingKey.status !== 'in_use' && 'text-foreground-lighter')}>
-      {statusLabels[signingKey.status]}
+    <TableCell className="whitespace-nowrap">
+      <p className={cn(signingKey.status !== 'in_use' && 'text-foreground-lighter')}>
+        {statusLabels[signingKey.status]}
+      </p>
+      <CopyableKey keyId={signingKey.id} />
     </TableCell>
-
-    <TableCell className="font-mono whitespace-nowrap">{signingKey.id}</TableCell>
 
     <TableCell>
       <AlgorithmHoverCard algorithm={signingKey.algorithm} />
+    </TableCell>
+
+    <TableCell className="text-right text-sm text-foreground-light whitespace-nowrap hidden xl:table-cell">
+      <TimestampInfo
+        className="text-sm"
+        utcTimestamp={signingKey.created_at}
+        label={dayjs(signingKey.created_at).fromNow()}
+      />
     </TableCell>
 
     {isLastUsedVisible && (
@@ -189,26 +204,33 @@ export const SigningKeyRow = ({
             )}
 
             {signingKey.status === 'standby' && (
-              <DropdownMenuItem
+              <DropdownMenuItemTooltip
                 className="gap-x-2"
+                disabled={updateGrantStatus !== 'granted'}
                 onSelect={() => handlePreviouslyUsedKey(signingKey.id)}
+                tooltip={{
+                  content: {
+                    side: 'left',
+                    text: getWriteGrantTooltip(updateGrantStatus, 'update', 'signing keys'),
+                  },
+                }}
               >
                 <CircleArrowDownIcon size={14} />
                 Move to previously used
-              </DropdownMenuItem>
+              </DropdownMenuItemTooltip>
             )}
             {signingKey.status === 'previously_used' && (
               <>
                 <DropdownMenuItemTooltip
-                  disabled={!!standbyKey}
                   className="gap-x-2"
+                  disabled={updateGrantStatus !== 'granted' || !!standbyKey}
                   onSelect={() => handleStandbyKey(signingKey.id)}
                   tooltip={{
                     content: {
                       side: 'left',
-                      text: !!standbyKey
-                        ? 'You may only have one standby key at a time'
-                        : undefined,
+                      text:
+                        getWriteGrantTooltip(updateGrantStatus, 'update', 'signing keys') ??
+                        (standbyKey ? 'You may only have one standby key at a time' : undefined),
                     },
                   }}
                 >
@@ -216,30 +238,37 @@ export const SigningKeyRow = ({
                   Move to standby key
                 </DropdownMenuItemTooltip>
 
-                <DropdownMenuItem
+                <DropdownMenuItemTooltip
                   className="gap-x-2"
+                  disabled={updateGrantStatus !== 'granted'}
                   onSelect={() => {
                     setSelectedKey(signingKey)
                     setShownDialog('revoke')
                   }}
+                  tooltip={{
+                    content: {
+                      side: 'left',
+                      text: getWriteGrantTooltip(updateGrantStatus, 'revoke', 'signing keys'),
+                    },
+                  }}
                 >
                   <ShieldOffIcon size={14} />
                   Revoke key
-                </DropdownMenuItem>
+                </DropdownMenuItemTooltip>
               </>
             )}
             {signingKey.status === 'revoked' && (
               <>
                 <DropdownMenuItemTooltip
                   className="gap-x-2"
-                  disabled={!!standbyKey}
+                  disabled={updateGrantStatus !== 'granted' || !!standbyKey}
                   onSelect={() => handleStandbyKey(signingKey.id)}
                   tooltip={{
                     content: {
                       side: 'left',
-                      text: !!standbyKey
-                        ? 'You may only have one standby key at a time'
-                        : undefined,
+                      text:
+                        getWriteGrantTooltip(updateGrantStatus, 'update', 'signing keys') ??
+                        (standbyKey ? 'You may only have one standby key at a time' : undefined),
                     },
                   }}
                 >
@@ -247,17 +276,23 @@ export const SigningKeyRow = ({
                   Move to standby key
                 </DropdownMenuItemTooltip>
 
-                <DropdownMenuItem
+                <DropdownMenuItemTooltip
                   onSelect={() => {
                     setSelectedKey(signingKey)
                     setShownDialog('delete')
                   }}
                   className="gap-x-2"
-                  disabled={legacyKey?.id === signingKey.id}
+                  disabled={deleteGrantStatus !== 'granted' || legacyKey?.id === signingKey.id}
+                  tooltip={{
+                    content: {
+                      side: 'left',
+                      text: getWriteGrantTooltip(deleteGrantStatus, 'delete', 'signing keys'),
+                    },
+                  }}
                 >
                   <Trash2Icon size={14} />
                   Delete permanently
-                </DropdownMenuItem>
+                </DropdownMenuItemTooltip>
               </>
             )}
           </DropdownMenuContent>

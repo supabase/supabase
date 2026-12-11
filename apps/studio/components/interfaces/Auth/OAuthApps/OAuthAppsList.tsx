@@ -1,4 +1,5 @@
 import type { OAuthClient } from '@supabase/supabase-js'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import {
   EditIcon,
@@ -9,7 +10,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -39,7 +39,7 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { CreateOrUpdateOAuthAppSheet } from './CreateOrUpdateOAuthAppSheet'
 import { DeleteOAuthAppModal } from './DeleteOAuthAppModal'
-import { NewOAuthAppBanner } from './NewOAuthAppBanner'
+import { NewOAuthAppModal } from './NewOAuthAppModal'
 import {
   filterOAuthApps,
   OAUTH_APP_CLIENT_TYPE_OPTIONS,
@@ -238,9 +238,6 @@ export const OAuthAppsList = () => {
   return (
     <>
       <div className="flex flex-col gap-y-4">
-        {newOAuthApp?.client_secret && (
-          <NewOAuthAppBanner oauthApp={newOAuthApp} onClose={() => setNewOAuthApp(undefined)} />
-        )}
         {!isOAuthServerEnabled && (
           <Admonition
             type="default"
@@ -250,7 +247,9 @@ export const OAuthAppsList = () => {
             description="Enable OAuth Server to make your project act as an identity provider for third-party applications."
             actions={
               <Button asChild>
-                <Link href={`/project/${projectRef}/auth/oauth-server`}>OAuth Server Settings</Link>
+                <Link to="/project/$ref/auth/oauth-server" params={{ ref: projectRef ?? '_' }}>
+                  OAuth Server Settings
+                </Link>
               </Button>
             }
           />
@@ -400,7 +399,7 @@ export const OAuthAppsList = () => {
                         </Button>
                       </TableCell>
                       <TableCell title={app.client_id}>
-                        <code className="text-code-inline">{app.client_id}</code>
+                        <code>{app.client_id}</code>
                       </TableCell>
                       <TableCell className="max-w-28 capitalize">{app.client_type}</TableCell>
                       <TableCell className="max-w-28 capitalize">{app.registration_type}</TableCell>
@@ -510,6 +509,8 @@ export const OAuthAppsList = () => {
           You'll need to update it in all applications that use it. This action cannot be undone.
         </p>
       </ConfirmationModal>
+
+      <NewOAuthAppModal oauthApp={newOAuthApp} onClose={() => setNewOAuthApp(undefined)} />
     </>
   )
 }

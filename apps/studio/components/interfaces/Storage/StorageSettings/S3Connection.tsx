@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -51,7 +50,7 @@ import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-que
 import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
 import { useProjectStorageConfigUpdateUpdateMutation } from '@/data/config/project-storage-config-update-mutation'
 import { useStorageCredentialsQuery } from '@/data/storage/s3-access-key-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsProjectActive, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -64,13 +63,11 @@ export const S3Connection = () => {
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false)
   const [deleteCred, setDeleteCred] = useState<{ id: string; description: string }>()
 
-  const { can: canReadS3Credentials, isLoading: isLoadingPermissions } = useAsyncCheckPermissions(
-    PermissionAction.STORAGE_ADMIN_READ,
-    '*'
+  const { can: canReadS3Credentials, isLoading: isLoadingPermissions } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.STORAGE_CONFIG_READ
   )
-  const { can: canUpdateStorageSettings } = useAsyncCheckPermissions(
-    PermissionAction.STORAGE_ADMIN_WRITE,
-    '*'
+  const { can: canUpdateStorageSettings } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.STORAGE_CONFIG_WRITE
   )
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef })
@@ -250,7 +247,9 @@ export const S3Connection = () => {
                     </AlertDescription>
                     <div className="mt-3 flex items-center space-x-2">
                       <Button asChild>
-                        <Link href={`/project/${projectRef}`}>Restore project</Link>
+                        <Link to="/project/$ref" params={{ ref: projectRef ?? '_' }}>
+                          Restore project
+                        </Link>
                       </Button>
                     </div>
                   </Alert>
@@ -287,7 +286,9 @@ export const S3Connection = () => {
                 </AlertDescription>
                 <AlertDescription>
                   <Button asChild className="mt-3">
-                    <Link href={`/project/${projectRef}`}>Restore project</Link>
+                    <Link to="/project/$ref" params={{ ref: projectRef ?? '_' }}>
+                      Restore project
+                    </Link>
                   </Button>
                 </AlertDescription>
               </Alert>

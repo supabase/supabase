@@ -2,7 +2,6 @@
 
 import { CLIENT_LIBRARIES } from 'common/constants'
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import type { UseFormReturn } from 'react-hook-form'
 import {
   Button,
@@ -101,9 +100,9 @@ const LibrarySuggestions = ({ library }: LibrarySuggestionsProps) => {
               </div>
               <div>
                 <Button asChild icon={<ExternalLinkIcon size={14} strokeWidth={1.5} />}>
-                  <Link href={lib.url} target="_blank" rel="noreferrer">
+                  <a href={lib.url} target="_blank" rel="noreferrer noopener">
                     View GitHub issues
-                  </Link>
+                  </a>
                 </Button>
               </div>
             </div>
@@ -121,9 +120,13 @@ const LibrarySuggestions = ({ library }: LibrarySuggestionsProps) => {
           </div>
           <div>
             <Button asChild icon={<ExternalLinkIcon size={14} strokeWidth={1.5} />}>
-              <Link href="https://github.com/supabase/supabase" target="_blank" rel="noreferrer">
+              <a
+                href="https://github.com/supabase/supabase"
+                target="_blank"
+                rel="noreferrer noopener"
+              >
                 View GitHub issues
-              </Link>
+              </a>
             </Button>
           </div>
         </div>

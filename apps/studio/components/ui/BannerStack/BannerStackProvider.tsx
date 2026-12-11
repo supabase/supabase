@@ -5,9 +5,11 @@ export const BANNER_ID = {
   TABLE_EDITOR_QUEUE_OPERATIONS: 'table-editor-queue-operations-banner',
   RLS_EVENT_TRIGGER: 'rls-event-trigger-banner',
   FREE_MICRO_UPGRADE: 'free-micro-upgrade-banner',
-  LOGS_ALL_DEPRECATION: 'logs-all-deprecation-banner',
-  TERMS_OF_SERVICE_UPDATE: 'terms-of-service-update-banner',
+  TERMS_DPA_UPDATE_2026_12: 'terms-dpa-update-2026-12-banner',
   EXPLORER: 'explorer-banner',
+  STORAGE_VERSIONING: 'storage-versioning-banner',
+  ONBOARDING_SURVEY_FOLLOW_UP: 'onboarding-survey-follow-up-banner',
+  LAUNCH_WEEK_16: 'launch-week-16-banner',
 } as const
 
 export type BannerId = (typeof BANNER_ID)[keyof typeof BANNER_ID]

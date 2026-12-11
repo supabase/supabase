@@ -1,12 +1,11 @@
 import dayjs from 'dayjs'
-import { ArrowRightIcon, ExternalLinkIcon, GithubIcon } from 'lucide-react'
-import Image from 'next/legacy/image'
-import Link from 'next/link'
+import { ArrowRightIcon, ExternalLinkIcon } from 'lucide-react'
 import { forwardRef, HTMLAttributes, ReactNode, RefAttributes } from 'react'
-import { Badge, Button, cn } from 'ui'
+import { Badge, Button, cn, GithubIcon } from 'ui'
 
 import { Markdown } from '@/components/interfaces/Markdown'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import type {
   Integration,
   IntegrationProjectConnection,
@@ -60,14 +59,7 @@ const HandleIcon = ({ type, className }: { type: HandleIconType; className?: str
 const Avatar = ({ src }: { src: string | undefined }) => {
   return (
     <div className="relative border shadow-lg w-8 h-8 rounded-full overflow-hidden">
-      <Image
-        src={src || ''}
-        width={30}
-        height={30}
-        layout="fill"
-        alt="avatar"
-        className="relative"
-      />
+      <img src={src || ''} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full" />
     </div>
   )
 }
@@ -122,13 +114,13 @@ export const IntegrationInstallation = forwardRef<HTMLLIElement, IntegrationInst
           {disabled ? (
             <p>Manage</p>
           ) : (
-            <Link
+            <a
               href={getIntegrationConfigurationUrl(integration)}
               target="_blank"
               rel="noopener noreferrer"
             >
               Manage
-            </Link>
+            </a>
           )}
         </Button>
       </li>
@@ -325,9 +317,9 @@ export const EmptyIntegrationConnection = forwardRef<
         >
           {href && !disabled ? (
             <Button icon={icon} asChild>
-              <Link href={href} target="_blank" rel="noreferrer">
+              <DynamicLink href={href} target="_blank" rel="noreferrer noopener">
                 {label}
-              </Link>
+              </DynamicLink>
             </Button>
           ) : (
             <ButtonTooltip

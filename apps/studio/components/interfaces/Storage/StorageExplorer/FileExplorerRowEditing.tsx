@@ -67,10 +67,11 @@ export const FileExplorerRowEditing = ({
   }
 
   useEffect(() => {
-    // select just the name of the file without the extension
+    // Select the full folder name or the file name without the extension
     if (inputRef.current) {
       const dotIndex = item.name.lastIndexOf('.')
-      const selectionEnd = dotIndex !== -1 ? dotIndex : item.name.length
+      const selectionEnd =
+        dotIndex !== -1 && item.type === STORAGE_ROW_TYPES.FILE ? dotIndex : item.name.length
       inputRef.current.setSelectionRange(0, selectionEnd)
       inputRef.current.focus()
     }
@@ -106,6 +107,7 @@ export const FileExplorerRowEditing = ({
           onSubmit={(event) => onSaveItemName(itemName.trim() || item.name, event)}
         >
           <input
+            aria-label={item.type === STORAGE_ROW_TYPES.FILE ? 'File name' : 'Folder name'}
             autoFocus
             ref={inputRef}
             className="storage-row-input ml-3 h-full bg-inherit p-0 px-1 text-sm"
@@ -119,6 +121,7 @@ export const FileExplorerRowEditing = ({
             className="hidden"
             type="submit"
             onClick={(event) => onSaveItemName(itemName.trim() || item.name, event)}
+            aria-label="Save name"
           />
         </form>
       </div>

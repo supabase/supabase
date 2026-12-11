@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import {
   ChevronRightIcon,
   EyeIcon,
@@ -7,7 +8,6 @@ import {
   Trash2Icon,
   WebhookIcon,
 } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { useMemo, useRef, useState } from 'react'
 import {
   Badge,
@@ -30,7 +30,6 @@ import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import type { WebhookEndpoint } from './PlatformWebhooks.types'
-import { getWebhookEndpointDisplayName } from './PlatformWebhooks.utils'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { createNavigationHandler } from '@/lib/navigation'
@@ -56,7 +55,7 @@ export const PlatformWebhooksEndpointList = ({
   onSearchChange,
   onViewEndpoint,
 }: PlatformWebhooksEndpointListProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   useShortcut(SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH, () => searchInputRef.current?.focus(), {
@@ -170,24 +169,21 @@ export const PlatformWebhooksEndpointList = ({
             </TableHeader>
             <TableBody>
               {sortedEndpoints.map((endpoint) => {
-                const hasName = endpoint.name.trim().length > 0
-                const displayName = getWebhookEndpointDisplayName(endpoint)
-
                 return (
                   <TableRow
                     key={endpoint.id}
                     className="relative cursor-pointer focus-inset"
                     onClick={createNavigationHandler(
                       `${webhooksHref}/${encodeURIComponent(endpoint.id)}`,
-                      router
+                      navigate
                     )}
                     onAuxClick={createNavigationHandler(
                       `${webhooksHref}/${encodeURIComponent(endpoint.id)}`,
-                      router
+                      navigate
                     )}
                     onKeyDown={createNavigationHandler(
                       `${webhooksHref}/${encodeURIComponent(endpoint.id)}`,
-                      router
+                      navigate
                     )}
                     tabIndex={0}
                   >
@@ -197,12 +193,7 @@ export const PlatformWebhooksEndpointList = ({
                       </Badge>
                     </TableCell>
                     <TableCell className="max-w-[420px]">
-                      <p className="truncate">{displayName}</p>
-                      {hasName && (
-                        <p className="text-xs text-foreground-lighter truncate mt-0.5">
-                          {endpoint.url}
-                        </p>
-                      )}
+                      <p className="truncate">{endpoint.url}</p>
                     </TableCell>
                     <TableCell className="max-w-[280px] truncate">
                       {formatEventCount(endpoint.eventTypes)}

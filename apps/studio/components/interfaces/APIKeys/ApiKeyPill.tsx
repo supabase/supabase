@@ -1,4 +1,3 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useParams } from 'common'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -8,7 +7,7 @@ import { Button, cn, InputVariants, Tooltip, TooltipContent, TooltipTrigger } fr
 import { useRevealedSecret } from './useRevealedSecret'
 import CopyButton from '@/components/ui/CopyButton'
 import { APIKeysData } from '@/data/api-keys/api-keys-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { useTrack } from '@/lib/telemetry/track'
 
 export function ApiKeyPill({
   apiKey,
@@ -16,24 +15,25 @@ export function ApiKeyPill({
   apiKey: Extract<APIKeysData[number], { type: 'secret' | 'publishable' }>
 }) {
   const { ref: projectRef } = useParams()
+  const track = useTrack()
   const [show, setShow] = useState(false)
 
   const isSecret = apiKey.type === 'secret'
-
-  const { can: canManageSecretKeys, isLoading: isLoadingPermission } = useAsyncCheckPermissions(
-    PermissionAction.READ,
-    'service_api_keys'
-  )
 
   const {
     data: revealedKey,
     isLoading,
     reveal,
     clear,
+    revealGrant,
   } = useRevealedSecret({
     projectRef,
     id: apiKey.id as string,
   })
+
+  // Publishable keys are shown as-is, so only secret keys depend on the reveal grant
+  const isLoadingPermission = isSecret && revealGrant.status === 'loading'
+  const canManageSecretKeys = revealGrant.status === 'granted'
 
   // Auto-hide timer for the API key (security feature)
   useEffect(() => {
@@ -55,6 +55,7 @@ export function ApiKeyPill({
       setShow(false)
       clear()
     } else {
+      track('api_key_reveal_clicked', { keyType: 'secret' })
       setShow(true)
       try {
         await reveal()
@@ -79,7 +80,18 @@ export function ApiKeyPill({
     }
   }
 
-  const isRestricted = isSecret && !canManageSecretKeys
+  // Fires after the clipboard write succeeds, so failed writes aren't recorded. A failed reveal
+  // copies an empty string, which isn't a copied key either. Each copy carries its own text, so
+  // overlapping copies can't affect each other.
+  function onCopied(copiedText: string) {
+    if (copiedText) track('api_key_copied', { keyType: apiKey.type })
+  }
+
+  const isRestricted = isSecret && !isLoadingPermission && !canManageSecretKeys
+  const restrictedReason = (action: 'reveal' | 'copy') =>
+    revealGrant.status === 'error'
+      ? `Failed to check permissions to ${action} secret API keys`
+      : `You need additional permissions to ${action} secret API keys`
 
   return (
     <>
@@ -116,12 +128,12 @@ export function ApiKeyPill({
               loading={show && isLoading}
               icon={show ? <EyeOffIcon strokeWidth={2} /> : <EyeIcon strokeWidth={2} />}
               onClick={onToggleShow}
-              disabled={isRestricted}
+              disabled={isRestricted || isLoadingPermission}
             />
           </TooltipTrigger>
           <TooltipContent side="bottom">
             {isRestricted
-              ? 'You need additional permissions to reveal secret API keys'
+              ? restrictedReason('reveal')
               : isLoadingPermission
                 ? 'Loading permissions...'
                 : show
@@ -137,6 +149,7 @@ export function ApiKeyPill({
             variant="default"
             aria-label="Copy API key"
             asyncText={onCopy}
+            onCopied={onCopied}
             iconOnly
             className="rounded-full px-2 pointer-events-auto"
             disabled={isRestricted || isLoadingPermission}
@@ -144,7 +157,7 @@ export function ApiKeyPill({
         </TooltipTrigger>
         <TooltipContent side="bottom">
           {isRestricted
-            ? 'You need additional permissions to copy secret API keys'
+            ? restrictedReason('copy')
             : isLoadingPermission
               ? 'Loading permissions...'
               : 'Copy API key'}

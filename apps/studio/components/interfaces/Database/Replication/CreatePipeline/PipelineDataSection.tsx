@@ -9,20 +9,43 @@ import type { DestinationType } from '../DestinationPanel/DestinationPanel.types
 export const PipelineDataSection = ({
   type,
   form,
+  clusterId,
   onSelectNewPublication,
+  revealInvalidSettings = false,
+  showLoadError = true,
 }: {
   type: DestinationType
   form: UseFormReturn<DestinationPanelSchemaType>
+  clusterId?: string
   onSelectNewPublication: () => void
+  revealInvalidSettings?: boolean
+  showLoadError?: boolean
 }) => (
   <section aria-label="Data">
     <div className="p-5 flex flex-col gap-y-6">
       <h3 className="text-sm font-medium text-foreground">Data</h3>
       <div className="flex flex-col gap-y-4">
-        <PublicationSelection form={form} onSelectNewPublication={onSelectNewPublication} />
-        <TableCopySelection form={form} editMode={false} />
+        <PublicationSelection
+          form={form}
+          clusterId={clusterId}
+          onSelectNewPublication={onSelectNewPublication}
+          showLoadError={showLoadError}
+        />
+        <TableCopySelection
+          form={form}
+          editMode={false}
+          clusterId={clusterId}
+          showLoadError={showLoadError}
+        />
       </div>
     </div>
-    <AdvancedSettings type={type} form={form} group="data" />
+    <AdvancedSettings
+      type={type}
+      form={form}
+      group="data"
+      clusterId={clusterId}
+      revealInvalidSettings={revealInvalidSettings}
+      showLoadError={showLoadError}
+    />
   </section>
 )

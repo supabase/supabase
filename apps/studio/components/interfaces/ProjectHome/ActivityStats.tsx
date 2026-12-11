@@ -1,8 +1,9 @@
+import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { ArchiveIcon, CpuIcon, DatabaseIcon, GitBranchIcon, GithubIcon } from 'lucide-react'
+import { ArchiveIcon, CpuIcon, DatabaseIcon, GitBranchIcon } from 'lucide-react'
 import { useMemo } from 'react'
-import { cn, Skeleton } from 'ui'
+import { cn, GithubIcon, Skeleton } from 'ui'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { HighAvailabilityBadge } from './HighAvailabilityBadge'
@@ -11,15 +12,15 @@ import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastr
 import { ComputeBadgeWrapper } from '@/components/ui/ComputeBadgeWrapper'
 import { DisableInteraction } from '@/components/ui/DisableInteraction'
 import { SingleStat } from '@/components/ui/SingleStat'
-import { useBranchesQuery } from '@/data/branches/branches-query'
+import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useBackupsQuery } from '@/data/database/backups-query'
 import { DatabaseMigration, useMigrationsQuery } from '@/data/database/migrations-query'
 import { useGitHubConnectionsQuery } from '@/data/integrations/github-connections-query'
-import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
+import { useGrant } from '@/lib/grants'
 import { EMPTY_ARR } from '@/lib/void'
 
 interface BranchStatValueProps {
@@ -80,20 +81,24 @@ export const ActivityStats = () => {
   const { data: project } = useSelectedProjectQuery()
   const { isHighAvailability } = useHighAvailability()
   const { data: organization } = useSelectedOrganizationQuery()
-  const { data: resourceWarnings } = useResourceWarningsQuery({ slug: organization?.slug })
-  const projectResourceWarnings = resourceWarnings?.find((warning) => warning.project === ref)
   const parentProjectRef = project?.parent_project_ref ?? project?.ref
 
+  const branchesGrant = useGrant('GET /v1/projects/{ref}/branches', {
+    projectRef: parentProjectRef,
+  })
   const {
     data: branchesData,
-    isPending: isLoadingBranches,
-    isError: isBranchesError,
-  } = useBranchesQuery(
-    {
-      projectRef: parentProjectRef,
-    },
-    { enabled: !isHighAvailability }
+    isPending: isPendingBranches,
+    isError: isBranchesQueryError,
+  } = useQuery(
+    branchesQueryOptions(
+      { projectRef: parentProjectRef, grant: branchesGrant.grant },
+      { enabled: !isHighAvailability }
+    )
   )
+  const isLoadingBranches =
+    branchesGrant.status === 'loading' || (branchesGrant.status === 'granted' && isPendingBranches)
+  const isBranchesError = isBranchesQueryError || branchesGrant.status === 'error'
   const isDefaultProject = project?.parent_project_ref === undefined
   const currentBranch = useMemo(
     () => (branchesData ?? []).find((b) => b.project_ref === ref),
@@ -135,8 +140,14 @@ export const ActivityStats = () => {
       .sort((a, b) => new Date(b.inserted_at).valueOf() - new Date(a.inserted_at).valueOf())[0]
   }, [backupsData])
 
-  const { data: githubConnections, isPending: isLoadingGithubConnections } =
-    useGitHubConnectionsQuery({ organizationId: organization?.id }, { enabled: !!organization?.id })
+  const {
+    data: githubConnections,
+    isPending: isLoadingGithubConnections,
+    isSuccess: isGithubConnectionsSuccess,
+  } = useGitHubConnectionsQuery(
+    { organizationId: organization?.id },
+    { enabled: !!organization?.id }
+  )
   const githubConnection = githubConnections?.find(
     (connection) => connection.project.ref === parentProjectRef
   )
@@ -161,6 +172,7 @@ export const ActivityStats = () => {
           href={getInfrastructurePath(ref)}
           icon={<CpuIcon size={18} strokeWidth={1.5} className="text-foreground" />}
           label={<span>Compute size</span>}
+          trackingProperties={{ stat_type: 'compute' }}
           value={
             <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
               {project?.infra_compute_size ? (
@@ -169,7 +181,6 @@ export const ActivityStats = () => {
                   slug={organization?.slug}
                   cloudProvider={project?.cloud_provider}
                   computeSize={project.infra_compute_size}
-                  resourceWarnings={projectResourceWarnings}
                 />
               ) : (
                 <p className="text-foreground-lighter">Unknown</p>
@@ -183,6 +194,11 @@ export const ActivityStats = () => {
           href={integrationsPath}
           icon={<GithubIcon size={18} strokeWidth={1.5} className="text-foreground" />}
           label={<span>GitHub</span>}
+          trackingProperties={
+            isGithubConnectionsSuccess
+              ? { stat_type: 'github', stat_value: githubConnection ? 1 : 0 }
+              : undefined
+          }
           value={
             isLoadingGithubConnections ? (
               <Skeleton className="h-6 w-24" />

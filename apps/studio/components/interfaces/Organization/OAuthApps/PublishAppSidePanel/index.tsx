@@ -33,8 +33,16 @@ import {
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { AuthorizeRequesterDetails } from '../AuthorizeRequesterDetails'
+import { OAuthAppId } from '../OAuthAppId'
+import { hasDirectDatabaseAccess, isDatabaseManagementReadRequired } from '../OAuthApps.utils'
 import { OAuthSecrets } from '../OAuthSecrets/OAuthSecrets'
 import { AuthorizationSection } from './Authorization'
+import {
+  AuthorizationValues,
+  getAuthorizationChanges,
+  hasAuthorizationChanges,
+} from './Authorization.utils'
+import { AuthorizationConfirmDialog } from './AuthorizationConfirmDialog'
 import {
   formSchema,
   FormSchema,
@@ -50,6 +58,8 @@ import {
 } from '@/data/oauth/oauth-app-create-mutation'
 import { useOAuthAppUpdateMutation } from '@/data/oauth/oauth-app-update-mutation'
 import type { OAuthApp } from '@/data/oauth/oauth-apps-query'
+import { useOrganizationQuery } from '@/data/organizations/organization-query'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { DOCS_URL } from '@/lib/constants'
 import { uuidv4 } from '@/lib/helpers'
 import { uploadAttachment } from '@/lib/upload'
@@ -62,11 +72,30 @@ export interface PublishAppSidePanelProps {
   onCreateSuccess: (app: OAuthAppCreateResponse) => void
 }
 
-const getFormDefaultValues = (
+function getFormDefaultValues(
   selectedApp: OAuthApp | undefined,
-  withOAuthAppScopedGrants = false
-): FormSchema => {
+  withOAuthAppScopedGrants: true
+): FormSchemaWithOAuthAppScopedGrants
+function getFormDefaultValues(
+  selectedApp: OAuthApp | undefined,
+  withOAuthAppScopedGrants: false
+): FormSchema
+function getFormDefaultValues(
+  selectedApp: OAuthApp | undefined,
+  withOAuthAppScopedGrants: boolean = false
+): FormSchema | FormSchemaWithOAuthAppScopedGrants {
   if (selectedApp) {
+    if (!withOAuthAppScopedGrants) {
+      return {
+        name: selectedApp.name,
+        website: selectedApp.website,
+        redirect_uris:
+          selectedApp.redirect_uris?.map((url) => {
+            return { id: uuidv4(), value: url }
+          }) ?? [],
+      }
+    }
+
     return {
       name: selectedApp.name,
       website: selectedApp.website,
@@ -74,17 +103,15 @@ const getFormDefaultValues = (
         selectedApp.redirect_uris?.map((url) => {
           return { id: uuidv4(), value: url }
         }) ?? [],
-      ...(withOAuthAppScopedGrants
-        ? {
-            // TODO: read the next 4 props from the selected app once implemented in backend
-            // Set to true to verify it can't be changed once enabled
-            member_bound_grant: true,
-            member_bound_grant_confirmed: true,
-            // Set to false to verify it can be changed if it wasn't enabled before
-            project_scoping: false,
-            project_scoping_confirmed: false,
-          }
-        : {}),
+      ...getSavedAuthorizationValues(selectedApp),
+    }
+  }
+
+  if (!withOAuthAppScopedGrants) {
+    return {
+      name: '',
+      website: '',
+      redirect_uris: [{ id: uuidv4(), value: '' }],
     }
   }
 
@@ -92,14 +119,15 @@ const getFormDefaultValues = (
     name: '',
     website: '',
     redirect_uris: [{ id: uuidv4(), value: '' }],
-    ...(withOAuthAppScopedGrants
-      ? {
-          member_bound_grant: false,
-          member_bound_grant_confirmed: false,
-          project_scoping: false,
-          project_scoping_confirmed: false,
-        }
-      : {}),
+    member_bound_grant: false,
+    project_scoping: false,
+  }
+}
+
+function getSavedAuthorizationValues(selectedApp: OAuthApp | undefined): AuthorizationValues {
+  return {
+    member_bound_grant: selectedApp?.grant_kind === 'member_bound',
+    project_scoping: selectedApp?.project_scoping_mode === true,
   }
 }
 
@@ -113,9 +141,13 @@ export const PublishAppSidePanel = ({
 }: PublishAppSidePanelProps) => {
   const { slug } = useParams()
   const uploadButtonRef = useRef<HTMLInputElement | null>(null)
-  const areOAuthAppScopedGrantsEnabled = useFlag('OauthAppScopedGrants')
+  const areOAuthAppScopedGrantsEnabled = useFlag('enableScopedOAuthPublish')
 
-  const { mutateAsync: createOAuthApp } = useOAuthAppCreateMutation({
+  const { data: organization } = useSelectedOrganizationQuery()
+  const { data: organizationDetails } = useOrganizationQuery({ slug }, { enabled: visible })
+
+  const [isSavingApp, setIsSavingApp] = useState(false)
+  const { mutateAsync: createOAuthApp, isPending: isCreating } = useOAuthAppCreateMutation({
     onSuccess: (res, variables) => {
       toast.success(`Successfully created OAuth app "${variables.name}"!`)
       onClose()
@@ -125,7 +157,7 @@ export const PublishAppSidePanel = ({
       toast.error(`Failed to create OAuth application: ${error.message}`)
     },
   })
-  const { mutateAsync: updateOAuthApp } = useOAuthAppUpdateMutation({
+  const { mutateAsync: updateOAuthApp, isPending: isUpdating } = useOAuthAppUpdateMutation({
     onSuccess: (_, variables) => {
       toast.success(`Successfully updated OAuth app "${variables.name}"!`)
       onClose()
@@ -139,13 +171,24 @@ export const PublishAppSidePanel = ({
   const [iconFile, setIconFile] = useState<File>()
   const [iconUrl, setIconUrl] = useState<string>()
   const [scopes, setScopes] = useState<OAuthScope[]>([])
+  const hasScopeError = isDatabaseManagementReadRequired(scopes)
+  const [valuesPendingConfirmation, setValuesPendingConfirmation] =
+    useState<FormSchemaWithOAuthAppScopedGrants>()
+
+  const savedAuthorizationValues = getSavedAuthorizationValues(selectedApp)
+  const pendingAuthorizationChanges = getAuthorizationChanges(
+    savedAuthorizationValues,
+    valuesPendingConfirmation ?? savedAuthorizationValues
+  )
 
   useEffect(() => {
+    setValuesPendingConfirmation(undefined)
+
     if (visible) {
       setIconFile(undefined)
 
       if (selectedApp !== undefined) {
-        setScopes((selectedApp?.scopes ?? []) as OAuthScope[])
+        setScopes(selectedApp.scopes ?? [])
         setIconUrl(selectedApp.icon === null ? undefined : selectedApp.icon)
       } else {
         setScopes([])
@@ -163,21 +206,48 @@ export const PublishAppSidePanel = ({
     event.target.value = ''
   }
 
-  const onSubmit: SubmitHandler<FormSchema> = async (values) => {
+  const saveApp = async (values: FormSchema | FormSchemaWithOAuthAppScopedGrants) => {
+    if (hasScopeError) return
     if (!slug) return console.error('Slug is required')
+    if (isSaving) return
 
-    const { name, website, redirect_uris } = values
-    const uploadedIconUrl =
-      iconFile !== undefined
-        ? await uploadAttachment('oauth-app-icons', `${slug}/${uuidv4()}.png`, iconFile)
-        : iconUrl
+    setIsSavingApp(true)
+
+    let uploadedIconUrl = iconUrl
+    if (iconFile !== undefined) {
+      try {
+        uploadedIconUrl = await uploadAttachment(
+          'oauth-app-icons',
+          `${slug}/${uuidv4()}.png`,
+          iconFile
+        )
+      } catch {
+        uploadedIconUrl = undefined
+      }
+    }
 
     if (iconFile !== undefined && uploadedIconUrl === undefined) {
       toast.error('Failed to upload OAuth application icon')
+      setIsSavingApp(false)
       return
     }
 
     try {
+      const { name, website, redirect_uris } = values
+      let member_bound_grant, project_scoping
+      if (isFormValuesWithOAuthAppScopedGrants(values, areOAuthAppScopedGrantsEnabled)) {
+        member_bound_grant = values.member_bound_grant
+        project_scoping = values.project_scoping
+      }
+
+      if (
+        hasDirectDatabaseAccess(scopes) &&
+        (member_bound_grant ?? savedAuthorizationValues.member_bound_grant)
+      ) {
+        toast.error('Remove database token access before using member authorization')
+        return
+      }
+
       if (selectedApp === undefined) {
         // Create application
         await createOAuthApp({
@@ -187,6 +257,12 @@ export const PublishAppSidePanel = ({
           redirect_uris: redirect_uris.map((uris) => uris.value),
           scopes,
           icon: uploadedIconUrl,
+          ...(areOAuthAppScopedGrantsEnabled
+            ? {
+                grant_kind: member_bound_grant ? 'member_bound' : 'organization_bound',
+                project_scoping_mode: project_scoping,
+              }
+            : {}),
         })
       } else {
         // Update application
@@ -198,28 +274,57 @@ export const PublishAppSidePanel = ({
           redirect_uris: redirect_uris.map((uris) => uris.value),
           scopes,
           icon: uploadedIconUrl,
+          ...(areOAuthAppScopedGrantsEnabled
+            ? {
+                grant_kind: member_bound_grant ? 'member_bound' : 'organization_bound',
+                project_scoping_mode: project_scoping,
+              }
+            : {}),
         })
       }
     } catch {
       // Error side effects are handled in the mutation hook options
+    } finally {
+      setIsSavingApp(false)
     }
   }
 
-  const form = useForm<
-    typeof areOAuthAppScopedGrantsEnabled extends true
-      ? FormSchemaWithOAuthAppScopedGrants
-      : FormSchema
-  >({
+  const onSubmit: SubmitHandler<FormSchema | FormSchemaWithOAuthAppScopedGrants> = async (
+    values
+  ) => {
+    if (hasScopeError) return
+    if (isFormValuesWithOAuthAppScopedGrants(values, areOAuthAppScopedGrantsEnabled)) {
+      const changes = getAuthorizationChanges(savedAuthorizationValues, values)
+      if (hasAuthorizationChanges(changes)) {
+        setValuesPendingConfirmation(values)
+        return
+      }
+    }
+
+    await saveApp(values)
+  }
+
+  const onConfirmPermanentChanges = async () => {
+    if (valuesPendingConfirmation === undefined) return
+    await saveApp(valuesPendingConfirmation)
+    setValuesPendingConfirmation(undefined)
+  }
+
+  const form = useForm<FormSchemaWithOAuthAppScopedGrants>({
+    // @ts-expect-error known issue in TS https://github.com/microsoft/TypeScript/issues/50754
     defaultValues: getFormDefaultValues(selectedApp, areOAuthAppScopedGrantsEnabled),
     resolver: zodResolver(
       areOAuthAppScopedGrantsEnabled ? formSchemaWithOAuthAppScopedGrants : formSchema
     ),
   })
   const { reset } = form
-  const { errors, isSubmitting } = form.formState
+  const { errors, isSubmitting, submitCount } = form.formState
+  const showSubmitError = submitCount > 0 && (hasScopeError || Object.keys(errors).length > 0)
+  const isSaving = isSubmitting || isSavingApp || isCreating || isUpdating
 
   useEffect(() => {
     if (visible) {
+      // @ts-expect-error known issue in TS https://github.com/microsoft/TypeScript/issues/50754
       const defaultValues = getFormDefaultValues(selectedApp, areOAuthAppScopedGrantsEnabled)
       reset(defaultValues)
     }
@@ -227,6 +332,8 @@ export const PublishAppSidePanel = ({
 
   const name = useWatch({ name: 'name', control: form.control })
   const website = useWatch({ name: 'website', control: form.control })
+  const watchedMemberBound = useWatch({ control: form.control, name: 'member_bound_grant' })
+  const isMemberBound = watchedMemberBound ?? savedAuthorizationValues.member_bound_grant
 
   const {
     fields: callbackUrlsFields,
@@ -246,33 +353,38 @@ export const PublishAppSidePanel = ({
       }
       onCancel={() => onClose()}
       customFooter={
-        <div className="flex items-center justify-between w-full px-4 sm:px-6 py-4 border-t bg-overlay">
-          <Button
-            onClick={() => setShowPreview(true)}
-            disabled={name.length === 0 || website.length === 0}
-          >
-            Preview consent for users
-          </Button>
-          <div className="flex items-center space-x-2">
-            <Button disabled={isSubmitting} onClick={() => onClose()}>
-              Cancel
-            </Button>
-            <Shortcut
-              id={SHORTCUT_IDS.ORG_OAUTH_APPS_SUBMIT}
-              onTrigger={() => form.handleSubmit(onSubmit)()}
-              options={{ enabled: visible && !isSubmitting }}
-              side="top"
+        <div className="w-full px-4 sm:px-6 py-4 border-t bg-overlay">
+          <p role="alert" className="text-sm text-destructive empty:hidden mb-2">
+            {showSubmitError ? 'Fix the errors above to continue.' : null}
+          </p>
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              onClick={() => setShowPreview(true)}
+              disabled={name.length === 0 || website.length === 0}
             >
-              <Button
-                variant="primary"
-                type="submit"
-                form={FORM_ID}
-                loading={isSubmitting}
-                disabled={isSubmitting}
-              >
-                Confirm
+              Preview consent for users
+            </Button>
+            <div className="flex items-center space-x-2">
+              <Button disabled={isSaving} onClick={() => onClose()}>
+                Cancel
               </Button>
-            </Shortcut>
+              <Shortcut
+                id={SHORTCUT_IDS.ORG_OAUTH_APPS_SUBMIT}
+                onTrigger={() => form.handleSubmit(onSubmit)()}
+                options={{ enabled: visible && !isSaving }}
+                side="top"
+              >
+                <Button
+                  variant="primary"
+                  type="submit"
+                  form={FORM_ID}
+                  loading={isSaving}
+                  disabled={isSaving}
+                >
+                  Confirm
+                </Button>
+              </Shortcut>
+            </div>
           </div>
         </div>
       }
@@ -286,17 +398,31 @@ export const PublishAppSidePanel = ({
                   control={form.control}
                   name="name"
                   render={({ field }) => (
-                    <FormItemLayout
-                      layout="vertical"
-                      label="Application name"
-                      description={selectedApp?.id && `ID: ${selectedApp.id}`}
-                    >
+                    <FormItemLayout layout="vertical" label="Application name">
                       <FormControl className="col-span-6">
                         <Input {...field} />
                       </FormControl>
                     </FormItemLayout>
                   )}
                 />
+                {selectedApp && (
+                  <div className="space-y-4">
+                    <div className="space-y-1">
+                      <p className="text-sm text-foreground">Client ID</p>
+                      <p className="text-xs text-foreground-lighter">
+                        Used to identify your app when it makes OAuth requests to Supabase.
+                      </p>
+                      <OAuthAppId id={selectedApp.client_id ?? ''} shorten={false} />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm text-foreground">App ID</p>
+                      <p className="text-xs text-foreground-lighter">
+                        Used to manage your app on Supabase, such as updating or deleting it.
+                      </p>
+                      <OAuthAppId id={selectedApp.id} shorten={false} />
+                    </div>
+                  </div>
+                )}
                 <FormField
                   control={form.control}
                   name="website"
@@ -367,6 +493,7 @@ export const PublishAppSidePanel = ({
                 <input
                   multiple
                   type="file"
+                  aria-label="Logo"
                   ref={uploadButtonRef}
                   className="hidden"
                   accept="image/png, image/jpeg"
@@ -438,7 +565,13 @@ export const PublishAppSidePanel = ({
           {isFormSchemaWithOAuthAppScopedGrants(form.control, areOAuthAppScopedGrantsEnabled) && (
             <>
               <SidePanel.Separator />
-              <AuthorizationSection control={form.control} />
+              <AuthorizationSection
+                control={form.control}
+                savedValues={selectedApp === undefined ? undefined : savedAuthorizationValues}
+                organizationName={organization?.name}
+                scopes={scopes}
+                hasDirectDatabaseAccess={hasDirectDatabaseAccess(scopes)}
+              />
             </>
           )}
 
@@ -452,10 +585,17 @@ export const PublishAppSidePanel = ({
                   user when adding an app to their organization and all of its projects.
                 </span>
               </div>
-              <DocsButton href={`${DOCS_URL}/guides/platform/oauth-apps/oauth-scopes`} />
+              <DocsButton
+                href={`${DOCS_URL}/guides/integrations/build-a-supabase-oauth-integration/oauth-scopes`}
+              />
             </div>
 
-            <ScopesPanel scopes={scopes} setScopes={setScopes} />
+            <ScopesPanel
+              scopes={scopes}
+              setScopes={setScopes}
+              isDirectDatabaseAccessEligible={organizationDetails?.is_trusted_partner === true}
+              isMemberBound={isMemberBound}
+            />
           </div>
 
           <AlertDialog open={showPreview} onOpenChange={(open) => setShowPreview(open)}>
@@ -487,6 +627,14 @@ export const PublishAppSidePanel = ({
           </AlertDialog>
         </form>
       </Form>
+
+      <AuthorizationConfirmDialog
+        visible={valuesPendingConfirmation !== undefined}
+        loading={isSaving}
+        changes={pendingAuthorizationChanges}
+        onCancel={() => setValuesPendingConfirmation(undefined)}
+        onConfirm={() => onConfirmPermanentChanges()}
+      />
     </SidePanel>
   )
 }
@@ -495,5 +643,12 @@ const isFormSchemaWithOAuthAppScopedGrants = (
   _schema: Control<FormSchema> | Control<FormSchemaWithOAuthAppScopedGrants>,
   withOAuthAppScopedGrants: boolean
 ): _schema is Control<FormSchemaWithOAuthAppScopedGrants> => {
+  return withOAuthAppScopedGrants
+}
+
+const isFormValuesWithOAuthAppScopedGrants = (
+  _values: FormSchema | FormSchemaWithOAuthAppScopedGrants,
+  withOAuthAppScopedGrants: boolean
+): _values is FormSchemaWithOAuthAppScopedGrants => {
   return withOAuthAppScopedGrants
 }

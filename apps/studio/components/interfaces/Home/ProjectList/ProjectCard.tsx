@@ -1,5 +1,5 @@
-import { CopyIcon, GithubIcon, MoreVerticalIcon, SettingsIcon } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { useNavigate } from '@tanstack/react-router'
+import { CopyIcon, MoreVerticalIcon, SettingsIcon } from 'lucide-react'
 import InlineSVG from 'react-inlinesvg'
 import { toast } from 'sonner'
 import {
@@ -9,6 +9,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  GithubIcon,
 } from 'ui'
 
 import { inferProjectStatus } from './ProjectCard.utils'
@@ -23,6 +24,7 @@ import { getComputeSize, OrgProject } from '@/data/projects/org-projects-infinit
 import type { ResourceWarning } from '@/data/usage/resource-warnings-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { BASE_PATH } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 import type { Organization } from '@/types'
 
 export interface ProjectCardProps {
@@ -43,7 +45,8 @@ export const ProjectCard = ({
   vercelIntegration,
   resourceWarnings,
 }: ProjectCardProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
+  const track = useTrack()
   const { name, ref: projectRef } = project
 
   const { projectHomepageShowInstanceSize } = useIsFeatureEnabled([
@@ -94,6 +97,10 @@ export const ProjectCard = ({
                             e.stopPropagation()
                             copyToClipboard(projectRef)
                             toast.success('Copied project ID to clipboard')
+                            track('org_project_card_action_clicked', {
+                              action: 'copy_id',
+                              viewMode: 'grid',
+                            })
                           }}
                         >
                           <CopyIcon size={14} />
@@ -103,7 +110,14 @@ export const ProjectCard = ({
                           className="gap-x-2"
                           onClick={(e) => {
                             e.stopPropagation()
-                            router.push(`/project/${projectRef}/settings/general`)
+                            track('org_project_card_action_clicked', {
+                              action: 'settings',
+                              viewMode: 'grid',
+                            })
+                            navigate({
+                              to: '/project/$ref/settings/general',
+                              params: { ref: projectRef },
+                            })
                           }}
                         >
                           <SettingsIcon size={14} />
@@ -122,7 +136,6 @@ export const ProjectCard = ({
                     projectRef={project.ref}
                     cloudProvider={project.cloud_provider}
                     computeSize={getComputeSize(project)}
-                    resourceWarnings={resourceWarnings}
                     badgeClassName="text-[10px] leading-none tracking-[0.07em]"
                   />
                 )}

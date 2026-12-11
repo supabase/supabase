@@ -73,11 +73,13 @@ const TableOptionsSkeleton = () => (
 
 interface TableOptionsProps {
   control: Control<DestinationPanelSchemaType>
+  clusterId?: string
+  showLoadError?: boolean
 }
 
-export const TableOptions = ({ control }: TableOptionsProps) => {
+export const TableOptions = ({ control, clusterId, showLoadError = true }: TableOptionsProps) => {
   const { ref: projectRef } = useParams()
-  const sourceId = useReplicationSourceId({ projectRef })
+  const sourceId = useReplicationSourceId({ projectRef, clusterId })
   const publicationName = useWatch({ control, name: 'publicationName' })
   const tableOptions = useWatch({ control, name: 'tableOptions' }) ?? []
   const [expandedTableId, setExpandedTableId] = useState<number>()
@@ -90,6 +92,7 @@ export const TableOptions = ({ control }: TableOptionsProps) => {
     isSuccess: isPublicationSuccess,
   } = useReplicationPublicationQuery({
     projectRef,
+    clusterId,
     sourceId,
     publicationName,
   })
@@ -133,7 +136,7 @@ export const TableOptions = ({ control }: TableOptionsProps) => {
   const shouldResolvePartitionAncestry =
     selectedPublication?.config.type === 'tables' && tablesNeedingPartitionAncestry.size > 0
   const { data: sourceTables = [], isPending: isSourceTablesPending } = useReplicationTablesQuery(
-    { projectRef, sourceId },
+    { projectRef, clusterId, sourceId },
     {
       enabled: unavailableTableOptions.length > 0 || shouldResolvePartitionAncestry,
     }
@@ -158,6 +161,8 @@ export const TableOptions = ({ control }: TableOptionsProps) => {
   }
 
   if (isPublicationError) {
+    if (!showLoadError) return null
+
     return (
       <Admonition
         type="warning"
@@ -204,6 +209,7 @@ export const TableOptions = ({ control }: TableOptionsProps) => {
               isPublicationColumnsPending,
               publishedColumnNames,
               tableId: table.id,
+              clusterId,
             }
 
             return (

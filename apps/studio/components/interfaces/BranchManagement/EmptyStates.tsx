@@ -1,6 +1,5 @@
-import { GithubIcon } from 'lucide-react'
-import Link from 'next/link'
-import { Button } from 'ui'
+import { Link } from '@tanstack/react-router'
+import { Button, GithubIcon } from 'ui'
 
 import { BranchSelector } from './BranchSelector'
 import { DocsButton } from '@/components/ui/DocsButton'
@@ -39,7 +38,9 @@ export const PullRequestsEmptyState = ({
           </Button>
         ) : (
           <Button asChild variant="outline">
-            <Link href={`/project/${projectRef}/settings/integrations`}>Connect to GitHub</Link>
+            <Link to="/project/$ref/settings/integrations" params={{ ref: projectRef ?? '_' }}>
+              Connect to GitHub
+            </Link>
           </Button>
         )}
         <BranchSelector

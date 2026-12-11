@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useParams } from 'common'
 import { LockIcon, MailIcon } from 'lucide-react'
 import { SubmitHandler, useForm } from 'react-hook-form'
@@ -23,7 +22,8 @@ import {
 import * as z from 'zod'
 
 import { useUserCreateMutation } from '@/data/auth/user-create-mutation'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useTrack } from '@/lib/telemetry/track'
 
 export type CreateUserModalProps = {
   visible: boolean
@@ -38,13 +38,18 @@ const CreateUserFormSchema = z.object({
 
 const CreateUserModal = ({ visible, setVisible }: CreateUserModalProps) => {
   const { ref: projectRef } = useParams()
-  const { can: canCreateUsers } = useAsyncCheckPermissions(
-    PermissionAction.AUTH_EXECUTE,
-    'create_user'
+  const track = useTrack()
+  const { can: canCreateUsers } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.AUTH_USERS_WRITE
   )
 
   const { mutate: createUser, isPending: isCreatingUser } = useUserCreateMutation({
-    onSuccess(res) {
+    onSuccess(res, variables) {
+      track(
+        'auth_user_created',
+        { method: 'create', autoConfirm: variables.user.autoConfirmUser },
+        { project: variables.projectRef }
+      )
       toast.success(`Successfully created user: ${res.email}`)
       form.reset({ email: '', password: '', autoConfirmUser: true })
       setVisible(false)

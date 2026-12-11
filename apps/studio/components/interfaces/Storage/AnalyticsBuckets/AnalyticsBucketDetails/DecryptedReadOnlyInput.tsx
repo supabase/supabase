@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ExternalLinkIcon, EyeIcon, EyeOffIcon, LoaderIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { Button, CardContent, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
@@ -56,7 +56,9 @@ export const DecryptedReadOnlyInput = ({
                   <Link
                     target="_blank"
                     rel="noreferrer noopener"
-                    href={`/project/${ref}/integrations/vault/secrets?search=${value}`}
+                    to="/project/$ref/integrations/$id/$pageId"
+                    params={{ ref: ref ?? '_', id: 'vault', pageId: 'secrets' }}
+                    search={{ search: value }}
                   >
                     <ExternalLinkIcon
                       size={14}

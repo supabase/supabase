@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { isEqual } from 'lodash'
 import { HelpCircleIcon, SettingsIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -255,7 +255,7 @@ export const QueueSettings = ({}: QueueSettingsProps) => {
             {isExposed && (
               <>
                 These will also determine access to each function available from the{' '}
-                <code className="text-code-inline">pgmq_public</code> schema.
+                <code>pgmq_public</code> schema.
               </>
             )}
           </SheetDescription>
@@ -272,7 +272,8 @@ export const QueueSettings = ({}: QueueSettingsProps) => {
                   You may opt to manage your queues via any Supabase client libraries or PostgREST
                   endpoints by enabling this in the{' '}
                   <Link
-                    href={`/project/${project?.ref}/integrations/queues/settings`}
+                    to="/project/$ref/integrations/$id/$pageId"
+                    params={{ ref: project?.ref ?? '_', id: 'queues', pageId: 'settings' }}
                     className="underline transition underline-offset-2 decoration-foreground-lighter hover:decoration-foreground"
                   >
                     queues settings
@@ -304,10 +305,12 @@ export const QueueSettings = ({}: QueueSettingsProps) => {
                           <TooltipContent side="bottom" className="w-64 flex flex-col gap-y-1">
                             <p>
                               Required for{' '}
-                              {relatedFunctions.length === 6
-                                ? 'all'
-                                : `the following ${relatedFunctions.length}`}{' '}
-                              functions:
+                              {relatedFunctions.length === 6 ? (
+                                <span>all</span>
+                              ) : (
+                                <span>{`the following ${relatedFunctions.length}`}</span>
+                              )}{' '}
+                              <span>functions:</span>
                             </p>
                             <div className="max-w-full flex flex-wrap gap-x-0.5 gap-y-1">
                               {relatedFunctions.map((y) => (

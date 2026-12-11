@@ -1,3 +1,10 @@
+<!--
+Still in progress, or blocked by another PR or an unshipped feature? Keep this PR as a draft. If it's blocked, replace this comment with:
+
+> [!IMPORTANT]
+> This PR relies on #000 being merged first.
+-->
+
 ## Problem
 
 Describe what went wrong or what need emerged to justify this bug fix, feature, or change.
@@ -30,6 +37,18 @@ Copy the preview base URL from the Vercel bot comment on this PR. Use the follow
 Optionally add any other context or screenshots.
 
 -->
+
+## Review priority (docs PRs only)
+
+<!--
+Low is selected by default. If this docs PR needs a faster review and you're on the Supabase team, select a higher priority. The highest selected priority applies.
+PRs from forks are always reviewed as Low, so you can skip this section.
+-->
+
+- [ ] Critical: needs a review as soon as possible
+- [ ] Urgent: the feature ships soon, or it's blocking something else
+- [ ] Moderate: good to have soon, not urgent
+- [x] Low: get to it when you can
 
 ## Review instructions
 
