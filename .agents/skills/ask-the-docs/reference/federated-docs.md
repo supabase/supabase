@@ -120,8 +120,9 @@ flowchart TB
 - GraphQL is listed in `PUBLISHED_SECTIONS` comments as _"technically
   published, but completely federated"_ — no MDX under `content/guides/graphql/`.
 
-Canonical starter example:
-`apps/docs/app/guides/ai/python/[slug]/page.tsx` (vecs).
+For vecs, start with `apps/docs/scripts/federated-content/sources/python.ts`
+for the upstream source and `pageMap`. The route at
+`apps/docs/app/guides/ai/python/[[...slug]]/page.tsx` reads the resulting guide files.
 
 ## Link and markdown transforms
 
