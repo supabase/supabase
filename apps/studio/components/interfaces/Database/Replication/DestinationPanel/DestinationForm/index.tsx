@@ -10,10 +10,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 import * as z from 'zod'
 
 import { PipelineConnectionSection } from '../../CreatePipeline/PipelineConnectionSection'
-import { PipelineDataReview } from '../../CreatePipeline/PipelineDataReview'
 import { PipelineDataSection } from '../../CreatePipeline/PipelineDataSection'
-import { PipelineDestinationReview } from '../../CreatePipeline/PipelineDestinationReview'
-import { PipelineReviewCosts } from '../../CreatePipeline/PipelineReviewCosts'
 import { PipelineValidationAdmonition } from '../../CreatePipeline/PipelineValidationAdmonition'
 import {
   useIsPipelinesBigQueryEnabled,
@@ -62,7 +59,9 @@ import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-
 import { useReplicationPublicationNamesQuery } from '@/data/replication/publication-names-query'
 import { useReplicationPublicationQuery } from '@/data/replication/publication-query'
 import { useReplicationSourceId } from '@/data/replication/sources-query'
+import { useLatest } from '@/hooks/misc/useLatest'
 import { useIsOrioleDb, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import type { StudioError } from '@/lib/errors/studio-errors'
 
 const formId = 'destination-editor'
 
@@ -76,6 +75,11 @@ interface DestinationFormProps {
   checkIsDirtyRef?: RefObject<() => boolean>
   onClose: () => void
   onCancel?: () => void
+  databaseRegion?: string
+  isPreparingRegion?: boolean
+  isDatabaseRegionBlocked?: boolean
+  regionPreparationFailure?: { error: StudioError; onRetry: () => void }
+  onStartCreationValidation?: (clusterId: string | undefined) => boolean
 }
 
 export const DestinationForm = ({
@@ -87,6 +91,11 @@ export const DestinationForm = ({
   checkIsDirtyRef,
   onClose,
   onCancel = onClose,
+  databaseRegion,
+  isPreparingRegion = false,
+  isDatabaseRegionBlocked = false,
+  regionPreparationFailure,
+  onStartCreationValidation,
 }: DestinationFormProps) => {
   const { ref: projectRef } = useParams()
   const isOrioleDb = useIsOrioleDb({ enabled: selectedType === 'DuckLake' })
@@ -250,9 +259,13 @@ export const DestinationForm = ({
       ? selectedPublication.tables
       : []
 
+  const isDatabaseRegionBlockedRef = useLatest(isDatabaseRegionBlocked)
   const isSubmitDisabled =
     isSaving ||
     (isManagedDuckLake && isDuckLakeProjectBlocked) ||
+    isPreparingRegion ||
+    isDatabaseRegionBlocked ||
+    !!regionPreparationFailure ||
     !isExistingConfigReady ||
     !isSuccessPublicationNames ||
     (!!publicationName && !isSuccessPublication) ||
@@ -285,6 +298,7 @@ export const DestinationForm = ({
   }
 
   const onSubmit = async (rawData: z.infer<typeof FormSchema>) => {
+    if (isPreparingRegion || isDatabaseRegionBlocked || regionPreparationFailure) return
     if (rawData.ducklakeMode === DUCKLAKE_MODE_SUPABASE && isDuckLakeProjectBlocked) return
 
     if (!isSuccessPublication || !selectedPublication) {
@@ -351,6 +365,8 @@ export const DestinationForm = ({
       return
     }
 
+    if (onStartCreationValidation && !onStartCreationValidation(clusterId)) return
+
     const previousValidationFailures = allValidationFailures
     const previousWarnings = previousValidationFailures.filter((f) => f.failure_type === 'warning')
     const previousFailuresAreOnlyWarnings =
@@ -366,6 +382,7 @@ export const DestinationForm = ({
         }, 100)
       },
     })
+    if (isDatabaseRegionBlockedRef.current) return
     if (!validationResult.canContinue) {
       // Critical failures shown inline — stop so user can fix them
       return
@@ -392,13 +409,13 @@ export const DestinationForm = ({
 
   // Confirming create warnings advances to the cost dialog.
   const handleValidationWarningsConfirm = () => {
-    if (!pendingFormValues) return
+    if (isDatabaseRegionBlocked || !pendingFormValues) return
     setShowValidationWarningsDialog(false)
     openCostDialog(pendingFormValues)
   }
 
   const handleCostConfirm = async () => {
-    if (!pendingFormValues) return
+    if (isDatabaseRegionBlocked || !pendingFormValues) return
 
     const values = pendingFormValues
     setShowCostDialog(false)
@@ -452,6 +469,8 @@ export const DestinationForm = ({
               <AlertError
                 className="mx-5 mt-5"
                 subject="Failed to load project"
+                showInstructions={false}
+                hideContactSupport
                 error={projectError ?? { message: 'The project database version is unavailable.' }}
                 projectRef={projectRef}
                 additionalActions={
@@ -477,16 +496,55 @@ export const DestinationForm = ({
     </>
   )
 
+  const regionField = (
+    <>
+      {!isDatabaseRegionBlocked && (
+        <PipelineRegionField
+          clusterId={clusterId}
+          databaseRegion={databaseRegion}
+          isPreparing={isPreparingRegion}
+          isEditing={editMode}
+        />
+      )}
+      {regionPreparationFailure && (
+        <AlertError
+          error={regionPreparationFailure.error}
+          subject="Failed to prepare pipeline region"
+          showInstructions={false}
+          hideContactSupport
+          projectRef={projectRef}
+          additionalActions={
+            <Button
+              type="button"
+              loading={isPreparingRegion}
+              onClick={regionPreparationFailure.onRetry}
+            >
+              Retry
+            </Button>
+          }
+        />
+      )}
+    </>
+  )
+
   return (
     <>
       <SheetSection className="grow overflow-auto px-0 py-0">
         {typeSelection}
         <Form {...form}>
           <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-            <fieldset disabled={!isExistingConfigReady} className="contents">
+            <fieldset
+              disabled={!isExistingConfigReady || isPreparingRegion || isDatabaseRegionBlocked}
+              className="contents"
+            >
               {shouldShowConnectionSection && (
                 <>
-                  <PipelineConnectionSection type={selectedType} form={form} clusterId={clusterId}>
+                  <PipelineConnectionSection
+                    type={selectedType}
+                    form={form}
+                    clusterId={clusterId}
+                    regionField={regionField}
+                  >
                     {destinationFields}
                   </PipelineConnectionSection>
                   <DialogSectionSeparator />
@@ -520,11 +578,7 @@ export const DestinationForm = ({
                         onSelectNewPublication={() => setPublicationPanelVisible(true)}
                       />
                       <TableCopySelection form={form} editMode={editMode} clusterId={clusterId} />
-                      <PipelineRegionField
-                        destinationType={selectedType}
-                        clusterId={clusterId}
-                        isEditing={editMode}
-                      />
+                      {regionField}
                     </div>
                   </div>
 
@@ -537,29 +591,6 @@ export const DestinationForm = ({
                     type={selectedType}
                     form={form}
                     group="all"
-                    clusterId={clusterId}
-                  />
-                </>
-              )}
-
-              {shouldShowConnectionSection && (
-                <>
-                  <DialogSectionSeparator />
-                  <PipelineDestinationReview
-                    type={selectedType}
-                    control={form.control}
-                    clusterId={clusterId}
-                  />
-                  <DialogSectionSeparator />
-                  <PipelineDataReview
-                    type={selectedType}
-                    control={form.control}
-                    publication={selectedPublication}
-                  />
-                  <DialogSectionSeparator />
-                  <PipelineReviewCosts
-                    control={form.control}
-                    publication={selectedPublication}
                     clusterId={clusterId}
                   />
                 </>
@@ -623,7 +654,7 @@ export const DestinationForm = ({
       </SheetFooter>
 
       <NewPublicationPanel
-        visible={publicationPanelVisible}
+        visible={publicationPanelVisible && !isDatabaseRegionBlocked}
         clusterId={clusterId}
         onClose={(newPublication?: string) => {
           if (newPublication) {
@@ -649,7 +680,7 @@ export const DestinationForm = ({
       />
 
       <ValidationWarningsDialog
-        open={showValidationWarningsDialog}
+        open={showValidationWarningsDialog && !isDatabaseRegionBlocked}
         onOpenChange={setShowValidationWarningsDialog}
         isLoading={isSaving}
         warningCount={validationWarnings.length}
@@ -657,7 +688,7 @@ export const DestinationForm = ({
       />
 
       <PipelineCostDialog
-        open={showCostDialog}
+        open={showCostDialog && !isDatabaseRegionBlocked}
         clusterId={clusterId}
         isConfirming={isSaving}
         publicationName={pendingFormValues?.publicationName}
