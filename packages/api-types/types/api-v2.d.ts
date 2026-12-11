@@ -904,7 +904,7 @@ export interface paths {
     post?: never
     /**
      * Disable Warehouse replication and access
-     * @description Stops replication and removes the Warehouse publication, FDW and dependent foreign tables, reader group, catalog access and query routing asynchronously. Stored Warehouse data is retained by default. Set delete_data=true to permanently delete the managed catalog schema and dedicated Storage bucket; destination SQL and Storage write permissions are also required. Legacy shared buckets and source Postgres tables are preserved. Reader memberships are not restored on re-enablement. Safe retries return the existing cleanup identity; changing an in-progress data policy returns a conflict. Poll the linked teardown for completion or partial cleanup failures.
+     * @description Stops replication and removes the Warehouse publication, reader group, catalog access and query routing asynchronously. Stored Warehouse data is retained by default. Set delete_data=true to permanently delete the managed catalog schema and dedicated Storage bucket; destination SQL and Storage write permissions are also required. Legacy shared buckets and source Postgres tables are preserved. Reader memberships are not restored on re-enablement. Safe retries return the existing cleanup identity; changing an in-progress data policy returns a conflict. Poll the linked teardown for completion or partial cleanup failures.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -1141,7 +1141,7 @@ export interface paths {
     put?: never
     /**
      * Set up Warehouse or replace its replication selection
-     * @description Replaces the full selection, preserving existing placement and destination settings. Resolves source identities under the mutation lock. Empty selections asynchronously disable Warehouse while retaining data. FDW installation is opt-in. Acceptance does not imply completed synchronization.
+     * @description Replaces the full selection, preserving existing placement and destination settings. Resolves source identities under the mutation lock. Empty selections asynchronously disable Warehouse while retaining data. Acceptance does not imply completed synchronization.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -1161,7 +1161,7 @@ export interface paths {
     }
     /**
      * Get Warehouse initial synchronization status
-     * @description Returns setup phases, linked tables, pipeline and routing state, cleanup errors, and optional FDW inspection. Set inspect_fdw=false to skip database FDW inspection. A null table replication_state means no observation is available. Status succeeded requires initial copy, a running pipeline and ready routing; it does not verify query connectivity. Pass the selection_id returned by enable to reject a changed selection while waiting.
+     * @description Returns setup phases, linked tables, pipeline and routing state, and cleanup errors. A null table replication_state means no observation is available. Status succeeded requires initial copy, a running pipeline and ready routing; it does not verify query connectivity. Pass the selection_id returned by enable to reject a changed selection while waiting.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -1183,7 +1183,7 @@ export interface paths {
     }
     /**
      * Get consolidated Warehouse status and capabilities
-     * @description Returns provisioning, configured compute, replication, cleanup lifecycle and supported capabilities, including when individual dependencies are unavailable. Enabled Warehouse state is independent of the selected table count. Readiness is inferred from configuration and replication; query connectivity is not checked. Does not inspect the FDW. Observation timestamps are retrieval times, separate from table sync lag, pipeline apply lag and feedback age. Read access remains available without a replication entitlement; mutation endpoints enforce their own entitlements and permissions. Runtime diagnostics classify current failures. Table errors and progress are explicitly current, last-known or unavailable; they do not establish completion of a particular restart or resync. Capabilities describe Management API operations: workload_metrics includes query-stats and capacity; query_explain does not describe SQL EXPLAIN through the Warehouse connection.
+     * @description Returns provisioning, configured compute, replication, cleanup lifecycle and supported capabilities, including when individual dependencies are unavailable. Enabled Warehouse state is independent of the selected table count. Readiness is inferred from configuration and replication; query connectivity is not checked. Observation timestamps are retrieval times, separate from table sync lag, pipeline apply lag and feedback age. Read access remains available without a replication entitlement; mutation endpoints enforce their own entitlements and permissions. Runtime diagnostics classify current failures. Table errors and progress are explicitly current, last-known or unavailable; they do not establish completion of a particular restart or resync. Capabilities describe Management API operations: workload_metrics includes query-stats and capacity; query_explain does not describe SQL EXPLAIN through the Warehouse connection.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -1299,7 +1299,7 @@ export interface paths {
     }
     /**
      * Get Warehouse cleanup status
-     * @description Reads the current durable cleanup state without contacting ETL or inspecting the FDW. Disabling means cleanup is in progress; disabled means cleanup completed; deletion_failed means cleanup may be partial. The original data policy and failure reason remain available. Optionally supply operation_id to observe a specific disable attempt. Returns a conflict if no cleanup state is available or the supplied identity does not match the current operation.
+     * @description Reads the current durable cleanup state without contacting ETL. Disabling means cleanup is in progress; disabled means cleanup completed; deletion_failed means cleanup may be partial. The original data policy and failure reason remain available. Optionally supply operation_id to observe a specific disable attempt. Returns a conflict if no cleanup state is available or the supplied identity does not match the current operation.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -4517,11 +4517,6 @@ export interface components {
            */
           destination_project_ref?: string
           /**
-           * @description Whether to configure and install the Warehouse FDW in the project database. Defaults to false. Ignored when targets is empty.
-           * @example false
-           */
-          install_fdw?: boolean
-          /**
            * @description Source PostgreSQL schema. Without tables, selects its currently eligible tables only.
            * @example public
            */
@@ -4974,11 +4969,6 @@ export interface components {
            * @example zyxwvutsrqponmlkjihg
            */
           destination_project_ref?: string
-          /**
-           * @description Whether to configure and install the Warehouse FDW in the project database. Defaults to false. Ignored when targets is empty.
-           * @example false
-           */
-          install_fdw?: boolean
           /** @description Complete selection of schemas and individual tables to copy, replacing the previous selection. Schema targets expand to the eligible tables present when the request is processed. An empty array asynchronously disables Warehouse while retaining its data. Prefer DELETE to disable Warehouse; poll setup-status for completion. */
           targets: (
             | {
@@ -5032,39 +5022,6 @@ export interface components {
           }
           /** @description Warehouse cleanup failure, when present. */
           error?: string
-          /** @description Project database FDW setup markers; null during or after teardown, when setup inspection is inapplicable. */
-          fdw_status: {
-            /**
-             * @description Whether fdw_warehouse is available to install on the project database instance
-             * @example true
-             */
-            extension_available: boolean
-            /**
-             * @description Whether the fdw_warehouse extension exists in the project database
-             * @example true
-             */
-            extension_installed: boolean
-            /**
-             * @description Whether the Warehouse foreign schema import has exposed the Warehouse snapshots table
-             * @example true
-             */
-            foreign_schema_imported: boolean
-            /**
-             * @description Whether the local Warehouse schema exists in the project database
-             * @example true
-             */
-            schema_created: boolean
-            /**
-             * @description Whether the Warehouse foreign server exists in the project database
-             * @example true
-             */
-            server_configured: boolean
-            /**
-             * @description Whether the Warehouse foreign data wrapper exists in the project database
-             * @example true
-             */
-            wrapper_installed: boolean
-          } | null
           /**
            * @description Warehouse replication pipeline ID when it exists
            * @example 03dg2o5teb2eucxr9ggh3uie6
@@ -5104,13 +5061,13 @@ export interface components {
              * @example warehouse_copy
              * @enum {string}
              */
-            name: 'warehouse_pipeline' | 'warehouse_copy' | 'warehouse_fdw'
+            name: 'warehouse_pipeline' | 'warehouse_copy'
             /**
              * @description Derived Warehouse setup step status
              * @example running
              * @enum {string}
              */
-            status: 'waiting' | 'running' | 'completed' | 'skipped' | 'error'
+            status: 'waiting' | 'running' | 'completed' | 'error'
           }[]
           tables: {
             /**
@@ -13416,8 +13373,6 @@ export interface operations {
   'v2-get-warehouse-setup': {
     parameters: {
       query?: {
-        /** @description Inspect database FDW state. Defaults to true for current-status reads and false when selection_id is supplied. */
-        inspect_fdw?: 'true' | 'false'
         /** @description Accepted selection identity returned by enable. A different current nonempty selection returns a conflict. */
         selection_id?: string
       }

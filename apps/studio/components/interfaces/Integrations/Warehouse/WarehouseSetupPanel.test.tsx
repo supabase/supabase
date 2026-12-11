@@ -92,7 +92,6 @@ function mockWarehouse(
         setup_status: status,
         steps: [],
         tables: [],
-        fdw_status: null,
       }),
   })
   addAPIMock({

@@ -14,22 +14,12 @@ type WarehouseSetupStatusResponse = components['schemas']['WarehouseSetupStatusR
 type WarehouseCatalogResponse = components['schemas']['WarehouseCatalogResponse_Output']
 type UpdateWarehouseCatalogBody = components['schemas']['UpdateWarehouseCatalogBody']
 
-const FDW_STATUS: WarehouseSetupStatusResponse['fdw_status'] = {
-  extension_available: true,
-  extension_installed: true,
-  foreign_schema_imported: true,
-  schema_created: true,
-  server_configured: true,
-  wrapper_installed: true,
-}
-
 const mockSetupStatus = (status: Partial<WarehouseSetupStatusResponse>) =>
   addAPIMock({
     method: 'get',
     path: '/platform/warehouse/:ref/setup-status',
     response: () =>
       HttpResponse.json<WarehouseSetupStatusResponse>({
-        fdw_status: FDW_STATUS,
         setup_status: 'not_started',
         steps: [],
         tables: [],
@@ -286,7 +276,6 @@ describe('WarehouseTab', () => {
         }
 
         return HttpResponse.json<WarehouseSetupStatusResponse>({
-          fdw_status: FDW_STATUS,
           setup_status: 'not_started',
           steps: [],
           tables: [],
