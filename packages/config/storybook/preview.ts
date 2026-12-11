@@ -6,16 +6,24 @@ import addonThemes, { withThemeByDataAttribute } from '@storybook/addon-themes'
 import { theme } from './theme'
 import { getPreferredColorScheme } from './get-preferred-color-scheme'
 
-const preferredColorScheme = getPreferredColorScheme()
+const DEFAULT_ELEMENT_SELECTOR = 'html'
+const DEFAULT_DATA_ATTRIBUTE = 'data-theme'
 
 export default definePreview({
   addons: [addonThemes(), addonA11y(), addonVitest(), addonDocs()],
   decorators: [
     (storyFn, context) => {
+      const preferredColorScheme = getPreferredColorScheme()
       // In documentation mode, we want the stories to be in the storybook app theme,
       // otherwise they'll look odd inside the docs
-      if (context.viewMode === 'docs') return storyFn()
+      if (context.viewMode === 'docs') {
+        const parentElement = document.querySelector(DEFAULT_ELEMENT_SELECTOR)
 
+        if (parentElement) {
+          parentElement.setAttribute(DEFAULT_DATA_ATTRIBUTE, preferredColorScheme)
+        }
+        return storyFn()
+      }
       return withThemeByDataAttribute({
         themes: {
           light: 'light',

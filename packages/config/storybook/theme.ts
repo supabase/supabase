@@ -10,11 +10,11 @@ const darkTheme: ThemeVars = {
   colorSecondary: '#3ecf8e',
 
   // UI
-  appBg: 'oklch(.19 calc(.005 * .5) calc(157.5 + 0))',
-  appContentBg: 'oklch(.19 calc(.005 * .5) calc(157.5 + 0))',
+  appBg: '#131413',
+  appContentBg: '#131413',
   appHoverBg:
     'oklch(from oklch(calc(.19 + calc(.95 - .19) * calc(1 - (1 - .9) * max(0, calc(calc((.5 - .5) / .5) * -1)))) calc(.005 * .55) calc(157.5 + 0)) l c h / calc(calc(.025 / max(calc(.95 - .19), calc(calc(.95 - .19) * -1))) * 1.5))',
-  appPreviewBg: 'oklch(.19 calc(.005 * .5) calc(157.5 + 0))',
+  appPreviewBg: '#131413',
   appBorderColor: 'hsl(0 0% 100% / 0.1)',
   appBorderRadius: 4,
 
