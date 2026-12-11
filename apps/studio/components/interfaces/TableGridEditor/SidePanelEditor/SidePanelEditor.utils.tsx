@@ -14,7 +14,7 @@ import pgMeta, {
 } from '@supabase/pg-meta'
 import { joinSqlFragments, safeSql, type SafeSqlFragment } from '@supabase/pg-meta/src/pg-format'
 import { Query } from '@supabase/pg-meta/src/query'
-import { chunk, find, isEmpty, isEqual } from 'lodash'
+import { chunk, find, isEmpty } from 'lodash'
 import Papa from 'papaparse'
 import { toast } from 'sonner'
 
@@ -769,6 +769,45 @@ export const createTable = async ({
 }
 
 /** TODO: Refactor to do in a single transaction */
+/**
+ * Compares the primary key in the form against the one on the table by column id, so that
+ * renaming a key column or reordering columns in the form is not mistaken for a primary key
+ * change (which would drop and re-add the constraint, and fail if foreign keys reference it).
+ * `columnNames` keeps the existing key order and appends newly added key columns.
+ */
+export const getPrimaryKeyChange = ({
+  table,
+  columns,
+}: {
+  table: Pick<RetrieveTableResult, 'columns' | 'primary_keys'>
+  columns: Pick<ColumnField, 'id' | 'name' | 'isPrimaryKey'>[]
+}) => {
+  const columnIdByName = new Map((table.columns ?? []).map((column) => [column.name, column.id]))
+  const existingIds = table.primary_keys.flatMap((pk: PGTablePrimaryKey) => {
+    const id = columnIdByName.get(pk.name)
+    return id === undefined ? [] : [id]
+  })
+
+  const nextColumns = columns.filter((column) => column.isPrimaryKey)
+  const nextColumnById = new Map(nextColumns.map((column) => [column.id, column]))
+
+  const isUpdated =
+    existingIds.length !== table.primary_keys.length ||
+    existingIds.length !== nextColumnById.size ||
+    existingIds.some((id) => !nextColumnById.has(id))
+
+  const existingIdSet = new Set(existingIds)
+  const orderedIds = [
+    ...existingIds.filter((id) => nextColumnById.has(id)),
+    ...nextColumns.map((column) => column.id).filter((id) => !existingIdSet.has(id)),
+  ]
+
+  return {
+    isUpdated,
+    columnNames: orderedIds.map((id) => nextColumnById.get(id)!.name.trim()),
+  }
+}
+
 export const updateTable = async ({
   projectRef,
   connectionString,
@@ -794,12 +833,10 @@ export const updateTable = async ({
 }) => {
   const queryClient = getQueryClient()
 
-  // Prepare a check to see if primary keys to the tables were updated or not
-  const primaryKeyColumns = columns
-    .filter((column) => column.isPrimaryKey)
-    .map((column) => column.name)
-  const existingPrimaryKeyColumns = table.primary_keys.map((pk: PGTablePrimaryKey) => pk.name)
-  const isPrimaryKeyUpdated = !isEqual(primaryKeyColumns, existingPrimaryKeyColumns)
+  const { isUpdated: isPrimaryKeyUpdated, columnNames: primaryKeyColumns } = getPrimaryKeyChange({
+    table,
+    columns,
+  })
 
   if (isPrimaryKeyUpdated) {
     // Remove any primary key constraints first (we'll add it back later)
