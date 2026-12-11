@@ -11,6 +11,7 @@ export interface DocsSidebarNavState {
   pathname: string
   stack: SidebarLevel[]
   level: SidebarLevel
+  isRootLevel: boolean
   activeItem: DropdownMenuItem | undefined
   additionalNavItems: Record<string, Partial<NavMenuSection>[]> | undefined
   onLevelOpen: (level: SidebarLevel) => void
