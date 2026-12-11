@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { FeatureFlagContext } from 'common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PlanUpdateSidePanel } from './PlanUpdateSidePanel'
@@ -20,12 +21,22 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...original,
     useParams: () => ({ slug: 'stripe-org' }),
-    useFlag: () => mockProjectUpdateDisabled(),
   }
 })
 
+const withFlags = (ui: React.ReactElement) => (
+  <FeatureFlagContext.Provider
+    value={{
+      configcat: { disableProjectCreationAndUpdate: mockProjectUpdateDisabled() },
+      posthog: {},
+    }}
+  >
+    {ui}
+  </FeatureFlagContext.Provider>
+)
+
 const render = (ui: React.ReactElement) =>
-  customRender(ui, { nuqs: { searchParams: '?panel=subscriptionPlan' } })
+  customRender(withFlags(ui), { nuqs: { searchParams: '?panel=subscriptionPlan' } })
 
 vi.mock('shared-data/plans', () => ({
   plans: [
@@ -313,8 +324,8 @@ describe('PlanUpdateSidePanel', () => {
     mockSelectedOrganization.mockReturnValue(
       createMockOrganization({ slug: 'test-org', billing_partner: null })
     )
-    rerender(<PlanUpdateSidePanel />)
-    rerender(<PlanUpdateSidePanel />)
+    rerender(withFlags(<PlanUpdateSidePanel />))
+    rerender(withFlags(<PlanUpdateSidePanel />))
 
     expect(mockTrack).toHaveBeenCalledTimes(1)
     expect(mockTrack).toHaveBeenCalledWith('studio_pricing_side_panel_opened', {
@@ -346,7 +357,7 @@ describe('PlanUpdateSidePanel', () => {
 
       // The upgrade refetches the subscription before the success screen opens.
       Object.assign(mockSubscriptionPlan, { id: 'pro', name: 'Pro' })
-      rerender(<PlanUpdateSidePanel />)
+      rerender(withFlags(<PlanUpdateSidePanel />))
       await userEvent.click(screen.getByRole('button', { name: 'Complete upgrade' }))
 
       expect(await screen.findByTestId('plan-upgrade-success')).toHaveTextContent('free to pro')
