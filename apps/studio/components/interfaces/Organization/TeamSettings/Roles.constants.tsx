@@ -17,5 +17,6 @@ export const ROLE_DESCRIPTIONS: Record<string, ReactNode> = {
     'Manage project content, including deleting data, users, files, and Edge Functions. Cannot change settings or delete projects.',
   'Read-only':
     'View resources without modifying or deleting them. SQL Editor access is limited to SELECT queries.',
-  'No-access': 'No access to any organization or project resources',
+  'No-access':
+    'No organization-wide permissions. Access is limited to projects where the member has a project-scoped role.',
 }
