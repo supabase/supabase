@@ -1,178 +1,234 @@
-import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { ChevronDownIcon } from 'lucide-react'
-import { cn, Collapsible, CollapsibleContent, CollapsibleTrigger } from 'ui'
-import { Admonition } from 'ui-patterns/Admonition'
+import { useId, useState } from 'react'
+import { toast } from 'sonner'
+import {
+  Card,
+  CardContent,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from 'ui'
+import { Input } from 'ui-patterns/DataInputs/Input'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import { AlertError } from '@/components/ui/AlertError'
 import {
-  JitDbAccessStatusData,
-  useJitDbAccessStatusQuery,
-} from '@/data/jit-db-access/jit-db-access-status-query'
-import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+  buildTokenConnectionString,
+  resolveConnectionString,
+} from '@/components/interfaces/ConnectSheet/ConnectionString.utils'
+import {
+  appendHighAvailabilitySslParams,
+  buildConnectionStringPooler,
+  getConnectionStrings,
+} from '@/components/interfaces/ConnectSheet/DatabaseSettings.utils'
+import { AlertError } from '@/components/ui/AlertError'
+import { InlineLink } from '@/components/ui/InlineLink'
+import { useSupavisorConfigurationQuery } from '@/data/database/supavisor-configuration-query'
+import type { JitDbAccessStatusData } from '@/data/jit-db-access/jit-db-access-status-query'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { IS_PLATFORM } from '@/lib/constants'
 
-const ACCESS_TITLE = "You have access to the project's database"
-
-export const JitDbAccessInfo = () => {
-  const { ref: projectRef } = useParams()
-  const { data: jitDbAccess, error, isError } = useJitDbAccessStatusQuery({ projectRef })
-
-  const { can: canManageJitDbAccess } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
+export const JitDbAccessInfo = ({ roles }: { roles: JitDbAccessStatusData['user_roles'] }) => {
+  const [selectedRole, setSelectedRole] = useState('')
+  const roleSelectId = useId()
+  const activeRoles = roles.filter(
+    (role) => role.expires_at === undefined || !dayjs.unix(role.expires_at).isBefore(dayjs())
   )
-
-  if (!jitDbAccess) return null
-
-  if (isError) {
-    return (
-      <AlertError
-        className="border-0 rounded-none"
-        subject="Failed to retrieve access status"
-        error={error}
-      />
-    )
-  } else if (jitDbAccess.user_id === undefined) {
-    if (!canManageJitDbAccess) return <NoAccess />
-    else return null
-  } else if (jitDbAccess.user_roles.length === 1) {
-    return <SingleRoleAccess role={jitDbAccess.user_roles[0]} />
-  } else {
-    return <MultiRoleAccess roles={jitDbAccess.user_roles} />
-  }
-}
-
-type JitRole = JitDbAccessStatusData['user_roles'][number]
-
-// A role without `expires_at` never expires, so it keeps access alive. Units in unix seconds.
-const isRoleExpired = (role: JitRole) =>
-  role.expires_at !== undefined && dayjs.unix(role.expires_at).isBefore(dayjs())
-
-const SingleRoleAccess = ({ role }: { role: JitRole }) => {
-  const isExpired = isRoleExpired(role)
-
-  const { can: canManageJitDbAccess } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
-  )
-
-  if (isExpired) {
-    if (!canManageJitDbAccess) return <ExpiredAccess />
-    else return null
-  }
+  const connectionRole =
+    activeRoles.find((role) => role.role === selectedRole)?.role ?? activeRoles[0]?.role
 
   return (
-    <Admonition
-      type="default"
-      showIcon={false}
-      className={cn('rounded-none', canManageJitDbAccess ? 'border-x-0 border-t-0' : 'border-none')}
-      title={ACCESS_TITLE}
-      description={
-        <div className="flex items-center gap-x-2">
-          <span>
-            <span>As</span> <code>{role.role}</code>
-          </span>
-          {role.expires_at && (
-            <>
-              <span>·</span>
-              <span>
-                Expires on{' '}
-                <TimestampInfo className="text-sm" utcTimestamp={role.expires_at * 1000} />
-              </span>
-            </>
-          )}
-        </div>
-      }
-    />
-  )
-}
+    <>
+      <div className="flex flex-col gap-y-3 px-5 sm:px-6">
+        <p className="text-sm text-foreground-light">Roles and settings</p>
+        <Card>
+          {roles.map((role) => {
+            const isExpired =
+              role.expires_at !== undefined && dayjs.unix(role.expires_at).isBefore(dayjs())
 
-const MultiRoleAccess = ({ roles }: { roles: JitDbAccessStatusData['user_roles'] }) => {
-  // A role without `expires_at` never expires, so it keeps access alive
-  const isExpired = roles.length > 0 && roles.every(isRoleExpired)
-
-  // Earliest expiry among roles that are still active (unix seconds)
-  const upcomingExpiries = roles.flatMap((role) =>
-    role.expires_at !== undefined && !isRoleExpired(role) ? [role.expires_at] : []
-  )
-  const nextExpiry = upcomingExpiries.length > 0 ? Math.min(...upcomingExpiries) : undefined
-
-  const { can: canManageJitDbAccess } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
-  )
-
-  if (isExpired) {
-    if (!canManageJitDbAccess) return <ExpiredAccess />
-    else return null
-  }
-
-  return (
-    <Collapsible className={canManageJitDbAccess ? 'border-b' : ''}>
-      <CollapsibleTrigger
-        type="button"
-        className="flex items-center justify-between gap-x-2 w-full py-4 px-4 text-left cursor-pointer [&[data-state=open]>svg]:-rotate-180!"
-      >
-        <span className="block text-sm">
-          <span className="block mb-0.5">{ACCESS_TITLE}</span>
-          <span className="flex items-center gap-x-2 text-foreground-light">
-            <span>Assigned {roles.length} roles</span>
-            {nextExpiry !== undefined && (
-              <>
-                <span>·</span>
-                <span>
-                  <span>Next expiry on</span>{' '}
-                  <TimestampInfo className="text-sm" utcTimestamp={nextExpiry * 1000} />
-                </span>
-              </>
-            )}
-          </span>
-        </span>
-        <ChevronDownIcon className="transition-transform" size={14} />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="data-closed:animate-collapsible-up-clipped data-open:animate-collapsible-down-clipped motion-reduce:animate-none">
-        {roles.map((role) => {
-          return (
-            <div key={role.role} className="py-2 px-4 first:pt-0 text-foreground-light">
-              <p className="text-sm flex items-center gap-x-2">
-                <code>{role.role}</code>
-                <span>·</span>
-                {role.expires_at && (
-                  <span>
-                    Expires on{' '}
-                    <TimestampInfo className="text-sm" utcTimestamp={role.expires_at * 1000} />
-                  </span>
+            const allowedCidrs = [
+              ...(role.allowed_networks?.allowed_cidrs ?? []),
+              ...(role.allowed_networks?.allowed_cidrs_v6 ?? []),
+            ]
+            return (
+              <CardContent key={role.role} className="flex flex-col gap-y-1">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm max-w-full break-all">{role.role}</code>
+                  <p className="text-xs text-foreground-lighter">
+                    {role.expires_at !== undefined ? (
+                      <>
+                        {isExpired ? 'Expired on ' : 'Expires on '}
+                        <TimestampInfo className="text-xs" utcTimestamp={role.expires_at * 1000} />
+                      </>
+                    ) : (
+                      'Never expires'
+                    )}
+                  </p>
+                </div>
+                {role.branches_only && (
+                  <p className="text-xs text-foreground-lighter">Preview branches only</p>
                 )}
-              </p>
+                {allowedCidrs.length > 0 && (
+                  <p className="text-xs text-foreground-lighter flex items-center gap-x-1">
+                    <span>Allowed IP ranges:</span>
+                    {allowedCidrs.map((x) => x.cidr).join(', ')}
+                  </p>
+                )}
+              </CardContent>
+            )
+          })}
+        </Card>
+      </div>
+
+      {connectionRole && (
+        <div className="flex flex-col gap-y-4 border-t px-5 pt-8 sm:px-6">
+          {activeRoles.length > 1 && (
+            <div className="flex flex-col gap-y-2">
+              <label htmlFor={roleSelectId} className="text-sm text-foreground-light">
+                Connect as
+              </label>
+              <Select value={connectionRole} onValueChange={setSelectedRole}>
+                <SelectTrigger id={roleSelectId}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {activeRoles.map((role) => (
+                    <SelectItem key={role.role} value={role.role}>
+                      {role.role}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          )
-        })}
-      </CollapsibleContent>
-    </Collapsible>
+          )}
+          <JitDbAccessConnectionString role={connectionRole} />
+        </div>
+      )}
+    </>
   )
 }
 
-const ExpiredAccess = () => {
-  const { can: canManageJitDbAccess } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
+export const JitDbAccessConnectionString = ({ role }: { role: string }) => {
+  const inputId = useId()
+  const methodId = useId()
+  const [method, setMethod] = useState<'direct' | 'session'>('direct')
+  const { data: project, isPending: isProjectPending } = useSelectedProjectQuery()
+  const supportsSharedPooler = IS_PLATFORM && !!project && !project.high_availability
+  const pooler = useSupavisorConfigurationQuery(
+    { projectRef: project?.ref },
+    { enabled: method === 'session' && supportsSharedPooler }
   )
+  const sharedConfiguration = pooler.data?.find(
+    (configuration) => configuration.database_type === 'PRIMARY'
+  )
+  const connectionInfo = {
+    db_host: project?.db_host ?? '',
+    db_name: 'postgres',
+    db_user: 'postgres',
+    db_port: 5432,
+  }
+  const connectionStringsShared = getConnectionStrings({
+    connectionInfo,
+    poolingInfo: sharedConfiguration
+      ? {
+          connectionString: sharedConfiguration.connection_string,
+          db_host: sharedConfiguration.db_host,
+          db_name: sharedConfiguration.db_name,
+          db_port: sharedConfiguration.db_port,
+          db_user: sharedConfiguration.db_user,
+        }
+      : undefined,
+    metadata: { projectRef: project?.ref },
+  })
+  const connectionStringPooler = buildConnectionStringPooler({
+    deploymentMode: { isPlatform: true, isCli: false, isSelfHosted: false },
+    connectionInfo,
+    connectionStringsShared,
+    ipv4Addon: false,
+    isHighAvailability: false,
+  })
+  const directSource = project?.db_host ? connectionStringsShared.direct.uri : ''
+  const directConnectionString =
+    project?.high_availability && directSource
+      ? appendHighAvailabilitySslParams(directSource)
+      : directSource
+  const source =
+    method === 'direct'
+      ? directConnectionString
+      : resolveConnectionString({
+          connectionMethod: 'session',
+          useSharedPooler: true,
+          connectionStringPooler,
+        })
+  const connectionString = buildTokenConnectionString({
+    connectionString: source,
+    role,
+    projectRef: project?.ref,
+    method,
+  })
+  const isPoolerPending = method === 'session' && supportsSharedPooler && pooler.isPending
+  const poolerError = method === 'session' ? pooler.error : null
+  const isConnectionPending = isProjectPending || isPoolerPending
+  const hasConnectionString = !!connectionString && !poolerError && !isConnectionPending
 
   return (
-    <Admonition
-      type="default"
-      className={cn('rounded-none', canManageJitDbAccess ? 'border-x-0 border-t-0' : 'border-none')}
-      title="Your access to the project's database is expired"
-      description="Contact your project's owner or administrator for renewed access if required."
-    />
-  )
-}
-
-const NoAccess = () => {
-  return (
-    <Admonition
-      type="default"
-      showIcon={false}
-      className="rounded-none border-none"
-      title="You need additional permissions to manage temporary database access"
-      description="Contact your project's owner or administrator for assistance."
-    />
+    <div className="w-full flex flex-col gap-y-2">
+      <div className="flex flex-col gap-y-2 mb-2">
+        <label htmlFor={methodId} className="text-sm text-foreground-light">
+          Connection method
+        </label>
+        <Select
+          value={method}
+          onValueChange={(value) => {
+            if (value === 'direct' || value === 'session') setMethod(value)
+          }}
+        >
+          <SelectTrigger id={methodId}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="direct">Direct connection</SelectItem>
+            <SelectItem value="session" disabled={!supportsSharedPooler}>
+              Shared pooler (session mode)
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      {poolerError && (
+        <AlertError
+          subject="Failed to load shared pooler connection"
+          error={poolerError}
+          projectRef={project?.ref}
+        />
+      )}
+      {isConnectionPending && (
+        <p className="text-xs text-foreground-lighter">Loading connection string...</p>
+      )}
+      {!isConnectionPending && !hasConnectionString && (
+        <p className="text-xs text-foreground-lighter">Connection string unavailable.</p>
+      )}
+      {hasConnectionString && (
+        <>
+          <label htmlFor={inputId} className="text-sm text-foreground-light">
+            Connection string
+          </label>
+          <Input
+            id={inputId}
+            readOnly
+            copy
+            value={connectionString}
+            className="font-mono"
+            containerClassName="w-full"
+            onCopied={() => toast.success('Connection string copied')}
+          />
+          <p className="text-xs text-foreground-lighter">
+            Replace <code>[ACCOUNT_ACCESS_TOKEN]</code> with a token from{' '}
+            <InlineLink href="/account/tokens">Access Tokens</InlineLink>. Scope it to this project
+            with “Database token access: Read only” or use a full-access token.
+          </p>
+        </>
+      )}
+    </div>
   )
 }

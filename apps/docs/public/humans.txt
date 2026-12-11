@@ -69,6 +69,7 @@ Cameron Blackwood
 Cameron Michie
 Carel de Waal
 Carlos Robles
+Carlos Rodriguez
 Carson Adam
 Cemal Kılıç
 Chandana Anumula
@@ -123,6 +124,7 @@ Divya Sharma
 Donna Alexandra
 Douglas Hunley
 Drew McLellan
+Duncan Lutz
 Eduardo Gurgel
 Eleftheria Trivyzaki
 Eliot Daigneault-Mestre
@@ -146,6 +148,7 @@ Firas El Rachidi
 Firdaws Farukh
 Francesco Sansalvadore
 Francisco Ulate
+Franco Victorio
 Franek Richardson
 Gabriel Claudino
 Garrett Crowell
@@ -200,6 +203,7 @@ Joanna Michniewicz
 Joaquim Moreno
 Joel Low
 Joel Martin
+Joey Coleman
 Joey Freeland
 Joey Lei
 Johan Bergström
@@ -221,6 +225,7 @@ Julian Domke
 Julien Goux
 Kacper Mentel
 Kai M
+Kai Paro
 Kalleby Santos
 Kamil Ogórek
 Kanad Gupta
@@ -237,11 +242,11 @@ Kevin Grüneberg
 Kevin Shaffer-Morrison
 Kevin Strong-Holte
 Kevin Webb
-Kody Jackson
 Kostas Botsas
 Krishna Sai Vandavasi
 Lakshan Perera
 Laura C
+Lauren Godfrey
 Laurence Isla
 Leandro Pereira
 Leigh Anne Applewhite
@@ -300,6 +305,7 @@ Nicola Ferraro
 Nicolas Nosenzo
 Nik Richers
 Nikita Sivukhin
+Noah Baculi
 Noah Moss
 Nyannyacha
 Oli R
@@ -315,12 +321,14 @@ Paweł Gulbinowicz
 Pedro Rodrigues
 Peter Lyn
 Peter Soderberg
+Phil Tardif-Nadon
 Pierre Ducroquet
 Pierre Frances
 Ping-Min Lin
 Prashansa Kulshrestha
 Qiao Han
 Quintin Willison
+Rachel Macasek
 Rafael Chacón
 Rakesh Patel
 Raminder Singh
@@ -348,6 +356,7 @@ Sagar Shedge
 Sam Meech-Ward
 Sam Rome
 Sam Rose
+Sam Ruberti
 Samir Ketema
 Sana Cordeaux
 Santos Flores de Leon

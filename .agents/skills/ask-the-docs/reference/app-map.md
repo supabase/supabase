@@ -79,12 +79,13 @@ Published guide sections: `ai`, `api`, `auth`, `cron`, `database`, `deployment`,
 
 ## Content types
 
-| Type                   | Location                                                                       | Notes                                                                                                                                                                                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Guides / tutorials** | `content/guides/`                                                              | Hand-written MDX; goal-oriented                                                                                                                                                                                                                                          |
-| **Troubleshooting**    | Not in `apps/docs`: `/kb`, fetched into `apps/kb/src/content/troubleshooting/` | See `apps/kb/README.md`                                                                                                                                                                                                                                                  |
-| **Reference**          | Generated from `spec/` → `features/docs/generated/**`                          | Spec-driven (OpenAPI, SDKSpec, ConfigSpec, CLISpec). Reference pages do **not** use the standard MDX path — see [`docs-app-direction.md`](./docs-app-direction.md) for why. Management API OpenAPI path: [`management-api-reference.md`](./management-api-reference.md). |
-| **Federated**          | External repos at build time                                                   | Pulled via GitHub App. See [`federated-docs.md`](./federated-docs.md)                                                                                                                                                                                                    |
+| Type                    | Location                                                                       | Notes                                                                                                                                                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Guides / tutorials**  | `content/guides/`                                                              | Hand-written MDX; goal-oriented                                                                                                                                                                                                                                                    |
+| **Troubleshooting**     | Not in `apps/docs`: `/kb`, fetched into `apps/kb/src/content/troubleshooting/` | See `apps/kb/README.md`                                                                                                                                                                                                                                                            |
+| **Reference**           | `content/guides/`                                                              | Lookup pages, such as a table of limits. Follow the [reference template](../../../../apps/docs/style-guide/templates/reference.md).                                                                                                                                                |
+| **Generated reference** | Generated from `spec/` → `features/docs/generated/**`                          | Spec-driven (OpenAPI, SDKSpec, ConfigSpec, CLISpec). Generated reference pages do **not** use the standard MDX path — see [`docs-app-direction.md`](./docs-app-direction.md) for why. Management API OpenAPI path: [`management-api-reference.md`](./management-api-reference.md). |
+| **Federated**           | External repos at build time                                                   | Pulled via GitHub App. See [`federated-docs.md`](./federated-docs.md)                                                                                                                                                                                                              |
 
 ## Routing model
 
@@ -175,7 +176,10 @@ The `layout-v2:` Tailwind variant styles the new docs layout.
 `styles/globals.css` defines it as `[data-ia-nav='option-1']` on an ancestor.
 The `option-1` variant of the PostHog flag `docs-ia-mvp-v1` turns it on
 (`features/IaNav/constants.ts`, `features/DocsLayout/useDocsLayoutV2.ts`).
-A `?docs-ia-mvp-v1=option-1` query parameter forces it. The shell lives in
+A `?docs-ia-mvp-v1=option-1` query parameter forces it until the tab closes.
+The layout switch (`features/DocsLayout/LayoutSwitchButton.tsx`) saves the
+reader's pick in `localStorage`, and the pick wins over the flag unless the
+flag is off. The shell lives in
 `layouts/` (`MainSkeleton.tsx`, `RightRail.tsx`, `HeadingSlot.tsx`) and
 `components/Navigation/`. The nav tree lives in `features/IaNav/`. See
 [`feature-flags.md`](./feature-flags.md).
@@ -234,5 +238,5 @@ Wraps the app with:
 - **www** (`apps/www`) sometimes embeds docs sections.
 - **PostHog** receives `docs_*` events for analytics.
 - **Federated upstream repos** — see [`federated-docs.md`](./federated-docs.md)
-  for the full list (pg_graphql, vecs, wrappers, terraform-provider, setup-cli,
+  for the full list (pg_graphql, vecs, wrappers, setup-cli,
   splinter, agent-skills).

@@ -7,8 +7,8 @@ import { cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { ActionCard } from '@/components/ui/ActionCard'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import PartnerIcon from '@/components/ui/PartnerIcon'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
-import type { Organization } from '@/types'
 
 export const OrganizationCard = ({
   organization,

@@ -17,6 +17,61 @@ export type TelemetryGroups = {
   organization: string
 }
 
+/**
+ * Product area attached automatically to Studio telemetry events from the active route.
+ */
+export const TELEMETRY_FEATURE_AREAS = [
+  'Table Editor',
+  'SQL Editor',
+  'Auth',
+  'Storage',
+  'Edge Functions',
+  'Database',
+  'Settings',
+  'Billing',
+  'other',
+] as const
+
+export type TelemetryFeatureArea = (typeof TELEMETRY_FEATURE_AREAS)[number]
+
+/**
+ * Resource kind targeted by a Studio telemetry event.
+ */
+export const TELEMETRY_RESOURCE_TYPES = [
+  'table',
+  'function',
+  'bucket',
+  'key',
+  'policy',
+  'user',
+  'project',
+  'other',
+] as const
+
+export type TelemetryResourceType = (typeof TELEMETRY_RESOURCE_TYPES)[number]
+
+/**
+ * Entry-point or surface origin of a Studio telemetry event.
+ */
+export const TELEMETRY_ENTRY_SOURCES = ['sidebar', 'cmd_k', 'link', 'assistant', 'other'] as const
+
+export type TelemetryEntrySource = (typeof TELEMETRY_ENTRY_SOURCES)[number]
+
+/**
+ * Shared properties injected onto Studio telemetry events by the shared tracking helpers.
+ * `feature_area` is derived from the route; `resource_type` and `entry_source` are inferred from
+ * the action, properties, and route. `entry_source` is distinct from existing event-specific
+ * `source` properties so every event carries the shared enum without collisions.
+ *
+ * Uses snake_case as an explicit exception to the camelCase event-property guideline to match the
+ * cross-event analytics contract (FE-5263).
+ */
+export type TelemetrySharedProperties = {
+  feature_area: TelemetryFeatureArea
+  resource_type: TelemetryResourceType
+  entry_source: TelemetryEntrySource
+}
+
 export const TABLE_EVENT_ACTIONS = {
   TableCreated: 'table_created',
   TableDataAdded: 'table_data_added',
@@ -88,7 +143,7 @@ export interface SignInSubmittedEvent {
 }
 
 /**
- * User copied the database connection string.
+ * User copied a connection string, code snippet or setup command from the Connect UI.
  *
  * @group Events
  * @source studio
@@ -97,7 +152,7 @@ export interface ConnectionStringCopiedEvent {
   action: 'connection_string_copied'
   properties: {
     /**
-     * Method selected by user, e.g. URI, PSQL, SQLAlchemy, MCP URL, Framework snippet, Command Line, JSON, etc.
+     * Method selected by user, e.g. URI, PSQL, SQLAlchemy, MCP URL, Framework snippet, Command Line, Install command, JSON, etc.
      * Required for Connection String, App Frameworks, and Mobile Frameworks tabs
      */
     connectionType?: string
@@ -633,17 +688,17 @@ export interface FreeTierGeneralRegionDocsLinkClickedEvent {
 }
 
 /**
- * User clicked a "Docs" button rendered by the shared DocsButton component.
+ * User clicked a link to the Supabase docs rendered by the shared DocsButton or InlineLink component.
  *
  * @group Events
  * @source studio
- * @page any page that renders a DocsButton; the page is identified by the pathname sent with every event
+ * @page any page that renders a DocsButton, or an InlineLink with a docs href; the page is identified by the pathname sent with every event
  */
-export interface DocsButtonClickedEvent {
-  action: 'docs_button_clicked'
+export interface StudioDocsLinkClickedEvent {
+  action: 'studio_docs_link_clicked'
   properties: {
-    /** Fixed topic label passed to the button, e.g. the feature the docs link covers. Omitted when the button has no topic. */
-    topic?: string
+    /** Docs path the link opens, relative to the docs root, with any #anchor kept, e.g. `/guides/auth#redirect-urls`. The query string is removed, except the `lint` param that identifies an advisor lint doc, e.g. `/guides/observability/advisors?lint=0001_unindexed_foreign_keys`. */
+    docsPath: string
   }
   // Rendered on project, organization, and account pages, so either group can be missing
   groups: Partial<TelemetryGroups>
@@ -1204,18 +1259,6 @@ export interface AssistantEditInSqlEditorClickedEvent {
  */
 export interface CustomReportAddSqlBlockClickedEvent {
   action: 'custom_report_add_sql_block_clicked'
-  groups: TelemetryGroups
-}
-
-/**
- * User dragged and dropped a SQL block from the Assistant Panel into the custom report while on a custom report page.
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/reports/{id}
- */
-export interface CustomReportAssistantSqlBlockAddedEvent {
-  action: 'custom_report_assistant_sql_block_added'
   groups: TelemetryGroups
 }
 
@@ -1805,7 +1848,7 @@ export interface DocsProjectConfigVariablesCopyButtonClickedEvent {
 }
 
 /**
- * User clicked the framework quickstart card on the homepage, leading to the specific framework documentation.
+ * User clicked the docs link for the selected framework in the homepage frameworks section, leading to that framework's quickstart.
  *
  * @group Events
  * @source www
@@ -1815,7 +1858,7 @@ export interface HomepageFrameworkQuickstartClickedEvent {
   action: 'homepage_framework_quickstart_clicked'
   properties: {
     /**
-     * The name of the framework quickstart card clicked.
+     * The name of the selected framework.
      */
     frameworkName: string
   }
@@ -1915,7 +1958,7 @@ export interface HomepageDiscordButtonClickedEvent {
 }
 
 /**
- * User clicked a customer story card in the homepage.
+ * User clicked the "Read the story" link on a customer story card in the homepage.
  *
  * @group Events
  * @source www
@@ -1925,10 +1968,6 @@ export interface HomepageCustomerStoryCardClickedEvent {
   action: 'homepage_customer_story_card_clicked'
   properties: {
     customer?: string
-    /**
-     * The size of the card clicked.
-     */
-    cardType: 'expanded' | 'narrow'
   }
 }
 
@@ -1983,7 +2022,7 @@ export interface StartProjectButtonClickedEvent {
 }
 
 /**
- * User clicked the "See Documentation" button usually next to the "Start Project" button in various locations described in properties.
+ * User clicked the "Documentation" button next to the "Start your project" button in a product page hero.
  *
  * @group Events
  * @source www
@@ -1992,7 +2031,7 @@ export interface SeeDocumentationButtonClickedEvent {
   action: 'see_documentation_button_clicked'
   properties: {
     /**
-     * The source of the button click, e.g. homepage hero, product page header - product name.
+     * Where the button sits, e.g. Product Page Hero - Database. Same value as the start_project_button_clicked button beside it.
      */
     buttonLocation: string
   }
@@ -2054,24 +2093,6 @@ export interface SendFeedbackButtonClickedEvent {
 }
 
 /**
- * User clicked on an example project card.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}
- */
-export interface ExampleProjectCardClickedEvent {
-  action: 'example_project_card_clicked'
-  properties: {
-    /**
-     * The title of the example project card clicked.
-     */
-    cardTitle: string
-  }
-  groups: TelemetryGroups
-}
-
-/**
  * User clicked the "Import Data" button.
  *
  * @group Events
@@ -2127,6 +2148,243 @@ export interface SqlEditorQueryRunButtonClickedEvent {
   properties: {
     /** Which backend the query ran against. */
     source: 'database' | 'logs'
+    /** Whether the user ran only the selected part of the snippet. */
+    hasSelection: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User prettified the SQL in the SQL editor.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorPrettifyClickedEvent {
+  action: 'sql_editor_prettify_clicked'
+  properties: {
+    /**
+     * How the user prettified the SQL: the toolbar button or its More actions menu item,
+     * the editor's context menu, or the Alt+Shift+F shortcut (also run from the command menu).
+     */
+    trigger: 'toolbar' | 'context_menu' | 'shortcut'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User added or removed the current snippet from favorites in the SQL editor toolbar.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorSnippetFavoriteUpdatedEvent {
+  action: 'sql_editor_snippet_favorite_updated'
+  properties: {
+    /** Whether the snippet is a favorite after the change. */
+    isFavorite: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User saved the current snippet by hand in the SQL editor.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorSaveClickedEvent {
+  action: 'sql_editor_save_clicked'
+  properties: {
+    /** How the user saved: the Save button, Cmd/Ctrl+S, or the editor's context menu. */
+    trigger: 'button' | 'shortcut' | 'context_menu'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User picked the Postgres role to run queries or view data as.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id} or /dashboard/project/{ref}/editor/{id}
+ */
+export interface RoleImpersonationUpdatedEvent {
+  action: 'role_impersonation_updated'
+  properties: {
+    /** The role the user picked. `postgres` is the default superuser role. */
+    role: 'postgres' | 'anon' | 'authenticated'
+    /** The editor the role selector is in. */
+    surface: 'sql_editor' | 'table_editor'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User picked the database to run queries against in the SQL editor.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorDatabaseUpdatedEvent {
+  action: 'sql_editor_database_updated'
+  properties: {
+    /** Whether the user picked the primary database or a read replica. */
+    databaseType: 'primary' | 'read_replica'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed the row limit of query results in the SQL editor.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorRowLimitUpdatedEvent {
+  action: 'sql_editor_row_limit_updated'
+  properties: {
+    /** The row limit the user picked: 100, 500 or 1000, or -1 for no limit. */
+    rowLimit: number
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User switched the query source of the SQL editor between the database and logs.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorQuerySourceUpdatedEvent {
+  action: 'sql_editor_query_source_updated'
+  properties: {
+    /** The query source the user switched to. */
+    querySource: 'database' | 'logs'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked a tab of the results panel in the SQL editor.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorResultTabClickedEvent {
+  action: 'sql_editor_result_tab_clicked'
+  properties: {
+    /** The tab the user opened. */
+    tab: 'results' | 'chart'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed a chart option in the Chart tab of the SQL editor results panel.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorChartConfigUpdatedEvent {
+  action: 'sql_editor_chart_config_updated'
+  properties: {
+    /** The chart option the user changed. */
+    setting: 'x_axis' | 'y_axis' | 'cumulative' | 'show_labels' | 'show_grid' | 'flip'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User submitted a prompt in the SQL editor's inline AI widget (opened with Cmd/Ctrl+Shift+K).
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorInlineAiSubmittedEvent {
+  action: 'sql_editor_inline_ai_submitted'
+  properties: {
+    /** Whether the user selected part of the SQL before opening the inline AI widget. */
+    hasSelection: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked "Explain Code" in the SQL editor's context menu.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorExplainCodeClickedEvent {
+  action: 'sql_editor_explain_code_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User toggled an editor setting in the SQL editor toolbar's More actions menu.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorSettingUpdatedEvent {
+  action: 'sql_editor_setting_updated'
+  properties: {
+    /** The setting the user toggled. */
+    setting: 'intellisense' | 'confirm_unsaved_changes'
+    /** Whether the setting is on after the toggle. */
+    enabled: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * A query run from the SQL editor returned, with a result or an error. Fires once for each run
+ * that `sql_editor_query_run_button_clicked` counts, after the response arrives.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorQueryCompletedEvent {
+  action: 'sql_editor_query_completed'
+  properties: {
+    /** Which backend the query ran against. */
+    source: 'database' | 'logs'
+    /** Whether the query returned rows or an error. */
+    result: 'success' | 'error'
+    /**
+     * Size of the result, only on success. `zero`: no rows. `inRowLimit`: one or more rows, and the
+     * SQL editor's row limit didn't cut them off. `aboveRowLimit`: the SQL editor added its row
+     * limit to the query and the result reached it, so more rows may exist. Logs queries have no
+     * row limit, so they never send `aboveRowLimit`.
+     */
+    resultSize?: 'zero' | 'inRowLimit' | 'aboveRowLimit'
+    /** Category of the error. Only on error. Never the error message. */
+    errorType?:
+      | 'sql_error'
+      | 'connection_timeout'
+      | 'session_pool_limit'
+      | 'network_unreachable'
+      | 'request_aborted'
+      | 'platform_error'
+      | 'api_error'
+      | 'malformed_response'
+      | 'logs_query_error'
+      | 'unexpected'
+    /** Postgres SQLSTATE code (e.g. `42601`) when Postgres rejected the SQL. Only on error. */
+    sqlState?: string
   }
   groups: TelemetryGroups
 }
@@ -2321,18 +2579,6 @@ export interface StudioPricingPlanChangeCompletedEvent {
 }
 
 /**
- * User clicks on grafana banner in studio Reports page.
- *
- * @group Events
- * @source studio
- * @page /reports/database
- */
-export interface ReportsDatabaseGrafanaBannerClickedEvent {
-  action: 'reports_database_grafana_banner_clicked'
-  groups: TelemetryGroups
-}
-
-/**
  * User clicked the enable button for Index Advisor, either from the banner or the confirmation dialog.
  *
  * @group Events
@@ -2392,8 +2638,7 @@ export interface DatabaseConnectionsLiveModeClickedEvent {
 
 /**
  * The Explorer feature preview banner was rendered in studio project pages, fired at most once
- * per page load. Acts as the denominator for the banner's dismiss and CTA rates; dedupe per
- * session or per user at query time.
+ * per browser per week. Acts as the weekly denominator for the banner's dismiss and CTA rates.
  *
  * @group Events
  * @source studio
@@ -2839,6 +3084,143 @@ export interface OrganizationMfaEnforcementUpdatedEvent {
   action: 'organization_mfa_enforcement_updated'
   properties: {
     mfaEnforced: boolean
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+type OrgProjectsViewMode = 'grid' | 'table'
+
+/**
+ * Triggered when a search, status filter or sort is applied to the projects list. Search fires once
+ * the input settles (debounced), never for an empty search.
+ *
+ * Not sent from the project picker (/project): its filters don't apply without an organization.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/org/{slug}
+ */
+export interface OrgProjectsFilterAppliedEvent {
+  action: 'org_projects_filter_applied'
+  properties:
+    | {
+        filterType: 'search'
+        /** Number of projects matching the search. The search text is never sent. */
+        projectCount: number
+      }
+    | {
+        filterType: 'status'
+        /** The statuses saved in the filter. Empty when the filter was cleared. */
+        statuses: Array<'active' | 'paused'>
+      }
+    | {
+        filterType: 'sort'
+        sort: 'name_asc' | 'name_desc' | 'created_asc' | 'created_desc'
+      }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when the projects list is switched between grid and table view.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/org/{slug}, /dashboard/project
+ */
+export interface OrgProjectsViewModeUpdatedEvent {
+  action: 'org_projects_view_mode_updated'
+  properties: {
+    /** The view the list was switched to. */
+    viewMode: OrgProjectsViewMode
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when an action is chosen from a project's menu in the projects list: the card menu in
+ * grid view, the row menu or the inline project reference button in table view.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/org/{slug}, /dashboard/project
+ */
+export interface OrgProjectCardActionClickedEvent {
+  action: 'org_project_card_action_clicked'
+  properties: {
+    action: 'copy_id' | 'settings'
+    /** The view the list was in when the action was chosen. */
+    viewMode: OrgProjectsViewMode
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when a search is entered on the organizations list. Fires once the input settles
+ * (debounced), never for an empty search.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/organizations
+ */
+export interface OrgListSearchSubmittedEvent {
+  action: 'org_list_search_submitted'
+  properties: {
+    /** Number of organizations matching the search. The search text is never sent. */
+    orgCount: number
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when accepting an organization invite succeeds on the invite page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteCompletedEvent {
+  action: 'organization_invite_completed'
+  properties: {
+    /**
+     * Whether the joined organization was in the organizations list refetched after the accept.
+     * Omitted when that list has not loaded.
+     */
+    orgInListAfterAccept?: boolean
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when the Decline link is clicked on the organization invite page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteDeclineButtonClickedEvent {
+  action: 'organization_invite_decline_button_clicked'
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered once when the invite lookup on the organization invite page resolves to a screen
+ * where the invite cannot be accepted.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteFailedEvent {
+  action: 'organization_invite_failed'
+  properties: {
+    /** Why the invite cannot be accepted. `no_longer_valid` means already accepted or declined. */
+    failureReason:
+      | 'expired'
+      | 'wrong_account'
+      | 'invalid'
+      | 'no_longer_valid'
+      | 'mfa_required'
+      | 'error'
   }
   groups: Omit<TelemetryGroups, 'project'>
 }
@@ -3455,18 +3837,6 @@ export interface HomeNotebookActionClickedEvent {
 }
 
 /**
- * Connect section was shown to the user on the project homepage.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}
- */
-export interface HomeConnectSectionExposedEvent {
-  action: 'home_connect_section_exposed'
-  groups: TelemetryGroups
-}
-
-/**
  * User clicked a connect action tile in the Connect section on the project homepage.
  *
  * @group Events
@@ -3647,38 +4017,209 @@ export interface TableRlsEnabledEvent {
 }
 
 /**
- * User clicked the generate policies button in the table editor.
+ * User picked a different schema in the Table Editor sidebar schema selector. Re-selecting the
+ * current schema doesn't fire.
  *
  * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/editor
+ * @source Table Editor sidebar schema selector (SchemaSelector in TableEditorMenu), when the user picks a schema other than the current one
+ * @page /project/{ref}/editor, /project/{ref}/editor/{id}
  */
-export interface RlsGeneratePoliciesClickedEvent {
-  action: 'rls_generate_policies_clicked'
+export interface TableEditorSchemaSelectorUpdatedEvent {
+  action: 'table_editor_schema_selector_updated'
+  properties: {
+    /** Kind of the selected schema */
+    schemaType: DatabaseSchemaType
+  }
   groups: TelemetryGroups
 }
 
 /**
- * User removed a generated policy from the table editor.
+ * User clicked to create a new schema or table in the Table Editor.
  *
  * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/editor
+ * @source "Create a new schema" in the sidebar schema selector, the sidebar "New table" button, or the "Create a table" card on the new-tab page
+ * @page /project/{ref}/editor, /project/{ref}/editor/{id}, /project/{ref}/editor/new
  */
-export interface RlsGeneratedPolicyRemovedEvent {
-  action: 'rls_generated_policy_removed'
+export interface TableEditorNewItemClickedEvent {
+  action: 'table_editor_new_item_clicked'
+  properties:
+    | {
+        /** The type of database item being created */
+        itemType: 'schema'
+      }
+    | {
+        /** The type of database item being created */
+        itemType: 'table'
+        /** Where the user clicked to create the table */
+        trigger: 'sidebar' | 'new_tab_card'
+      }
   groups: TelemetryGroups
 }
 
 /**
- * User successfully created generated RLS policies for a table.
+ * User searched the Table Editor sidebar entity list. Fires 500ms after the user stops typing a
+ * non-empty search, so refining a search after a pause fires again. Clearing the search or
+ * switching schema before then cancels it. The search text is not sent.
  *
  * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/editor
+ * @source "Search tables..." input in the Table Editor sidebar
+ * @page /project/{ref}/editor, /project/{ref}/editor/{id}
  */
-export interface RlsGeneratedPoliciesCreatedEvent {
-  action: 'rls_generated_policies_created'
+export interface TableEditorTableSearchSubmittedEvent {
+  action: 'table_editor_table_search_submitted'
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed which entity types the Table Editor sidebar list shows.
+ *
+ * @group Events
+ * @source Entity type checkboxes and "Select only" in the sidebar filter dropdown, or resetting filters from the empty state
+ * @page /project/{ref}/editor, /project/{ref}/editor/{id}
+ */
+export interface TableEditorEntityFilterUpdatedEvent {
+  action: 'table_editor_entity_filter_updated'
+  properties: {
+    /** Number of entity types shown after the change */
+    visibleTypeCount: number
+  }
+  groups: TelemetryGroups
+}
+
+export type TableEditorEntityAction =
+  | 'copy_name'
+  | 'copy_schema'
+  | 'copy_definition'
+  | 'edit'
+  | 'duplicate'
+  | 'export_csv'
+  | 'export_sql'
+  | 'export_cli'
+  | 'view_partitions'
+  | 'delete'
+
+export type TableEditorEntityType =
+  | 'table'
+  | 'view'
+  | 'materialized_view'
+  | 'foreign_table'
+  | 'partitioned_table'
+
+/**
+ * User selected an action for a table, view or other entity in the Table Editor sidebar. The
+ * dropdown and right-click menus share one handler, so each selection fires once. "View policies"
+ * is a link covered by pageviews and isn't tracked here.
+ *
+ * @group Events
+ * @source Entity dropdown (⋮) and context menus in the Table Editor sidebar list
+ * @page /project/{ref}/editor, /project/{ref}/editor/{id}
+ */
+export interface TableEditorEntityActionClickedEvent {
+  action: 'table_editor_entity_action_clicked'
+  properties: {
+    /** The menu action selected */
+    action: TableEditorEntityAction
+    /** The kind of entity the action targets */
+    entityType: TableEditorEntityType
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User created a column from the column side panel. Fires after the column and its foreign keys
+ * are saved. Columns added while editing a table in the table side panel count toward
+ * `table_updated` instead.
+ *
+ * @group Events
+ * @source Column side panel (ColumnEditor) save, once the save succeeds
+ * @page /project/{ref}/editor/{id}, /project/{ref}/database/tables, /project/{ref}/database/schemas
+ */
+export interface TableColumnCreatedEvent {
+  action: 'table_column_created'
+  properties: {
+    /** Whether the column has at least one foreign key */
+    hasForeignKey: boolean
+    /** Whether the column is an array type */
+    isArray: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User updated an existing column from the column side panel. Fires once at least one column,
+ * primary key, or foreign key change succeeds; no-op saves with nothing changed are skipped.
+ * Column changes made while editing a table in the table side panel count toward `table_updated`
+ * instead.
+ *
+ * @group Events
+ * @source Column side panel (ColumnEditor) save, once a persisted change succeeds
+ * @page /project/{ref}/editor/{id}, /project/{ref}/database/tables, /project/{ref}/database/schemas
+ */
+export interface TableColumnUpdatedEvent {
+  action: 'table_column_updated'
+  properties: {
+    /** Whether the column has at least one foreign key after the update */
+    hasForeignKey: boolean
+    /** Whether the column is an array type after the update */
+    isArray: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User saved changes to an existing table from the table side panel. Fires once the table,
+ * column, primary key, foreign key, Realtime, and Data API updates succeed and at least one
+ * change was persisted; no-op saves and saves where any step fails are skipped.
+ *
+ * @group Events
+ * @source Table side panel (TableEditor) save for an existing table, once a persisted change succeeds
+ * @page /project/{ref}/editor/{id}, /project/{ref}/database/tables, /project/{ref}/database/schemas
+ */
+export interface TableUpdatedEvent {
+  action: 'table_updated'
+  properties: {
+    /**
+     * Whether the table has a different number of columns after the save. Adding one column and
+     * removing another in the same save reports `false`.
+     */
+    columnCountChanged: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User saved changes to an existing row in the Table Editor, either from the row side panel or by
+ * committing an inline cell edit in the grid. Fires once the update is persisted: edits queued
+ * with queue operations enabled, failed updates, saves from the expanded cell editors and foreign
+ * row selections are not counted. Row inserts are tracked by `table_data_added`.
+ *
+ * @group Events
+ * @source Row side panel (RowEditor) save for an existing row, or an inline grid cell edit, once the update succeeds
+ * @page /project/{ref}/editor/{id}
+ */
+export interface TableEditorRowUpdatedEvent {
+  action: 'table_editor_row_updated'
+  properties: {
+    /** How the row edit was made: an inline grid cell edit or the row side panel */
+    editMethod: 'inline_cell' | 'side_panel'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User opened the expanded JSON or text editor for a cell, either from a grid cell's editor
+ * popover or from a field in the row side panel.
+ *
+ * @group Events
+ * @source "Expand editor" button in the grid cell editors (JsonEditor, TextEditor) and the row side panel fields
+ * @page /project/{ref}/editor/{id}
+ */
+export interface TableEditorCellEditorOpenedEvent {
+  action: 'table_editor_cell_editor_opened'
+  properties: {
+    /** Which expanded editor was opened */
+    editorType: 'json' | 'text'
+  }
   groups: TelemetryGroups
 }
 
@@ -3720,6 +4261,29 @@ export interface ApiDocsCodeCopyButtonClickedEvent {
     selectedLanguage?: string
   }
   groups: Partial<TelemetryGroups>
+}
+
+/**
+ * User added an auth user from the Auth Users page, either by creating the user
+ * directly or by sending an invitation email. Fires after the request succeeds.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/auth/users
+ */
+export interface AuthUserCreatedEvent {
+  action: 'auth_user_created'
+  properties: {
+    /**
+     * How the user was added: created with a password, or invited by email
+     */
+    method: 'create' | 'invite'
+    /**
+     * Whether "Auto confirm user" was checked. Only sent when method is create
+     */
+    autoConfirm?: boolean
+  }
+  groups: TelemetryGroups
 }
 
 /**
@@ -4195,6 +4759,7 @@ export type AiAssistantSource =
   | 'advisor_signal_detail'
   | 'database_connections'
   | 'edge_function_errors'
+  | 'connect_sheet'
 
 /**
  * User copied an AI prompt to clipboard instead of using the built-in assistant.
@@ -4309,6 +4874,50 @@ export interface RequestUpgradeSubmittedEvent {
 }
 
 /**
+ * User clicked the Configure button on a row of the project Add-ons page.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/settings/addons
+ */
+export interface AddonConfigureButtonClickedEvent {
+  action: 'addon_configure_button_clicked'
+  properties: {
+    /** Add-on the row belongs to */
+    addon:
+      | 'ipv4'
+      | 'customDomain'
+      | 'computeSize'
+      | 'readReplicas'
+      | 'pitr'
+      | 'advancedDisk'
+      | 'pipelines'
+      | 'logDrains'
+      | 'smsMfa'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User opened an add-on side panel on the project Add-ons page, from a row's Configure button,
+ * the PITR alert, or a URL that already carries the panel.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/settings/addons
+ */
+export interface AddonSidePanelOpenedEvent {
+  action: 'addon_side_panel_opened'
+  properties: {
+    /** Add-on the side panel configures */
+    addon: 'pitr' | 'customDomain' | 'ipv4'
+    /** Where the link that opened the page came from, read from its `source` query parameter */
+    origin?: string
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * Triggered when a Studio error UI element is displayed (mounted).
  * This includes error Admonitions, Toast notifications, and ErrorDisplay components.
  *
@@ -4412,25 +5021,6 @@ export interface InlineErrorTroubleshooterActionClickedEvent {
 }
 
 /**
- * User successfully completed installing an integration via the integrations marketplace in the dashboard.
- * Note: This excludes Wrappers and Postgres Extensions. Previously: integration_installed
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/integrations/{integration_slug}
- */
-export interface IntegrationInstallCompletedEvent {
-  action: 'integration_install_completed'
-  properties: {
-    /**
-     * The name of the integration installed
-     */
-    integrationName: string
-  }
-  groups: TelemetryGroups
-}
-
-/**
  * User submitted an integration install via the integrations marketplace. Previously: integration_install_started
  *
  * @group Events
@@ -4478,25 +5068,6 @@ export interface IntegrationInstallFailedEvent {
   properties: {
     /**
      * The name of the integration whose installation failed
-     */
-    integrationName: string
-  }
-  groups: TelemetryGroups
-}
-
-/**
- * User successfully completed uninstalling an integration via the integrations marketplace in the dashboard.
- * Note: This excludes Wrappers and Postgres Extensions. Previously: integration_uninstalled
- *
- * @group Events
- * @source studio
- * @page /dashboard/project/{ref}/integrations/{integration_slug}
- */
-export interface IntegrationUninstallCompletedEvent {
-  action: 'integration_uninstall_completed'
-  properties: {
-    /**
-     * The name of the integration installed
      */
     integrationName: string
   }
@@ -5046,39 +5617,6 @@ export interface HeaderExceedingUsageBadgeClickedEvent {
 }
 
 /**
- * User opened the organization dropdown in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderOrganizationDropdownOpenedEvent {
-  action: 'header_organization_dropdown_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
- * User opened the project dropdown in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderProjectDropdownOpenedEvent {
-  action: 'header_project_dropdown_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
- * User opened the branch dropdown in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderBranchDropdownOpenedEvent {
-  action: 'header_branch_dropdown_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
  * User clicked the merge-request trigger button in the page header.
  * Fires on click; the existing branch_create_merge_request_button_clicked
  * fires only on successful merge-request creation.
@@ -5151,39 +5689,6 @@ export interface HeaderAssistantButtonClickedEvent {
 }
 
 /**
- * User opened the user/account dropdown in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderUserDropdownOpenedEvent {
-  action: 'header_user_dropdown_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
- * User opened the local-development settings dropdown in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderLocalDropdownOpenedEvent {
-  action: 'header_local_dropdown_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
- * User opened the local CLI version popover in the page header.
- *
- * @group Events
- * @source studio
- */
-export interface HeaderLocalVersionPopoverOpenedEvent {
-  action: 'header_local_version_popover_opened'
-  groups: Partial<TelemetryGroups>
-}
-
-/**
  * User enabled Warehouse by submitting a schema and table selection.
  *
  * @group Events
@@ -5236,7 +5741,7 @@ export interface AccountRecoveryReminderExposedEvent {
 /**
  * @group Events
  * @source User starts a recovery task
- * @page /organizations, /org/*, /project/*, /new
+ * @page /organizations, /org/*, /project/*, /new, /new/*
  */
 export interface AccountRecoveryActionClickedEvent {
   action: 'account_recovery_action_clicked'
@@ -5247,7 +5752,7 @@ export interface AccountRecoveryActionClickedEvent {
 /**
  * @group Events
  * @source User saves recovery codes or verifies another authenticator
- * @page /organizations, /org/*, /project/*, /new
+ * @page /organizations, /org/*, /project/*, /new, /new/*
  */
 export interface AccountRecoveryTaskCompletedEvent {
   action: 'account_recovery_task_completed'
@@ -5258,7 +5763,7 @@ export interface AccountRecoveryTaskCompletedEvent {
 /**
  * @group Events
  * @source User skips or continues from the recovery interstitial
- * @page /organizations, /org/*, /project/*, /new
+ * @page /organizations, /org/*, /project/*, /new, /new/*
  */
 export interface AccountRecoveryReminderClosedEvent {
   action: 'account_recovery_reminder_closed'
@@ -5487,7 +5992,7 @@ export interface LegacyApiKeysUpdatedEvent {
  */
 export type TelemetryEvent =
   | AccountRecoveryReminderExposedEvent
-  | DocsButtonClickedEvent
+  | StudioDocsLinkClickedEvent
   | AccountRecoveryActionClickedEvent
   | AccountRecoveryTaskCompletedEvent
   | AccountRecoveryReminderClosedEvent
@@ -5608,19 +6113,30 @@ export type TelemetryEvent =
   | HomepageCustomerStoryCardClickedEvent
   | HomepageProjectTemplateCardClickedEvent
   | CustomReportAddSqlBlockClickedEvent
-  | CustomReportAssistantSqlBlockAddedEvent
   | OpenSourceRepoCardClickedEvent
   | StartProjectButtonClickedEvent
   | SeeDocumentationButtonClickedEvent
   | RequestDemoButtonClickedEvent
   | SignInButtonClickedEvent
   | HelpButtonClickedEvent
-  | ExampleProjectCardClickedEvent
   | ImportDataButtonClickedEvent
   | ImportDataDropzoneFileAddedEvent
   | ImportDataAddedEvent
   | SendFeedbackButtonClickedEvent
   | SqlEditorQueryRunButtonClickedEvent
+  | SqlEditorQueryCompletedEvent
+  | SqlEditorPrettifyClickedEvent
+  | SqlEditorSnippetFavoriteUpdatedEvent
+  | SqlEditorSaveClickedEvent
+  | RoleImpersonationUpdatedEvent
+  | SqlEditorDatabaseUpdatedEvent
+  | SqlEditorRowLimitUpdatedEvent
+  | SqlEditorQuerySourceUpdatedEvent
+  | SqlEditorResultTabClickedEvent
+  | SqlEditorChartConfigUpdatedEvent
+  | SqlEditorInlineAiSubmittedEvent
+  | SqlEditorExplainCodeClickedEvent
+  | SqlEditorSettingUpdatedEvent
   | LogExplorerQueryRunButtonClickedEvent
   | StorageExplorerNavigateClickedEvent
   | StorageExplorerNavigateSubmittedEvent
@@ -5635,7 +6151,6 @@ export type TelemetryEvent =
   | StudioPricingPlanChangeDocsLinkClickedEvent
   | StudioPricingPlanChangeConfirmClickedEvent
   | StudioPricingPlanChangeCompletedEvent
-  | ReportsDatabaseGrafanaBannerClickedEvent
   | IndexAdvisorEnableButtonClickedEvent
   | IndexAdvisorBannerDismissButtonClickedEvent
   | IndexAdvisorTabClickedEvent
@@ -5666,6 +6181,13 @@ export type TelemetryEvent =
   | AiAssistantInSupportFormClickedEvent
   | SupportAssistantFollowUpCardClickedEvent
   | OrganizationMfaEnforcementUpdatedEvent
+  | OrgProjectsFilterAppliedEvent
+  | OrgProjectsViewModeUpdatedEvent
+  | OrgProjectCardActionClickedEvent
+  | OrgListSearchSubmittedEvent
+  | OrganizationInviteCompletedEvent
+  | OrganizationInviteDeclineButtonClickedEvent
+  | OrganizationInviteFailedEvent
   | ForeignDataWrapperCreatedEvent
   | StorageBucketCreatedEvent
   | StorageBucketVersioningEnabledEvent
@@ -5692,7 +6214,6 @@ export type TelemetryEvent =
   | BranchSelectorBranchClickedEvent
   | BranchSelectorCreateClickedEvent
   | BranchSelectorManageClickedEvent
-  | HomeConnectSectionExposedEvent
   | HomeConnectActionClickedEvent
   | ConnectSheetOpenedEvent
   | HomeSectionRowsUpdatedEvent
@@ -5709,10 +6230,18 @@ export type TelemetryEvent =
   | TableCreatedEvent
   | TableDataAddedEvent
   | TableRlsEnabledEvent
-  | RlsGeneratePoliciesClickedEvent
-  | RlsGeneratedPolicyRemovedEvent
-  | RlsGeneratedPoliciesCreatedEvent
+  | TableEditorSchemaSelectorUpdatedEvent
+  | TableEditorNewItemClickedEvent
+  | TableEditorTableSearchSubmittedEvent
+  | TableEditorEntityFilterUpdatedEvent
+  | TableEditorEntityActionClickedEvent
+  | TableColumnCreatedEvent
+  | TableColumnUpdatedEvent
+  | TableUpdatedEvent
+  | TableEditorRowUpdatedEvent
+  | TableEditorCellEditorOpenedEvent
   | AuthUsersSearchSubmittedEvent
+  | AuthUserCreatedEvent
   | CommandMenuOpenedEvent
   | CommandMenuClosedEvent
   | CommandMenuSearchSubmittedEvent
@@ -5733,15 +6262,15 @@ export type TelemetryEvent =
   | ProjectSecurityCtaClickedEvent
   | RequestUpgradeModalOpenedEvent
   | RequestUpgradeSubmittedEvent
+  | AddonConfigureButtonClickedEvent
+  | AddonSidePanelOpenedEvent
   | DashboardErrorCreatedEvent
   | InlineErrorTroubleshooterExposedEvent
   | InlineErrorTroubleshooterStepClickedEvent
   | InlineErrorTroubleshooterActionClickedEvent
-  | IntegrationInstallCompletedEvent
   | IntegrationInstallSubmittedEvent
   | IntegrationUninstallSubmittedEvent
   | IntegrationInstallFailedEvent
-  | IntegrationUninstallCompletedEvent
   | RlsEventTriggerBannerCreateButtonClickedEvent
   | OrgSubmenuOpenedEvent
   | OrgMenuBackClickedEvent
@@ -5770,18 +6299,12 @@ export type TelemetryEvent =
   | HeaderHomeLogoClickedEvent
   | HeaderBackToDashboardClickedEvent
   | HeaderExceedingUsageBadgeClickedEvent
-  | HeaderOrganizationDropdownOpenedEvent
-  | HeaderProjectDropdownOpenedEvent
-  | HeaderBranchDropdownOpenedEvent
   | HeaderMergeRequestButtonClickedEvent
   | HeaderConnectButtonClickedEvent
   | HeaderFeedbackDropdownOpenedEvent
   | HeaderAdvisorButtonClickedEvent
   | HeaderInlineEditorButtonClickedEvent
   | HeaderAssistantButtonClickedEvent
-  | HeaderUserDropdownOpenedEvent
-  | HeaderLocalDropdownOpenedEvent
-  | HeaderLocalVersionPopoverOpenedEvent
   | ApiKeyCopiedEvent
   | ApiKeyRevealClickedEvent
   | ApiKeyCreatedEvent

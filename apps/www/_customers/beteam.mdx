@@ -1,0 +1,119 @@
+---
+name: BeTeam
+title: How BeTeam, a free sports prediction app, scaled 28x during the World Cup on Supabase
+description: BeTeam is a free social prediction game for sports fans. One founder runs the whole backend on a single Supabase project, which grew from 146 to 4,143 players in five weeks during the 2026 World Cup.
+author: wendie_cheung
+author_title: Product Marketing
+logo: /images/customers/logos/on-light/beteam.png
+logo_inverse: /images/customers/logos/on-dark/beteam.png
+tags:
+  - supabase
+date: '2026-12-11'
+company_url: https://beteamapp.com
+stats: []
+misc:
+  [
+    {
+      label: 'Use case',
+      text: 'Free social sports prediction game with private leagues, live leaderboards, and group chat',
+    },
+    { label: 'Solutions', text: 'Database, Auth' },
+  ]
+about: BeTeam is a free social prediction game for sports fans, built and run by one founder on a single Supabase project.
+# "healthcare" | "fintech" | "ecommerce" | "education" | "gaming" | "media" | "real-estate" | "saas" | "social" | "analytics" | "ai" | "developer-tools"
+industry: ['gaming', 'social']
+# "startup" | "enterprise" | "indie_dev"
+company_size: 'indie_dev'
+# "Asia" | "Europe" | "North America" | "South America" | "Africa" | "Oceania"
+region: 'Asia'
+# "database" | "auth" | "storage" | "realtime" | "functions" | "vector"
+supabase_products: ['database', 'auth']
+---
+
+<Quote>
+
+Every kickoff is like a game launch: thousands of players hit the database in the same second.
+
+<div className="mt-4">Ran Kopchovski, Founder, BeTeam</div>
+
+</Quote>
+
+BeTeam is a free prediction game for sports fans. Friends, families, social groups and office teams can join private leagues, call the score before kickoff, and earn points after the final whistle with no real money involved.
+
+Ran Kopchovski, a former data engineering team lead, built and runs BeTeam himself. As of November 2026, more than 7,600 players in over 150 countries use it. Its World Cup growth came without paid ads as players invited their friends and networks to play. Traffic follows the match calendar and spikes at kickoff, and the 2026 World Cup was its biggest test yet.
+
+## Building on Supabase
+
+Ran built BeTeam's backend himself and runs it alone, with no database administrator and no ops team. At the center is one Supabase project. Players, leagues, predictions, and points all live in its Postgres database. The iOS and Android apps talk to a NestJS API that Ran wrote, and the API reads and writes that data through Prisma. The API now connects through Supavisor, Supabase's connection pooler, in transaction mode, and Ran adjusts the pooler with the Management API.
+
+Supabase Auth handles sign-in with Apple, Google, and email. A second Supabase project holds his load tests.
+
+## Handling the World Cup surge
+
+The 2026 FIFA World Cup put BeTeam's backend under the load a prediction game fears most. Predictions lock at kickoff, so every player in a match submits at the same moment. Right after the final whistle, they expect their points and rank. Each match is two spikes for the database: kickoff and scoring.
+
+BeTeam entered the tournament with 146 players on June 1. By July 9 it had 4,143 players equating to a 28x jump in five weeks. Those players formed 3,572 private leagues, and 1,614 of them made predictions on June 28, the busiest day for leagues.
+
+The first test came on June 11, the opening match between Mexico and South Africa, when 1,400 leagues played it. The API connected to Postgres directly, without the pooler, so every connection it opened counted against the database's limit of 60. With that many leagues playing at once, it ran out.
+
+Prisma timed out waiting for a free one, live games froze as "scheduled," and scoring the finished match took up to an hour. Ran shipped three fixes that same night, including a longer scoring timeout and a recovery job for finished games nobody had scored.
+
+Three days later, Germany vs Curaçao sent the same load to the database at kickoff, and the issue got worse. The API was unreachable for a brief period and kept failing on and off. For 15 minutes, not one prediction was saved. Upgrading compute from Nano to Micro did not help, because the database was never the bottleneck, so Ran looked at the connection numbers instead.
+
+<Quote>
+
+The database itself was fine. The wall was one number in the pooler.
+
+<div className="mt-4">Ran Kopchovski, Founder, BeTeam</div>
+
+</Quote>
+
+The database had room, but the Supavisor pool allowed only 15 connections and the API asked for 36. Ran raised the pool to 30, and the backlog cleared. In the next 15 minutes the app saved 290 predictions, compared with seven during the outage.
+
+## Fixing scoring and the pool
+
+The pool was only half the problem Ran had to solve. Scoring was the other half, and its slowness came from how it talked to the database.
+
+The old version scored one league at a time and made a separate trip to the database for every prediction and every player's running total. This meant a 200-player league needed hundreds of trips between the API in Oregon and the database in Europe, and one match could have 1,400 leagues in a row.
+
+The new version Ran built does the math first, in memory. It then saves each league's results in two bulk writes, one for predictions and one for totals. So a league that would have previously taken hundreds of trips to the database now only takes two. A match is scored 100 leagues at a time on a single connection per batch. The rewrite was done by June 15, and it cut scoring from up to an hour to under 25 seconds.
+
+Two days later, the same blocker came back, this time from two API regions. Ran had added a second one in Frankfurt, next to the database, so the API would sit closer to its data. Oregon was still running, and both regions shared one pool of 30 connections. Together they asked for more than the pool could serve. One call to the Management API raised it from 30 to 40, and HTTP 500 errors fell from 872 a minute to zero in two minutes. Ran's next test was England vs Croatia.
+
+## Results
+
+By England vs Croatia, scoring had changed completely. Ran's setup scored 2,234 leagues in under 25 seconds, compared with up to an hour for 1,400 leagues on the opening match. For players, that means points and rank land right after the final whistle.
+
+<Quote>
+
+Results have to land fast, because the fun is checking where you rank right after the match.
+
+<div className="mt-4">Ran Kopchovski, Founder, BeTeam</div>
+
+</Quote>
+
+BeTeam got through the FIFA World Cup on one Supabase project. It grew 28x in five weeks, and the database was never the limit.
+
+Ran diagnosed and fixed problems himself, live during the tournament, from the pool settings to the scoring code. He has since switched off the Oregon region, so BeTeam's whole API now runs from Frankfurt against that project.
+
+<Quote>
+
+There's no team behind BeTeam. It's me and Supabase.
+
+<div className="mt-4">Ran Kopchovski, Founder, BeTeam</div>
+
+</Quote>
+
+## Under the hood: AWS
+
+BeTeam's Supabase project runs on AWS. Supabase runs the project's dedicated Postgres database on Amazon EC2 compute in Europe, and that database holds the players, leagues, predictions, and points behind every match. Supabase Auth on the same infrastructure handles sign-in with Apple, Google, and email. Supavisor, the pooler Ran tuned during the tournament, sits in front of the database, and he resized it with a single Management API call instead of touching a server. For a one-person team, that means the machines under the app are infrastructure which Ran doesn't have to host, patch, or maintain himself, even on a matchday when thousands of players hit the database in the same second.
+
+## What's next
+
+After the World Cup, BeTeam moved to season-long play. A group can build its league on any of more than 11,800 competitions across six sports, from the Premier League, Champions League, NBA, NFL, college football and NHL down to regional divisions, and fixtures and results come in automatically. The app is available in 19 languages. Ran is focusing on the groups that play together every week: office prediction leagues, bars that run a league for their regulars, and creators who host one for their audience. Rugby is next. Every new sport and every busy matchday lands on the same Supabase project.
+
+## Key results
+
+- Grew from 146 to 4,143 players in five weeks (28x) during the 2026 World Cup, all on one Supabase project
+- Scored 2,234 leagues in under 25 seconds, down from up to an hour for 1,400 leagues on the opener
+- Took HTTP 500 errors from 872 a minute to zero in two minutes with one Management API call

@@ -11,6 +11,7 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 import { PageSection } from 'ui-patterns/PageSection'
+import { useDebouncedCallback } from 'use-debounce'
 
 import { NoOrganizationsState } from '@/components/interfaces/Home/ProjectList/EmptyStates'
 import { OrganizationCard } from '@/components/interfaces/Organization/OrganizationCard'
@@ -20,7 +21,9 @@ import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { withAuth } from '@/hooks/misc/withAuth'
+import { onSearchInputEscape } from '@/lib/keyboard'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { useTrack } from '@/lib/telemetry/track'
 
 export const Route = createFileRoute('/_app/organizations')({
   component: Organizations,
@@ -47,6 +50,7 @@ function Organizations() {
 
 function OrganizationsPage() {
   const { appTitle } = useCustomContent(['app:title'])
+  const track = useTrack()
   const [search, setSearch] = useState('')
   const pageTitle = buildStudioPageTitle({
     section: 'Organizations',
@@ -71,6 +75,16 @@ function OrganizationsPage() {
             x.name.toLowerCase().includes(searchTerm) || x.slug.toLowerCase().includes(searchTerm)
         )
 
+  const trackSearch = useDebouncedCallback((value: string) => {
+    if (value.trim().length === 0) return
+    track('org_list_search_submitted', { orgCount: filteredOrganizations.length })
+  }, 500)
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value)
+    trackSearch(value)
+  }
+
   return (
     <>
       <title>{pageTitle}</title>
@@ -85,7 +99,8 @@ function OrganizationsPage() {
                 icon={<SearchIcon />}
                 className="w-full flex-1 md:w-64"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => handleSearchChange(event.target.value)}
+                onKeyDown={onSearchInputEscape(search, handleSearchChange)}
               />
 
               {organizationCreationEnabled && (

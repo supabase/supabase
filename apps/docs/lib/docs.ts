@@ -30,6 +30,8 @@ export type GuideFrontmatter = {
   /** @deprecated */
   hide_table_of_contents?: boolean
   tocVideo?: string
+  /** Minutes a tutorial takes to complete, shown at the top of the page. */
+  timeEstimate?: number
   /**
    * Overrides the "Edit this page on GitHub" link. Used for federated
    * content, whose source of truth lives in an external repo rather than
@@ -71,6 +73,16 @@ export function isValidGuideFrontmatter(obj: object): obj is GuideFrontmatter {
   }
   if ('tocVideo' in obj && typeof obj.tocVideo !== 'string') {
     throw Error(`Invalid guide frontmatter: tocVideo must be a string. Received ${obj.tocVideo}`)
+  }
+  if (
+    'timeEstimate' in obj &&
+    (typeof obj.timeEstimate !== 'number' ||
+      !Number.isInteger(obj.timeEstimate) ||
+      obj.timeEstimate <= 0)
+  ) {
+    throw Error(
+      `Invalid guide frontmatter: timeEstimate must be a positive whole number of minutes. Received: ${obj.timeEstimate}`
+    )
   }
   if ('editLink' in obj && typeof obj.editLink !== 'string') {
     throw Error(`Invalid guide frontmatter: editLink must be a string. Received: ${obj.editLink}`)
