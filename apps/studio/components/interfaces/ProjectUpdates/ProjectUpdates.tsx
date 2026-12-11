@@ -1,28 +1,7 @@
-import { ChevronDownIcon, ChevronsDownUpIcon, LoaderCircleIcon } from 'lucide-react'
+import { IS_PLATFORM, useFlag } from 'common'
+import { ChevronDownIcon, ChevronsDownUpIcon } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
-import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  cn,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'ui'
+import { Button, Card, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import {
   PageSection,
   PageSectionContent,
@@ -32,118 +11,43 @@ import {
 } from 'ui-patterns/PageSection'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
+import { getPreferredMajorUpgrade } from './major-upgrade'
 import {
-  estimatedUpdateMinutes,
-  formatUpdateTime,
-  formatUpdateWindow,
   getUpdatePreview,
+  getMajorUpgradeState,
   getUpdateHistory,
-  nextWindow,
-  previewWindowEnd,
   type UpdateHistoryRun,
   useUpdatePreview,
 } from './preview'
+import { UpcomingUpdate } from './UpcomingUpdate'
 import { UpdateDetails } from './UpdateDetails'
 import { UpdateSchedule } from './UpdateSchedule'
+import { ServiceVersionsSection } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersionsSection'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { StateDot } from '@/components/ui/StateDot'
+import { useProjectUpgradeEligibilityQuery } from '@/data/config/project-upgrade-eligibility-query'
+import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
+import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { PROJECT_STATUS, PROVIDERS } from '@/lib/constants/infrastructure'
+import { useGrant } from '@/lib/grants'
 
 export function ProjectUpdates({ projectRef }: { projectRef: string }) {
   const preview = useUpdatePreview(projectRef)
   const [expandedRuns, setExpandedRuns] = useState<string[]>([])
   const historyDetailsHeader = useRef<HTMLTableCellElement>(null)
   const update = getUpdatePreview(preview, projectRef)
-  const canManage = preview.access === 'editable' && preview.scenario === 'scheduled'
-  const nextAttempt = update && nextWindow(preview.schedule, update.time)
+  const combined = IS_PLATFORM && preview.combineServiceVersions
   const runs = getUpdateHistory(preview, projectRef)
   const hasExpandedRuns = runs.some((run) => expandedRuns.includes(run.time))
-  const isRunning = preview.scenario === 'running' || preview.scenario === 'emergency'
-  const nextWeeklyWindow = !update ? nextWindow(preview.schedule, new Date().toISOString()) : null
 
   return (
     <>
-      <PageSection>
-        <PageSectionMeta>
-          <PageSectionSummary>
-            <PageSectionTitle>Upcoming update</PageSectionTitle>
-          </PageSectionSummary>
-        </PageSectionMeta>
-        <PageSectionContent>
-          <Card>
-            <CardContent className="flex flex-col gap-3">
-              {update ? (
-                <>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-medium">{update.title}</h3>
-                    <Badge variant={preview.scenario === 'failed' ? 'destructive' : 'default'}>
-                      {isRunning && (
-                        <LoaderCircleIcon aria-hidden className="size-3 motion-safe:animate-spin" />
-                      )}
-                      {update.status}
-                    </Badge>
-                  </div>
-                  <TimestampInfo
-                    utcTimestamp={update.time}
-                    label={
-                      isRunning
-                        ? `Started ${formatUpdateTime(update.time)}`
-                        : formatUpdateTime(update.time)
-                    }
-                  />
-                  <p className="text-sm text-foreground-light">{update.description}</p>
-                  {isRunning && (
-                    <p className="text-sm text-foreground-light">
-                      Expected duration is about {estimatedUpdateMinutes} minutes. Database, Auth,
-                      Storage, Realtime, and Edge Functions may be briefly unavailable.
-                    </p>
-                  )}
-                  {canManage && (
-                    <div className="flex flex-wrap gap-2">
-                      {!preview.deferTo && nextAttempt && (
-                        <UpdateConfirmation
-                          title="Defer update"
-                          description={`This update will move to ${formatUpdateTime(nextAttempt)}.`}
-                          onConfirm={() => {
-                            preview.patch({ deferTo: nextAttempt })
-                            toast.success('Update deferred')
-                          }}
-                        />
-                      )}
-                      <UpdateConfirmation
-                        title="Apply update now"
-                        label="Apply now"
-                        triggerVariant="primary"
-                        description="Supabase will start this update immediately. Your project may be briefly unavailable."
-                        onConfirm={() =>
-                          preview.patch({
-                            scenario: 'running',
-                            deferTo: undefined,
-                            startedAt: new Date().toISOString(),
-                          })
-                        }
-                      />
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <p className="text-sm font-medium">No updates scheduled</p>
-                  {nextWeeklyWindow && (
-                    <p className="text-sm text-foreground-light">
-                      Next weekly window ·{' '}
-                      {formatUpdateWindow(
-                        nextWeeklyWindow,
-                        previewWindowEnd(nextWeeklyWindow, preview.access)
-                      )}
-                    </p>
-                  )}
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </PageSectionContent>
-      </PageSection>
-
+      {combined ? (
+        <CombinedUpdates projectRef={projectRef} preview={preview} update={update} />
+      ) : (
+        <UpcomingUpdate preview={preview} update={update} combined={false} />
+      )}
       <UpdateSchedule
         key={preview.access}
         preview={preview}
@@ -153,7 +57,7 @@ export function ProjectUpdates({ projectRef }: { projectRef: string }) {
       <PageSection id="history">
         <PageSectionMeta>
           <PageSectionSummary>
-            <PageSectionTitle>History</PageSectionTitle>
+            <PageSectionTitle>{combined ? 'Update history' : 'History'}</PageSectionTitle>
           </PageSectionSummary>
         </PageSectionMeta>
         <PageSectionContent>
@@ -220,35 +124,48 @@ export function ProjectUpdates({ projectRef }: { projectRef: string }) {
   )
 }
 
-function UpdateConfirmation({
-  title,
-  label = title,
-  description,
-  triggerVariant,
-  onConfirm,
+function CombinedUpdates({
+  projectRef,
+  preview,
+  update,
 }: {
-  title: string
-  label?: string
-  description: string
-  triggerVariant?: 'primary'
-  onConfirm: () => void
+  projectRef: string
+  preview: ReturnType<typeof useUpdatePreview>
+  update: ReturnType<typeof getUpdatePreview>
 }) {
+  const { data: project } = useSelectedProjectQuery()
+  const { data: eligibility, isSuccess } = useProjectUpgradeEligibilityQuery({ projectRef })
+  const replicas = useReadReplicasQuery({ projectRef })
+  const upgradeGrant = useGrant('POST /v1/projects/{ref}/upgrade', { projectRef })
+  const showDatabaseUpgrades = useIsFeatureEnabled('project_settings:database_upgrades')
+  const upgradeDisabled = useFlag('disableProjectUpgrade')
+
+  const hasEligibleMajorUpgrade =
+    project?.status === PROJECT_STATUS.ACTIVE_HEALTHY &&
+    project.cloud_provider !== PROVIDERS.AWS_K8S.id &&
+    showDatabaseUpgrades &&
+    !upgradeDisabled &&
+    upgradeGrant.status === 'granted' &&
+    replicas.isSuccess &&
+    replicas.data.length <= 1 &&
+    isSuccess &&
+    !!getPreferredMajorUpgrade(eligibility)
+  const majorUpgradeState = getMajorUpgradeState(preview, hasEligibleMajorUpgrade)
+
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button variant={triggerVariant}>{label}</Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>{label}</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <>
+      <UpcomingUpdate
+        preview={preview}
+        update={update}
+        combined
+        preferMajorUpgrade={majorUpgradeState === 'preferred'}
+      />
+      <ServiceVersionsSection
+        installed
+        majorUpgradeState={majorUpgradeState}
+        showPreviewUpgrade={preview.postgresUpgradeAvailable}
+      />
+    </>
   )
 }
 

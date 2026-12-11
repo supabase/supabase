@@ -49,9 +49,7 @@ describe('ProjectUpdates', () => {
 
     customRender(<ProjectUpdates projectRef="preview-other-project" />)
     expect(screen.getByText('Scheduled', { exact: true })).toBeVisible()
-    expect(screen.getAllByRole('cell', { name: 'Completed', exact: true }).length).toBeGreaterThan(
-      1
-    )
+    expect(screen.getAllByRole('cell', { name: 'Completed' }).length).toBeGreaterThan(1)
     const failedRun = await screen.findByRole('row', { name: /Postgres upgrade attempt/ })
     expect(within(failedRun).getByRole('cell', { name: 'Failed' })).toBeVisible()
   })
@@ -103,7 +101,7 @@ describe('ProjectUpdates', () => {
     const dialog = await screen.findByRole('alertdialog', { name: 'Apply update now' })
     await user.click(within(dialog).getByRole('button', { name: 'Apply now' }))
     expect(screen.getByText('In progress', { exact: true })).toBeVisible()
-    expect(screen.getByText(/Expected duration is about 10 minutes/)).toBeVisible()
+    expect(screen.getByText(/^Started .+ UTC$/)).toBeVisible()
   })
 
   it('opens history details from the row and keeps the timestamp separate', async () => {

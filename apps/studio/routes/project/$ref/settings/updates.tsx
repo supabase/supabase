@@ -3,7 +3,6 @@ import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
   PageHeaderAside,
-  PageHeaderDescription,
   PageHeaderMeta,
   PageHeaderSummary,
   PageHeaderTitle,
@@ -30,7 +29,6 @@ function ProjectUpdatesPage() {
         <PageHeaderMeta>
           <PageHeaderSummary>
             <PageHeaderTitle>Updates</PageHeaderTitle>
-            <PageHeaderDescription>Routine security and reliability updates</PageHeaderDescription>
           </PageHeaderSummary>
           <PageHeaderAside>
             <DocsButton href={`${DOCS_URL}/guides/platform/maintenance-windows`} />

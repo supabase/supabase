@@ -9,23 +9,24 @@ Use maintenance windows to plan for project updates that may interrupt connectio
 
 A maintenance window is a weekly period when Supabase schedules routine work that may disrupt your project. It has a day of the week, a start time, and a duration. The dashboard displays the schedule in UTC.
 
-Maintenance can include database upgrades, platform updates, and operating system or security patches. Connections can drop during an update, and your project may be briefly unavailable. When urgent work is needed to protect your project, Supabase may apply an update outside your window.
+Work can continue after the window ends. Maintenance can include Postgres minor updates, extension updates, infrastructure work, and operating system patches. Connections can drop during an update, and your project may be briefly unavailable. When urgent work is needed to protect your project, Supabase may apply an update outside your window.
 
 ## Review project updates
 
-The dashboard pages and actions in this guide describe the Studio prototype. The prototype uses sample data and simulates actions.
+The dashboard pages and actions in this guide describe the Studio prototype. The maintenance schedule and history use sample data. Schedule changes, deferrals, and immediate maintenance runs are simulated. When **Combine service versions and updates** is on in the Prototype controls, **Installed** appears below the pending update. Turn it off to see service versions in **Project Settings > General**. Turn on **Postgres upgrade available** to review a simulated major upgrade. With the control off, Studio shows the project's actual upgrade options. Confirming a live upgrade starts a project upgrade.
 
-| Where to look                                    | What you can see                                                                                                                                       |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Project Settings > Updates > Upcoming update** | When the next update is scheduled, its status, and its expected impact.                                                                                |
-| **Project Settings > Updates > History**         | Previous runs and their outcomes. Select a row to see its scheduled window, actual start and end times, measured downtime, and changes when available. |
-| **Organization Settings > Project Updates**      | Scheduled updates across the organization. Select a row to open that project's Updates page.                                                           |
+| Where to look                                 | What you can see                                                                                                                                               |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Project Settings > Updates**                | When the next update is scheduled, its status, and its expected impact.                                                                                        |
+| **Project Settings > Updates > Installed**    | Current service versions and available Postgres upgrades. You choose when to start a major upgrade.                                                            |
+| **Project Settings > Updates**, history table | Past maintenance runs and their outcomes. Select a row to see its scheduled window, actual start and end times, measured downtime, and changes when available. |
+| **Organization Settings > Project Updates**   | Scheduled updates across the organization. Select a row to open that project's Updates page.                                                                   |
 
-If maintenance fails, check the update status to see whether a retry is scheduled.
+While maintenance runs, the project shows its start time. Manual Postgres upgrades are disabled until the run ends. If maintenance fails, check the update status to see whether a retry is scheduled.
 
 ## Manage the update schedule
 
-In the Studio prototype, projects with editing access can change their weekly window in **Project Settings > Updates > Update schedule**. An update that already has a scheduled time keeps that time when you save the weekly schedule.
+In the Studio prototype, projects with editing access can change their weekly window in **Project Settings > Updates**. An update that already has a scheduled time keeps that time when you save the weekly schedule.
 
 When available, use **Defer update** to move the scheduled update to the next window or **Apply now** to start it immediately. Before confirming, check the proposed time or the interruption described in the dialog.
 

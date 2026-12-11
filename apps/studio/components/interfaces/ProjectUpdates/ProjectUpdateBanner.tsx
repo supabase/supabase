@@ -3,7 +3,6 @@ import { useParams } from 'common'
 
 import {
   formatUpdateTime,
-  estimatedUpdateMinutes,
   getUpdatePreview,
   useUpdateDismissals,
   useUpdatePreview,
@@ -40,7 +39,7 @@ function ProjectUpdateNotice({ projectRef }: { projectRef: string }) {
   let description = formatUpdateTime(update.time)
   if (needsAttention) description = update.description
   if (isRunning || isEmergency) {
-    description = `Started ${formatUpdateTime(update.time)}. Expected duration is about ${estimatedUpdateMinutes} minutes.`
+    description = `Started ${formatUpdateTime(update.time)}`
   }
   const isOnUpdatesPage = matchRoute({
     to: '/project/$ref/settings/updates',

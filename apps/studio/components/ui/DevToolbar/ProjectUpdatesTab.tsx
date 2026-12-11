@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { IS_PLATFORM, useParams } from 'common'
 import {
   Button,
   Checkbox,
@@ -38,6 +38,20 @@ function ProjectUpdateControls({ projectRef }: { projectRef: string }) {
 
   return (
     <div className="max-w-sm space-y-4 p-6">
+      {IS_PLATFORM && (
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="update-preview-combine-services"
+            checked={preview.combineServiceVersions}
+            onCheckedChange={(checked) =>
+              preview.patch({ combineServiceVersions: checked === true })
+            }
+          />
+          <Label htmlFor="update-preview-combine-services">
+            Combine service versions and updates
+          </Label>
+        </div>
+      )}
       <div className="flex items-center justify-between gap-4">
         <Label htmlFor="update-preview-scenario">Update state</Label>
         <Select

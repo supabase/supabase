@@ -1,5 +1,5 @@
-import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
+import { type ReactNode } from 'react'
 import {
   Badge,
   Card,
@@ -29,15 +29,16 @@ import {
   ValidationErrorsWarning,
   ValidationWarningsAdmonition,
 } from '../../Infrastructure/UpgradeWarnings'
-import { ProjectUpgradeAlert } from '../Infrastructure/ProjectUpgradeAlert'
-import {
-  SHOW_PROJECT_UPDATES_PREVIEW,
-  useUpdatePreview,
-} from '@/components/interfaces/ProjectUpdates/preview'
+import { type MajorUpgradeState, ProjectUpgradeAlert } from '../Infrastructure/ProjectUpgradeAlert'
+import { previewPostgresMajorUpgrade } from '@/components/interfaces/ProjectUpdates/preview'
+import { PreviewPostgresUpgrade } from '@/components/interfaces/ProjectUpdates/PreviewPostgresUpgrade'
 import { AlertError } from '@/components/ui/AlertError'
-import { InlineLink, InlineLinkClassName } from '@/components/ui/InlineLink'
+import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectUpgradeEligibilityQuery } from '@/data/config/project-upgrade-eligibility-query'
-import { useProjectServiceVersionsQuery } from '@/data/projects/project-service-versions'
+import {
+  type ProjectServiceVersionsData,
+  useProjectServiceVersionsQuery,
+} from '@/data/projects/project-service-versions'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import {
@@ -47,9 +48,88 @@ import {
 } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
-export const ServiceVersionsSection = () => {
+export const ServiceVersionsSection = ({
+  installed = false,
+  showPreviewUpgrade = false,
+  majorUpgradeState,
+  children,
+}: {
+  installed?: boolean
+  showPreviewUpgrade?: boolean
+  majorUpgradeState?: MajorUpgradeState
+  children?: ReactNode
+}) => {
+  return (
+    <PageSection
+      className={installed ? 'pt-5 gap-3' : undefined}
+      id={installed ? 'installed' : 'service-versions'}
+    >
+      <PageSectionMeta>
+        <PageSectionSummary>
+          <PageSectionTitle>{installed ? 'Installed' : 'Service versions'}</PageSectionTitle>
+          {!installed && (
+            <PageSectionDescription>
+              Service versions and upgrade eligibility for your provisioned instance. {children}
+            </PageSectionDescription>
+          )}
+        </PageSectionSummary>
+      </PageSectionMeta>
+      <PageSectionContent>
+        <Card>
+          <CardContent className="flex flex-col gap-6">
+            {showPreviewUpgrade ? (
+              <PreviewServiceVersions installed={installed} majorUpgradeState={majorUpgradeState} />
+            ) : (
+              <LiveServiceVersions installed={installed} majorUpgradeState={majorUpgradeState} />
+            )}
+          </CardContent>
+        </Card>
+      </PageSectionContent>
+    </PageSection>
+  )
+}
+
+type VersionContentProps = {
+  installed: boolean
+  majorUpgradeState?: MajorUpgradeState
+}
+
+function PreviewServiceVersions({ installed, majorUpgradeState }: VersionContentProps) {
   const { ref } = useParams()
-  const preview = useUpdatePreview(SHOW_PROJECT_UPDATES_PREVIEW ? (ref ?? '') : '')
+  const { data: project } = useSelectedProjectQuery()
+  const { projectAuthAll: authEnabled } = useIsFeatureEnabled(['project_auth:all'])
+  const isPaused = project?.status === 'INACTIVE'
+  const versions = useProjectServiceVersionsQuery({ projectRef: ref }, { enabled: !isPaused })
+  const notice = <PreviewPostgresUpgrade state={majorUpgradeState} />
+
+  return (
+    <>
+      {!isPaused && versions.isPending && <GenericSkeletonLoader />}
+      {!isPaused && versions.isError && (
+        <AlertError error={versions.error} subject="Failed to retrieve versions" />
+      )}
+      <div className={installed ? 'divide-y' : 'flex flex-col gap-6'}>
+        {!isPaused && versions.isSuccess && (
+          <ServiceApiVersions
+            installed={installed}
+            authEnabled={authEnabled}
+            versions={versions.data}
+          />
+        )}
+        <ServiceVersionRow
+          installed={installed}
+          name="Postgres"
+          value={previewPostgresMajorUpgrade.from}
+          notice={installed && notice}
+        />
+      </div>
+      {!installed && notice}
+    </>
+  )
+}
+
+function LiveServiceVersions({ installed, majorUpgradeState }: VersionContentProps) {
+  const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const isAwsK8s = useIsAwsK8sCloudProvider()
 
@@ -82,7 +162,7 @@ export const ServiceVersionsSection = () => {
   const { current_app_version, current_app_version_release_channel, latest_app_version } =
     data || {}
 
-  const isOnLatestVersion = current_app_version === latest_app_version
+  const isOnLatestVersion = !!current_app_version && current_app_version === latest_app_version
   const currentPgVersion = (current_app_version ?? '')
     .split('supabase-postgres-')[1]
     ?.replace('-orioledb', '')
@@ -104,171 +184,184 @@ export const ServiceVersionsSection = () => {
   const canShowLatestVersionHint =
     isOnLatestVersion && showDatabaseUpgrades && !isAwsK8s && !hasUpgradeAlertOrWarning
 
+  const canOfferUpgrade = showDatabaseUpgrades && data?.eligible && !isAwsK8s
+  let upgradeNotice: ReactNode
+  if (canOfferUpgrade) {
+    upgradeNotice = hasReadReplicas ? (
+      <ReadReplicasWarning latestPgVersion={latestPgVersion} />
+    ) : (
+      <ProjectUpgradeAlert
+        layout={installed ? 'compact' : 'alert'}
+        majorUpgradeState={majorUpgradeState}
+      />
+    )
+  }
+
+  if (isInactive) {
+    return (
+      <Admonition
+        type="note"
+        showIcon={false}
+        title="Service versions cannot be retrieved while project is paused"
+        description="Restoring the project will update Postgres to the newest version"
+      />
+    )
+  }
+  if (isLoadingUpgradeEligibility) return <GenericSkeletonLoader />
+  if (isErrorUpgradeEligibility) {
+    return <AlertError error={error} subject="Failed to retrieve Postgres version" />
+  }
+  if (!isSuccessUpgradeEligibility) return null
+
   return (
-    <PageSection id="service-versions">
-      <PageSectionMeta>
-        <PageSectionSummary>
-          <PageSectionTitle>Service versions</PageSectionTitle>
-          <PageSectionDescription>
-            Service versions and upgrade eligibility for your provisioned instance.
-            {SHOW_PROJECT_UPDATES_PREVIEW && ref && (
-              <>
-                {' '}
-                <Link
-                  to="/project/$ref/settings/updates"
-                  params={{ ref }}
-                  className={InlineLinkClassName}
-                >
-                  View project updates
-                </Link>
-              </>
-            )}
-          </PageSectionDescription>
-        </PageSectionSummary>
-      </PageSectionMeta>
-      <PageSectionContent>
-        <Card>
-          <CardContent className="flex flex-col gap-6">
-            {SHOW_PROJECT_UPDATES_PREVIEW && ref && preview.postgresUpgradeAvailable && (
-              <Admonition
-                type="note"
-                title="Postgres upgrade available"
-                description="This prototype simulates an upgrade from Postgres 15.8 to 15.10."
-              />
-            )}
-            {isInactive ? (
-              <Admonition
-                type="note"
-                showIcon={false}
-                title="Service versions cannot be retrieved while project is paused"
-                description="Restoring the project will update Postgres to the newest version"
-              />
-            ) : (
-              <>
-                {isLoadingUpgradeEligibility && <GenericSkeletonLoader />}
-                {isErrorUpgradeEligibility && (
-                  <AlertError error={error} subject="Failed to retrieve Postgres version" />
-                )}
-                {isSuccessUpgradeEligibility && (
-                  <>
-                    {isLoadingServiceVersions && <GenericSkeletonLoader />}
-                    {isErrorServiceVersions && (
-                      <AlertError
-                        error={serviceVersionsError}
-                        subject="Failed to retrieve versions"
-                      />
-                    )}
-                    {isSuccessServiceVersions && (
-                      <>
-                        {authEnabled && (
-                          <FormItemLayout
-                            label="Auth version"
-                            layout="vertical"
-                            isReactForm={false}
-                          >
-                            <Input readOnly disabled value={serviceVersions?.gotrue ?? ''} />
-                          </FormItemLayout>
-                        )}
-                        <FormItemLayout
-                          label="PostgREST version"
-                          layout="vertical"
-                          isReactForm={false}
-                        >
-                          <Input readOnly disabled value={serviceVersions?.postgrest ?? ''} />
-                        </FormItemLayout>
-                        <FormItemLayout
-                          label="Postgres version"
-                          layout="vertical"
-                          isReactForm={false}
-                          description={
-                            canShowLatestVersionHint ? (
-                              <>
-                                This project is already on the latest version of Postgres that
-                                Supabase supports. Updates will appear here when available.{' '}
-                                <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
-                                  Learn more
-                                </InlineLink>
-                              </>
-                            ) : undefined
-                          }
-                        >
-                          <InputGroup>
-                            <InputGroupInput
-                              readOnly
-                              disabled
-                              value={
-                                currentPgVersion || serviceVersions?.['supabase-postgres'] || ''
-                              }
-                            />
-                            <InputGroupAddon align="inline-end">
-                              {[
-                                isVisibleReleaseChannel && (
-                                  <Tooltip key="release-channel">
-                                    <TooltipTrigger>
-                                      <Badge variant="warning" className="mr-1">
-                                        {isVisibleReleaseChannel}
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="w-44 text-center">
-                                      This project uses a {isVisibleReleaseChannel} database version
-                                      release
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ),
-                                isOrioleDb && (
-                                  <Tooltip key="orioledb">
-                                    <TooltipTrigger>
-                                      <Badge variant="default" className="mr-1">
-                                        OrioleDB
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="w-44 text-center">
-                                      This project uses OrioleDB
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ),
-                                isOnLatestVersion && (
-                                  <Tooltip key="latest-version">
-                                    <TooltipTrigger>
-                                      <Badge variant="success" className="mr-1">
-                                        Latest
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom" className="w-52 text-center">
-                                      Project is on the latest version of Postgres that Supabase
-                                      supports
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ),
-                              ]}
-                            </InputGroupAddon>
-                          </InputGroup>
-                        </FormItemLayout>
-                      </>
-                    )}
+    <>
+      {isLoadingServiceVersions && <GenericSkeletonLoader />}
+      {isErrorServiceVersions && (
+        <AlertError error={serviceVersionsError} subject="Failed to retrieve versions" />
+      )}
+      {(isSuccessServiceVersions || installed) && (
+        <div className={installed ? 'divide-y' : 'flex flex-col gap-6'}>
+          {isSuccessServiceVersions && (
+            <ServiceApiVersions
+              installed={installed}
+              authEnabled={authEnabled}
+              versions={serviceVersions}
+            />
+          )}
+          <ServiceVersionRow
+            installed={installed}
+            name="Postgres"
+            notice={installed && upgradeNotice}
+            value={currentPgVersion || serviceVersions?.['supabase-postgres']}
+            description={
+              !installed &&
+              canShowLatestVersionHint && (
+                <>
+                  This project is already on the latest version of Postgres that Supabase supports.
+                  Updates will appear here when available.{' '}
+                  <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>Learn more</InlineLink>
+                </>
+              )
+            }
+          >
+            {[
+              isVisibleReleaseChannel && (
+                <Tooltip key="release-channel">
+                  <TooltipTrigger>
+                    <Badge variant="warning" className="mr-1">
+                      {isVisibleReleaseChannel}
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="w-44 text-center">
+                    This project uses a {isVisibleReleaseChannel} database version release
+                  </TooltipContent>
+                </Tooltip>
+              ),
+              isOrioleDb && (
+                <Tooltip key="orioledb">
+                  <TooltipTrigger>
+                    <Badge variant="default" className="mr-1">
+                      OrioleDB
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="w-44 text-center">
+                    This project uses OrioleDB
+                  </TooltipContent>
+                </Tooltip>
+              ),
+              isOnLatestVersion && (
+                <Tooltip key="latest-version">
+                  <TooltipTrigger>
+                    <Badge variant="success" className="mr-1">
+                      Latest
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="w-52 text-center">
+                    Project is on the latest version of Postgres that Supabase supports
+                  </TooltipContent>
+                </Tooltip>
+              ),
+            ]}
+          </ServiceVersionRow>
+        </div>
+      )}
 
-                    {showDatabaseUpgrades && data && data.eligible && !isAwsK8s ? (
-                      hasReadReplicas ? (
-                        <ReadReplicasWarning latestPgVersion={latestPgVersion} />
-                      ) : (
-                        <ProjectUpgradeAlert />
-                      )
-                    ) : null}
+      {!installed && upgradeNotice}
 
-                    {showDatabaseUpgrades && data && !data.eligible && (
-                      <ValidationErrorsWarning validationErrors={data.validation_errors} />
-                    )}
+      {showDatabaseUpgrades && data && !data.eligible && (
+        <ValidationErrorsWarning validationErrors={data.validation_errors} />
+      )}
 
-                    {showDatabaseUpgrades && data && data.warnings && (
-                      <ValidationWarningsAdmonition warnings={data.warnings} />
-                    )}
-                  </>
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </PageSectionContent>
-    </PageSection>
+      {showDatabaseUpgrades && data && data.warnings && (
+        <ValidationWarningsAdmonition warnings={data.warnings} />
+      )}
+    </>
+  )
+}
+
+function ServiceApiVersions({
+  installed,
+  authEnabled,
+  versions,
+}: {
+  installed: boolean
+  authEnabled: boolean
+  versions: ProjectServiceVersionsData
+}) {
+  return (
+    <>
+      {authEnabled && (
+        <ServiceVersionRow installed={installed} name="Auth" value={versions?.gotrue} />
+      )}
+      <ServiceVersionRow installed={installed} name="PostgREST" value={versions?.postgrest} />
+    </>
+  )
+}
+
+function ServiceVersionRow({
+  installed,
+  name,
+  value,
+  children,
+  description,
+  notice,
+}: {
+  installed: boolean
+  name: string
+  value?: string | null
+  children?: ReactNode
+  description?: ReactNode
+  notice?: ReactNode
+}) {
+  if (installed) {
+    return (
+      <div className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
+        <dl className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+          <dt>{name}</dt>
+          <dd className="flex flex-wrap items-center gap-2 text-foreground-light">
+            <span className="font-mono">{value || 'Unavailable'}</span>
+            {children}
+          </dd>
+          {notice && <dd className="w-full">{notice}</dd>}
+        </dl>
+      </div>
+    )
+  }
+  return (
+    <FormItemLayout
+      label={`${name} version`}
+      layout="vertical"
+      isReactForm={false}
+      description={description}
+    >
+      {children ? (
+        <InputGroup>
+          <InputGroupInput readOnly disabled value={value ?? ''} />
+          <InputGroupAddon align="inline-end">{children}</InputGroupAddon>
+        </InputGroup>
+      ) : (
+        <Input readOnly disabled value={value ?? ''} />
+      )}
+    </FormItemLayout>
   )
 }

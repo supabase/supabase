@@ -1,5 +1,6 @@
 import dayjs from 'dayjs'
 
+import type { MajorUpgradeState } from '@/components/interfaces/Settings/General/Infrastructure/ProjectUpgradeAlert'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 
 export const SHOW_PROJECT_UPDATES_PREVIEW =
@@ -46,6 +47,7 @@ type PreviewState = {
   startedAt?: string
   backupOverlap?: boolean
   history: HistoryOption
+  combineServiceVersions: boolean
   postgresUpgradeAvailable?: boolean
 }
 
@@ -54,6 +56,7 @@ const initial: PreviewState = {
   schedule: defaultSchedule,
   access: 'editable',
   history: 'typical',
+  combineServiceVersions: true,
 }
 const DISMISSALS = 'studio-project-updates-preview-dismissals'
 
@@ -79,6 +82,19 @@ export function useUpdatePreview(ref: string) {
     setScenario: (scenario: Scenario) =>
       patch({ scenario, deferTo: undefined, startedAt: undefined }),
   }
+}
+
+export function isUpdateInProgress(scenario: Scenario) {
+  return scenario === 'running' || scenario === 'emergency'
+}
+
+export function getMajorUpgradeState(
+  { scenario, access, postgresUpgradeAvailable }: PreviewState,
+  hasEligibleMajorUpgrade = false
+): MajorUpgradeState {
+  if (isUpdateInProgress(scenario)) return 'blocked'
+  if (scenario === 'failed' || scenario === 'critical' || access === 'read-only') return 'default'
+  return postgresUpgradeAvailable || hasEligibleMajorUpgrade ? 'preferred' : 'default'
 }
 
 export function isUpdateScenario(value: string): value is Scenario {
@@ -131,7 +147,8 @@ export type UpdateHistoryRun = UpdateRun & {
   urgent?: boolean
 }
 
-export const estimatedUpdateMinutes = 10
+const postgresMinorUpdate = { from: '15.10', to: '15.12' }
+export const previewPostgresMajorUpgrade = { from: postgresMinorUpdate.from, to: '17.12.0.002' }
 
 export function getLatestHistoryRun(
   state: PreviewState,
@@ -152,11 +169,11 @@ export function getLatestHistoryRun(
     status: completed ? 'Completed' : 'Failed',
     scheduledEnd: previewWindowEnd(scheduled.time, state.access),
     startedAt: start.toISOString(),
-    endedAt: start.add(completed ? estimatedUpdateMinutes : 4, 'minute').toISOString(),
+    endedAt: start.add(completed ? 10 : 4, 'minute').toISOString(),
     downtime: completed ? '41 seconds' : undefined,
     retryAt,
     description: completed
-      ? 'Updated Postgres and installed operating system patches.'
+      ? `Updated Postgres from ${postgresMinorUpdate.from} to ${postgresMinorUpdate.to} and installed operating system security patches.`
       : retryAt
         ? 'The update did not complete. Supabase restored the project to its previous version, and connections recovered.'
         : 'The update did not complete. Connections may still fail while Supabase works to restore the project.',
@@ -193,7 +210,13 @@ export function getUpdatePreview(
     description = 'This emergency update is running outside the weekly window.'
   if (scenario === 'deferred') description = 'This update moved to a later weekly window.'
 
-  return { title, status, time, description }
+  return {
+    title,
+    status,
+    time,
+    description,
+    postgresVersions: urgent ? undefined : postgresMinorUpdate,
+  }
 }
 
 const exampleHistory: UpdateHistoryRun[] = [

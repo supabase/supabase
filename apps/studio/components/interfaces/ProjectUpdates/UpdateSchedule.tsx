@@ -47,7 +47,7 @@ export function UpdateSchedule({
         <PageSectionSummary>
           <PageSectionTitle>Update schedule</PageSectionTitle>
           <PageSectionDescription>
-            Routine updates can start during your weekly window.
+            Routine updates can start during this weekly window and finish after it ends.
           </PageSectionDescription>
         </PageSectionSummary>
       </PageSectionMeta>
@@ -121,7 +121,6 @@ export function UpdateSchedule({
             <CardFooter className="justify-end gap-2">
               {hasChanges && <Button onClick={() => setDraft(null)}>Cancel</Button>}
               <Button
-                variant="primary"
                 disabled={!hasChanges}
                 onClick={() => {
                   preview.patch({ schedule: selectedSchedule })
