@@ -1,7 +1,7 @@
 ---
 title: 'Making Supabase ETL’s copy phase 6.1× faster on half a CPU'
 description: 'How we cut the copy phase of an initial sync from 114.6 to 18.8 minutes without adding CPU, by turning off compression and rewriting our Postgres COPY parser.'
-author: riccardo_busetti,mrinal_paliwal
+author: riccardo_busetti
 imgSocial: supabase-etl-initial-copy/og-fast-lanes.png
 imgThumb: supabase-etl-initial-copy/thumb-fast-lanes.png
 categories:
@@ -343,3 +343,5 @@ It also proposed confident explanations that turned out to be wrong, and tests t
 For the workload in our testing environment, removing work from the BigQuery client and the `COPY` parser cut the copy phase from 114.6 to 18.8 minutes, with the same resource limits. The client changes also help when streaming changes, and the parser improvements speed up the copy phase for every destination.
 
 You can [set up Supabase Pipelines](/docs/guides/database/replication/pipelines) to replicate your Postgres data, or [explore Supabase ETL](https://github.com/supabase/etl) to see how the engine works.
+
+_Thanks to Mrinal Paliwal for reviewing and editing this post._
