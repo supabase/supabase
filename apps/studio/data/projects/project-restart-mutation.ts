@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import type { components } from 'api-types'
+import type { MutationTelemetryName } from 'common/telemetry-constants'
 import { toast } from 'sonner'
 
 import { handleError, post, unguarded } from '@/data/fetchers'
@@ -28,14 +29,15 @@ export async function restartProject({ ref, identifier }: ProjectRestartVariable
 
 type ProjectRestartData = Awaited<ReturnType<typeof restartProject>>
 
-export const useProjectRestartMutation = ({
-  onSuccess,
-  onError,
-  ...options
-}: Omit<
+type ProjectRestartMutationOptions = Omit<
   UseCustomMutationOptions<ProjectRestartData, StudioError, ProjectRestartVariables>,
   'mutationFn'
-> = {}) => {
+>
+
+const useRestartMutation = (
+  telemetry: MutationTelemetryName,
+  { onSuccess, onError, ...options }: ProjectRestartMutationOptions = {}
+) => {
   return useMutation<ProjectRestartData, StudioError, ProjectRestartVariables>({
     mutationFn: (vars) => restartProject(vars),
     async onSuccess(data, variables, context) {
@@ -49,5 +51,12 @@ export const useProjectRestartMutation = ({
       }
     },
     ...options,
+    meta: { telemetry },
   })
 }
+
+export const useProjectRestartMutation = (options?: ProjectRestartMutationOptions) =>
+  useRestartMutation('project_restart', options)
+
+export const useReplicaRestartMutation = (options?: ProjectRestartMutationOptions) =>
+  useRestartMutation('replica_restart', options)

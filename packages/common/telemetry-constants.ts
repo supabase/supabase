@@ -18,6 +18,57 @@ export type TelemetryGroups = {
 }
 
 /**
+ * Category of a failed data-changing action, sent as `errorType` next to `result: 'error'`. A fixed
+ * list so the event never carries an error message, which can quote the customer's data.
+ */
+export type MutationErrorType =
+  | 'validation'
+  | 'permission'
+  | 'not_found'
+  | 'rate_limited'
+  | 'timeout'
+  | 'network'
+  | 'server'
+  | 'unknown'
+
+/**
+ * The user actions tracked by `resource_action_completed`, in `resource_action` form. A mutation
+ * hook opts in with `meta: { telemetry: '<name>' }`. Only add user-initiated actions that create,
+ * edit or delete data: never a mutation that only reads data or runs in the background.
+ */
+export type MutationTelemetryName =
+  | 'api_key_create'
+  | 'api_key_delete'
+  | 'project_update'
+  | 'project_pause'
+  | 'project_resume'
+  | 'project_restart'
+  | 'project_restart_services'
+  | 'project_transfer'
+  | 'replica_restart'
+
+/**
+ * Triggered once when the request of a mutation that opted in with `meta: { telemetry }` settles,
+ * after any retries and before the mutation hook's own callbacks run. Fires on success and on error.
+ *
+ * @group Events
+ * @source studio
+ * @page any
+ */
+export interface ResourceActionCompletedEvent {
+  action: 'resource_action_completed'
+  properties: {
+    /** The user action, in `resource_action` form */
+    resourceAction: MutationTelemetryName
+    /** Whether the request succeeded or failed */
+    result: 'success' | 'error'
+    /** Category of the error. Only on error. Never the error message. */
+    errorType?: MutationErrorType
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * Product area attached automatically to Studio telemetry events from the active route.
  */
 export const TELEMETRY_FEATURE_AREAS = [
@@ -5991,6 +6042,7 @@ export interface LegacyApiKeysUpdatedEvent {
  * @hidden
  */
 export type TelemetryEvent =
+  | ResourceActionCompletedEvent
   | AccountRecoveryReminderExposedEvent
   | StudioDocsLinkClickedEvent
   | AccountRecoveryActionClickedEvent
