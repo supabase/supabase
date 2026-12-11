@@ -78,15 +78,30 @@ function parseTableRefList(segment: string): SqlTableReference[] {
     .filter((ref): ref is SqlTableReference => ref !== null)
 }
 
+// Replaces the contents of quoted identifiers and string literals with `_`,
+// keeping the quotes and the overall length. Clause keywords inside them (e.g.
+// the table `"Order"` or the literal `'a from b'`) then can't start or end a
+// clause, and offsets still line up with the original statement.
+function maskQuotedSpans(statement: string): string {
+  return statement.replace(
+    /"(?:""|[^"])*"|'(?:''|[^'])*'/g,
+    (span) => span[0] + '_'.repeat(span.length - 2) + span[0]
+  )
+}
+
 function matchClauseSegments(statement: string, startPattern: string): string[] {
   const pattern = new RegExp(
     `\\b${startPattern}\\b([\\s\\S]*?)(?=\\b(?:${CLAUSE_STOP_KEYWORDS})\\b|;|$)`,
     'gi'
   )
+  const masked = maskQuotedSpans(statement)
   const segments: string[] = []
   let match: RegExpExecArray | null
-  while ((match = pattern.exec(statement)) !== null) {
-    segments.push(match[1])
+  while ((match = pattern.exec(masked)) !== null) {
+    // The capture group ends where the match ends, so slice the unmasked text
+    // to keep the real identifier names.
+    const segmentEnd = match.index + match[0].length
+    segments.push(statement.slice(segmentEnd - match[1].length, segmentEnd))
     // avoid infinite loops on zero-length matches
     if (match[1].length === 0) pattern.lastIndex++
   }
