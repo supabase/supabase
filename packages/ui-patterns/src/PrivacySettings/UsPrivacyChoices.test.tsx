@@ -174,11 +174,19 @@ describe('UsPrivacyChoices', () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith(true)
   })
 
-  it('keeps the notice and email opt-out when settings fail to load', () => {
-    renderChoices({ categories: null })
+  it('offers the email opt-out and privacy policy when settings fail to load', async () => {
+    const { user } = renderChoices({ categories: null })
 
     expect(screen.getByText('Unable to Load Privacy Settings')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'privacy@supabase.com' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'privacy@supabase.com' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Other ways to opt out' }))
+
+    expect(screen.getByRole('link', { name: 'privacy@supabase.com' })).toHaveAttribute(
+      'href',
+      'mailto:privacy@supabase.com'
+    )
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save my choices' })).not.toBeInTheDocument()
   })
 })

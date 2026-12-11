@@ -4,6 +4,11 @@ import { useState } from 'react'
 import { Button, cn, DialogFooter, DialogSection, DialogSectionSeparator, Label, Switch } from 'ui'
 
 import { Admonition } from '../Admonition'
+import {
+  DialogDisclosure,
+  DialogDisclosureContent,
+  DialogDisclosureTrigger,
+} from '../DialogDisclosure'
 
 const SWITCH_ID = 'allow-sale-and-sharing'
 
@@ -60,8 +65,8 @@ export const UsPrivacyChoices = ({
           or "sharing" personal information under California law.
         </p>
         <p className="text-foreground-light">
-          You can opt out below. Opting out won't affect strictly necessary cookies, and you'll
-          still have full access to our website and services.
+          You can opt out below. Opting out won't affect essential cookies, and you'll still have
+          full access to our website and services.
         </p>
       </DialogSection>
       <DialogSectionSeparator />
@@ -121,20 +126,30 @@ export const UsPrivacyChoices = ({
             this browser.
           </p>
         )}
-        <p className="text-xs text-foreground-lighter">
-          Your choice takes effect as soon as possible and applies to this browser. To opt out
-          across devices, or from sharing that doesn't use cookies, email{' '}
-          <a href="mailto:privacy@supabase.com" className="underline">
-            privacy@supabase.com
-          </a>
-          . You can change your choice at any time. See our{' '}
-          <a href="https://supabase.com/privacy" className="underline">
-            Privacy Policy
-          </a>{' '}
-          for details on the categories of personal information we sell or share and your other
-          privacy rights.
-        </p>
       </DialogSection>
+      <DialogSectionSeparator />
+      <DialogDisclosure>
+        <DialogDisclosureTrigger className="px-4 py-4 font-medium text-foreground md:px-5">
+          Other ways to opt out
+        </DialogDisclosureTrigger>
+        <DialogDisclosureContent>
+          <DialogSection className="pt-1 text-sm text-foreground-light">
+            <p>
+              Your choice takes effect as soon as possible and applies to this browser. To opt out
+              across devices, or from sharing that doesn't use cookies, email{' '}
+              <a href="mailto:privacy@supabase.com" className="underline">
+                privacy@supabase.com
+              </a>
+              . You can change your choice at any time. See our{' '}
+              <a href="https://supabase.com/privacy" className="underline">
+                Privacy Policy
+              </a>{' '}
+              for details on the categories of personal information we sell or share and your other
+              privacy rights.
+            </p>
+          </DialogSection>
+        </DialogDisclosureContent>
+      </DialogDisclosure>
       <DialogFooter>
         <Button onClick={onCancel}>Cancel</Button>
         {categories !== null && (
