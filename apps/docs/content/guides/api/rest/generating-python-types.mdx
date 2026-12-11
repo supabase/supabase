@@ -102,6 +102,8 @@ Add the following script to your `package.json` to run it using `npm run update-
 "update-types": "npx supabase gen types --lang=python --remote=\"$PROJECT_REF\" > database_types.py"
 ```
 
+Make sure the Supabase CLI is listed as a development dependency and commit both `package.json` and `package-lock.json`. The workflow uses `npm ci` to install the locked dependencies.
+
 Create a file `.github/workflows/update-types.yml` with the following snippet to define the action along with the environment variables. This script will commit new type changes to your repo every night.
 
 ```yaml
@@ -128,18 +130,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci
       - run: npm run update-types
       - name: check for file changes
         id: git_status
         run: |
-          echo "status=$(git status -s)" >> $GITHUB_OUTPUT
+          echo "status=$(git status -s -- database_types.py)" >> $GITHUB_OUTPUT
       - name: Commit files
         if: ${{contains(steps.git_status.outputs.status, ' ')}}
         run: |
           git add database_types.py
           git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git commit -m "Update database types" -a
+          git commit -m "Update database types"
       - name: Push changes
         if: ${{contains(steps.git_status.outputs.status, ' ')}}
         uses: ad-m/github-push-action@master
