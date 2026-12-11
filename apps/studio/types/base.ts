@@ -11,18 +11,6 @@ export interface Organization extends OrganizationBase {
   plan: { id: PlanId; name: string }
 }
 
-export interface User {
-  id: number
-  mobile: string | null
-  primary_email: string
-  username: string
-  first_name: string
-  last_name: string
-  gotrue_id: string
-  is_alpha_user: boolean
-  free_project_limit: number
-}
-
 export interface Permission {
   actions: PermissionAction[]
   condition: jsonLogic.RulesLogic
