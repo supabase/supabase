@@ -4,10 +4,7 @@ import { Markdown as BaseMarkdown } from 'ui-patterns/Markdown'
 
 import { UntrackedInlineLink } from '@/components/ui/InlineLink'
 
-type MarkdownProps = Omit<
-  ComponentProps<typeof BaseMarkdown>,
-  'content' | 'unstyled' | 'components'
->
+type MarkdownProps = Omit<ComponentProps<typeof BaseMarkdown>, 'content' | 'components'>
 
 const A = ({
   href,
@@ -19,7 +16,5 @@ const A = ({
 
 // [Joshen] Tbh the only difference between our Markdown component and ui-pattern's is just the <a> styling, so perhaps we consolidate that into ui-patterns then fully deprecate this component
 export const Markdown = ({ className, ...props }: MarkdownProps) => {
-  return (
-    <BaseMarkdown unstyled className={cn('text-sm', className)} components={{ a: A }} {...props} />
-  )
+  return <BaseMarkdown className={cn('text-sm', className)} components={{ a: A }} {...props} />
 }
