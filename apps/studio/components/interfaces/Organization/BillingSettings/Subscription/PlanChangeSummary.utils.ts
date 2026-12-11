@@ -1,5 +1,5 @@
 import type { OrganizationBillingSubscriptionPreviewData } from '@/data/organizations/organization-billing-subscription-preview'
-import type { OrgProject } from '@/data/projects/org-projects-infinite-query'
+import { getComputeSize, type OrgProject } from '@/data/projects/org-projects-infinite-query'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { formatCurrency } from '@/lib/helpers'
 
@@ -220,4 +220,12 @@ export const getActiveProjects = (projects: OrgProject[]) =>
     (project) =>
       project.status === PROJECT_STATUS.ACTIVE_HEALTHY ||
       project.status === PROJECT_STATUS.COMING_UP
+  )
+
+/** A project that is still coming up can have no databases yet. */
+export const getActiveProjectsOnNano = (projects: OrgProject[]) =>
+  projects.filter(
+    (project) =>
+      project.status === PROJECT_STATUS.ACTIVE_HEALTHY ||
+      (project.status === PROJECT_STATUS.COMING_UP && getComputeSize(project) === 'nano')
   )

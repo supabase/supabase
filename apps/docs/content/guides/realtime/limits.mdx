@@ -17,19 +17,19 @@ To increase a limit, upgrade from the Free plan or [contact support](/dashboard/
 
 The following table compares the Realtime limits on each plan.
 
-| Limit                                                                                                 | Free     | Pro      | Team     | Enterprise |
-| ----------------------------------------------------------------------------------------------------- | -------- | -------- | -------- | ---------- |
-| **Concurrent connections**                                                                            | 200      | 10,000   | 10,000   | 10,000+    |
-| **Messages per second**                                                                               | 100      | 2,500    | 2,500    | 2,500+     |
-| **Channel joins per second**                                                                          | 100      | 2,500    | 2,500    | 2,500+     |
-| **Channels per connection**                                                                           | 100      | 100      | 100      | 100+       |
-| **Presence keys per object**                                                                          | 10       | 10       | 10       | 10+        |
-| **Presence messages per second**                                                                      | 20       | 1,000    | 1,000    | 1,000+     |
-| **Presence calls per client, per 30 seconds**                                                         | 5        | 5        | 5        | 5          |
-| **Broadcast payload size**                                                                            | 256 KB   | 3,000 KB | 3,000 KB | 3,000+ KB  |
-| **Postgres change payload size** ([payload limit details](#postgres-changes-payload-limit))           | 1,024 KB | 1,024 KB | 1,024 KB | 1,024+ KB  |
-| **Broadcast replay retention** ([Broadcast replay](/docs/guides/realtime/broadcast#broadcast-replay)) | 72 hours | 72 hours | 72 hours | 72 hours   |
-| **Broadcast replay messages per request**                                                             | 25       | 25       | 25       | 25         |
+| Limit                                                                                       | Free     | Pro      | Team     | Enterprise |
+| ------------------------------------------------------------------------------------------- | -------- | -------- | -------- | ---------- |
+| **Concurrent connections**                                                                  | 200      | 10,000   | 10,000   | 10,000+    |
+| **Messages per second**                                                                     | 100      | 2,500    | 2,500    | 2,500+     |
+| **Channel joins per second**                                                                | 100      | 2,500    | 2,500    | 2,500+     |
+| **Channels per connection**                                                                 | 100      | 100      | 100      | 100+       |
+| **Presence keys per object**                                                                | 10       | 10       | 10       | 10+        |
+| **Presence messages per second**                                                            | 20       | 1,000    | 1,000    | 1,000+     |
+| **Presence calls per client, per 30 seconds**                                               | 5        | 5        | 5        | 5          |
+| **Broadcast payload size**                                                                  | 256 KB   | 3,000 KB | 3,000 KB | 3,000+ KB  |
+| **Postgres change payload size** ([payload limit details](#postgres-changes-payload-limit)) | 1,024 KB | 1,024 KB | 1,024 KB | 1,024+ KB  |
+| **Replay retention** ([Replay](/docs/guides/realtime/broadcast#replay))                     | 72 hours | 72 hours | 72 hours | 72 hours   |
+| **Replay messages per request**                                                             | 100      | 100      | 100      | 100        |
 
 The following notes apply to every limit in the table:
 

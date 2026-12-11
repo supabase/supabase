@@ -94,6 +94,7 @@ import { NuqsAdapter } from '@/lib/nuqs-tanstack-adapter'
 import { isPrerenderedRoute } from '@/lib/prerendered-routes'
 import { ProfileProvider } from '@/lib/profile'
 import { Telemetry } from '@/lib/telemetry'
+import { MutationTelemetry } from '@/lib/telemetry/mutation-telemetry'
 import { ToastErrorTracker } from '@/lib/toast-errors'
 import { Toaster } from '@/lib/toaster'
 import { matchRedirect } from '@/redirects.shared'
@@ -380,6 +381,7 @@ function RootComponent() {
                                 </BannerStackProvider>
                                 <Toaster />
                                 <ToastErrorTracker />
+                                <MutationTelemetry />
                                 <MonacoThemeProvider />
                                 <AppearanceSettingsProvider />
                               </CommandProvider>
