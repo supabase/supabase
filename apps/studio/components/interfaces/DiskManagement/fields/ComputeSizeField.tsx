@@ -30,6 +30,7 @@ import FormMessage from '../ui/FormMessage'
 import { useShowMicroUpgradeBadge } from './useShowMicroUpgradeBadge'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -43,7 +44,6 @@ const SKELETON_PLACEHOLDER_COUNT = 6
 type ComputeSizeFieldProps = {
   form: UseFormReturn<DiskStorageSchemaType>
   disabled?: boolean
-  showSalesEnquiry: boolean
 }
 
 export function ComputeSizeFieldMeta() {
@@ -76,7 +76,7 @@ export function ComputeSectionBillingBadge({
   )
 }
 
-export function ComputeSizeField({ form, disabled, showSalesEnquiry }: ComputeSizeFieldProps) {
+export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
   const { ref } = useParams()
   const { data: org } = useSelectedOrganizationQuery()
   const {
@@ -85,6 +85,10 @@ export function ComputeSizeField({ form, disabled, showSalesEnquiry }: ComputeSi
     showMicroUpgradeBadge,
   } = useShowMicroUpgradeBadge()
   const { isHighAvailability } = useHighAvailability()
+
+  const { can: canUpdateDiskConfiguration } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.INFRA_DISK_CONFIG_WRITE
+  )
 
   // High Availability projects run on a fixed compute size during Alpha,
   // so every option other than the project's current size is locked
@@ -292,7 +296,7 @@ export function ComputeSizeField({ form, disabled, showSalesEnquiry }: ComputeSi
                     />
                   )
                 })}
-                {showSalesEnquiry && !isHighAvailability && (
+                {canUpdateDiskConfiguration && !isHighAvailability && (
                   <div
                     className={cn(
                       'relative text-sm text-left flex flex-col gap-0 px-0 py-3 w-full h-[110px]',

@@ -41,7 +41,6 @@ interface ComputeSectionProps {
   beforePrice: number
   afterPrice: number
   disabled: boolean
-  showSalesEnquiry: boolean
 }
 
 export function ComputeSection({
@@ -51,7 +50,6 @@ export function ComputeSection({
   beforePrice,
   afterPrice,
   disabled,
-  showSalesEnquiry,
 }: ComputeSectionProps) {
   return (
     <PageSection className="pt-0">
@@ -81,7 +79,7 @@ export function ComputeSection({
           title="Compute size can't be changed on High Availability projects"
           description="High Availability projects run on a fixed compute size during Alpha. Contact support if this is blocking your work."
         />
-        <ComputeSizeField form={form} disabled={disabled} showSalesEnquiry={showSalesEnquiry} />
+        <ComputeSizeField form={form} disabled={disabled} />
       </PageSectionContent>
     </PageSection>
   )

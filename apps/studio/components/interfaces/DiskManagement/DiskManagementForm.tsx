@@ -510,7 +510,6 @@ export function DiskManagementForm({
                 beforePrice={Number(computeSizePrice.oldPrice)}
                 afterPrice={Number(computeSizePrice.newPrice)}
                 disabled={disableComputeInputs}
-                showSalesEnquiry={canUpdateDiskConfiguration}
               />
 
               <DiskSection
