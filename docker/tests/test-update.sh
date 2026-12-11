@@ -350,6 +350,88 @@ assert_path_absent   "backups"                                 "malformed manife
 assert_file_contains ".supabase-version" "ref=self-hosted/v0.9.0" "malformed manifest: stamp not advanced"
 
 echo ""
+echo "=== update.sh: incomplete snapshots abort before changing the deployment ==="
+
+# Inject filesystem/initialization errors after a successful Git fetch or during
+# snapshot setup. A failed recursive copy may leave usable-looking files behind.
+FAULT_BIN="$WORK/snapshot-fault-bin"
+mkdir -p "$FAULT_BIN"
+export REAL_CP=$(command -v cp)
+export REAL_MKDIR=$(command -v mkdir)
+export REAL_MKTEMP=$(command -v mktemp)
+export REAL_GIT=$(command -v git)
+cat > "$FAULT_BIN/fault" <<'EOF'
+#!/bin/sh
+case "${0##*/}" in
+    cp)
+        case "$SNAPSHOT_FAULT:$1:$3" in
+            target-copy*:-rf:*/target/|base-copy*:-rf:*/base/)
+                "$REAL_CP" "$@" || exit $?
+                case "$SNAPSHOT_FAULT" in
+                    target-copy-file) rm -f "$3/new-only.txt" ;;
+                    target-copy*) rm -f "$3/upgrades.json" ;;
+                    base-copy*) rm -f "$3/docker-compose.yml" ;;
+                esac
+                echo 'injected snapshot failure' >&2
+                exit 1 ;;
+        esac
+        exec "$REAL_CP" "$@" ;;
+    mkdir)
+        case "$SNAPSHOT_FAULT:$1:$2" in
+            target-mkdir:-p:*/target|base-mkdir:-p:*/base)
+                echo 'injected snapshot failure' >&2
+                exit 1 ;;
+        esac
+        exec "$REAL_MKDIR" "$@" ;;
+    mktemp)
+        case "$SNAPSHOT_FAULT:$2" in
+            mktemp:*/fetch.XXXXXX)
+                echo 'injected snapshot failure' >&2
+                exit 1 ;;
+        esac
+        exec "$REAL_MKTEMP" "$@" ;;
+    git)
+        if [ "$SNAPSHOT_FAULT" = "git-config" ] && [ "$3" = "config" ] \
+            && [ "$4" = "core.sparseCheckout" ]; then
+            echo 'injected snapshot failure' >&2
+            exit 1
+        fi
+        exec "$REAL_GIT" "$@" ;;
+esac
+exit 1
+EOF
+chmod +x "$FAULT_BIN/fault"
+for cmd in cp mkdir mktemp git; do
+    ln -s fault "$FAULT_BIN/$cmd"
+done
+
+for mode in target-copy-gate target-copy-file base-copy target-copy-dry base-copy-dry \
+    target-mkdir base-mkdir mktemp git-config; do
+    FAULTD="$WORK/snapshot-$mode"
+    BEFORE="$WORK/snapshot-before-$mode"
+    make_deploy "$FAULTD"
+    cp -R "$FAULTD" "$BEFORE"
+    cd "$FAULTD"
+    set -- --to self-hosted/v1.1.0
+    case "$mode" in
+        *-dry) set -- "$@" --dry-run ;;
+        target-copy-gate) ;; # No --yes: a missing manifest must not skip confirmation.
+        *) set -- "$@" --yes ;;
+    esac
+    rc=0
+    PATH="$FAULT_BIN:$PATH" SNAPSHOT_FAULT="$mode" SUPABASE_REPO_URL="$SRC" \
+        sh ./update.sh "$@" > "$WORK/snapshot-$mode.log" 2>&1 || rc=$?
+    assert_file_contains "$WORK/snapshot-$mode.log" "injected snapshot failure" "$mode: fault was exercised"
+    if [ "$rc" = "1" ]; then ok "$mode: aborts with exit 1"; else bad "$mode: expected exit 1, got $rc"; fi
+    assert_file_contains "$WORK/snapshot-$mode.log" "Could not fetch" "$mode: snapshot failure reported"
+    if diff -qr "$BEFORE" "$FAULTD" >/dev/null 2>&1; then
+        ok "$mode: deployment untouched"
+    else
+        bad "$mode: deployment changed after snapshot failure"
+    fi
+done
+
+echo ""
 echo "=== update.sh: never overwrites the running script; stages the target's copy as .dist ==="
 
 # A dedicated upstream whose docker/ ships an update.sh that DIFFERS from the one
