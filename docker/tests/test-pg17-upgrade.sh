@@ -143,13 +143,61 @@ else
     echo "Skipping Vault seed: supabase_vault extension not available."
 fi
 
+# --- Incompatible extension stops the upgrade -----------------------------
+# Dropping timescaledb also drops the chunks that hold hypertable data, and
+# data.bak.pg15 is this same data directory, so the upgrade script has to stop
+# before it changes anything.
+if [ "$(run_sql -A -t -c "SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'timescaledb');" | tr -d '[:space:]')" = "t" ]; then
+    echo ""
+    echo "Checking that an incompatible extension stops the upgrade..."
+    run_sql -q <<'EOSQL'
+CREATE EXTENSION IF NOT EXISTS timescaledb;
+CREATE TABLE IF NOT EXISTS public._upgrade_test_ts (time timestamptz NOT NULL, value int);
+SELECT create_hypertable('public._upgrade_test_ts', 'time', if_not_exists => true);
+INSERT INTO public._upgrade_test_ts
+SELECT t, 1 FROM generate_series(now() - interval '3 days', now(), interval '1 hour') AS t;
+EOSQL
+    ts_rows=$(run_sql -A -t -c "SELECT count(*) FROM public._upgrade_test_ts;" | tr -d '[:space:]')
+
+    if upgrade_output=$(bash utils/upgrade-pg17.sh --yes 2>&1); then
+        echo "$upgrade_output"
+        echo "Error: the upgrade script didn't stop with timescaledb installed" >&2
+        exit 1
+    fi
+    case "$upgrade_output" in
+        *"Incompatible extensions found: timescaledb"*) ;;
+        *)
+            echo "$upgrade_output"
+            echo "Error: the upgrade script stopped, but not because of timescaledb" >&2
+            exit 1
+            ;;
+    esac
+    if [ "$(run_sql -A -t -c "SELECT count(*) FROM public._upgrade_test_ts;" | tr -d '[:space:]')" != "$ts_rows" ]; then
+        echo "Error: hypertable rows changed after the upgrade script stopped" >&2
+        exit 1
+    fi
+    echo "  Stopped before changing anything ($ts_rows hypertable rows intact)"
+
+    run_sql -q -c "DROP TABLE public._upgrade_test_ts; DROP EXTENSION timescaledb;"
+else
+    echo ""
+    echo "Skipping the incompatible extension check: timescaledb not available."
+fi
+
 # --- Run upgrade -----------------------------------------------------------
+
+# Pin Postgres 15 in COMPOSE_FILE, as a deployment that stays on it does, so
+# the check after the upgrade covers the next `sh run.sh start`.
+sh run.sh config add pg15 >/dev/null
 
 echo ""
 echo "Running upgrade script..."
 echo ""
 
-bash utils/upgrade-pg17.sh --yes
+# A COMPOSE_FILE exported in the shell takes precedence over .env. Run the
+# upgrade with one that still lists the Postgres 15 override: Postgres 17 has
+# to start anyway.
+COMPOSE_FILE=docker-compose.yml:docker-compose.pg15.yml bash utils/upgrade-pg17.sh --yes
 
 echo ""
 
@@ -313,6 +361,13 @@ if [ -n "$anon_key" ]; then
         "http://localhost:8000/auth/v1/health" 2>/dev/null) || auth_status="000"
     check "Auth service health" "200" "$auth_status"
 fi
+
+# The next `sh run.sh start` must not bring the Postgres 15 image back
+case ":$(grep '^COMPOSE_FILE=' .env | head -n 1 | cut -d '=' -f 2- | tr -d "\r\"'"):" in
+    *:docker-compose.pg15.yml:*) compose_pg15="present" ;;
+    *) compose_pg15="absent" ;;
+esac
+check "docker-compose.pg15.yml removed from COMPOSE_FILE" "absent" "$compose_pg15"
 
 echo ""
 echo "  Services: $pass passed, $fail failed"
