@@ -79,7 +79,14 @@ function DashedGrid() {
   )
 }
 
-function CopyPromptButton({ prompt, onCopied }: { prompt: string; onCopied: () => void }) {
+interface CopyPromptButtonProps {
+  prompt: string
+  /** Project details are still loading, so the prompt isn't complete yet */
+  isLoading: boolean
+  onCopied: () => void
+}
+
+function CopyPromptButton({ prompt, isLoading, onCopied }: CopyPromptButtonProps) {
   const { isCopied, markCopied } = useCopiedState()
 
   const handleCopy = () => {
@@ -94,6 +101,7 @@ function CopyPromptButton({ prompt, onCopied }: { prompt: string; onCopied: () =
       <Button
         variant="primary"
         size="small"
+        loading={isLoading}
         icon={isCopied ? <CheckIcon strokeWidth={2} /> : <CopyIcon />}
         onClick={handleCopy}
       >
@@ -111,7 +119,7 @@ export const AgentPromptSection = () => {
   const track = useTrack()
   const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
 
-  const prompt = useAgentPrompt()
+  const { prompt, isLoading } = useAgentPrompt()
 
   const handleOpenConnect = () => {
     setConnectSheetSource('connect_section')
@@ -139,7 +147,11 @@ export const AgentPromptSection = () => {
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <CopyPromptButton prompt={prompt} onCopied={() => track('home_agent_prompt_copied')} />
+            <CopyPromptButton
+              prompt={prompt}
+              isLoading={isLoading}
+              onCopied={() => track('home_agent_prompt_copied')}
+            />
             <Button variant="default" size="small" onClick={handleOpenConnect}>
               Connect yourself
             </Button>

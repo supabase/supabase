@@ -11,6 +11,10 @@ import { addAPIMock } from '@/tests/lib/msw'
 import { mockPermissionsError } from '@/tests/lib/msw-permissions'
 import { ALL_FGA_PERMISSIONS, type PermissionsV2Response } from '@/tests/lib/permissions-fixtures'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
+import {
+  mockProjectConnectionDeps,
+  mockProjectSettings,
+} from '@/tests/lib/project-connection-mocks'
 import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 vi.mock('common', async () => {
@@ -59,85 +63,6 @@ const mockApiKeys = () => {
   return handler
 }
 
-const mockSettings = () =>
-  addAPIMock({
-    method: 'get',
-    path: '/platform/projects/:ref/settings',
-    response: {
-      app_config: {
-        endpoint: 'default.supabase.co',
-        db_schema: 'public',
-        storage_endpoint: 'default.supabase.co',
-      },
-      cloud_provider: 'AWS',
-      db_dns_name: 'db.default.supabase.co',
-      db_host: 'db.default.supabase.co',
-      db_name: 'postgres',
-      db_port: 5432,
-      db_user: 'postgres',
-      inserted_at: '2026-01-01T00:00:00.000Z',
-      name: 'Production',
-      ref: 'default',
-      region: 'us-east-1',
-      ssl_enforced: false,
-      status: 'ACTIVE_HEALTHY',
-    },
-  })
-
-const mockEndpointDeps = () => {
-  addAPIMock({
-    method: 'get',
-    path: '/platform/organizations/:slug/entitlements',
-    response: { entitlements: [] },
-  })
-  addAPIMock({
-    method: 'get',
-    path: '/platform/projects/:ref/config/pgbouncer',
-    response: {
-      connection_string:
-        'postgresql://postgres:[YOUR-DATABASE-PASSWORD]@db.default.supabase.co:6543/postgres',
-      db_dns_name: 'db.default.supabase.co',
-      db_host: 'db.default.supabase.co',
-      db_name: 'postgres',
-      db_port: 6543,
-      db_user: 'postgres',
-      inserted_at: '2026-01-01T00:00:00.000Z',
-      pgbouncer_enabled: false,
-      pool_mode: 'transaction',
-      ssl_enforced: false,
-    },
-  })
-  addAPIMock({
-    method: 'get',
-    path: '/platform/projects/:ref/config/supavisor',
-    response: [],
-  })
-  addAPIMock({
-    method: 'get',
-    path: '/platform/profile/access-tokens',
-    response: [],
-  })
-  addAPIMock({
-    method: 'get',
-    path: '/platform/projects/:ref/billing/addons',
-    response: { selected_addons: [], available_addons: [], ref: 'default' },
-  })
-  addAPIMock({
-    method: 'get',
-    path: '/v1/projects/:ref/custom-hostname',
-    response: {
-      status: '1_not_started',
-      custom_hostname: '',
-      data: {
-        errors: [],
-        messages: [],
-        success: true,
-        result: { hostname: 'api.example.com', id: 'hostname-id' },
-      },
-    },
-  })
-}
-
 const hoverPublishableKey = async () => {
   const user = userEvent.setup()
   customRender(<ProjectConnectionValues projectRef="default" />, { profileContext })
@@ -148,8 +73,8 @@ describe('ProjectConnectionValues', () => {
   it('shows the publishable key on hover so people can check it before copying', async () => {
     mockProjectGrantContext({ ref: 'default' })
     mockApiKeys()
-    mockSettings()
-    mockEndpointDeps()
+    mockProjectSettings()
+    mockProjectConnectionDeps()
 
     await hoverPublishableKey()
 
@@ -159,8 +84,8 @@ describe('ProjectConnectionValues', () => {
   it('explains the missing permission and skips the request when denied', async () => {
     mockProjectGrantContext({ ref: 'default', permissions: withoutKeysRead() })
     const requests = mockApiKeys()
-    mockSettings()
-    mockEndpointDeps()
+    mockProjectSettings()
+    mockProjectConnectionDeps()
 
     await hoverPublishableKey()
 
@@ -173,8 +98,8 @@ describe('ProjectConnectionValues', () => {
   it('shows an error when permissions fail to load', async () => {
     mockProjectGrantContext({ ref: 'default' })
     mockPermissionsError()
-    mockSettings()
-    mockEndpointDeps()
+    mockProjectSettings()
+    mockProjectConnectionDeps()
 
     await hoverPublishableKey()
 

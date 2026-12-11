@@ -15,8 +15,11 @@ export const AGENT_SETUP_COMMANDS = {
   link: (projectRef: string) => `npx supabase link --project-ref ${projectRef}`,
   start: 'npx supabase start',
   status: 'npx supabase status',
-  pull: 'npx supabase db pull --remote',
-  generateSchema: 'npx supabase db schema declarative generate',
+  // an agent run can't answer the confirmation a hosted pull asks, so the person approves it in chat first
+  pull: 'npx supabase db pull --yes --remote',
+  // without --remote this exports the local database, which is still empty right after a pull
+  generateSchema: 'npx supabase db schema declarative generate --remote',
+  applyMigrations: 'npx supabase migration up',
   syncSchema: 'npx supabase db schema declarative sync -f <name> --apply',
   newMigration: 'npx supabase migration new <name>',
   push: 'npx supabase db push --yes --remote',
@@ -185,8 +188,19 @@ function buildQuestionsStep({ project, isPlatform }: Context): string {
   ].join('\n')
 }
 
+/** Where the agent finds the URL and publishable key for the hosted project */
+function describeHostedValues(project?: AgentSetupProject): string {
+  if (!project?.apiUrl) return "my project's URL and publishable key from the MCP server"
+  // the key is left out when the person can't view API keys, or the project has none
+  if (!project.publishableKey) {
+    return 'the project details above, and get my publishable key from the MCP server'
+  }
+  return 'the project details above'
+}
+
 function buildSteps(context: Context): string[] {
   const { project, features, isPlatform, isLinkable, guideUrl } = context
+  const hostedValues = describeHostedValues(project)
   const restart = 'If you need a restart to load it, tell me what to do and what to say afterward.'
 
   const link = isLinkable
@@ -208,7 +222,7 @@ function buildSteps(context: Context): string[] {
       ? `Install the Supabase plugin with ${code(`${AGENT_SETUP_COMMANDS.installPlugin} --yes`)}. ${restart} Warn me that the first MCP call opens a Supabase sign-in in my browser.`
       : `Install the agent skills with ${code(AGENT_SETUP_COMMANDS.installSkills)} and add the MCP server above to your MCP settings. ${restart}`,
     link,
-    `If we're working locally, run ${code(AGENT_SETUP_COMMANDS.start)} (help me install Docker if it's missing) and use the values from ${code(AGENT_SETUP_COMMANDS.status)}. Otherwise, use ${project?.apiUrl ? 'the project details above' : "my project's URL and publishable key from the MCP server"}.`,
+    `If we're working locally, run ${code(AGENT_SETUP_COMMANDS.start)} (help me install Docker if it's missing) and use the values from ${code(AGENT_SETUP_COMMANDS.status)}. Otherwise, use ${hostedValues}.`,
     `Connect my app. Follow the quickstart for its framework from ${guideUrl('/guides/getting-started')}. Add the values to my env file, such as .env.local, with the names my framework expects, and make sure git ignores it. Don't read the file, since it may hold secrets, and leave secret values empty for me to fill in.`,
     featureStep,
     "Check the connection. If the database has no tables yet, create a `todos` table with a `title` column and one row, and enable Row Level Security with a policy that lets anyone read it. Read the row from my app, then ask whether to keep or drop the table. If it already has tables, read a few rows from one in my app instead, and don't change anything.",
@@ -220,7 +234,7 @@ function buildChangesSection({ isPlatform }: Context): string[] {
   return [
     '',
     'As we build, keep every change in my codebase:',
-    `- Database: when working locally, edit the schema files in supabase/schemas and run ${code(AGENT_SETUP_COMMANDS.syncSchema)}${isPlatform ? `. If my hosted project already has tables, start with ${code(AGENT_SETUP_COMMANDS.pull)} and ${code(AGENT_SETUP_COMMANDS.generateSchema)}` : ''}. When working directly, write migrations with ${code(AGENT_SETUP_COMMANDS.newMigration)}.`,
+    `- Database: when working locally, edit the schema files in supabase/schemas and run ${code(AGENT_SETUP_COMMANDS.syncSchema)}.${isPlatform ? ` If my hosted project already has tables, bring them in first. ${code(AGENT_SETUP_COMMANDS.pull)} writes a baseline migration and records it in my project's migration history, so wait for my OK before you run it. Then run ${code(AGENT_SETUP_COMMANDS.generateSchema)} and ${code(AGENT_SETUP_COMMANDS.applyMigrations)}, so my schema files and local database both match my project.` : ''} When working directly, write migrations with ${code(AGENT_SETUP_COMMANDS.newMigration)}.`,
     '- Settings such as auth providers, redirect URLs and storage buckets go in supabase/config.toml, and Edge Functions in supabase/functions.',
     isPlatform
       ? `- Before anything reaches my hosted project, tell me in plain terms what will change and wait for my OK. Then run ${code(AGENT_SETUP_COMMANDS.push)} (preview with ${code('--dry-run')} first), ${code(AGENT_SETUP_COMMANDS.configPush)} and ${code(AGENT_SETUP_COMMANDS.deployFunctions)}.`

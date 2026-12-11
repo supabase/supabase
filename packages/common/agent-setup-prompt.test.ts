@@ -83,6 +83,26 @@ describe('buildAgentSetupPrompt with a project', () => {
     expect(prompt).toContain('`npx supabase link --project-ref abcdefghijklmnop`')
   })
 
+  test('brings existing tables in from the hosted project, since the local database starts empty', () => {
+    const prompt = buildAgentSetupPrompt(PLATFORM_CONTEXT)
+
+    // an agent run can't answer the pull's confirmation, so the person approves it in chat instead
+    expect(prompt).toContain('`npx supabase db pull --yes --remote`')
+    expect(prompt).toContain('wait for my OK before you run it')
+    // schema files exported from the empty local database would make the first sync drop every table
+    expect(prompt).toContain('`npx supabase db schema declarative generate --remote`')
+  })
+
+  test('sends the agent to the MCP server for the publishable key when the prompt has none', () => {
+    const prompt = buildAgentSetupPrompt({
+      project: { ...PLATFORM_PROJECT, publishableKey: null },
+      isPlatform: true,
+    })
+
+    expect(prompt).not.toContain('SUPABASE_PUBLISHABLE_KEY')
+    expect(prompt).toContain('get my publishable key from the MCP server')
+  })
+
   test('skips the steps that need a hosted project on self-hosted', () => {
     const prompt = buildAgentSetupPrompt(SELF_HOSTED_CONTEXT)
 
