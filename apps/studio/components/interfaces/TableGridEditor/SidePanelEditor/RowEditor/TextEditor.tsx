@@ -2,7 +2,6 @@ import type { OnMount } from '@monaco-editor/react'
 import { MAX_CHARACTERS } from '@supabase/pg-meta/src/query/table-row-query'
 import { useParams } from 'common'
 import { useCallback, useEffect, useState } from 'react'
-import remarkGfm from 'remark-gfm'
 import { toast } from 'sonner'
 import { Button, cn, SidePanel } from 'ui'
 
@@ -162,9 +161,7 @@ export const TextEditor = ({
           </div>
         ) : (
           <SidePanel.Content className="py-4 bg-default grow">
-            <Markdown remarkPlugins={[remarkGfm]} className="bg-default markdown-body">
-              {strValue}
-            </Markdown>
+            <Markdown className="bg-default markdown-body">{strValue}</Markdown>
           </SidePanel.Content>
         )}
         {isTruncated && !isSuccess && (

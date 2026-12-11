@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import remarkGfm from 'remark-gfm'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from 'ui'
 
 import { Markdown } from '@/components/interfaces/Markdown'
@@ -59,9 +58,7 @@ export const CellDetailPanel = ({ column, value, visible, onClose }: CellDetailP
           </div>
         ) : (
           <div className="grow py-4 px-4 bg-default overflow-y-auto">
-            <Markdown remarkPlugins={[remarkGfm]} className="max-w-full! markdown-body">
-              {formattedValue}
-            </Markdown>
+            <Markdown className="max-w-full! markdown-body">{formattedValue}</Markdown>
           </div>
         )}
       </SheetContent>
