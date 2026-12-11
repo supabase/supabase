@@ -150,6 +150,22 @@ describe('UsPrivacyChoices', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/currently opted out/i)
   })
 
+  it.each([
+    { isGpcDetected: true, isAllowed: false, isLineShown: true },
+    { isGpcDetected: true, isAllowed: true, isLineShown: false },
+    { isGpcDetected: false, isAllowed: false, isLineShown: false },
+    { isGpcDetected: false, isAllowed: true, isLineShown: false },
+  ])(
+    'GPC $isGpcDetected, saved opt-in $isAllowed: shows the applied-opt-out line $isLineShown',
+    ({ isGpcDetected, isAllowed, isLineShown }) => {
+      renderChoices({ isAllowed, isGpcDetected })
+
+      const line = screen.queryByText(/detected your Global Privacy Control signal/)
+      if (isLineShown) expect(line).toBeInTheDocument()
+      else expect(line).not.toBeInTheDocument()
+    }
+  )
+
   it.each(['Keep my opt-out', 'Escape'])(
     'keeps the GPC opt-out when dismissed with %s',
     async (dismiss) => {
