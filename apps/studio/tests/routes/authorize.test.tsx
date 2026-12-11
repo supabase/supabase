@@ -8,11 +8,11 @@ import { addAPIMock } from '../lib/msw'
 import { createMockProfileContext } from '../lib/profile-helpers'
 import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
 import { OAuthAppsPreflightValidationData } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { OrgProject, OrgProjectsResponse } from '@/data/projects/org-projects-infinite-query'
 import { ProjectDetail } from '@/data/projects/project-detail-query'
 import { Route } from '@/routes/authorize'
 import { renderRoute } from '@/tests/lib/route-render'
-import { Organization } from '@/types'
 
 vi.mock('@/hooks/misc/withAuth', () => ({
   withAuth: (Component: React.ComponentType) => Component,

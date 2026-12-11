@@ -474,6 +474,7 @@ export const Destinations = () => {
                       destinationId={destination.id}
                       clusterId={cluster.clusterId}
                       pipelineRegion={cluster.regionName}
+                      pipelineRegionCode={cluster.regionCode}
                     />
                   ))}
                   {pendingRegions.length > 0 && (

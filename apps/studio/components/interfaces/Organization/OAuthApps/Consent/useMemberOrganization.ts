@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
 
 import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
-import { Organization } from '@/types'
 
 interface MemberOrganizationOptions {
   request?: OAuthAppsAuthorizeRequestData

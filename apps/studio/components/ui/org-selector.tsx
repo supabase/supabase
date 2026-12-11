@@ -7,9 +7,8 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ButtonTooltip } from './ButtonTooltip'
 import { useFreeProjectLimitCheckQuery } from '@/data/organizations/free-project-limit-check-query'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { searchParamsToRecord } from '@/lib/router-search-params'
-import type { Organization } from '@/types'
 
 export interface ProjectClaimChooseOrgProps {
   onSelect: (orgSlug: string) => void
