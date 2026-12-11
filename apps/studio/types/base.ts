@@ -11,49 +11,6 @@ export interface Organization extends OrganizationBase {
   plan: { id: PlanId; name: string }
 }
 
-/**
- * @deprecated Please use type from projects-query OR project-details-query.ts instead
- */
-export interface ProjectBase {
-  id: number
-  ref: string
-  name: string
-  status: string
-  organization_id: number
-  cloud_provider: string
-  region: string
-  inserted_at: string
-  subscription_id: string
-  preview_branch_refs: string[]
-}
-
-/**
- * @deprecated Please use type from project-details-query.ts instead
- */
-export interface Project extends ProjectBase {
-  // available after projects.fetchDetail
-  connectionString?: string | null
-  dbVersion?: string
-  restUrl?: string
-  lastDatabaseResizeAt?: string | null
-  maxDatabasePreprovisionGb?: string | null
-  parent_project_ref?: string
-  is_branch_enabled?: boolean
-
-  /**
-   * postgrestStatus is available on client side only.
-   * We use this status to check if a project instance is HEALTHY or not
-   * If not we will show ConnectingState and run a polling until it's back online
-   */
-  postgrestStatus?: 'ONLINE' | 'OFFLINE'
-  /**
-   * Only available on client side only, for components that require the parentRef
-   * irregardless of being on any branch, such as ProjectDropdown and Vercel integration
-   * */
-  parentRef?: string
-  volumeSizeGb?: number
-}
-
 export interface User {
   id: number
   mobile: string | null
