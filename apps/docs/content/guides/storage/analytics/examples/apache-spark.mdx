@@ -231,12 +231,14 @@ from pyspark.sql import SparkSession
 from pyspark.sql.functions import col, year, month, count
 
 # Setup (see Basic Setup section above)
-spark = SparkSession.builder \
-    .master("local[*]") \
-    .appName("SupabaseAnalytics") \
-    .config("spark.sql.defaultCatalog", "supabase") \
+spark = (
+    SparkSession.builder
+    .master("local[*]")
+    .appName("SupabaseAnalytics")
+    .config("spark.sql.defaultCatalog", "supabase")
     # ... (add all config from Basic Setup)
     .getOrCreate()
+)
 
 # Step 1: Read raw events
 raw_events = spark.sql("SELECT * FROM analytics.events")

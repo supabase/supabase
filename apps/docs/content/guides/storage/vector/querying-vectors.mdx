@@ -587,8 +587,8 @@ def hybrid_search(query_vector, filters):
     # Merge results
     return [
         {
-            **vector.__dict__ if hasattr(vector, '__dict__') else {},
-            **next((d for d in details if d['id'] == vector.metadata.get('doc_id')), {})
+            **(vector.__dict__ if hasattr(vector, '__dict__') else {}),
+            **next((d for d in details if d['id'] == (vector.metadata or {}).get('doc_id')), {})
         }
         for vector in vector_results.vectors
     ]
