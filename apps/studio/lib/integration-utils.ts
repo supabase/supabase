@@ -5,9 +5,9 @@ import { classifyError, classifyResponseError } from '@/data/error-classificatio
 import { fetchHandler } from '@/data/fetchers'
 import type { Integration } from '@/data/integrations/integrations.types'
 import { BASE_PATH } from '@/lib/constants'
-import { type SupaResponse } from '@/types'
+import { type ResponseFailure } from '@/types'
 
-async function fetchGitHub<T = any>(url: string, responseJson = true): Promise<SupaResponse<T>> {
+async function fetchGitHub<T>(url: string, responseJson = true): Promise<T | ResponseFailure> {
   const response = await fetchHandler(url)
   if (!response.ok) {
     return {
@@ -16,7 +16,7 @@ async function fetchGitHub<T = any>(url: string, responseJson = true): Promise<S
   }
   try {
     return (responseJson ? await response.json() : await response.text()) as T
-  } catch (error: any) {
+  } catch (error) {
     return {
       error: classifyError(error),
     }

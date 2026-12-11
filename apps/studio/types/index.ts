@@ -4,7 +4,6 @@ export {
   type Permission,
   type ResponseFailure,
   type Role,
-  type SupaResponse,
 } from './base'
 export type * from './react-query'
 export type * from './ui'

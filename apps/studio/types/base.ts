@@ -88,8 +88,6 @@ export interface ResponseFailure {
   error: Error
 }
 
-export type SupaResponse<T> = T | ResponseFailure
-
 // [Joshen] Trialing returning metadata for the error object. It's meant to be generic
 // but typed properly here, and we can create more types if needed with the | operator
 type CostMetadata = {
