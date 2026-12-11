@@ -15,7 +15,7 @@ date: '2026-12-15'
 toc_depth: 2
 ---
 
-Supabase Pipelines replicates a Postgres table to a destination of your choice. It begins replication with a copy phase, in which it copies every existing row in the table to the destination. In our testing environment, this copy phase took **114.6 minutes** for one large table for the BigQuery destination. After rounds of performance improvements, the same copy phase took **18.8 minutes: about 6.1× faster**, with the same hardware resources.
+Supabase Pipelines replicates a Postgres table to a destination of your choice. It begins replication with a copy phase, in which it copies every existing row in the table to the destination. In our testing environment, this copy phase took **114.6 minutes** for one large table replicating to BigQuery. After rounds of performance improvements, the same copy phase took **18.8 minutes**, about 6.1× faster, with the same hardware resources.
 
 This post walks through how we found where the copy phase was losing time in [Supabase ETL](https://github.com/supabase/etl), the open-source Rust engine behind [Supabase Pipelines](/blog/introducing-supabase-pipelines). The two changes that made the most difference were turning off compression and parsing rows as bytes instead of characters. The second change alone made our row parser up to 27× faster.
 
@@ -25,13 +25,13 @@ Supabase Pipelines replicates data from Postgres into analytical destinations: B
 
 Supabase ETL, the engine behind Supabase Pipelines, moves the data in two phases:
 
-1. Initial sync: copy the table’s existing rows to the destination, followed by a catch-up with the changes made to the table during the copy.
-2. Ongoing replication: stream new inserts, updates, and deletes to the destination as they happen after initial sync.
+1. **Initial sync:** copy the table’s existing rows to the destination, followed by a catch-up with the changes made to the table during the copy.
+2. **Ongoing replication:** stream new inserts, updates, and deletes to the destination as they happen after initial sync.
 
 For a large table, the copy phase of the initial sync can run for a long time, and a slow copy causes two problems:
 
-- The destination falls behind the source. The copy phase blocks the catch-up phase of the initial sync. Until the copy and catch-up finish, the destination has neither the table’s full contents nor its latest changes.
-- WAL builds up on the source database. For the catch-up phase, ETL holds a [replication slot](https://www.postgresql.org/docs/current/logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS) from the moment the copy phase starts. As long as the slot is held, Postgres keeps every change written since the copy started in its write-ahead log (WAL), so on a busy database a long copy can use a lot of disk space.
+- **The destination falls behind the source.** The copy phase blocks the catch-up phase of the initial sync. Until the copy and catch-up finish, the destination has neither the table’s full contents nor its latest changes.
+- **WAL builds up on the source database.** For the catch-up phase, ETL holds a [replication slot](https://www.postgresql.org/docs/current/logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS) from the moment the copy phase starts. As long as the slot is held, Postgres keeps every change written since the copy started in its write-ahead log (WAL), so on a busy database a long copy can use a lot of disk space.
 
 A faster copy shrinks both the lag and the WAL buildup. And because the copy is a long, steady workload, it is also a good place to find bottlenecks. The measurements in this post use BigQuery as the destination.
 
@@ -86,7 +86,7 @@ The CPU limit [caps total CPU time through throttling](https://kubernetes.io/doc
 
 </BlogCollapsible>
 
-We had metrics, but no detailed CPU profile showing which functions were expensive. So we followed the symptoms through the code, using AI to help us read both our own code and [our fork of the BigQuery client library](https://github.com/supabase/gcp-bigquery-client). The first suspect was compression: the client compressed every message it sent to BigQuery with GZIP.
+We had metrics, but no detailed CPU profile showing which functions were expensive. So we followed the symptoms through the code, using AI to help us read both our own code and [our fork of the BigQuery client library](https://github.com/supabase/gcp-bigquery-client). The first suspect was compression: the client compressed every message it sent to BigQuery with gzip.
 
 ## Turning off compression
 
@@ -94,7 +94,7 @@ Compression makes requests to the destination smaller, but it costs CPU time. We
 
 Compression has a second, less obvious cost: it blocks ETL’s only worker thread. The BigQuery client compresses each message directly on that worker, in one uninterrupted step, instead of handing it off to another thread. Until a message was compressed, nothing else could run. Parsing rows, building batches, and handling BigQuery’s responses all had to wait.
 
-The fix was a single setting. We made GZIP optional in the client and turned it off for ETL:
+The fix was a single setting. We made gzip optional in the client and turned it off for ETL:
 
 ```rust
 // Gzip is CPU-bound on every append with no compression-level
@@ -116,7 +116,7 @@ Both changes shipped in [PR #878](https://github.com/supabase/etl/pull/878). The
 
 Turning off compression freed up CPU, but the worker was still busy about 60% of the time. Next, we looked at the parser: the code that turns Postgres’s `COPY` text into rows. Every copied row goes through it, whatever the destination, so a faster parser speeds up the copy phase for every destination, not just BigQuery. It doesn’t help the streaming phase, which uses a different decoder.
 
-In `COPY` text, only three characters matter to the parser: a **tab** separates fields, a **newline** ends a row, and a **backslash** starts an escape sequence such as `\t`. Everything else is just data.
+In `COPY` text, only three characters matter to the parser: a tab separates fields, a newline (also called line feed, or LF) ends a row, and a backslash starts an escape sequence, such as `\t`. Everything else is just data.
 
 The old parser didn’t take advantage of that. It walked through each row one character at a time, checking each one and copying it into a temporary string:
 
@@ -207,7 +207,7 @@ We copied the same table three times in our testing environment, with the same r
 
 The client changes cut the copy from 114.6 to 26.0 minutes, and the new parser brought it down to 18.8 minutes: **about 6.1× faster** overall. Throughput rose from about 17.5 MB/s to 110–115 MB/s.
 
-The copy also got cheaper. The container used about 0.26 CPU instead of 0.45, and the worker was busy 25–28% of the time instead of 86–90%. **The copy finished sooner and used less CPU, with the same limits.**
+The copy also got cheaper. The container used about 0.26 CPU instead of 0.45, and the worker was busy 25–28% of the time instead of 86–90%. The copy finished sooner and used less CPU, with the same limits.
 
 It’s important to note that this speedup is specific to the workload we tested. The speedup you see will depend on network speed, CPU allocation, table size, row size, and column types.
 
@@ -232,9 +232,9 @@ The panels below show the same three runs, from left to right. Compare the activ
   caption="Yellow: estimated median (p50). Green: estimated 99th percentile (p99). The dashboard shows the highest reported estimate in each rolling five-minute window."
 />
 
-This timer **starts after rows have been parsed and batched**. It covers encoding for BigQuery, sending the request, and waiting for it to complete, so a high value doesn’t by itself mean the network or BigQuery is slow. The third run’s lower send duration is consistent with less competition for the worker; it is not a direct measurement of parser speed.
+This timer starts _after_ rows have been parsed and batched. It covers encoding for BigQuery, sending the request, and waiting for it to complete, so a high value doesn’t by itself mean the network or BigQuery is slow. The third run’s lower send duration is consistent with less competition for the worker; it is not a direct measurement of parser speed.
 
-**Source COPY throughput**
+**Source `COPY` throughput**
 
 <Img
   fill={false}
@@ -275,8 +275,8 @@ The copies in our testing environment timed the whole copy phase, not the parser
 
 The laptop benchmarks also include two improvements we made after those copies:
 
-- A: the PR #889 follow-up, which passes fields without escapes straight through, without copying them into a temporary string.
-- B: a faster UTF-8 check using [`simdutf8` (PR #927)](https://github.com/supabase/etl/pull/927). Once the parser spent less time scanning and copying text, checking that each row is valid UTF-8 became a large share of the work left, so we sped that up too.
+- **A:** the PR #889 follow-up, which passes fields without escapes straight through, without copying them into a temporary string.
+- **B:** a faster UTF-8 check using [`simdutf8` (PR #927)](https://github.com/supabase/etl/pull/927). Once the parser spent less time scanning and copying text, checking that each row is valid UTF-8 became a large share of the work left, so we sped that up too.
 
 Each test parses one text field of 50,000 bytes:
 
@@ -317,16 +317,16 @@ The benchmarks ran on an Apple M4 MacBook Pro (`arm64`, macOS) with an optimized
 
 ## What we learned
 
-- Know your runtime and its limits. Half a CPU meant one Tokio worker. More tasks can overlap waiting on the network, but they can’t create more CPU time.
-- Question sensible defaults. Compression saves bandwidth, but under our CPU limit it cost us throughput. A default can be right in general and wrong for a specific deployment.
-- Remove repeated work from hot paths. Encoding each value once and skipping unnecessary copies adds up when you do it for millions of rows.
-- Measure the whole system, then measure again. A big local speedup doesn’t always mean a big end-to-end gain, and each fix reveals the next limit: faster scanning made UTF-8 validation worth optimizing.
+- **Know your runtime and its limits.** Half a CPU meant one Tokio worker. More tasks can overlap waiting on the network, but they can’t create more CPU time.
+- **Question sensible defaults.** Compression saves bandwidth, but under our CPU limit it cost us throughput. A default can be right in general and wrong for a specific deployment.
+- **Remove repeated work from hot paths.** Encoding each value once and skipping unnecessary copies adds up when you do it for millions of rows.
+- **Measure the whole system, then measure again.** A big local speedup doesn’t always mean a big end-to-end gain, and each fix reveals the next limit: faster scanning made UTF-8 validation worth optimizing.
 
 We found all of this with metrics and code reading, without a function-level profiler. Knowing exactly what each metric measured mattered as much as having it. Profiling is our next step when metrics and code can’t explain what’s left.
 
 ## Where AI helped, and where it didn’t
 
-AI helped us follow leads further than we otherwise could have: into library internals, runtime settings, and alternative implementations. It also challenged our assumptions. When you designed a system, you tend to look where you expect problems to be, and AI widened that search. It raised questions worth checking, such as whether reading bytes could split a Unicode character, and helped us compare several approaches before picking one.
+AI helped us follow leads further than we otherwise could have: into library internals, runtime settings, and alternative implementations. It also challenged our assumptions. When you design a system, you tend to look where you expect problems to be, and AI widened that search. It raised questions worth checking, such as whether reading bytes could split a Unicode character, and helped us compare several approaches before picking one.
 
 It also proposed confident explanations that turned out to be wrong, and tests that repeated the same assumption as the code. We treated its suggestions as hypotheses. The `COPY` format specification, our tests, and our benchmarks decided what shipped.
 
