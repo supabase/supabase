@@ -74,6 +74,8 @@ export const LOCAL_STORAGE_KEYS = {
   ACCOUNT_DELETION_REQUEST: 'supabase-account-deletion-request',
   // Used for storing the last sign in method used by the user
   LAST_SIGN_IN_METHOD: 'supabase-last-sign-in-method',
+  // Used for prefilling the email on the SSO sign in page
+  LAST_SSO_SIGN_IN_EMAIL: 'supabase-last-sso-sign-in-email',
   // Key to track the last selected schema. The project ref is intentionally put at the end for easier search in the browser console.
   LAST_SELECTED_SCHEMA: (ref: string) => `last-selected-schema-${ref}`,
   // Track position of nodes for schema visualizer
@@ -180,6 +182,7 @@ const LOCAL_STORAGE_KEYS_ALLOWLIST = [
   LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING,
   LOCAL_STORAGE_KEYS.UI_PREVIEW_TRACES,
   LOCAL_STORAGE_KEYS.LAST_SIGN_IN_METHOD,
+  LOCAL_STORAGE_KEYS.LAST_SSO_SIGN_IN_EMAIL,
   LOCAL_STORAGE_KEYS.BLOG_VIEW,
   LOCAL_STORAGE_KEYS.DOCS_PAGE_ACTION,
   LOCAL_STORAGE_KEYS.DOCS_LAYOUT_CHOICE,
