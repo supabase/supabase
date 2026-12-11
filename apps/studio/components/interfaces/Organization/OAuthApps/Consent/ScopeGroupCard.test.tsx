@@ -33,7 +33,7 @@ describe('ScopeGroupCard', () => {
     customRender(<ScopeGroupCard scopes={[...SCOPE_GROUPS, 'database_token_access:write']} />)
 
     const databaseManagement = screen.getByRole('button', { name: 'Database management' })
-    const directDatabaseAccess = screen.getByRole('button', { name: 'Direct database access' })
+    const directDatabaseAccess = screen.getByRole('button', { name: 'Database token access' })
     expect(databaseManagement.parentElement).toContainElement(directDatabaseAccess)
   })
 

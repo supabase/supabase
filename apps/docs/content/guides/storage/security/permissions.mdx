@@ -1,0 +1,56 @@
+---
+id: 'storage-permissions'
+title: 'Storage permissions'
+description: 'Look up the permissions each Supabase Storage operation needs on the storage.objects and storage.buckets tables, and its operation name for RLS policies.'
+sidebar_label: 'Permissions'
+---
+
+Look up the permissions that each Storage operation needs on the `storage.objects` and `storage.buckets` tables, and the operation name to use in a policy. To write the policies, see [Storage access control](/docs/guides/storage/security/access-control).
+
+## File operations
+
+File operations need policies on `storage.objects` only. In a public bucket, downloading a file and getting its info skip the policy check, unless the download uses an image transformation, which still needs a matching `SELECT` policy. Uploading to a signed upload URL skips the check too, because Storage checks the policy when it creates the URL, not when the client uses it. Every other operation checks the policy. The operation names work with `storage.allow_only_operation()` and `storage.allow_any_operation()` from [Storage helper functions](/docs/guides/storage/schema/helper-functions).
+
+| Operation                                        | JavaScript method                             | Permissions on `storage.objects`                       | Operation name                       |
+| ------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------ | ------------------------------------ |
+| Upload a file                                    | `upload()`                                    | `INSERT`                                               | `storage.object.upload`              |
+| Upload over an existing file                     | `upload()` with `upsert: true`                | `SELECT`, `INSERT`, and `UPDATE`                       | `storage.object.upload`              |
+| Replace a file                                   | `update()`                                    | `SELECT` and `UPDATE`                                  | `storage.object.upload_update`       |
+| Download a file                                  | `download()`                                  | `SELECT`                                               | `storage.object.get_authenticated`   |
+| Download a transformed image                     | `download()` with `transform`                 | `SELECT`                                               | `storage.render.image_authenticated` |
+| Get a file's info                                | `info()`                                      | `SELECT`                                               | `object.get_authenticated_info`      |
+| List files                                       | `list()`                                      | `SELECT`                                               | `storage.object.list`                |
+| List files with pagination                       | `listV2()`                                    | `SELECT`                                               | `storage.object.list_v2`             |
+| Create a signed URL                              | `createSignedUrl()`                           | `SELECT`                                               | `storage.object.sign`                |
+| Create several signed URLs                       | `createSignedUrls()`                          | `SELECT`                                               | `storage.object.sign_many`           |
+| Create a signed upload URL                       | `createSignedUploadUrl()`                     | `INSERT`                                               | `storage.object.sign_upload_url`     |
+| Create a signed upload URL over an existing file | `createSignedUploadUrl()` with `upsert: true` | `SELECT`, `INSERT`, and `UPDATE`                       | `storage.object.sign_upload_url`     |
+| Upload to a signed upload URL                    | `uploadToSignedUrl()`                         | None                                                   | `storage.object.upload_signed`       |
+| Copy a file                                      | `copy()`                                      | `SELECT` on the source and `INSERT` on the destination | `storage.object.copy`                |
+| Move a file                                      | `move()`                                      | `SELECT` and `UPDATE`                                  | `storage.object.move`                |
+| Delete files                                     | `remove()`                                    | `SELECT` and `DELETE`                                  | `storage.object.delete_many`         |
+
+Copying over an existing file also needs `UPDATE`. In a bucket with object versioning, a move needs the copy permissions and `DELETE` on the source. For details, see [Copy and move permissions](/docs/guides/storage/management/copy-move-objects#permissions).
+
+`getPublicUrl()` builds the URL in the client without a request, so it needs no permissions.
+
+## Bucket operations
+
+You need policies on `storage.buckets` only when clients call bucket methods. Each bucket operation needs these permissions:
+
+| Bucket operation  | JavaScript method | Permissions on `storage.buckets` | Permissions on `storage.objects` |
+| ----------------- | ----------------- | -------------------------------- | -------------------------------- |
+| Create a bucket   | `createBucket()`  | `INSERT`                         | None                             |
+| Retrieve a bucket | `getBucket()`     | `SELECT`                         | None                             |
+| List all buckets  | `listBuckets()`   | `SELECT`                         | None                             |
+| Update a bucket   | `updateBucket()`  | `SELECT` and `UPDATE`            | None                             |
+| Delete a bucket   | `deleteBucket()`  | `SELECT` and `DELETE`            | None                             |
+| Empty a bucket    | `emptyBucket()`   | `SELECT`                         | `SELECT` and `DELETE`            |
+
+## Related resources
+
+To write policies with these permissions, see these pages:
+
+- [Storage access control](/docs/guides/storage/security/access-control): give each user access to only their own files.
+- [Storage helper functions](/docs/guides/storage/schema/helper-functions): limit a policy to one operation name.
+- [Storage schema](/docs/guides/storage/schema/design): the tables and columns that policies check.

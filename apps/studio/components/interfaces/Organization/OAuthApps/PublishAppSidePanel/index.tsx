@@ -244,7 +244,7 @@ export const PublishAppSidePanel = ({
         hasDirectDatabaseAccess(scopes) &&
         (member_bound_grant ?? savedAuthorizationValues.member_bound_grant)
       ) {
-        toast.error('Remove direct database access before using member authorization')
+        toast.error('Remove database token access before using member authorization')
         return
       }
 
@@ -585,7 +585,9 @@ export const PublishAppSidePanel = ({
                   user when adding an app to their organization and all of its projects.
                 </span>
               </div>
-              <DocsButton href={`${DOCS_URL}/guides/platform/oauth-apps/oauth-scopes`} />
+              <DocsButton
+                href={`${DOCS_URL}/guides/integrations/build-a-supabase-oauth-integration/oauth-scopes`}
+              />
             </div>
 
             <ScopesPanel

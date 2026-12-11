@@ -6,7 +6,7 @@ import { cn } from 'ui'
 
 import { type NavMenuSection } from '../Navigation.types'
 import { MenuId } from './NavigationMenu'
-import NavigationMenuGuideListItems from './NavigationMenuGuideListItems'
+import { NavigationMenuGuideListItems } from './NavigationMenuGuideListItems'
 import { IA_NAV_PENDING_CLASS, useDocsPathname, useIaNavReady, useNavItems } from '@/features/IaNav'
 
 const NavigationMenuGuideList = ({
