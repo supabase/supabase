@@ -1,0 +1,67 @@
+{
+  "title": "Reference library index frontmatter",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Frontmatter of a library's `index.md`. The Markdown body below it is the introduction, followed by the list of definitions.",
+  "type": "object",
+  "properties": {
+    "title": {
+      "description": "Name of the library, used as the page heading and in the breadcrumb.",
+      "type": "string"
+    },
+    "package": {
+      "description": "Package or binary name shown under the title, e.g. `@supabase/server` or `supabase`.",
+      "type": "string"
+    },
+    "repo": {
+      "description": "URL of the source repository, linked from the package name.",
+      "type": "string",
+      "format": "uri"
+    },
+    "icon": {
+      "description": "Id of the icon shown next to the title, e.g. `reference-javascript`.",
+      "type": "string"
+    },
+    "version": {
+      "description": "Version of the library these pages document, e.g. `2.0.0`.",
+      "type": "string"
+    },
+    "description": {
+      "description": "One-sentence summary of the library, shown under the title.",
+      "type": "string"
+    },
+    "category_order": {
+      "description": "Categories in the order the sidebar lists them, spelled as in the definitions. Categories not listed follow alphabetically.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "code_lang": {
+      "description": "Language of the signatures, used for syntax highlighting, e.g. `ts`. Libraries only.",
+      "type": "string"
+    },
+    "hidden_labels": {
+      "description": "Labels to leave out of the definition pages, e.g. `optional` for a CLI where almost every flag is. `required`, `optional` and `nullable`: whether a parameter or property must be provided, and whether it can be null. `deprecated`: a deprecated definition, member or parameter. `beta` and `experimental`: the stability of a definition. `static`, `inherited`, `abstract`, `async`, `readonly` and `extension`: what kind of member or method it is.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "required",
+          "optional",
+          "nullable",
+          "deprecated",
+          "beta",
+          "experimental",
+          "static",
+          "inherited",
+          "abstract",
+          "async",
+          "readonly",
+          "extension"
+        ]
+      }
+    }
+  },
+  "required": ["title"],
+  "additionalProperties": false
+}
