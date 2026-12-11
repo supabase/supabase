@@ -39,7 +39,7 @@ function formatResult(row: SearchRow) {
     .join('\n\n')
 }
 
-export function formatSearchResults(rows: SearchRow[]) {
+function formatSearchResults(rows: SearchRow[]) {
   const body = rows.length ? rows.map(formatResult) : ['No results found.']
   return ['# Search results', ...body].join('\n\n') + '\n'
 }
