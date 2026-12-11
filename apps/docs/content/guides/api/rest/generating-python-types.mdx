@@ -96,11 +96,14 @@ updated  = [PublicMovies.model_validate(m) for m in movies.update(PublicMoviesUp
 
 One way to keep your type definitions in sync with your database is to set up a GitHub action that runs on a schedule.
 
-Add the following script to your `package.json` to run it using `npm run update-types`
+Install the Supabase CLI as a development dependency with `npm install --save-dev supabase`.
+Add the following script to your `package.json`.
 
 ```json
 "update-types": "npx supabase gen types --lang=python --remote=\"$PROJECT_REF\" > database_types.py"
 ```
+
+Commit `package.json` and `package-lock.json` so the workflow installs the locked CLI version with `npm ci`.
 
 Create a file `.github/workflows/update-types.yml` with the following snippet to define the action along with the environment variables. This script will commit new type changes to your repo every night.
 
@@ -128,6 +131,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci
       - run: npm run update-types
       - name: check for file changes
         id: git_status
