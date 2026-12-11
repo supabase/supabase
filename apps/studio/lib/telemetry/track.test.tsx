@@ -30,6 +30,7 @@ import { renderRoute } from '@/tests/lib/route-render'
 type ProjectDetailResponse = platformComponents['schemas']['ProjectDetailResponse_Output']
 type OrganizationResponse = platformComponents['schemas']['OrganizationResponse_Output']
 type ProfileResponse = platformComponents['schemas']['ProfileResponse_Output']
+type ProjectWakeResponse = platformComponents['schemas']['ProjectWakeResponse_Output']
 
 type RecordedTelemetryRequest = {
   action: string
@@ -628,16 +629,28 @@ describe('useTrack', () => {
     })
   })
 
-  it("attaches an overridden project's own organization, not the page's", async () => {
+  it("attaches an overridden project's own organization, not the page's, without waking it", async () => {
+    let wakeCount = 0
     addAPIMock({
       method: 'get',
       path: '/platform/projects/:ref',
       response: ({ params }) =>
         HttpResponse.json<ProjectDetailResponse>(
           params.ref === 'proj-a'
-            ? createProjectMock({ ref: 'proj-a', organization_id: 1 })
+            ? createProjectMock({ ref: 'proj-a', organization_id: 1, is_hibernating: true })
             : createProjectMock({ ref: 'proj-b', organization_id: 2 })
         ),
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/wake',
+      response: () => {
+        wakeCount += 1
+        return HttpResponse.json<ProjectWakeResponse>({
+          connection_string: null,
+          connection_string_read_only: null,
+        })
+      },
     })
     addAPIMock({
       method: 'get',
@@ -687,6 +700,7 @@ describe('useTrack', () => {
 
     await waitFor(() => expect(telemetryRequests).toHaveLength(1))
     expect(telemetryRequests[0].groups).toEqual({ project: 'proj-a', organization: 'org-a' })
+    expect(wakeCount).toBe(0)
   })
 
   it('does not attach page organization when groupOverrides clears project to undefined', async () => {

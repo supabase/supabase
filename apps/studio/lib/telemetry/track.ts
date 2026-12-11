@@ -16,7 +16,7 @@ import { getStudioSharedTelemetryProperties } from './shared-properties'
 import { organizationKeys } from '@/data/organizations/keys'
 import { getOrganizations } from '@/data/organizations/organizations-query'
 import { projectKeys } from '@/data/projects/keys'
-import { getProjectDetail } from '@/data/projects/project-detail-query'
+import { getProjectDetail, prefetchProjectDetail } from '@/data/projects/project-detail-query'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -37,9 +37,11 @@ async function attachOrgGroup(
     isLoggedIn,
     isAuthLoading,
     groupOverrides,
+    skipWake,
   }: {
     queryClient: QueryClient
     projectRef?: string
+    skipWake: boolean
     isLoggedIn: boolean
     isAuthLoading: boolean
     groupOverrides?: Partial<TelemetryGroups>
@@ -62,12 +64,14 @@ async function attachOrgGroup(
 
   try {
     const [project, orgs] = await Promise.all([
-      queryClient.ensureQueryData({
-        queryKey: projectKeys.detail(projectRef),
-        queryFn: ({ client, signal }) =>
-          getProjectDetail({ ref: projectRef }, signal, undefined, client),
-        staleTime: 30_000,
-      }),
+      skipWake
+        ? prefetchProjectDetail(queryClient, { ref: projectRef })
+        : queryClient.ensureQueryData({
+            queryKey: projectKeys.detail(projectRef),
+            queryFn: ({ client, signal }) =>
+              getProjectDetail({ ref: projectRef }, signal, undefined, client),
+            staleTime: 30_000,
+          }),
       queryClient.ensureQueryData({
         queryKey: organizationKeys.list(),
         queryFn: ({ signal }) => getOrganizations({ signal }),
@@ -177,6 +181,7 @@ export const useTrack = () => {
         isLoggedIn,
         isAuthLoading,
         groupOverrides,
+        skipWake: isOtherProject,
       }).then((finalRequest) => {
         if (!hasConsented()) return
         void post(finalRequest.url, finalRequest.body, {
