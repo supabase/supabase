@@ -66,7 +66,6 @@ import type { DeepReadonly, Prettify } from '@/lib/type-helpers'
 import { useGetImpersonatedRoleState } from '@/state/role-impersonation-state'
 import { useTableEditorStateSnapshot, type TableEditorState } from '@/state/table-editor'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
-import type { Dictionary } from '@/types'
 
 export type SaveTableParams =
   | SaveTableParamsNew
@@ -339,7 +338,7 @@ export const SidePanelEditor = ({
     let payload
     let configuration
     const isNewRecord = false
-    const identifiers = {} as Dictionary<any>
+    const identifiers = {} as Record<string, unknown>
     if (snap.sidePanel?.type === 'json') {
       const selectedValueForJsonEdit = snap.sidePanel.jsonValue
       const { row, column } = selectedValueForJsonEdit
@@ -373,7 +372,7 @@ export const SidePanelEditor = ({
 
     try {
       const { row } = selectedForeignKeyToEdit
-      const identifiers = {} as Dictionary<any>
+      const identifiers = {} as Record<string, unknown>
       selectedTable.primary_keys.forEach((column) => {
         const col = selectedTable.columns?.find((x) => x.name === column.name)
         identifiers[column.name] =

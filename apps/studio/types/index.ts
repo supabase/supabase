@@ -1,5 +1,4 @@
 export {
-  type Dictionary,
   type Organization,
   type Permission,
   type ResponseFailure,

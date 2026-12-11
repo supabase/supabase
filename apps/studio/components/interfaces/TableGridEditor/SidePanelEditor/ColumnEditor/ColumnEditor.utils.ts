@@ -20,7 +20,6 @@ import {
 } from '@/lib/sensitive-column-comment'
 import { trimSafeSqlFragment } from '@/lib/sql'
 import type { DeepReadonly } from '@/lib/type-helpers'
-import type { Dictionary } from '@/types'
 
 // Schemas where types are considered "unqualified" — matches the ColumnType dropdown convention,
 // which omits formatSchema for built-in (pg_catalog) and public types.
@@ -226,7 +225,7 @@ export const generateUpdateColumnPayload = (
 }
 
 export const validateFields = (field: ColumnField) => {
-  const errors = {} as Dictionary<string>
+  const errors = {} as Record<string, string>
   if (field.name.length === 0) {
     errors['name'] = `Please assign a name for your column`
     toast.error(errors['name'])

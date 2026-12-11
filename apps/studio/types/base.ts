@@ -53,7 +53,3 @@ type CostMetadata = {
 }
 
 export type ErrorMetadata = CostMetadata
-
-export interface Dictionary<T> {
-  [Key: string]: T
-}
