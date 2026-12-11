@@ -386,6 +386,26 @@ https://supabase.com/docs/guides/security/production-checklist.md`,
   'monitoring-agent-security': createMonitoringPrompt('Security monitor', ['security']),
   'monitoring-agent-performance': createMonitoringPrompt('Performance monitor', ['performance']),
   'monitoring-agent-usage': createMonitoringPrompt('Resource monitor', ['usage']),
+  'realtime-replay': `Help me add Supabase Realtime Replay to my app, so users who join or
+reconnect to a channel get the messages they missed.
+1. Read the Replay section of
+   https://supabase.com/docs/guides/realtime/broadcast.md and
+   https://supabase.com/docs/guides/realtime/authorization.md.
+2. Update @supabase/supabase-js to 2.119.0 or later.
+3. Ask me which Broadcast events need replay, such as chat messages, game moves,
+   or document edits. Skip short-lived events like typing indicators.
+4. Add RLS policies on realtime.messages, scoped with realtime.topic(): insert
+   with extension in ('broadcast', 'persistence') to send and store, and select
+   to join and replay.
+5. Make the channels private and set
+   broadcast: { ack: true, replay: { since, limit } }. since is a Unix timestamp
+   in milliseconds. limit is 25 by default and up to 100.
+6. Send the chosen events with persist: true (72 hours) or persist: { ttl } in
+   seconds. With ack: true, send() resolves to 'ok' when Realtime stores the
+   message, or to an error code such as persistence_rate_limit.
+7. Replayed messages arrive oldest first, with meta.replayed set to true. Put
+   your own ID in each payload and skip IDs the client already shows.
+8. From a server, use httpSend(event, payload, { persist: true }).`,
   'testing-row-level-security': `Help me write pgTAP tests for my Row Level Security policies.
 1. Read all of
    https://supabase.com/docs/guides/database/postgres/testing-row-level-security.md,

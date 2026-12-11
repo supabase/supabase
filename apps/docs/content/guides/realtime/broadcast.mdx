@@ -1150,6 +1150,10 @@ Realtime delivers a Broadcast message to connected clients and then drops it. Re
 
 Replay works only on private channels. With [anonymous sign-ins](/docs/guides/auth/auth-anonymous), users can join private channels without signing up.
 
+Copy the following prompt to add Replay to your app with a coding agent:
+
+<AiPrompt id="realtime-replay" includeInMarkdown />
+
 ### Store messages
 
 From JavaScript, `persist` needs the Supabase JavaScript client 2.119.0 or later, which uses [protocol version 2.0.0](/docs/guides/realtime/protocol#200) over WebSocket by default. For other client libraries, see the [SDK Capability Matrix](https://supabase.github.io/sdk/#area-realtime) on GitHub.
