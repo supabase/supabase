@@ -27,18 +27,20 @@ import type { ResourceAccessMode } from '../../AccessToken.permissions'
 import { getIsProjectScopedOnly } from '../../AccessToken.roles'
 import type { TokenFormValues } from './NewScopedTokenForm.utils'
 import { InlineLinkClassName } from '@/components/ui/InlineLink'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { usePermissionsQueryV2 } from '@/data/permissions/permissions-query-v2'
 import {
   OrgProject,
   OrgProjectsResponse,
   useOrgProjectsInfiniteQuery,
 } from '@/data/projects/org-projects-infinite-query'
-import { Organization } from '@/types'
 
 interface ResourceAccessStepProps {
   control: Control<TokenFormValues>
   setValue: UseFormSetValue<TokenFormValues>
+
+  /** Switches the form between the Project and Organization resource scopes. */
+  onResourceAccessChange: (mode: Exclude<ResourceAccessMode, 'account'>) => void
 
   /** Switches the form into legacy (account-wide) token mode. */
   onSelectLegacyToken: () => void
@@ -66,6 +68,7 @@ const CARD_OPTIONS: {
 export const ResourceAccessStep = ({
   control,
   setValue,
+  onResourceAccessChange,
   onSelectLegacyToken,
 }: ResourceAccessStepProps) => {
   const { data: organizations = [] } = useOrganizationsQuery()
@@ -150,8 +153,7 @@ export const ResourceAccessStep = ({
                 value={resourceAccess}
                 onValueChange={(value) => {
                   field.onChange(value)
-                  // Reset dependent selections when switching modes.
-                  setValue('projectRefs', [])
+                  onResourceAccessChange(value as Exclude<ResourceAccessMode, 'account'>)
                 }}
               >
                 {CARD_OPTIONS.map((option) => (

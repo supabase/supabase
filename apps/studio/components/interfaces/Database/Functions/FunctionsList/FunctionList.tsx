@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { noop } from 'lodash'
 import {
@@ -8,8 +10,6 @@ import {
   MoreVerticalIcon,
   TrashIcon,
 } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { useMemo } from 'react'
 import {
   Button,
@@ -30,14 +30,16 @@ import { stripInArgModePrefixes } from '../Functions.utils'
 import { getDatabaseTriggersHref, getFilteredFunctions } from './FunctionList.utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import {
-  useDatabaseFunctionsQuery,
+  databaseFunctionsQueryOptions,
   type SavedDatabaseFunction,
 } from '@/data/database-functions/database-functions-query'
-import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useGrant } from '@/lib/grants'
+import { navigateToUrl } from '@/lib/navigation'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
@@ -60,18 +62,31 @@ export const FunctionList = ({
   editFunction = noop,
   deleteFunction = noop,
 }: FunctionListProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref: projectRef } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const { selectedSchema: schema } = useQuerySchemaState()
   const aiSnap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()
 
-  const { data: functions = [] } = useDatabaseFunctionsQuery({
-    projectRef: project?.ref,
-    connectionString: project?.connectionString,
-    schema,
-  })
+  const readGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef: project?.ref },
+    { variant: 'read' }
+  )
+  const writeGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef: project?.ref },
+    { variant: 'write' }
+  )
+  const { data: functions = [] } = useQuery(
+    databaseFunctionsQueryOptions({
+      projectRef: project?.ref,
+      connectionString: project?.connectionString,
+      schema,
+      grant: readGrant.grant,
+    })
+  )
 
   const _functions = useMemo(
     () =>
@@ -79,9 +94,7 @@ export const FunctionList = ({
     [functions, filterString, returnTypeFilter, schema, securityFilter]
   )
 
-  const { can: canUpdateFunctions } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
-  )
+  const canUpdateFunctions = writeGrant.status === 'granted'
 
   if (_functions.length === 0 && filterString.length === 0) {
     return (
@@ -131,13 +144,13 @@ export const FunctionList = ({
             </TableCell>
             <TableCell className="table-cell">
               {x.return_type === 'trigger' ? (
-                <Link
+                <DynamicLink
                   href={getDatabaseTriggersHref(projectRef, x.name)}
                   className="truncate text-link"
                   title={x.return_type}
                 >
                   {x.return_type}
-                </Link>
+                </DynamicLink>
               ) : (
                 <p
                   title={x.return_type}
@@ -178,7 +191,8 @@ export const FunctionList = ({
                             <DropdownMenuItem
                               className="space-x-2"
                               onClick={() =>
-                                router.push(
+                                void navigateToUrl(
+                                  navigate,
                                   `/project/${projectRef}/api?rpc=${encodeURIComponent(x.name)}`
                                 )
                               }

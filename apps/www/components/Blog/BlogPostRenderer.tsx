@@ -6,6 +6,7 @@ import { Badge, cn } from 'ui'
 
 import { CTASection } from '../CTASection'
 import SectionContainerWithCn from '../Layouts/SectionContainerWithCn'
+import { AiTools } from '@/components/AiTools'
 import { BlogTableOfContents } from '@/components/Blog/BlogTableOfContents'
 import DraftModeBanner from '@/components/Blog/DraftModeBanner'
 import ShareArticleActions from '@/components/Blog/ShareArticleActions'
@@ -15,8 +16,8 @@ import LW12Summary from '@/components/LaunchWeek/12/LWSummary'
 import LW13Summary from '@/components/LaunchWeek/13/Releases/LWSummary'
 import LW14Summary from '@/components/LaunchWeek/14/Releases/LWSummary'
 import LW15Summary from '@/components/LaunchWeek/15/LWSummary'
+import { LW16Summary } from '@/components/LaunchWeek/16/LW16Summary'
 import LWXSummary from '@/components/LaunchWeek/X/LWXSummary'
-import { MarkdownActions } from '@/components/MarkdownActions'
 import { getBlogThumbnailImage } from '@/lib/blog-images'
 import { compileBlogMdx } from '@/lib/mdx/compileBlogMdx'
 import mdxComponents from '@/lib/mdx/mdxComponents'
@@ -79,6 +80,7 @@ const BlogPostRenderer = async ({
   const isLaunchWeek13 = blogMetaData.launchweek?.toString().toLocaleLowerCase() === '13'
   const isLaunchWeek14 = blogMetaData.launchweek?.toString().toLocaleLowerCase() === '14'
   const isLaunchWeek15 = blogMetaData.launchweek?.toString().toLocaleLowerCase() === '15'
+  const isLaunchWeek16 = blogMetaData.launchweek?.toString().toLocaleLowerCase() === '16'
 
   type TocJsonItem = { content: string; slug: string; lvl: number }
 
@@ -136,7 +138,9 @@ const BlogPostRenderer = async ({
                 </h1>
                 <div className="flex items-center gap-2">
                   <div className="text-foreground-lighter flex space-x-3 text-sm">
-                    <p>{dayjs(blogMetaData.date).format('D MMM YYYY')}</p>
+                    <time dateTime={dayjs(blogMetaData.date).format('YYYY-MM-DD')}>
+                      {dayjs(blogMetaData.date).format('D MMM YYYY')}
+                    </time>
                     <p>·</p>
                     <p>{(blogMetaData as any).readingTime}</p>
                   </div>
@@ -225,9 +229,15 @@ const BlogPostRenderer = async ({
                   {isLaunchWeek13 && <LW13Summary />}
                   {isLaunchWeek14 && <LW14Summary />}
                   {isLaunchWeek15 && <LW15Summary />}
+                  {isLaunchWeek16 && <LW16Summary currentPath={`/blog/${blogMetaData.slug}`} />}
 
                   <div className="lg:hidden py-8 flex flex-col gap-6">
-                    <MarkdownActions pagePath={`/blog/${blogMetaData.slug}`} pageType="blog" />
+                    <AiTools
+                      pagePath={`/blog/${blogMetaData.slug}`}
+                      pageType="blog"
+                      showPreferredSource
+                      titleClassName="text-foreground tracking-wide font-normal"
+                    />
                     <ShareArticleActions title={blogMetaData.title} slug={blogMetaData.slug} />
                   </div>
 
@@ -294,7 +304,12 @@ const BlogPostRenderer = async ({
                     </p>
                     <div className="overflow-y-auto min-h-0 flex-1">{toc}</div>
                     <div className="shrink-0 flex flex-col gap-6">
-                      <MarkdownActions pagePath={`/blog/${blogMetaData.slug}`} pageType="blog" />
+                      <AiTools
+                        pagePath={`/blog/${blogMetaData.slug}`}
+                        pageType="blog"
+                        showPreferredSource
+                        titleClassName="text-foreground tracking-wide font-normal"
+                      />
                       <ShareArticleActions title={blogMetaData.title} slug={blogMetaData.slug} />
                     </div>
                   </div>

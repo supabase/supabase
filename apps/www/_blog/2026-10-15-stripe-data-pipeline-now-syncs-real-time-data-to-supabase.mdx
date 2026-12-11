@@ -41,7 +41,7 @@ Setup happens inside the Stripe Dashboard. Under Reporting, open Data management
   - You query them with standard SQL, the same way you query any other table in your project
 - Supabase prepares the project for a secure connection
   - A dedicated `stripe_sdp` role is created with access scoped to that schema and nothing else
-  - [JWT direct to your Postgres](https://supabase.com/docs/guides/platform/temporary-access) is enabled, so Stripe connects with short-lived tokens instead of a stored database password
+  - Stripe connects to your database with [a short-lived access token](https://supabase.com/docs/guides/platform/database-token-access) instead of the database password
   - SSL is enforced on the connection
 
 You never hand your database password to Stripe. Each time Stripe syncs, it requests a fresh, time-bound credential through the OAuth grant you approved, and that credential only reaches the Stripe schema.
@@ -66,6 +66,6 @@ The partnership runs beyond tooling, too. Companies incorporating through [Strip
 
 ## Get started
 
-- Open [Data Pipeline in your Stripe Dashboard](https://dashboard.stripe.com/data-management) and choose Supabase as your destination
-- Read the [Stripe Data Pipeline documentation](https://docs.stripe.com/data-pipeline)
+- Open [Data Pipeline in your Stripe Dashboard](https://dashboard.stripe.com/data-management/pipeline?destination=postgres_supabase) and choose Supabase as your destination
+- Read the [Stripe Data Pipeline documentation](https://docs.stripe.com/data/data-pipeline/real-time-sync-to-postgres)
 - New to Supabase? [Create a project for free](https://supabase.com/dashboard), then connect it from Stripe

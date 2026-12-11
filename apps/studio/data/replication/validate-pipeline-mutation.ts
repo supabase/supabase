@@ -4,7 +4,8 @@ import { components } from 'api-types'
 import { type TableSyncCopyConfig } from './types'
 import { buildPipelineApiConfig } from './utils'
 import { handleError, post } from '@/data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 type ValidatePipelineParams = {
   projectRef: string
@@ -15,6 +16,7 @@ type ValidatePipelineParams = {
   maxCopyConnectionsPerTable?: number
   invalidatedSlotBehavior?: 'error' | 'recreate'
   tableSyncCopy: TableSyncCopyConfig
+  clusterId?: string
 }
 type ValidatePipelineResponse = components['schemas']['ValidatePipelineResponse_Output']
 
@@ -28,6 +30,7 @@ async function validatePipeline(
     maxCopyConnectionsPerTable,
     invalidatedSlotBehavior,
     tableSyncCopy,
+    clusterId,
   }: ValidatePipelineParams,
   signal?: AbortSignal
 ): Promise<ValidatePipelineResponse> {
@@ -35,7 +38,7 @@ async function validatePipeline(
   if (!sourceId) throw new Error('sourceId is required')
 
   const { data, error } = await post('/platform/replication/{ref}/pipelines/validate', {
-    params: { path: { ref: projectRef } },
+    params: { path: { ref: projectRef }, query: { cluster_id: clusterId } },
     body: {
       source_id: sourceId,
       config: buildPipelineApiConfig({
@@ -58,11 +61,11 @@ type ValidatePipelineData = Awaited<ReturnType<typeof validatePipeline>>
 
 export const useValidatePipelineMutation = (
   options?: Omit<
-    UseCustomMutationOptions<ValidatePipelineData, ResponseError, ValidatePipelineParams>,
+    UseCustomMutationOptions<ValidatePipelineData, StudioError, ValidatePipelineParams>,
     'mutationFn'
   >
 ) => {
-  return useMutation<ValidatePipelineData, ResponseError, ValidatePipelineParams>({
+  return useMutation<ValidatePipelineData, StudioError, ValidatePipelineParams>({
     mutationFn: (vars) => validatePipeline(vars),
     ...options,
   })

@@ -4,10 +4,19 @@ import { platformComponents as components } from 'api-types'
 import { organizationKeys } from './keys'
 import { getManagedByFromOrganizationPartner } from './managed-by-utils'
 import { get, handleError } from '@/data/fetchers'
+import type { PlanId } from '@/data/subscriptions/types'
+import type { ManagedBy } from '@/lib/constants/infrastructure'
+import type { StudioError } from '@/lib/errors/studio-errors'
 import { useProfile } from '@/lib/profile'
-import type { Organization, ResponseError, UseCustomQueryOptions } from '@/types'
+import type { UseCustomQueryOptions } from '@/types'
 
 export type OrganizationBase = components['schemas']['OrganizationResponse_Output']
+
+export interface Organization extends OrganizationBase {
+  managed_by: ManagedBy
+  partner_id?: string
+  plan: { id: PlanId; name: string }
+}
 
 export function castOrganizationResponseToOrganization(org: OrganizationBase): Organization {
   return {
@@ -36,7 +45,7 @@ export async function getOrganizations({
 }
 
 export type OrganizationsData = Awaited<ReturnType<typeof getOrganizations>>
-export type OrganizationsError = ResponseError
+export type OrganizationsError = StudioError
 
 export const useOrganizationsQuery = <TData = OrganizationsData>({
   enabled = true,

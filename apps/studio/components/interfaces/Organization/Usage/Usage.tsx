@@ -1,10 +1,19 @@
+import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ChartAreaIcon, CheckIcon, ChevronDownIcon } from 'lucide-react'
-import { parseAsString, useQueryStates } from 'nuqs'
+import { useQueryStates } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { Button, cn, CommandGroup, CommandItem } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
+import { PageContainer } from 'ui-patterns/PageContainer'
+import {
+  PageHeader,
+  PageHeaderMeta,
+  PageHeaderSummary,
+  PageHeaderTitle,
+} from 'ui-patterns/PageHeader'
+import { PageSection } from 'ui-patterns/PageSection'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { Restriction } from '../BillingSettings/Restriction'
@@ -16,37 +25,29 @@ import OrgLogUsage from './OrgLogUsage'
 import { Pipelines } from './Pipelines'
 import SizeAndCounts from './SizeAndCounts'
 import { TotalUsage } from './TotalUsage'
-import { getUsageBranchOptions, resolveUsageProjectRef } from './Usage.utils'
+import { getUsageBranchOptions, resolveUsageProjectRef, usageFilterParsers } from './Usage.utils'
 import { UsageBranchFilter } from './UsageBranchFilter'
 import { UsageFilterNotice } from './UsageFilterNotice'
-import {
-  ScaffoldContainer,
-  ScaffoldHeader,
-  ScaffoldSection,
-  ScaffoldTitle,
-} from '@/components/layouts/Scaffold'
 import { AlertError } from '@/components/ui/AlertError'
 import { DateRangePicker } from '@/components/ui/DateRangePicker'
 import { HighAvailabilityDisabledEmptyState } from '@/components/ui/HighAvailability/HighAvailabilityDisabledEmptyState'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { OrganizationProjectSelector } from '@/components/ui/OrganizationProjectSelector'
 import { useOrgDailyStatsQuery } from '@/data/analytics/org-daily-stats-query'
-import { useBranchesQuery } from '@/data/branches/branches-query'
+import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { resolveHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { TIME_PERIODS_BILLING, TIME_PERIODS_REPORTS } from '@/lib/constants/metrics'
+import { useGrant } from '@/lib/grants'
 
 export const Usage = () => {
   const { slug } = useParams()
 
   const [dateRange, setDateRange] = useState<any>()
 
-  const [{ projectRef, branchRef }, setUsageFilter] = useQueryStates({
-    projectRef: parseAsString,
-    branchRef: parseAsString,
-  })
+  const [{ projectRef, branchRef }, setUsageFilter] = useQueryStates(usageFilterParsers)
   const [openProjectSelector, setOpenProjectSelector] = useState(false)
 
   const {
@@ -77,19 +78,32 @@ export const Usage = () => {
     !selectedProjectRef ||
     (!isLoadingSelectedProject && !isErrorSelectedProject && !isHighAvailability)
 
+  const isBranchesQueryEnabled = !!selectedProject && !isHighAvailability
+  const branchesGrant = useGrant('GET /v1/projects/{ref}/branches', {
+    projectRef: selectedProjectRef ?? undefined,
+  })
   const {
     data: branches,
-    isLoading: isLoadingBranches,
-    isPending: isPendingBranches,
-    isError: isErrorBranches,
+    isPending: isPendingBranchesQuery,
+    isError: isErrorBranchesQuery,
     isSuccess: isSuccessBranches,
-    error: branchesError,
-  } = useBranchesQuery(
-    {
-      projectRef: selectedProjectRef ?? undefined,
-    },
-    { enabled: !!selectedProject && !isHighAvailability }
+    error: branchesQueryError,
+  } = useQuery(
+    branchesQueryOptions(
+      {
+        projectRef: selectedProjectRef ?? undefined,
+        grant: branchesGrant.grant,
+      },
+      { enabled: isBranchesQueryEnabled }
+    )
   )
+  const isPendingBranches =
+    isBranchesQueryEnabled &&
+    (branchesGrant.status === 'loading' ||
+      (branchesGrant.status === 'granted' && isPendingBranchesQuery))
+  const isLoadingBranches = isPendingBranches
+  const isErrorBranches = isErrorBranchesQuery || branchesGrant.status === 'error'
+  const branchesError = branchesGrant.status === 'error' ? branchesGrant.error : branchesQueryError
   const branchOptions = useMemo(() => getUsageBranchOptions(branches), [branches])
   const usageProjectRef = resolveUsageProjectRef(
     selectedProjectRef,
@@ -103,12 +117,14 @@ export const Usage = () => {
   const isResolvingBranch =
     !!selectedProjectRef && !!selectedBranchRef && isPendingBranches && !isProjectLookupBlocked
   const isBranchLookupBlocked = !!selectedBranchRef && isErrorBranches
+  const isBranchLookupDenied = !!selectedBranchRef && branchesGrant.status === 'denied'
   const isBranchUnavailable =
     !!selectedBranchRef && isSuccessBranches && usageProjectRef !== selectedBranchRef
   const canShowUsage =
     !isLoadingSelectedProject &&
     !isResolvingBranch &&
     !isBranchLookupBlocked &&
+    !isBranchLookupDenied &&
     !isProjectLookupBlocked
   const canLoadUsage = canLoadProjectUsage && canShowUsage
 
@@ -199,13 +215,15 @@ export const Usage = () => {
 
   return (
     <>
-      <ScaffoldContainer>
-        <ScaffoldHeader className="pt-8">
-          <ScaffoldTitle>Usage</ScaffoldTitle>
-        </ScaffoldHeader>
-      </ScaffoldContainer>
+      <PageHeader>
+        <PageHeaderMeta>
+          <PageHeaderSummary>
+            <PageHeaderTitle>Usage</PageHeaderTitle>
+          </PageHeaderSummary>
+        </PageHeaderMeta>
+      </PageHeader>
       <div className="sticky top-0 border-b bg-sidebar z-1">
-        <ScaffoldContainer>
+        <PageContainer>
           <div className="py-4 flex items-center space-x-4">
             {isLoadingSubscription || isLoadingPermissions ? (
               <div className="flex lg:items-center items-start gap-3 flex-col lg:flex-row lg:justify-between w-full">
@@ -337,48 +355,54 @@ export const Usage = () => {
               </div>
             )}
           </div>
-        </ScaffoldContainer>
+        </PageContainer>
       </div>
 
       {isErrorOrgDailyStats && (
-        <ScaffoldContainer>
-          <ScaffoldSection isFullWidth className="pb-0">
+        <PageContainer>
+          <PageSection className="last:pb-0">
             <AlertError
               error={orgDailyStatsError}
               subject="Failed to retrieve usage statistics for organization"
             />
-          </ScaffoldSection>
-        </ScaffoldContainer>
+          </PageSection>
+        </PageContainer>
       )}
 
       {isProjectLookupBlocked && (
-        <ScaffoldContainer className="mt-5">
+        <PageContainer className="mt-5">
           <AlertError subject="Failed to retrieve project" error={selectedProjectError} />
-        </ScaffoldContainer>
+        </PageContainer>
       )}
 
       {isErrorBranches && (
-        <ScaffoldContainer className="mt-5">
+        <PageContainer className="mt-5">
           <AlertError subject="Failed to retrieve branches" error={branchesError} />
-        </ScaffoldContainer>
+        </PageContainer>
+      )}
+
+      {isBranchLookupDenied && (
+        <PageContainer className="mt-5">
+          <NoPermission resourceText="view this branch's usage" />
+        </PageContainer>
       )}
 
       {isResolvingBranch && (
-        <ScaffoldContainer className="mt-5">
+        <PageContainer className="mt-5">
           <div role="status" aria-label="Loading branch usage">
             <ShimmeringLoader />
           </div>
-        </ScaffoldContainer>
+        </PageContainer>
       )}
 
       {isBranchUnavailable && (
-        <ScaffoldContainer className="mt-5">
+        <PageContainer className="mt-5">
           <Admonition
             type="warning"
             title="Branch unavailable"
             description="The selected branch could not be found for this project. Showing usage for the parent project. Usage from deleted branches still counts toward the organization total."
           />
-        </ScaffoldContainer>
+        </PageContainer>
       )}
 
       {canShowUsage && (
@@ -390,9 +414,9 @@ export const Usage = () => {
               onViewOrganizationUsage={() => setUsageFilter({ projectRef: null, branchRef: null })}
             />
           ) : (
-            <ScaffoldContainer id="restriction" className="mt-5">
+            <PageContainer id="restriction" className="mt-5">
               <Restriction />
-            </ScaffoldContainer>
+            </PageContainer>
           )}
 
           <TotalUsage

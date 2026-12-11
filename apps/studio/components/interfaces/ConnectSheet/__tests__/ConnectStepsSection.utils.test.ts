@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import type { ConnectMode, ConnectState } from '../Connect.types'
 import {
+  getConnectCopyProperties,
   resolveContentPath,
   shouldFetchDataApiConfig,
   shouldShowDataApiDisabledWarning,
@@ -15,6 +16,84 @@ const MCP_WITH_DATABASE_TOOLS = {
   mode: 'mcp' as const,
   mcpFeatures: ['database'],
 }
+
+describe('getConnectCopyProperties', () => {
+  test('describes an app framework snippet copy', () => {
+    expect(
+      getConnectCopyProperties({ mode: 'framework', framework: 'nextjs', library: 'supabasejs' })
+    ).toEqual({
+      connectionTab: 'App Frameworks',
+      selectedItem: 'Next.js',
+      connectionType: 'Framework snippet',
+      lang: 'supabasejs',
+      source: 'studio',
+    })
+  })
+
+  test('describes a mobile framework snippet copy', () => {
+    expect(
+      getConnectCopyProperties({
+        mode: 'framework',
+        framework: 'flutter',
+        library: 'supabaseflutter',
+      })
+    ).toMatchObject({ connectionTab: 'Mobile Frameworks', selectedItem: 'Flutter' })
+  })
+
+  test('describes an ORM snippet copy', () => {
+    expect(getConnectCopyProperties({ mode: 'orm', orm: 'prisma' })).toEqual({
+      connectionTab: 'ORMs',
+      selectedItem: 'Prisma',
+      source: 'studio',
+    })
+  })
+
+  test('labels an install command copy in framework and ORM modes', () => {
+    expect(
+      getConnectCopyProperties(
+        { mode: 'framework', framework: 'nextjs', library: 'supabasejs' },
+        'Install command'
+      )
+    ).toMatchObject({ connectionTab: 'App Frameworks', connectionType: 'Install command' })
+    expect(getConnectCopyProperties({ mode: 'orm', orm: 'drizzle' }, 'Install command')).toEqual({
+      connectionTab: 'ORMs',
+      selectedItem: 'Drizzle',
+      connectionType: 'Install command',
+      source: 'studio',
+    })
+  })
+
+  test('describes an MCP command copy with the client label', () => {
+    expect(getConnectCopyProperties({ mode: 'mcp', mcpClient: 'codex' }, 'Command Line')).toEqual({
+      connectionTab: 'MCP',
+      selectedItem: 'Codex',
+      connectionType: 'Command Line',
+      source: 'studio',
+    })
+  })
+
+  test('returns undefined for untyped and install command copies in mcp mode', () => {
+    expect(getConnectCopyProperties({ mode: 'mcp', mcpClient: 'codex' })).toBeUndefined()
+    expect(
+      getConnectCopyProperties({ mode: 'mcp', mcpClient: 'codex' }, 'Install command')
+    ).toBeUndefined()
+  })
+
+  test('labels an install command copy in direct mode and ignores untyped copies', () => {
+    expect(getConnectCopyProperties({ mode: 'direct' }, 'Install command')).toEqual({
+      connectionTab: 'Connection String',
+      connectionType: 'Install command',
+      lang: 'bash',
+      source: 'studio',
+    })
+    expect(getConnectCopyProperties({ mode: 'direct' })).toBeUndefined()
+  })
+
+  test.each(['server', 'warehouse'] as const)('returns undefined for %s mode', (mode) => {
+    expect(getConnectCopyProperties({ mode })).toBeUndefined()
+    expect(getConnectCopyProperties({ mode }, 'Install command')).toBeUndefined()
+  })
+})
 
 describe('shouldFetchDataApiConfig', () => {
   test('returns true for framework mode', () => {
@@ -126,11 +205,11 @@ describe('resolveContentPath', () => {
 })
 
 describe('shouldShowIpv4AddonNotice', () => {
-  const BASE = {
+  const BASE: Parameters<typeof shouldShowIpv4AddonNotice>[0] = {
     isPlatform: true,
     isAws: true,
     isIpv4Enabled: true,
-    mode: 'direct' as const,
+    mode: 'direct',
     connectionMethod: 'direct',
     useSharedPooler: false,
     hasIpv4Addon: false,
@@ -151,80 +230,40 @@ describe('shouldShowIpv4AddonNotice', () => {
     ).toBe(true)
   })
 
-  test('returns false for the transaction pooler when using the shared pooler (already IPv4)', () => {
-    expect(
-      shouldShowIpv4AddonNotice({ ...BASE, connectionMethod: 'transaction', useSharedPooler: true })
-    ).toBe(false)
-  })
-
-  test('returns false for the session pooler (has its own notice)', () => {
-    expect(shouldShowIpv4AddonNotice({ ...BASE, connectionMethod: 'session' })).toBe(false)
-  })
-
-  test('returns false when the IPv4 addon is already enabled', () => {
-    expect(shouldShowIpv4AddonNotice({ ...BASE, hasIpv4Addon: true })).toBe(false)
-  })
-
-  test('returns false when not in direct mode', () => {
-    expect(shouldShowIpv4AddonNotice({ ...BASE, mode: 'framework' })).toBe(false)
-  })
-
-  test('returns false when self-hosted (not platform)', () => {
-    expect(shouldShowIpv4AddonNotice({ ...BASE, isPlatform: false })).toBe(false)
-  })
-
-  test('returns false when not on AWS (e.g. Multigres/Fly)', () => {
-    expect(shouldShowIpv4AddonNotice({ ...BASE, isAws: false })).toBe(false)
-  })
-
-  test('returns false when the IPv4 add-on is not enabled for the project', () => {
-    expect(shouldShowIpv4AddonNotice({ ...BASE, isIpv4Enabled: false })).toBe(false)
-  })
-
-  test('returns false for high-availability projects even with a direct connection and no addon', () => {
-    expect(shouldShowIpv4AddonNotice({ ...BASE, isHighAvailability: true })).toBe(false)
+  test.each<[string, Partial<typeof BASE>]>([
+    [
+      'the transaction pooler via the shared pooler (already IPv4)',
+      { connectionMethod: 'transaction', useSharedPooler: true },
+    ],
+    ['the session pooler (has its own notice)', { connectionMethod: 'session' }],
+    ['the IPv4 addon is already enabled', { hasIpv4Addon: true }],
+    ['not in direct mode', { mode: 'framework' }],
+    ['self-hosted (not platform)', { isPlatform: false }],
+    ['not on AWS (e.g. Multigres/Fly)', { isAws: false }],
+    ['the IPv4 add-on is not enabled for the project', { isIpv4Enabled: false }],
+    ['high-availability projects', { isHighAvailability: true }],
+  ])('returns false for %s', (_label, overrides) => {
+    expect(shouldShowIpv4AddonNotice({ ...BASE, ...overrides })).toBe(false)
   })
 })
 
 describe('shouldShowSessionPoolerNotice', () => {
+  const BASE: Parameters<typeof shouldShowSessionPoolerNotice>[0] = {
+    isPlatform: true,
+    mode: 'direct',
+    connectionMethod: 'session',
+  }
+
   test('returns true for the session pooler on platform in direct mode', () => {
-    expect(
-      shouldShowSessionPoolerNotice({
-        isPlatform: true,
-        mode: 'direct',
-        connectionMethod: 'session',
-      })
-    ).toBe(true)
+    expect(shouldShowSessionPoolerNotice(BASE)).toBe(true)
   })
 
-  test('returns false when self-hosted (not platform)', () => {
-    expect(
-      shouldShowSessionPoolerNotice({
-        isPlatform: false,
-        mode: 'direct',
-        connectionMethod: 'session',
-      })
-    ).toBe(false)
-  })
-
-  test('returns false when not in direct mode', () => {
-    expect(
-      shouldShowSessionPoolerNotice({
-        isPlatform: true,
-        mode: 'framework',
-        connectionMethod: 'session',
-      })
-    ).toBe(false)
-  })
-
-  test('returns false for a non-session connection method', () => {
-    expect(
-      shouldShowSessionPoolerNotice({
-        isPlatform: true,
-        mode: 'direct',
-        connectionMethod: 'transaction',
-      })
-    ).toBe(false)
+  test.each<[string, Partial<typeof BASE>]>([
+    ['self-hosted (not platform)', { isPlatform: false }],
+    ['not in direct mode', { mode: 'framework' }],
+    ['a non-session connection method', { connectionMethod: 'transaction' }],
+  ])('returns false for %s', (_label, overrides) => {
+    expect(shouldShowSessionPoolerNotice({ ...BASE, ...overrides })).toBe(false)
   })
 })
 

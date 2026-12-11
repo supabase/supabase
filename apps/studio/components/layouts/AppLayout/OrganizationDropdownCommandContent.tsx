@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import {
   Button,
   cn,
@@ -14,7 +14,7 @@ import {
 
 import { OrgCommandItem } from './OrgCommandItem'
 import { CommandItemLink } from '@/components/ui/CommandItemLink'
-import type { Organization } from '@/types'
+import type { Organization } from '@/data/organizations/organizations-query'
 
 export interface OrganizationDropdownCommandContentProps {
   embedded: boolean
@@ -47,7 +47,6 @@ export function OrganizationDropdownCommandContent({
           routePathname={routePathname}
           hasRouteSlug={hasRouteSlug}
           onClose={onClose}
-          compactPadding={!embedded}
         />
       ))}
     </>
@@ -57,9 +56,9 @@ export function OrganizationDropdownCommandContent({
     return (
       <Command className={cn(className, 'flex flex-col flex-1 min-h-0 overflow-hidden')}>
         <div className="flex items-center gap-2 shrink-0 border-b p-2">
-          <Button variant="text" block size="small" asChild>
+          <Button variant="outline" block size="small" asChild>
             <Link
-              href="/organizations"
+              to="/organizations"
               className="text-xs text-foreground-light hover:text-foreground"
               onClick={onClose}
             >
@@ -69,7 +68,7 @@ export function OrganizationDropdownCommandContent({
           {organizationCreationEnabled && (
             <Button block size="small" asChild icon={<PlusIcon size={14} strokeWidth={1.5} />}>
               <Link
-                href="/new"
+                to="/new"
                 className="text-xs text-foreground-light hover:text-foreground"
                 onClick={onClose}
               >
@@ -81,7 +80,7 @@ export function OrganizationDropdownCommandContent({
         <CommandInput
           placeholder="Find organization..."
           wrapperClassName="shrink-0"
-          className="text-base sm:text-sm"
+          className="text-sm"
         />
         <CommandList className="flex flex-col flex-1 min-h-0 overflow-y-auto p-1 max-h-none!">
           <CommandEmpty>No organizations found</CommandEmpty>

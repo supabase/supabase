@@ -260,6 +260,10 @@ official product term.
 
 Write _data type_, not _datatype_.
 
+### dedicated pooler
+
+Lowercase. Runs on PgBouncer. Not _Dedicated Pooler_ or _PgBouncer pooler_.
+
 ### deprecate
 
 Use _deprecated_ when use is discouraged, usually because support will end. Don't
@@ -397,7 +401,8 @@ anthropomorphic.
 
 ### higher and lower
 
-For version ranges, use _later_ and _earlier_, not _higher_ and _lower_.
+For version ranges, use _later_ and _earlier_, not _higher_ and _lower_. Don't use
+_newer_ and _older_ either. See [later and earlier](#later-and-earlier).
 
 ### hover
 
@@ -471,10 +476,12 @@ literal commands, signals, and established technical operations.
 
 ### later and earlier
 
-Use _later_ and _earlier_ for version ranges.
+Use _later_ and _earlier_ for version ranges. Don't use _newer_, _older_, _higher_,
+or _lower_.
 
 - **Recommended**: Version 2.2 or later
 - **Not recommended**: Version 2.2 or higher
+- **Not recommended**: Versions newer than 2.2
 
 ### latest, new, and soon
 
@@ -554,6 +561,17 @@ Use _must_ or _need to_ for a requirement. Don't use _must_ for a recommendation
 Use a more precise term when possible, such as _built-in_,
 _platform-specific_, or _compiled_. Don't use _native_ to describe people.
 
+### newer and older
+
+For version ranges, use _later_ and _earlier_, not _newer_ and _older_. When the range
+depends on the reader's version, name both ends.
+
+- **Recommended**: Read the entries from the version you use up to the version you
+  install.
+- **Not recommended**: Read the entries for every newer version.
+
+See [later and earlier](#later-and-earlier).
+
 ### numbers
 
 Spell out zero through nine. Use numerals for 10 and greater. Use numerals
@@ -601,6 +619,10 @@ Use _after_ if that is what you mean. Use _once_ only to mean one time.
 Write _on-premises_, not _on-premise_, _on premise_, or _on prem_.
 
 ## P
+
+### paid plan
+
+Name the lowest plan: _Pro Plan and above_, not _paid plans_.
 
 ### performant
 
@@ -702,6 +724,10 @@ Use _setup_ as a noun or adjective and _set up_ as a verb.
 
 - **Recommended**: Complete the setup to set up authentication.
 - **Not recommended**: Setup authentication.
+
+### shared pooler
+
+Lowercase. Runs on Supavisor. Not _Shared Pooler_ or _Supavisor pooler_.
 
 ### sign in and sign-in
 
@@ -853,6 +879,9 @@ self-hosting requirements or a migration VM, and in general CPU discussion.
 Write _versus_ in prose, not _vs._ Use `vs` only when it is part of a literal name
 or when space is constrained.
 
+A heading that compares two named things uses `vs`, with no period, such as
+`## JSON vs JSONB`. Don't write it as `How <X> differs from <Y>`.
+
 ## W
 
 ### web
@@ -978,6 +1007,20 @@ Don't use these phrases:
 - _prior to_: use _before_
 - _subsequent to_: use _after_
 - _whilst_: use _while_
+
+### Group: Version comparisons
+
+Write an explicit comparison, such as _version 3.0 or later_. For version ranges, don't
+use these terms:
+
+- _newer_: use _later_
+- _older_: use _earlier_
+- _higher_: use _later_
+- _lower_: use _earlier_
+- a trailing `+`: use _or later_
+
+See [later and earlier](#later-and-earlier) and
+[numbers in product versions](#numbers-in-product-versions).
 
 ### Group: Internet slang
 

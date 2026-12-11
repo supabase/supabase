@@ -1,4 +1,4 @@
-import * as Sentry from '@sentry/nextjs'
+import * as Sentry from '@sentry/react'
 import type { PGTablePrimaryKey } from '@supabase/pg-meta'
 import pgMeta, {
   getAddForeignKeySQL,
@@ -32,6 +32,7 @@ import { deleteDatabaseColumn } from '@/data/database-columns/database-column-de
 import { updateDatabaseColumn } from '@/data/database-columns/database-column-update-mutation'
 import type { Constraint } from '@/data/database/constraints-query'
 import { ForeignKeyConstraint } from '@/data/database/foreign-key-constraints-query'
+import { unguarded } from '@/data/fetchers'
 import { prefetchEditorTablePage } from '@/data/prefetchers/project.$ref.editor.$id'
 import { getQueryClient } from '@/data/query-client'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
@@ -96,8 +97,11 @@ const addPrimaryKey = async (
   return await executeSql({
     projectRef: projectRef,
     connectionString: connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'primary-keys',
     sql: query,
     queryKey: ['primary-keys'],
+    grant: unguarded.migrating,
   })
 }
 
@@ -112,8 +116,11 @@ const dropConstraint = async (
   return await executeSql({
     projectRef: projectRef,
     connectionString: connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'drop-constraint',
     sql: query,
     queryKey: ['drop-constraint'],
+    grant: unguarded.migrating,
   })
 }
 
@@ -132,8 +139,11 @@ const addForeignKey = async ({
   return await executeSql({
     projectRef: projectRef,
     connectionString: connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'foreign-keys-add',
     sql: query,
     queryKey: ['foreign-keys'],
+    grant: unguarded.migrating,
   })
 }
 
@@ -152,8 +162,11 @@ const removeForeignKey = async ({
   return await executeSql({
     projectRef: projectRef,
     connectionString: connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'foreign-keys-remove',
     sql: query,
     queryKey: ['foreign-keys'],
+    grant: unguarded.migrating,
   })
 }
 
@@ -172,9 +185,31 @@ const updateForeignKey = async ({
   return await executeSql({
     projectRef: projectRef,
     connectionString: connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'foreign-keys-update',
     sql: query,
     queryKey: ['foreign-keys'],
+    grant: unguarded.migrating,
   })
+}
+
+const hasColumnForeignKey = ({
+  columnName,
+  originalColumnName = columnName,
+  foreignKeyRelations,
+  existingForeignKeyRelations = [],
+}: {
+  columnName: string
+  originalColumnName?: string
+  foreignKeyRelations: ForeignKey[]
+  existingForeignKeyRelations?: ForeignKeyConstraint[]
+}) => {
+  if (foreignKeyRelations.length > 0) {
+    return foreignKeyRelations.some(
+      (fk) => !fk.toRemove && fk.columns.some((col) => col.source === columnName)
+    )
+  }
+  return existingForeignKeyRelations.some((fk) => fk.source_columns.includes(originalColumnName))
 }
 
 /**
@@ -192,6 +227,7 @@ export const createColumn = async ({
   foreignKeyRelations = [],
   skipSuccessMessage = false,
   toastId: _toastId,
+  track,
 }: {
   projectRef: string
   connectionString?: string | null
@@ -201,6 +237,7 @@ export const createColumn = async ({
   foreignKeyRelations?: ForeignKey[]
   skipSuccessMessage?: boolean
   toastId?: string | number
+  track?: Track
 }) => {
   const toastId = _toastId ?? toast.loading(`Creating column "${payload.name}"...`)
   try {
@@ -248,6 +285,18 @@ export const createColumn = async ({
       })
     }
 
+    track?.(
+      'table_column_created',
+      {
+        hasForeignKey: hasColumnForeignKey({
+          columnName: formattedPayload.name,
+          foreignKeyRelations,
+        }),
+        isArray: Boolean(payload.type.isArray),
+      },
+      { project: projectRef }
+    )
+
     if (!skipSuccessMessage) {
       toast.success(`Successfully created column "${formattedPayload.name}"`, { id: toastId })
     }
@@ -270,6 +319,7 @@ export const updateColumn = async ({
   existingForeignKeyRelations = [],
   skipPKCreation,
   skipSuccessMessage = false,
+  track,
 }: {
   projectRef: string
   connectionString?: string | null
@@ -281,9 +331,12 @@ export const updateColumn = async ({
   existingForeignKeyRelations?: ForeignKeyConstraint[]
   skipPKCreation?: boolean
   skipSuccessMessage?: boolean
+  track?: Track
 }) => {
   try {
     const { isPrimaryKey, ...formattedPayload } = payload
+    const hasColumnFieldChanges = Object.keys(formattedPayload).length > 0
+    const hasPrimaryKeyChange = !skipPKCreation && isPrimaryKey !== undefined
     await updateDatabaseColumn({
       projectRef,
       connectionString,
@@ -291,7 +344,7 @@ export const updateColumn = async ({
       payload: formattedPayload,
     })
 
-    if (!skipPKCreation && isPrimaryKey !== undefined) {
+    if (hasPrimaryKeyChange) {
       const existingPrimaryKeys = selectedTable.primary_keys.map((x) => x.name)
 
       // Primary key is getting updated for the column
@@ -322,14 +375,34 @@ export const updateColumn = async ({
     }
 
     // Then update foreign keys
-    if (foreignKeyRelations.length > 0) {
-      await updateForeignKeys({
-        projectRef,
-        connectionString,
-        table: { schema: originalColumn.schema, name: originalColumn.table },
-        foreignKeys: foreignKeyRelations,
-        existingForeignKeyRelations,
-      })
+    const hasForeignKeyChange =
+      foreignKeyRelations.length > 0
+        ? await updateForeignKeys({
+            projectRef,
+            connectionString,
+            table: { schema: originalColumn.schema, name: originalColumn.table },
+            foreignKeys: foreignKeyRelations,
+            existingForeignKeyRelations,
+          })
+        : false
+
+    if (hasColumnFieldChanges || hasPrimaryKeyChange || hasForeignKeyChange) {
+      track?.(
+        'table_column_updated',
+        {
+          hasForeignKey: hasColumnForeignKey({
+            columnName: formattedPayload.name ?? originalColumn.name,
+            originalColumnName: originalColumn.name,
+            foreignKeyRelations,
+            existingForeignKeyRelations,
+          }),
+          isArray:
+            payload.type !== undefined
+              ? Boolean(payload.type.isArray)
+              : originalColumn.data_type === 'ARRAY',
+        },
+        { project: projectRef }
+      )
     }
 
     if (!skipSuccessMessage) toast.success(`Successfully updated column "${originalColumn.name}"`)
@@ -360,12 +433,15 @@ export const duplicateTable = async (
   await executeSql({
     projectRef,
     connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'table-duplicate',
     sql: getDuplicateTableSQL({
       sourceTableName,
       sourceTableSchema,
       duplicatedTableName,
       comment: payload.comment,
     }),
+    grant: unguarded.migrating,
   })
   await queryClient.invalidateQueries({ queryKey: tableKeys.list(projectRef, sourceTableSchema) })
 
@@ -384,11 +460,14 @@ export const duplicateTable = async (
     await executeSql({
       projectRef,
       connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'table-duplicate-rows',
       sql: getDuplicateRowsSQL({
         sourceTableName,
         sourceTableSchema,
         duplicatedTableName,
       }),
+      grant: unguarded.migrating,
     })
 
     // Insert into does not copy over auto increment sequences, so we manually do it next if any
@@ -398,12 +477,15 @@ export const duplicateTable = async (
       await executeSql({
         projectRef,
         connectionString,
+        sqlOrigin: 'studio',
+        queryName: 'table-duplicate-identity-sequence',
         sql: getDuplicateIdentitySequenceSQL({
           sourceTableName,
           sourceTableSchema,
           duplicatedTableName,
           columnName: column.name,
         }),
+        grant: unguarded.migrating,
       })
     })
   }
@@ -531,8 +613,11 @@ export const createTable = async ({
       await executeSql({
         projectRef,
         connectionString,
+        sqlOrigin: 'studio',
+        queryName: 'table-create-with-columns',
         sql: safeSql`BEGIN; ${joinSqlFragments(sqlStatements, ';\n')}; COMMIT;`,
         queryKey: ['table', 'create-with-columns'],
+        grant: unguarded.migrating,
       })
     }
   )
@@ -656,8 +741,11 @@ export const createTable = async ({
           await executeSql({
             projectRef,
             connectionString,
+            sqlOrigin: 'studio',
+            queryName: 'sequences-update-batch-create-table',
             sql: updateSequenceSQL,
             queryKey: ['sequences', 'update-batch'],
+            grant: unguarded.migrating,
           })
         }
       }
@@ -784,6 +872,7 @@ export const updateTable = async ({
 
   // Add any new columns / Update any existing columns
   let hasError = false
+  let hasColumnChanges = columnsToRemove.length > 0
   for (const column of columns) {
     if (!column.id.includes(table.id.toString())) {
       toast.loading(`Adding column ${column.name} to ${updatedTable.name}`, { id: toastId })
@@ -802,6 +891,7 @@ export const updateTable = async ({
         toastId,
       })
       if (!!error) hasError = true
+      else hasColumnChanges = true
     } else {
       const originalColumn = find(table.columns, { id: column.id })
       if (originalColumn) {
@@ -826,6 +916,8 @@ export const updateTable = async ({
           if (res?.error) {
             hasError = true
             toast.error(`Failed to update column "${column.name}": ${res.error.message}`)
+          } else {
+            hasColumnChanges = true
           }
         }
       }
@@ -844,7 +936,7 @@ export const updateTable = async ({
   }
 
   // Foreign keys will get updated here accordingly
-  await updateForeignKeys({
+  const hasForeignKeyChanges = await updateForeignKeys({
     projectRef,
     connectionString,
     table: updatedTable,
@@ -863,6 +955,12 @@ export const updateTable = async ({
     includeLint: true,
   })
 
+  const hasChanges =
+    Object.keys(payload).length > 0 ||
+    hasColumnChanges ||
+    isPrimaryKeyUpdated ||
+    hasForeignKeyChanges
+
   return {
     table: await prefetchTableEditor(queryClient, {
       projectRef,
@@ -870,6 +968,8 @@ export const updateTable = async ({
       id: table.id,
     }),
     hasError,
+    hasChanges,
+    columnCountChanged: columns.length !== originalColumns.length,
   }
 }
 
@@ -971,8 +1071,11 @@ export async function insertRowsViaSpreadsheet({
             executeSql({
               projectRef,
               connectionString,
+              sqlOrigin: 'studio',
+              queryName: 'table-rows-spreadsheet-import',
               sql: insertQuery,
               isRoleImpersonationEnabled: isRoleImpersonationEnabled(roleImpersonationState?.role),
+              grant: unguarded.migrating,
             })
           )
         } catch (error) {
@@ -1019,8 +1122,11 @@ export async function insertRowsViaSpreadsheet({
           executeSql({
             projectRef,
             connectionString,
+            sqlOrigin: 'studio',
+            queryName: 'sequences-update-batch-spreadsheet-import',
             sql: updateSequenceSQL,
             queryKey: ['sequences', 'update-batch'],
+            grant: unguarded.migrating,
           })
             .then(() => resolve({ error: insertError }))
             .catch((error) => resolve({ error }))
@@ -1075,8 +1181,11 @@ export async function insertTableRows({
             await executeSql({
               projectRef,
               connectionString,
+              sqlOrigin: 'studio',
+              queryName: 'table-rows-insert-batch',
               sql: insertQuery,
               isRoleImpersonationEnabled: isRoleImpersonationEnabled(roleImpersonationState?.role),
+              grant: unguarded.migrating,
             })
           } catch (error) {
             insertError = error
@@ -1131,8 +1240,11 @@ export async function insertTableRows({
     await executeSql({
       projectRef,
       connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'sequences-update-batch-insert-rows',
       sql: updateSequenceSQL,
       queryKey: ['sequences', 'update-batch'],
+      grant: unguarded.migrating,
     })
     return { error: insertError }
   } catch (error) {
@@ -1189,4 +1301,6 @@ const updateForeignKeys = async ({
       foreignKeys: relationsToUpdate,
     })
   }
+
+  return relationsToAdd.length > 0 || relationsToRemove.length > 0 || relationsToUpdate.length > 0
 }

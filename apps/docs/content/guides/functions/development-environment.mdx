@@ -16,9 +16,9 @@ Before getting started, make sure you have the Supabase CLI installed. Check out
 
 ## Step 1: Install Deno CLI
 
-The Supabase CLI doesn't use the standard Deno CLI to serve functions locally. Instead, it uses its own Edge Runtime to keep the development and production environment consistent.
+The [Supabase CLI](/docs/guides/local-development/cli/getting-started) doesn't use the standard Deno CLI to serve functions locally. Instead, it uses its own Edge Runtime to keep the development and production environment consistent.
 
-You can follow the [Deno guide](https://deno.com/manual@v1.32.5/getting_started/setup_your_environment) for setting up your development environment with your favorite editor/IDE.
+You can follow the [Deno guide](https://docs.deno.com/runtime/getting_started/setup_your_environment/) for setting up your development environment with your favorite editor/IDE.
 
 The benefit of installing Deno separately is that you can use the Deno LSP to improve your editor's autocompletion, type checking, and testing. You can also use Deno's built-in tools such as `deno fmt`, `deno lint`, and `deno test`.
 
@@ -105,14 +105,43 @@ Get familiar with the most commonly used CLI commands for developing and deployi
 
 ### `supabase start`
 
-This command spins up your entire Supabase stack locally: database, auth, storage, and Edge Functions runtime. You're developing against the exact same environment you'll deploy to.
+This command starts your entire Supabase stack locally: database, auth, storage, and Edge Functions runtime. The runtime serves every function in `supabase/functions` at `http://localhost:54321/functions/v1/YOUR_FUNCTION_NAME`. You can call these functions without running `supabase functions serve`.
 
-### `supabase functions serve [function-name]`
+The runtime reads the list of functions when it starts. A function you create later returns `404` with `Function not found` until the runtime restarts. To serve it, run `supabase functions serve`. If that command is already running and served at least one function when it started, it picks up that function by itself. Otherwise, stop it and run it again.
 
-Develop a specific function with hot reloading. Your functions run at `http://localhost:54321/functions/v1/[function-name]`. When you save your file, you’ll see the changes instantly without having to wait.
+### `supabase functions serve`
 
-Alternatively, use `supabase functions serve` to serve all functions at once.
+Serve all your functions with hot reloading. This command needs a running local stack, so run `supabase start` first. It replaces the stack's Edge Functions runtime with one that restarts when you save a function's files. Function names you pass as arguments don't limit what the command serves.
+
+Unless you pass `--env-file`, the command also loads each function's `supabase/functions/YOUR_FUNCTION_NAME/.env` file. With `--env-file`, the command reads that file instead of `supabase/functions/.env` and the per-function files.
+
+The command takes flags such as [`--env-file`](/docs/guides/functions/secrets#where-local-values-come-from), [`--no-verify-jwt`](/docs/guides/functions/function-configuration#skipping-authorization-checks), and [`--inspect-mode`](/docs/guides/functions/debugging-tools). If functions fail to serve locally, see [Issues serving Edge Functions locally](/kb/troubleshooting/issues-serving-edge-functions-locally).
+
+To stop serving, press Ctrl+C in the terminal where the command runs. The command prints `Stopped serving supabase/functions` and removes its runtime, so no functions are served afterward. To serve them again, run `supabase functions serve`, or restart the stack with `supabase stop` and `supabase start`. There's no separate stop command.
 
 ### `supabase functions deploy hello-world`
 
 Deploy the function when you’re ready
+
+---
+
+## Reach other services from a local function
+
+A local function runs in a Docker container, so `localhost` and `127.0.0.1` in function code mean the container, not your machine. A request to them fails with "Connection refused" or times out.
+
+### Reach the local Supabase services
+
+Use `SUPABASE_URL` to reach Auth, the Database REST API, Storage, and the other local services. Locally it holds the gateway's internal address, `http://kong:8000`, so don't hardcode `http://127.0.0.1:54321`. For a direct database connection, use `SUPABASE_DB_URL`. Both are [default secrets](/docs/guides/functions/secrets#default-secrets).
+
+Under `supabase start`, `SUPABASE_DB_URL` has a host that starts with `supabase_db_`, which some clients, such as Postgres.js, can't resolve. Replace it with `db` for those clients.
+
+### Call a server on your machine
+
+Use `host.docker.internal` with the server's port, such as `http://host.docker.internal:3000`. On Linux, the server must listen on `0.0.0.0`, because a server bound to `127.0.0.1` refuses requests from the container.
+
+Keep the URL in a [local secret](/docs/guides/functions/secrets#local-secrets) so your deployed function doesn't call it, and set the public URL as a [production secret](/docs/guides/functions/secrets#production-secrets):
+
+```bash
+# supabase/functions/.env
+API_URL=http://host.docker.internal:3000
+```

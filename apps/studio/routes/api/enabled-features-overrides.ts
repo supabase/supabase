@@ -1,10 +1,21 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { IS_PLATFORM } from 'common'
+import { getEnabledFeaturesOverrideDisabledList } from 'common/enabled-features/overrides'
 
-import { toWebHandler } from '@/compat/next/api'
-import enabledFeaturesOverrides from '@/pages/api/enabled-features-overrides'
-
-const handler = toWebHandler(enabledFeaturesOverrides)
+import { createApiHandlers } from '@/lib/api/apiWrapper'
 
 export const Route = createFileRoute('/api/enabled-features-overrides')({
-  server: { handlers: { GET: handler } },
+  server: {
+    handlers: createApiHandlers({
+      GET: () => {
+        if (IS_PLATFORM) {
+          return Response.json({ disabled_features: [] })
+        }
+
+        return Response.json({
+          disabled_features: getEnabledFeaturesOverrideDisabledList(process.env),
+        })
+      },
+    }),
+  },
 })

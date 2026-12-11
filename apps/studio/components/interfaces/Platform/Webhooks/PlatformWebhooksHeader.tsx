@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { ReactNode } from 'react'
 import {
   Badge,
@@ -19,6 +18,7 @@ import {
 } from 'ui-patterns/PageHeader'
 
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { FeaturePreviewBadge } from '@/components/ui/FeaturePreviewBadge'
 
 interface PlatformWebhooksHeaderProps {
@@ -49,7 +49,7 @@ export const PlatformWebhooksHeader = ({
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href={webhooksHref}>{scopeLabel}</Link>
+                <DynamicLink href={webhooksHref}>{scopeLabel}</DynamicLink>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />

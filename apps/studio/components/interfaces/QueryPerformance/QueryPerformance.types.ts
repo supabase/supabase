@@ -1,5 +1,6 @@
 import type { SafeSqlFragment } from '@supabase/pg-meta'
 
+import type { NumericFilter } from '../Reports/v2/ReportsNumericFilter'
 import { GetIndexAdvisorResultResponse } from '@/data/database/retrieve-index-advisor-result-query'
 
 export interface QueryPerformanceRow {
@@ -47,14 +48,20 @@ export type QueryPerformanceSort = {
 
 export type QuerySource = 'dashboard' | 'non-dashboard'
 
+export interface ClassifiedQuery extends QueryPerformanceRow {
+  issueType: 'error' | 'index' | 'slow' | null
+  hint: string
+  queryType: string | null
+}
+
 export type QueryPerformanceSQLParams = {
   preset: QueryPerformancePreset
   orderBy?: QueryPerformanceSort
   searchQuery?: string
   roles?: string[]
   sources?: QuerySource[]
-  minCalls?: number
-  minTotalTime?: number
+  callsFilter?: NumericFilter
+  totalTimeFilter?: NumericFilter
   runIndexAdvisor?: boolean
   filterIndexAdvisor?: boolean
   page?: number

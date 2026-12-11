@@ -1,6 +1,7 @@
+import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { PlusIcon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { useCallback, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Button, Card, CardContent } from 'ui'
@@ -29,7 +30,7 @@ import {
   type GitHubConnection,
 } from '@/data/integrations/github-connections-query'
 import type { IntegrationProjectConnection } from '@/data/integrations/integrations.types'
-import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
   GITHUB_INTEGRATION_INSTALLATION_URL,
@@ -58,17 +59,19 @@ const toIntegrationProjectConnection = (
 })
 
 export const GitHubSection = ({ isProjectScoped = false }: { isProjectScoped?: boolean }) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref: projectRef } = useParams()
   const { data: org } = useSelectedOrganizationQuery()
 
   const { can: canReadGitHubConnection, isLoading: isLoadingPermissions } =
-    useAsyncCheckPermissionsV2(FGA_PERMISSIONS.ORGANIZATION.CONFIG_READ)
-  const { can: canCreateGitHubConnection } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.ORGANIZATION.CONFIG_WRITE
+    useAsyncCheckPermissions(PermissionAction.READ, 'integrations.github_connections')
+  const { can: canCreateGitHubConnection } = useAsyncCheckPermissions(
+    PermissionAction.CREATE,
+    'integrations.github_connections'
   )
-  const { can: canUpdateGitHubConnection } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.ORGANIZATION.CONFIG_WRITE
+  const { can: canUpdateGitHubConnection } = useAsyncCheckPermissions(
+    PermissionAction.UPDATE,
+    'integrations.github_connections'
   )
 
   const { data: gitHubAuthorization } = useGitHubAuthorizationQuery({
@@ -91,8 +94,8 @@ export const GitHubSection = ({ isProjectScoped = false }: { isProjectScoped?: b
   )
 
   const onAddGitHubConnection = useCallback(() => {
-    router.push('/project/_/settings/integrations')
-  }, [router])
+    navigate({ to: '/project/$ref/settings/integrations', params: { ref: '_' } })
+  }, [navigate])
 
   useShortcut(SHORTCUT_IDS.ORG_INTEGRATIONS_ADD_CONNECTION, onAddGitHubConnection, {
     enabled: !isProjectScoped && canCreateGitHubConnection,

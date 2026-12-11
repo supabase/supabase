@@ -2,11 +2,13 @@ const { defineConfig } = require('eslint/config')
 const { fixupPluginRules } = require('@eslint/compat')
 const barrelFiles = require('eslint-plugin-barrel-files')
 const valtio = require('eslint-plugin-valtio')
+const reactGoogleTranslate = require('eslint-plugin-react-google-translate')
 // eslint-plugin-react-hook-form@0.3.1 (latest) still calls the ESLint 8
 // `context.getScope()`, which ESLint 9 removed. fixupPluginRules shims the
 // deprecated context methods so the rules run under flat config.
 const reactHookForm = require('eslint-plugin-react-hook-form')
-const supabaseConfig = require('eslint-config-supabase/next')
+const supabaseConfig = require('eslint-config-supabase/react')
+const fga = require('./scripts/eslint-rules/fga.cjs')
 
 // Analytics SQL wire boundary — see the block below for context. Shared so the
 // API/route block can re-include it (flat config replaces, not merges, a rule's
@@ -55,6 +57,17 @@ const BASE_RESTRICTED_IMPORT_PATHS = [
   },
 ]
 
+// Existing bypasses of the typed fetch wrappers.
+const FETCH_TYPE_BYPASS_EXCEPTIONS = [
+  // `@ts-ignore` on a typed fetch call
+  'data/__templates/resource-query.ts',
+  'data/__templates/resource-update-mutation.ts',
+  'data/log-drains/delete-log-drain-mutation.ts',
+  // untyped `fetchGet` / `fetchPost`
+  'lib/api/self-hosted/auth-senders.ts',
+  'lib/api/self-hosted/generate-types.ts',
+]
+
 const APPROVAL_GATE_MESSAGE =
   'Promote untrusted SQL through the `gate` that approvalGatedToolFromContract passes to execute.'
 const TOOL_MODULE_RESTRICTED_IMPORT_PATHS = [
@@ -79,6 +92,9 @@ const TOOL_MODULE_RESTRICTED_IMPORT_PATTERNS = [
 ]
 
 module.exports = defineConfig([
+  // Keep `.next` and `next-env.d.ts` ignored so dev checkouts with stale pre-migration Next output
+  // don't trip local lint runs.
+  { ignores: ['.next', 'next-env.d.ts', '.output', '.vercel'] },
   { files: ['**/*.ts', '**/*.tsx'] },
   supabaseConfig,
   {
@@ -91,13 +107,14 @@ module.exports = defineConfig([
       'barrel-files': barrelFiles,
       valtio,
       'react-hook-form': fixupPluginRules(reactHookForm),
+      'react-google-translate': reactGoogleTranslate,
     },
     rules: {
-      '@next/next/no-img-element': 'off',
       'react/no-unescaped-entities': 'off',
       'react/display-name': 'warn',
       'react/no-unstable-nested-components': 'warn',
       'react/jsx-key': 'error',
+      'import/no-anonymous-default-export': 'error',
       'no-restricted-imports': [
         'error',
         {
@@ -125,7 +142,7 @@ module.exports = defineConfig([
       'jsx-a11y/no-aria-hidden-on-focusable': 'error',
       'jsx-a11y/tabindex-no-positive': 'error',
       'jsx-a11y/anchor-is-valid': 'warn',
-      'jsx-a11y/heading-has-content': 'warn',
+      'jsx-a11y/heading-has-content': 'error',
       'jsx-a11y/no-distracting-elements': 'error',
       'valtio/state-snapshot-rule': 'warn',
       'valtio/avoid-this-in-proxy': 'error',
@@ -133,7 +150,22 @@ module.exports = defineConfig([
       'react-hook-form/no-access-control': 'error',
       'react-hook-form/no-nested-object-setvalue': 'error',
       'react-hook-form/no-use-watch': 'error',
+      'react-google-translate/no-conditional-text-nodes-with-siblings': 'error',
+      'react-google-translate/no-return-text-nodes': 'error',
     },
+  },
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    plugins: { fga },
+    rules: {
+      'fga/no-unguarded-migrating': 'warn',
+      'fga/unguarded-by-design-reason': 'error',
+      'fga/no-fetch-type-bypass': 'error',
+    },
+  },
+  {
+    files: ['**/*.test.ts', '**/*.test.tsx', ...FETCH_TYPE_BYPASS_EXCEPTIONS],
+    rules: { 'fga/no-fetch-type-bypass': 'off' },
   },
   // Analytics SQL wire boundary: every call to a SQL-bearing analytics
   // endpoint (`logs.all` / `logs.all.otel`) must go through
@@ -163,7 +195,7 @@ module.exports = defineConfig([
   // re-includes the analytics selectors because flat config replaces (not
   // merges) a rule's options for overlapping files.
   {
-    files: ['pages/api/**/*.ts', 'pages/api/**/*.tsx', 'routes/**/*.ts', 'routes/**/*.tsx'],
+    files: ['routes/**/*.ts', 'routes/**/*.tsx'],
     rules: {
       'no-restricted-syntax': [
         'error',

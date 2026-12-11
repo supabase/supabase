@@ -1,15 +1,18 @@
+// @vitest-environment jsdom
 import { QueryClient } from '@tanstack/react-query'
 import { waitFor } from '@testing-library/react'
-import { platformComponents as components } from 'api-types'
 import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, expectTypeOf, test, vi } from 'vitest'
 
 import {
   ensureGrant,
   getGrant,
+  getWriteGrantToastMessage,
+  getWriteGrantTooltip,
   useGrant,
   type Grant,
   type GrantFor,
+  type GrantForVariants,
   type GrantResult,
 } from './grants'
 import { projectKeys } from '@/data/projects/keys'
@@ -17,9 +20,10 @@ import type { ProjectDetailData } from '@/data/projects/project-detail-query'
 import { createMockOrganizationResponse } from '@/tests/helpers'
 import { customRenderHook } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+import { mockPermissions, mockPermissionsError } from '@/tests/lib/msw-permissions'
+import type { PermissionsV2Response } from '@/tests/lib/permissions-fixtures'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
-type PermissionsV2Response = components['schemas']['UserPermissionsResponse_Output']
 type OrganizationResponse = ReturnType<typeof createMockOrganizationResponse>
 
 const mocks = vi.hoisted((): { isPlatform: boolean; params: { ref?: string } } => ({
@@ -48,6 +52,7 @@ vi.mock('@/lib/constants', async (importOriginal) => {
 
 const ORG_SLUG = 'test-org'
 const BRANCHES = 'GET /v1/projects/{ref}/branches'
+const PG_META_QUERY = 'POST /platform/pg-meta/{ref}/query'
 const DELETE_BRANCH = 'DELETE /v1/branches/{branch_id_or_ref}'
 const PROFILE_CONTEXT = createMockProfileContext()
 
@@ -57,14 +62,6 @@ function permissionsFor(
   return {
     organizations: [{ slug: ORG_SLUG, role: 'developer', permissions: [], projects: [], ...org }],
   }
-}
-
-function mockPermissions(response: PermissionsV2Response) {
-  addAPIMock({
-    method: 'get',
-    path: '/platform/profile/permissions/v2',
-    response: () => HttpResponse.json<PermissionsV2Response>(response),
-  })
 }
 
 function mockOrganizations(details: Partial<OrganizationResponse> = {}) {
@@ -120,7 +117,7 @@ beforeEach(() => {
 })
 
 describe('getGrant', () => {
-  const scope = { organizationSlug: ORG_SLUG, projectRef: 'proj' }
+  const scope = { organizationSlug: ORG_SLUG, projectRef: 'proj', permissionsProjectRef: 'proj' }
 
   test('mints from any satisfied group of an OR-of-AND requirement', () => {
     const dev = permissionsFor({ permissions: ['branching_development_read'] })
@@ -144,6 +141,7 @@ describe('getGrant', () => {
         variant: undefined,
         organizationSlug: ORG_SLUG,
         projectRef: 'proj',
+        permissionsProjectRef: 'proj',
       },
     })
   })
@@ -159,7 +157,7 @@ describe('getGrant', () => {
     ).toEqual({ status: 'denied' })
   })
 
-  test('evaluates against permissionsProjectRef but records the branch ref', () => {
+  test('evaluates against permissionsProjectRef and records both refs', () => {
     const data = permissionsFor({
       role: 'member',
       projects: [
@@ -173,9 +171,18 @@ describe('getGrant', () => {
       permissionsProjectRef: 'parent-ref',
     })
     expect(result.status).toBe('granted')
-    if (result.status === 'granted') expect(result.grant.projectRef).toBe('branch-ref')
+    if (result.status === 'granted') {
+      expect(result.grant.projectRef).toBe('branch-ref')
+      expect(result.grant.permissionsProjectRef).toBe('parent-ref')
+    }
 
-    expect(getGrant(data, BRANCHES, { ...scope, projectRef: 'branch-ref' }).status).toBe('denied')
+    expect(
+      getGrant(data, BRANCHES, {
+        ...scope,
+        projectRef: 'branch-ref',
+        permissionsProjectRef: 'branch-ref',
+      }).status
+    ).toBe('denied')
   })
 
   test('supports an explicit project scope for endpoints without the project in the path', () => {
@@ -185,13 +192,38 @@ describe('getGrant', () => {
     })
 
     expect(getGrant(data, DELETE_BRANCH, scope).status).toBe('granted')
-    expect(getGrant(data, DELETE_BRANCH, { ...scope, projectRef: 'other' }).status).toBe('denied')
+    expect(
+      getGrant(data, DELETE_BRANCH, {
+        ...scope,
+        projectRef: 'other',
+        permissionsProjectRef: 'other',
+      }).status
+    ).toBe('denied')
   })
 
   test('mints without permission data when self-hosted', () => {
     mocks.isPlatform = false
 
-    expect(getGrant(undefined, BRANCHES, { projectRef: 'proj' }).status).toBe('granted')
+    expect(
+      getGrant(undefined, BRANCHES, { projectRef: 'proj', permissionsProjectRef: 'proj' }).status
+    ).toBe('granted')
+  })
+
+  test('requires database_write for the write variant of the pg-meta query', () => {
+    const readOnly = permissionsFor({ permissions: ['database_read'] })
+    const readWrite = permissionsFor({ permissions: ['database_read', 'database_write'] })
+
+    expect(getGrant(readOnly, PG_META_QUERY, scope, { variant: 'write' })).toEqual({
+      status: 'denied',
+    })
+    expect(getGrant(readWrite, PG_META_QUERY, scope, { variant: 'write' }).status).toBe('granted')
+    expect(getGrant(readOnly, PG_META_QUERY, scope, { variant: 'read' }).status).toBe('granted')
+  })
+
+  test('GrantForVariants is the union of the variant grants', () => {
+    expectTypeOf<GrantForVariants<'POST', '/platform/pg-meta/{ref}/query'>>().toEqualTypeOf<
+      Grant<typeof PG_META_QUERY, 'read'> | Grant<typeof PG_META_QUERY, 'write'>
+    >()
   })
 
   test('denies an unknown variant at runtime', () => {
@@ -199,6 +231,48 @@ describe('getGrant', () => {
 
     const result = getGrant(data, BRANCHES, scope, { variant: 'write' as never })
     expect(result).toEqual({ status: 'denied' })
+  })
+})
+
+describe('getWriteGrantTooltip', () => {
+  test('explains a denied grant using the action and resource', () => {
+    expect(getWriteGrantTooltip('denied', 'create', 'API keys')).toBe(
+      'You need additional permissions to create API keys'
+    )
+    expect(getWriteGrantTooltip('denied', 'add', 'third-party auth integrations')).toBe(
+      'You need additional permissions to add third-party auth integrations'
+    )
+  })
+
+  test('explains a grant check that failed', () => {
+    expect(getWriteGrantTooltip('error', 'delete', 'signing keys')).toBe(
+      'Failed to check permissions to delete signing keys'
+    )
+  })
+
+  test('returns undefined while loading or granted', () => {
+    expect(getWriteGrantTooltip('loading', 'create', 'API keys')).toBeUndefined()
+    expect(getWriteGrantTooltip('granted', 'create', 'API keys')).toBeUndefined()
+  })
+})
+
+describe('getWriteGrantToastMessage', () => {
+  test('reuses the tooltip text for a denied grant', () => {
+    expect(getWriteGrantToastMessage('denied', 'create', 'API keys')).toBe(
+      getWriteGrantTooltip('denied', 'create', 'API keys')
+    )
+  })
+
+  test('reuses the tooltip text for a grant check that failed', () => {
+    expect(getWriteGrantToastMessage('error', 'delete', 'signing keys')).toBe(
+      'Failed to check permissions to delete signing keys'
+    )
+  })
+
+  test('asks the user to retry while the grant is loading', () => {
+    expect(getWriteGrantToastMessage('loading', 'add', 'third-party auth integrations')).toBe(
+      'Still checking permissions to add third-party auth integrations. Try again in a moment.'
+    )
   })
 })
 
@@ -218,6 +292,7 @@ describe('useGrant', () => {
       variant: undefined,
       organizationSlug: ORG_SLUG,
       projectRef: 'proj',
+      permissionsProjectRef: 'proj',
     })
   })
 
@@ -234,11 +309,7 @@ describe('useGrant', () => {
   })
 
   test('reports an error when the permissions request fails', async () => {
-    addAPIMock({
-      method: 'get',
-      path: '/platform/profile/permissions/v2',
-      response: () => HttpResponse.json<APIErrorBody>({ message: 'Boom' }, { status: 500 }),
-    })
+    mockPermissionsError({ message: 'Boom' })
 
     const { result } = customRenderHook(
       () => useGrant(BRANCHES, { organizationSlug: ORG_SLUG, projectRef: 'proj' }),
@@ -324,11 +395,7 @@ describe('ensureGrant', () => {
   })
 
   test('returns an error when permissions cannot be fetched', async () => {
-    addAPIMock({
-      method: 'get',
-      path: '/platform/profile/permissions/v2',
-      response: () => HttpResponse.json<APIErrorBody>({ message: 'Boom' }, { status: 500 }),
-    })
+    mockPermissionsError({ message: 'Boom' })
 
     const result = await ensureGrant(new QueryClient(), BRANCHES, scope)
 
