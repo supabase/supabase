@@ -23,11 +23,6 @@ export interface User {
   free_project_limit: number
 }
 
-export interface Role {
-  id: number
-  name: string
-}
-
 export interface Permission {
   actions: PermissionAction[]
   condition: jsonLogic.RulesLogic
