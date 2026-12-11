@@ -11,7 +11,6 @@ function App() {
   useEffect(() => {
     // Only the latest request wins. A failed one is reported, not treated as signed out
     let latest = 0
-    let userId
     const loadClaims = async () => {
       const request = ++latest
       const { data, error } = await supabase.auth.getClaims()
@@ -25,9 +24,8 @@ function App() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      // Drop claims and errors that belong to an ended session or another user
-      if (session?.user.id !== userId) setClaimsError(null)
-      userId = session?.user.id
+      // Drop the old error, and any claims that belong to an ended session or another user
+      setClaimsError(null)
       setClaims((current) => (current?.sub === session?.user.id ? current : null))
       loadClaims()
     })
