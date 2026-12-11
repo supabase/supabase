@@ -19,14 +19,6 @@ Supabase Pipelines replicates a Postgres table to a destination of your choice. 
 
 This post walks through how we found where the copy phase was losing time in [Supabase ETL](https://github.com/supabase/etl), the open-source Rust engine behind [Supabase Pipelines](/blog/introducing-supabase-pipelines). The two changes that made the most difference were turning off compression and parsing rows as bytes instead of characters. The second change alone made our row parser up to 27× faster.
 
-<Admonition type="tip" title="At a glance">
-
-- Turning off compression and tuning the BigQuery client cut time from 114.6 to 26.0 minutes.
-- A faster row parser cut it again, from 26.0 to 18.8 minutes.
-- A more efficient copy cut CPU use from 0.45 CPU to 0.26 CPU.
-
-</Admonition>
-
 ## Why the copy phase matters
 
 Supabase Pipelines replicates data from Postgres into analytical destinations: BigQuery, ClickHouse, DuckLake, and Snowflake. These destinations allow teams to run large analytical queries, keeping that load away from the Postgres database serving their application.
