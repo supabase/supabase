@@ -88,7 +88,7 @@ export const UsPrivacyChoices = ({
         {categories !== null && isGpcDetected && !isSavedAllowed && !isAllowed && (
           <Admonition
             type="success"
-            description="We detected your Global Privacy Control signal and have applied it as an opt-out for this browser."
+            description="Your browser sends a Global Privacy Control signal. You’re opted out in this browser."
           />
         )}
       </DialogSection>

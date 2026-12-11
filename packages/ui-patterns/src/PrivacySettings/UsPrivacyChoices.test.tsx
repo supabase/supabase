@@ -68,7 +68,7 @@ describe('UsPrivacyChoices', () => {
 
     await user.click(toggle())
     expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument()
-    expect(screen.queryByText(/detected your Global Privacy Control/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/sends a Global Privacy Control signal/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith(true)
@@ -160,7 +160,7 @@ describe('UsPrivacyChoices', () => {
     ({ isGpcDetected, isAllowed, isLineShown }) => {
       renderChoices({ isAllowed, isGpcDetected })
 
-      const line = screen.queryByText(/detected your Global Privacy Control signal/)
+      const line = screen.queryByText(/sends a Global Privacy Control signal/)
       if (isLineShown) expect(line).toBeInTheDocument()
       else expect(line).not.toBeInTheDocument()
     }
@@ -170,7 +170,7 @@ describe('UsPrivacyChoices', () => {
     'keeps the GPC opt-out when dismissed with %s',
     async (dismiss) => {
       const { onSave, user } = renderChoices({ isAllowed: false, isGpcDetected: true })
-      expect(screen.getByText(/detected your Global Privacy Control signal/)).toBeInTheDocument()
+      expect(screen.getByText(/sends a Global Privacy Control signal/)).toBeInTheDocument()
 
       const save = screen.getByRole('button', { name: 'Save' })
       await user.click(toggle())
@@ -183,7 +183,7 @@ describe('UsPrivacyChoices', () => {
       else await user.click(keepOptOut)
 
       expect(toggle()).not.toBeChecked()
-      expect(screen.getByText(/detected your Global Privacy Control signal/)).toBeInTheDocument()
+      expect(screen.getByText(/sends a Global Privacy Control signal/)).toBeInTheDocument()
       await waitFor(() => expect(toggle()).toHaveFocus())
       await user.click(save)
       expect(onSave).toHaveBeenCalledExactlyOnceWith(false)
@@ -196,9 +196,7 @@ describe('UsPrivacyChoices', () => {
     await user.click(toggle())
     await user.click(screen.getByRole('button', { name: 'Allow' }))
     expect(toggle()).toBeChecked()
-    expect(
-      screen.queryByText(/detected your Global Privacy Control signal/)
-    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/sends a Global Privacy Control signal/)).not.toBeInTheDocument()
     expect(onSave).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
