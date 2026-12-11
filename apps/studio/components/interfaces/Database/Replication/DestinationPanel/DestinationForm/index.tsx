@@ -520,7 +520,11 @@ export const DestinationForm = ({
                         onSelectNewPublication={() => setPublicationPanelVisible(true)}
                       />
                       <TableCopySelection form={form} editMode={editMode} clusterId={clusterId} />
-                      <PipelineRegionField destinationType={selectedType} clusterId={clusterId} />
+                      <PipelineRegionField
+                        destinationType={selectedType}
+                        clusterId={clusterId}
+                        isEditing={editMode}
+                      />
                     </div>
                   </div>
 

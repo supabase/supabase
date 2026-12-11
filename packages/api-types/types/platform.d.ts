@@ -11647,6 +11647,8 @@ export interface components {
       /** @description Configured default for this environment, used only when cluster_id is omitted. Invalid supplied IDs never fall back to it. */
       default_cluster_id: string
       regions: {
+        /** @description Whether new pipelines can be created in this cluster. When false, the region is still listed because its existing pipelines keep working, but creating a pipeline with this cluster_id fails. */
+        accepts_new_pipelines: boolean
         /** @description Immutable cluster ID stored in pipeline placements. Use this ID in requests; display names and region codes are not identifiers. */
         cluster_id: string
         /** @description Region code, or null for local development. */
