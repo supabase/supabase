@@ -65,7 +65,7 @@ const buildProjectRole = (
   id: number,
   baseRoleId: number,
   name: string,
-  refs: string[]
+  refs: readonly string[]
 ): OrganizationRoleResponse['project_scoped_roles'][number] => ({
   id,
   name: `${name}_${id}`,
@@ -90,7 +90,7 @@ const PERMISSIONS_V2_RESPONSE: PermissionsV2Response = {
 
 interface MockServerState {
   memberRoleIds: number[]
-  projectScopedRoles: OrganizationRoleResponse['project_scoped_roles']
+  projectScopedRoles: OrganizationRoleResponse['project_scoped_roles'][number][]
   nextRoleId: number
   failAssignOnce?: string
   failDeleteRoleIdOnce?: { roleId: number; message: string }
@@ -99,9 +99,9 @@ interface MockServerState {
   onAssignFailSideEffect?: (state: MockServerState) => void
   onUpdateFailSideEffect?: (state: MockServerState) => void
   requests: Array<
-    | { type: 'assign'; roleId: number; projects?: string[] }
+    | { type: 'assign'; roleId: number; projects?: readonly string[] }
     | { type: 'delete'; roleId: number }
-    | { type: 'update'; roleId: number; projects: string[] }
+    | { type: 'update'; roleId: number; projects: readonly string[] }
   >
 }
 
@@ -313,18 +313,21 @@ function setupServer(initialState: Omit<MockServerState, 'requests' | 'nextRoleI
         return HttpResponse.json<APIErrorBody>({ message }, { status: 500 })
       }
 
-      const role = state.projectScopedRoles.find((r) => r.id === roleId)
-      if (!role) {
+      const roleIndex = state.projectScopedRoles.findIndex((r) => r.id === roleId)
+      if (roleIndex === -1) {
         return HttpResponse.json<APIErrorBody>(
           { message: 'Could not find provided role' },
           { status: 404 }
         )
       }
 
-      role.projects = refs.map((ref) => {
-        const project = PROJECTS.find((p) => p.ref === ref)!
-        return { ref: project.ref, name: project.name }
-      })
+      state.projectScopedRoles[roleIndex] = {
+        ...state.projectScopedRoles[roleIndex],
+        projects: refs.map((ref) => {
+          const project = PROJECTS.find((p) => p.ref === ref)!
+          return { ref: project.ref, name: project.name }
+        }),
+      }
       return new HttpResponse(null, { status: 200 })
     },
   })

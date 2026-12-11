@@ -180,9 +180,7 @@ export function ApiAuthorizationValidScreen({
   // Guard against a `redirect_uri` whose scheme could execute script (e.g. `javascript:`) once
   // navigated to via `window.location.href` on approval. Skip the flow entirely rather than
   // render or follow it.
-  const hasUnsafeRedirect = Boolean(
-    requester && !isSafeRedirectUri(requester.redirect_uri ?? requester.website)
-  )
+  const hasUnsafeRedirect = Boolean(requester && !isSafeRedirectUri(requester.redirect_uri))
 
   useEffect(() => {
     if (!hasUnsafeRedirect) return
