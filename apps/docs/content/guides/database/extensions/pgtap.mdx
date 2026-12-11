@@ -144,6 +144,8 @@ select results_eq('select * from hello_world()', 'hello_expr');          -- test
 
 select * from finish();
 rollback;
+
+deallocate hello_expr;
 ```
 
 API:
