@@ -1162,7 +1162,9 @@ export const updateTable = async (args: Parameters<typeof performTableUpdate>[0]
     return await performTableUpdate(args)
   } catch (error) {
     // Writes made before the failure are committed, so refresh what the editor reads. Otherwise a
-    // retry would plan its renames and key changes against the table as it was before this save.
+    // retry would plan its renames against the table as it was before this save. The foreign key
+    // list is left alone: the editor stays open and refetching it would reset the user's pending
+    // foreign key edits to the saved ones.
     const { projectRef, table, payload } = args
     await invalidateTableMetadata(getQueryClient(), {
       projectRef,
@@ -1173,6 +1175,7 @@ export const updateTable = async (args: Parameters<typeof performTableUpdate>[0]
       newTableName: payload.name ?? table.name,
       includeRows: true,
       includeLint: true,
+      includeForeignKeys: false,
     })
     throw error
   }

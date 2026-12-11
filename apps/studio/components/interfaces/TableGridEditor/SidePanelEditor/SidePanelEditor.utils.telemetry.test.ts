@@ -7,6 +7,7 @@ import type { ForeignKey } from './ForeignKeySelector/ForeignKeySelector.types'
 import type { ColumnField } from './SidePanelEditor.types'
 import { createColumn, updateColumn, updateTable } from './SidePanelEditor.utils'
 import type { ForeignKeyConstraint } from '@/data/database/foreign-key-constraints-query'
+import { databaseKeys } from '@/data/database/keys'
 import { tableEditorKeys } from '@/data/table-editor/keys'
 import type { RetrieveTableResult } from '@/data/tables/table-retrieve-query'
 import { formatSql } from '@/lib/formatSql'
@@ -535,14 +536,18 @@ describe('SidePanelEditor.utils telemetry', () => {
         expect(foreignKeyWrite(queries)).toBe(expectedForeignKeyWrite('organization_id'))
       })
 
-      it('refreshes table metadata when the key write fails after the rename was written', async () => {
-        const invalidateQueries = vi.spyOn(testQueryClient.current!, 'invalidateQueries')
+      it('refreshes table metadata but not the foreign key list when the key write fails after the rename was written', async () => {
+        const queryClient = testQueryClient.current!
+        const tableEditorKey = tableEditorKeys.tableEditor(projectRef, tableWithOrgId.id)
+        const foreignKeysKey = databaseKeys.foreignKeyConstraints(projectRef, 'public')
+        queryClient.setQueryData(tableEditorKey, {})
+        queryClient.setQueryData(foreignKeysKey, [])
 
         await expect(run([], false, true)).rejects.toThrow()
 
-        expect(invalidateQueries).toHaveBeenCalledWith({
-          queryKey: tableEditorKeys.tableEditor(projectRef, tableWithOrgId.id),
-        })
+        expect(queryClient.getQueryState(tableEditorKey)?.isInvalidated).toBe(true)
+        // The editor keeps pending foreign key edits only while this list stays as it was loaded.
+        expect(queryClient.getQueryState(foreignKeysKey)?.isInvalidated).toBe(false)
       })
 
       it('keeps the key on the current name when the rename fails', async () => {
