@@ -8,9 +8,9 @@ sidebar_label: 'Copy / Move Objects'
 
 ## Copy objects
 
-You can copy objects between buckets or within the same bucket. Currently only objects up to 5 GB can be copied using the API.
+You can copy objects between buckets or within the same bucket. Objects up to 5 GB can be copied using the API.
 
-When making a copy of an object, the owner of the new object will be the user who initiated the copy operation. For how Storage assigns owners, see [Storage ownership](/docs/guides/storage/security/ownership).
+The user who copies an object owns the copy. A copy made with only an API key, without a signed-in user's JWT, or in the Supabase Dashboard has no owner. For how Storage assigns owners, see [Storage ownership](/docs/guides/storage/security/ownership).
 
 ### Copying objects within the same bucket
 
@@ -42,13 +42,13 @@ await supabase.storage.from('avatars').copy('public/avatar1.png', 'YOUR_USER_ID/
 
 ## Move objects
 
-You can move objects between buckets or within the same bucket. Currently only objects up to 5GB can be moved using the API.
+You can move objects between buckets or within the same bucket. Objects up to 5 GB can be moved using the API.
 
-When moving an object, the owner of the new object will be the user who initiated the move operation. Once the object is moved, the original object will no longer exist.
+When a user moves an object, that user becomes its owner. A move made with only an API key, without a signed-in user's JWT, or in the Supabase Dashboard keeps the existing owner only when both buckets have [object versioning](/docs/guides/storage/buckets/object-versioning) set to `DISABLED`. If either bucket is `ENABLED` or `SUSPENDED`, the new object has no owner (`owner_id` is null). Once the object is moved, the original object no longer exists.
 
 ### Moving objects within the same bucket
 
-To move an object within the same bucket, you can use the `move` method.
+To move an object within the same bucket, use the `move` method.
 
 ```javascript
 import { createClient } from '@supabase/supabase-js'
