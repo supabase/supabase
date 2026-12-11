@@ -1,0 +1,168 @@
+---
+title: 'How we built the new Search for our docs'
+description: 'We launched a brand search for our Docs site. Learn how we rebuild the infrastructure, dogfooding our own product and how we measured its success.'
+author: jeremias_menichelli
+date: '2026-12-16'
+categories:
+  - engineering
+tags:
+  - docs
+  - ai
+  - search
+imgSocial: 2026-12-16-how-we-built-the-new-search-for-our-docs/og.png
+imgThumb: 2026-12-16-how-we-built-the-new-search-for-our-docs/thumb.png
+toc_depth: 1
+---
+
+A search box is one of the most present interfaces in apps and products. As users we tend to give it little input, and expect maximum output in quality and precision.
+
+When I joined the Supabase docs team several months ago with the goal of improving our infrastructure, I went around meeting people from the company and from the Supabase community to ask what thing should be better on our docs, and by far, the most common response was they weren't happy with our search.
+
+We decided to invest into improving it. But first, we needed to know what was actually wrong and how we could solve it. Here's a deep dive into the process and final delivery of our new search.
+
+## Gathering data
+
+When talking to people, we would hear phrases like _it's really bad_ or _it doesn't work_ which is not enough information to make the right decisions and apply the needed changes to improve a feature.
+
+**That's why our first step was to instrument the existing solution.** Measuring the behavior on our current search elements would allow us to observe how many users open our modal, how many searches they submit, results they clicked and when the modal were closed without clicking any result.
+
+**After getting enough data, we would analyze it and come up with a hypothesis.** Hypothesis tend to shape how you choose to observe and build data visualizations to prove or disprove your initial thoughts, that's why this precedes building our dashboards.
+
+## Hypothesis and data visualization
+
+Instead of just typing, users were required to type and click a _Search the docs…_ button. We believed this was causing users to open the modal but never execute a search.
+
+Additionally, our search modal gave users too many other options, like asking an AI agents and several landing pages links. This doesn't show users a clear path of action and drives a single purpose.
+
+_First theory, we should minimize the action paths and make our search more straightforward._
+
+After users clicked the search button, things weren't great either. Quality and ranking of results weren't accurate and consistent because of our implementation.
+
+Additionally, when the text match was in an inner section deep in the page, our highlighting weren't showing this to users so they couldn't see why the result was relevant to their query.
+
+_Second theory, we should implement match scoring for sorting criteria, and improve our highlighting design._
+
+To observe the current and future behavior around these statements, we chose a funnel conversion graphic. We wanted the maximum number of users opening the search modal to end up clicking a search result at the end of the funnel.
+
+After some months of data collection on our old search those numbers were:
+
+- \~65% of users opening the search modal ended up submitting a search
+- \~33% of users ended up clicking a result
+
+<Img
+  alt="Funnel conversion graphic showing a decay from 100% to 65% of users opening the search modal to submitting a search, and from 65% to 33% of users that end up clicking a result"
+  src="/images/blog/2026-12-16-how-we-built-the-new-search-for-our-docs/funnel-viz-1.png"
+/>
+
+We can observe a churn of \~34% of users from opening to submission, and \~50% from submission to clicking. Those are the two numbers to beat.
+
+## The improvements
+
+We went and built an alternative version of our search, exposing this only to a portion of our visitors so we could compare behaviors. These are the main changes we implemented.
+
+### Minimalist and simpler search
+
+To try to drive people to search more. We [changed its design](https://github.com/supabase/supabase/pull/51175) by removing shortcuts to other sections, decoupled the AI modal from it, and left a simple search box to type in.
+
+<Img
+  alt="New search box design in Supabase Docs site"
+  src="/images/blog/2026-12-16-how-we-built-the-new-search-for-our-docs/new-search-design.png"
+/>
+
+### Improve infrastructure and results ranking
+
+Our old search solution used semantic search results without a scoring property. Observing our internal data, most of the queries were short keywords, like _“mcp”_ or _“auth”_ which don't benefit from this approach.
+
+Semantic search implementation with models tend to over-interpret queries, usually leading to results that surround the topic, but don't contained the exact keyword. This goes against our users' behavior.
+
+For this the reason we decided to switch to a [full-text-search solution](https://supabase.com/docs/guides/database/full-text-search), which has more chances of finding what the user wants when terms are shorter.
+
+**Of course, we used Supabase for this.** When ingesting content in our content table, we tracked the positions of words. The higher in the page and title hierarchy, the better the ranking score.
+
+We also stored the heading path to the section where the term was found, meaning we could display to users the section the result came from.
+
+A response to a query like _“auth error”_ would look like this:
+
+```js
+;[
+  {
+    slug: 'guides/auth/debugging/error-codes',
+    page_title: 'Auth error codes',
+    heading: 'Auth error codes',
+    heading_path: ['Auth error codes'],
+    score: 3733,
+  },
+  {
+    slug: 'guides/observability/advisors',
+    page_title: 'Advisors',
+    heading: 'log_auth_error_rate_high',
+    heading_path: ['Advisors', 'Available checks', 'log_auth_error_rate_high'],
+    score: 3250,
+  },
+  {
+    slug: 'guides/auth/auth-hooks',
+    page_title: 'Auth Hooks',
+    heading: 'Error handling',
+    heading_path: ['Auth Hooks', 'Using Hooks', 'Error handling'],
+    score: 3215,
+  },
+]
+```
+
+### Better match signalling
+
+All that new data in our search responses allowed better sorting and highlighting within our interface. This is how the new results list look like:
+
+<Img
+  alt="New search box design in Supabase Docs site"
+  src="/images/blog/2026-12-16-how-we-built-the-new-search-for-our-docs/new-search-results.png"
+/>
+
+Users can now understand where the match comes from, check the position of the match and the description of the page to make a better decision before clicking.
+
+## Experiment and results
+
+Once we had all the new interface and infrastructure in pace, [we instrumented it](https://github.com/supabase/supabase/pull/51146) as we did with our former search to build the exact conversion funnel graphics, and compare the behavior side to side.
+
+We didn't know if this first iteration was an actual improvement, so we did a progressive release, starting with only a \~25% of all our anonymous users, and scaled up as more data was needed or the results were perceived as positive.
+
+<Img
+  alt="Funnel conversion graphic showing a decay from 100% to 76% of users opening the search modal to submitting a search, and from 76% to 13% of users that end up clicking a result"
+  src="/images/blog/2026-12-16-how-we-built-the-new-search-for-our-docs/funnel-viz-2.png"
+/>
+
+As you can see, the first part of our hypothesis was correct as we increased search submissions after opening the modal from \~66% to \~76%. However, we weren't getting many clicks on results, which was surprising. So, it was time to investigate again.
+
+Asking for feedback internally and within our community we were told people encounter the “No results found” scenario too often. We expanded our data to detect whether a search query returned no results, and our charts showed this occurred in \~40% of cases.
+
+This situation makes sense when moving from semantic search to full-text-search where users are expected to input exact words. So our first iteration was not really forgiving misspellings, different word orders or missing letters.
+
+[We expanded our search function](https://github.com/supabase/supabase/pull/52338/changes#diff-4f67de22366282129703243878b726f1fda409a5fc8d02d42a013d9d409d2d0f) by executing four steps before returning zero results:
+
+1. Same as before, **strict full text search.**
+2. If that returns zero results, we **prefix terms with wild cards**, ie: `edge fun` becomes `edge fun|*` so people don't have to type the full term and will be shown early results while typing.
+3. If that returns zero results, then we **run the terms under OR**, which will give partial results for individual terms or different word order.
+4. If that returns zero results then we are most probably under a typo/misspelling scenario, then we use [`pg_trgm` extension](https://www.postgresql.org/docs/current/pgtrgm.html) with a 0.4 tier to **return the closest bit**, which covers missing first letters like `dge functions` too, a very common case.
+
+After this, we went down to less **than \~4%** of no results cases.
+
+Not only that, our funnel showed an amazing click-through ratio from opening the modal to result clicked.
+
+<Img
+  alt="Funnel conversion graphic showing a decay from 100% to 80% of users opening the search modal to submitting a search, and from 80% to 56% of users that end up clicking a result"
+  src="/images/blog/2026-12-16-how-we-built-the-new-search-for-our-docs/funnel-viz-3.png"
+/>
+
+## Wrap-up
+
+With the confirmation with data that the new search was driving more users to finding the content they were looking for, [we cleaned up the code](https://github.com/supabase/supabase/pull/52487) and turn it into our default in our site.
+
+The main takeaways for the team are:
+
+- Though it's a must to back user behavior, changes and experiments with data, direct feedback from users was crucial before, during, and after the development cycle.
+- Forming a hypothesis before dashboards makes your charts and visualizations more intentional, helping you discover specific patterns faster.
+- Gradual releases allows you to fine tune your solution, fix minor bugs and re-analyze data without disrupting most of your user base.
+
+This re-assessment of our search feature allowed us to dogfood our own product, as we used Supabase for our [data tables](https://supabase.com/docs/guides/database/tables), [SQL functions](https://supabase.com/docs/guides/functions) and [migrations](https://supabase.com/docs/guides/deployment/database-migrations), and [GitHub integrations](https://supabase.com/docs/guides/deployment/branching/github-integration) to make sure our refinements would be correctly applied in production after merge.
+
+In Supabase we believe in the power of open source, so our docs app is open for any of you to debug and see. Go to [our project folder in GitHub](https://github.com/supabase/supabase/tree/master/apps/docs) to explore and discover how it works.
