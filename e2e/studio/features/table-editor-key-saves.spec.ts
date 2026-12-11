@@ -68,10 +68,21 @@ const saveTable = async (page: Page) => {
 }
 
 // Opens the existing foreign key from the table panel and switches its
-// delete action to Cascade without touching the source or target columns.
-const setForeignKeyDeleteActionToCascade = async (page: Page) => {
+// delete action to Cascade. A renamed source column is no longer a valid
+// selection in the picker (it lists the pending column names), so the caller
+// passes the new name to select it again; Save stays disabled otherwise.
+const setForeignKeyDeleteActionToCascade = async (
+  page: Page,
+  renamedSource?: { table: string; column: string }
+) => {
   await page.getByRole('heading', { name: 'Foreign keys' }).scrollIntoViewIfNeeded()
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
+
+  if (renamedSource) {
+    await page.getByRole('combobox', { name: `Column from public.${renamedSource.table}` }).click()
+    await page.getByRole('option', { name: new RegExp(`^${renamedSource.column} `) }).click()
+  }
+
   await page.getByRole('combobox', { name: 'Action if referenced row is removed' }).click()
   await page.getByRole('option', { name: 'Cascade' }).click()
   await page.getByRole('button', { name: 'Save' }).last().click()
@@ -164,7 +175,7 @@ test.describe('Table editor key saves', () => {
 
     await openEditTablePanel(page, ref, users)
     await renameColumn(page, 1, 'org_id', 'organization_id')
-    await setForeignKeyDeleteActionToCascade(page)
+    await setForeignKeyDeleteActionToCascade(page, { table: users, column: 'organization_id' })
     await saveTable(page)
 
     expect(await getForeignKeys(users)).toEqual([
