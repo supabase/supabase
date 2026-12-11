@@ -4,6 +4,7 @@ import {
   DatabaseIcon,
   Package2Icon,
   PlugIcon,
+  ServerIcon,
   UsersIcon,
   type LucideIcon,
 } from 'lucide-react'
@@ -21,6 +22,7 @@ export type { MarketplaceSource } from '@/components/interfaces/Integrations/Lan
 
 // Defines featured integrations and their order in the featured hero
 export const FEATURED_INTEGRATION_IDS = [
+  'grafana-alloy',
   'grafana',
   'grafana-cloud',
   'cron',
@@ -29,7 +31,12 @@ export const FEATURED_INTEGRATION_IDS = [
   'data_api',
 ] as const
 
-export type MarketplaceIntegrationType = 'oauth' | 'postgres_extension' | 'template' | 'wrapper'
+export type MarketplaceIntegrationType =
+  | 'oauth'
+  | 'postgres_extension'
+  | 'template'
+  | 'wrapper'
+  | 'compute'
 
 export const INTEGRATION_TYPES: Array<{
   key: MarketplaceIntegrationType
@@ -40,6 +47,7 @@ export const INTEGRATION_TYPES: Array<{
   { key: 'postgres_extension', label: 'Postgres Module', icon: DatabaseIcon },
   { key: 'template', label: 'Template', icon: Package2Icon },
   { key: 'wrapper', label: 'Wrapper', icon: CableIcon },
+  { key: 'compute', label: 'Compute-hosted', icon: ServerIcon },
 ]
 
 export const FEATURED_CATEGORIES: Array<{ slug: string; name: string }> = [
@@ -80,6 +88,7 @@ export const getMarketplaceType = (
 ): MarketplaceIntegrationType => {
   if (integration.type === 'wrapper') return 'wrapper'
   if (integration.type === 'postgres_extension') return 'postgres_extension'
+  if (integration.type === 'compute') return 'compute'
   if (integration.id === 'stripe_sync_engine') return 'template'
   return 'oauth'
 }
