@@ -940,8 +940,8 @@ insert into storage.buckets (id, name)
 create policy "Avatar images are publicly accessible." on storage.objects
   for select using (bucket_id = 'avatars' and storage.allow_any_operation(array['object.get_authenticated_info', 'object.get_authenticated']));
 
-create policy "Anyone can upload an avatar." on storage.objects
-  for insert with check (bucket_id = 'avatars');
+create policy "Signed-in users can upload an avatar." on storage.objects
+  for insert to authenticated with check (bucket_id = 'avatars');
 `.trim(),
   },
   {
