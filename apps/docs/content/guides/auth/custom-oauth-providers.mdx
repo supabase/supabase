@@ -260,6 +260,18 @@ const { data, error } =
 </TabPanel>
 </Tabs>
 
+## Test sign-in locally and in CI
+
+Custom providers can't be set in the Supabase CLI config file (`supabase/config.toml`). After you run `supabase start`, create each provider with the `createProvider` call from [OIDC provider](#oidc-provider), using the local API URL and secret key from `supabase status`. Running `supabase db reset` deletes your custom providers, so create them again after each reset.
+
+Automated tests can't sign in to a real identity provider such as Google without a real account. To test the full sign-in flow on your local stack and in CI, create an OIDC provider whose issuer is a mock OIDC server, such as [Mockatoo](https://mockatoo.globalunderdog.com/docs/supabase). Use the mock provider's identifier in development and tests, and your real provider in production.
+
+<Admonition type="caution">
+
+A mock provider lets anyone with an account on the mock sign in to your project. Add a mock provider only to local and test projects, never to a production project.
+
+</Admonition>
+
 ## Advanced configuration
 
 ### PKCE
