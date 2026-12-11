@@ -43,14 +43,9 @@ export const PipelineRegionField = ({
       isReactForm={false}
       layout="horizontal"
       label="Pipeline region"
-      afterLabel={
-        isPreparing && (
-          <Loader2Icon aria-hidden="true" className="size-4 animate-spin text-foreground-light" />
-        )
-      }
       description={description}
     >
-      <PipelineRegionDisplay cluster={cluster} />
+      <PipelineRegionDisplay cluster={cluster} isPreparing={isPreparing} />
     </FormItemLayout>
   )
 }
@@ -72,9 +67,11 @@ export const PipelineRegionReadonly = ({
 const PipelineRegionDisplay = ({
   cluster,
   className,
+  isPreparing = false,
 }: {
   cluster: ReturnType<typeof usePipelineRegion>
   className?: string
+  isPreparing?: boolean
 }) => {
   const regionCode = cluster ? cluster.region_code : PIPELINE_REGION.code
 
@@ -94,6 +91,9 @@ const PipelineRegionDisplay = ({
       {regionCode && (
         <span className="shrink-0 font-mono text-xs text-foreground-lighter">{regionCode}</span>
       )}
+      <span aria-hidden="true" className="ml-auto flex size-4 shrink-0 items-center justify-center">
+        {isPreparing && <Loader2Icon className="size-4 animate-spin text-foreground-light" />}
+      </span>
     </div>
   )
 }
