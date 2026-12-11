@@ -88,6 +88,7 @@ export const OrganizationDropdown = ({
         <>
           <BoxesIcon size={14} strokeWidth={1.5} className="text-foreground-lighter" />
           <span
+            title={orgName}
             className={cn(
               'md:max-w-32 lg:max-w-64 truncate hidden md:block',
               !!selectedOrganization ? 'text-foreground' : 'text-foreground-lighter'
