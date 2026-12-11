@@ -18,14 +18,6 @@ const setup: Setup = {
   setup_status: 'complete',
   steps: [],
   tables: [],
-  fdw_status: {
-    extension_available: true,
-    extension_installed: true,
-    foreign_schema_imported: true,
-    schema_created: true,
-    server_configured: true,
-    wrapper_installed: true,
-  },
 }
 const mockSetup = (status: Setup['setup_status'] = 'complete') =>
   addAPIMock({

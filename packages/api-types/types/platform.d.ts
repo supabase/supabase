@@ -5549,7 +5549,7 @@ export interface paths {
     post?: never
     /**
      * Disable Warehouse
-     * @description Asynchronously stop and delete Warehouse replication, remove its publication, FDW, and reader group, and revoke external catalog access. Optionally delete the DuckLake catalog schema and managed Storage bucket with delete_data=true, requiring SQL and Storage admin write permissions on the configured destination. Poll setup-status for completion. Source tables are preserved.
+     * @description Asynchronously stop and delete Warehouse replication, remove its publication and reader group, and revoke external catalog access. Optionally delete the DuckLake catalog schema and managed Storage bucket with delete_data=true, requiring SQL and Storage admin write permissions on the configured destination. Poll setup-status for completion. Source tables are preserved.
      */
     delete: operations['WarehouseController_deleteWarehouse']
     options?: never
@@ -5601,26 +5601,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/platform/warehouse/{ref}/refresh-schema': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Refresh the Warehouse foreign schema
-     * @description Reinstall the project Warehouse FDW schema asynchronously without restarting replication or waiting for a table copy.
-     */
-    post: operations['WarehouseController_refreshSchema']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/platform/warehouse/{ref}/setup': {
     parameters: {
       query?: never
@@ -5632,7 +5612,7 @@ export interface paths {
     put?: never
     /**
      * Set up Warehouse
-     * @description Replace the Warehouse publication with the complete requested selection and start syncing. Optionally select another Supabase project for both the DuckLake PostgreSQL catalog and Storage using destination_project_ref; SQL and Storage admin write permissions are required on that project. The configured destination is reused on subsequent requests and cannot be changed through setup. Schema targets include the currently eligible tables in that schema. For backward compatibility, an empty targets array asynchronously stops and deletes the Warehouse pipeline and publication, disables external catalog access, removes the Warehouse reader group, and uninstalls the Warehouse FDW and its dependent foreign tables. Warehouse FDW installation is opt-in, remains on the source project, and is ignored for an empty selection. Prefer DELETE to disable Warehouse and optionally delete its data; poll setup-status for completion.
+     * @description Replace the Warehouse publication with the complete requested selection and start syncing. Optionally select another Supabase project for both the DuckLake PostgreSQL catalog and Storage using destination_project_ref; SQL and Storage admin write permissions are required on that project. The configured destination is reused on subsequent requests and cannot be changed through setup. Schema targets include the currently eligible tables in that schema. For backward compatibility, an empty targets array asynchronously stops and deletes the Warehouse pipeline and publication, disables external catalog access, and removes the Warehouse reader group. Prefer DELETE to disable Warehouse and optionally delete its data; poll setup-status for completion.
      */
     post: operations['WarehouseController_setup']
     delete?: never
@@ -5650,7 +5630,7 @@ export interface paths {
     }
     /**
      * Get Warehouse setup status
-     * @description Return Warehouse setup or disable status. During and after teardown, persisted lifecycle state is returned without querying the Pipelines API or inspecting the project FDW. Otherwise completion follows replication and table copy state.
+     * @description Return Warehouse setup or disable status. During and after teardown, persisted lifecycle state is returned without querying the Pipelines API. Otherwise completion follows replication and table copy state.
      */
     get: operations['WarehouseController_getSetupStatus']
     put?: never
@@ -5696,26 +5676,6 @@ export interface paths {
      * @description Remove the table from the Warehouse publication so it stops syncing. Existing DuckLake data is left in place.
      */
     delete: operations['WarehouseController_detachTable']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/platform/warehouse/{ref}/tables/{schema}/{name}/snapshots': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * List Warehouse snapshots for a table
-     * @description Return available DuckLake snapshots for a Warehouse-linked table. The snapshots are read from the Warehouse FDW in the project database.
-     */
-    get: operations['WarehouseController_getTableSnapshots']
-    put?: never
-    post?: never
-    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -7382,26 +7342,6 @@ export interface components {
         kubernetes_cluster_force?: boolean
         /** @description Override the Kubernetes cluster for initial project placement, bypassing load-balancing. In production, dashboard AWS_K8S requests require advanced deployment to be enabled for the organization; system requests remain supported. */
         kubernetes_cluster_id?: string
-        warehouse_fdw?: {
-          /** @description AWS ACM Private CA ARN used by the worker to issue per-project warehouse FDW client certificates. Defaults to the worker environment configuration when omitted. */
-          client_certificate_authority_arn?: string
-          /** @description Optional URI SAN to place in the issued client certificate. Defaults to spiffe://supabase/<environment>/postgres/<project-ref>/<database-identifier>. */
-          client_certificate_identity_uri?: string
-          client_certificate_ttl_days?: number
-          connect_timeout_ms?: number
-          enabled?: boolean
-          endpoint: string
-          jwt_audience?: string
-          jwt_issuer?: string
-          jwt_kid: string
-          jwt_ttl_secs?: number
-          request_timeout_ms?: number
-          /** @description Optional legacy input. The platform derives the runtime AWS Secrets Manager prefix from the project ref as warehouse-fdw/<project-ref>. */
-          secret_prefix?: string
-          secret_region?: string
-          stream_idle_timeout_ms?: number
-          tls_domain_name?: string
-        }
       }
       data_api_exposed_schemas?: string[]
       data_api_revoke_default_privileges?: boolean
@@ -17899,11 +17839,6 @@ export interface components {
        * @example zyxwvutsrqponmlkjihg
        */
       destination_project_ref?: string
-      /**
-       * @description Whether to configure and install the Warehouse FDW in the project database. Defaults to false. Ignored when targets is empty.
-       * @example false
-       */
-      install_fdw?: boolean
       /** @description Complete selection of schemas and individual tables to copy, replacing the previous selection. Schema targets expand to the eligible tables present when the request is processed. An empty array asynchronously disables Warehouse while retaining its data. Prefer DELETE to disable Warehouse; poll setup-status for completion. */
       targets: (
         | {
@@ -17995,39 +17930,6 @@ export interface components {
       }
       /** @description Warehouse cleanup failure, when present. */
       error?: string
-      /** @description Project database FDW setup markers; null during or after teardown, when setup inspection is inapplicable. */
-      fdw_status: {
-        /**
-         * @description Whether fdw_warehouse is available to install on the project database instance
-         * @example true
-         */
-        extension_available: boolean
-        /**
-         * @description Whether the fdw_warehouse extension exists in the project database
-         * @example true
-         */
-        extension_installed: boolean
-        /**
-         * @description Whether the Warehouse foreign schema import has exposed the Warehouse snapshots table
-         * @example true
-         */
-        foreign_schema_imported: boolean
-        /**
-         * @description Whether the local Warehouse schema exists in the project database
-         * @example true
-         */
-        schema_created: boolean
-        /**
-         * @description Whether the Warehouse foreign server exists in the project database
-         * @example true
-         */
-        server_configured: boolean
-        /**
-         * @description Whether the Warehouse foreign data wrapper exists in the project database
-         * @example true
-         */
-        wrapper_installed: boolean
-      } | null
       /**
        * @description Warehouse replication pipeline ID when it exists
        * @example 03dg2o5teb2eucxr9ggh3uie6
@@ -18059,13 +17961,13 @@ export interface components {
          * @example warehouse_copy
          * @enum {string}
          */
-        name: 'warehouse_pipeline' | 'warehouse_copy' | 'warehouse_fdw'
+        name: 'warehouse_pipeline' | 'warehouse_copy'
         /**
          * @description Derived Warehouse setup step status
          * @example running
          * @enum {string}
          */
-        status: 'waiting' | 'running' | 'completed' | 'skipped' | 'error'
+        status: 'waiting' | 'running' | 'completed' | 'error'
       }[]
       /** @description Warehouse linked tables and replication-derived sync state */
       tables: {
@@ -18106,37 +18008,6 @@ export interface components {
          * @example 197912092672
          */
         warehouse_size_bytes?: number
-      }[]
-    }
-    WarehouseTableSnapshotsResponse_Output: {
-      /** @description Available Warehouse snapshots for the project catalog. */
-      snapshots: {
-        /**
-         * @description Snapshot author, when available.
-         * @example postgres
-         */
-        author: string | null
-        /** @description Snapshot change metadata returned by the Warehouse FDW. */
-        changes: string | null
-        /** @description Additional snapshot commit metadata returned by the Warehouse FDW. */
-        commit_extra_info: string | null
-        /** @description Snapshot commit message, when available. */
-        commit_message: string | null
-        /**
-         * @description DuckLake schema version. Returned as a string because the source value is bigint.
-         * @example 7
-         */
-        schema_version: string | null
-        /**
-         * @description DuckLake snapshot id. Returned as a string because the source value is bigint.
-         * @example 42
-         */
-        snapshot_id: string
-        /**
-         * @description Snapshot timestamp returned by the Warehouse FDW.
-         * @example 2026-06-24 08:00:00+00
-         */
-        snapshot_time: string | null
       }[]
     }
     WarehouseTablesResponse_Output: {
@@ -38415,64 +38286,6 @@ export interface operations {
       }
     }
   }
-  WarehouseController_refreshSchema: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Warehouse foreign schema refresh accepted. */
-      202: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['PlanGateErrorBody']
-        }
-      }
-      /** @description Forbidden action */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Rate limit exceeded */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Unexpected error while refreshing the Warehouse foreign schema. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
   WarehouseController_setup: {
     parameters: {
       query?: never
@@ -38700,64 +38513,6 @@ export interface operations {
         content?: never
       }
       /** @description Unexpected error while detaching Warehouse table. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  WarehouseController_getTableSnapshots: {
-    parameters: {
-      query?: {
-        /** @description Maximum number of snapshots to return. */
-        limit?: number
-      }
-      header?: never
-      path: {
-        /** @description Postgres table name */
-        name: string
-        /** @description Project ref */
-        ref: string
-        /** @description Postgres schema name */
-        schema: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Warehouse snapshots. */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['WarehouseTableSnapshotsResponse_Output']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Forbidden action */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Rate limit exceeded */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Unexpected error while listing Warehouse snapshots. */
       500: {
         headers: {
           [name: string]: unknown
