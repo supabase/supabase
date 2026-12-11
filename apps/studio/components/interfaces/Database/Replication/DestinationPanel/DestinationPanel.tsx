@@ -146,7 +146,6 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     ensureRegionSource,
     isCreatingSource,
     hasAttemptedRegion,
-    isRetryingRegion,
     attemptedClusterId,
     error: sourcePreparationError,
     reset: resetRegionSource,
@@ -358,7 +357,6 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
                 databaseRegion={editMode ? undefined : databaseRegion}
                 isPreparingRegion={isPreparingRegion}
                 isDatabaseRegionBlocked={isDatabaseRegionBlocked}
-                isRetryingRegion={hasAttemptedCurrentRegion && isRetryingRegion}
                 regionPreparationFailure={
                   regionSourceError
                     ? {

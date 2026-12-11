@@ -78,7 +78,6 @@ interface DestinationFormProps {
   databaseRegion?: string
   isPreparingRegion?: boolean
   isDatabaseRegionBlocked?: boolean
-  isRetryingRegion?: boolean
   regionPreparationFailure?: { error: StudioError; onRetry: () => void }
   onStartCreationValidation?: (clusterId: string | undefined) => boolean
 }
@@ -95,7 +94,6 @@ export const DestinationForm = ({
   databaseRegion,
   isPreparingRegion = false,
   isDatabaseRegionBlocked = false,
-  isRetryingRegion = false,
   regionPreparationFailure,
   onStartCreationValidation,
 }: DestinationFormProps) => {

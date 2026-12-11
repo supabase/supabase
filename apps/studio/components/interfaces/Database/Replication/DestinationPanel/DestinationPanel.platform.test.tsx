@@ -171,7 +171,7 @@ test('opens the panel with a source only in a non-default region', async () => {
   renderPanel()
 
   await screen.findByText('Pipeline region is ready')
-  expect(screen.queryByText('Pipeline region', { exact: true })).not.toBeInTheDocument()
+  expect(screen.getByText('Selected automatically based on your database region.')).toBeVisible()
 })
 
 test('requires a successful source lookup for each new form despite cached source data', async () => {
@@ -222,7 +222,7 @@ test('keeps the form open when preparation cannot refresh its only enabled sourc
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
   await userEvent.click(await screen.findByText('Select publication'))
   expect(await screen.findByText('frankfurt')).toBeVisible()
-  expect(screen.queryByText('Pipeline region', { exact: true })).not.toBeInTheDocument()
+  expect(screen.getByText('Selected automatically based on your database region.')).toBeVisible()
   expect(screen.getByLabelText('Pipeline name')).toHaveValue('Warehouse')
 })
 
@@ -292,7 +292,7 @@ test.each([undefined, ''])(
     await user.click(retry)
 
     await screen.findByText('Pipeline region is ready')
-    expect(screen.queryByText('Pipeline region', { exact: true })).not.toBeInTheDocument()
+    expect(screen.getByText('Selected automatically based on your database region.')).toBeVisible()
     await user.click(await screen.findByText('Select publication'))
     expect(await screen.findByText('frankfurt')).toBeVisible()
     expect(writes).toEqual([FRANKFURT.cluster_id])
@@ -356,7 +356,7 @@ test('uses the API default from a different cluster context for an unsupported d
   await expectRegion(SINGAPORE)
   expect(
     screen.getByText(
-      `Pipelines are not yet available in your database region (${region}), so this pipeline will run in Singapore.`
+      `Pipelines is not yet available in your database region (${region}), so this pipeline uses Singapore.`
     )
   ).toBeVisible()
   await userEvent.click(await screen.findByText('Select publication'))
@@ -418,7 +418,9 @@ test.each(['success', 'creation failure', 'refresh failure'])(
       await waitFor(() =>
         expect(screen.queryByText('Failed to prepare pipeline region')).not.toBeInTheDocument()
       )
-      expect(screen.queryByText('Pipeline region', { exact: true })).not.toBeInTheDocument()
+      expect(
+        screen.getByText('Selected automatically based on your database region.')
+      ).toBeVisible()
     }
     await userEvent.click(await screen.findByText('Select publication'))
     expect(await screen.findByText('frankfurt')).toBeVisible()
