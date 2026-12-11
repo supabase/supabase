@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Signed Resumable Upload Supabase + UppyJS</title>
-    <link href="https://releases.transloadit.com/uppy/v3.6.1/uppy.min.css" rel="stylesheet" />
+    <link href="https://releases.transloadit.com/uppy/v6.0.9/uppy.min.css" rel="stylesheet" />
 
     <style>
       html {
@@ -42,7 +42,7 @@
         Uppy,
         Dashboard,
         Tus,
-      } from 'https://releases.transloadit.com/uppy/v3.6.1/uppy.min.mjs'
+      } from 'https://releases.transloadit.com/uppy/v6.0.9/uppy.min.mjs'
 
       const SUPABASE_PUBLISHABLE_KEY = '' // your project's publishable (anon) key
       const PROJECT_URL = 'http://127.0.0.1:54321'
@@ -65,9 +65,7 @@
       var uppy = new Uppy()
         .use(Dashboard, {
           inline: true,
-          limit: 10,
           target: '#drag-drop-area',
-          showProgressDetails: true,
         })
         .use(Tus, {
           endpoint: `${PROJECT_URL}/storage/v1/upload/resumable/sign`,
@@ -82,28 +80,33 @@
           },
         })
 
-      uppy.on('file-added', async (file) => {
+      uppy.on('file-added', (file) => {
         const supabaseMetadata = {
           bucketName: STORAGE_BUCKET,
           objectName: file.name,
           contentType: file.type,
         }
 
-        file.meta = {
-          ...file.meta,
-          ...supabaseMetadata,
-        }
-
-        // Important - add signing token header
-        const token = await getSignedUploadToken(file.name)
-        uppy.setFileState(file.id, {
-            tus: {
-                headers: {
-                  'x-signature': token,
-                }
-            }
-        })
+        uppy.setFileMeta(file.id, supabaseMetadata)
       })
+
+      // Important - add the signing token header before each file uploads.
+      // Per-file headers replace the plugin's headers, so include apikey again.
+      uppy.addPreProcessor((fileIDs) =>
+        Promise.all(
+          fileIDs.map(async (fileID) => {
+            const token = await getSignedUploadToken(uppy.getFile(fileID).name)
+            uppy.setFileState(fileID, {
+              tus: {
+                headers: {
+                  apikey: SUPABASE_PUBLISHABLE_KEY,
+                  'x-signature': token,
+                },
+              },
+            })
+          }),
+        ),
+      )
 
       uppy.on('complete', (result) => {
         console.log('Upload complete! We’ve uploaded these files:', result.successful)

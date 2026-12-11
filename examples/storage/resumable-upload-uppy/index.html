@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Resumable Upload Supabase + UppyJS</title>
-    <link href="https://releases.transloadit.com/uppy/v3.6.1/uppy.min.css" rel="stylesheet" />
+    <link href="https://releases.transloadit.com/uppy/v6.0.9/uppy.min.css" rel="stylesheet" />
 
     <style>
       html {
@@ -42,7 +42,7 @@
         Uppy,
         Dashboard,
         Tus,
-      } from 'https://releases.transloadit.com/uppy/v3.6.1/uppy.min.mjs'
+      } from 'https://releases.transloadit.com/uppy/v6.0.9/uppy.min.mjs'
 
       const SUPABASE_PUBLISHABLE_KEY = 'replace-with-your-publishable-key'
       const SUPABASE_PROJECT_ID = 'replace-with-your-project-id'
@@ -50,14 +50,12 @@
       const BEARER_TOKEN='replace-with-your-bearer-token'
 
       const folder = ''
-      const supabaseStorageURL = `https://${SUPABASE_PROJECT_ID}.supabase.co/storage/v1/upload/resumable`
+      const supabaseStorageURL = `https://${SUPABASE_PROJECT_ID}.storage.supabase.co/storage/v1/upload/resumable`
 
       var uppy = new Uppy()
         .use(Dashboard, {
           inline: true,
-          limit: 10,
           target: '#drag-drop-area',
-          showProgressDetails: true,
         })
         .use(Tus, {
           endpoint: supabaseStorageURL,
@@ -80,10 +78,7 @@
           contentType: file.type,
         }
 
-        file.meta = {
-          ...file.meta,
-          ...supabaseMetadata,
-        }
+        uppy.setFileMeta(file.id, supabaseMetadata)
 
         console.log('file added', file)
       })
