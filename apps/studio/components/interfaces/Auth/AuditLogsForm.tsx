@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useFlag, useParams } from 'common'
+import { IS_PLATFORM, useFlag, useParams } from 'common'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -16,6 +16,7 @@ import {
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import * as z from 'zod'
 
+import { SELF_HOSTED_AUTH_AUDIT_LOGS_QUERY } from '@/components/interfaces/Settings/Logs/Logs.constants'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
@@ -59,7 +60,7 @@ export const AuditLogsForm = () => {
   const authAuditLogsQuery = pickLogsQueryBuilder(
     useOtel,
     AUTH_AUDIT_LOGS_QUERY_OTEL,
-    AUTH_AUDIT_LOGS_QUERY
+    IS_PLATFORM ? AUTH_AUDIT_LOGS_QUERY : SELF_HOSTED_AUTH_AUDIT_LOGS_QUERY
   )
   const authAuditLogsUrl = `/project/${projectRef}/logs/explorer?q=${encodeURIComponent(authAuditLogsQuery)}`
 

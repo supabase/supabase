@@ -7,8 +7,37 @@ const bigQueryConstructs =
   /unnest|cross join|left join|regexp_contains|cast\(\s*timestamp|count\(\*\)/i
 
 describe('getLogsTemplates', () => {
-  it('returns the original templates when the OTEL engine is off', () => {
-    expect(getLogsTemplates(false)).toBe(TEMPLATES)
+  it('returns the original templates on the platform when the OTEL engine is off', () => {
+    expect(getLogsTemplates(false, true)).toBe(TEMPLATES)
+  })
+
+  it('queries auth_logs for Auth Audit Logs on self-hosted', () => {
+    const selfHosted = getLogsTemplates(false, false)
+    const auditLogs = selfHosted.find((t) => t.label === 'Auth Audit Logs')!.searchString
+    expect(auditLogs).toMatch(/from auth_logs/i)
+    expect(auditLogs).not.toMatch(/auth_audit_logs/i)
+  })
+
+  it('only offers templates the self-hosted Logflare backend can run', () => {
+    const selfHosted = getLogsTemplates(false, false)
+    expect(selfHosted.filter((t) => t.mode === 'custom').map((t) => t.label)).toEqual([
+      'Commits By User',
+      'Auth Endpoint Events',
+      'Auth Audit Logs',
+    ])
+    // Simple-mode templates are plain searches and stay available
+    for (const template of TEMPLATES.filter((t) => t.mode === 'simple')) {
+      expect(selfHosted).toContain(template)
+    }
+    for (const template of selfHosted.filter((t) => t.mode === 'custom')) {
+      expect(template.searchString, `"${template.label}" uses a datetime cast`).not.toMatch(
+        /as datetime/i
+      )
+    }
+  })
+
+  it('uses the ClickHouse rewrites on self-hosted when the OTEL engine is on', () => {
+    expect(getLogsTemplates(true, false)).toEqual(getLogsTemplates(true, true))
   })
 
   it('gives every custom template a ClickHouse rewrite when OTEL is on', () => {
