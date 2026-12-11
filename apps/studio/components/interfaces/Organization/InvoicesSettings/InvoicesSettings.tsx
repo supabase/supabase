@@ -1,11 +1,5 @@
 import dayjs from 'dayjs'
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  FileTextIcon,
-  ReceiptIcon,
-  ScrollTextIcon,
-} from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, ReceiptIcon, ScrollTextIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
 import { toast } from 'sonner'
@@ -23,7 +17,10 @@ import {
 } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { InvoiceAmountCell } from './InvoiceAmountCell'
 import InvoicePayButton from './InvoicePayButton'
+import { InvoicePaymentMethod } from './InvoicePaymentMethod'
+import { getInvoiceAmounts, getInvoicePaymentParts } from './InvoicesSettings.utils'
 import { InvoiceStatus } from '@/components/interfaces/Billing/Invoices.types'
 import InvoiceStatusBadge from '@/components/interfaces/Billing/InvoiceStatusBadge'
 import { AlertError } from '@/components/ui/AlertError'
@@ -36,7 +33,6 @@ import { useInvoicesQuery } from '@/data/invoices/invoices-query'
 import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-utils'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
-import { formatCurrency } from '@/lib/helpers'
 import { Organization } from '@/types/base'
 
 const PAGE_LIMIT = 5
@@ -137,14 +133,9 @@ export const InvoicesSettings = () => {
       <Table>
         <TableHeader>
           <TableRow>
-            {invoices.length > 0 && (
-              <TableHead className="w-2">
-                <span className="sr-only">Icon</span>
-              </TableHead>
-            )}
-            <TableHead className={cn(tableHeadClassName)}>Date</TableHead>
-            <TableHead className={cn(tableHeadClassName)}>Amount</TableHead>
-            <TableHead className={cn(tableHeadClassName)}>Invoice number</TableHead>
+            <TableHead className={cn(tableHeadClassName)}>Invoice</TableHead>
+            <TableHead className={cn(tableHeadClassName, 'text-right')}>Amount</TableHead>
+            <TableHead className={cn(tableHeadClassName)}>Payment method</TableHead>
             <TableHead className={cn(tableHeadClassName)}>Status</TableHead>
             <TableHead>
               <span className="sr-only">Actions</span>
@@ -155,17 +146,14 @@ export const InvoicesSettings = () => {
           {isLoading ? (
             new Array(6).fill(0).map((_, idx) => (
               <TableRow key={`loading-${idx}`}>
-                <TableCell colSpan={invoices.length > 0 ? 6 : 5}>
+                <TableCell colSpan={5}>
                   <ShimmeringLoader />
                 </TableCell>
               </TableRow>
             ))
           ) : isError ? (
             <TableRow className="rounded-b">
-              <TableCell
-                colSpan={invoices.length > 0 ? 6 : 5}
-                className="p-0! rounded-b! overflow-hidden"
-              >
+              <TableCell colSpan={5} className="p-0! rounded-b! overflow-hidden">
                 <AlertError
                   className="border-0 rounded-none"
                   error={error}
@@ -183,24 +171,20 @@ export const InvoicesSettings = () => {
             <>
               {invoices.map((x) => {
                 const hasInvoicePdf = Boolean(x.invoice_pdf)
+                const amounts = getInvoiceAmounts(x)
+                const paymentParts = getInvoicePaymentParts(x)
 
                 return (
                   <TableRow key={x.id}>
-                    <TableCell className="w-2">
-                      <FileTextIcon
-                        aria-hidden="true"
-                        size={16}
-                        className="text-foreground-muted"
-                      />
-                    </TableCell>
                     <TableCell>
                       <p>{dayjs(x.period_end * 1000).format('MMM DD, YYYY')}</p>
+                      <p className="font-mono text-foreground-light">{x.number}</p>
                     </TableCell>
                     <TableCell translate="no">
-                      <p>{formatCurrency(x.amount_due / 100)}</p>
+                      <InvoiceAmountCell amounts={amounts} />
                     </TableCell>
                     <TableCell>
-                      <p className="font-mono text-foreground-light">{x.number}</p>
+                      <InvoicePaymentMethod parts={paymentParts} />
                     </TableCell>
                     <TableCell>
                       <InvoiceStatusBadge
@@ -225,7 +209,7 @@ export const InvoicesSettings = () => {
                           variant="outline"
                           className="w-7"
                           icon={<ScrollTextIcon size={16} strokeWidth={1.5} />}
-                          aria-label="Download invoice"
+                          aria-label={`Download invoice PDF for ${x.number}`}
                           disabled={!hasInvoicePdf}
                           onClick={() => fetchInvoice(x.id)}
                           tooltip={{
@@ -243,7 +227,7 @@ export const InvoicesSettings = () => {
                             variant="outline"
                             className="w-7"
                             icon={<ReceiptIcon size={16} strokeWidth={1.5} />}
-                            aria-label="Download receipt"
+                            aria-label={`Download receipt for ${x.number}`}
                             onClick={() => fetchReceipt(x.id)}
                             tooltip={{ content: { side: 'bottom', text: 'Download receipt' } }}
                           />
