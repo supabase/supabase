@@ -105,13 +105,14 @@ export const frameworks = [
   },
   {
     name: 'Blazor WebAssembly',
-    icon: '/docs/img/icons/dotnet-icon',
+    icon: '/docs/img/icons/dotnet-blazor-icon',
     href: '/guides/getting-started/quickstarts/blazor-webassembly',
+    hasLightIcon: true,
     enabled: sdkCsharpEnabled,
   },
   {
     name: '.NET MAUI',
-    icon: '/docs/img/icons/dotnet-icon',
+    icon: '/docs/img/icons/dotnet-maui-icon.png',
     href: '/guides/getting-started/quickstarts/dotnet-maui',
     enabled: sdkCsharpEnabled,
   },
