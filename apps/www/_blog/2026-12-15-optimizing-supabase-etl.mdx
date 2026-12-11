@@ -98,9 +98,9 @@ We had metrics, but no detailed CPU profile showing which functions were expensi
 
 ## Turning off compression
 
-Compression makes requests to destination smaller but costs CPU time. We had turned on compression expecting smaller requests to transfer faster. But with large, text-heavy rows and only half a CPU the cost of compression outweighed the benefit of smaller requests.
+Compression makes requests to the destination smaller, but it costs CPU time. We had turned on compression expecting smaller requests to transfer faster. But with large, text-heavy rows and only half a CPU, the cost of compression outweighed the benefit of smaller requests.
 
-Compression has a second, less obvious cost: it blocked ETL’s only worker thread. The BigQuery client compresses each message directly on that worker, in one uninterrupted step, instead of handing it off to another thread. Until a message was compressed, nothing else could run. Parsing rows, building batches, and handling BigQuery’s responses all had to wait.
+Compression has a second, less obvious cost: it blocks ETL’s only worker thread. The BigQuery client compresses each message directly on that worker, in one uninterrupted step, instead of handing it off to another thread. Until a message was compressed, nothing else could run. Parsing rows, building batches, and handling BigQuery’s responses all had to wait.
 
 The fix was a single setting. We made GZIP optional in the client and turned it off for ETL:
 
@@ -114,7 +114,7 @@ let storage_config = StorageApiConfig {
 };
 ```
 
-Together with some other client tuning, this raised copy throughput from about 17.5 MB/s to 79–80 MB/s. At the same time, the worker thread's busy time _fell_, from 86–90% to about 60%. This tradeoff yielded better performance as the network could easily carry the uncompressed data but the limited CPU couldn’t compress fast enough.
+Together with some other client tuning, this raised copy throughput from about 17.5 MB/s to 79–80 MB/s. At the same time, the worker thread’s busy time _fell_, from 86–90% to about 60%. The tradeoff paid off: the network could easily carry the uncompressed data, but the limited CPU couldn’t compress it fast enough.
 
 We also stopped encoding rows twice. Before, checking a row’s size and then encoding it for sending could format values like dates, UUIDs, and JSON twice. Now ETL encodes each row once and reuses the bytes.
 
