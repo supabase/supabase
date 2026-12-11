@@ -24,7 +24,10 @@ import {
   AuthorizeImpersonationWarning,
   AuthorizeRequesterDetails,
 } from '@/components/interfaces/Organization/OAuthApps/AuthorizeRequesterDetails'
-import { getOAuthImpersonationWarning } from '@/components/interfaces/Organization/OAuthApps/OAuthApps.utils'
+import {
+  getOAuthImpersonationWarning,
+  getRedirectDisplayOrigin,
+} from '@/components/interfaces/Organization/OAuthApps/OAuthApps.utils'
 import {
   InterstitialActionError,
   InterstitialLayout,
@@ -99,7 +102,9 @@ export function ApiAuthorizationMainView({
   const isExpired = dayjs().isAfter(dayjs(requester.expires_at))
   const showReadyContent = !isExpired && organizations._tag === 'success'
   const redirectUrl = requester.redirect_uri
-  const externalRedirectUrl = isExternalRedirectUrl(redirectUrl) ? redirectUrl : undefined
+  const externalRedirectUrl = isExternalRedirectUrl(redirectUrl)
+    ? (getRedirectDisplayOrigin(redirectUrl) ?? undefined)
+    : undefined
 
   return (
     <InterstitialLayout

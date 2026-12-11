@@ -193,7 +193,7 @@ function isAssignableJitRole(role: PgRole) {
   )
 }
 
-function serializeAllowedNetworks(roleObj: {
+export function serializeAllowedNetworks(roleObj: {
   allowed_networks?: {
     allowed_cidrs?: ReadonlyArray<{ cidr: string }>
     allowed_cidrs_v6?: ReadonlyArray<{ cidr: string }>

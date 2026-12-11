@@ -58,6 +58,19 @@ Before drafting, pick the page's template and confirm it with the requester.
 
 For `/kb`, this gate applies to guides (`apps/kb/src/content/guides/`). Skip it for FAQs (`apps/kb/src/content/faqs/`): an FAQ answers its question in the first sentence of the body, as `apps/kb/AGENTS.md` defines.
 
+## Phase 1.7 — Tutorial check
+
+A page that sets out to teach is a tutorial, even when the request is for an explainer or a how-to guide. When Phase 1.6 picked one of those, look for these signs before drafting:
+
+- It builds something to explain a concept, not to finish the reader's task.
+- It uses sample data, such as a `todos` table, instead of placeholders.
+- Most steps stop to explain why.
+- The result needs two or more features working together.
+- It's for readers new to the product or concept.
+- The opening promises the reader will learn or understand something.
+
+When two or more are true, name them and ask the requester whether to write a [tutorial](../../../apps/docs/style-guide/templates/tutorial.md) instead of the page, or alongside it. On a yes, go back to Phase 1.6 with the tutorial template. If the requester is unavailable, draft what they asked for and note the proposal in the handoff.
+
 ## Phase 2 — Draft
 
 - For `apps/docs` pages, follow `apps/docs` MDX conventions (component usage, frontmatter, code sample wiring). See [`ask-the-docs`](../ask-the-docs/SKILL.md) for the pipeline details rather than re-deriving them. For `/kb` content, follow `apps/kb/AGENTS.md` instead: plain GitHub-flavored Markdown, no components, and frontmatter with `title`, `description`, and `topics`.
@@ -67,6 +80,7 @@ For `/kb`, this gate applies to guides (`apps/kb/src/content/guides/`). Skip it 
 - **Write timeless documentation, cut redundancy, and prefer a paragraph to a single-item list.** See [timeless documentation](../../../apps/docs/style-guide/03-page-structure.md#write-timeless-documentation), [brevity](../../../apps/docs/style-guide/01-voice-and-tone.md#brevity), and [lists](../../../apps/docs/style-guide/02-elements.md#lists).
 - **Strip internal business context before the final draft.** HTML comments flagging PRD intent, roadmap speculation, internal ticket discussions, or "gap-fill" notes must be removed from MDX before handoff. Open-source docs shouldn't expose internal planning. Flag assumptions and open questions for reviewers in the PR description instead, not in the shipped content.
 - Search [`WORD_LIST.md`](../../../apps/docs/style-guide/WORD_LIST.md) when introducing or reviewing technical terms, UI actions, abbreviations, and potentially ambiguous language during drafting. Use the two-pass protocol in [Use with an AI agent](../../../apps/docs/style-guide/WORD_LIST.md#use-with-an-ai-agent) rather than reading the file end to end.
+- **Propose a diagram where the text explains how parts connect.** In `apps/docs` pages, when a passage walks through three or more components or a flow across systems, add a Mermaid diagram next to it, per [diagrams](../../../apps/docs/style-guide/02-elements.md#diagrams). Keep the prose: the diagram supports the text, it doesn't replace it.
 - Reuse repeated content through `apps/docs/content/_partials/` instead of copying it. For nav wiring, partials, and file placement, see [`ask-the-docs`](../ask-the-docs/SKILL.md)'s `app-map.md` and `federated-docs.md`.
 
 ## Phase 2.5 — Review checklist
@@ -84,6 +98,7 @@ Before handing off, confirm:
 - [ ] Future promises minimized where possible (timeless documentation principle)
 - [ ] No unnecessary redundancy (same point restated multiple ways)
 - [ ] Single-item lists avoided unless there's a specific reason
+- [ ] In `apps/docs` pages, a diagram added where the text explains how three or more parts connect, with `accTitle` and `accDescr`
 - [ ] Internal gap-fill and business context comments removed from MDX (keep only in PR description if needed for review)
 
 ### Compliance checklist
