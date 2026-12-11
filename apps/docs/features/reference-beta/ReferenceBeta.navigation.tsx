@@ -1,7 +1,7 @@
 'use client'
 
 import { NavigationMenuGuideListWrapper } from '~/components/Navigation/NavigationMenu/NavigationMenuGuideList'
-import NavigationMenuGuideListItems from '~/components/Navigation/NavigationMenu/NavigationMenuGuideListItems'
+import { NavigationMenuGuideListItems } from '~/components/Navigation/NavigationMenu/NavigationMenuGuideListItems'
 
 export interface ReferenceBetaNavItem {
   name: string
