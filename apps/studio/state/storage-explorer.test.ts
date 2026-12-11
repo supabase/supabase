@@ -62,6 +62,45 @@ function createState(bucket: Bucket, clientEndpoint = '') {
 }
 
 describe('uploadFiles', () => {
+  it('warns when only some files upload successfully', async ({ onTestFinished }) => {
+    onTestFinished(() => vi.restoreAllMocks())
+    addAPIMock({
+      method: 'delete',
+      path: '/platform/storage/:ref/buckets/:id/objects',
+      response: [],
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      response: BUCKET_A_LISTING,
+    })
+    const state = createState(makeBucket('bucket-a'))
+    state.columns = [
+      { id: null, name: 'bucket-a', path: '', status: STORAGE_ROW_STATUS.READY, items: [] },
+    ]
+    const toastId = 'upload-progress'
+    vi.spyOn(state, 'onUploadProgress').mockReturnValue(toastId)
+    const warningToast = vi.spyOn(toast, 'warning')
+    const successToast = vi.spyOn(toast, 'success')
+    vi.spyOn(Upload.prototype, 'findPreviousUploads').mockResolvedValue([])
+    vi.spyOn(Upload.prototype, 'start')
+      .mockImplementationOnce(function (this: Upload) {
+        this.options.onSuccess?.()
+      })
+      .mockImplementationOnce(function (this: Upload) {
+        this.options.onError?.(new Error('Upload failed'))
+      })
+
+    const files = [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')] as unknown as FileList
+    await state.uploadFiles({ files, columnIndex: 0 })
+
+    expect(warningToast).toHaveBeenCalledWith(
+      'Successfully uploaded 1 out of 2 files!',
+      expect.objectContaining({ id: toastId })
+    )
+    expect(successToast).not.toHaveBeenCalled()
+  })
+
   it('reports only the failed file when the remaining upload is cancelled', async ({
     onTestFinished,
   }) => {
