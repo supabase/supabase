@@ -57,7 +57,9 @@ Where you edit templates depends on how you run Supabase.
 
 Edit templates on the [Email Templates](/dashboard/project/_/auth/templates) page in the dashboard. The template builder uses the same [template variables](#terminology).
 
-You can also manage email templates using the Management API:
+You can also manage email templates using the Management API.
+
+The example PATCH replaces every subject and template listed in its request body and enables the listed notifications. Before running it against your project, save the current settings from the dashboard or the unfiltered GET response. Remove any fields you do not want to change.
 
 ```bash
 # Get your access token from https://supabase.com/dashboard/account/tokens
@@ -73,7 +75,8 @@ curl -X GET "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
 curl -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
   -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{
+  --data-binary @- <<'JSON'
+{
       "mailer_subjects_confirmation": "Confirm your email address",
       "mailer_templates_confirmation_content": "<h2>Confirm your email address</h2><p>Follow the link below to confirm this email address and finish signing up.</p><p><a href=\"{{ .ConfirmationURL }}\">Confirm email address</a></p>",
       "mailer_subjects_magic_link": "Your sign-in link",
@@ -107,7 +110,8 @@ curl -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
       "mailer_notifications_identity_unlinked_enabled": true,
       "mailer_subjects_identity_unlinked_notification": "A sign-in method was removed from your account",
       "mailer_templates_identity_unlinked_notification_content": "<h2>A sign-in method was removed</h2>\n\n<p>Your {{ .Provider }} account was removed as a sign-in method for {{ .Email }}.</p>\n<p>If you didn't make this change, contact support immediately.</p>"
-  }'
+}
+JSON
 ```
 
 ### Local development and self-hosted
