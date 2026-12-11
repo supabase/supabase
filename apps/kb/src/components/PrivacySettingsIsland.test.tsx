@@ -39,7 +39,7 @@ describe('PrivacySettingsIsland', () => {
 
     await act(async () => link!.click())
 
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Privacy Settings')
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Your Privacy Choices')
   })
 
   it('keeps the Privacy Settings label for non-US visitors', () => {
