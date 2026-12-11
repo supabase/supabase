@@ -45,7 +45,7 @@ A faster copy shrinks both the lag and WAL build up. And because the copy is a l
 
 ## The setup: a big table and half a CPU
 
-ETL reads existing rows with Postgres’s `COPY` command. It parses each row into typed values, groups rows into batches, and, for BigQuery, encodes each batch into a request. Every step costs CPU time, and in our test there wasn’t much to go around.
+ETL reads existing rows with Postgres’s `COPY` command. It parses each row into typed values, groups rows into batches, and, for BigQuery, encodes each batch into a request. Every step costs CPU time, and in our test ETL had only half a CPU to work with.
 
 <Img
   wide
@@ -60,23 +60,26 @@ ETL reads existing rows with Postgres’s `COPY` command. It parses each row int
   caption="In these runs in our testing environment, all of ETL’s tasks and the BigQuery client’s tasks shared one worker thread, so CPU-heavy work in one task held up the others."
 />
 
-The test table had large rows full of text. The setup stayed the same across all three runs in our testing environment:
+Our test table had large rows full of text. These settings stayed the same for every copy we measured:
 
 <div className="overflow-x-auto">
 
 | Setting                      | Value                                        |
 | ---------------------------- | -------------------------------------------- |
+| **Data**                     |                                              |
 | Rows                         | 1.82 million                                 |
 | Source `COPY` data           | 119.4 GB, about 66 kB of `COPY` text per row |
+| **Location**                 |                                              |
 | Source database and ETL      | AWS, Singapore region                        |
 | Destination                  | BigQuery, GCP Singapore region               |
+| **Resources**                |                                              |
 | ETL container CPU            | 0.25 request, 0.5 limit                      |
 | ETL container memory         | 500 MiB request, 600 MiB limit               |
 | Tokio runtime worker threads | 1                                            |
 
 </div>
 
-The 66 kB is the size of each row as `COPY` text. On disk, Postgres [compresses large values](https://www.postgresql.org/docs/current/storage-toast.html), so the rows take less space there.
+The 66 kB is the size of each row in the text format Postgres sends during `COPY`. On disk, Postgres [compresses large values](https://www.postgresql.org/docs/current/storage-toast.html), so the rows take less space there.
 
 ### Why half a CPU meant one worker
 
