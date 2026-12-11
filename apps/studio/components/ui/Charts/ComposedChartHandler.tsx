@@ -401,7 +401,8 @@ export function LazyComposedChartHandler(props: ComposedChartHandlerProps) {
   const anchorId = props.id ?? props.label.toLowerCase().replaceAll(' ', '-')
   return (
     <LazyChartWrapper id={anchorId}>
-      <ComposedChartHandler {...props} />
+      {/* Fill the grid cell so cards in the same row share a height, with or without a legend */}
+      <ComposedChartHandler {...props} className={cn('h-full', props.className)} />
     </LazyChartWrapper>
   )
 }
