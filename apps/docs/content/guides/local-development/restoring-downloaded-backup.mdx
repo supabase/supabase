@@ -32,13 +32,13 @@ Before you start, make sure you have:
 
 To restore the backup into a new local database, run these steps from your project folder. Replace `YOUR_DATE` with the date in the file name and `YOUR_POSTGRES_VERSION` with the version you found, such as `15.6.1.115`.
 
-1. Unzip the backup:
+1. Extract the backup:
 
    ```sh
    gunzip db_cluster-YOUR_DATE.backup.gz
    ```
 
-   Keep the unzipped `db_cluster-YOUR_DATE.backup` file readable by other users, which is the default for a new file. The database container reads it as a different user, and a private file, such as one with mode `600`, fails to restore. The file holds your production data, so keep it out of version control.
+   Keep the extracted `db_cluster-YOUR_DATE.backup` file readable by other users, which is the default for a new file. The database container reads it as a different user, and a private file, such as one with mode `600`, fails to restore. The file holds your production data, so keep it out of version control.
 
 2. Stop and delete any local database that already exists. Skip this step if you have never started a local stack in this project.
 
@@ -48,7 +48,7 @@ To restore the backup into a new local database, run these steps from your proje
 
    This deletes all local data. `supabase db start --from-backup` can't restore into an existing local database. It does nothing when the database is running, and it refuses when the database is stopped but its data remains.
 
-3. Create the project folder, unless a `supabase/` folder already exists:
+3. If a `supabase/` folder already exists, skip this step. Otherwise, initialize Supabase in your project folder:
 
    ```sh
    supabase init
@@ -74,13 +74,13 @@ The CLI can report success even when the restore failed, so check that your data
 
 To confirm the restore:
 
-1. Connect with `psql` and query a table that you know is in the backup, replacing `YOUR_TABLE` with its name:
+1. Connect with `psql` and query a table that you know is in the backup. Replace `YOUR_TABLE` with its name and `54322` with the `db.port` in `supabase/config.toml` if it differs:
 
    ```sh
    psql 'postgresql://postgres:postgres@localhost:54322/postgres' -c 'select count(*) from YOUR_TABLE;'
    ```
 
-2. Check that the count matches your project. If the connection is refused, the `postgres` role doesn't exist, which means the restore failed.
+2. Check that the count matches your project. If the connection is refused, confirm that the port matches `supabase/config.toml` and that the database container is running, then read the container log below before you conclude that the restore failed.
 
 If the restore failed, read the database container's log for the error, replacing `YOUR_PROJECT_ID` with the `project_id` in `supabase/config.toml`:
 
