@@ -12,7 +12,7 @@ export const aiOptInLevelSchema = z.enum([
 
 export type AiOptInLevel = z.infer<typeof aiOptInLevelSchema>
 
-export const getAiOptInLevel = (tags: string[] | undefined): AiOptInLevel => {
+export const getAiOptInLevel = (tags: readonly string[] | undefined): AiOptInLevel => {
   const hasSql = tags?.includes(OPT_IN_TAGS.AI_SQL)
   const hasData = tags?.includes(OPT_IN_TAGS.AI_DATA)
   const hasLog = tags?.includes(OPT_IN_TAGS.AI_LOG)

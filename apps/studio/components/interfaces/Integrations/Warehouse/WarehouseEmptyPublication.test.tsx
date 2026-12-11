@@ -91,6 +91,25 @@ const publicationTable: PublicationDetailsResponse['tables'][number] = {
   partition_parent_id: null,
 }
 
+const buildPublication = (
+  publicationTables: PublicationDetailsResponse['tables']
+): PublicationDetailsResponse => ({
+  name: 'supabase_warehouse',
+  config: {
+    type: 'tables',
+    tables: publicationTables.map(({ id, schema, name }) => ({
+      id,
+      schema,
+      name,
+      columns: null,
+      row_filter: null,
+    })),
+    operations: ['insert', 'update', 'delete', 'truncate'],
+    publish_via_partition_root: false,
+  },
+  tables: publicationTables,
+})
+
 function mockWarehouse({
   setupStatus = 'setting_up',
   publicationTables = [],
@@ -100,29 +119,14 @@ function mockWarehouse({
   publicationTables?: PublicationDetailsResponse['tables']
   hasPipeline?: boolean
 } = {}) {
-  const status: WarehouseSetupStatusResponse = {
+  let status: WarehouseSetupStatusResponse = {
     setup_status: setupStatus,
     pipeline_id: hasPipeline ? PIPELINE_ID : undefined,
     fdw_status: null,
     steps: [],
     tables: [],
   }
-  const publication: PublicationDetailsResponse = {
-    name: 'supabase_warehouse',
-    config: {
-      type: 'tables',
-      tables: publicationTables.map(({ id, schema, name }) => ({
-        id,
-        schema,
-        name,
-        columns: null,
-        row_filter: null,
-      })),
-      operations: ['insert', 'update', 'delete', 'truncate'],
-      publish_via_partition_root: false,
-    },
-    tables: publicationTables,
-  }
+  let publication = buildPublication(publicationTables)
 
   addAPIMock({ method: 'get', path: '/platform/projects/:ref', response: PROJECT })
   addAPIMock({
@@ -150,7 +154,14 @@ function mockWarehouse({
       )
     },
   })
-  return { status, publication }
+  return {
+    setPublicationTables: (tables: PublicationDetailsResponse['tables']) => {
+      publication = buildPublication(tables)
+    },
+    setStatusTables: (tables: WarehouseSetupStatusResponse['tables']) => {
+      status = { ...status, tables }
+    },
+  }
 }
 
 const renderOverview = () => {
@@ -163,28 +174,20 @@ describe('Warehouse with an empty publication', () => {
   test.each(['setting_up', 'copying'] as const)(
     'allows selecting tables before the first backfill while %s',
     async (setupStatus) => {
-      const { publication, status } = mockWarehouse({ setupStatus })
+      const { setPublicationTables, setStatusTables } = mockWarehouse({ setupStatus })
       const requests: unknown[] = []
       addAPIMock({
         method: 'post',
         path: '/platform/warehouse/:ref/setup',
         response: async ({ request }) => {
           requests.push(await request.json())
-          publication.tables = [publicationTable]
-          if (publication.config.type === 'tables') {
-            publication.config.tables = [
-              { id: 1, schema: 'public', name: 'orders', columns: null, row_filter: null },
-            ]
-          }
-          if (setupStatus === 'copying') {
-            status.tables = [
-              { schema: 'public', name: 'orders', copy_name: 'public.orders', state: 'syncing' },
-            ]
-          }
-          return HttpResponse.json<WarehouseSetupResponse>({
-            pipeline_id: PIPELINE_ID,
-            tables: status.tables,
-          })
+          setPublicationTables([publicationTable])
+          const tables: WarehouseSetupStatusResponse['tables'] =
+            setupStatus === 'copying'
+              ? [{ schema: 'public', name: 'orders', copy_name: 'public.orders', state: 'syncing' }]
+              : []
+          setStatusTables(tables)
+          return HttpResponse.json<WarehouseSetupResponse>({ pipeline_id: PIPELINE_ID, tables })
         },
       })
       renderOverview()

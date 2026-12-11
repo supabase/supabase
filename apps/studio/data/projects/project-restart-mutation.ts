@@ -14,8 +14,8 @@ export type ProjectRestartVariables = {
 type RestartProjectBody = components['schemas']['RestartProjectBody']
 
 export async function restartProject({ ref, identifier }: ProjectRestartVariables) {
-  const payload: RestartProjectBody = {}
-  if (identifier !== undefined) payload.database_identifier = identifier
+  const payload: RestartProjectBody =
+    identifier !== undefined ? { database_identifier: identifier } : {}
 
   const { data, error } = await post('/platform/projects/{ref}/restart', {
     params: { path: { ref } },

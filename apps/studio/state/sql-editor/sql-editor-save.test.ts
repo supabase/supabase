@@ -398,3 +398,109 @@ describe('save mechanism — updateFolder', () => {
     expect(t.state.folders['b']!.folder.name).toBe('B-old')
   })
 })
+
+describe('save mechanism — overlapping saves', () => {
+  function deferredUpserts(t: ReturnType<typeof setup>) {
+    const pending: { resolve: () => void; reject: (error: Error) => void }[] = []
+    t.upsertContent.mockImplementation(
+      () =>
+        new Promise<null>((resolve, reject) => {
+          pending.push({ resolve: () => resolve(null), reject })
+        })
+    )
+    return pending
+  }
+
+  it('settles the snippet the store holds when the request finishes', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const pending = deferredUpserts(t)
+
+    const saving = t.mechanism.saveFavorite({
+      id: 'snippet-1',
+      projectRef: 'ref',
+      previousFavorite: false,
+    })
+    const storeSnippet = t.state.snippets['snippet-1']!
+    storeSnippet.snippet = { ...storeSnippet.snippet, name: 'Renamed' }
+    pending[0].resolve()
+    await saving
+
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
+  })
+
+  it('keeps a newer save outcome when an older request finishes last', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const pending = deferredUpserts(t)
+
+    const first = t.mechanism.saveFavorite({
+      id: 'snippet-1',
+      projectRef: 'ref',
+      previousFavorite: false,
+    })
+    const second = t.mechanism.saveFavorite({
+      id: 'snippet-1',
+      projectRef: 'ref',
+      previousFavorite: true,
+    })
+    pending[1].resolve()
+    await second
+    pending[0].reject(new Error('boom'))
+    await first
+
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
+  })
+
+  it('records that an older save persisted a new snippet when a newer save fails', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'new' }) } })
+    const pending = deferredUpserts(t)
+
+    const first = t.mechanism.saveFavorite({
+      id: 'snippet-1',
+      projectRef: 'ref',
+      previousFavorite: false,
+    })
+    const second = t.mechanism.saveFavorite({
+      id: 'snippet-1',
+      projectRef: 'ref',
+      previousFavorite: false,
+    })
+    pending[1].reject(new Error('boom'))
+    await second
+    pending[0].resolve()
+    await first
+
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('save_failed')
+  })
+
+  it('leaves the snippet unsaved when its content changed during the request', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const pending = deferredUpserts(t)
+
+    const saving = t.mechanism.saveFavorite({
+      id: 'snippet-1',
+      projectRef: 'ref',
+      previousFavorite: false,
+    })
+    t.state.snippets['snippet-1']!.snippet.content!.unchecked_sql = untrustedSql('select 2')
+    pending[0].resolve()
+    await saving
+
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('unsaved')
+  })
+
+  it('keeps the snippet saved when its content is discarded during the request', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const pending = deferredUpserts(t)
+
+    const saving = t.mechanism.saveFavorite({
+      id: 'snippet-1',
+      projectRef: 'ref',
+      previousFavorite: false,
+    })
+    t.state.snippets['snippet-1']!.snippet.content = undefined
+    pending[0].resolve()
+    await saving
+
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
+  })
+})

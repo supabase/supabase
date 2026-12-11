@@ -76,7 +76,7 @@ const TableLag = ({ table }: { table: WarehouseSetupTable }) => {
 }
 
 interface WarehouseTableStatusListProps {
-  tables: WarehouseSetupTable[]
+  tables: readonly WarehouseSetupTable[]
 }
 
 const WarehouseTableStatusList = ({ tables }: WarehouseTableStatusListProps) => {

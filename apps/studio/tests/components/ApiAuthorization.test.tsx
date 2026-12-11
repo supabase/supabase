@@ -49,14 +49,17 @@ function createMockAuthResponse(
   overrides: Partial<ApiAuthorizationResponse> = {}
 ): ApiAuthorizationResponse {
   return {
+    app_id: 'test-app-id',
     name: 'Test App',
     website: 'https://testapp.com',
-    icon: null,
     domain: 'testapp.com',
+    redirect_uri: 'https://testapp.com',
     scopes: [],
     expires_at: dayjs().add(1, 'hour').toISOString(),
-    approved_at: null,
-    registration_type: 'static',
+    registration_type: 'manual',
+    grant_kind: 'organization_bound',
+    project_scoping_mode: false,
+    allow_partial_grants: false,
     ...overrides,
   }
 }
@@ -77,14 +80,7 @@ function mockAuthEndpoint(authResponse: ApiAuthorizationResponse) {
   addAPIMock({
     method: 'get',
     path: '/platform/oauth/authorizations/:id',
-    // The frontend `ApiAuthorizationResponse` widens the OpenAPI shape
-    // (looser `registration_type`, nullable `icon`/`approved_at`), and the
-    // query layer casts via `data as ApiAuthorizationResponse`. Cast here to
-    // satisfy the network-boundary contract.
-    response: () =>
-      HttpResponse.json<GetOAuthAuthorizationResponse>(
-        authResponse as unknown as GetOAuthAuthorizationResponse
-      ),
+    response: () => HttpResponse.json<ApiAuthorizationResponse>(authResponse),
   })
 }
 
@@ -130,7 +126,7 @@ describe('AuthorizeConnectLogo', () => {
     ['OpenAI', 'https://openai.com/callback', 'openai'],
     ['Perplexity', 'https://www.perplexity.ai/callback', 'perplexity'],
   ])('pairs %s with Supabase when redirect host is allowlisted', (name, redirectUri, iconKey) => {
-    customRender(<AuthorizeConnectLogo icon={null} name={name} redirectUri={redirectUri} />)
+    customRender(<AuthorizeConnectLogo name={name} redirectUri={redirectUri} />)
 
     expect(screen.getByAltText(name)).toHaveAttribute(
       'src',
@@ -140,9 +136,7 @@ describe('AuthorizeConnectLogo', () => {
   })
 
   test('does not use a curated logo from the requester name alone', () => {
-    customRender(
-      <AuthorizeConnectLogo icon={null} name="Claude" redirectUri="https://evil.com/callback" />
-    )
+    customRender(<AuthorizeConnectLogo name="Claude" redirectUri="https://evil.com/callback" />)
 
     expect(screen.getByAltText('Supabase')).toBeInTheDocument()
     expect(screen.queryByAltText('Claude')).not.toBeInTheDocument()
@@ -150,11 +144,7 @@ describe('AuthorizeConnectLogo', () => {
 
   test('pairs curated logos for localhost when the name matches a trusted partner', () => {
     customRender(
-      <AuthorizeConnectLogo
-        icon={null}
-        name="Claude"
-        redirectUri="http://127.0.0.1:42813/callback"
-      />
+      <AuthorizeConnectLogo name="Claude" redirectUri="http://127.0.0.1:42813/callback" />
     )
 
     expect(screen.getByAltText('Claude')).toHaveAttribute(
@@ -165,7 +155,7 @@ describe('AuthorizeConnectLogo', () => {
   })
 
   test('shows Supabase alone when the requester has no icon', () => {
-    customRender(<AuthorizeConnectLogo icon={null} name="Acme" />)
+    customRender(<AuthorizeConnectLogo name="Acme" />)
 
     expect(screen.getByAltText('Supabase')).toBeInTheDocument()
     expect(screen.queryByAltText('Acme')).not.toBeInTheDocument()
@@ -200,9 +190,7 @@ describe('AuthorizeConnectLogo', () => {
   })
 
   test('keeps theme tiles for curated partners', () => {
-    customRender(
-      <AuthorizeConnectLogo icon={null} name="Cursor" redirectUri="https://cursor.com/callback" />
-    )
+    customRender(<AuthorizeConnectLogo name="Cursor" redirectUri="https://cursor.com/callback" />)
 
     expect(screen.getByAltText('Cursor').parentElement).toHaveClass('bg-surface-75')
     expect(screen.getByAltText('Supabase').parentElement).toHaveClass('bg-surface-75')
@@ -348,7 +336,6 @@ describe('ApiAuthorizationScreen', () => {
           mockBothEndpoints(
             createMockAuthResponse({
               name: 'Cursor',
-              icon: null,
               redirect_uri: 'https://cursor.com/callback',
             })
           )
@@ -365,7 +352,6 @@ describe('ApiAuthorizationScreen', () => {
           mockBothEndpoints(
             createMockAuthResponse({
               name: 'Claude',
-              icon: null,
               redirect_uri: 'https://evil.com/callback',
             })
           )

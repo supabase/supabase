@@ -195,8 +195,8 @@ function isAssignableJitRole(role: PgRole) {
 
 export function serializeAllowedNetworks(roleObj: {
   allowed_networks?: {
-    allowed_cidrs?: Array<{ cidr: string }>
-    allowed_cidrs_v6?: Array<{ cidr: string }>
+    allowed_cidrs?: ReadonlyArray<{ cidr: string }>
+    allowed_cidrs_v6?: ReadonlyArray<{ cidr: string }>
   }
 }) {
   const cidrs = roleObj.allowed_networks?.allowed_cidrs?.map((item) => item.cidr) ?? []

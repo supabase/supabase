@@ -53,6 +53,6 @@ const matchesGroup = (log: AuditLog, group: FilterGroup): boolean | null => {
   return group.logicalOperator === 'AND' ? results.every(Boolean) : results.some(Boolean)
 }
 
-export function filterByFilterGroup(logs: AuditLog[], group: FilterGroup): AuditLog[] {
+export function filterByFilterGroup(logs: readonly AuditLog[], group: FilterGroup): AuditLog[] {
   return logs.filter((log) => matchesGroup(log, group) !== false)
 }

@@ -56,7 +56,7 @@ const toVersion = (object: StorageObjectV2, action: ObjectVersionAction) => ({
 })
 
 /** An object is archived when the row currently at its path is a delete marker. */
-export const toArchivedObjects = (objects: StorageObjectV2[]): ArchivedObject[] => {
+export const toArchivedObjects = (objects: readonly StorageObjectV2[]): ArchivedObject[] => {
   const byPath = new Map<string, StorageObjectV2[]>()
   for (const object of objects) {
     if (!object.version) continue
@@ -95,7 +95,9 @@ export const toArchivedObjects = (objects: StorageObjectV2[]): ArchivedObject[] 
  * would then group a fragment: a missing delete marker reads as a live object, and missing retained
  * versions drop an archived one. Discard the trailing path rather than classify it on partial rows.
  */
-export const dropPartialTrailingPath = (objects: StorageObjectV2[]): StorageObjectV2[] => {
+export const dropPartialTrailingPath = (
+  objects: readonly StorageObjectV2[]
+): readonly StorageObjectV2[] => {
   const partialPath = objects.at(-1)?.name
   if (partialPath === undefined) return objects
 
@@ -111,7 +113,7 @@ async function getArchivedObjects(
   if (!projectRef) throw new Error('projectRef is required')
   if (!bucketId) throw new Error('bucketId is required')
 
-  let objects: StorageObjectV2[] = []
+  const objects: StorageObjectV2[] = []
   let cursor: string | undefined
   let isTruncated = false
 
@@ -137,9 +139,9 @@ async function getArchivedObjects(
     isTruncated = page === MAX_PAGES - 1
   }
 
-  if (isTruncated) objects = dropPartialTrailingPath(objects)
+  const rows = isTruncated ? dropPartialTrailingPath(objects) : objects
 
-  return { objects: toArchivedObjects(objects), isTruncated }
+  return { objects: toArchivedObjects(rows), isTruncated }
 }
 
 export type ArchivedObjectsData = Awaited<ReturnType<typeof getArchivedObjects>>

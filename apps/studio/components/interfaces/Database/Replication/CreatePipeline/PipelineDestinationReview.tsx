@@ -58,7 +58,7 @@ export const PipelineDestinationReview = ({
   clusterId?: string
   onEditDestination?: () => void
   onEditConnection?: () => void
-  validationFailures?: ValidationFailure[]
+  validationFailures?: readonly ValidationFailure[]
 }) => {
   const [
     name,
