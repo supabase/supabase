@@ -285,26 +285,31 @@ This timer **starts after rows have been parsed and batched**. It covers encodin
 
 ## Benchmarking the parser on its own
 
-The testing environment runs measured the whole copy. To see how much faster the parser itself got, we benchmarked it on a laptop. These benchmarks also include two later improvements: the PR #889 follow-up, and a faster UTF-8 check using [`simdutf8` (PR #927)](https://github.com/supabase/etl/pull/927). Once the parser stopped spending time on scanning and copying, checking UTF-8 had become a big part of what was left.
+The copies in our testing environment timed the whole copy phase, not the parser by itself. To measure the parser alone, we benchmarked it on a laptop.
+
+The laptop benchmarks also include two improvements we made after those copies:
+
+- **A: the PR #889 follow-up**, which passes fields without escapes straight through, without copying them into a temporary string.
+- **B: a faster UTF-8 check** using [`simdutf8` (PR #927)](https://github.com/supabase/etl/pull/927). Once the parser spent less time scanning and copying text, checking that each row is valid UTF-8 became a large share of the work left, so we sped that up too.
 
 Each test parses one text field of 50,000 bytes:
 
 <div className="overflow-x-auto">
 
-| Input shape               | Character scan | Byte scan + borrowing | + SIMD validation |
-| ------------------------- | -------------: | --------------------: | ----------------: |
-| ASCII literal             |         157 µs |               8.95 µs |       **5.77 µs** |
-| Non-ASCII UTF-8 (`é`)     |         154 µs |               45.3 µs |       **11.6 µs** |
-| Sparse escapes            |         138 µs |               11.6 µs |       **10.9 µs** |
-| An escape every few bytes |         118 µs |                113 µs |        **106 µs** |
+| Input shape               | Character scan | Byte scan + A | Byte scan + A + B |
+| ------------------------- | -------------: | ------------: | ----------------: |
+| ASCII literal             |         157 µs |       8.95 µs |       **5.77 µs** |
+| Non-ASCII UTF-8 (`é`)     |         154 µs |       45.3 µs |       **11.6 µs** |
+| Sparse escapes            |         138 µs |       11.6 µs |       **10.9 µs** |
+| An escape every few bytes |         118 µs |        113 µs |        **106 µs** |
 
 </div>
 
 _Rounded median parse times on a MacBook Pro with an Apple M4 chip. Lower is better._
 
-- **Plain ASCII text:** reading bytes made parsing about 17.5× faster. Faster UTF-8 validation made it another 1.55× faster, for about **27×** in total.
-- **Non-ASCII text:** changing the UTF-8 validator alone cut the time from 45.3 µs to 11.6 µs.
-- **Text full of escapes** is the hard case. With little plain text to skip over, the parser still handles escapes one by one, and the gain is only about 1.1×.
+- **Plain ASCII text** got about **27×** faster in total.
+- **Non-ASCII text** gained the most from B, which made it about 4× faster on its own.
+- **Text full of escapes** barely improved. With little plain text to skip over, the parser still handles escapes one by one.
 
 These timings come from a different machine than our testing environment and from synthetic rows, so they don’t predict the speedup we saw there. Different row shapes expose different limits, which is why we test several.
 
