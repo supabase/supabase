@@ -11,6 +11,7 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [email, setEmail] = useState('')
   const [claims, setClaims] = useState(null)
+  const [claimsError, setClaimsError] = useState(null)
 
   // Check URL params on initial render
   const params = new URLSearchParams(window.location.search)
@@ -45,21 +46,35 @@ export default function App() {
         })
     }
 
+    // Only the latest request wins. A failed one is reported, not treated as signed out
+    let latest = 0
+    let userId
+    const loadClaims = async () => {
+      const request = ++latest
+      const { data, error } = await supabase.auth.getClaims()
+      if (request !== latest) return
+      setClaimsError(error)
+      if (!error) setClaims(data?.claims)
+    }
+
     // Check for existing session using getClaims
-    supabase.auth.getClaims().then(({ data: { claims } }) => {
-      setClaims(claims)
-    })
+    loadClaims()
 
     // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      supabase.auth.getClaims().then(({ data: { claims } }) => {
-        setClaims(claims)
-      })
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      // Drop claims and errors that belong to an ended session or another user
+      if (session?.user.id !== userId) setClaimsError(null)
+      userId = session?.user.id
+      setClaims((current) => (current?.sub === session?.user.id ? current : null))
+      loadClaims()
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      latest++
+      subscription.unsubscribe()
+    }
   }, [])
 
   const handleLogin = async (event) => {
@@ -114,6 +129,16 @@ export default function App() {
     )
   }
 
+  // The session could not be checked
+  if (claimsError && !claims) {
+    return (
+      <div>
+        <h1>Authentication</h1>
+        <p>Could not verify your session. Reload the page to try again.</p>
+      </div>
+    )
+  }
+
   // Show auth success (briefly before claims load)
   if (authSuccess && !claims) {
     return (
@@ -130,6 +155,7 @@ export default function App() {
     return (
       <div>
         <h1>Welcome!</h1>
+        {claimsError && <p>Could not verify your session. Reload the page to try again.</p>}
         <p>You are logged in as: {claims.email}</p>
         <button onClick={handleLogout}>Sign Out</button>
       </div>
