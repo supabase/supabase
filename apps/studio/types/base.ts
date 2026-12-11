@@ -39,12 +39,3 @@ export interface Permission {
 export interface ResponseFailure {
   error: Error
 }
-
-// [Joshen] Trialing returning metadata for the error object. It's meant to be generic
-// but typed properly here, and we can create more types if needed with the | operator
-type CostMetadata = {
-  cost: number
-  sql: string
-}
-
-export type ErrorMetadata = CostMetadata
