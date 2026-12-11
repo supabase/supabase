@@ -37,6 +37,13 @@ Customers have been running Replay in production for months. Last week, Realtime
 
 Replay runs on Broadcast, the infrastructure behind every Realtime channel. Before putting a GA label on it, we wanted Broadcast to be faster and harder to break, and storing messages to be safe for your database.
 
+<video className="rounded-md border m-0 w-full" autoPlay loop muted playsInline controls>
+  <source
+    src="/images/blog/2026-12-11-realtime-replay-generally-available/realtime-replay.mp4"
+    type="video/mp4"
+  />
+</video>
+
 **Faster delivery when many subscribers are connected.** Realtime runs on a cluster of servers, called nodes, in each region, and every client connects to one of them. Broadcasts between regions now go through [one node per region](https://github.com/supabase/realtime/pull/1580), and within a region, a broadcast is [routed only to the nodes that have subscribers](https://github.com/supabase/realtime/pull/2073). When a node then delivers the message to its subscribers, it shares one copy of the encoded message across all of them instead of copying it for each subscriber. In our benchmark of a single broadcast to 1,000 subscribers on one node, a 10 KB message went from 37 ms to 1 ms, and a 1 MB message from 3.9 seconds to 10 ms. The full numbers are in [realtime#2405](https://github.com/supabase/realtime/pull/2405).
 
 **Stable under load.** Each connection has a limit on how many broadcasts it can send per second. Realtime slows down a client that sends faster, and its extra messages wait in a queue. If that queue gets too long, Realtime [stops the channel](https://github.com/supabase/realtime/pull/2659) and sends the client an error. Before, the queue could grow until the channel ran out of memory.
