@@ -64,21 +64,15 @@ Our test table had large rows full of text. These settings stayed the same for e
 
 <div className="overflow-x-auto">
 
-| Data               | Value                                        |
-| ------------------ | -------------------------------------------- |
-| Rows               | 1.82 million                                 |
-| Source `COPY` data | 119.4 GB, about 66 kB of `COPY` text per row |
-
-| Location                | Value                          |
-| ----------------------- | ------------------------------ |
-| Source database and ETL | AWS, Singapore region          |
-| Destination             | BigQuery, GCP Singapore region |
-
-| Resources                    | Value                          |
-| ---------------------------- | ------------------------------ |
-| ETL container CPU            | 0.25 request, 0.5 limit        |
-| ETL container memory         | 500 MiB request, 600 MiB limit |
-| Tokio runtime worker threads | 1                              |
+|               | Setting                      | Value                                        |
+| ------------- | ---------------------------- | -------------------------------------------- |
+| **Data**      | Rows                         | 1.82 million                                 |
+|               | Source `COPY` data           | 119.4 GB, about 66 kB of `COPY` text per row |
+| **Location**  | Source database and ETL      | AWS, Singapore region                        |
+|               | Destination                  | BigQuery, GCP Singapore region               |
+| **Resources** | ETL container CPU            | 0.25 request, 0.5 limit                      |
+|               | ETL container memory         | 500 MiB request, 600 MiB limit               |
+|               | Tokio runtime worker threads | 1                                            |
 
 </div>
 
