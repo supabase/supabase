@@ -374,6 +374,9 @@ export const ProjectCreationForm = ({
     !!currentOrg && !isFreePlan && !isUserAtFreeProjectLimit && !isVercelIntegrationFlow
   const {
     gitHubAuthorization,
+    gitHubAuthorizationError,
+    retryGitHubAuthorization,
+    isRetryingGitHubAuthorization,
     githubRepos,
     hasPartialResponseDueToSSO,
     isLoading: isLoadingRepositoryOptions,
@@ -853,6 +856,9 @@ export const ProjectCreationForm = ({
                           disabled={isCreatingNewProject}
                           repositories={githubRepos}
                           gitHubAuthorization={gitHubAuthorization}
+                          gitHubAuthorizationError={gitHubAuthorizationError}
+                          onRetryGitHubAuthorization={retryGitHubAuthorization}
+                          isRetryingGitHubAuthorization={isRetryingGitHubAuthorization}
                           hasPartialResponseDueToSSO={hasPartialResponseDueToSSO}
                           isLoading={isLoadingRepositoryOptions}
                           refetch={refetchRepositoryOptions}
