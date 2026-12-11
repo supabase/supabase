@@ -15,7 +15,7 @@ You need:
 - A working self-hosted Supabase installation. See [Self-Hosting with Docker](/docs/guides/self-hosting/docker).
 - An account with an SMS provider (e.g., Twilio)
 
-Phone auth is **enabled by default** in the Docker setup (`ENABLE_PHONE_SIGNUP=true` in `.env`). However, without an SMS provider configured, the Auth service has no way to deliver OTP codes.
+Phone sign-in is **disabled by default** in the Docker setup (`ENABLE_PHONE_SIGNUP=false` in `.env`), because without an SMS provider configured, the Auth service has no way to deliver OTP codes.
 
 ## SMS provider configuration
 
@@ -28,6 +28,9 @@ To enable SMS delivery:
 Edit the `.env` file as follows:
 
 ```sh name=.env
+ENABLE_PHONE_SIGNUP=true
+ENABLE_PHONE_AUTOCONFIRM=false
+
 SMS_PROVIDER=twilio
 SMS_OTP_EXP=60
 SMS_OTP_LENGTH=6
@@ -39,6 +42,8 @@ SMS_TWILIO_ACCOUNT_SID=your-account-sid
 SMS_TWILIO_AUTH_TOKEN=your-auth-token
 SMS_TWILIO_MESSAGE_SERVICE_SID=your-message-service-sid
 ```
+
+Keep `ENABLE_PHONE_AUTOCONFIRM=false`. When it's `true`, Auth confirms phone numbers without sending an OTP.
 
 ### Step 2: Uncomment the matching lines in Docker Compose configuration
 
