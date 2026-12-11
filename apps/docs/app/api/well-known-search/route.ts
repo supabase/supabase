@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/nextjs'
 import { NextRequest } from 'next/server'
 
 import { BASE_PATH } from '~/lib/constants'
+import { MARKDOWN_CONTENT_TYPE } from '~/lib/md-alternates'
 import { GET as searchV2 } from '../search_v2/route'
 import { corsHeaders } from './cors'
 
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
 
     const rows = (await response.json()) as SearchRow[]
     return new Response(formatSearchResults(rows), {
-      headers: { ...corsHeaders, 'Content-Type': 'text/markdown; charset=utf-8' },
+      headers: { ...corsHeaders, 'Content-Type': MARKDOWN_CONTENT_TYPE },
     })
   } catch (error) {
     console.error('Error handling docs well-known search request:', error)
