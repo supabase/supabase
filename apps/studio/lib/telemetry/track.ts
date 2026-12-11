@@ -48,9 +48,6 @@ async function attachOrgGroup(
   if (!projectRef || request.keepalive) return request
   if (request.body.groups?.organization) return request
   if (groupOverrides && 'organization' in groupOverrides) return request
-  if (groupOverrides && 'project' in groupOverrides && groupOverrides.project !== projectRef) {
-    return request
-  }
 
   if (!isLoggedIn) {
     if (!isAuthLoading) return request
@@ -149,10 +146,12 @@ export const useTrack = () => {
         pathname,
       } = latest.current
       const [properties, groupOverrides] = args
+      const isOtherProject =
+        groupOverrides?.project !== undefined && groupOverrides.project !== projectRef
 
       const groups = {
         ...(projectRef && { project: projectRef }),
-        ...(orgSlug && { organization: orgSlug }),
+        ...(orgSlug && !isOtherProject && { organization: orgSlug }),
         ...groupOverrides,
       }
 
@@ -173,7 +172,8 @@ export const useTrack = () => {
 
       void attachOrgGroup(request, {
         queryClient,
-        projectRef: urlProjectRef,
+        projectRef:
+          groupOverrides && 'project' in groupOverrides ? groupOverrides.project : urlProjectRef,
         isLoggedIn,
         isAuthLoading,
         groupOverrides,

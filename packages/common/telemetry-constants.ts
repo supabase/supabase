@@ -18,12 +18,6 @@ export type TelemetryGroups = {
 }
 
 /**
- * Outcome of a data-changing action, sent as `result` on events that fire after the request
- * resolves.
- */
-export type MutationResult = 'success' | 'error'
-
-/**
  * Category of a failed data-changing action, sent as `errorType` next to `result: 'error'`. A fixed
  * list so the event never carries an error message, which can quote the customer's data.
  */
@@ -38,9 +32,9 @@ export type MutationErrorType =
   | 'unknown'
 
 /**
- * The user actions tracked by `mutation_completed`, in `resource_action` form. A mutation hook
- * opts in with `meta: { telemetry: '<name>' }`. Only add user-initiated actions that create, edit
- * or delete data: never a mutation that only reads data or runs in the background.
+ * The user actions tracked by `resource_action_completed`, in `resource_action` form. A mutation
+ * hook opts in with `meta: { telemetry: '<name>' }`. Only add user-initiated actions that create,
+ * edit or delete data: never a mutation that only reads data or runs in the background.
  */
 export type MutationTelemetryName =
   | 'api_key_create'
@@ -51,22 +45,23 @@ export type MutationTelemetryName =
   | 'project_restart'
   | 'project_restart_services'
   | 'project_transfer'
+  | 'replica_restart'
 
 /**
- * Triggered once when a mutation that opted in with `meta: { telemetry }` settles, after any
- * retries. Fires on success and on error, from a listener on the React Query mutation cache.
+ * Triggered once when the request of a mutation that opted in with `meta: { telemetry }` settles,
+ * after any retries and before the mutation hook's own callbacks run. Fires on success and on error.
  *
  * @group Events
  * @source studio
  * @page any
  */
-export interface MutationCompletedEvent {
-  action: 'mutation_completed'
+export interface ResourceActionCompletedEvent {
+  action: 'resource_action_completed'
   properties: {
-    /** The user action the mutation performs */
-    mutation: MutationTelemetryName
-    /** Whether the mutation succeeded or failed */
-    result: MutationResult
+    /** The user action, in `resource_action` form */
+    resourceAction: MutationTelemetryName
+    /** Whether the request succeeded or failed */
+    result: 'success' | 'error'
     /** Category of the error. Only on error. Never the error message. */
     errorType?: MutationErrorType
   }
@@ -5993,7 +5988,7 @@ export interface LegacyApiKeysUpdatedEvent {
  * @hidden
  */
 export type TelemetryEvent =
-  | MutationCompletedEvent
+  | ResourceActionCompletedEvent
   | AccountRecoveryReminderExposedEvent
   | StudioDocsLinkClickedEvent
   | AccountRecoveryActionClickedEvent

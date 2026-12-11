@@ -50,7 +50,7 @@ export type UseCustomInfiniteQueryOptions<
 declare module '@tanstack/react-query' {
   interface Register {
     mutationMeta: {
-      /** Opts the mutation into `mutation_completed` telemetry under this name */
+      /** Opts the mutation into `resource_action_completed` telemetry under this name */
       telemetry?: MutationTelemetryName
     }
   }

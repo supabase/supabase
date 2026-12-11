@@ -159,7 +159,7 @@ const MyComponent = () => {
 
 Where the `track()` call goes:
 
-- **Mutation outcomes.** Don't track in the callbacks passed as the second argument to `mutate()` (`onSuccess`, `onError`): they are skipped if the component unmounts first. Track around `await mutateAsync()` (after it for success, in a `catch` for failure), or in the callbacks passed to the mutation hook itself (`useXMutation({ onSuccess, onError })`) when the hook always calls them: some return early, on a 202 for example. The selected project can change before the response arrives, so attribute the event to the mutation's own project or org (from its variables, or from the response for a create) with the third `track()` argument, for example `{ project: variables.projectRef }`.
+- **Mutation outcomes.** For an action's success and error rates, opt its mutation hook into `resource_action_completed` ([Tracking the Result of a Data-Changing Action](#tracking-the-result-of-a-data-changing-action)). When you also need a result event at the call site, don't track in the callbacks passed as the second argument to `mutate()` (`onSuccess`, `onError`): they are skipped if the component unmounts first. Track around `await mutateAsync()` (after it for success, in a `catch` for failure), or in the callbacks passed to the mutation hook itself (`useXMutation({ onSuccess, onError })`) when the hook always calls them: some return early, on a 202 for example. The selected project can change before the response arrives, so attribute the event to the mutation's own project or org (from its variables, or from the response for a create) with the third `track()` argument, for example `{ project: variables.projectRef }`.
 - **One meaning per event.** When one event name fires from several places, every call site fires on the same kind of user action, so the counts are comparable. Don't mix a `copy` event handler on a DOM element, which also fires on keyboard and partial-selection copies, with a Copy button's click callback under one event name: track the same action in both, or add a property that tells them apart.
 - **Submitted values.** Capture what the user submitted at submit time, not in the success callback. A form can stay editable while the request is in flight, so reading it on success can report a value that was not the one sent.
 - **Result counts.** A count of what a search or filter returned comes from the query or list the page already renders: its shared query options, or the filtered array. Don't copy the query key, fetcher or filter predicate into the tracking code. A copy drifts from the list as soon as one of them changes, and the event then reports a count the user never saw.
@@ -175,18 +175,19 @@ Where the `track()` call goes:
 
 ## Tracking the Result of a Data-Changing Action
 
-One listener on the React Query mutation cache (`MutationTelemetry`, mounted in `routes/__root.tsx`) sends `mutation_completed` when a mutation settles. Don't hand-roll a result event at the call site.
+The `MutationCache` callbacks in `apps/studio/data/query-client.ts` send `resource_action_completed` when an opted-in mutation's request settles. `MutationTelemetry`, mounted in `routes/__root.tsx`, gives them the page's telemetry context. This event is the source of truth for an action's success and error rates.
 
 To track a user action that creates, edits or deletes data:
 
-1. Add a `resource_action` name to `MutationTelemetryName` in `packages/common/telemetry-constants.ts`.
-2. Set `meta: { telemetry: '<name>' }` on the mutation hook in `apps/studio/data/**`, after `...options` so a caller can't drop it.
+1. Add a `resource_action` name to `MutationTelemetryName` in `packages/common/telemetry-constants.ts`, and its resource type to `RESOURCE_ACTION_RESOURCE_TYPES` in `apps/studio/lib/telemetry/shared-properties.ts`.
+2. Set `meta: { telemetry: '<name>' }` on the mutation hook in `apps/studio/data/**`, after `...options` so a caller can't drop it. When one hook serves two user actions, export one hook per action, as `useProjectRestartMutation` and `useReplicaRestartMutation` do.
 
-The listener sends `mutation` (the name), `result` (`'success' | 'error'`) and, on error only, `errorType`. It fires once per mutation after retries, from the hook, so it still fires if the component unmounts. It attributes the event to the `ref` or `projectRef` in the mutation's variables. `getMutationErrorType` in `apps/studio/lib/telemetry/mutation-result.ts` maps the error to the fixed `MutationErrorType` list, so the event never carries an error message.
+The event carries `resourceAction` (the name), `result` (`'success' | 'error'`) and, on error only, `errorType`. `result` is the request's result: the event is sent once per mutation, after retries and before the hook's own callbacks run, so a throw in a callback doesn't turn a success into an error. It still fires if the component unmounts. It is attributed to the `ref` or `projectRef` in the mutation's variables, and to that project's organization. `getMutationErrorType` in `apps/studio/lib/telemetry/mutation-telemetry.tsx` maps the error to the fixed `MutationErrorType` list, so the event never carries an error message.
 
 - A mutation without `meta.telemetry` sends nothing.
 - Never opt in a mutation that only reads data (`executeSql` reads), or runs in the background (autosave, AI tool writes).
-- Keep existing `_clicked` and `_submitted` events: they count attempts and keep their meaning. `mutation_completed` adds the outcome next to them.
+- Keep existing `_clicked` and `_submitted` events: they count attempts and keep their meaning. `resource_action_completed` adds the outcome next to them.
+- Add a result event at the call site, such as `api_key_created`, only when the result needs a property this event can't carry (`keyType`, for example). Existing result events stay, but use `resource_action_completed` for success and error rates.
 
 ## Feature Flag Measurement
 

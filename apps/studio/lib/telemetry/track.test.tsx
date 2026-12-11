@@ -628,6 +628,67 @@ describe('useTrack', () => {
     })
   })
 
+  it("attaches an overridden project's own organization, not the page's", async () => {
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref',
+      response: ({ params }) =>
+        HttpResponse.json<ProjectDetailResponse>(
+          params.ref === 'proj-a'
+            ? createProjectMock({ ref: 'proj-a', organization_id: 1 })
+            : createProjectMock({ ref: 'proj-b', organization_id: 2 })
+        ),
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations',
+      response: () =>
+        HttpResponse.json<OrganizationResponse[]>([
+          createMockOrganizationResponse({ id: 1, slug: 'org-a' }),
+          createMockOrganizationResponse({ id: 2, slug: 'org-b' }),
+        ]),
+    })
+
+    function OtherProjectProbe() {
+      const track = useTrack()
+      const { data: org } = useSelectedOrganizationQuery()
+      return (
+        <>
+          <output aria-label="page org">{org?.slug ?? 'loading'}</output>
+          <button
+            tabIndex={0}
+            onClick={() => track('help_button_clicked', undefined, { project: 'proj-a' })}
+          >
+            Track Other Project
+          </button>
+        </>
+      )
+    }
+
+    await renderRoute(
+      createRoute({
+        getParentRoute: () => createRootRoute(),
+        path: '/',
+        component: OtherProjectProbe,
+      }),
+      {
+        routeId: '/project/$ref/',
+        url: '/project/proj-b',
+        authContext: createMockAuthContext(),
+        profileContext: createMockProfileContext(),
+      }
+    )
+
+    await waitFor(() => expect(screen.getByLabelText('page org')).toHaveTextContent('org-b'))
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Track Other Project' }))
+    })
+
+    await waitFor(() => expect(telemetryRequests).toHaveLength(1))
+    expect(telemetryRequests[0].groups).toEqual({ project: 'proj-a', organization: 'org-a' })
+  })
+
   it('does not attach page organization when groupOverrides clears project to undefined', async () => {
     let orgFetchCount = 0
     addAPIMock({
