@@ -96,7 +96,7 @@ describe('PrivacySettings', () => {
     ]
     const user = await openModal()
 
-    expect(screen.getByText(/detected your Global Privacy Control signal/)).toBeInTheDocument()
+    expect(screen.getByText(/sends a Global Privacy Control signal/)).toBeInTheDocument()
     await user.click(screen.getByRole('switch', { name: /allow sale and sharing/i }))
     expect(screen.getByRole('button', { name: 'Keep my opt-out' })).toBeInTheDocument()
   })
