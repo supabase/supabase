@@ -126,7 +126,9 @@ Cloning your base project copies its [Edge Functions](/docs/guides/functions) an
 
 You can seed your Preview Branch with sample data using the `seed.sql` file in your Supabase directory. See the [Seeding docs](/docs/guides/local-development/seeding-your-database) for more information.
 
-Data changes in your seed files are not merged to production.
+For a persistent branch, the seed step runs on each push if seeding is enabled for that branch. See [Seeding behavior](/docs/guides/deployment/branching/working-with-branches#seeding-behavior) for what happens when you add or edit a seed file.
+
+Seed data from a preview branch isn't merged into production.
 
 ### Edge Functions
 
