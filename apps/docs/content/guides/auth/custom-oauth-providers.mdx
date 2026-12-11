@@ -262,9 +262,28 @@ const { data, error } =
 
 ## Test sign-in locally and in CI
 
-Custom providers can't be set in the Supabase CLI config file (`supabase/config.toml`). After you run `supabase start`, create each provider with the `createProvider` call from [OIDC provider](#oidc-provider), using the local API URL and secret key from `supabase status`. Running `supabase db reset` deletes your custom providers, so create them again after each reset.
+Custom providers can't be set in the Supabase CLI config file (`supabase/config.toml`). On the local stack, you create them with the Auth Admin API instead:
 
-Automated tests can't sign in to a real identity provider such as Google without a real account. To test the full sign-in flow on your local stack and in CI, create an OIDC provider whose issuer is a mock OIDC server, such as [Mockatoo](https://mockatoo.globalunderdog.com/docs/supabase). Use the mock provider's identifier in development and tests, and your real provider in production.
+1. In your project directory, run `supabase start` to start the local stack.
+2. Run `supabase status` and copy the **Project URL** and **Secret** key from the output.
+3. Create an admin client with those values, in a script or on a trusted server. Keep the secret key server-side and never expose it in a browser.
+
+   ```js
+   import { createClient } from '@supabase/supabase-js'
+
+   const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
+     auth: {
+       autoRefreshToken: false,
+       persistSession: false,
+     },
+   })
+   ```
+
+4. Create each provider with the `createProvider` call from [OIDC provider](#oidc-provider).
+
+Running `supabase db reset` deletes your custom providers, so repeat step 4 after each reset.
+
+Automated tests can't sign in to a real identity provider such as Google without a real account. To test the full sign-in flow, create an OIDC provider whose issuer is a mock OIDC server, such as [Mockatoo](https://mockatoo.globalunderdog.com/docs/supabase). This works on your local stack and in CI. Use the mock provider's identifier in development and tests, and your real provider in production.
 
 <Admonition type="caution">
 
