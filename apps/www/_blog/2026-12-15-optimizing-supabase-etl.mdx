@@ -45,34 +45,18 @@ A faster copy shrinks both. And because the copy is a long, steady workload, it 
 
 ETL reads existing rows with Postgres’s `COPY` command. It parses each row into typed values, groups rows into batches, and, for BigQuery, encodes each batch into a request. Every step costs CPU time, and in our test there wasn’t much to go around.
 
-<div className="hidden lg:block">
-  <Img
-    wide
-    fill={false}
-    width={1200}
-    height={472}
-    src={{
-      dark: '/images/blog/supabase-etl-initial-copy/copy-path-dark.svg',
-      light: '/images/blog/supabase-etl-initial-copy/copy-path-light.svg',
-    }}
-    alt="Postgres sends COPY text to ETL for parsing, batching, and BigQuery encoding. Many ETL and client tasks shared one Tokio runtime worker in these staging runs. BigQuery is a remote service. The send timer starts after parsing and batching."
-    caption="In these staging runs, all of ETL’s tasks and the BigQuery client’s tasks shared one worker thread, so CPU-heavy work in one task held up the others."
-  />
-</div>
-
-<div className="mx-auto max-w-xl lg:hidden">
-  <Img
-    fill={false}
-    width={640}
-    height={944}
-    src={{
-      dark: '/images/blog/supabase-etl-initial-copy/copy-path-mobile-dark.svg',
-      light: '/images/blog/supabase-etl-initial-copy/copy-path-mobile-light.svg',
-    }}
-    alt="Postgres sends COPY text to ETL for parsing, batching, and BigQuery encoding. Many ETL and client tasks shared one Tokio runtime worker in these staging runs. BigQuery is a remote service. The send timer starts after parsing and batching."
-    caption="In these staging runs, all of ETL’s tasks and the BigQuery client’s tasks shared one worker thread, so CPU-heavy work in one task held up the others."
-  />
-</div>
+<Img
+  wide
+  fill={false}
+  width={1200}
+  height={472}
+  src={{
+    dark: '/images/blog/supabase-etl-initial-copy/copy-path-dark.svg',
+    light: '/images/blog/supabase-etl-initial-copy/copy-path-light.svg',
+  }}
+  alt="Postgres sends COPY text to ETL for parsing, batching, and BigQuery encoding. Many ETL and client tasks shared one Tokio runtime worker in these staging runs. BigQuery is a remote service. The send timer starts after parsing and batching."
+  caption="In these staging runs, all of ETL’s tasks and the BigQuery client’s tasks shared one worker thread, so CPU-heavy work in one task held up the others."
+/>
 
 The test table had large rows full of text. The setup stayed the same across all three staging runs in this post:
 
@@ -167,34 +151,18 @@ A 50,000-character text field meant 50,000 trips through that loop, even if it c
 
 The new parser jumps straight to the next special character and handles everything before it in one step. The [first rewrite (PR #878)](https://github.com/supabase/etl/pull/878) copied that whole stretch of text at once. A [follow-up (PR #889)](https://github.com/supabase/etl/pull/889) went further: when a field has no escapes, the parser hands it on directly, without copying it into a temporary string first.
 
-<div className="hidden lg:block">
-  <Img
-    wide
-    fill={false}
-    width={1184}
-    height={480}
-    src={{
-      dark: '/images/blog/supabase-etl-initial-copy/parser-dark.svg',
-      light: '/images/blog/supabase-etl-initial-copy/parser-light.svg',
-    }}
-    alt="The same illustrative COPY row, alpha then a tab delimiter then beta and a newline. The original scanner appends ordinary characters to a temporary string. The optimized parser finds field boundaries and borrows the unescaped fields. TAB and LF mark single tab and newline bytes."
-    caption="The same row, read two ways. TAB and LF stand for the tab and newline characters."
-  />
-</div>
-
-<div className="mx-auto max-w-xl lg:hidden">
-  <Img
-    fill={false}
-    width={628}
-    height={516}
-    src={{
-      dark: '/images/blog/supabase-etl-initial-copy/parser-mobile-dark.svg',
-      light: '/images/blog/supabase-etl-initial-copy/parser-mobile-light.svg',
-    }}
-    alt="The same illustrative COPY row, alpha then a tab delimiter then beta and a newline. The original scanner appends ordinary characters to a temporary string. The optimized parser finds field boundaries and borrows the unescaped fields. TAB and LF mark single tab and newline bytes."
-    caption="The same row, read two ways. TAB and LF stand for the tab and newline characters."
-  />
-</div>
+<Img
+  wide
+  fill={false}
+  width={1184}
+  height={480}
+  src={{
+    dark: '/images/blog/supabase-etl-initial-copy/parser-dark.svg',
+    light: '/images/blog/supabase-etl-initial-copy/parser-light.svg',
+  }}
+  alt="The same illustrative COPY row, alpha then a tab delimiter then beta and a newline. The original scanner appends ordinary characters to a temporary string. The optimized parser finds field boundaries and borrows the unescaped fields. TAB and LF mark single tab and newline bytes."
+  caption="The same row, read two ways. TAB and LF stand for the tab and newline characters."
+/>
 
 Reading raw bytes instead of characters is safe because ETL first checks that the whole row is valid UTF-8. In valid UTF-8, a [tab, newline, or backslash byte can never appear inside another character](https://www.rfc-editor.org/rfc/rfc3629), so the parser can never split one in half.
 
@@ -230,34 +198,18 @@ We copied the same table three times in staging, with the same resource limits:
 2. With the BigQuery client changes, including turning off compression.
 3. With the client changes plus the new parser from PR #878.
 
-<div className="hidden lg:block">
-  <Img
-    wide
-    fill={false}
-    width={1200}
-    height={750}
-    src={{
-      dark: '/images/blog/supabase-etl-initial-copy/results-dark.svg',
-      light: '/images/blog/supabase-etl-initial-copy/results-light.svg',
-    }}
-    alt="Across three staging copies, complete duration fell from 114.6 to 26.0 to 18.8 minutes. Steady source COPY throughput rose from about 17.5 to 79–80 to 110–115 MB/s. Tokio worker busy time fell from 86–90% to about 60% to 25–28%."
-    caption="Rounded measurements from three staging runs with the same table and limits. Copy time covers the whole table; throughput and busy time describe steady copying. Whiskers show the reported ranges."
-  />
-</div>
-
-<div className="mx-auto max-w-xl lg:hidden">
-  <Img
-    fill={false}
-    width={640}
-    height={1104}
-    src={{
-      dark: '/images/blog/supabase-etl-initial-copy/results-mobile-dark.svg',
-      light: '/images/blog/supabase-etl-initial-copy/results-mobile-light.svg',
-    }}
-    alt="Across three staging copies, complete duration fell from 114.6 to 26.0 to 18.8 minutes. Steady source COPY throughput rose from about 17.5 to 79–80 to 110–115 MB/s. Tokio worker busy time fell from 86–90% to about 60% to 25–28%."
-    caption="Rounded measurements from three staging runs with the same table and limits. Copy time covers the whole table; throughput and busy time describe steady copying. Whiskers show the reported ranges."
-  />
-</div>
+<Img
+  wide
+  fill={false}
+  width={1200}
+  height={750}
+  src={{
+    dark: '/images/blog/supabase-etl-initial-copy/results-dark.svg',
+    light: '/images/blog/supabase-etl-initial-copy/results-light.svg',
+  }}
+  alt="Across three staging copies, complete duration fell from 114.6 to 26.0 to 18.8 minutes. Steady source COPY throughput rose from about 17.5 to 79–80 to 110–115 MB/s. Tokio worker busy time fell from 86–90% to about 60% to 25–28%."
+  caption="Rounded measurements from three staging runs with the same table and limits. Copy time covers the whole table; throughput and busy time describe steady copying. Whiskers show the reported ranges."
+/>
 
 The client changes cut the copy from 114.6 to 26.0 minutes, and the new parser brought it down to 18.8 minutes: **about 6.1× faster** overall (`114.6 / 18.8`). Throughput rose from about 17.5 MB/s to 110–115 MB/s.
 
