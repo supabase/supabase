@@ -15,31 +15,33 @@ date: '2026-12-15'
 toc_depth: 2
 ---
 
-When Supabase Pipelines starts replicating a table, it first copies every existing row to the destination. For one large table in our staging environment, that copy took **114.6 minutes**. After two rounds of changes, the same copy took **18.8 minutes: about 6.1× faster**, with the same limit of half a CPU. We didn’t add hardware. We removed work.
+Supabase Pipelines replicates a Postgres table to destination of choice. It begins replication with a copy phase wherein it copies every existing row in table to the destination. In our testing environment this copy phase took **114.6 minutes** for one large table for the BigQuery destination. After rounds of performance improvements, the same copy phase took **18.8 minutes: about 6.1× faster**, with the same hardware resources.
 
-This post walks through how we found that work in [Supabase ETL](https://github.com/supabase/etl), the open-source Rust engine behind [Supabase Pipelines](/blog/introducing-supabase-pipelines). Two changes made the difference: turning off compression, and reading rows byte by byte instead of character by character, which made our row parser up to 27× faster on its own.
+This post walks through how we found where the copy phase was losing time in [Supabase ETL](https://github.com/supabase/etl), the open-source Rust engine behind [Supabase Pipelines](/blog/introducing-supabase-pipelines). The two changes that made the most difference were turning off compression and parsing rows as bytes instead of characters. The second change alone made our row parser up to 27× faster.
 
 <Admonition type="tip" title="At a glance">
 
-- **Turning off compression** and tuning the BigQuery client cut the copy from 114.6 to 26.0 minutes.
-- **A faster row parser** cut it again, to 18.8 minutes.
-- **The faster copy used less CPU:** about 0.26 CPU instead of 0.45.
+- **Turning off compression** and tuning the BigQuery client cut time from 114.6 to 26.0 minutes.
+- **Faster row parser** cut it again, from 26.0 to 18.8 minutes.
+- **Efficient copy** took us from 0.45 CPU to 0.26 CPU.
 
 </Admonition>
 
 ## Why the copy phase matters
 
-Supabase Pipelines replicates data from Postgres into analytical destinations: BigQuery, ClickHouse, DuckLake, and Snowflake. Teams can then run large analytical queries in a system built for them, keeping that load away from the Postgres database serving their application. ETL moves the data in two phases:
+Supabase Pipelines replicates data from Postgres into analytical destinations: BigQuery, ClickHouse, DuckLake, and Snowflake. These destinations allow teams to run large analytical queries, keeping that load away from the Postgres database serving their application.
 
-1. **Initial sync:** copy the table’s existing rows to the destination, then catch up with changes made during the copy.
-2. **Ongoing replication:** stream new inserts, updates, and deletes to the destination as they happen.
+Supabase ETL, the engine behind Supabase Pipelines, moves the data in two phases:
+
+1. **Initial sync:** copy the table’s existing rows to the destination, followed up a catch-up with the changes made to table during the copy.
+2. **Ongoing replication:** stream new inserts, updates, and deletes to the destination as they happen after initial sync.
 
 For a large table, the copy phase of the initial sync can run for a long time, and a slow copy causes two problems:
 
-- **The destination falls behind.** Until the copy and catch-up finish, the destination has neither the table’s full contents nor its latest changes.
-- **WAL builds up on the source database.** To catch up afterward, ETL holds a [replication slot](https://www.postgresql.org/docs/current/logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS) from the moment the copy starts. As long as the slot is held, Postgres keeps every change written since then in its write-ahead log (WAL), so on a busy database a long copy can use a lot of disk space.
+- **The destination falls behind the source** Copy phase blocks catch-up phase in initial sync. Until the copy and catch-up finish, the destination has neither the table’s full contents nor its latest changes.
+- **WAL builds up on the source database.** For catch-up phase, ETL holds a [replication slot](https://www.postgresql.org/docs/current/logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS) from the moment the copy phase starts. As long as the slot is held, Postgres keeps every change written since the copy started in its write-ahead log (WAL), so on a busy database a long copy can use a lot of disk space.
 
-A faster copy shrinks both. And because the copy is a long, steady workload, it is also a good place to find bottlenecks. The measurements in this post use BigQuery as the destination.
+A faster copy shrinks both the lag and WAL build up. And because the copy is a long, steady workload, it is also a good place to find bottlenecks. The measurements in this post use BigQuery as the destination.
 
 ## The setup: a big table and half a CPU
 
