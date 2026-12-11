@@ -86,7 +86,7 @@ The CPU limit [caps total CPU time through throttling](https://kubernetes.io/doc
 
 </BlogCollapsible>
 
-We had metrics, but no detailed CPU profile showing which functions were expensive. So we followed the symptoms through the code, using AI to help us read both our own code and the BigQuery client library. The first suspect was compression: the client compressed every message it sent to BigQuery with GZIP.
+We had metrics, but no detailed CPU profile showing which functions were expensive. So we followed the symptoms through the code, using AI to help us read both our own code and [our fork of the BigQuery client library](https://github.com/supabase/gcp-bigquery-client). The first suspect was compression: the client compressed every message it sent to BigQuery with GZIP.
 
 ## Turning off compression
 
