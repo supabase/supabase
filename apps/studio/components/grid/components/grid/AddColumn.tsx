@@ -3,7 +3,6 @@ import type { CalculatedColumn } from 'react-data-grid'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { ADD_COLUMN_KEY } from '../../constants'
-import { DefaultFormatter } from '../formatter/DefaultFormatter'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 
 export const AddColumn: CalculatedColumn<any, any> = {
@@ -18,7 +17,7 @@ export const AddColumn: CalculatedColumn<any, any> = {
   renderHeaderCell() {
     return <AddColumnHeader aria-label="Add New Row" />
   },
-  renderCell: DefaultFormatter,
+  renderCell: () => null,
 
   // [Next 18 Refactor] Double check if this is correct
   parent: undefined,
