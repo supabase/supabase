@@ -82,11 +82,26 @@ export const usePrimaryDatabase = ({ projectRef }: { projectRef?: string }) => {
   return { database: primaryDatabase, error, isLoading, isError, isSuccess }
 }
 
+let isDashboardPreferencesFlagEnabled = false
+
+export function setDashboardPreferencesFlagEnabled(enabled: boolean) {
+  isDashboardPreferencesFlagEnabled = enabled
+}
+
 function resolveReadOpsDatabase(
   project: { ref: string; connectionString?: string | null },
   databases: ReadReplicasData | undefined,
-  defaultDatabase: string | undefined
+  defaultDatabase: string | undefined,
+  showDashboardPreferences: boolean
 ) {
+  if (!showDashboardPreferences) {
+    return {
+      type: 'primary' as const,
+      identifier: project.ref,
+      connectionString: project.connectionString,
+    }
+  }
+
   const readReplica =
     defaultDatabase && defaultDatabase !== project.ref
       ? databases?.find(
@@ -114,6 +129,10 @@ export function getConnectionStringForReadOps(
   queryClient: QueryClient,
   project: { ref: string; connectionString?: string | null }
 ) {
+  if (!isDashboardPreferencesFlagEnabled) {
+    return resolveReadOpsDatabase(project, undefined, undefined, false)
+  }
+
   const item = safeLocalStorage.getItem(LOCAL_STORAGE_KEYS.DASHBOARD_PREFERENCES(project.ref))
   let defaultDatabase: string | undefined
   if (item) {
@@ -127,7 +146,7 @@ export function getConnectionStringForReadOps(
   const databases = defaultDatabase
     ? queryClient.getQueryData<ReadReplicasData>(replicaKeys.list(project.ref))
     : undefined
-  return resolveReadOpsDatabase(project, databases, defaultDatabase)
+  return resolveReadOpsDatabase(project, databases, defaultDatabase, true)
 }
 
 /**
@@ -160,9 +179,10 @@ export const useConnectionStringForReadOps = (): {
     return { connectionString: undefined, type: undefined, identifier: undefined }
   }
 
-  if (!showDashboardPreferences) {
-    return { type: 'primary', identifier: project.ref, connectionString: project.connectionString }
-  }
-
-  return resolveReadOpsDatabase(project, databases, dashboardPreferences.defaultDatabase)
+  return resolveReadOpsDatabase(
+    project,
+    databases,
+    dashboardPreferences.defaultDatabase,
+    showDashboardPreferences
+  )
 }

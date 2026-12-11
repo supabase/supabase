@@ -15,7 +15,10 @@ export const ProjectContextProvider = ({
   children,
 }: PropsWithChildren<ProjectContextProviderProps>) => {
   return (
-    <TableEditorStateContextProvider key={`table-editor-state-${projectRef}`}>
+    <TableEditorStateContextProvider
+      key={`table-editor-state-${projectRef}`}
+      projectRef={projectRef}
+    >
       <TabsStateContextProvider key={`tabs-state-${projectRef}`}>
         <DatabaseSelectorStateContextProvider key={`database-selector-state-${projectRef}`}>
           <RoleImpersonationStateContextProvider key={`role-impersonation-state-${projectRef}`}>

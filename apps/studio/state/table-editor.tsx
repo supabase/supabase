@@ -1,8 +1,8 @@
 import * as Sentry from '@sentry/react'
 import type { PGColumn } from '@supabase/pg-meta'
 import { useConstant } from 'common'
-import { createContext, PropsWithChildren, useContext } from 'react'
-import { proxy, useSnapshot } from 'valtio'
+import { createContext, PropsWithChildren, useContext, useEffect } from 'react'
+import { proxy, snapshot, useSnapshot } from 'valtio'
 
 import {
   NewQueuedOperation,
@@ -388,10 +388,30 @@ export const createTableEditorState = () => {
 
 export type TableEditorState = ReturnType<typeof createTableEditorState>
 
+const activeTableEditorStates = new Map<string, TableEditorState>()
+
+export function isPreflightCheckIgnored(projectRef: string, tableId: number) {
+  const state = activeTableEditorStates.get(projectRef)
+  return state ? snapshot(state).tablesToIgnorePreflightCheck.includes(tableId) : false
+}
+
 export const TableEditorStateContext = createContext<TableEditorState>(createTableEditorState())
 
-export const TableEditorStateContextProvider = ({ children }: PropsWithChildren<{}>) => {
+export const TableEditorStateContextProvider = ({
+  projectRef,
+  children,
+}: PropsWithChildren<{ projectRef?: string }>) => {
   const state = useConstant(createTableEditorState)
+
+  useEffect(() => {
+    if (!projectRef) return
+    activeTableEditorStates.set(projectRef, state)
+    return () => {
+      if (activeTableEditorStates.get(projectRef) === state) {
+        activeTableEditorStates.delete(projectRef)
+      }
+    }
+  }, [projectRef, state])
 
   return (
     <TableEditorStateContext.Provider value={state}>{children}</TableEditorStateContext.Provider>

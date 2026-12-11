@@ -18,7 +18,7 @@ import { tableRowsQueryOptions } from '@/data/table-rows/table-rows-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 import { getRoleImpersonationState } from '@/state/role-impersonation-state'
-import { TABLE_EDITOR_DEFAULT_ROWS_PER_PAGE } from '@/state/table-editor'
+import { isPreflightCheckIgnored, TABLE_EDITOR_DEFAULT_ROWS_PER_PAGE } from '@/state/table-editor'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
 function toStringArray(value: unknown): string[] | undefined {
@@ -70,6 +70,7 @@ export const Route = createFileRoute('/project/$ref/editor/$id')({
       const { sorts: localSorts = [], filters: localFilters = [] } =
         loadTableEditorStateFromLocalStorage(project.ref, entity.id) ?? {}
       const roleImpersonationState = getRoleImpersonationState(project.ref)
+      const preflightCheck = !isPreflightCheckIgnored(project.ref, id)
 
       await context.queryClient.ensureQueryData(
         tableRowsQueryOptions({
@@ -81,6 +82,7 @@ export const Route = createFileRoute('/project/$ref/editor/$id')({
           filters: formatFilterURLParams(deps.filter ?? localFilters),
           page: 1,
           limit: TABLE_EDITOR_DEFAULT_ROWS_PER_PAGE,
+          preflightCheck,
           roleImpersonationState,
         })
       )

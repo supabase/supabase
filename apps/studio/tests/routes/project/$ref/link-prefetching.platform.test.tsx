@@ -10,15 +10,25 @@ import {
 } from '@tanstack/react-router'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { platformComponents } from 'api-types'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { saveTableEditorStateToLocalStorage } from '@/components/grid/SupabaseGrid.utils'
+import type { QueryPlanRow } from '@/components/interfaces/ExplainVisualizer/ExplainVisualizer.types'
 import { databaseKeys } from '@/data/database/keys'
+import type { SchemasData } from '@/data/database/schemas-query'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
+import type { EntityTypesResponse } from '@/data/entity-types/entity-types-infinite-query'
 import { entityTypeKeys } from '@/data/entity-types/keys'
 import { projectKeys } from '@/data/projects/keys'
+import { replicaKeys } from '@/data/read-replicas/keys'
+import {
+  setDashboardPreferencesFlagEnabled,
+  type Database,
+} from '@/data/read-replicas/replicas-query'
 import { tableEditorKeys } from '@/data/table-editor/keys'
+import type { Entity } from '@/data/table-editor/table-editor-types'
 import { tableRowKeys } from '@/data/table-rows/keys'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 import { DEFAULT_PRELOAD_DELAY, type RouterContext } from '@/router'
@@ -30,7 +40,7 @@ import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 type ProjectDetailResponse = platformComponents['schemas']['ProjectDetailResponse_Output']
 type ProjectWakeResponse = platformComponents['schemas']['ProjectWakeResponse_Output']
 
-const MOCK_ENTITY = {
+const MOCK_ENTITY: Entity = {
   id: 42,
   schema: 'public',
   name: 'users',
@@ -89,6 +99,14 @@ const MOCK_ENTITY = {
     },
   ],
 }
+
+const LOW_COST_EXPLAIN_PLAN: QueryPlanRow[] = [
+  { 'QUERY PLAN': 'Seq Scan on users  (cost=0.00..10.00 rows=10 width=32)' },
+]
+
+const HIGH_COST_EXPLAIN_PLAN: QueryPlanRow[] = [
+  { 'QUERY PLAN': 'Seq Scan on users  (cost=0.00..250000.00 rows=1000000 width=32)' },
+]
 
 function createProjectResponse(
   ref: string,
@@ -242,9 +260,11 @@ describe('TanStack Router link prefetching loaders', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
+    setDashboardPreferencesFlagEnabled(false)
   })
 
   afterEach(() => {
+    setDashboardPreferencesFlagEnabled(false)
     vi.useRealTimers()
   })
 
@@ -379,9 +399,11 @@ describe('TanStack Router link prefetching loaders', () => {
         const key = new URL(request.url).searchParams.get('key') ?? ''
         pgMetaQueries.push(`${params.ref}:${key}`)
         if (key === 'schemas') {
-          return HttpResponse.json([{ id: 1, name: 'auth', owner: 'postgres', comment: null }])
+          return HttpResponse.json<SchemasData>([
+            { id: 1, name: 'auth', owner: 'postgres', comment: null },
+          ])
         }
-        return HttpResponse.json([{ data: { entities: [], count: 0 } }])
+        return HttpResponse.json<EntityTypesResponse[]>([{ data: { entities: [], count: 0 } }])
       },
     })
 
@@ -436,15 +458,20 @@ describe('TanStack Router link prefetching loaders', () => {
       response: async ({ request }) => {
         const key = new URL(request.url).searchParams.get('key') ?? ''
         if (key === 'schemas') {
-          return HttpResponse.json([{ id: 1, name: 'public', owner: 'postgres', comment: null }])
+          return HttpResponse.json<SchemasData>([
+            { id: 1, name: 'public', owner: 'postgres', comment: null },
+          ])
         }
         if (key.startsWith('entity-types')) {
-          return HttpResponse.json([{ data: { entities: [], count: 0 } }])
+          return HttpResponse.json<EntityTypesResponse[]>([{ data: { entities: [], count: 0 } }])
         }
         if (key.startsWith('table-editor')) {
-          return HttpResponse.json([{ entity: MOCK_ENTITY }])
+          return HttpResponse.json<Array<{ entity: Entity }>>([{ entity: MOCK_ENTITY }])
         }
-        return HttpResponse.json([{ id: 7, name: 'Ada' }])
+        if (key === 'preflight-check') {
+          return HttpResponse.json<QueryPlanRow[]>(LOW_COST_EXPLAIN_PLAN)
+        }
+        return HttpResponse.json<Array<Record<string, unknown>>>([{ id: 7, name: 'Ada' }])
       },
     })
 
@@ -500,6 +527,154 @@ describe('TanStack Router link prefetching loaders', () => {
       expect(queryClient.getQueryData(localStorageRowsKey)).toEqual({
         rows: [{ idx: 0, id: 7, name: 'Ada' }],
       })
+    })
+  })
+
+  it('blocks expensive table-rows queries via preflightCheck on cold direct navigation', async () => {
+    const queryKeys: string[] = []
+
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref',
+      response: ({ params }) =>
+        HttpResponse.json<ProjectDetailResponse>(createProjectResponse(String(params.ref))),
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/pg-meta/:ref/query',
+      response: async ({ request }) => {
+        const key = new URL(request.url).searchParams.get('key') ?? ''
+        queryKeys.push(key)
+        if (key === 'schemas') {
+          return HttpResponse.json<SchemasData>([
+            { id: 1, name: 'public', owner: 'postgres', comment: null },
+          ])
+        }
+        if (key.startsWith('entity-types')) {
+          return HttpResponse.json<EntityTypesResponse[]>([{ data: { entities: [], count: 0 } }])
+        }
+        if (key.startsWith('table-editor')) {
+          return HttpResponse.json<Array<{ entity: Entity }>>([{ entity: MOCK_ENTITY }])
+        }
+        if (key === 'preflight-check') {
+          return HttpResponse.json<QueryPlanRow[]>(HIGH_COST_EXPLAIN_PLAN)
+        }
+        return HttpResponse.json<Array<Record<string, unknown>>>([{ id: 7, name: 'Ada' }])
+      },
+    })
+
+    const { router, queryClient } = createPrefetchTestRouter('/project/active-ref/editor/42')
+    await act(() => router.load())
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    )
+
+    expect(await screen.findByTestId('editor-table')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(queryKeys).toContain('preflight-check')
+    })
+    expect(queryKeys.some((key) => key.startsWith('table-rows'))).toBe(false)
+  })
+
+  it('gates read-replica selection in the table loader behind the dashboardPreferences flag', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+
+    localStorage.setItem(
+      LOCAL_STORAGE_KEYS.DASHBOARD_PREFERENCES('active-ref'),
+      JSON.stringify({ defaultDatabase: 'active-ref-rr-1' })
+    )
+
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref',
+      response: ({ params }) =>
+        HttpResponse.json<ProjectDetailResponse>(createProjectResponse(String(params.ref))),
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/pg-meta/:ref/query',
+      response: async ({ request }) => {
+        const key = new URL(request.url).searchParams.get('key') ?? ''
+        if (key === 'schemas') {
+          return HttpResponse.json<SchemasData>([
+            { id: 1, name: 'public', owner: 'postgres', comment: null },
+          ])
+        }
+        if (key.startsWith('entity-types')) {
+          return HttpResponse.json<EntityTypesResponse[]>([{ data: { entities: [], count: 0 } }])
+        }
+        if (key.startsWith('table-editor')) {
+          return HttpResponse.json<Array<{ entity: Entity }>>([{ entity: MOCK_ENTITY }])
+        }
+        if (key === 'preflight-check') {
+          return HttpResponse.json<QueryPlanRow[]>(LOW_COST_EXPLAIN_PLAN)
+        }
+        return HttpResponse.json<Array<Record<string, unknown>>>([{ id: 7, name: 'Ada' }])
+      },
+    })
+
+    const mockReplicas: Database[] = [
+      {
+        identifier: 'active-ref-rr-1',
+        connectionString: 'postgresql://replica',
+        status: 'ACTIVE_HEALTHY',
+      } as Database,
+    ]
+
+    // 1. With dashboardPreferences disabled, loader must stay on primary even with a saved healthy replica
+    const first = createPrefetchTestRouter('/')
+    first.queryClient.setQueryData(replicaKeys.list('active-ref'), mockReplicas)
+    await act(() => first.router.load())
+    const firstRender = render(
+      <QueryClientProvider client={first.queryClient}>
+        <RouterProvider router={first.router} />
+      </QueryClientProvider>
+    )
+
+    fireEvent.mouseEnter(await screen.findByRole('link', { name: 'Users default' }))
+    await act(() => vi.advanceTimersByTimeAsync(DEFAULT_PRELOAD_DELAY))
+
+    const primaryRowsKey = tableRowKeys.tableRows('active-ref', {
+      table: { id: 42 },
+      readReplicaIdentifier: 'active-ref',
+      sorts: [],
+      filters: [],
+      page: 1,
+      limit: 100,
+    })
+    const replicaRowsKey = tableRowKeys.tableRows('active-ref', {
+      table: { id: 42 },
+      readReplicaIdentifier: 'active-ref-rr-1',
+      sorts: [],
+      filters: [],
+      page: 1,
+      limit: 100,
+    })
+
+    await waitFor(() => {
+      expect(first.queryClient.getQueryData(primaryRowsKey)).toBeDefined()
+    })
+    expect(first.queryClient.getQueryData(replicaRowsKey)).toBeUndefined()
+    firstRender.unmount()
+
+    // 2. With dashboardPreferences enabled, loader selects the saved healthy replica
+    setDashboardPreferencesFlagEnabled(true)
+    const second = createPrefetchTestRouter('/')
+    second.queryClient.setQueryData(replicaKeys.list('active-ref'), mockReplicas)
+    await act(() => second.router.load())
+    render(
+      <QueryClientProvider client={second.queryClient}>
+        <RouterProvider router={second.router} />
+      </QueryClientProvider>
+    )
+
+    fireEvent.mouseEnter(await screen.findByRole('link', { name: 'Users default' }))
+    await act(() => vi.advanceTimersByTimeAsync(DEFAULT_PRELOAD_DELAY))
+
+    await waitFor(() => {
+      expect(second.queryClient.getQueryData(replicaRowsKey)).toBeDefined()
     })
   })
 })
