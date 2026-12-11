@@ -1,0 +1,201 @@
+---
+title: 'Realtime Replay is now generally available'
+description: 'Store Broadcast messages and replay them to clients that join later.'
+author: leandro_pereira,filipe
+date: '2026-12-11'
+categories:
+  - product
+tags:
+  - realtime
+launchweek: '16'
+toc_depth: 2
+---
+
+When a user joins or reconnects to your app, Realtime can now replay the recent messages they missed.
+
+If you've built chat, a live feed, or a multiplayer app on Realtime Broadcast, you've seen this happen. Someone's phone goes offline or their browser tab sleeps, Broadcast keeps delivering to everyone who's still connected, and when that person comes back, what they missed is gone.
+
+Replay is now generally available, and it's no longer limited to messages sent from your database. Add `persist: true` to a message from a client or the REST API, and Realtime keeps it in your own Postgres database for up to 72 hours. Set `replay` when a client joins a private channel, and that client gets the most recent stored messages, up to 100. Your Row Level Security (RLS) policies decide who can store messages and who can replay them.
+
+## What you can build
+
+- Give late joiners context. When a user joins a chat room, live event feed, or dashboard, they're first shown a replay of the latest messages.
+- Show what's new right now. Persist news items, scores, or status updates with a short `ttl`. A client that joins sees the latest ones, and Replay stops returning each one after its `ttl` passes.
+- Replay a session step by step. Persist each step of a multiplayer session, such as a durable AI agent run, a chat, or a game. New viewers replay the most recent steps, in the order they were sent.
+
+> "Structured is built around one idea: plan your day on your phone, finish it on your Mac, check it on your watch. Supabase Realtime keeps every device in sync the moment a task changes, so for more than a million planners it always feels like a single timeline. It just works, and it let us focus on the product instead of building sync infrastructure ourselves."
+>
+> Leo Mehlig, Founder of Structured
+
+## What we built
+
+Until now, Replay only worked for messages you broadcast from the database. You call `realtime.send()` from the database, messages are inserted into `realtime.messages`, and clients can ask to replay up to 25 of those messages.
+
+Replaying messages broadcast via WebSocket or the REST API required triggers, tables, and custom code you had to handle yourself. This is no longer necessary. Send a message with `persist` and join a channel with `replay` to replay any message sent from any source, now up to 100 messages.
+
+Persisting is per message, so you can choose which messages you want to persist or not. Messages that don't need to be replayed or stored for analysis don't need to be persisted, while important messages are stored, like messages in a chat or a coding harness, moves in a game, document edits, auction bids, live scores, or order status changes. The `persistence` RLS policy decides who can persist messages, and on which channels. With `persist: true`, a message stays available to Replay for 72 hours. For a shorter time, set a `ttl` in seconds, like `persist: { ttl: 3600 }`. Persisted messages go into `realtime.messages`, a table in your own database, so you can read them with SQL like any other rows.
+
+To receive them, join a private channel with `replay: { since, limit }` in its broadcast config. `since` is a Unix timestamp in milliseconds, and `limit` is how many of the most recent messages to replay, 25 by default and up to 100. Replayed messages arrive oldest first, with `meta.replayed` set to `true`.
+
+## How it works
+
+The user-facing API is straightforward. Create an RLS policy for the `persistence` extension, persist per message, and replay on channel join. See the complete example in [Set up Replay](#set-up-replay). To see it live, open [multiplayer.dev](https://multiplayer.dev/), where chat messages are persisted and replayed when you join.
+
+The most interesting details are internal, how the messages are broadcast and inserted based on these constraints:
+
+- Any persistence failure can't impact or block a broadcast
+- A burst of inserts can't impact operations on the `realtime.messages` table, like RLS checks
+- A burst of inserts can't slow down the tenant DB either
+- A single malformed message payload can't drop the broadcast or persistence of other messages
+- Replay must return messages in the order each sender sent them
+
+The first and most important decision was separating the delivery process from the persistence process. Each sender is checked against both the `broadcast` and `persistence` policies, once per channel, with the result cached until the access token is refreshed. Once allowed, the message is delivered right away, while the same message flows through a separate pipeline that handles limits and backpressure using [GenStage](https://github.com/elixir-lang/gen_stage).
+
+On the persistence pipeline, messages are limited to 50 per second on each socket, with bursts of up to 500, to protect against bugs or unexpected traffic, but that alone is not enough. Inserting 500 rows one at a time would hold connections from the same pool that RLS checks need. That's where GenStage is used to handle the demand. As messages come in, they are parked in batches of up to 200 messages or 8 MB in a producer, which is the source. A consumer asks the producer for one batch at a time, and writes each batch with a single INSERT, as long as the database is healthy.
+
+A project's database connection lives on one node of our Erlang cluster, in the region closest to the project's database, and so do its producer and consumer. Clients can connect to any node, anywhere in the world, so a message sent on another node is routed to the node holding the connection with [gen_rpc](https://github.com/emqx/gen_rpc). Messages on the same channel always go through the same gen_rpc connection, so they arrive in the order they were sent. Each project has only one consumer, so all persisted messages are inserted through one database connection, in the order they arrive, and Replay reads them ordered by `inserted_at`. After 3 failed batches in a row, a circuit breaker opens and the consumer stops asking for batches for 5 seconds, so the database gets no new inserts while it recovers. Meanwhile, messages wait in the producer up to 5,000, and only the ones over that limit are dropped and not inserted, to keep the system stable.
+
+A batch that isn't full is written as soon as the consumer is free, at most once every 10 ms, so a message sent alone is written right away. Because a batch is a single INSERT, one malformed payload, like invalid JSON, would make the whole batch fail. When that happens, the consumer inserts each message of that batch on its own, so the valid messages are still persisted and only the malformed ones are dropped. A message that isn't persisted is still delivered. With `ack`, the sender gets an error code, like `persistence_buffer_full` or `persistence_rate_limit`. Without `ack`, it shows up in the project logs as `PersistenceLimitReached` or `UnableToPersistMessage`.
+
+## What else changed
+
+- Broadcasts between regions go through one router node per region instead of reaching every node
+- Under load, a socket over its broadcast limit is slowed down instead of growing a backlog, a channel whose backlog passes twice its burst is stopped, and new channels and connections avoid nodes that are shutting down
+- New metrics for replay latency, replayed messages per project, and end-to-end broadcast latency
+
+## Growth
+
+Replay keeps growing. In the last 30 days, 2,368 projects replayed messages on channel join, up 60% from 1,478 in the 30 days before. Since September, the number of projects using Replay each week grew 4.6 times. Last week alone, Realtime replayed 8.9 million messages, with a median replay time of 7 ms. All of that came from messages broadcast from the database. Now that any message can be persisted, we expect Replay to grow even more.
+
+## Set up Replay
+
+Realtime checks an RLS policy on `realtime.messages` before it stores a message, so start with the policies.
+
+**1. Allow users to send, store and read**
+
+Replay and `persist` work on private channels. Private doesn't mean logged in: your RLS policies decide who can join, including [anonymous users](/docs/guides/auth/auth-anonymous). To send and store, a user needs an `insert` policy on `realtime.messages` that allows two values in the `extension` column: `broadcast` to send, and `persistence` to store. One policy can cover both:
+
+```sql
+create policy "authenticated can send and store broadcast on topic"
+on "realtime"."messages"
+for insert
+to authenticated
+with check (
+  (select realtime.topic()) = 'room:1'
+  and realtime.messages.extension in ('broadcast', 'persistence')
+);
+```
+
+Everyone who joins the channel needs a `select` policy, and that same policy lets them replay messages.
+
+```sql
+create policy "authenticated can read all messages on topic"
+on "realtime"."messages"
+for select
+to authenticated
+using (
+  (select realtime.topic()) = 'room:1'
+);
+```
+
+**2. Join the channel and replay missed messages**
+
+Set `replay` when you create the channel. `replay` takes two parameters:
+
+- `since`: a Unix timestamp in milliseconds
+- `limit`: the number of messages to return
+
+```javascript
+const channel = supabase.channel('room:1', {
+  config: {
+    private: true,
+    broadcast: {
+      ack: true,
+      replay: {
+        since: Date.now() - 60 * 60 * 1000, // the last hour
+        limit: 10,
+      },
+    },
+  },
+})
+
+channel
+  .on('broadcast', { event: 'message' }, (payload) => {
+    if (payload?.meta?.replayed) {
+      console.log('Replayed message: ', payload)
+    } else {
+      console.log('This is a new message', payload)
+    }
+  })
+  .subscribe()
+```
+
+Replayed messages arrive in the same `broadcast` handler as new ones, with `meta.replayed` set to `true`. If more than `limit` messages were sent after `since`, you get the most recent ones, oldest first.
+
+**3. Send a message with `persist`**
+
+Wait until the channel is subscribed, then send with `persist`. With `ack: true`, `send()` tells you whether Realtime stored the message.
+
+```javascript
+// Replay returns this message for up to 72 hours
+const result = await channel.send({
+  type: 'broadcast',
+  event: 'message',
+  payload: { text: 'Hello' },
+  persist: true,
+})
+console.log(result) // 'ok' when delivered and stored
+
+// Replay returns this message for one hour
+await channel.send({
+  type: 'broadcast',
+  event: 'message',
+  payload: { text: 'Hello again' },
+  persist: { ttl: 3600 },
+})
+```
+
+From a server, `httpSend()` takes the same option:
+
+```javascript
+const channel = supabase.channel('room:1', { config: { private: true } })
+
+await channel.httpSend('message', { text: 'Hello' }, { persist: { ttl: 3600 } })
+```
+
+A dropped connection shouldn't mean lost context. With Replay, you can store the messages that matter in your own Postgres database and bring users up to speed when they return, without building a separate message store. This update is backward compatible: no changes are required for existing Broadcast apps, and behavior stays the same unless you add persist to a send. Replay continues to return messages sent with Broadcast from the Database. When you're ready, follow the [Replay guide](/docs/guides/realtime/broadcast#replay) to start persisting messages from your app.
+
+## Getting started
+
+Paste this prompt into your coding agent:
+
+```markdown
+Add Supabase Realtime Replay to this app, so users who join or reconnect
+to a channel get the messages they missed.
+
+Docs:
+
+- https://supabase.com/docs/guides/realtime/broadcast#replay
+- https://supabase.com/docs/guides/realtime/authorization
+
+1. Update @supabase/supabase-js to 2.119.0 or later.
+2. Choose which Broadcast events need replay, such as chat messages, game
+   moves, or document edits. Skip short-lived events like typing indicators.
+3. Add RLS policies on realtime.messages, scoped with realtime.topic():
+   insert with extension in ('broadcast', 'persistence') to send and persist,
+   and select to join and replay.
+4. Make the channels private and set
+   broadcast: { ack: true, replay: { since, limit } }.
+   since is a Unix timestamp in milliseconds, limit is 25 by default and up to 100.
+5. Send the chosen events with persist: true (72 hours) or
+   persist: { ttl: seconds }. send() returns 'ok' when the message is stored,
+   or an error code like persistence_rate_limit.
+6. Replayed messages arrive oldest first with meta.replayed set to true.
+   Deduplicate messages the client already shows.
+7. From a server, use httpSend(event, payload, { persist: true }).
+```
+
+- Update `supabase-js` to 2.119.0 or later to send with `persist`.
+- The [Replay section of the Broadcast guide](/docs/guides/realtime/broadcast#replay) covers sending and replaying messages.
+- For the RLS policies private channels need, read the [Realtime authorization guide](/docs/guides/realtime/authorization).
+- If you already use Broadcast, nothing changes until you add `persist` to a send. Replay still returns messages you send with Broadcast from the Database.
