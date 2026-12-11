@@ -4,7 +4,6 @@ import { dropTable, query } from '../utils/db/index.js'
 import { test, withSetupCleanup } from '../utils/test.js'
 import { toUrl } from '../utils/to-url.js'
 import { openTableContextMenu } from '../utils/table-helpers.js'
-import { waitForApiResponseWithTimeout } from '../utils/wait-for-response-with-timeout.js'
 
 type PrimaryKey = { constraint_oid: string; column_name: string }
 type ForeignKey = {
@@ -53,14 +52,11 @@ const renameColumn = async (page: Page, index: number, from: string, to: string)
   await input.fill(to)
 }
 
+// Column and foreign key edits never send a table-level update, so there is no
+// `table-update` response to wait for. The panel only closes once every
+// write has succeeded, which makes that the completion signal.
 const saveTable = async (page: Page) => {
-  const savePromise = waitForApiResponseWithTimeout(
-    page,
-    (response) => response.url().includes('query?key=table-update'),
-    30000
-  )
   await page.getByRole('button', { name: 'Save' }).first().click()
-  await savePromise
   await expect(
     page.getByTestId('table-editor-side-panel'),
     'the side panel closes only when the whole save succeeds'
@@ -93,7 +89,7 @@ const setForeignKeyDeleteActionToCascade = async (
 
 test.describe('Table editor key saves', () => {
   test('renaming a primary key column keeps the existing primary key', async ({ page, ref }) => {
-    const runId = `${test.info().parallelIndex}_${test.info().repeatEachIndex}`
+    const runId = crypto.randomUUID().slice(0, 8)
     const parent = `pw_pk_rename_parent_${runId}`
     const child = `pw_pk_rename_child_${runId}`
 
@@ -147,7 +143,7 @@ test.describe('Table editor key saves', () => {
     page,
     ref,
   }) => {
-    const runId = `${test.info().parallelIndex}_${test.info().repeatEachIndex}`
+    const runId = crypto.randomUUID().slice(0, 8)
     const orgs = `pw_fk_rename_orgs_${runId}`
     const users = `pw_fk_rename_users_${runId}`
 
@@ -192,7 +188,7 @@ test.describe('Table editor key saves', () => {
     page,
     ref,
   }) => {
-    const runId = `${test.info().parallelIndex}_${test.info().repeatEachIndex}`
+    const runId = crypto.randomUUID().slice(0, 8)
     const nodes = `pw_fk_self_ref_${runId}`
 
     await using _ = await withSetupCleanup(
