@@ -162,11 +162,9 @@ export const TextEditor = ({
           </div>
         ) : (
           <SidePanel.Content className="py-4 bg-default grow">
-            <Markdown
-              remarkPlugins={[remarkGfm]}
-              className="bg-default markdown-body"
-              content={strValue}
-            />
+            <Markdown remarkPlugins={[remarkGfm]} className="bg-default markdown-body">
+              {strValue}
+            </Markdown>
           </SidePanel.Content>
         )}
         {isTruncated && !isSuccess && (

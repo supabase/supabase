@@ -165,7 +165,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
@@ -198,7 +198,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
@@ -231,7 +231,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
@@ -266,7 +266,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
@@ -322,7 +322,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     <div className="flex flex-col gap-1">
-                      {description ? <Markdown content={description} /> : null}
+                      {description ? <Markdown>{description}</Markdown> : null}
                       {properties.link && (
                         <span>
                           <Button asChild size="tiny" icon={<ExternalLinkIcon />}>

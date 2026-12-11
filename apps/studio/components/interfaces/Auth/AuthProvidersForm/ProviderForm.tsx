@@ -260,10 +260,9 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
                     layout="horizontal"
                     label="Callback URL (for OAuth)"
                     description={
-                      <Markdown
-                        content={provider.misc.helper}
-                        className="text-foreground-lighter"
-                      />
+                      <Markdown className="text-foreground-lighter">
+                        {provider.misc.helper}
+                      </Markdown>
                     }
                   >
                     <Input copy readOnly value={endpoint ? `${endpoint}/auth/v1/callback` : ''} />

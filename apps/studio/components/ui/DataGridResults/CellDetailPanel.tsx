@@ -59,11 +59,9 @@ export const CellDetailPanel = ({ column, value, visible, onClose }: CellDetailP
           </div>
         ) : (
           <div className="grow py-4 px-4 bg-default overflow-y-auto">
-            <Markdown
-              remarkPlugins={[remarkGfm]}
-              className="max-w-full! markdown-body"
-              content={formattedValue}
-            />
+            <Markdown remarkPlugins={[remarkGfm]} className="max-w-full! markdown-body">
+              {formattedValue}
+            </Markdown>
           </div>
         )}
       </SheetContent>

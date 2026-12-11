@@ -1,4 +1,3 @@
-import { PropsWithChildren } from 'react'
 import ReactMarkdown, { type Options } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'ui'
@@ -7,9 +6,7 @@ import { UntrackedInlineLink } from '@/components/ui/InlineLink'
 
 interface MarkdownProps extends Omit<Options, 'children' | 'node'> {
   className?: string
-  /** @deprecated  Should remove this and just take `children` instead */
-  content?: string
-  extLinks?: boolean
+  children?: string
 }
 
 const H3 = ({
@@ -25,13 +22,7 @@ const A = ({
   <UntrackedInlineLink href={href ?? '/'}>{children}</UntrackedInlineLink>
 )
 
-export const Markdown = ({
-  children,
-  className,
-  content = '',
-  extLinks = false,
-  ...props
-}: PropsWithChildren<MarkdownProps>) => {
+export const Markdown = ({ children, className, ...props }: MarkdownProps) => {
   return (
     <div className={cn('text-sm', className)}>
       <ReactMarkdown
@@ -42,7 +33,7 @@ export const Markdown = ({
         }}
         {...props}
       >
-        {(children as string) ?? content}
+        {children}
       </ReactMarkdown>
     </div>
   )
