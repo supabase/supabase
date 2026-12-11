@@ -258,8 +258,8 @@ export const FeaturePreviewModal = () => {
                     )}
                   </div>
                 </div>
-                <ScrollArea className="grow -mr-4">
-                  <div className="pt-3 pb-4 pr-4">
+                <ScrollArea className="grow md:-mr-4">
+                  <div className="pt-3 pb-4 md:pr-4">
                     {FEATURE_PREVIEW_KEY_TO_CONTENT[selectedFeature?.key ?? '']}
                   </div>
                 </ScrollArea>
