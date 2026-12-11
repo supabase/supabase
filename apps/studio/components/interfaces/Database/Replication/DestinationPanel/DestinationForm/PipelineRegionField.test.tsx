@@ -11,7 +11,7 @@ describe('PipelineRegionField', () => {
     expect(screen.getByText('Pipeline region')).toBeInTheDocument()
     expect(screen.getByText(PIPELINE_REGION.displayName)).toBeInTheDocument()
     expect(screen.getByText(PIPELINE_REGION.code)).toBeInTheDocument()
-    expect(screen.queryByText(/Pipelines are not yet available/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Pipelines is not yet available/)).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 })
