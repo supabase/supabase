@@ -209,7 +209,7 @@ The client changes cut the copy from 114.6 to 26.0 minutes, and the new parser b
 
 The copy also got cheaper. The container used about 0.26 CPU instead of 0.45, and the worker was busy 25–28% of the time instead of 86–90%. **The copy finished sooner and used less CPU, with the same limits.**
 
-The speedup will depend on your workload. Network speed, CPU allocation, table size, row size, and column types all change where the bottleneck is. A smaller table, for example, spends a bigger share of its time on fixed startup work that a faster parser doesn’t speed up, and rows full of escape sequences take more work to parse.
+The speedup will depend on the workload. Network speed, CPU allocation, table size, row size, and column types all change where the bottleneck is. A smaller table, for example, spends a bigger share of its time on fixed startup work that a faster parser doesn’t speed up, and rows full of escape sequences take more work to parse.
 
 <BlogCollapsible title="How we measured, with the original Grafana panels" containerClassName="my-8 rounded-lg border p-5">
 
