@@ -3491,24 +3491,6 @@ export interface HomeNotebookActionClickedEvent {
 }
 
 /**
- * User clicked a connect action tile in the Connect section on the project homepage.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}
- */
-export interface HomeConnectActionClickedEvent {
-  action: 'home_connect_action_clicked'
-  properties: {
-    /**
-     * The connect action/tile that was clicked
-     */
-    mode: 'framework' | 'direct' | 'orm' | 'mcp' | 'server' | 'warehouse' | 'api_keys'
-  }
-  groups: TelemetryGroups
-}
-
-/**
  * User copied the agent setup prompt from the Get started section on the project homepage.
  *
  * @group Events
@@ -3533,6 +3515,24 @@ export interface HomeAgentPromptExperimentExposedEvent {
   properties: {
     /** The experiment variant the user is enrolled in */
     variant: 'control' | 'test'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked a connect action tile in the Connect section on the project homepage.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeConnectActionClickedEvent {
+  action: 'home_connect_action_clicked'
+  properties: {
+    /**
+     * The connect action/tile that was clicked
+     */
+    mode: 'framework' | 'direct' | 'orm' | 'mcp' | 'server' | 'warehouse' | 'api_keys'
   }
   groups: TelemetryGroups
 }
