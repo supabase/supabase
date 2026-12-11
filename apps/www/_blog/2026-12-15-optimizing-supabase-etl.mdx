@@ -21,9 +21,9 @@ This post walks through how we found where the copy phase was losing time in [Su
 
 <Admonition type="tip" title="At a glance">
 
-- **Turning off compression** and tuning the BigQuery client cut time from 114.6 to 26.0 minutes.
-- **A faster row parser** cut it again, from 26.0 to 18.8 minutes.
-- **A more efficient copy** cut CPU use from 0.45 CPU to 0.26 CPU.
+- Turning off compression and tuning the BigQuery client cut time from 114.6 to 26.0 minutes.
+- A faster row parser cut it again, from 26.0 to 18.8 minutes.
+- A more efficient copy cut CPU use from 0.45 CPU to 0.26 CPU.
 
 </Admonition>
 
@@ -33,13 +33,13 @@ Supabase Pipelines replicates data from Postgres into analytical destinations: B
 
 Supabase ETL, the engine behind Supabase Pipelines, moves the data in two phases:
 
-1. **Initial sync:** copy the table’s existing rows to the destination, followed by a catch-up with the changes made to the table during the copy.
-2. **Ongoing replication:** stream new inserts, updates, and deletes to the destination as they happen after initial sync.
+1. Initial sync: copy the table’s existing rows to the destination, followed by a catch-up with the changes made to the table during the copy.
+2. Ongoing replication: stream new inserts, updates, and deletes to the destination as they happen after initial sync.
 
 For a large table, the copy phase of the initial sync can run for a long time, and a slow copy causes two problems:
 
-- **The destination falls behind the source.** The copy phase blocks the catch-up phase of the initial sync. Until the copy and catch-up finish, the destination has neither the table’s full contents nor its latest changes.
-- **WAL builds up on the source database.** For the catch-up phase, ETL holds a [replication slot](https://www.postgresql.org/docs/current/logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS) from the moment the copy phase starts. As long as the slot is held, Postgres keeps every change written since the copy started in its write-ahead log (WAL), so on a busy database a long copy can use a lot of disk space.
+- The destination falls behind the source. The copy phase blocks the catch-up phase of the initial sync. Until the copy and catch-up finish, the destination has neither the table’s full contents nor its latest changes.
+- WAL builds up on the source database. For the catch-up phase, ETL holds a [replication slot](https://www.postgresql.org/docs/current/logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS) from the moment the copy phase starts. As long as the slot is held, Postgres keeps every change written since the copy started in its write-ahead log (WAL), so on a busy database a long copy can use a lot of disk space.
 
 A faster copy shrinks both the lag and the WAL buildup. And because the copy is a long, steady workload, it is also a good place to find bottlenecks. The measurements in this post use BigQuery as the destination.
 
@@ -283,8 +283,8 @@ The copies in our testing environment timed the whole copy phase, not the parser
 
 The laptop benchmarks also include two improvements we made after those copies:
 
-- **A: the PR #889 follow-up**, which passes fields without escapes straight through, without copying them into a temporary string.
-- **B: a faster UTF-8 check** using [`simdutf8` (PR #927)](https://github.com/supabase/etl/pull/927). Once the parser spent less time scanning and copying text, checking that each row is valid UTF-8 became a large share of the work left, so we sped that up too.
+- A: the PR #889 follow-up, which passes fields without escapes straight through, without copying them into a temporary string.
+- B: a faster UTF-8 check using [`simdutf8` (PR #927)](https://github.com/supabase/etl/pull/927). Once the parser spent less time scanning and copying text, checking that each row is valid UTF-8 became a large share of the work left, so we sped that up too.
 
 Each test parses one text field of 50,000 bytes:
 
@@ -301,9 +301,9 @@ Each test parses one text field of 50,000 bytes:
 
 _Rounded median parse times on a MacBook Pro with an Apple M4 chip. Lower is better._
 
-- **Plain ASCII text** got about **27×** faster in total.
-- **Non-ASCII text** gained the most from B, which made it about 4× faster on its own.
-- **Text full of escapes** barely improved. With little plain text to skip over, the parser still handles escapes one by one.
+- Plain ASCII text got about 27× faster in total.
+- Non-ASCII text gained the most from B, which made it about 4× faster on its own.
+- Text full of escapes barely improved. With little plain text to skip over, the parser still handles escapes one by one.
 
 These timings come from a different machine than our testing environment and from synthetic rows, so they don’t predict the speedup we saw there. Different row shapes expose different limits, which is why we test several.
 
@@ -325,10 +325,10 @@ The benchmarks ran on an Apple M4 MacBook Pro (`arm64`, macOS) with an optimized
 
 ## What we learned
 
-- **Know your runtime and its limits.** Half a CPU meant one Tokio worker. More tasks can overlap waiting on the network, but they can’t create more CPU time.
-- **Question sensible defaults.** Compression saves bandwidth, but under our CPU limit it cost us throughput. A default can be right in general and wrong for a specific deployment.
-- **Remove repeated work from hot paths.** Encoding each value once and skipping unnecessary copies adds up when you do it for millions of rows.
-- **Measure the whole system, then measure again.** A big local speedup doesn’t always mean a big end-to-end gain, and each fix reveals the next limit: faster scanning made UTF-8 validation worth optimizing.
+- Know your runtime and its limits. Half a CPU meant one Tokio worker. More tasks can overlap waiting on the network, but they can’t create more CPU time.
+- Question sensible defaults. Compression saves bandwidth, but under our CPU limit it cost us throughput. A default can be right in general and wrong for a specific deployment.
+- Remove repeated work from hot paths. Encoding each value once and skipping unnecessary copies adds up when you do it for millions of rows.
+- Measure the whole system, then measure again. A big local speedup doesn’t always mean a big end-to-end gain, and each fix reveals the next limit: faster scanning made UTF-8 validation worth optimizing.
 
 We found all of this with metrics and code reading, without a function-level profiler. Knowing exactly what each metric measured mattered as much as having it. Profiling is our next step when metrics and code can’t explain what’s left.
 
