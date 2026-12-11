@@ -1,7 +1,10 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { LLMS_TXT_URL } from 'common/markdown-affordance'
+import { codeSampleRemark } from '~/features/directives/CodeSample'
 import { configFormatsRemark } from '~/features/directives/ConfigFormats'
+import { getGitHubFileContentsImmutableOnly } from '~/lib/octokit'
 import { parsePartialVariables, substitutePartialVars } from '~/lib/partials.utils'
 import matter from 'gray-matter'
 import yaml from 'js-yaml'
@@ -231,13 +234,14 @@ function parseFrontmatter(raw: string, frontmatter: FrontmatterFormat) {
   return matter(raw)
 }
 
-async function transformBody(
+export async function transformBody(
   content: string,
   data: Record<string, unknown>,
   slug: string
 ): Promise<string> {
   const tree = parseMdx(content)
   await inlinePartials(tree)
+  await codeSampleRemark({ fetchFromGitHub: getGitHubFileContentsImmutableOnly })(tree)
   configFormatsRemark()(tree as Root)
   addBaseUrlPrefix(tree)
   stripHeadingCustomIds(tree)
@@ -329,7 +333,9 @@ async function generate() {
   )
 }
 
-generate().catch((error) => {
-  console.error(error)
-  process.exit(1)
-})
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  generate().catch((error) => {
+    console.error(error)
+    process.exit(1)
+  })
+}

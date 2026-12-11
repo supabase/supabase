@@ -55,10 +55,10 @@
       "passThroughEnv": ["GH_TOKEN", "GITHUB_TOKEN"],
     },
     "build:guides-markdown": {
-      "dependsOn": ["build:federated-content"],
+      // $CodeSample reads the examples/ copy that codegen:examples makes
+      "dependsOn": ["build:federated-content", "codegen:examples"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/examples/prompts/**",
         { "mode": "jit", "globs": ["content/guides/**", "features/docs/generated/**"] },
       ],
       "env": [
@@ -71,6 +71,14 @@
         "NEXT_PUBLIC_VERCEL_ENV",
         "VERCEL_ENV",
         "VERCEL_URL",
+      ],
+      // external samples pin a commit sha, so the credentials do not change the output
+      "passThroughEnv": [
+        "DOCS_GITHUB_APP_ID",
+        "DOCS_GITHUB_APP_INSTALLATION_ID",
+        "DOCS_GITHUB_APP_PRIVATE_KEY",
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
       ],
       "outputs": ["public/markdown/guides/**", "public/markdown/manifest.json"],
     },

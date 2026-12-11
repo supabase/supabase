@@ -6,7 +6,7 @@
   "scripts": {
     "build": "maybe-turbo next build --webpack",
     "build:analyze": "ANALYZE=true pnpm run build",
-    "build:guides-markdown": "maybe-turbo tsx ./internals/generate-guides-markdown.ts",
+    "build:guides-markdown": "maybe-turbo tsx --conditions=react-server ./internals/generate-guides-markdown.ts",
     "redirects:generate": "node scripts/generate-static-redirects-md-variants.mjs",
     "build:federated-content": "tsx --conditions=react-server ./scripts/federated-content/fetch-federated-content.ts",
     "build:reference-markdown": "maybe-turbo tsx ./internals/generate-reference-markdown.ts",
