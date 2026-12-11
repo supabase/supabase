@@ -122,23 +122,35 @@ export function niceTickStep(durationMs: number, maxTicks: number): number {
   return step ?? Math.ceil(raw / HOUR) * HOUR
 }
 
-function formatScaled(ms: number, unitMs: number, suffix: string, stepMs: number): string {
+function scaledValue(ms: number, unitMs: number, stepMs: number): number {
   const digits = Math.max(0, -Math.floor(Math.log10(stepMs / unitMs) + 1e-9))
-  return `${Number((ms / unitMs).toFixed(digits))}${suffix}`
+  return Number((ms / unitMs).toFixed(digits))
 }
 
 export function formatMs(ms: number, stepMs: number): string {
   if (ms === 0) return '0ms'
-  if (ms < 1) return formatScaled(ms, 0.001, 'µs', stepMs)
-  if (ms < SECOND) return formatScaled(ms, 1, 'ms', stepMs)
-  if (ms < MINUTE) return formatScaled(ms, SECOND, 's', stepMs)
+  if (ms < 1) {
+    const us = scaledValue(ms, 0.001, stepMs)
+    return us >= 1000 ? '1ms' : `${us}µs`
+  }
+  if (ms < SECOND) {
+    const millis = scaledValue(ms, 1, stepMs)
+    return millis >= 1000 ? '1s' : `${millis}ms`
+  }
+  if (ms < MINUTE) {
+    const seconds = scaledValue(ms, SECOND, stepMs)
+    return seconds >= 60 ? '1m' : `${seconds}s`
+  }
   if (ms < HOUR) {
-    const minutes = Math.floor(ms / MINUTE)
-    const seconds = Math.round((ms - minutes * MINUTE) / SECOND)
+    const totalSeconds = Math.round(ms / SECOND)
+    if (totalSeconds >= 3600) return `${Math.floor(totalSeconds / 3600)}h`
+    const minutes = Math.floor(totalSeconds / 60)
+    const seconds = totalSeconds % 60
     return seconds === 0 ? `${minutes}m` : `${minutes}m ${seconds}s`
   }
-  const hours = Math.floor(ms / HOUR)
-  const minutes = Math.round((ms - hours * HOUR) / MINUTE)
+  const totalMinutes = Math.round(ms / MINUTE)
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
   return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`
 }
 
