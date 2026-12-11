@@ -998,22 +998,28 @@ export const formatRowsForInsert = ({
 
       const originalValue = row[header]
 
-      if ((column?.format ?? '').includes('json')) {
-        formattedRow[header] = tryParseJson(originalValue)
+      if (
+        originalValue === '' &&
+        column?.is_nullable &&
+        emptyStringAsNullHeaders.includes(header)
+      ) {
+        formattedRow[header] = null
       } else if ((column?.data_type ?? '') === 'ARRAY') {
-        if (
-          typeof originalValue === 'string' &&
-          originalValue.startsWith('{') &&
-          originalValue.endsWith('}')
-        ) {
-          const formattedPostgresArraytoJsonArray = `[${originalValue.slice(1, originalValue.length - 1)}]`
-          formattedRow[header] = tryParseJson(formattedPostgresArraytoJsonArray)
+        // If it's a JSON array string like '["item1", "item2"]' (e.g. from Studio's own CSV export),
+        // parse it into a JS array so JSON.stringify retains it as a JSON array for jsonb_populate_recordset.
+        // Otherwise, pass the raw string (e.g. '{a,b}', '[0:1]={a,b}', '{((1,1),(0,0));((2,2),(1,1))}')
+        // through as-is so PostgreSQL's native type input function handles parsing.
+        const trimmed = typeof originalValue === 'string' ? originalValue.trim() : ''
+        if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+          formattedRow[header] = tryParseJson(trimmed) ?? originalValue
         } else {
-          formattedRow[header] = tryParseJson(originalValue)
+          formattedRow[header] = originalValue
         }
-      } else if (originalValue === '') {
+      } else if ((column?.format ?? '').includes('json')) {
         formattedRow[header] =
-          column?.is_nullable && emptyStringAsNullHeaders.includes(header) ? null : ''
+          typeof originalValue === 'object' ? originalValue : tryParseJson(originalValue)
+      } else if (originalValue === '') {
+        formattedRow[header] = ''
       } else {
         formattedRow[header] = originalValue
       }
