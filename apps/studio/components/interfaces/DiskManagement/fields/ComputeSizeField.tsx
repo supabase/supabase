@@ -43,6 +43,7 @@ const SKELETON_PLACEHOLDER_COUNT = 6
 type ComputeSizeFieldProps = {
   form: UseFormReturn<DiskStorageSchemaType>
   disabled?: boolean
+  showSalesEnquiry: boolean
 }
 
 export function ComputeSizeFieldMeta() {
@@ -75,7 +76,7 @@ export function ComputeSectionBillingBadge({
   )
 }
 
-export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
+export function ComputeSizeField({ form, disabled, showSalesEnquiry }: ComputeSizeFieldProps) {
   const { ref } = useParams()
   const { data: org } = useSelectedOrganizationQuery()
   const {
@@ -291,7 +292,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                     />
                   )
                 })}
-                {!isHighAvailability && (
+                {showSalesEnquiry && !isHighAvailability && (
                   <div
                     className={cn(
                       'relative text-sm text-left flex flex-col gap-0 px-0 py-3 w-full h-[110px]',

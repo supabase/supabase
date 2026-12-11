@@ -41,6 +41,7 @@ interface ComputeSectionProps {
   beforePrice: number
   afterPrice: number
   disabled: boolean
+  showSalesEnquiry: boolean
 }
 
 export function ComputeSection({
@@ -50,6 +51,7 @@ export function ComputeSection({
   beforePrice,
   afterPrice,
   disabled,
+  showSalesEnquiry,
 }: ComputeSectionProps) {
   return (
     <PageSection className="pt-0">
@@ -79,7 +81,7 @@ export function ComputeSection({
           title="Compute size can't be changed on High Availability projects"
           description="High Availability projects run on a fixed compute size during Alpha. Contact support if this is blocking your work."
         />
-        <ComputeSizeField form={form} disabled={disabled} />
+        <ComputeSizeField form={form} disabled={disabled} showSalesEnquiry={showSalesEnquiry} />
       </PageSectionContent>
     </PageSection>
   )
@@ -280,6 +282,8 @@ export function AdvancedSection({
               actions={
                 canUpdateDiskConfiguration ? (
                   <Button
+                    type="button"
+                    size="tiny"
                     onClick={() => {
                       form.setValue('computeSize', 'ci_large', {
                         shouldDirty: true,
@@ -289,13 +293,16 @@ export function AdvancedSection({
                       form.trigger('throughput')
                     }}
                   >
-                    Change to LARGE Compute
+                    Use Large
                   </Button>
                 ) : (
                   <RequestUpgradeToBillingOwners
                     addon="computeSize"
                     featureProposition="adjust disk configuration"
-                  />
+                    size="tiny"
+                  >
+                    Request resize
+                  </RequestUpgradeToBillingOwners>
                 )
               }
             />
@@ -309,6 +316,8 @@ export function AdvancedSection({
               actions={
                 !disableDiskSizeInput ? (
                   <Button
+                    type="button"
+                    size="tiny"
                     onClick={() => {
                       form.setValue('totalSize', suggestedDiskSizeForCustomIops, {
                         shouldDirty: true,
@@ -316,7 +325,7 @@ export function AdvancedSection({
                       })
                     }}
                   >
-                    Increase to {suggestedDiskSizeForCustomIops} GB
+                    Set to {suggestedDiskSizeForCustomIops} GB
                   </Button>
                 ) : undefined
               }

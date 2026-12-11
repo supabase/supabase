@@ -10,7 +10,6 @@ import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageSection,
   PageSectionContent,
-  PageSectionDescription,
   PageSectionMeta,
   PageSectionSummary,
   PageSectionTitle,
@@ -243,7 +242,7 @@ export function DiskManagementForm({
   const isDirty = !!Object.keys(form.formState.dirtyFields).length
   const isProjectResizing = project?.status === PROJECT_STATUS.RESIZING
   const isProjectRequestingDiskChanges = isRequestingChanges && !isProjectResizing
-  const showNoPermissionsNote = isEntitlementsLoaded && !isPlanUpgradeRequired && noPermissions
+  const showPermissionsNotice = isEntitlementsLoaded && !isPlanUpgradeRequired && noPermissions
 
   const isDiskNoticeVisible = !isProjectPending && !(isAws || isAwsNimbus)
 
@@ -474,13 +473,14 @@ export function DiskManagementForm({
             <PageSectionMeta>
               <PageSectionSummary>
                 <PageSectionTitle>Scaling</PageSectionTitle>
-                {showNoPermissionsNote && (
-                  <PageSectionDescription>
-                    You need additional permissions to change compute and disk settings.
-                  </PageSectionDescription>
-                )}
               </PageSectionSummary>
             </PageSectionMeta>
+            <NoticeBar
+              type="default"
+              visible={showPermissionsNotice}
+              title="You need permission to change compute and disk settings"
+              description="Ask an organization administrator to make these changes."
+            />
             <DiskMangementRestartRequiredSection
               visible={isProjectResizing}
               title="Your project will now automatically restart."
@@ -507,6 +507,7 @@ export function DiskManagementForm({
                 beforePrice={Number(computeSizePrice.oldPrice)}
                 afterPrice={Number(computeSizePrice.newPrice)}
                 disabled={disableComputeInputs}
+                showSalesEnquiry={canUpdateDiskConfiguration}
               />
 
               <DiskSection
