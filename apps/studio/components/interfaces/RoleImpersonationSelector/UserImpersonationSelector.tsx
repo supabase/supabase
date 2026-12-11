@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
 import { ChevronsUpDownIcon, Loader2Icon, UserIcon, XIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -389,6 +389,8 @@ const ImpersonationControl = ({
   setExternalUserId,
   impersonateExternalUser,
 }: ImpersonationControlProps) => {
+  const userListboxId = useId()
+
   if (displayName) {
     return (
       <div className="flex min-w-0 items-center gap-2">
@@ -443,13 +445,20 @@ const ImpersonationControl = ({
           role="combobox"
           aria-label="Find user"
           aria-expanded={isUserComboboxOpen}
+          aria-controls={userListboxId}
           className="w-full justify-between"
           iconRight={<ChevronsUpDownIcon className="shrink-0 text-foreground-muted" size={14} />}
         >
           Email, name, or ID
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="p-0" side="bottom" align="start" sameWidthAsTrigger>
+      <PopoverContent
+        id={userListboxId}
+        className="p-0"
+        side="bottom"
+        align="start"
+        sameWidthAsTrigger
+      >
         <Command shouldFilter={false}>
           <CommandInput
             placeholder="Email, name, or ID"

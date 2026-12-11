@@ -295,7 +295,7 @@ revoke execute on function ${ident(schema)}.${ident(functionName)} from authenti
         })
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [authConfig, title, visible, definition])
 
   return (

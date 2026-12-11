@@ -187,7 +187,7 @@ export const Pagination = ({ enableForeignRowsQuery = true }: PaginationProps) =
     if (isError && snap.enforceExactCount && error?.code === 408) {
       snap.setEnforceExactCount(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isError, snap.enforceExactCount, error?.code])
 
   // Reset back to the first page whenever the filters change
@@ -198,7 +198,7 @@ export const Pagination = ({ enableForeignRowsQuery = true }: PaginationProps) =
       return
     }
     snap.setPage(1)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [filters])
 
   // [Joshen] One to revisit if we can consolidate this and the main return statement

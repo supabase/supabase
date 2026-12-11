@@ -288,12 +288,12 @@ export const ForeignKeySelector = ({
       setFk(initialFk)
       setInitialSnapshot(normalizeForeignKeyForDirtyCheck(initialFk))
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [visible])
 
   useEffect(() => {
     if (visible) validateType()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [fk, visible])
 
   return (

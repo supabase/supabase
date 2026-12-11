@@ -182,7 +182,7 @@ export const CreateFunction = ({
         config_params: convertConfigParams(func?.config_params).value,
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [visible, func?.id])
 
   const { data: protectedSchemas } = useProtectedSchemas()

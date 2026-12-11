@@ -28,7 +28,7 @@ const PRIMARY_SWATCHES = [
 // `background` shorthand (not transparent + background-image) avoids a dark
 // hairline at rounded caps in dark mode.
 const SPECTRUM_SLIDER_CLASS = cn(
-  // eslint-disable-next-line shadcn/no-arbitrary-values -- Dynamic theme preview gradient uses the background shorthand for rounded caps.
+  // oxlint-disable-next-line shadcn/no-arbitrary-values -- Dynamic theme preview gradient uses the background shorthand for rounded caps.
   '[&_[data-slot=slider-track]]:[background:var(--slider-track-fill)]',
   '[&_[data-slot=slider-range]]:invisible'
 )

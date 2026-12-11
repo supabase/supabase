@@ -72,7 +72,7 @@ vi.mock('@/components/ui/CodeEditor/CodeEditor', () => ({
         },
         { KeyMod: { CtrlCmd: 1, Shift: 2 }, KeyCode: { KeyK: 3, Enter: 4 } }
       )
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+      // oxlint-disable-next-line react/exhaustive-deps
     }, [])
 
     return (

@@ -205,7 +205,7 @@ export const TriggerSheet = ({
         })
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [open, isSuccess])
 
   return (

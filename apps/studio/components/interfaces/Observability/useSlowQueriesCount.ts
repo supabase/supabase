@@ -27,7 +27,7 @@ export const useSlowQueriesCount = (_projectRef?: string, refreshKey: number = 0
   // refreshKey is used in useMemo to force recomputation when refresh is triggered
   const sql = useMemo(
     () => buildSlowQueriesCountSql(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     [refreshKey]
   )
 

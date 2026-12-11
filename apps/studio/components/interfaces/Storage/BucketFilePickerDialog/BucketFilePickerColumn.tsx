@@ -379,7 +379,7 @@ export const BucketFilePickerColumn = ({
             itemProps={itemProps}
             getItemKey={getItemKey}
             getItemSize={(index) => (index !== 0 && index === columnItems.length ? 85 : 37)}
-            // eslint-disable-next-line react/no-unstable-nested-components
+            // oxlint-disable-next-line react/no-unstable-nested-components
             ItemComponent={(props) => {
               const item = props.item
               const isPreviewed = !!(

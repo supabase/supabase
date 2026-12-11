@@ -15,7 +15,7 @@ import {
   XIcon,
 } from 'lucide-react'
 import type { editor as MonacoEditor } from 'monaco-editor'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   Button,
   cn,
@@ -74,6 +74,8 @@ import { sqlEditorSessionState } from '@/state/sql-editor/sql-editor-session-sta
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 
 export const EditorPanel = () => {
+  const snippetsListboxId = useId()
+  const templatesListboxId = useId()
   const {
     value,
     templates,
@@ -374,6 +376,7 @@ export const EditorPanel = () => {
                 variant="text"
                 role="combobox"
                 aria-expanded={isSnippetsOpen}
+                aria-controls={snippetsListboxId}
                 className="w-7 h-7 p-0"
                 icon={<FolderOpenIcon size={14} />}
                 tooltip={{
@@ -384,7 +387,7 @@ export const EditorPanel = () => {
                 }}
               />
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-[300px] p-0">
+            <PopoverContent id={snippetsListboxId} align="end" className="w-[300px] p-0">
               <Command shouldFilter={false}>
                 <CommandInput
                   placeholder="Search snippets..."
@@ -427,12 +430,13 @@ export const EditorPanel = () => {
                   role="combobox"
                   className="mr-2"
                   aria-expanded={isTemplatesOpen}
+                  aria-controls={templatesListboxId}
                   icon={<BookIcon size={14} />}
                 >
                   Templates
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-[300px] p-0">
+              <PopoverContent id={templatesListboxId} align="end" className="w-[300px] p-0">
                 <Command>
                   <CommandInput placeholder="Search templates..." />
                   <CommandList>

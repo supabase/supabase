@@ -454,7 +454,7 @@ export const createWrappedSymbol = (name: string, display: string): Symbol => {
 
 // Intentional for generic use; does not affect type safety since this branch is
 // unreachable.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export function neverGuard(_: never): any {}
 
 export function isObject(

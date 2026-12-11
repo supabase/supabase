@@ -7,7 +7,7 @@ import {
   CopyIcon,
   ExternalLinkIcon,
 } from 'lucide-react'
-import { ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useEffect, useId, useState } from 'react'
 import { logConstants } from 'shared-data'
 import {
   Badge,
@@ -93,6 +93,7 @@ export const LogsQueryPanel = ({
   isRewriting = false,
   onRewrite,
 }: LogsQueryPanelProps) => {
+  const listboxId = useId()
   const [showReference, setShowReference] = useState(false)
   const { logsTemplates } = useIsFeatureEnabled(['logs:templates'])
 
@@ -290,6 +291,7 @@ export const LogsQueryPanel = ({
                         role="combobox"
                         size={'small'}
                         aria-expanded={open}
+                        aria-controls={listboxId}
                         className="w-full justify-between"
                         iconRight={
                           <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -298,7 +300,7 @@ export const LogsQueryPanel = ({
                         {value ? selectedSchema?.name : 'Select source...'}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="p-0" sameWidthAsTrigger>
+                    <PopoverContent id={listboxId} className="p-0" sameWidthAsTrigger>
                       <Command>
                         <CommandInput placeholder="Search source..." />
                         <CommandList>

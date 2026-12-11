@@ -29,7 +29,7 @@ export const SelectColumn: CalculatedColumn<any, any> = {
   frozen: true,
   renderHeaderCell: (props: RenderHeaderCellProps<unknown>) => {
     // [Joshen] formatter is actually a valid React component, so we can use hooks here
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+    // oxlint-disable-next-line react/rules-of-hooks
     const { isRowSelected, onRowSelectionChange } = useHeaderRowSelection()
 
     return (
@@ -43,7 +43,7 @@ export const SelectColumn: CalculatedColumn<any, any> = {
   },
   renderCell: (props: RenderCellProps<SupaRow>) => {
     // [Alaister] formatter is actually a valid React component, so we can use hooks here
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+    // oxlint-disable-next-line react/rules-of-hooks
     const { isRowSelected, onRowSelectionChange } = useRowSelection()
     return (
       <SelectCellFormatter
@@ -61,7 +61,7 @@ export const SelectColumn: CalculatedColumn<any, any> = {
   },
   renderGroupCell: (props: RenderGroupCellProps<SupaRow>) => {
     // [Alaister] groupFormatter is actually a valid React component, so we can use hooks here
-    // eslint-disable-next-line react-hooks/rules-of-hooks
+    // oxlint-disable-next-line react/rules-of-hooks
     const { isRowSelected, onRowSelectionChange } = useRowSelection()
     return (
       <SelectCellFormatter

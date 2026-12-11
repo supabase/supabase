@@ -154,7 +154,7 @@ function TemplatePage() {
         [templateEnabledKey]: Boolean(authConfig[templateEnabledKey as keyof typeof authConfig]),
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [authConfig, templateEnabledKey])
 
   if (isPermissionsLoaded && !canReadAuthSettings) {

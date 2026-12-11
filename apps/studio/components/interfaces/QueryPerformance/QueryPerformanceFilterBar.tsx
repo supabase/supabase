@@ -83,7 +83,7 @@ export const QueryPerformanceFilterBar = ({
 
   useEffect(() => {
     onSearchQueryChange(debouncedInputValue)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [debouncedInputValue])
 
   const hasActiveFilters = Boolean(

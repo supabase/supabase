@@ -95,7 +95,7 @@ describe('useAddDefinitions', () => {
         registerSignatureHelpProvider: vi.fn(() => ({ dispose: vi.fn() })),
         registerDocumentFormattingEditProvider: vi.fn(() => ({ dispose: vi.fn() })),
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any
     }) as any
 
   it('keeps the registered provider reading fresh data after the registering editor unmounts, as long as a sibling editor is still active', async () => {

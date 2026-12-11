@@ -239,7 +239,7 @@ export const InviteMemberButton = () => {
         form.setValue('role', developerRoleId, { shouldDirty: false })
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isSuccess, isOpen])
 
   const hasUnsavedChanges = form.formState.isDirty

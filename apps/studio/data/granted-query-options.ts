@@ -7,8 +7,8 @@ import {
 
 /**
  * Type-only marker (no runtime field) on everything `grantedQueryOptions` returns. The type-aware
- * `fga/no-spread-granted-query-options` lint rule finds it by this property name, so don't rename
- * it without updating `scripts/eslint-rules/fga.cjs`.
+ * check in `scripts/check-granted-query-options.ts` (`pnpm lint:type-checks`) finds it by this
+ * property name, so don't rename it without updating that script.
  */
 export type GrantedQueryOptionsBrand = { readonly __grantedQueryOptions?: true }
 
