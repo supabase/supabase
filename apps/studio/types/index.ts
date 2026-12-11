@@ -1,5 +1,4 @@
 export {
-  type Organization,
   type Permission,
   type ResponseFailure,
 } from './base'

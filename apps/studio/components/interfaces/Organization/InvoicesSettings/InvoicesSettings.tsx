@@ -34,10 +34,10 @@ import { getInvoiceReceipt } from '@/data/invoices/invoice-receipt-query'
 import { useInvoicesCountQuery } from '@/data/invoices/invoices-count-query'
 import { useInvoicesQuery } from '@/data/invoices/invoices-query'
 import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-utils'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { formatCurrency } from '@/lib/helpers'
-import { Organization } from '@/types/base'
 
 const PAGE_LIMIT = 5
 
