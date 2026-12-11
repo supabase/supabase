@@ -61,6 +61,19 @@ database.new and run the instruments table SQL. Then:
 
 REFERENCE
 https://supabase.com/docs/guides/getting-started/quickstarts/astrojs.md`,
+  'dotnet-maui': `Help me add Supabase to my .NET MAUI project. Create a Supabase project at
+database.new and run the instruments table SQL. Then:
+1. Run \`dotnet new maui -o MyApp\` to scaffold the app.
+2. Run \`dotnet add package Supabase\` to install the client library.
+3. In \`MauiProgram.cs\`, register a singleton \`Supabase.Client\` created from your
+   project URL and publishable key, and register \`MainPage\` as transient.
+4. Add an \`Instrument\` model class for the instruments table.
+5. Replace \`MainPage\` with a \`CollectionView\` that queries the table when the
+   page appears and lists each name.
+6. Run \`dotnet build -t:Run -f net11.0-android\` to start the app.
+
+REFERENCE
+https://supabase.com/docs/guides/getting-started/quickstarts/dotnet-maui.md`,
   'expo-react-native': `Help me add Supabase to my Expo React Native project. Create a Supabase project
 at database.new and run the instruments table SQL. Then:
 1. Run \`npx create-expo-app my-app --template blank-typescript\` to scaffold the
