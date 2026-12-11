@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { IS_PLATFORM } from '@/lib/constants'
 import { reportQueryError } from '@/lib/errors/report-studio-error'
 import { isStudioError } from '@/lib/errors/studio-errors'
+import { trackResourceAction } from '@/lib/telemetry/mutation-telemetry'
 
 // When running locally we don't need the internet
 // so we can pretend we're online all the time
@@ -38,7 +39,14 @@ export function getQueryClient() {
     new QueryClient({
       // Report once per failed fetch, after retries are exhausted
       queryCache: new QueryCache({ onError: (error) => reportQueryError(error) }),
-      mutationCache: new MutationCache({ onError: (error) => reportQueryError(error) }),
+      mutationCache: new MutationCache({
+        onSuccess: (_data, variables, _context, mutation) =>
+          trackResourceAction(mutation, variables, { result: 'success' }),
+        onError: (error, variables, _context, mutation) => {
+          reportQueryError(error)
+          trackResourceAction(mutation, variables, { result: 'error', error })
+        },
+      }),
       defaultOptions: {
         queries: {
           staleTime: 60 * 1000, // 1 minute

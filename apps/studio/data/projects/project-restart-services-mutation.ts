@@ -74,5 +74,6 @@ export const useProjectRestartServicesMutation = ({
       }
     },
     ...options,
+    meta: { telemetry: 'project_restart_services' },
   })
 }
