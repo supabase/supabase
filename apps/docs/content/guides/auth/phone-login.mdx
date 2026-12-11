@@ -315,5 +315,7 @@ var response = await supabase.Auth.Update(new UserAttributes { Phone = "12345678
 </$Show>
 </Tabs>
 
-The user receives an SMS with a 6-digit pin that you must [verify](#verifying-a-phone-otp) within 60 seconds.
+When phone confirmations are on, the user receives an SMS with a 6-digit pin that you must [verify](#verifying-a-phone-otp) within 60 seconds. The phone number changes only after you verify the pin.
 Use the `phone_change` type when calling `verifyOTP` to update a user’s phone number.
+
+When phone confirmations are off, `updateUser()` changes the phone number right away and doesn't send an SMS. Phone confirmations are off by default in local development and in [self-hosted Supabase](/docs/guides/self-hosting/docker). In a hosted project, turn on **Enable phone confirmations** on the [Auth Providers page](/dashboard/project/_/auth/providers). In local development, set [`auth.sms.enable_confirmations`](/docs/guides/local-development/cli/config#auth.sms.enable_confirmations) to `true` in your config file, then restart the local stack. For self-hosted Supabase, set `ENABLE_PHONE_AUTOCONFIRM=false` in your `.env` file.
