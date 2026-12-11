@@ -108,12 +108,17 @@ const RowActionsMenu = ({
   triggerRef?: Ref<HTMLButtonElement>
 }) => (
   <DropdownMenu>
-    <DropdownMenuTrigger className="focus-ring rounded-sm" ref={triggerRef}>
-      <div className="storage-row-menu opacity-0">
-        <MoreVerticalIcon size={16} />
-        <span className="sr-only">{name} actions</span>
-      </div>
-    </DropdownMenuTrigger>
+    <Tooltip>
+      <TooltipTrigger asChild aria-describedby={undefined}>
+        <DropdownMenuTrigger className="focus-ring rounded-sm" ref={triggerRef}>
+          <div className="storage-row-menu opacity-0">
+            <MoreVerticalIcon size={16} />
+            <span className="sr-only">{name} actions</span>
+          </div>
+        </DropdownMenuTrigger>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{name} actions</TooltipContent>
+    </Tooltip>
     <DropdownMenuContent side="bottom" align="end" className="w-40">
       {options.map((option) => {
         if ((option?.children ?? []).length > 0) {
