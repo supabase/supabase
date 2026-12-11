@@ -10,6 +10,7 @@ import {
 } from 'ui-patterns/PageHeader'
 
 import { subscriptionHasHipaaAddon } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
+import { CollationSection } from '@/components/interfaces/Database/Collation/CollationSection'
 import { ComplianceConfig } from '@/components/interfaces/Settings/General/ComplianceConfig/ProjectComplianceMode'
 import { CustomDomainConfig } from '@/components/interfaces/Settings/General/CustomDomainConfig/CustomDomainConfig'
 import { DeleteBranchPanel } from '@/components/interfaces/Settings/General/DeleteBranchPanel'
@@ -60,6 +61,7 @@ function ProjectSettings() {
           <>
             <Project />
             <ServiceVersionsSection />
+            <CollationSection />
             {/* this is only settable on compliance orgs, currently that means HIPAA orgs */}
             {!isBranch && hasHipaaAddon && <ComplianceConfig />}
             {projectSettingsCustomDomains && <CustomDomainConfig />}

@@ -3277,6 +3277,41 @@ export interface OrganizationInviteFailedEvent {
 }
 
 /**
+ * Studio showed the toast that prompts a project to review the indexes affected by a collation
+ * change after a Postgres upgrade. Fires once per project load, when the toast is shown.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastExposedEvent {
+  action: 'collation_check_toast_exposed'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the action in the collation check toast, which opens the collation section in
+ * General settings.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastActionClickedEvent {
+  action: 'collation_check_toast_action_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the dismiss button in the collation check toast.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastDismissButtonClickedEvent {
+  action: 'collation_check_toast_dismiss_button_clicked'
+  groups: TelemetryGroups
+}
+
+/**
  * Triggered when a new foreign data wrapper is created in a project.
  *
  * @group Events
@@ -6240,6 +6275,9 @@ export type TelemetryEvent =
   | OrganizationInviteCompletedEvent
   | OrganizationInviteDeclineButtonClickedEvent
   | OrganizationInviteFailedEvent
+  | CollationCheckToastExposedEvent
+  | CollationCheckToastActionClickedEvent
+  | CollationCheckToastDismissButtonClickedEvent
   | ForeignDataWrapperCreatedEvent
   | StorageBucketCreatedEvent
   | StorageBucketVersioningEnabledEvent

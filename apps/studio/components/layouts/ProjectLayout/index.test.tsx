@@ -191,6 +191,11 @@ vi.mock('@/hooks/ui/useFlag', () => ({
   usePHFlag: () => undefined,
 }))
 
+// Covered by its own MSW test; this suite renders without a QueryClient or telemetry
+vi.mock('@/hooks/use-collation-check-toast', () => ({
+  useCollationCheckToast: () => {},
+}))
+
 vi.mock('@/state/app-state', () => ({
   useAppStateSnapshot: () => ({
     mobileMenuOpen: false,
