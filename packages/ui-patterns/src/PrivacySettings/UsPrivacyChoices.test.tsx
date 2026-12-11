@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Dialog, DialogContent, DialogTitle } from 'ui'
 import { describe, expect, it, vi } from 'vitest'
@@ -24,7 +24,7 @@ const renderChoices = ({
   const ui = (nextCategories: typeof categories) => (
     <Dialog open>
       <DialogContent>
-        <DialogTitle>Your Privacy Choices</DialogTitle>
+        <DialogTitle>Your privacy choices</DialogTitle>
         <UsPrivacyChoices
           categories={nextCategories}
           isGpcDetected={isGpcDetected}
@@ -50,15 +50,15 @@ describe('UsPrivacyChoices', () => {
     renderChoices()
 
     expect(toggle()).toBeChecked()
-    expect(screen.getByText(/currently opted in to/)).toBeInTheDocument()
+    expect(screen.getByText(/currently opted in/i)).toBeInTheDocument()
   })
 
   it('saves an opt-out, and reports it only once saved', async () => {
     const { onSave, user } = renderChoices()
 
     await user.click(toggle())
-    expect(screen.getByText(/currently opted in to/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+    expect(screen.getByText(/currently opted in/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith(false)
   })
@@ -69,7 +69,7 @@ describe('UsPrivacyChoices', () => {
     await user.click(toggle())
     expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument()
     expect(screen.queryByText(/detected your Global Privacy Control/)).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith(true)
   })
@@ -78,20 +78,20 @@ describe('UsPrivacyChoices', () => {
     renderChoices({ categories: [category(false, true), category(false, false)] })
 
     expect(toggle()).toBeChecked()
-    expect(screen.getByText(/currently opted in to/)).toBeInTheDocument()
+    expect(screen.getByText(/currently opted in/i)).toBeInTheDocument()
   })
 
   it('treats partial consent within one category as opted in', () => {
     renderChoices({ categories: [category(false, true, false)] })
 
     expect(toggle()).toBeChecked()
-    expect(screen.getByText(/currently opted in to/)).toBeInTheDocument()
+    expect(screen.getByText(/currently opted in/i)).toBeInTheDocument()
   })
 
   it('records an opt-out for a visitor who saves without changing the switch', async () => {
     const { onSave, user } = renderChoices({ isAllowed: false })
 
-    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith(false)
   })
@@ -103,7 +103,7 @@ describe('UsPrivacyChoices', () => {
 
     await user.click(toggle())
     await user.click(toggle())
-    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave).not.toHaveBeenCalled()
     expect(onCancel).toHaveBeenCalledOnce()
@@ -114,7 +114,7 @@ describe('UsPrivacyChoices', () => {
       categories: [category(false, true), category(false, false)],
     })
 
-    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave).not.toHaveBeenCalled()
     expect(onCancel).toHaveBeenCalledOnce()
@@ -126,7 +126,7 @@ describe('UsPrivacyChoices', () => {
     rerender([category(true, true), category(false, true)])
 
     expect(toggle()).toBeChecked()
-    expect(screen.getByText(/currently opted in to/)).toBeInTheDocument()
+    expect(screen.getByText(/currently opted in/i)).toBeInTheDocument()
   })
 
   it('keeps an explicit opt-out when an earlier save lands while the modal is open', async () => {
@@ -137,7 +137,7 @@ describe('UsPrivacyChoices', () => {
     rerender([category(true, true), category(false, true)])
 
     expect(toggle()).not.toBeChecked()
-    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(onSave).toHaveBeenCalledExactlyOnceWith(false)
   })
 
@@ -147,29 +147,44 @@ describe('UsPrivacyChoices', () => {
 
     rerender([category(true, true), category(false, false)])
 
-    expect(screen.getByRole('status')).toHaveTextContent(/currently opted out of/)
+    expect(screen.getByRole('status')).toHaveTextContent(/currently opted out/i)
   })
 
-  it('asks before overriding a GPC opt-out, and keeps it on request', async () => {
-    const { onSave, user } = renderChoices({ isAllowed: false, isGpcDetected: true })
-    expect(screen.getByText(/detected your Global Privacy Control signal/)).toBeInTheDocument()
+  it.each(['Keep my opt-out', 'Escape'])(
+    'keeps the GPC opt-out when dismissed with %s',
+    async (dismiss) => {
+      const { onSave, user } = renderChoices({ isAllowed: false, isGpcDetected: true })
+      expect(screen.getByText(/detected your Global Privacy Control signal/)).toBeInTheDocument()
 
-    await user.click(toggle())
-    expect(screen.getByRole('button', { name: 'Save my choices' })).toBeDisabled()
-    expect(screen.getByText(/currently opted out of/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Keep my opt-out' }))
+      const save = screen.getByRole('button', { name: 'Save' })
+      await user.click(toggle())
+      const confirmation = screen.getByRole('alertdialog', { name: /allow sale and sharing/i })
+      expect(save).toBeDisabled()
+      const keepOptOut = within(confirmation).getByRole('button', { name: 'Keep my opt-out' })
+      expect(keepOptOut).toHaveFocus()
 
-    expect(toggle()).not.toBeChecked()
-    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
-    expect(onSave).toHaveBeenCalledExactlyOnceWith(false)
-  })
+      if (dismiss === 'Escape') await user.keyboard('{Escape}')
+      else await user.click(keepOptOut)
+
+      expect(toggle()).not.toBeChecked()
+      expect(screen.getByText(/detected your Global Privacy Control signal/)).toBeInTheDocument()
+      await waitFor(() => expect(toggle()).toHaveFocus())
+      await user.click(save)
+      expect(onSave).toHaveBeenCalledExactlyOnceWith(false)
+    }
+  )
 
   it('opts in over GPC after confirmation', async () => {
     const { onSave, user } = renderChoices({ isAllowed: false, isGpcDetected: true })
 
     await user.click(toggle())
-    await user.click(screen.getByRole('button', { name: 'Confirm' }))
-    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+    await user.click(screen.getByRole('button', { name: 'Allow' }))
+    expect(toggle()).toBeChecked()
+    expect(
+      screen.queryByText(/detected your Global Privacy Control signal/)
+    ).not.toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith(true)
   })
@@ -177,16 +192,15 @@ describe('UsPrivacyChoices', () => {
   it('offers the email opt-out and privacy policy when settings fail to load', async () => {
     const { user } = renderChoices({ categories: null })
 
-    expect(screen.getByText('Unable to Load Privacy Settings')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'privacy@supabase.com' })).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Other ways to opt out' }))
-
+    expect(screen.getByText('Unable to load privacy settings')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'privacy@supabase.com' })).toHaveAttribute(
       'href',
       'mailto:privacy@supabase.com'
     )
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Other ways to opt out' }))
+
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Save my choices' })).not.toBeInTheDocument()
   })
 })

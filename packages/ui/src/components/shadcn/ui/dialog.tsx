@@ -172,7 +172,12 @@ const DialogTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     // [Danny] max-w to make space for the close button
-    className={cn('text-base leading-none font-normal max-w-[calc(100%-1rem)]', className)}
+    // Keep the standard title size when callers supply layout classes.
+    className={cn(
+      'text-base leading-none font-normal max-w-[calc(100%-1rem)]',
+      className,
+      '[font-size:var(--text-base)]!'
+    )}
     {...props}
   />
 ))
