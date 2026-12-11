@@ -240,11 +240,13 @@ test.each([
       expect(screen.getByText(expectedLocation)).toBeVisible()
       expect(
         screen.getByText(
-          'Pipelines are not yet available in your database region (eu-west-1), so this pipeline will run in Singapore.'
+          'Pipelines is not yet available in your database region (eu-west-1), so this pipeline uses Singapore.'
         )
       ).toBeVisible()
     } else {
-      expect(screen.queryByText('Pipeline region', { exact: true })).not.toBeInTheDocument()
+      expect(
+        screen.getByText('Selected automatically based on your database region.')
+      ).toBeVisible()
     }
     const fields = {
       'Pipeline name': 'Warehouse',
@@ -292,10 +294,14 @@ test.each([
     expect(within(review).getByText('Pipeline region')).toBeVisible()
     if (expectedCluster === null) {
       expect(
-        within(review).getByText('Database region: West EU (Ireland) · eu-west-1')
+        within(review).getByText(
+          'Pipelines is not yet available in your database region (eu-west-1), so this pipeline uses Singapore.'
+        )
       ).toBeVisible()
     } else {
-      expect(within(review).queryByText(/Database region:/)).not.toBeInTheDocument()
+      expect(
+        within(review).getByText('Selected automatically based on your database region.')
+      ).toBeVisible()
     }
     expect(
       within(review).queryByRole('combobox', { name: 'Pipeline region' })

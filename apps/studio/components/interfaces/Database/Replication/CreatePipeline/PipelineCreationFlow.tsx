@@ -105,7 +105,6 @@ export const PipelineCreationFlow = ({
   const {
     ensureRegionSource,
     isCreatingSource,
-    isRetryingRegion,
     error: regionError,
   } = useEnsurePipelineRegionSource(projectRef)
   const {
