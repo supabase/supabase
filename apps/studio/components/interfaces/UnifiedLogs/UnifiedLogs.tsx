@@ -349,18 +349,30 @@ export const UnifiedLogs = ({
   })
 
   const refetchAllData = () => {
-    refetchLogs()
-    refetchCounts()
+    refreshLogs()
     refetchCharts()
     if (missingSelectedId) selectedLogQuery.refetch()
   }
 
   const isRefetchingData = isFetching || isFetchingCounts || isFetchingCharts
 
-  const flatData: ColumnSchema[] = useMemo(
+  const uniqueRows = useMemo(
     () => getUniqueLogRows(unifiedLogsData?.pages),
     [unifiedLogsData?.pages]
   )
+  const {
+    rows: flatData,
+    fetchLiveLogs,
+    refreshLogs,
+  } = useLiveLogBatches({
+    scope: JSON.stringify([projectRef, useOtel, searchParameters, columnFilters, sorting]),
+    rows: uniqueRows,
+    firstPage: unifiedLogsData?.pages[0],
+    isPlaceholderData,
+    fetchPreviousPage,
+    refetchLogs,
+    refetchCounts,
+  })
   const missingSelectedId =
     scope && selection.activeId && !flatData.some((row) => row.id === selection.activeId)
       ? selection.activeId
@@ -378,12 +390,6 @@ export const UnifiedLogs = ({
         : flatData,
     [flatData, missingSelectedId, selectedLogQuery.data]
   )
-  const { fetchLiveLogs } = useLiveLogBatches({
-    scope: JSON.stringify([projectRef, useOtel, searchParameters, columnFilters, sorting]),
-    isPlaceholderData,
-    fetchPreviousPage,
-    refetchCounts,
-  })
   const liveMode = useLiveMode(flatData)
 
   const totalDBRowCount = counts?.totalRowCount

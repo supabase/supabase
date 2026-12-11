@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
 import * as common from 'common'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getUnifiedLogs, useUnifiedLogsInfiniteQuery } from './unified-logs-infinite-query'
 import {
@@ -91,6 +91,217 @@ describe('getUnifiedLogs live polling', () => {
     expect(requests[1].sql).toContain('fromUnixTimestamp64Micro(')
     expect(requests[1].sql).not.toContain('OFFSET')
   })
+
+  it.each([
+    { useOtel: false, rowCount: 23 },
+    { useOtel: true, rowCount: 23 },
+    { useOtel: false, rowCount: 24 },
+    { useOtel: true, rowCount: 24 },
+  ])(
+    'publishes bounded chunks and resumes the frozen window with otel=$useOtel and $rowCount rows',
+    async ({ useOtel, rowCount }) => {
+      vi.useFakeTimers()
+      vi.setSystemTime(now)
+      const timestamp = useOtel
+        ? '2026-09-30T11:59:59.000000123'
+        : (now.getTime() - 1000) * 1000 + 123
+      const rows = Array.from({ length: rowCount }, (_, index) =>
+        createRow(`log-${String(index).padStart(3, '0')}`, timestamp)
+      )
+      const requests = mockBackendLogs(rows, useOtel)
+      const watermark = now.getTime() - 10_000
+      const variables = { projectRef: 'default', search, useOtel, pageSize: 2 }
+      let response = await getUnifiedLogs({
+        ...variables,
+        pageParam: { cursor: watermark, direction: 'prev' },
+      })
+      expect(response.data).toHaveLength(6)
+      expect(requests).toHaveLength(3)
+      expect(response.prevCursor).toBe(watermark)
+      const received = [...response.data]
+      vi.setSystemTime(new Date(now.getTime() + 180_000))
+      rows.push(createRow('future-arrival', (now.getTime() + 1000) * 1000))
+
+      for (let poll = 0; poll < 4 && response.liveContinuation; poll++) {
+        const requestCount = requests.length
+        response = await getUnifiedLogs({
+          ...variables,
+          pageParam: {
+            cursor: response.prevCursor,
+            direction: 'prev',
+            liveScan: response.liveContinuation,
+          },
+        })
+        expect(requests.length - requestCount).toBeLessThanOrEqual(3)
+        received.push(...response.data)
+      }
+      expect(response.liveContinuation).toBeUndefined()
+      expect(received.map((row) => row.id)).toEqual(
+        rows
+          .filter((row) => row.id !== 'future-arrival')
+          .sort(compareRows)
+          .map((row) => row.id)
+      )
+      expect(new Set(received.map((row) => row.id)).size).toBe(rowCount)
+      expect(response.prevCursor).toBe(now.getTime())
+      expect(
+        requests.every(
+          ({ iso_timestamp_start, iso_timestamp_end }) =>
+            iso_timestamp_start === '2026-09-30T11:57:50.000Z' &&
+            iso_timestamp_end === now.toISOString()
+        )
+      ).toBe(true)
+      expect(requests[3].sql).toContain(String(timestamp))
+
+      const nextPoll = await getUnifiedLogs({
+        ...variables,
+        pageParam: { cursor: response.prevCursor, direction: 'prev' },
+      })
+      expect(nextPoll.data.map((row) => row.id)).toContain('future-arrival')
+      expect(requests.at(-1)?.iso_timestamp_end).toBe('2026-09-30T12:03:00.000Z')
+    }
+  )
+
+  it.each([false, true])(
+    'refreshes during a partial scan without losing its remainder with otel=%s',
+    async (useOtel) => {
+      vi.spyOn(common, 'useFeatureFlags').mockReturnValue({
+        configcat: { otelUnifiedLogs: useOtel },
+        posthog: {},
+        hasLoaded: true,
+      })
+      const timestamp = Date.now() - 10 * 60 * 1000
+      const rows = Array.from({ length: 16 }, (_, index) =>
+        createRow(`old-${String(index).padStart(3, '0')}`, (timestamp - index * 1000) * 1000)
+      )
+      mockBackendLogs(rows, useOtel)
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const { result } = customRenderHook(
+        () => useUnifiedLogsInfiniteQuery({ projectRef: 'default', search, pageSize: 5 }),
+        { queryClient }
+      )
+      const getPages = () => {
+        const data = result.current.data
+        assert(data)
+        return data.pages
+      }
+      await waitFor(() => expect(result.current.isSuccess).toBe(true))
+      expect(getPages()[0].data).toHaveLength(5)
+      await act(async () => {
+        const response = await result.current.fetchNextPage()
+        expect(response.error).toBeNull()
+      })
+      await waitFor(() => expect(getPages()).toHaveLength(2))
+      const retainedIds = getPages().flatMap((page) => page.data.map((row) => row.id))
+      const watermark = getPages()[0].prevCursor
+      const burst = Array.from({ length: 35 }, (_, index) =>
+        createRow(`live-${String(index).padStart(3, '0')}`, (Date.now() - 1000) * 1000 + 123)
+      )
+      rows.push(...burst)
+      for (let poll = 0; poll < 2; poll++) {
+        await act(async () => {
+          const response = await result.current.fetchPreviousPage()
+          expect(response.error).toBeNull()
+        })
+        await waitFor(() => expect(getPages()).toHaveLength(poll + 3))
+        expect(getPages()[0].data).toHaveLength(15)
+        expect(getPages()[0].prevCursor).toBe(watermark)
+        expect(getPages()[0].liveContinuation).toBeDefined()
+      }
+      await act(async () => {
+        const response = await result.current.refetch()
+        expect(response.error).toBeNull()
+      })
+      await waitFor(() => expect(result.current.isFetching).toBe(false))
+      const displayed = deduplicateUnifiedLogs(getPages().flatMap((page) => page.data))
+      expect(displayed.map((row) => row.id)).toEqual([
+        ...burst.sort(compareRows).map((row) => row.id),
+        ...retainedIds,
+      ])
+      expect(getPages()[0].liveContinuation).toBeDefined()
+      expect(getPages()[0].prevCursor).toBeGreaterThanOrEqual(watermark)
+      expect(result.current.hasNextPage).toBe(true)
+      await act(async () => {
+        const response = await result.current.fetchNextPage()
+        expect(response.error).toBeNull()
+      })
+      await act(async () => {
+        const response = await result.current.fetchNextPage()
+        expect(response.error).toBeNull()
+      })
+      await waitFor(() =>
+        expect(new Set(getPages().flatMap((page) => page.data.map((row) => row.id)))).toEqual(
+          new Set(rows.map((row) => row.id))
+        )
+      )
+    }
+  )
+
+  it.each([false, true])(
+    'keeps an unfinished overlap scan after refresh advances beyond the overlap with otel=%s',
+    async (useOtel) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      vi.setSystemTime(now)
+      vi.spyOn(common, 'useFeatureFlags').mockReturnValue({
+        configcat: { otelUnifiedLogs: useOtel },
+        posthog: {},
+        hasLoaded: true,
+      })
+      const timestamp = (now.getTime() - 1000) * 1000 + 123
+      const rows = Array.from({ length: 71 }, (_, index) =>
+        createRow(`log-${String(index).padStart(3, '0')}`, timestamp)
+      )
+      const requests = mockBackendLogs(rows, useOtel)
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const { result } = customRenderHook(
+        () => useUnifiedLogsInfiniteQuery({ projectRef: 'default', search, pageSize: 5 }),
+        { queryClient }
+      )
+      const getPages = () => {
+        const data = result.current.data
+        assert(data)
+        return data.pages
+      }
+      await waitFor(() => expect(result.current.isSuccess).toBe(true))
+      expect(getPages()[0].data).toHaveLength(5)
+      await act(async () => {
+        const response = await result.current.fetchPreviousPage()
+        expect(response.error).toBeNull()
+      })
+      await waitFor(() => expect(getPages()).toHaveLength(2))
+      const continuation = getPages()[0].liveContinuation
+      const watermark = getPages()[0].prevCursor
+      assert(continuation)
+      vi.setSystemTime(new Date(now.getTime() + 180_000))
+      await act(async () => {
+        const response = await result.current.refetch()
+        expect(response.error).toBeNull()
+      })
+      await waitFor(() => expect(result.current.isFetching).toBe(false))
+      expect(getPages()[0].liveContinuation).toEqual(continuation)
+      expect(getPages()[0].prevCursor).toBe(watermark)
+      for (let poll = 0; poll < 5 && getPages()[0].liveContinuation; poll++) {
+        const previous = result.current.data
+        await act(async () => {
+          const response = await result.current.fetchPreviousPage()
+          expect(response.error).toBeNull()
+        })
+        await waitFor(() => expect(result.current.data).not.toBe(previous))
+        if (getPages()[0].liveContinuation) {
+          await act(async () => {
+            const response = await result.current.refetch()
+            expect(response.error).toBeNull()
+          })
+          await waitFor(() => expect(result.current.isFetching).toBe(false))
+        }
+      }
+      expect(getPages()[0].liveContinuation).toBeUndefined()
+      expect(getPages()[0].prevCursor).toBe(Date.parse(continuation.end))
+      const displayed = deduplicateUnifiedLogs(getPages().flatMap((page) => page.data))
+      expect(new Set(displayed.map((row) => row.id))).toEqual(new Set(rows.map((row) => row.id)))
+      expect(requests.at(-1)?.iso_timestamp_end).toBe(continuation.end)
+    }
+  )
 
   it('includes records that arrive within the overlap', async () => {
     vi.useFakeTimers()
