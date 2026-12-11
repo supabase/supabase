@@ -1,4 +1,5 @@
 import { setupCommand } from '~/components/HomePageCover.constants'
+import { AGENT_SETUP_FEATURES } from 'common/agent-setup-prompt'
 import { type IsoShapeName } from 'ui-patterns/IsoShape/IsoShape.shapes'
 
 import { FRAMEWORKS } from './GettingStarted.frameworks'
@@ -42,9 +43,9 @@ export const EXPLORE_ITEMS: ExploreItem[] = [
   {
     id: 'auth',
     name: 'Add users',
-    feature: 'Auth',
+    feature: AGENT_SETUP_FEATURES.auth.name,
     description: 'Sign users in with email, passwordless links, OAuth, or phone.',
-    href: '/guides/auth',
+    href: AGENT_SETUP_FEATURES.auth.path,
     shape: 'Auth',
   },
   {
@@ -59,25 +60,25 @@ export const EXPLORE_ITEMS: ExploreItem[] = [
   {
     id: 'storage',
     name: 'Handle files and uploads',
-    feature: 'Storage',
+    feature: AGENT_SETUP_FEATURES.storage.name,
     description: 'Store and serve files with access policies.',
-    href: '/guides/storage/quickstart',
+    href: AGENT_SETUP_FEATURES.storage.path,
     shape: 'Storage',
   },
   {
     id: 'realtime',
     name: 'Reflect changes live',
-    feature: 'Realtime',
+    feature: AGENT_SETUP_FEATURES.realtime.name,
     description: 'Listen to database changes, broadcast messages, and track presence.',
-    href: '/guides/realtime',
+    href: AGENT_SETUP_FEATURES.realtime.path,
     shape: 'Realtime',
   },
   {
     id: 'functions',
     name: 'Add server-side logic',
-    feature: 'Edge Functions',
+    feature: AGENT_SETUP_FEATURES.functions.name,
     description: 'Run TypeScript close to your users, for webhooks, emails, and AI calls.',
-    href: '/guides/functions/quickstart',
+    href: AGENT_SETUP_FEATURES.functions.path,
     shape: 'Edge Functions',
     shapeClassName: 'origin-left scale-75',
   },
@@ -91,7 +92,7 @@ export const parseChoices = (params: { get: (key: string) => string | null }): C
   ).map((item) => item.id),
 })
 
-export const CREATE_PROJECT_URL = 'https://supabase.com/dashboard/new'
+export { CREATE_PROJECT_URL } from 'common/agent-setup-prompt'
 
 export const LOCAL_COMMANDS = [
   setupCommand.installCli,

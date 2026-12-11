@@ -3888,6 +3888,35 @@ export interface HomeNotebookActionClickedEvent {
 }
 
 /**
+ * User copied the agent setup prompt from the Get started section on the project homepage.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeAgentPromptCopiedEvent {
+  action: 'home_agent_prompt_copied'
+  groups: TelemetryGroups
+}
+
+/**
+ * User saw the Get started section on the project homepage while enrolled in the homeAgentPrompt
+ * experiment: control shows the connect tiles, test shows the agent prompt card.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeAgentPromptExperimentExposedEvent {
+  action: 'home_agent_prompt_experiment_exposed'
+  properties: {
+    /** The experiment variant the user is enrolled in */
+    variant: 'control' | 'test'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User clicked a connect action tile in the Connect section on the project homepage.
  *
  * @group Events
@@ -6267,6 +6296,8 @@ export type TelemetryEvent =
   | BranchSelectorCreateClickedEvent
   | BranchSelectorManageClickedEvent
   | HomeConnectActionClickedEvent
+  | HomeAgentPromptCopiedEvent
+  | HomeAgentPromptExperimentExposedEvent
   | ConnectSheetOpenedEvent
   | HomeSectionRowsUpdatedEvent
   | HomeActivityStatClickedEvent
