@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { noop } from 'lodash'
 import { LockIcon, TableIcon } from 'lucide-react'
@@ -6,7 +7,6 @@ import { AiIconAnimation, Badge, CardTitle } from 'ui'
 import type { PolicyTable } from './PolicyTableRow.types'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { EditorTablePageLink } from '@/data/prefetchers/project.$ref.editor.$id'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -44,14 +44,14 @@ export const PolicyTableRowHeader = ({
   return (
     <div id={table.id.toString()} className="flex w-full items-center justify-between">
       <div className="flex gap-x-4 text-left flex-wrap">
-        <EditorTablePageLink
-          projectRef={ref}
-          id={String(table.id)}
+        <Link
+          to="/project/$ref/editor/$id"
+          params={{ ref: ref ?? '_', id: String(table.id) }}
           className="flex items-center gap-3 flex-wrap"
         >
           <TableIcon strokeWidth={1.5} size={16} className="text-foreground-muted" />
           <CardTitle className="m-0 normal-case">{table.name}</CardTitle>
-        </EditorTablePageLink>
+        </Link>
         <div className="flex items-center gap-x-1">
           {!table.rls_enabled && (
             <Badge variant="warning" className="h-5">

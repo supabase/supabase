@@ -10,7 +10,7 @@ import { isUserFaultForValues } from '@/data/error-classification'
 import { unguarded } from '@/data/fetchers'
 import { useConnectionStringForReadOps } from '@/data/read-replicas/replicas-query'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import { prefetchTableEditor } from '@/data/table-editor/table-editor-query'
+import { tableEditorQueryOptions } from '@/data/table-editor/table-editor-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { RoleImpersonationState, wrapWithRoleImpersonation } from '@/lib/role-impersonation'
@@ -52,11 +52,13 @@ export async function getTableRowsCount(
   }: TableRowsCountVariables & { isReadOnlyContext?: boolean },
   signal?: AbortSignal
 ) {
-  const entity = await prefetchTableEditor(queryClient, {
-    projectRef,
-    connectionString,
-    id: tableId,
-  })
+  const entity = await queryClient.fetchQuery(
+    tableEditorQueryOptions({
+      projectRef,
+      connectionString,
+      id: tableId,
+    })
+  )
   if (!entity) {
     throw new Error('Table not found')
   }

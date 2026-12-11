@@ -1,5 +1,5 @@
 import { getEntityTypesSQL } from '@supabase/pg-meta'
-import { InfiniteData, QueryClient, useInfiniteQuery } from '@tanstack/react-query'
+import { InfiniteData, infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query'
 
 import { ENTITY_TYPE } from './entity-type-constants'
 import { entityTypeKeys } from './keys'
@@ -93,31 +93,25 @@ export async function getEntityTypes(
 export type EntityTypesData = Awaited<ReturnType<typeof getEntityTypes>>
 export type EntityTypesError = StudioError
 
-export const useEntityTypesQuery = <TData = EntityTypesData>(
-  {
-    projectRef,
-    connectionString,
-    schemas = ['public'],
-    search,
-    limit = 100,
-    sort,
-    filterTypes,
-    excludePartitions,
-    parentId,
-    enrich,
-  }: Omit<EntityTypesVariables, 'page'>,
-  {
-    enabled = true,
-    ...options
-  }: UseCustomInfiniteQueryOptions<
+export const entityTypesInfiniteQueryOptions = <TData = EntityTypesData>({
+  projectRef,
+  connectionString,
+  schemas = ['public'],
+  search,
+  limit = 100,
+  sort,
+  filterTypes,
+  excludePartitions,
+  parentId,
+  enrich,
+}: Omit<EntityTypesVariables, 'page'>) =>
+  infiniteQueryOptions<
     EntityTypesData,
     EntityTypesError,
     InfiniteData<TData>,
     readonly unknown[],
     number | undefined
-  > = {}
-) => {
-  return useInfiniteQuery({
+  >({
     queryKey: entityTypeKeys.list(projectRef, {
       schemas,
       search,
@@ -145,8 +139,8 @@ export const useEntityTypesQuery = <TData = EntityTypesData>(
         },
         signal
       ),
-    enabled: enabled && typeof projectRef !== 'undefined',
-    initialPageParam: undefined,
+    enabled: typeof projectRef !== 'undefined',
+    initialPageParam: undefined as number | undefined,
     getNextPageParam(lastPage, pages) {
       const page = pages.length
       const currentTotalCount = page * limit
@@ -158,47 +152,23 @@ export const useEntityTypesQuery = <TData = EntityTypesData>(
 
       return page
     },
+  })
+
+export const useEntityTypesQuery = <TData = EntityTypesData>(
+  vars: Omit<EntityTypesVariables, 'page'>,
+  {
+    enabled = true,
+    ...options
+  }: UseCustomInfiniteQueryOptions<
+    EntityTypesData,
+    EntityTypesError,
+    InfiniteData<TData>,
+    readonly unknown[],
+    number | undefined
+  > = {}
+) =>
+  useInfiniteQuery({
+    ...entityTypesInfiniteQueryOptions<TData>(vars),
+    enabled: enabled && typeof vars.projectRef !== 'undefined',
     ...options,
   })
-}
-
-export function prefetchEntityTypes(
-  client: QueryClient,
-  {
-    projectRef,
-    connectionString,
-    schemas = ['public'],
-    search,
-    limit = 100,
-    sort,
-    filterTypes,
-    excludePartitions,
-  }: Omit<EntityTypesVariables, 'page'>
-) {
-  return client.prefetchInfiniteQuery({
-    queryKey: entityTypeKeys.list(projectRef, {
-      schemas,
-      search,
-      sort,
-      limit,
-      filterTypes,
-      excludePartitions,
-    }),
-    initialPageParam: 0,
-    queryFn: ({ signal, pageParam }) =>
-      getEntityTypes(
-        {
-          projectRef,
-          connectionString,
-          schemas,
-          search,
-          limit,
-          page: pageParam,
-          sort,
-          filterTypes,
-          excludePartitions,
-        },
-        signal
-      ),
-  })
-}

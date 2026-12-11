@@ -1,5 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
 
 import { resourceKeys } from './keys'
 import { get, handleError, unguarded } from '@/data/fetchers'
@@ -36,29 +35,3 @@ export const useResourcesQuery = <TData = ResourcesData>(
     enabled: enabled && typeof projectRef !== 'undefined',
     ...options,
   })
-
-/**
- * useResourcesPrefetch is used for prefetching data. For example, starting a query loading before a page is navigated to.
- * Feel free to omit if not required
- *
- * @example
- * const prefetch = useResourcesPrefetch({ projectRef })
- *
- * return (
- *   <Link onMouseEnter={() => prefetch()}>
- *     Start loading on hover
- *   </Link>
- * )
- */
-export const useResourcesPrefetch = ({ projectRef }: ResourcesVariables) => {
-  const client = useQueryClient()
-
-  return useCallback(() => {
-    if (projectRef) {
-      client.prefetchQuery({
-        queryKey: resourceKeys.list(projectRef),
-        queryFn: ({ signal }) => getResources({ projectRef }, signal),
-      })
-    }
-  }, [projectRef])
-}

@@ -8,7 +8,6 @@ export interface Route {
   icon: ReactNode
   link?: string
   disabled?: boolean
-  linkElement?: ReactNode
   items?: any | Route[]
   isNew?: boolean
   /**

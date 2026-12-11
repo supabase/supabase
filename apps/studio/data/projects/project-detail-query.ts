@@ -1,4 +1,4 @@
-import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
 import { replicaKeys } from '../read-replicas/keys'
@@ -93,19 +93,15 @@ export async function getProjectDetail(
 export type ProjectDetailData = Awaited<ReturnType<typeof getProjectDetail>>
 export type ProjectDetailError = StudioError
 
-export const useProjectDetailQuery = <TData = ProjectDetailData>(
-  { ref }: ProjectDetailVariables,
-  {
-    enabled = true,
-    ...options
-  }: UseCustomQueryOptions<ProjectDetailData, ProjectDetailError, TData> = {}
-) => {
-  const queryClient = useQueryClient()
-
-  return useQuery<ProjectDetailData, ProjectDetailError, TData>({
+export const projectDetailQueryOptions = <TData = ProjectDetailData>({
+  ref,
+  skipWake = false,
+}: ProjectDetailVariables) =>
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- skipWake controls whether a hibernating project is woken during preload, not the cached project shape
+  queryOptions<ProjectDetailData, ProjectDetailError, TData>({
     queryKey: projectKeys.detail(ref),
-    queryFn: ({ signal }) => getProjectDetail({ ref }, signal, undefined, queryClient),
-    enabled: enabled && typeof ref !== 'undefined',
+    queryFn: ({ client, signal }) => getProjectDetail({ ref, skipWake }, signal, undefined, client),
+    enabled: typeof ref !== 'undefined',
     staleTime: 30 * 1000,
     refetchInterval: (query) => {
       const data = query.state.data
@@ -118,18 +114,20 @@ export const useProjectDetailQuery = <TData = ProjectDetailData>(
 
       return false
     },
+  })
 
+export const useProjectDetailQuery = <TData = ProjectDetailData>(
+  { ref }: ProjectDetailVariables,
+  {
+    enabled = true,
+    ...options
+  }: UseCustomQueryOptions<ProjectDetailData, ProjectDetailError, TData> = {}
+) =>
+  useQuery<ProjectDetailData, ProjectDetailError, TData>({
+    ...projectDetailQueryOptions<TData>({ ref }),
+    enabled: enabled && typeof ref !== 'undefined',
     ...options,
   })
-}
-
-export function prefetchProjectDetail(client: QueryClient, { ref }: ProjectDetailVariables) {
-  return client.fetchQuery({
-    queryKey: projectKeys.detail(ref),
-    queryFn: ({ client, signal }) =>
-      getProjectDetail({ ref, skipWake: true }, signal, undefined, client),
-  })
-}
 
 export const useInvalidateProjectDetailsQuery = () => {
   const queryClient = useQueryClient()

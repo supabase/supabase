@@ -1,5 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
 
 import { authKeys } from './keys'
 import type { components } from '@/data/api'
@@ -45,16 +44,3 @@ export const useAuthConfigQuery = <TData = ProjectAuthConfigData>(
     enabled: enabled && IS_PLATFORM && typeof projectRef !== 'undefined' && projectRef !== '_',
     ...options,
   })
-
-export const useAuthConfigPrefetch = ({ projectRef }: AuthConfigVariables) => {
-  const client = useQueryClient()
-
-  return useCallback(() => {
-    if (projectRef) {
-      client.prefetchQuery({
-        queryKey: authKeys.authConfig(projectRef),
-        queryFn: ({ signal }) => getProjectAuthConfig({ projectRef }, signal),
-      })
-    }
-  }, [client, projectRef])
-}

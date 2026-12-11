@@ -9,7 +9,7 @@ import {
   usePermissionsQueryV2,
   type PermissionsV2Data,
 } from '@/data/permissions/permissions-query-v2'
-import { prefetchProjectDetail } from '@/data/projects/project-detail-query'
+import { projectDetailQueryOptions } from '@/data/projects/project-detail-query'
 import { doPermissionsCheckV2, usePermissionScopeV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { IS_PLATFORM } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
@@ -225,7 +225,9 @@ async function resolveGrantScope(
     return { ...scope, permissionsProjectRef: projectRef }
   }
 
-  const project = await prefetchProjectDetail(queryClient, { ref: projectRef })
+  const project = await queryClient.fetchQuery(
+    projectDetailQueryOptions({ ref: projectRef, skipWake: true })
+  )
   return { ...scope, permissionsProjectRef: project.parent_project_ref ?? projectRef }
 }
 

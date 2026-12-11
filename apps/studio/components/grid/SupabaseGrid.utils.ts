@@ -161,6 +161,23 @@ export function loadTableEditorStateFromLocalStorage(
   return json[tableId]
 }
 
+export function getTableEditorSearchParams({
+  projectRef = 'default',
+  tableId,
+  schema,
+}: {
+  projectRef?: string
+  tableId: number
+  schema?: string
+}): { schema?: string; sort?: string[]; filter?: string[] } {
+  const savedState = loadTableEditorStateFromLocalStorage(projectRef, tableId)
+  return {
+    ...(schema && { schema }),
+    ...(savedState?.sorts && savedState.sorts.length > 0 && { sort: savedState.sorts }),
+    ...(savedState?.filters && savedState.filters.length > 0 && { filter: savedState.filters }),
+  }
+}
+
 /**
  * Builds a table editor URL with the given project reference, table ID. It will load the saved state from local storage
  * and add the sort and filter parameters to the URL.
@@ -175,19 +192,15 @@ export function buildTableEditorUrl({
   schema?: string
 }) {
   const url = new URL(`${BASE_PATH}/project/${projectRef}/editor/${tableId}`, location.origin)
+  const searchParams = getTableEditorSearchParams({ projectRef, tableId, schema })
 
   // If the schema is provided, add it to the URL so that the left sidebar is opened to the correct schema
-  if (schema) {
-    url.searchParams.set('schema', schema)
+  if (searchParams.schema) {
+    url.searchParams.set('schema', searchParams.schema)
   }
+  searchParams.sort?.forEach((sort) => url.searchParams.append('sort', sort))
+  searchParams.filter?.forEach((filter) => url.searchParams.append('filter', filter))
 
-  const savedState = loadTableEditorStateFromLocalStorage(projectRef, tableId)
-  if (savedState?.sorts && savedState.sorts.length > 0) {
-    savedState.sorts?.forEach((sort) => url.searchParams.append('sort', sort))
-  }
-  if (savedState?.filters && savedState.filters.length > 0) {
-    savedState.filters?.forEach((filter) => url.searchParams.append('filter', filter))
-  }
   return url.toString()
 }
 

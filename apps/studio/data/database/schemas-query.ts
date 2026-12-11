@@ -1,5 +1,5 @@
 import pgMeta from '@supabase/pg-meta'
-import { QueryClient, useQuery } from '@tanstack/react-query'
+import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { databaseKeys } from './keys'
@@ -41,27 +41,26 @@ export async function getSchemas(
   return Array.isArray(result) ? result : EMPTY_ARR
 }
 
+export const schemasQueryOptions = <TData = SchemasData>({
+  projectRef,
+  connectionString,
+}: SchemasVariables) =>
+  queryOptions<SchemasData, SchemasError, TData>({
+    queryKey: databaseKeys.schemas(projectRef),
+    queryFn: ({ signal }) => getSchemas({ projectRef, connectionString }, signal),
+    enabled: typeof projectRef !== 'undefined',
+  })
+
 export const useSchemasQuery = <TData = SchemasData>(
   { projectRef, connectionString }: SchemasVariables,
   { enabled = true, ...options }: UseCustomQueryOptions<SchemasData, SchemasError, TData> = {}
 ) =>
   useQuery<SchemasData, SchemasError, TData>({
-    queryKey: databaseKeys.schemas(projectRef),
-    queryFn: ({ signal }) => getSchemas({ projectRef, connectionString }, signal),
+    ...schemasQueryOptions<TData>({ projectRef, connectionString }),
     enabled: enabled && typeof projectRef !== 'undefined',
     ...options,
   })
 
 export function invalidateSchemasQuery(client: QueryClient, projectRef: string | undefined) {
   return client.invalidateQueries({ queryKey: databaseKeys.schemas(projectRef) })
-}
-
-export function prefetchSchemas(
-  client: QueryClient,
-  { projectRef, connectionString }: SchemasVariables
-) {
-  return client.fetchQuery({
-    queryKey: databaseKeys.schemas(projectRef),
-    queryFn: ({ signal }) => getSchemas({ projectRef, connectionString }, signal),
-  })
 }

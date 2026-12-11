@@ -7,6 +7,8 @@ import { initSentryTanStackClient } from './sentry.tanstack'
 import { getQueryClient } from '@/data/query-client'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
 
+export const DEFAULT_PRELOAD_DELAY = 75
+
 export interface RouterContext {
   queryClient: QueryClient
 }
@@ -27,6 +29,7 @@ export function getRouter() {
     // `HashScrollController` owns hash scrolling (it also handles late-mounting targets)
     defaultHashScrollIntoView: false,
     defaultPreload: 'intent',
+    defaultPreloadDelay: DEFAULT_PRELOAD_DELAY,
     // Next-style search params (plain strings, repeated keys → arrays)
     // instead of TanStack's JSON defaults, which coerce "2"→2/"true"→true
     // and JSON-quote strings on write. The whole app — including nuqs and

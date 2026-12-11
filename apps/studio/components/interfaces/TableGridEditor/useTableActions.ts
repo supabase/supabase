@@ -6,9 +6,6 @@ import { tableEditorQueryOptions } from '@/data/table-editor/table-editor-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 
-// Matches the stale time of `useTableEditorQuery`, so a table that is already cached isn't refetched
-const TABLE_STALE_TIME_MS = 5 * 60 * 1000
-
 /**
  * Opens the edit / duplicate / delete flows for any table, view or materialized view by id.
  *
@@ -28,10 +25,9 @@ export const useTableActions = () => {
   return useMemo(() => {
     const openForTable = async (tableId: number, open: (tableId: number) => void) => {
       try {
-        await queryClient.fetchQuery({
-          ...tableEditorQueryOptions({ projectRef, connectionString, id: tableId }),
-          staleTime: TABLE_STALE_TIME_MS,
-        })
+        await queryClient.fetchQuery(
+          tableEditorQueryOptions({ projectRef, connectionString, id: tableId })
+        )
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : 'Unknown error'
         toast.error(`Failed to load table: ${message}`)

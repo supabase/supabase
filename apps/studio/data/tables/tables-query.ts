@@ -1,7 +1,6 @@
 import pgMeta, { getTablesPaginatedSql, type PGTable } from '@supabase/pg-meta'
-import { InfiniteData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import { InfiniteData, queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { sortBy } from 'lodash'
-import { useCallback } from 'react'
 import { z } from 'zod'
 
 import { tableKeys } from './keys'
@@ -61,57 +60,30 @@ export async function getTables(
 
 export type TablesError = StudioError
 
+export const tablesQueryOptions = <TData = TablesData>({
+  projectRef,
+  connectionString,
+  schema,
+  includeColumns,
+  sortByProperty,
+}: TablesVariables) =>
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- connectionString and sortByProperty do not key separate table lists
+  queryOptions<TablesData, TablesError, TData>({
+    queryKey: tableKeys.list(projectRef, schema, { includeColumns }),
+    queryFn: ({ signal }) =>
+      getTables({ projectRef, connectionString, schema, includeColumns, sortByProperty }, signal),
+    enabled: typeof projectRef !== 'undefined',
+  })
+
 export const useTablesQuery = <TData = TablesData>(
   vars: TablesVariables,
   { enabled = true, ...options }: UseCustomQueryOptions<TablesData, TablesError, TData> = {}
 ) => {
-  const { projectRef, schema, includeColumns } = vars
   return useQuery<TablesData, TablesError, TData>({
-    queryKey: tableKeys.list(projectRef, schema, { includeColumns }),
-    queryFn: ({ signal }) => getTables(vars, signal),
-    enabled: enabled && typeof projectRef !== 'undefined',
+    ...tablesQueryOptions<TData>(vars),
+    enabled: enabled && typeof vars.projectRef !== 'undefined',
     ...options,
   })
-}
-
-/**
- * useGetTables
- * Tries to get tables from the react-query cache, or loads it from the server if it's not cached.
- */
-export function useGetTables({
-  projectRef,
-  connectionString,
-}: Pick<TablesVariables, 'projectRef' | 'connectionString'>) {
-  const queryClient = useQueryClient()
-
-  return useCallback(
-    (schema?: TablesVariables['schema'], includeColumns?: TablesVariables['includeColumns']) => {
-      return queryClient.fetchQuery({
-        queryKey: tableKeys.list(projectRef, schema, { includeColumns }),
-        queryFn: ({ signal }) =>
-          getTables({ projectRef, connectionString, schema, includeColumns }, signal),
-      })
-    },
-    [connectionString, projectRef, queryClient]
-  )
-}
-
-export function usePrefetchTables({
-  projectRef,
-  connectionString,
-}: Pick<TablesVariables, 'projectRef' | 'connectionString'>) {
-  const queryClient = useQueryClient()
-
-  return useCallback(
-    (schema?: TablesVariables['schema'], includeColumns?: TablesVariables['includeColumns']) => {
-      return queryClient.prefetchQuery({
-        queryKey: tableKeys.list(projectRef, schema, { includeColumns }),
-        queryFn: ({ signal }) =>
-          getTables({ projectRef, connectionString, schema, includeColumns }, signal),
-      })
-    },
-    [connectionString, projectRef, queryClient]
-  )
 }
 
 export type InfiniteTablesVariables = Pick<
