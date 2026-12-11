@@ -1,4 +1,6 @@
 ::view-transition-group(search-dialog),
+::view-transition-group(search-dialog-icon),
+::view-transition-group(search-dialog-input),
 ::view-transition-old(search-dialog),
 ::view-transition-new(search-dialog) {
   animation-duration: 200ms;
