@@ -4,9 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "storybook dev -p 6006 --no-open",
-    "build": "pnpx storybook build",
-    "build-docs": "pnpx storybook build --docs",
+    "dev": "storybook dev -p 6006",
+    "build-staging": "pnpx storybook build",
+    "build-prod": "PROD=true pnpx storybook build",
     "test": "vitest --project=storybook"
   },
   "dependencies": {

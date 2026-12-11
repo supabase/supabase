@@ -28,4 +28,10 @@ export default defineMain({
   features: {
     experimentalTestSyntax: true,
   },
+  tags: {
+    // Hide tests in storybook production build (public documentation)
+    _test: {
+      defaultFilterSelection: process.env.PROD ? 'exclude' : undefined,
+    },
+  },
 })
