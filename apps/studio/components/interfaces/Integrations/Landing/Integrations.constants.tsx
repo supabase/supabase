@@ -1,6 +1,7 @@
 import { getEnableWebhooksSQL } from '@supabase/pg-meta'
 import type { Tables } from 'common/marketplace.types'
 import {
+  BellRingIcon,
   Clock5Icon,
   Code2Icon,
   LayersIcon,
@@ -235,6 +236,24 @@ const StripeSyncSettingsPage = lazy(() =>
   import('@/components/interfaces/Integrations/templates/StripeSyncEngine/StripeSyncSettingsPage').then(
     (mod) => ({ default: mod.StripeSyncSettingsPage })
   )
+)
+
+const PostHogOverviewTab = lazy(() =>
+  import('@/components/interfaces/Integrations/PostHog/OverviewTab').then((mod) => ({
+    default: mod.PostHogOverviewTab,
+  }))
+)
+
+const SentryOverviewTab = lazy(() =>
+  import('@/components/interfaces/Integrations/Sentry/OverviewTab').then((mod) => ({
+    default: mod.SentryOverviewTab,
+  }))
+)
+
+const OneSignalOverviewTab = lazy(() =>
+  import('@/components/interfaces/Integrations/OneSignal/OverviewTab').then((mod) => ({
+    default: mod.OneSignalOverviewTab,
+  }))
 )
 
 const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
@@ -503,6 +522,83 @@ const SUPABASE_INTEGRATIONS: Array<IntegrationDefinition> = [
           return GraphQLOverviewTab
         case 'graphiql':
           return GraphiQLTab
+      }
+      return null
+    },
+  },
+  {
+    id: 'posthog',
+    type: 'custom' as const,
+    source: 'Official' as const, // or 'Partner' if you'd rather not claim it's built by Supabase
+    status: 'alpha' as const,
+    requiredExtensions: ['vault'],
+    name: 'PostHog',
+    icon: ({ className, ...props } = {}) => (
+      <img
+        src={`${BASE_PATH}/img/icons/posthog-icon.svg`}
+        alt="PostHog Logo"
+        className={cn('w-full h-full p-2', className)}
+        {...props}
+      />
+    ),
+    description: 'Connect your PostHog project to analyze product usage alongside your database',
+    docsUrl: 'https://posthog.com/docs',
+    siteUrl: 'https://posthog.com',
+    author: authorSupabase,
+    navigation: [{ route: 'overview', label: 'Overview' }],
+    navigate: ({ pageId = 'overview' }) => {
+      if (pageId === 'overview') {
+        return PostHogOverviewTab
+      }
+      return null
+    },
+  },
+  {
+    id: 'sentry',
+    type: 'custom' as const,
+    source: 'Official' as const, // or 'Partner' if you'd rather not claim it's built by Supabase
+    status: 'alpha' as const,
+    requiredExtensions: ['vault'],
+    name: 'Sentry',
+    icon: ({ className, ...props } = {}) => (
+      <img
+        src={`${BASE_PATH}/img/icons/sentry-icon.svg`}
+        alt="Sentry Logo"
+        className={cn('w-full h-full p-2', className)}
+        {...props}
+      />
+    ),
+    description: 'Connect your Sentry to catch errors, trace performance, and fix broken agents ',
+    docsUrl: 'https://docs.sentry.io/',
+    siteUrl: 'https://sentry.io/',
+    author: authorSupabase,
+    navigation: [{ route: 'overview', label: 'Overview' }],
+    navigate: ({ pageId = 'overview' }) => {
+      if (pageId === 'overview') {
+        return SentryOverviewTab
+      }
+      return null
+    },
+  },
+  {
+    id: 'onesignal',
+    type: 'custom' as const,
+    source: 'Official' as const,
+    status: 'alpha' as const,
+    requiredExtensions: ['vault'],
+    name: 'OneSignal',
+    icon: ({ className, ...props } = {}) => (
+      <BellRingIcon className={cn('inset-0 p-2 text-black w-full h-full', className)} {...props} />
+    ),
+    description:
+      'Send push notifications through OneSignal and Firebase from the push Edge Function',
+    docsUrl: 'https://documentation.onesignal.com/docs',
+    siteUrl: 'https://onesignal.com',
+    author: authorSupabase,
+    navigation: [{ route: 'overview', label: 'Overview' }],
+    navigate: ({ pageId = 'overview' }) => {
+      if (pageId === 'overview') {
+        return OneSignalOverviewTab
       }
       return null
     },
