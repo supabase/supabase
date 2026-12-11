@@ -441,13 +441,18 @@ export const gettingstarted: NavMenuConstant = {
           url: '/guides/getting-started/quickstarts/flutter',
         },
         {
+          name: 'ASP.NET Core',
+          url: '/guides/getting-started/quickstarts/aspnet-core',
+          enabled: sdkCsharpEnabled,
+        },
+        {
           name: 'Unity',
           url: '/guides/getting-started/quickstarts/unity',
           enabled: sdkCsharpEnabled,
         },
         {
-          name: 'ASP.NET Core',
-          url: '/guides/getting-started/quickstarts/aspnet-core',
+          name: 'Blazor WebAssembly',
+          url: '/guides/getting-started/quickstarts/blazor-webassembly',
           enabled: sdkCsharpEnabled,
         },
         {

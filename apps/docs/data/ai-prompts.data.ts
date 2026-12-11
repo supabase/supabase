@@ -78,6 +78,19 @@ database.new and run the instruments table SQL. Then:
 
 REFERENCE
 https://supabase.com/docs/guides/getting-started/quickstarts/astrojs.md`,
+  'blazor-webassembly': `Help me add Supabase to my Blazor WebAssembly project. Create a Supabase
+project at database.new and run the instruments table SQL. Then:
+1. Run \`dotnet new blazorwasm -o InstrumentsApp\` to scaffold the app.
+2. Run \`dotnet add package Supabase.Extensions.DependencyInjection\`.
+3. In \`Program.cs\`, register the client with \`builder.Services.AddSupabase()\`,
+   passing your project URL and publishable key.
+4. Add an \`Instrument\` model class for the instruments table.
+5. Replace \`Pages/Home.razor\` with a page that injects \`Supabase.Client\`, queries
+   the table in \`OnInitializedAsync\`, and lists each name.
+6. Run \`dotnet run\` and open the localhost URL it prints.
+
+REFERENCE
+https://supabase.com/docs/guides/getting-started/quickstarts/blazor-webassembly.md`,
   'dotnet-maui': `Help me add Supabase to my .NET MAUI project. Create a Supabase project at
 database.new and run the instruments table SQL. Then:
 1. Run \`dotnet new maui -o MyApp\` to scaffold the app.
