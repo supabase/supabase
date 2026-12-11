@@ -211,7 +211,7 @@ commands:
 | --------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------- |
 | `pnpm test:local:unwatch <path>` (from `apps/docs`) | per-test  | Vitest suite for `lib/` and `data/` schemas; needs local Supabase + DB reset first — see `apps/docs/AGENTS.md` |
 | `pnpm format`                                       | repo root | oxfmt — run before opening a PR                                                                                |
-| `pnpm lint --filter=docs`                           | repo root | ESLint over `apps/docs`                                                                                        |
+| `pnpm lint --filter=docs`                           | repo root | Oxlint over `apps/docs`                                                                                        |
 | `pnpm typecheck`                                    | repo root | TS across packages                                                                                             |
 | `pnpm build --filter=docs`                          | repo root | Includes markdown generation; failures here block release                                                      |
 | Typos check (`.github/workflows/avoid-typos.yml`)   | CI only   | `runner / misspell` job at error severity — no local command; fix flagged words before merge                   |
