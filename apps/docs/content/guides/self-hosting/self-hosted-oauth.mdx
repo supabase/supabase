@@ -413,7 +413,7 @@ When using Google Sign In on mobile with ID tokens, nonce verification may fail 
 
 <Admonition type="caution">
 
-`GOTRUE_EXTERNAL_SKIP_NONCE_CHECK` disables nonce validation on ID tokens, which weakens replay-attack protection. Treat it as a **short-lived troubleshooting workaround**, not a permanent fix:
+`GOTRUE_EXTERNAL_GOOGLE_SKIP_NONCE_CHECK` disables nonce validation on Google ID tokens, which weakens replay-attack protection. Treat it as a **short-lived troubleshooting workaround**, not a permanent fix:
 
 - Enable it only in the environment where you're debugging the issue.
 - Revert it as soon as the issue is resolved.
@@ -427,8 +427,10 @@ To enable it, uncomment the following line in `docker-compose.yml`:
 auth:
   environment:
     # ... existing variables ...
-    GOTRUE_EXTERNAL_SKIP_NONCE_CHECK: 'true'
+    GOTRUE_EXTERNAL_GOOGLE_SKIP_NONCE_CHECK: 'true'
 ```
+
+The setting is per provider. For another provider, replace `GOOGLE` with the provider's name, for example `GOTRUE_EXTERNAL_APPLE_SKIP_NONCE_CHECK`.
 
 ### Auth service fails to start
 
