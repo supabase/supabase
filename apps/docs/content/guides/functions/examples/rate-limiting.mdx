@@ -10,3 +10,5 @@ description: 'Rate Limiting Edge Functions with Upstash Redis.'
 [Upstash](https://upstash.com/) provides an HTTP/REST based Redis client which is ideal for serverless use-cases and therefore works well with Supabase Edge Functions.
 
 Find the code on [GitHub](https://github.com/supabase/supabase/tree/master/examples/edge-functions/supabase/functions/upstash-redis-ratelimit).
+
+If you rate limit by client IP address, read the IP from the `cf-connecting-ip` header. See the note in [CAPTCHA support with Cloudflare Turnstile](/docs/guides/functions/examples/cloudflare-turnstile).

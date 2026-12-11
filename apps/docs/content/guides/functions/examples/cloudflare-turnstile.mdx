@@ -27,16 +27,17 @@ import { withSupabase } from 'npm:@supabase/server@^1'
 
 console.log('Hello from Cloudflare Trunstile!')
 
-function ips(req: Request) {
-  return req.headers.get('x-forwarded-for')?.split(/\s*,\s*/)
+// On hosted Edge Functions, `cf-connecting-ip` holds the client IP.
+// It can be missing locally, for example with `supabase functions serve`.
+function clientIp(req: Request) {
+  return req.headers.get('cf-connecting-ip') ?? ''
 }
 
 // `withSupabase` handles CORS and preflight requests for you.
 export default {
   fetch: withSupabase({ auth: 'none' }, async (req) => {
     const { token } = await req.json()
-    const clientIps = ips(req) || ['']
-    const ip = clientIps[0]
+    const ip = clientIp(req)
 
     // Validate the token by calling the
     // "/siteverify" API endpoint.
@@ -60,6 +61,12 @@ export default {
   }),
 }
 ```
+
+<Admonition type="caution">
+
+This example reads the client IP from the `cf-connecting-ip` header. If the header is missing, for example when you run the function locally with `supabase functions serve`, the client IP is unknown. Don't fall back to the first `x-forwarded-for` entry for security decisions, because the caller can set it.
+
+</Admonition>
 
 ## Deploy the server-side validation Edge Functions
 
