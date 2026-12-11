@@ -32,9 +32,11 @@ On a later request, create a new server client for that request. It reads the se
 
 ### No session on the server side with Next.js route prefetching?
 
-When you use route prefetching in Next.js using `<Link href="/...">` components or the `Router.push()` APIs can send server-side requests before the browser processes the access and refresh tokens. This means that those requests may not have any cookies set and your server code will render unauthenticated content.
+With `@supabase/ssr` and the PKCE flow, the session is stored in cookies before the first server render, so prefetched routes receive it. A prefetch only renders without a session with the [implicit flow](/docs/guides/auth/sessions/implicit-flow), where the browser reads the tokens from the URL fragment after the page loads. Switch to the PKCE flow, which `@supabase/ssr` uses by default.
 
-To improve experience for your users, we recommend redirecting users to one specific page after sign-in that does not include any route prefetching from Next.js. Once the Supabase client library running in the browser has obtained the access and refresh tokens from the URL fragment, you can send users to any pages that use prefetching.
+In Next.js 16, the proxy (`proxy.ts`, called `middleware.ts` before Next.js 16) runs for every matched request, including each prefetch. When the access token has expired, a page with many `<Link>` components sends several prefetches with the same expired session, and each one refreshes the same refresh token. Supabase Auth accepts a reused refresh token within the [refresh token reuse interval](/docs/guides/auth/sessions#what-is-refresh-token-reuse-detection-and-what-does-it-protect-from), and it accepts the parent of the active refresh token outside that interval. A refresh that matches neither exception ends the session.
+
+Keep the refresh in the proxy. Server Components can't write cookies, so a prefetch that skips the proxy can't store a refreshed session. See [Creating a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client). To avoid a burst of refreshes, set `prefetch={false}` on the `<Link>` components that point to authenticated routes.
 
 ### How do I make the cookies `HttpOnly`?
 
@@ -68,7 +70,7 @@ Yes, but there are two specific scenarios that can cause users to receive anothe
 
 If you use ISR on pages that trigger a Supabase session refresh, the cached response will include the `Set-Cookie` header containing the refreshed JWT. When that cached response is served to a subsequent user, their browser stores the token and they are signed in as the wrong person.
 
-Do not enable ISR on any route where authentication is handled or where a session refresh can occur. In Nuxt, avoid setting `isr` on authenticated routes. In Next.js, use `export const dynamic = 'force-dynamic'` on pages that require authentication.
+Do not enable ISR on any route where authentication is handled or where a session refresh can occur. In Nuxt, avoid setting `isr` on authenticated routes. In Next.js, use `export const dynamic = 'force-dynamic'` on pages that require authentication. With [Cache Components](#how-do-i-use-supabase-auth-with-nextjs-cache-components) enabled, remove `force-dynamic` instead: a page that reads cookies already renders at request time.
 
 #### CDN and reverse proxy caching
 
@@ -117,6 +119,50 @@ If you need to cache SSR pages for performance, apply caching only to routes tha
 Vercel's Fluid compute model can keep server instances warm and reuse them across requests. In some cases this means a [Supabase client](/docs/reference/javascript/introduction) initialized in module scope — or stored in a shared variable — may be reused across requests from different users, causing one user's session to leak into another user's request.
 
 Always initialize the Supabase client inside the request handler, not at module level. Do not store the client or any user-specific state in a variable that persists between requests.
+
+### How do I use Supabase Auth with Next.js Cache Components?
+
+With [Cache Components](https://nextjs.org/docs/app/getting-started/caching) (`cacheComponents: true` in `next.config.ts`), a component that reads cookies renders at request time behind a `<Suspense>` boundary, and the rest of the page can be prerendered or cached. Keep the following rules so a cache never holds one user's session for another.
+
+**Refresh the session only in the proxy.** Server Components and cached functions can't write cookies, so the proxy must refresh the session before the page renders, as shown in [Creating a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client).
+
+**Read the user in a `'use cache: private'` function.** A plain `'use cache'` function can't call `cookies()`. A [`'use cache: private'`](https://nextjs.org/docs/app/api-reference/directives/use-cache-private) function can, and Next.js keeps its result out of the server cache, so the authenticated part of a page can still be prefetched for the current user:
+
+```ts lib/auth.ts
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+
+export async function getCurrentUserId() {
+  'use cache: private'
+
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getClaims()
+  if (!data?.claims) {
+    redirect('/auth/login')
+  }
+  return data.claims.sub
+}
+```
+
+**Read the clock only after `await io()`.** The Supabase client compares the token expiry with the current time, so reading the session or the claims reads the clock. With Cache Components, Next.js reports a synchronous clock read such as `Date.now()` during prerendering when it runs outside a cached scope and before the route has suspended on request data. To avoid the error, call `await io()` from `next/cache` before the code that creates the client or reads the user. The `io()` function is available from Next.js v16.3.0, and it resolves immediately inside a `'use cache'` or `'use cache: private'` function. On Next.js v16.0 to v16.2, which have Cache Components but not `io()`, upgrade to v16.3 or later, or call `await connection()` from `next/server` outside any cache scope instead. Outside a cache scope it behaves the same, but it throws inside a cache scope (see [`connection`](https://nextjs.org/docs/app/api-reference/functions/connection)). See [`io`](https://nextjs.org/docs/app/api-reference/functions/io) and the Next.js error [Next.js encountered the unstable value Date.now() while prerendering](https://nextjs.org/docs/messages/blocking-prerender-current-time).
+
+**Key shared caches by the user ID.** To cache data for a user on the server, pass the user ID from the claims into a `'use cache'` function. Never use the access token as a cache key, because it changes on every refresh.
+
+**Use a client that reads no cookies inside `'use cache'`.** For public data that every user sees, create the client with `createClient` from `@supabase/supabase-js` and turn off the session, so the cached result never depends on a user:
+
+```ts lib/supabase/public.ts
+import { createClient } from '@supabase/supabase-js'
+
+export function createPublicClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } }
+  )
+}
+```
+
+**Render cached private segments again after a sign-in or sign-out.** After the browser client signs a user in or out, call `router.refresh()`, or `refresh()` from a Server Action. After a sign-out, use a full page navigation such as `window.location.assign('/')`. Next.js keeps recently visited routes mounted in React [`<Activity>`](https://nextjs.org/docs/app/guides/preserving-ui-state), so a client-side navigation can keep the previous user's form drafts and other client state.
 
 ### Which authentication flows have PKCE support?
 
