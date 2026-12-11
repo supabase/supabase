@@ -17,9 +17,9 @@ This guide covers redirect URLs for users signing **into** your application (usi
 
 </Admonition>
 
-When using [passwordless sign-ins](/docs/reference/javascript/auth-signinwithotp) or [third-party providers](/docs/reference/javascript/auth-signinwithoauth), the Supabase client library provides a `redirectTo` parameter to specify where to redirect the user after authentication. The URL in `redirectTo` should match the [Redirect URLs](/dashboard/project/_/auth/url-configuration) list configuration. If `redirectTo` is missing or Supabase Auth doesn't allow it, Supabase Auth uses a fallback. For a request from a browser, the fallback is the root URL of the site that sent it, if that URL is allowed. Otherwise, it's your Site URL.
+When using [passwordless sign-ins](/docs/reference/javascript/auth-signinwithotp) or [third-party providers](/docs/reference/javascript/auth-signinwithoauth), the Supabase client library provides a `redirectTo` parameter to specify where to redirect the user after authentication. Add the URL in `redirectTo` to the [Redirect URLs](/dashboard/project/_/auth/url-configuration) list. If `redirectTo` is missing or Supabase Auth doesn't allow it, Supabase Auth uses a fallback. For a request from a browser, the fallback is the root URL of the site that sent it, if that URL is allowed. Otherwise, it's your Site URL. A request from a server doesn't identify the site that sent it, so its fallback is always your Site URL.
 
-To configure allowed redirect URLs, go to the [URL Configuration](/dashboard/project/_/auth/url-configuration) page. Once you've added necessary URLs, you can use the URL you want the user to be redirected to in the `redirectTo` parameter.
+To configure allowed redirect URLs, go to the [URL Configuration](/dashboard/project/_/auth/url-configuration) page. After you've added the URLs you need, you can use the URL you want the user to be redirected to in the `redirectTo` parameter.
 
 The Site URL in [URL Configuration](/dashboard/project/_/auth/url-configuration) is the **[fallback redirect URL](/kb/troubleshooting/why-am-i-being-redirected-to-the-wrong-url-when-using-auth-redirectto-option-_vqIeO)** when no allowed redirect URL applies. Change this from `http://localhost:3000` to your production URL (for example, https://example.com). This setting is critical for email confirmations and password resets.
 
