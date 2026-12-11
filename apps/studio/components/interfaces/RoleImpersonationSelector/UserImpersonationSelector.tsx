@@ -27,14 +27,16 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { InfoTooltip } from 'ui-patterns/info-tooltip'
 
 import { getDisplayName } from '../Auth/Users/Users.utils'
+import type { RoleImpersonationTelemetrySurface } from './useRoleImpersonationSelection'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { User, useUsersInfiniteQuery } from '@/data/auth/users-infinite-query'
 import { useCustomAccessTokenHookDetails } from '@/hooks/misc/useCustomAccessTokenHookDetails'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { useTrack } from '@/lib/telemetry/track'
 import type { RoleImpersonationController } from '@/state/role-impersonation-state'
-import type { ResponseError } from '@/types'
 
 type AuthenticatorAssuranceLevels = 'aal1' | 'aal2'
 type UserSource = 'user' | 'external'
@@ -43,13 +45,17 @@ type UserImpersonationSelectorProps = {
   state: RoleImpersonationController
   disabled?: boolean
   onUserImpersonationCleared?: () => void
+  /** The editor the selector is in. Applying a user is tracked only when it is set. */
+  telemetrySurface?: RoleImpersonationTelemetrySurface
 }
 
 export const UserImpersonationSelector = ({
   state,
   disabled = false,
   onUserImpersonationCleared,
+  telemetrySurface,
 }: UserImpersonationSelectorProps) => {
+  const track = useTrack()
   const [searchText, setSearchText] = useState('')
   const [aal, setAal] = useState<AuthenticatorAssuranceLevels>(() =>
     state.role?.type === 'postgrest' && state.role.role === 'authenticated'
@@ -112,6 +118,11 @@ export const UserImpersonationSelector = ({
   const isUserSelected = Boolean(displayName)
   const customAccessTokenHookDetails = useCustomAccessTokenHookDetails(project?.ref)
 
+  function trackAuthenticatedRole() {
+    if (telemetrySurface === undefined) return
+    track('role_impersonation_updated', { role: 'authenticated', surface: telemetrySurface })
+  }
+
   async function impersonateUser(user: User) {
     setIsImpersonateLoading(true)
 
@@ -132,8 +143,9 @@ export const UserImpersonationSelector = ({
         },
         customAccessTokenHookDetails
       )
+      trackAuthenticatedRole()
     } catch (error) {
-      toast.error(`Failed to impersonate user: ${(error as ResponseError).message}`)
+      toast.error(`Failed to impersonate user: ${(error as StudioError).message}`)
     } finally {
       setIsImpersonateLoading(false)
     }
@@ -162,8 +174,9 @@ export const UserImpersonationSelector = ({
         },
         customAccessTokenHookDetails
       )
+      trackAuthenticatedRole()
     } catch (error) {
-      toast.error(`Failed to impersonate user: ${(error as ResponseError).message}`)
+      toast.error(`Failed to impersonate user: ${(error as StudioError).message}`)
     } finally {
       setIsImpersonateLoading(false)
     }
@@ -180,7 +193,7 @@ export const UserImpersonationSelector = ({
       setSelectedSource(value)
       onUserImpersonationCleared?.()
     } catch (error) {
-      toast.error(`Failed to stop impersonating user: ${(error as ResponseError).message}`)
+      toast.error(`Failed to stop impersonating user: ${(error as StudioError).message}`)
     }
   }
 
@@ -200,7 +213,7 @@ export const UserImpersonationSelector = ({
       await state.setRole({ ...state.role, aal: value }, customAccessTokenHookDetails)
     } catch (error) {
       setAal(previousAal)
-      toast.error(`Failed to update MFA assurance level: ${(error as ResponseError).message}`)
+      toast.error(`Failed to update MFA assurance level: ${(error as StudioError).message}`)
     }
   }
 
@@ -347,7 +360,7 @@ type ImpersonationControlProps = {
   isLoading: boolean
   isSearching: boolean
   isError: boolean
-  error: ResponseError | null
+  error: StudioError | null
   isSuccess: boolean
   users: User[]
   impersonateUser: (user: User) => Promise<void>

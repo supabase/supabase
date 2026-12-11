@@ -25,6 +25,7 @@ Start from the information type, per [`03-page-structure.md`](./03-page-structur
 | Actions the reader performs in order              | A [procedure](#procedures)                         |
 | A stage-by-stage explanation                      | Prose, or a when/then [table](#tables)             |
 | The parts of something                            | A [table](#tables) or a [diagram](#diagrams)       |
+| How systems connect, or a flow across them        | A [diagram](#diagrams)                             |
 | A warning or a rule the reader must not miss      | An [admonition](#admonitions)                      |
 | A definition or an idea                           | Prose, a [list](#lists), or a [diagram](#diagrams) |
 | Alternative instructions per platform or language | [Tabs](#tabs)                                      |
@@ -138,6 +139,17 @@ Headings are also anchor targets. Other pages, `apps/www`, and Studio all deep-l
 guide anchors, so renaming a heading breaks those links. Moving a section or changing
 its level preserves the anchor; only renaming breaks it.
 
+#### Put at least one sentence under every heading
+
+Write at least one short sentence after a heading even when followed by a subhead. This
+sentence can tell a reader what the section covers.
+
+The following examples show a section heading with and without a sentence under it:
+
+- **Recommended**: `## Status codes`, then `The following sections group the status codes
+  by whether the request succeeded.`, then `### Success responses`
+- **Not recommended**: `## Status codes` followed directly by `### Success responses`
+
 ### Lists
 
 #### Choose the list type by whether order matters
@@ -145,6 +157,18 @@ its level preserves the anchor; only renaming breaks it.
 Use an ordered list for steps taken in sequence, and an unordered list when order
 doesn't matter. Use Arabic numerals (`1`, `2`, `3`) for ordered lists and dashes (`-`)
 for unordered lists.
+
+#### Introduce every list with a lead-in sentence
+
+Put a complete sentence directly before every list that says what the list holds. A
+heading or a bold label, such as `**Solution:**`, is not a lead-in. A reader who lands on
+the list, or an agent reading the markdown export, needs the sentence to know what the
+items are.
+
+The following examples show a bold label with and without a lead-in:
+
+- **Recommended**: `**Solution:** Try each of the following:`
+- **Not recommended**: `**Solution:**` followed directly by the list
 
 #### Point forward to a list with _the following_
 
@@ -187,6 +211,22 @@ Use an admonition when the content needs emphasis, or prose when it doesn't.
 Put the information in the sentence, or in a linked section when it's substantial enough
 to need one.
 
+#### Expandable content
+
+For optional detail
+the reader can skip, such as a long walkthrough or reference table, use an HTML native
+`<details>` element with a `<summary>`. Don't hide content the reader needs to finish
+the task.
+
+```mdx
+<details>
+<summary>Install Postgres and psql</summary>
+
+Content goes here, separated from the tags by blank lines.
+
+</details>
+```
+
 ## Steps and code
 
 ### Procedures
@@ -222,6 +262,11 @@ Agents can't use the Dashboard. For any change a reader makes there, also give a
 path, such as `psql`, the Supabase CLI, or the Management API. Put paths with separate
 steps in [tabs](#tabs).
 
+#### Name what a command changes
+
+When a command changes something beyond its stated purpose, say so in the step. For
+example, `supabase db reset` also deletes the data in the local database.
+
 #### For every "run the following SQL" step
 
 Paste this standard snippet before the SQL block:
@@ -231,6 +276,13 @@ Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Su
 ```
 
 ### Code blocks
+
+#### Model an example on the page's other examples
+
+A new example, such as a code block or a table, uses the names, setup, and length of
+the page's other examples, unless they break another rule in this guide. When the page
+has none, follow the closest examples in the docs. Show the general rule that the text
+teaches, not one reader's case.
 
 #### Keep code lines short so the reader doesn't scroll
 
@@ -244,10 +296,21 @@ repository root, or set up automatic formatting in your editor.
 
 Write `select * from table` rather than `SELECT * FROM table`.
 
-Optionally specify a filename after the language specifier:
+#### Write a placeholder in uppercase with a `YOUR_` prefix
+
+Name the value the reader replaces, in `YOUR_UPPER_SNAKE_CASE`: `YOUR_TABLE`,
+`YOUR_PROJECT_REF`. Skip angle and square brackets, which break shell, JSX, and SQL.
+Say what to replace in the step that first uses it. For the project URL and keys, use
+[`ProjectConfigVariables`](#show-the-readers-project-url-and-keys-with-projectconfigvariables)
+instead.
+
+- **Recommended**: `alter table YOUR_TABLE enable row level security;`
+- **Not recommended**: `alter table <your-table> enable row level security;`
+
+Optionally specify a filename with `name=` after the language specifier:
 
 ````md
-```ts environment.ts
+```ts name=environment.ts
 
 ```
 ````
@@ -259,6 +322,70 @@ Optionally highlight lines with `mark=${lineNumber}`:
 
 ```
 ````
+
+#### Pull code from a source file with `$CodeSample`
+
+Use `<$CodeSample />` to show code from a real file rather than a copy that can drift.
+Paths are relative to the `examples` directory unless you use an external GitHub source:
+
+```mdx
+<$CodeSample
+path="/relative/path/from/examples/directory.ts"
+lines={[[1, 3], [5, -1]]}
+meta="name=display/path.ts"
+/>
+```
+
+For props (`convertToJs`, external repos, allowlists), see the JSDoc on
+[`CodeSample.ts`](../features/directives/CodeSample.ts).
+
+#### Group related files with `$CodeTabs`
+
+Wrap two or more code blocks in `<$CodeTabs>` to show them as tabs:
+
+````mdx
+<$CodeTabs>
+
+```js name=a.js
+console.log('Hello, world!')
+```
+
+```js name=b.js
+console.log('Goodbye, world!')
+```
+
+</$CodeTabs>
+````
+
+#### Make JavaScript and TypeScript compile so type hints show
+
+JavaScript and TypeScript code blocks show type hints on hover. The whole block must
+compile, so undefined variables or missing imports turn the hints off. Put setup code
+above a `// ---cut---` line. The reader doesn't see it:
+
+````mdx
+```js
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient('https://example.supabase.co', 'publishable-key')
+
+// ---cut---
+const result = supabase.auth.signInWithPassword({
+  email: 'test@example.com',
+  password: 'test1234',
+})
+```
+````
+
+#### Show the reader's project URL and keys with `ProjectConfigVariables`
+
+When a step needs the reader's project URL or API key, use `ProjectConfigVariables`. A
+signed-in reader sees their own values:
+
+```mdx
+<ProjectConfigVariables variable="url" />
+<ProjectConfigVariables variable="publishable" />
+```
 
 ### Tabs
 
@@ -297,10 +424,11 @@ one populated column is a list.
 Keep cells short. When a cell needs more than a sentence or two, the content probably
 belongs in prose with the table reduced to a summary.
 
-#### Introduce a table in the sentence before it
+#### Introduce every table with a lead-in sentence
 
-Not every screen reader announces that a table is coming. A reader can land in the first
-cell with no idea what the rows hold.
+Put a complete sentence directly before every table that says what the rows hold. A
+heading is not a lead-in. Not every screen reader announces that a table is coming, so a
+reader can land in the first cell with no idea what the rows hold.
 
 #### Don't merge cells
 
@@ -309,6 +437,13 @@ table, so the reader loses track of which heading applies. If the content needs 
 cells, it needs two tables.
 
 ### Diagrams
+
+#### Use a diagram when the text explains how parts connect
+
+Add a diagram when a passage explains how three or more components connect, or a
+sequence of steps across systems, such as a request that goes from the client through
+the pooler to Postgres. A reader gets that structure faster from a diagram than from a
+long paragraph. Keep the prose as well, per the next rule.
 
 #### Use a diagram to support the prose
 
@@ -329,16 +464,23 @@ through the shared `Mermaid` component, so theming follows light and dark mode
 automatically. For the full syntax, see the [Mermaid diagram
 reference](https://mermaid.js.org/intro/syntax-reference.html).
 
+<!-- prettier-ignore -->
 ````mdx
 ```mermaid
-sequenceDiagram accTitle: Sign-in token exchange accDescr { A user clicks Sign in. The
-browser requests authorization from Supabase, and Supabase returns a token to the
-browser. }
+sequenceDiagram
+  accTitle: Sign-in token exchange
+  accDescr {
+    A user clicks Sign in. The browser requests authorization from Supabase,
+    and Supabase returns a token to the browser.
+  }
 
-participant User participant Browser participant Supabase
+  participant User
+  participant Browser
+  participant Supabase
 
-User->>Browser: Clicks "Sign in" Browser->>Supabase: Request authorization
-Supabase->>Browser: Return token
+  User->>Browser: Clicks "Sign in"
+  Browser->>Supabase: Request authorization
+  Supabase->>Browser: Return token
 ```
 ````
 
@@ -414,6 +556,10 @@ attention than it saves. When a term needs one sentence of explanation, write th
 sentence instead of sending the reader away. Link the same destination once per page,
 unless the page is long enough that a reader is unlikely to have seen the first one.
 
+Don't let two sections each send the reader to the other for the answer. A
+cross-reference between two halves of a split section is fine, as long as each half
+gives its own part.
+
 #### Write link text that describes the destination
 
 Use the target's title, or a phrase that names what the reader gets. The text has to
@@ -461,7 +607,7 @@ sentence around it.
 
 #### Say when a link leaves Supabase docs
 
-Name the destination in the sentence rather than relying on an icon: `see the Postgres
+Name the destination in the sentence rather than relying on an icon: `refer to the Postgres
 documentation on [row security
 policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)`.
 
@@ -481,6 +627,20 @@ renaming a heading breaks every link to it. See [Headings](#headings).
 
 For when to cross-reference a section rather than repeat it, see [Navigation and
 glue](./03-page-structure.md#navigation-and-glue).
+
+### Partials
+
+#### Reuse shared content with `$Partial`
+
+If you copy the same content across files, put it in
+[`apps/docs/content/_partials`](../content/_partials) and include it with `$Partial`:
+
+```mdx
+<$Partial path="path/to/file.mdx" variables={{ "substitute": "this" }} />
+```
+
+In the partial, write `{{ .substitute }}` where the value goes. Only string replacement
+is supported. For anything more complex, make a custom component.
 
 ### Content listings
 

@@ -1,7 +1,7 @@
 ---
 id: 'prisma'
-title: 'Prisma'
-description: 'Prisma Quickstart'
+title: 'Connect to Postgres with Prisma'
+description: 'Create a Prisma database user, connect your Prisma app to Supabase Postgres through the connection pooler, run migrations, and query tables with Prisma Client.'
 breadcrumb: 'ORM Quickstarts'
 hideToc: true
 ---
@@ -134,7 +134,7 @@ If you plan to solely use Prisma instead of the Supabase Data API (PostgREST), t
 
     </Admonition>
 
-    - If you plan on deploying Prisma to a serverless or auto-scaling environment, you'll also need your Transaction pooler string.
+    - If you plan on deploying Prisma to a serverless or auto-scaling environment, you'll also need your Transaction [pooler](/docs/guides/database/connecting-to-postgres/pooling-and-limits) string.
     - The string is identical to the session mode string but uses port 6543 at the end.
 
 
@@ -327,7 +327,7 @@ If you plan to solely use Prisma instead of the Supabase Data API (PostgREST), t
             ```
             <Admonition type="note" title="Conflict management">
 
-              If there are any conflicts, reference [Prisma's official doc](https://www.prisma.io/docs/orm/prisma-migrate/getting-started#work-around-features-not-supported-by-prisma-schema-language) or the [trouble shooting guide](/docs/guides/database/prisma/prisma-troubleshooting) for more details
+              If there are any conflicts, reference [Prisma's official doc](https://www.prisma.io/docs/orm/prisma-migrate/getting-started#work-around-features-not-supported-by-prisma-schema-language) or the [Prisma migration errors guide](/docs/guides/database/prisma/prisma-migration-errors) for more details
 
             </Admonition>
 
@@ -356,7 +356,7 @@ If you plan to solely use Prisma instead of the Supabase Data API (PostgREST), t
             ```
             <Admonition type="note" title="Conflict management">
 
-              If there are any conflicts, reference [Prisma's official doc](https://www.prisma.io/docs/orm/prisma-migrate/getting-started#work-around-features-not-supported-by-prisma-schema-language) or the [trouble shooting guide](/docs/guides/database/prisma/prisma-troubleshooting) for more details
+              If there are any conflicts, reference [Prisma's official doc](https://www.prisma.io/docs/orm/prisma-migrate/getting-started#work-around-features-not-supported-by-prisma-schema-language) or the [Prisma migration errors guide](/docs/guides/database/prisma/prisma-migration-errors) for more details
 
             </Admonition>
 
@@ -385,7 +385,7 @@ If you plan to solely use Prisma instead of the Supabase Data API (PostgREST), t
             ```
             <Admonition type="note" title="Conflict management">
 
-              If there are any conflicts, reference [Prisma's official doc](https://www.prisma.io/docs/orm/prisma-migrate/getting-started#work-around-features-not-supported-by-prisma-schema-language) or the [trouble shooting guide](/docs/guides/database/prisma/prisma-troubleshooting) for more details
+              If there are any conflicts, reference [Prisma's official doc](https://www.prisma.io/docs/orm/prisma-migrate/getting-started#work-around-features-not-supported-by-prisma-schema-language) or the [Prisma migration errors guide](/docs/guides/database/prisma/prisma-migration-errors) for more details
 
             </Admonition>
 
@@ -414,7 +414,7 @@ If you plan to solely use Prisma instead of the Supabase Data API (PostgREST), t
             ```
             <Admonition type="note" title="Conflict management">
 
-              If there are any conflicts, reference [Prisma's official doc](https://www.prisma.io/docs/orm/prisma-migrate/getting-started#work-around-features-not-supported-by-prisma-schema-language) or the [trouble shooting guide](/docs/guides/database/prisma/prisma-troubleshooting) for more details
+              If there are any conflicts, reference [Prisma's official doc](https://www.prisma.io/docs/orm/prisma-migrate/getting-started#work-around-features-not-supported-by-prisma-schema-language) or the [Prisma migration errors guide](/docs/guides/database/prisma/prisma-migration-errors) for more details
 
             </Admonition>
 

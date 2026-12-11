@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 
 import { jitDbAccessKeys } from './keys'
 import { handleError, put, unguarded } from '@/data/fetchers'
-import type { ResponseError } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
 
 type JitDbAccessGrantVariables = {
   projectRef: string
@@ -44,22 +44,27 @@ export const useJitDbAccessGrantMutation = ({
   onError,
   ...options
 }: Omit<
-  UseMutationOptions<JitDbAccessGrantData, ResponseError, JitDbAccessGrantVariables>,
+  UseMutationOptions<JitDbAccessGrantData, StudioError, JitDbAccessGrantVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<JitDbAccessGrantData, ResponseError, JitDbAccessGrantVariables>({
+  return useMutation<JitDbAccessGrantData, StudioError, JitDbAccessGrantVariables>({
     mutationFn: (vars) => grantJitDbAccess(vars),
 
     async onSuccess(data, variables, context, mutationContext) {
       const { projectRef } = variables
-      await queryClient.invalidateQueries({ queryKey: jitDbAccessKeys.members(projectRef) })
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: jitDbAccessKeys.members(projectRef) }),
+        queryClient.invalidateQueries({ queryKey: jitDbAccessKeys.status(projectRef) }),
+      ])
+
       await onSuccess?.(data, variables, context, mutationContext)
     },
     async onError(data, variables, context, mutationContext) {
       if (onError === undefined) {
-        toast.error(`Failed to grant temporary access: ${data.message}`)
+        toast.error(`Failed to save member access rule: ${data.message}`)
       } else {
         onError(data, variables, context, mutationContext)
       }

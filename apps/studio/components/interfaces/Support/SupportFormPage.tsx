@@ -1,6 +1,5 @@
-import * as Sentry from '@sentry/nextjs'
+import * as Sentry from '@sentry/react'
 import { Loader2Icon, WrenchIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useCallback, useReducer, type Dispatch, type PropsWithChildren } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import SVG from 'react-inlinesvg'
@@ -132,6 +131,7 @@ function SupportFormHeader() {
   const supportStatus = useSupportStatus()
   const isLoading = supportStatus.status === 'pending'
   const isIncident = supportStatus.status === 'success' && supportStatus.hasActiveIncidents
+  const statusLabel = getSupportStatusLabel(supportStatus)
   const statusPageUrl =
     supportStatus.status === 'success' ? supportStatus.pageUrl : DEFAULT_STATUS_PAGE_URL
 
@@ -144,13 +144,13 @@ function SupportFormHeader() {
 
       <div className="flex items-center gap-x-3">
         <Button asChild icon={<WrenchIcon />}>
-          <Link
+          <a
             href={`${DOCS_URL}/guides/troubleshooting?products=platform`}
             target="_blank"
-            rel="noreferrer"
+            rel="noreferrer noopener"
           >
             Troubleshooting
-          </Link>
+          </a>
         </Button>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -169,15 +169,18 @@ function SupportFormHeader() {
                 )
               }
             >
-              <Link href={statusPageUrl} target="_blank" rel="noreferrer">
-                {getSupportStatusLabel(supportStatus)}
-              </Link>
+              <a href={statusPageUrl} target="_blank" rel="noreferrer noopener">
+                {statusLabel}
+              </a>
             </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" align="center">
             Check the Supabase status page
           </TooltipContent>
         </Tooltip>
+        <span role="status" className="sr-only">
+          {isLoading ? '' : statusLabel}
+        </span>
       </div>
     </div>
   )

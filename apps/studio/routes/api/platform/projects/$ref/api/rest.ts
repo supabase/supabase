@@ -1,10 +1,32 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/platform/projects/[ref]/api/rest'
-
-const handler = toWebHandler(nextHandler)
+import { createApiHandlers } from '@/lib/api/apiWrapper'
 
 export const Route = createFileRoute('/api/platform/projects/$ref/api/rest')({
-  server: { handlers: { GET: handler, HEAD: handler } },
+  server: {
+    handlers: createApiHandlers({
+      GET: async () => {
+        const response = await fetch(`${process.env.SUPABASE_URL}/rest/v1/`, {
+          method: 'GET',
+          headers: {
+            apikey: process.env.SUPABASE_SERVICE_KEY!,
+          },
+        })
+        if (response.ok) {
+          const data = await response.json()
+
+          return Response.json(data)
+        }
+
+        const errorBody = await response.json().catch(() => null)
+        return Response.json(
+          errorBody && typeof errorBody === 'object'
+            ? errorBody
+            : { error: { message: response.statusText || 'Internal Server Error' } },
+          { status: response.status || 500 }
+        )
+      },
+      HEAD: () => new Response(null),
+    }),
+  },
 })

@@ -4,22 +4,27 @@ import { toast } from 'sonner'
 import { replicationKeys } from './keys'
 import { waitForPipelineStopped } from './pipeline-status-query'
 import { handleError, post } from '@/data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type StopPipelineParams = {
   projectRef: string
   pipelineId: string
   waitUntilStopped?: boolean
+  clusterId?: string
 }
 
 export async function stopPipeline(
-  { projectRef, pipelineId }: StopPipelineParams,
+  { projectRef, pipelineId, clusterId }: StopPipelineParams,
   signal?: AbortSignal
 ) {
   if (!projectRef) throw new Error('projectRef is required')
 
   const { data, error } = await post('/platform/replication/{ref}/pipelines/{pipeline_id}/stop', {
-    params: { path: { ref: projectRef, pipeline_id: pipelineId } },
+    params: {
+      path: { ref: projectRef, pipeline_id: pipelineId },
+      query: { cluster_id: clusterId },
+    },
     signal,
   })
   if (error) {
@@ -36,12 +41,12 @@ export const useStopPipelineMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<StopPipelineData, ResponseError, StopPipelineParams>,
+  UseCustomMutationOptions<StopPipelineData, StudioError, StopPipelineParams>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<StopPipelineData, ResponseError, StopPipelineParams>({
+  return useMutation<StopPipelineData, StudioError, StopPipelineParams>({
     mutationFn: async (variables) => {
       const data = await stopPipeline(variables)
       if (variables.waitUntilStopped) await waitForPipelineStopped(queryClient, variables)
@@ -51,7 +56,7 @@ export const useStopPipelineMutation = ({
       const { projectRef, pipelineId } = variables
       await queryClient.invalidateQueries(
         {
-          queryKey: replicationKeys.pipelinesStatus(projectRef, pipelineId),
+          queryKey: replicationKeys.pipelinesStatus(projectRef, pipelineId, variables.clusterId),
         },
         { cancelRefetch: false }
       )
@@ -60,7 +65,11 @@ export const useStopPipelineMutation = ({
     async onError(data, variables, context) {
       await queryClient.invalidateQueries(
         {
-          queryKey: replicationKeys.pipelinesStatus(variables.projectRef, variables.pipelineId),
+          queryKey: replicationKeys.pipelinesStatus(
+            variables.projectRef,
+            variables.pipelineId,
+            variables.clusterId
+          ),
         },
         { cancelRefetch: false }
       )

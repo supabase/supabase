@@ -19,7 +19,8 @@ import {
   isDucklakeSupabaseConfig,
 } from './utils'
 import { handleError, post } from '@/data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 type UpdateDestinationPipelineBody =
   components['schemas']['UpdateReplicationDestinationPipelineBody']
@@ -97,32 +98,6 @@ export const buildUpdateDestinationApiConfig = (
     return buildBigQueryUpdateApiConfig(destinationConfig.bigQuery)
   }
 
-  if ('iceberg' in destinationConfig) {
-    const {
-      projectRef,
-      warehouseName,
-      namespace,
-      catalogToken,
-      s3AccessKeyId,
-      s3SecretAccessKey,
-      s3Region,
-    } = destinationConfig.iceberg
-
-    return {
-      iceberg: {
-        supabase: {
-          project_ref: projectRef,
-          warehouse_name: warehouseName,
-          namespace,
-          catalog_token: optionalSecret(catalogToken),
-          s3_access_key_id: optionalSecret(s3AccessKeyId),
-          s3_secret_access_key: optionalSecret(s3SecretAccessKey),
-          s3_region: s3Region,
-        },
-      },
-    }
-  }
-
   if ('ducklake' in destinationConfig) {
     return buildDucklakeUpdateApiConfig(destinationConfig.ducklake)
   }
@@ -159,7 +134,7 @@ export const buildUpdateDestinationApiConfig = (
   }
 
   throw new Error(
-    'Invalid destination config: must specify bigQuery, iceberg, ducklake, snowflake, or clickHouse'
+    'Invalid destination config: must specify bigQuery, ducklake, snowflake, or clickHouse'
   )
 }
 
@@ -171,6 +146,7 @@ export type UpdateDestinationPipelineParams = {
   destinationConfig: DestinationConfig
   sourceId: number
   pipelineConfig: PipelineConfig
+  clusterId?: string
 }
 
 async function updateDestinationPipeline(
@@ -182,6 +158,7 @@ async function updateDestinationPipeline(
     destinationConfig,
     pipelineConfig,
     sourceId,
+    clusterId,
   }: UpdateDestinationPipelineParams,
   signal?: AbortSignal
 ) {
@@ -194,7 +171,10 @@ async function updateDestinationPipeline(
   const { data, error } = await post(
     '/platform/replication/{ref}/destinations-pipelines/{destination_id}/{pipeline_id}',
     {
-      params: { path: { ref: projectRef, destination_id: destinationId, pipeline_id: pipelineId } },
+      params: {
+        path: { ref: projectRef, destination_id: destinationId, pipeline_id: pipelineId },
+        query: { cluster_id: clusterId },
+      },
       body: {
         destination_config,
         source_id: sourceId,
@@ -218,41 +198,45 @@ export const useUpdateDestinationPipelineMutation = ({
 }: Omit<
   UseCustomMutationOptions<
     UpdateDestinationPipelineData,
-    ResponseError,
+    StudioError,
     UpdateDestinationPipelineParams
   >,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<UpdateDestinationPipelineData, ResponseError, UpdateDestinationPipelineParams>(
-    {
-      mutationFn: (vars) => updateDestinationPipeline(vars),
-      async onSuccess(data, variables, context) {
-        const { projectRef } = variables
-        // These prefixes include list, editor, pipeline status, and table metrics caches.
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: replicationKeys.destinations(projectRef) }),
-          invalidateReplicationPipelineQueries(queryClient, projectRef),
-        ])
+  return useMutation<UpdateDestinationPipelineData, StudioError, UpdateDestinationPipelineParams>({
+    mutationFn: (vars) => updateDestinationPipeline(vars),
+    async onSuccess(data, variables, context) {
+      const { projectRef } = variables
+      // These prefixes include list, editor, pipeline status, and table metrics caches.
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: replicationKeys.destinations(projectRef, variables.clusterId),
+        }),
+        invalidateReplicationPipelineQueries(queryClient, projectRef, variables.clusterId),
+      ])
 
-        await onSuccess?.(data, variables, context)
-      },
-      async onError(data, variables, context) {
-        // Settings may commit before runtime recreation fails.
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: replicationKeys.destinations(variables.projectRef),
-          }),
-          invalidateReplicationPipelineQueries(queryClient, variables.projectRef),
-        ])
-        if (onError === undefined) {
-          toast.error(`Failed to update destination or pipeline: ${data.message}`)
-        } else {
-          onError(data, variables, context)
-        }
-      },
-      ...options,
-    }
-  )
+      await onSuccess?.(data, variables, context)
+    },
+    async onError(data, variables, context) {
+      // Settings may commit before runtime recreation fails.
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: replicationKeys.destinations(variables.projectRef, variables.clusterId),
+        }),
+        invalidateReplicationPipelineQueries(
+          queryClient,
+          variables.projectRef,
+          variables.clusterId
+        ),
+      ])
+      if (onError === undefined) {
+        toast.error(`Failed to update destination or pipeline: ${data.message}`)
+      } else {
+        onError(data, variables, context)
+      }
+    },
+    ...options,
+  })
 }

@@ -1,281 +1,280 @@
 ---
-title: 'Build a User Management App with Next.js'
-description: 'Learn how to use Supabase in your Next.js App.'
+title: 'Tutorial: Build a Next.js user management app'
+description: 'Build a Next.js app where users sign up, edit a profile, and upload a photo, and learn how to keep a Supabase Auth session in cookies for server rendering.'
+timeEstimate: 45
 ---
 
-<$Partial path="uiLibCta.mdx" />
-<$Partial path="quickstart_intro.mdx" />
+This tutorial teaches you how to build a user management app in Next.js, with an account and a profile for each user.
 
-![Supabase User Management example](/docs/img/user-management-demo.png)
+Learn how to:
 
-<Admonition type="note">
+- Sign users up and in with an email and a password, using [Supabase Auth](/docs/guides/auth).
+- Keep a user's session in cookies, so code that runs on the server can tell who's signed in.
+- Store each user's profile in a [Postgres table](/docs/guides/database/overview) that [Row Level Security](/docs/guides/database/postgres/row-level-security) protects.
+- Upload profile photos to [Supabase Storage](/docs/guides/storage).
 
-If you get stuck while working through this guide, you can find the [full example on GitHub](https://github.com/supabase/supabase/tree/master/examples/user-management/nextjs-user-management).
+## What you'll build
 
-</Admonition>
+You'll build a Next.js app where people sign up, confirm their email address, fill in their name and website, and upload a profile photo. The way it keeps the session in cookies is the pattern you'll use in any server-rendered Next.js app with Supabase.
 
-<$Partial path="project_setup.mdx" variables={{ "framework": "nextjs", "tab": "frameworks" }} />
+Take your time with it. At the end of each section, you'll try out what you just built, so you know it works before you move on. If you get stuck, compare your code with the [complete example on GitHub](https://github.com/supabase/supabase/tree/master/examples/user-management/nextjs-user-management).
 
-## Building the app
+![The finished app's account page in a browser: a profile photo with an Upload button, above Email, Name, and Website fields, an Update button, and a Sign out button.](/docs/img/user-management-demo.png)
 
-Start building the Next.js app from scratch.
+## Prerequisites
 
-### Initialize a Next.js app
+Before you start, make sure you have:
 
-Use [`create-next-app`](https://nextjs.org/docs/getting-started) to initialize an app called `supabase-nextjs`:
+- A Supabase account. To create one, go to the [Supabase Dashboard](/dashboard).
+- [Node.js](https://nodejs.org) and npm.
+- Basic knowledge of React and TypeScript, such as how to write a component.
 
-```bash
-npx create-next-app@latest --ts --use-npm supabase-nextjs
-cd supabase-nextjs
-```
+## 1. Set up the project [#project-setup]
 
-Install [supabase-js](https://github.com/supabase/supabase-js):
+Create a Supabase project, and add the table and the Storage bucket the app uses.
 
-```bash
-npm install @supabase/supabase-js
-```
+1. [Create a project](/dashboard/new/_) in the Supabase Dashboard, and wait for its database to launch.
+2. Open the [SQL Editor examples](/dashboard/project/_/sql/examples), click **User Management Starter**, and click **Run**. The starter SQL creates a `profiles` table and an `avatars` [Storage bucket](/docs/guides/storage/buckets/fundamentals).
+3. Open the [**Connect** dialog](/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=nextjs), and copy the project URL and the [publishable key](/docs/guides/getting-started/api-keys). Your app uses them to connect to your project's [Data API](/docs/guides/api):
 
-Save the environment variables in a `.env.local` file at the root of the project, and paste the API URL and the key that you copied [earlier](#get-api-details).
+   <ProjectConfigVariables variable="url" />
+   <ProjectConfigVariables variable="publishable" />
 
-The application exposes these variables in the browser, and that's fine as Supabase enables [Row Level Security](/docs/guides/database/postgres/row-level-security) by default on all tables.
+Open the [Table Editor](/dashboard/project/_/editor). The `profiles` table is there, with no rows yet. The starter SQL also turned on Row Level Security for it, so each user can update only their own profile.
 
-```bash .env.local
-NEXT_PUBLIC_SUPABASE_URL=YOUR_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
-```
+## 2. Create the app [#create-the-app]
 
-### App styling (optional)
+Create a Next.js app and connect it to your project.
 
-An optional step is to update the CSS file `app/globals.css` to make the app look better.
-You can find the full contents of this file [in the example repository](https://raw.githubusercontent.com/supabase/supabase/master/examples/user-management/nextjs-user-management/app/globals.css).
+1. Use [`create-next-app`](https://nextjs.org/docs/app/getting-started) to create an app called `supabase-nextjs`:
 
-### Supabase Server-Side Auth package
+   ```bash
+   npx create-next-app@latest --ts --use-npm supabase-nextjs
+   cd supabase-nextjs
+   ```
 
-Next.js is a versatile framework offering pre-rendering at build time (SSG), server-side rendering at request time (SSR), API routes, and proxy edge-functions.
+2. Install [supabase-js](/docs/reference/javascript/introduction), the JavaScript client library:
 
-To better integrate with the framework, we've created the `@supabase/ssr` package for Server-Side Auth. It has all the functionalities to configure your Supabase project to use cookies for storing [user sessions](/docs/guides/auth/sessions). Read the [Next.js Server-Side Auth guide](/docs/guides/auth/server-side/creating-a-client?queryGroups=package-manager&package-manager=npm&queryGroups=framework&framework=nextjs) for more information.
+   ```bash
+   npm install @supabase/supabase-js
+   ```
 
-Install the package for Next.js.
+3. Create a `.env.local` file at the root of the project, and paste in the API URL and the key that you copied when you [set up the project](#project-setup):
 
-```bash
-npm install @supabase/ssr
-```
+   ```bash .env.local
+   NEXT_PUBLIC_SUPABASE_URL=YOUR_SUPABASE_URL
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+   ```
 
-### Supabase utilities
+   The [`NEXT_PUBLIC_` prefix](https://nextjs.org/docs/app/building-your-application/configuring/environment-variables) exposes these values in the browser. That's safe, because the [publishable key](/docs/guides/getting-started/api-keys) is restricted, and Row Level Security protects the `profiles` table.
 
-There are two different types of clients in Supabase:
+4. Replace the contents of `app/globals.css` with the [stylesheet from the example](https://raw.githubusercontent.com/supabase/supabase/master/examples/user-management/nextjs-user-management/app/globals.css), so your app looks like the screenshot.
 
-1. **Client Component client** - To access Supabase from Client Components, which run in the browser.
-2. **Server Component client** - To access Supabase from Server Components, Server Actions, and Route Handlers, which run only on the server.
+5. Start the app:
 
-We recommend creating the following utilities files for creating clients, and organize them within `lib/supabase` at the root of the project.
+   ```bash
+   npm run dev
+   ```
 
-Create a `client.ts` and a `server.ts` with the following code for client-side Supabase and server-side Supabase, respectively.
+Open [localhost:3000](http://localhost:3000). The Next.js starter page loads.
 
-<$CodeTabs>
+## 3. Keep the session in cookies [#server-side-auth]
 
-<$CodeSample
-path="/user-management/nextjs-user-management/lib/supabase/client.ts"
-lines={[[1, -1]]}
-meta="name=lib/supabase/client.ts"
-/>
+On the server, the app can't read the browser's storage, so it keeps the user's session in cookies instead. The [`@supabase/ssr`](/docs/guides/auth/server-side/creating-a-client?queryGroups=package-manager&package-manager=npm&queryGroups=framework&framework=nextjs) package configures Supabase to store [sessions](/docs/guides/auth/sessions) in cookies. To learn how Auth works when pages render on the server, see [Server-side rendering](/docs/guides/auth/server-side).
 
-<$CodeSample
-path="/user-management/nextjs-user-management/lib/supabase/server.ts"
-lines={[[1, -1]]}
-meta="name=lib/supabase/server.ts"
-/>
+1. Install the package:
 
-</$CodeTabs>
+   ```bash
+   npm install @supabase/ssr
+   ```
 
-### Next.js proxy
+2. Create two files in a `lib/supabase` folder at the root of the project, one for each kind of client. If your project has a `./src` folder, put `lib/supabase` inside it instead:
 
-Since Server Components can't write cookies, you need [Proxy](https://nextjs.org/docs/app/getting-started/proxy) to refresh expired Auth tokens and store them.
+   - `client.ts` calls `createBrowserClient` to create a client for [Client Components](https://nextjs.org/docs/app/building-your-application/rendering/client-components), which run in the browser.
+   - `server.ts` calls `createServerClient` to create a client for [Server Components](https://nextjs.org/docs/app/building-your-application/rendering/server-components), Server Actions, and Route Handlers, which run only on the server. It reads and writes the session through Next.js's [`cookies`](https://nextjs.org/docs/app/api-reference/functions/cookies) function.
 
-You accomplish this by:
+   <$CodeTabs>
 
-- Refreshing the Auth token with the call to `supabase.auth.getClaims`.
-- Passing the refreshed Auth token to Server Components through `request.cookies.set`, so they don't attempt to refresh the same token themselves.
-- Passing the refreshed Auth token to the browser, so it replaces the old token. This is done with `response.cookies.set`.
+   <$CodeSample
+   path="/user-management/nextjs-user-management/lib/supabase/client.ts"
+   lines={[[1, -1]]}
+   meta="name=lib/supabase/client.ts"
+   />
 
-You could also add a matcher, so that the Proxy only runs on routes that access Supabase. For more information, read [the Next.js matcher documentation](https://nextjs.org/docs/app/api-reference/file-conventions/proxy#matcher).
+   <$CodeSample
+   path="/user-management/nextjs-user-management/lib/supabase/server.ts"
+   lines={[[1, -1]]}
+   meta="name=lib/supabase/server.ts"
+   />
+
+   </$CodeTabs>
+
+3. Create `proxy.ts` at the same level as your `app` folder, and a second `proxy.ts` in `lib/supabase`. The `lib/supabase` file holds the logic that updates the session, and the file next to `app` imports and runs it:
+
+   <$CodeTabs>
+
+   <$CodeSample
+   path="/user-management/nextjs-user-management/proxy.ts"
+   lines={[[1, -1]]}
+   meta="name=proxy.ts"
+   />
+
+   <$CodeSample
+   path="/user-management/nextjs-user-management/lib/supabase/proxy.ts"
+   lines={[[1, -1]]}
+   meta="name=lib/supabase/proxy.ts"
+   />
+
+   </$CodeTabs>
+
+   Next.js runs `proxy.ts` only from the folder that holds `app`, which is the project root, or `./src` if you use one. From anywhere else, the proxy never runs, and Next.js shows no error.
+
+Reload [localhost:3000](http://localhost:3000). The page loads as before, and the [proxy](https://nextjs.org/docs/app/getting-started/proxy) now runs on every request. If the page shows an error that the URL and key are required, check the variable names in `.env.local`.
+
+Server Components can't write cookies, so the proxy does it for them. On each request, it does the following:
+
+- Refreshes the Auth token with [`supabase.auth.getClaims`](/docs/reference/javascript/auth-getclaims).
+- Passes the refreshed token to Server Components with `request.cookies.set`, so they don't try to refresh the same token themselves.
+- Passes the refreshed token to the browser with `response.cookies.set`, so it replaces the old one.
+
+To run the proxy only on routes that use Supabase, add a [matcher](https://nextjs.org/docs/app/api-reference/file-conventions/proxy#matcher).
 
 <Admonition type="danger">
 
-Be careful when protecting pages. The server gets the user session from the cookies, which anyone can spoof.
+Anyone can spoof cookies, so don't trust the session in them to protect a page. Check the user with `getClaims` instead. To compare `getClaims`, `getUser`, and `getSession`, see [Choosing an auth method](/docs/guides/auth/server-side/creating-a-client#choosing-an-auth-method).
 
 </Admonition>
 
-<$Partial path="auth_methods.mdx" />
+## 4. Add sign-up and sign-in [#sign-in]
 
-Create a `proxy.ts` file at the project root and another one within the `lib/supabase` folder. The `lib/supabase` file contains the logic for updating the session. The `proxy.ts` file uses this, which is a Next.js convention.
+Add a page where people sign up and sign in with an email and a password. When someone signs up, Supabase Auth sends them an email to confirm their address. To learn more, see [Password-based Auth](/docs/guides/auth/passwords).
 
-<$CodeTabs>
+1. Create `app/login/page.tsx` with a form for signing up and signing in:
 
-<$CodeSample
-path="/user-management/nextjs-user-management/proxy.ts"
-lines={[[1, -1]]}
-meta="name=proxy.ts"
-/>
+   <$CodeSample
+   path="/user-management/nextjs-user-management/app/login/page.tsx"
+   lines={[[1, -1]]}
+   meta="name=app/login/page.tsx"
+   />
 
-<$CodeSample
-path="/user-management/nextjs-user-management/lib/supabase/proxy.ts"
-lines={[[1, -1]]}
-meta="name=lib/supabase/proxy.ts"
-/>
+2. Create `app/login/actions.ts`, with the [Server Actions](https://nextjs.org/docs/app/building-your-application/data-fetching/server-actions-and-mutations) the form calls, and `app/error/page.tsx`, which shows an error message if signing in or signing up fails:
 
-</$CodeTabs>
+   <$CodeTabs>
 
-### Set up a sign-in page
+   <$CodeSample
+   path="/user-management/nextjs-user-management/app/login/actions.ts"
+   lines={[[1, -1]]}
+   meta="name=app/login/actions.ts"
+   />
 
-#### Sign-in and sign-up form
+   <$CodeSample
+   path="/user-management/nextjs-user-management/app/error/page.tsx"
+   lines={[[1, -1]]}
+   meta="name=app/error/page.tsx"
+   />
 
-To add sign-in/sign-up page for your application, create a new folder named `login`, containing a `page.tsx` file with the following code for a sign-in/sign-up form:
+   </$CodeTabs>
 
-<$CodeTabs>
+   Each action reads the email and password from the form and sends them to Supabase Auth. The **Log in** button runs `login`, which calls [`signInWithPassword`](/docs/reference/javascript/auth-signinwithpassword), and the **Sign up** button runs `signup`, which calls [`signUp`](/docs/reference/javascript/auth-signup). If Auth returns an error, the action redirects to `/error`. The server client calls `cookies` before it calls Supabase, which [opts the request out of Next.js data caching](https://nextjs.org/docs/app/building-your-application/data-fetching/fetching-caching-and-revalidating#opting-out-of-data-caching), so each user gets only their own data.
 
-<$CodeSample
-path="/user-management/nextjs-user-management/app/login/page.tsx"
-lines={[[1, -1]]}
-meta="name=app/login/page.tsx"
-/>
+3. Change the confirmation email, so its link sends a token hash to your app:
 
-</$CodeTabs>
+   1. Go to the [**Authentication** > **Emails**](/dashboard/project/_/auth/templates) page in the Dashboard.
+   2. Select the **Confirm signup** template.
+   3. Change `{{ .ConfirmationURL }}` to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
 
-Create the sign-in/sign-up actions to hook up the form to the function which does the following:
+   Server-side Auth uses the [PKCE flow](/docs/guides/auth/sessions/pkce-flow), where the default link works only in the [browser that signed up](/docs/guides/auth/sessions/pkce-flow#limitations). With the token hash, your server confirms the email from any browser, and stores the session in cookies. To learn what each [template variable](/docs/guides/auth/auth-email-templates#terminology) holds, or to change how other emails look, see [Email templates](/docs/guides/auth/auth-email-templates).
 
-- Retrieve the user's information.
-- Send that information to Supabase as a sign-up request, which in turns sends a confirmation email. It uses [Magic Links](/docs/guides/auth/auth-email-passwordless#with-magic-link), so users can sign in with their email without using passwords.
-- Handle any error that arises.
+4. Create `app/auth/confirm/route.ts`, the [Route Handler](https://nextjs.org/docs/app/building-your-application/routing/route-handlers) the email links to. It exchanges the `token_hash` for a session with [`verifyOtp`](/docs/reference/javascript/auth-verifyotp), stores the session in cookies, and redirects the user to `/account`:
 
-Create the `actions.ts` file in the `app/login` folder, which contains the sign-in and sign-up functions and the `error/page.tsx` file, which displays an error message if the sign-in or sign-up fails.
+   <$CodeSample
+   path="/user-management/nextjs-user-management/app/auth/confirm/route.ts"
+   lines={[[1, -1]]}
+   meta="name=app/auth/confirm/route.ts"
+   />
 
-<$CodeTabs>
+Open [localhost:3000/login](http://localhost:3000/login), enter your email and a password, and click **Sign up**. The browser goes to `/account`, which shows a 404 page for now. You build that page next. Meanwhile, a confirmation email arrives in your inbox. Leave it there for a moment.
 
-<$CodeSample
-path="/user-management/nextjs-user-management/app/login/actions.ts"
-lines={[[1, -1]]}
-meta="name=app/login/actions.ts"
-/>
+Take a look at the link in the email: it starts with `http://localhost:3000`. That's your project's [Site URL](/docs/guides/auth/redirect-urls), which `{{ .SiteURL }}` fills in.
 
-<$CodeSample
-path="/user-management/nextjs-user-management/app/error/page.tsx"
-lines={[[1, -1]]}
-meta="name=app/error/page.tsx"
-/>
+## 5. Add the account page [#account-page]
 
-</$CodeTabs>
+Add the page where a signed-in user edits their profile, and a route that signs them out.
 
-<Admonition type="caution">
+1. Create `app/account/account-form.tsx`, a form that loads the user's profile with [`select`](/docs/reference/javascript/select) and saves changes with [`upsert`](/docs/reference/javascript/upsert):
 
-The `cookies` method is called before any calls to Supabase, which takes fetch calls out of Next.js's caching. This is important for authenticated data fetches, to ensure that users get access only to their own data.
+   <$CodeSample
+   path="/user-management/nextjs-user-management/app/account/account-form.tsx"
+   lines={[[1, 4], [7, 78], [88, 89], [99, -1]]}
+   meta="name=app/account/account-form.tsx"
+   />
 
-Read the Next.js docs to learn more about [opting out of data caching](https://nextjs.org/docs/app/building-your-application/data-fetching/fetching-caching-and-revalidating#opting-out-of-data-caching).
+2. Create `app/account/page.tsx`, which shows the form:
 
-</Admonition>
+   <$CodeSample
+   path="/user-management/nextjs-user-management/app/account/page.tsx"
+   lines={[[1, -1]]}
+   meta="name=app/account/page.tsx"
+   />
 
-#### Email template
+3. Create `app/auth/signout/route.ts`, which signs the user out with [`signOut`](/docs/reference/javascript/auth-signout) if they're signed in, then redirects to `/login`:
 
-Before proceeding, change the email template to support a server-side authentication flow that sends a token hash:
+   <$CodeSample
+   path="/user-management/nextjs-user-management/app/auth/signout/route.ts"
+   lines={[[1, -1]]}
+   meta="name=app/auth/signout/route.ts"
+   />
 
-- Go to the [Auth templates](/dashboard/project/_/auth/templates) page in your dashboard.
-- Select the **Confirm signup** template.
-- Change `{{ .ConfirmationURL }}` to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
+Click the link in the confirmation email. The account page opens with your email filled in. Enter your name in **Full Name**, click **Update**, and open the `profiles` table in the [Table Editor](/dashboard/project/_/editor). Your row has the name you entered.
 
-<Admonition type="note" title="Did you know?">
+Your row was already there before you clicked **Update**, because a [trigger](/docs/guides/auth/managing-user-data#accessing-user-data-via-api) in the starter SQL creates a profile for every new user. If the link opens the error page, check that you changed the **Confirm signup** template [when you added sign-up](#sign-in).
 
-You can customize other emails sent out to new users, including the email's looks, content, and query parameters from [the **Authentication > Email**](/dashboard/project/_/auth/templates) section of the Dashboard.
+## 6. Add profile photos [#profile-photos]
 
-</Admonition>
+Let users upload a profile photo to the `avatars` [bucket](/docs/guides/storage/buckets/fundamentals) that the starter SQL created in [Storage](/docs/guides/storage).
 
-#### Confirmation endpoint
+1. Create `app/account/avatar.tsx`, an upload widget. It sends the chosen file to the bucket with [`upload`](/docs/reference/javascript/storage-from-upload), and shows the current photo with [`download`](/docs/reference/javascript/storage-from-download):
 
-As you are working in a server-side rendering (SSR) environment, you need to create a server endpoint responsible for exchanging the `token_hash` for a session.
+   <$CodeSample
+   path="/user-management/nextjs-user-management/app/account/avatar.tsx"
+   lines={[[1, -1]]}
+   meta="name=app/account/avatar.tsx"
+   />
 
-The code performs the following steps:
+2. Update `app/account/account-form.tsx` to show the widget:
 
-- Retrieves the code sent back from the Supabase Auth server using the `token_hash` query parameter.
-- Exchanges this code for a session, which you store in your chosen storage mechanism (in this case, cookies).
-- Finally, redirects the user to the `account` page.
+   <$CodeSample
+   path="/user-management/nextjs-user-management/app/account/account-form.tsx"
+   lines={[[1, -1]]}
+   meta="name=app/account/account-form.tsx"
+   />
 
-<$CodeSample
-path="/user-management/nextjs-user-management/app/auth/confirm/route.ts"
-lines={[[1, -1]]}
-meta="name=app/auth/confirm/route.ts"
-/>
+Open [localhost:3000/account](http://localhost:3000/account), click **Upload**, and choose an image. The photo appears at the top of the form.
 
-### Account page
+Open the `avatars` bucket on the [Storage](/dashboard/project/_/storage/buckets) page. Your image is there, and your `profiles` row has its path in `avatar_url`.
 
-After a user signs in, they need a way to edit their profile details and manage their accounts.
+One thing to know: the starter SQL's [Storage policies](/docs/guides/storage/security/access-control) let anyone upload to the bucket, but only a file's owner can update it. To limit uploads to signed-in users, see the [policy examples](/docs/guides/storage/security/access-control#policy-examples).
 
-Create a new component for that called `AccountForm` within the `app/account` folder.
+## Result
 
-<$CodeSample
-path="/user-management/nextjs-user-management/app/account/account-form.tsx"
-lines={[[1, 4], [7, 78], [88, 89], [99, -1]]}
-meta="name=app/account/account-form.tsx"
-/>
+You built a Next.js app where users sign up, confirm their email, edit a profile, and upload a photo. Along the way, you practiced:
 
-Create an account page for the `AccountForm` component you created
+- Keeping a Supabase Auth session in cookies, so code on the server can read it.
+- Confirming a sign-up on the server with a token hash.
+- Reading and writing a table that Row Level Security protects.
+- Uploading files to a Storage bucket.
 
-<$CodeSample
-path="/user-management/nextjs-user-management/app/account/page.tsx"
-lines={[[1, -1]]}
-meta="name=app/account/page.tsx"
-/>
+To try the skills on your own, add a `bio` column to the `profiles` table and a field for it on the account page.
 
-### Sign out
+## Next steps
 
-Create a route handler to handle the sign-out from the server side, making sure to check if the user is signed in first.
+When you're ready to take the app further, try these:
 
-<$CodeSample
-path="/user-management/nextjs-user-management/app/auth/signout/route.ts"
-lines={[[1, -1]]}
-meta="name=app/auth/signout/route.ts"
-/>
-
-## Profile photos
-
-Next, add a way for users to upload a profile photo. Supabase configures every project with [Storage](/docs/guides/storage) for managing large files like photos and videos.
-
-### Create an upload widget
-
-Start by creating a new component:
-
-<$CodeSample
-path="/user-management/nextjs-user-management/app/account/avatar.tsx"
-lines={[[1, -1]]}
-meta="name=app/account/avatar.tsx"
-/>
-
-### Update the account form
-
-With the Avatar component created, update `app/account/account-form.tsx` to include it:
-
-<$CodeSample
-path="/user-management/nextjs-user-management/app/account/account-form.tsx"
-lines={[[1, -1]]}
-meta="name=app/account/account-form.tsx"
-/>
-
-### Launch
-
-With all the pages, route handlers, and components in place, run the following in a terminal window:
-
-```bash
-npm run dev
-```
-
-And then open the browser to [localhost:3000/login](http://localhost:3000/login) and you should see the completed app.
-
-When you enter your email and password, you will receive an email with the title **Confirm your email**. Congrats 🎉!!!
-
-At this stage you have a fully functional application!
-
-## See also
-
-- See the complete [example on GitHub](https://github.com/supabase/supabase/tree/master/examples/user-management/nextjs-user-management) and deploy it to Vercel
-- [Build a Twitter Clone with the Next.js App Router and Supabase - free egghead course](https://egghead.io/courses/build-a-twitter-clone-with-the-next-js-app-router-and-supabase-19bebadb)
-- Explore the [pre-built Auth components](/library/docs/nextjs/password-based-auth)
-- Explore the [Supabase Cache Helpers](https://github.com/psteinroe/supabase-cache-helpers)
-- See the [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments) template on GitHub
+- [Build a Twitter clone with the Next.js App Router](https://egghead.io/courses/build-a-twitter-clone-with-the-next-js-app-router-and-supabase-19bebadb): a free egghead course that builds a larger app on the same patterns.
+- [Password-based Auth components](/library/docs/nextjs/password-based-auth): replace the sign-in form with drop-in components from the Supabase UI Library.
+- [Complete example on GitHub](https://github.com/supabase/supabase/tree/master/examples/user-management/nextjs-user-management): compare it with your code, or deploy it to Vercel.
+- [Supabase Cache Helpers](https://github.com/psteinroe/supabase-cache-helpers): cache the app's Supabase queries.
+- [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments): start from a template that adds paid subscriptions.
+- [Server-side rendering](/docs/guides/auth/server-side): learn how Supabase Auth works when pages render on the server.
+- [User sessions](/docs/guides/auth/sessions): learn what a session holds and how its tokens refresh.
+- [Row Level Security](/docs/guides/database/postgres/row-level-security): learn how the starter SQL's policies protect each profile.

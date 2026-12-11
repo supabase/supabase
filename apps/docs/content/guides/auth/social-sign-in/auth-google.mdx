@@ -196,8 +196,8 @@ To use the Google provider in local development:
    ```dotenv
    SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET="<client-secret>"
    ```
-2. Configure the provider in `supabase/config.toml`:
-   ```toml
+2. Add this to your config file:
+   ```toml supabase/config.toml
    [auth.external.google]
    enabled = true
    client_id = "<client-id>"
@@ -233,6 +233,8 @@ Use the [PATCH `/v1/projects/{ref}/config/auth` Management API endpoint](/docs/r
 ### Application code
 
 To use your own application code for the signin button, call the `signInWithOAuth` method (or the equivalent for your language).
+
+In a server-side rendering (SSR) app, skip to the PKCE flow instructions after the implicit flow example.
 
 <$Partial path="create_client_snippet.mdx" />
 
@@ -302,7 +304,7 @@ Most web apps and websites can use Google's [personalized sign-in buttons](https
      data-context="signin"
      data-ux_mode="popup"
      data-callback="handleSignInWithGoogle"
-     data-nonce=""
+     data-nonce="<HASHED_NONCE>"
      data-auto_select="true"
      data-itp_support="true"
      data-use_fedcm_for_prompt="true"
@@ -319,6 +321,8 @@ Most web apps and websites can use Google's [personalized sign-in buttons](https
    ></div>
    ```
 
+   If you configure a nonce, as described in the following _Configure a nonce_ step, keep the `data-nonce` attribute. Otherwise, remove it. Supabase Auth rejects the sign-in when the ID token has a nonce and `signInWithIdToken` doesn't pass one, unless the `Skip nonce check` option is enabled.
+
 1. Create a `handleSignInWithGoogle` function that takes the `CredentialResponse` and passes the included token to Supabase. The function needs to be available in the global scope for Google's code to find it.
 
    ```ts
@@ -330,7 +334,7 @@ Most web apps and websites can use Google's [personalized sign-in buttons](https
    }
    ```
 
-1. _(Optional)_ Configure a nonce. The use of a nonce is recommended for extra security, but optional. The nonce should be generated randomly each time, and it must be provided in both the `data-nonce` attribute of the HTML code and the options of the callback function.
+1. _(Optional)_ Configure a nonce. A nonce is recommended for extra security. Generate a new random nonce for each sign-in. Pass the hashed nonce in the `data-nonce` attribute, and the raw nonce in the `nonce` option of `signInWithIdToken`.
 
    ```ts
    async function handleSignInWithGoogle(response) {
@@ -342,9 +346,7 @@ Most web apps and websites can use Google's [personalized sign-in buttons](https
    }
    ```
 
-   Note that the nonce should be the same in both places, but because Supabase Auth expects the provider to hash it (SHA-256, hexadecimal representation), you need to provide a hashed version to Google and a non-hashed version to `signInWithIdToken`.
-
-   You can get both versions by using the in-built `crypto` library:
+   Both values come from the same nonce. Supabase Auth hashes the raw nonce (SHA-256, lowercase hexadecimal representation) and compares it with the nonce in Google's ID token. You can get both versions with the built-in `crypto` library:
 
    ```js
    // Adapted from https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest#converting_a_digest_to_a_hex_string
@@ -361,6 +363,8 @@ Most web apps and websites can use Google's [personalized sign-in buttons](https
    // Use 'nonce' when invoking the supabase.auth.signInWithIdToken() method
    ```
 
+   Because the nonce changes on every sign-in, generate the `data-nonce` value in your page's code. To keep the HTML data attributes, have that code write the `g_id_onload` element with its `data-nonce` value. Then load the Google client script from that code, in place of the `<script>` tag from the first step. To use the JavaScript API instead, pass the hashed nonce to `google.accounts.id.initialize`, as in [One-tap with Next.js](#one-tap-with-nextjs).
+
 ### One-tap with Next.js
 
 If you're integrating Google One-Tap with your Next.js application, you can refer to the example below to get started:
@@ -372,7 +376,7 @@ import type { accounts, CredentialResponse } from 'google-one-tap'
 import { useRouter } from 'next/navigation'
 import Script from 'next/script'
 
-import { createClient } from '@/utils/supabase/client'
+import { createClient } from '@/lib/supabase/client'
 
 declare const google: { accounts: accounts }
 
@@ -398,21 +402,18 @@ const OneTapComponent = () => {
     console.log('Nonce: ', nonce, hashedNonce)
 
     // check if there's already an existing session before initializing the one-tap UI
-    const {
-      data: { claims },
-      error,
-    } = await supabase.auth.getClaims()
+    const { data, error } = await supabase.auth.getClaims()
     if (error) {
       console.error('Error getting claims', error)
     }
-    if (claims) {
+    if (data?.claims) {
       router.push('/')
       return
     }
 
     /* global google */
     google.accounts.id.initialize({
-      client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
+      client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
       callback: async (response: CredentialResponse) => {
         try {
           // send id token returned in response.credential to supabase
@@ -439,7 +440,12 @@ const OneTapComponent = () => {
     google.accounts.id.prompt() // Display the One Tap UI
   }
 
-  return <Script onReady={initializeGoogleOneTap} src="https://accounts.google.com/gsi/client" />
+  return (
+    <Script
+      onReady={() => void initializeGoogleOneTap()}
+      src="https://accounts.google.com/gsi/client"
+    />
+  )
 }
 
 export default OneTapComponent
@@ -695,7 +701,7 @@ fun GoogleSignInButton() {
 
 ### Using Google sign-in with Kotlin Multiplatform
 
-When using [Compose Multiplatform](https://www.jetbrains.com/lp/compose-multiplatform/), you can use the [compose-auth](https://github.com/supabase-community/supabase-kt-plugins/tree/main/ComposeAuth) plugin.
+When using [Compose Multiplatform](https://kotlinlang.org/compose-multiplatform/), you can use the [compose-auth](https://github.com/supabase-community/supabase-kt-plugins/tree/main/ComposeAuth) plugin.
 
 - On Android it uses the system's [Credential Manager](https://developer.android.com/identity/sign-in/credential-manager-siwg). [Setup guide](https://github.com/supabase-community/supabase-kt-plugins/blob/main/ComposeAuth/README.md#native-google-auth-on-android)
 - On iOS it uses the [`GoogleSignIn-iOS` library](https://github.com/google/GoogleSignIn-iOS). [Setup guide](https://github.com/supabase-community/supabase-kt-plugins/blob/main/ComposeAuth/README.md#native-google-auth-on-ios)
@@ -749,7 +755,7 @@ Button(onClick = { authState.startFlow() }) {
 
 ### Using native sign in for Chrome extensions
 
-Similar to the native sign in for Android, you can use the Chrome browser's [identity APIs](https://developer.chrome.com/docs/extensions/reference/identity/) to launch an authentication flow.
+Similar to the native sign in for Android, you can use the Chrome browser's [identity APIs](https://developer.chrome.com/docs/extensions/reference/api/identity) to launch an authentication flow.
 
 First, you need to configure your `manifest.json` file like so:
 

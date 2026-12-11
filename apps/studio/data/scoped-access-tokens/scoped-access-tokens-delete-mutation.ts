@@ -2,8 +2,9 @@ import { useMutation, UseMutationOptions, useQueryClient } from '@tanstack/react
 import { toast } from 'sonner'
 
 import { scopedAccessTokenKeys } from './keys'
+import type { ScopedAccessTokensData } from './scoped-access-token-query'
 import { del, handleError } from '@/data/fetchers'
-import type { ResponseError } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type ScopedAccessTokenDeleteVariables = {
   id: string
@@ -25,16 +26,25 @@ export const useScopedAccessTokenDeleteMutation = ({
   onError,
   ...options
 }: Omit<
-  UseMutationOptions<ScopedAccessTokenDeleteData, ResponseError, ScopedAccessTokenDeleteVariables>,
+  UseMutationOptions<ScopedAccessTokenDeleteData, StudioError, ScopedAccessTokenDeleteVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<ScopedAccessTokenDeleteData, ResponseError, ScopedAccessTokenDeleteVariables>({
+  return useMutation<ScopedAccessTokenDeleteData, StudioError, ScopedAccessTokenDeleteVariables>({
     mutationFn: (vars) => deleteScopedAccessToken(vars),
     async onSuccess(data, variables, context, mutationContext) {
-      await queryClient.invalidateQueries({ queryKey: scopedAccessTokenKeys.list() })
-      await queryClient.invalidateQueries({ queryKey: scopedAccessTokenKeys.detail(variables.id) })
+      // The list endpoint can still return a token right after it is deleted, so an immediate
+      // refetch would put the row back. Drop it from the cache and refetch on the next mount or focus.
+      await queryClient.cancelQueries({ queryKey: scopedAccessTokenKeys.list() })
+      queryClient.removeQueries({ queryKey: scopedAccessTokenKeys.detail(variables.id) })
+      queryClient.setQueryData<ScopedAccessTokensData>(scopedAccessTokenKeys.list(), (data) =>
+        data ? { ...data, tokens: data.tokens.filter((token) => token.id !== variables.id) } : data
+      )
+      await queryClient.invalidateQueries({
+        queryKey: scopedAccessTokenKeys.list(),
+        refetchType: 'none',
+      })
 
       await onSuccess?.(data, variables, context, mutationContext)
     },
