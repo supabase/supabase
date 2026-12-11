@@ -1,0 +1,180 @@
+---
+title: 'Official Supabase SDKs for Flutter, Swift, Python, Kotlin, Go, and Terraform'
+description: 'We redesigned Flutter, Swift, and Python, took ownership of the Kotlin SDK and the Terraform provider, and built an official Go SDK.'
+author: carlos_robles,lukas_klingsbo,grdsdev,safa_orhan,quintin_willison,jason_harley
+date: '2026-12-11'
+categories:
+  - product
+tags:
+  - sdk
+imgSocial: '2026-12-11-official-supabase-sdks/og.png'
+imgThumb: '2026-12-11-official-supabase-sdks/thumb.png'
+launchweek: '16'
+toc_depth: 2
+---
+
+We're officially supporting six Supabase SDKs.
+
+Each SDK has a dedicated team of Supabase engineers maintaining them, and today we're announcing six releases: Flutter v3, Swift v3, Python v3, Kotlin v4, the Terraform provider, and a new Go SDK. These SDKs are designed to work more effectively with coding agents, each one using typed APIs to catch mistakes before you push to production.
+
+<Admonition type="note">
+
+**Beta and Alpha mean the APIs can still change.** The Flutter, Swift, Python, and Kotlin upgrades also include breaking changes.
+
+</Admonition>
+
+Our main goal is to improve the developer experience of each SDK while keeping the SDKs consistent across languages.
+
+Here's what's in this release:
+
+- **Redesigned:** Flutter, Swift, and Python drop the JavaScript patterns they carried over from `supabase-js`, and now each one reads like its own language.
+- **Now owned by the Supabase team:** `supabase-kt` becomes the official Kotlin SDK in v4, and we took ownership of the Terraform provider.
+- **New:** Go gets its first official Supabase SDK.
+
+| Release                                                                | Stage | Package                                                                                 | What's new                                 | Docs                                                                                                                                                                     |
+| ---------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Flutter v3](https://supabase.com/features/client-library-flutter)     | Beta  | [`supabase_flutter`](https://pub.dev/packages/supabase_flutter/versions)                | Dart types, typed queries, agent skills    | [Flutter v3 migration guide](https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md)                                                                        |
+| [Swift v3](https://supabase.com/features/client-library-swift)         | Alpha | [`supabase-swift`](https://github.com/supabase/supabase-swift/releases)                 | Async/await rewrite, typed queries         | [Swift v3 reference](https://supabase.com/docs/reference/swift/v3/introduction), [migration guide](https://github.com/supabase/supabase-swift/blob/main/V3_MIGRATION.md) |
+| [Python v3](https://supabase.com/features/client-library-python)       | Alpha | [`supabase`](https://pypi.org/project/supabase/#history)                                | One core for sync and async, typed options | [Python v3 migration guide](https://github.com/supabase/supabase-py/blob/main/MIGRATION.md)                                                                              |
+| [Kotlin v4](https://supabase.com/features/client-library-kotlin)       | Alpha | [supabase-kt](https://github.com/supabase/supabase-kt/releases/tag/4.0.0-alpha-1)       | Official SDK, new Maven group              | [Kotlin v4 migration guide](https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md#migrating-from-version-3x-to-400)                                           |
+| [Go v0.1](https://supabase.com/features/client-library-go)             | Alpha | [`supabase-go`](https://pkg.go.dev/github.com/supabase/supabase-go)                     | New SDK for Go backends                    | [Go API reference](https://pkg.go.dev/github.com/supabase/supabase-go)                                                                                                   |
+| [Terraform provider](https://supabase.com/features/terraform-provider) | Beta  | [`supabase/supabase`](https://registry.terraform.io/providers/supabase/supabase/latest) | Owned by the Supabase team                 | [Supabase Terraform guide](https://supabase.com/docs/guides/iac/terraform)                                                                                               |
+
+## Acknowledgements
+
+These releases build on the work of many people outside our SDK team. [Jan Tennert](https://github.com/jan-tennert) created `supabase-kt` and maintained it for years, with [Hieu Vu](https://github.com/hieuwu) and the rest of its more than 40 contributors. Thank you, Jan, and everyone who contributed.
+
+[Alex Savanovich](https://github.com/savme) and [Jeet Desai](https://github.com/JEETDESAI25) built much of the Terraform provider's recent work, together with its community contributors. [Ranbir Singh](https://github.com/AndroidPoet) contributed fixes and features to Flutter, Swift, and Kotlin, and [Henry Su](https://github.com/hsusul) contributed fixes across Python v3. Thank you also to everyone who tried the Flutter v3 pre-releases and told us what broke.
+
+## Flutter v3 - Beta
+
+Flutter v3 has been focused on making the API more idiomatic and typesafe, for example we now use streams instead of callbacks, and `DateTime` and `Uri` instead of strings.
+
+Flutter v3 adds typed queries through `table()`, a typed counterpart of `from()`. To use it, generate the table definitions with [`supabase gen types`](https://supabase.com/docs/reference/cli/supabase-gen-types), which needs Supabase CLI 3.0.0 or newer. It reads your local stack by default, or your linked project with `--remote`.
+
+```bash
+dart pub add dev:supabase_typegen
+supabase gen types --lang dart > lib/supabase_schema.g.dart
+```
+
+With `table()`, you get rows as generated types, and the compiler checks filters and orderings against the column types. A misspelled column doesn't compile.
+
+```dart
+// v2
+final List<Map<String, dynamic>> books = await supabase
+    .from('books')
+    .select();
+final title = books.first['title'] as String;
+
+// v3
+final List<BooksRow> books = await supabase.table(Books.table).select();
+final String title = books.first.title;
+```
+
+We mark the typed API `@experimental` while it settles. `from()` keeps working next to `table()`, so you can move one table at a time.
+
+v3 also ships [package skills](https://dart.dev/ai/package-skills) that teach coding agents the v3 API and the upgrade from v2:
+
+```bash
+dart run skills@ get --all
+```
+
+When you upgrade, the compiler flags most changes, but not all. For example, `order()` now sorts ascending by default, so a newest-first query now returns the oldest rows first. The [Flutter v3 migration guide](https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md) lists every [change the compiler won't catch](https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md#changes-the-compiler-will-not-catch), and v2 keeps getting security and critical fixes for six months after 3.0.0.
+
+```bash
+flutter pub add supabase_flutter:^3.0.0-dev.19
+```
+
+## Swift v3 - Alpha
+
+Swift v3 is a rewrite for Swift 6. Every public API uses async/await, with no completion handlers or Combine. Uploads and downloads report progress, Realtime delivers events as async streams, and resumable uploads are experimental. v3 needs Xcode 26 and Swift 6.2.
+
+Swift v3 also adds typed queries. Describe a table as a Swift struct with the `@Table` macro, or generate the structs from your schema with [`supabase gen types --lang swift`](https://supabase.com/docs/reference/cli/supabase-gen-types) (Supabase CLI 3.3.0 or newer). The compiler then checks column names and value types.
+
+```swift
+let urgent = try await supabase.from(Todo.self)
+  .select()
+  .where { $0.isDone.eq(false) && $0.dueDate.lt(deadline) }
+  .order { $0.dueDate.asc() }
+  .execute()
+  .value
+```
+
+The typed API is experimental and needs `@_spi(Experimental) import Supabase`. The string API, `from("todos")`, stays supported.
+
+When you upgrade, expect many compile errors on the first build, most of them renames. Then check the [silent changes](https://github.com/supabase/supabase-swift/blob/main/V3_MIGRATION.md#silent-changes) in the [Swift v3 migration guide](https://github.com/supabase/supabase-swift/blob/main/V3_MIGRATION.md), such as a `URLError` or `DecodingError` that now arrives wrapped in the module's error type. v2 keeps getting security and critical fixes for six months after 3.0.0.
+
+```swift
+.package(url: "https://github.com/supabase/supabase-swift.git", from: "3.0.0-alpha.3")
+```
+
+## Python v3 - Alpha
+
+Python v3 puts sync and async on one core: `Client` and `AsyncClient` share one implementation, and one `SupabaseException` covers both. Options and responses use typed classes instead of dictionaries. v3 runs on `httpx` by default and also supports `aiohttp`, and Storage adds resumable and streamed uploads. v3 needs Python 3.12 or newer.
+
+When you upgrade, move your `ClientOptions` settings to keyword arguments of `create_client()`. Query builders are now immutable: each method returns a new builder, so a call whose result you ignore no longer changes the query. An `update()` or `delete()` without a filter now raises `ValueError` before it sends a request, so add `.all()` when you mean every row. Read the [Python v3 migration guide](https://github.com/supabase/supabase-py/blob/main/MIGRATION.md) before you upgrade. v2 keeps getting critical bug fixes and security fixes on the [`v2` branch](https://github.com/supabase/supabase-py/tree/v2).
+
+```bash
+pip install --pre supabase
+```
+
+## Kotlin v4 - Alpha
+
+`supabase-kt`, the Kotlin Multiplatform SDK for Supabase, started as a community project and is now the official Supabase Kotlin SDK. [v4](https://github.com/supabase/supabase-kt/releases/tag/4.0.0-alpha-1) is the first version that the Supabase team publishes.
+
+v4 changes the Maven group and the package name to `io.supabase`. Artifact IDs stay the same, and v4 picks up the sessions that 3.x saved, so your users stay signed in. Upgrade every `supabase-kt` module and plugin at once: Gradle stops the build if a dependency still pulls in a 3.x module.
+
+```kotlin
+// 3.x
+implementation("io.github.jan-tennert.supabase:postgrest-kt:3.9.0")
+import io.github.jan.supabase.createSupabaseClient
+
+// 4.x
+implementation("io.supabase:postgrest-kt:4.0.0-alpha-1")
+import io.supabase.createSupabaseClient
+```
+
+Read the [Kotlin v4 migration guide](https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md#migrating-from-version-3x-to-400) before you update. If you're not ready to move, stay on 3.9.0: we keep fixing critical issues on the 3.x branch. We plan more breaking changes for the major version after v4.
+
+## Go v0.1 - Alpha
+
+Go gets its first official Supabase SDK, built for backends. It covers database queries and Auth, including the Auth Admin API. Your backend verifies each user's access token, then queries the database as that user, so Row Level Security applies.
+
+```bash
+go get github.com/supabase/supabase-go
+```
+
+```go
+client, err := supabase.New("https://PROJECT_ID.supabase.co", "sb_publishable_...")
+```
+
+Storage, Edge Functions, and Realtime come in later releases. The SDK has zero external runtime dependencies, and the [RLS walkthrough](https://github.com/supabase/supabase-go/blob/main/docs/RLS%20Walkthrough.md) and [Premium Access walkthrough](https://github.com/supabase/supabase-go/blob/main/docs/Premium%20Access%20Walkthrough.md) show how to build a complete Go application with it.
+
+The Go SDK is a new library, not a new version of the community Go client. If you use the community client, keep using it, and try the official SDK in a new service.
+
+## Terraform provider - Beta
+
+The Supabase team now owns the Supabase Terraform provider, and dedicated engineers on our SDK team maintain it. They review community pull requests and publish its releases. They're also moving its tests to live tests against a real Supabase environment, which catch bugs that mocked tests miss.
+
+The [repo](https://github.com/supabase/terraform-provider-supabase) and the registry address, `supabase/supabase`, stay the same, and your existing configurations keep working. We're adding a Beta label while we improve the provider's foundations, documentation, test coverage, and idiomatic Terraform support. Breaking changes wait for the next major release. During this period the team welcomes feedback, but may be slow to accept contributions.
+
+```hcl
+terraform {
+  required_providers {
+    supabase = {
+      source  = "supabase/supabase"
+      version = "~> 1.12"
+    }
+  }
+}
+```
+
+Flutter v3 and the Terraform provider are in Beta, the other four are in Alpha, and you can install each one today.
+
+## Get started
+
+- Upgrade an app with the migration guide for [Flutter v3](https://github.com/supabase/supabase-flutter/blob/main/MIGRATION.md), [Swift v3](https://github.com/supabase/supabase-swift/blob/main/V3_MIGRATION.md), [Python v3](https://github.com/supabase/supabase-py/blob/main/MIGRATION.md), or [Kotlin v4](https://github.com/supabase/supabase-kt/blob/master/MIGRATION.md#migrating-from-version-3x-to-400).
+- Build your first Go backend with the [RLS walkthrough](https://github.com/supabase/supabase-go/blob/main/docs/RLS%20Walkthrough.md).
+- Generate types with [`supabase gen types`](https://supabase.com/docs/reference/cli/supabase-gen-types), and read the [Supabase CLI v3 migration guide](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3).
+- Read the [Supabase Terraform guide](https://supabase.com/docs/guides/iac/terraform) to manage your projects with Terraform.
+- Tell us what to change in an issue for [Flutter](https://github.com/supabase/supabase-flutter/issues), [Go](https://github.com/supabase/supabase-go/issues), or [Terraform](https://github.com/supabase/terraform-provider-supabase/issues), in the [Swift feedback form](https://github.com/supabase/supabase-swift/issues/new?template=v3_alpha_feedback.yml), or in the [Kotlin adoption discussion](https://github.com/orgs/supabase/discussions/52063).
