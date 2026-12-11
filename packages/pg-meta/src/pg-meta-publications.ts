@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { getDoBlockDelimiter } from './helpers'
 import { ident, joinSqlFragments, literal, safeSql, type SafeSqlFragment } from './pg-format'
 import { PUBLICATIONS_SQL } from './sql/publications'
 
@@ -170,8 +171,19 @@ function update(
   const tablesMode = tables === undefined ? 'keep' : tables === null ? 'all' : 'list'
   const tableEntries = (tables ?? []).map(splitPublicationTable)
 
+  // The new name, owner and table names flow into the DO block body, so the
+  // delimiter must not appear in any of them (e.g. a publication named
+  // `weird$$pub` would otherwise terminate a `$$`-quoted block early).
+  const doBlockDelimiter = getDoBlockDelimiter(
+    [
+      name,
+      owner,
+      ...tableEntries.flatMap((t) => [t.schema, t.name]),
+    ].filter((v): v is string => typeof v === 'string')
+  )
+
   const sql = safeSql`
-do $$
+do ${doBlockDelimiter}
 declare
   id oid := ${literal(id)};
   old record;
@@ -251,7 +263,7 @@ begin
   -- We can't rely on id because it gets changed if it got recreated.
   -- We use a temp table to store the unique name - DO blocks can't return a value.
   create temp table pg_meta_publication_tmp (name) on commit drop as values (coalesce(new_name, old.pubname));
-end $$;
+end ${doBlockDelimiter};
 `
   return { sql }
 }
