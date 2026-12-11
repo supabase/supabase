@@ -78,6 +78,15 @@ curl -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
 
 Once you save these settings, your project's Auth server will send messages to all addresses. When you enable custom SMTP in the Dashboard, the email rate limit changes to 30 messages per hour. When you enable custom SMTP with the Management API, the limit stays at <SharedData data="config">auth.rate_limits.email.inbuilt_smtp_per_hour</SharedData> messages per hour until you set `rate_limit_email_sent`. To change the limit, see [Change Auth rate limits](/docs/guides/auth/rate-limits/change).
 
+## Troubleshooting: 504 `request_timeout` with custom SMTP
+
+Auth endpoints that send emails, such as `POST /signup` and `POST /recover`, hang for 10 seconds and fail with HTTP 504 `request_timeout` and the error `"context deadline exceeded"`. Supabase Auth enforces a strict 10-second timeout on custom SMTP connections. If the remote mail server fails to respond, stalls during the TLS handshake, or rejects the connection before authentication completes, Auth terminates the request.
+
+To resolve this issue:
+
+1. Check your SMTP provider's sign-in and security logs to determine if connection attempts are being blocked, throttled, or rejected before reaching `SMTP AUTH`.
+2. If you're using an office mail system (like Microsoft 365/Office 365) that throttles or blocks automated SMTP connections, route Auth emails through a dedicated transactional email provider or SMTP relay service (such as Brevo, Resend, or SendGrid).
+
 ## Dealing with abuse: How to maintain the sending reputation of your SMTP server?
 
 As you make your application known to the public and it grows in popularity, you can expect to see a few types of abuse that can negatively impact the reputation of your sending domain.
