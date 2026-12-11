@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'vitest'
 
+import type { ForeignKey } from './ForeignKeySelector/ForeignKeySelector.types'
 import {
+  applyRenamesToForeignKey,
+  findAmbiguousForeignKeyColumn,
   formatRowsForInsert,
   getPrimaryKeyChange,
+  getRenamedColumns,
   getRowFromSidePanel,
 } from './SidePanelEditor.utils'
 import type { SupaRow } from '@/components/grid/types'
@@ -281,5 +285,167 @@ describe('getPrimaryKeyChange', () => {
     const unmapped = { columns: tableColumns, primary_keys: primaryKeys('gone') } as any
     const columns = [{ id: '1.1', name: 'tenant_id', isPrimaryKey: true }]
     expect(getPrimaryKeyChange({ table: unmapped, columns }).isUpdated).toBe(true)
+  })
+})
+
+describe('getRenamedColumns', () => {
+  const table = {
+    columns: [
+      { id: '1.1', name: 'id' },
+      { id: '1.2', name: 'parent_id' },
+    ],
+  } as any
+
+  test('maps original names to new names for renamed existing columns only', () => {
+    const columns = [
+      { id: '1.1', name: 'renamed_id' },
+      { id: '1.2', name: 'parent_id' },
+      { id: 'a-new-uuid', name: 'extra' },
+    ]
+    expect(getRenamedColumns({ table, columns })).toEqual(new Map([['id', 'renamed_id']]))
+  })
+
+  test('compares and stores trimmed names, as the column update does', () => {
+    const columns = [
+      { id: '1.1', name: 'id ' },
+      { id: '1.2', name: 'owner_id ' },
+    ]
+    expect(getRenamedColumns({ table, columns })).toEqual(new Map([['parent_id', 'owner_id']]))
+  })
+})
+
+describe('applyRenamesToForeignKey', () => {
+  const originalTable = { schema: 'public', name: 't' }
+  const existing = { source_columns: ['parent_id'] }
+  const foreignKey: ForeignKey = {
+    id: 1,
+    schema: 'public',
+    table: 't',
+    columns: [{ source: 'parent_id', target: 'id' }],
+    deletionAction: 'CASCADE',
+    updateAction: 'NO ACTION',
+  }
+  const resolve = (overrides: Partial<Parameters<typeof applyRenamesToForeignKey>[0]>) =>
+    applyRenamesToForeignKey({
+      foreignKey,
+      existing,
+      renamedColumns: new Map(),
+      originalTable,
+      updatedTable: originalTable,
+      ...overrides,
+    })
+
+  test('points a self-referencing key at the renamed target column', () => {
+    const result = resolve({ renamedColumns: new Map([['id', 'renamed_id']]) })
+    expect(result.columns).toEqual([{ source: 'parent_id', target: 'renamed_id' }])
+  })
+
+  test('points a key at the renamed source column', () => {
+    const result = resolve({ renamedColumns: new Map([['parent_id', 'owner_id']]) })
+    expect(result.columns).toEqual([{ source: 'owner_id', target: 'id' }])
+  })
+
+  test('leaves the target alone when the key references another table', () => {
+    const result = resolve({
+      foreignKey: { ...foreignKey, table: 'other' },
+      renamedColumns: new Map([['id', 'renamed_id']]),
+    })
+    expect(result.columns).toEqual([{ source: 'parent_id', target: 'id' }])
+    expect(result.table).toBe('other')
+  })
+
+  test('keeps a source picked from the form even when it matches another renamed column', () => {
+    // a -> c and b -> a: the key was on b, and the form now offers b as "a"
+    const swapped = resolve({
+      foreignKey: { ...foreignKey, columns: [{ source: 'a', target: 'id' }] },
+      existing: { source_columns: ['b'] },
+      renamedColumns: new Map([
+        ['a', 'c'],
+        ['b', 'a'],
+      ]),
+    })
+    expect(swapped.columns).toEqual([{ source: 'a', target: 'id' }])
+
+    const untouched = resolve({
+      foreignKey: { ...foreignKey, columns: [{ source: 'b', target: 'id' }] },
+      existing: { source_columns: ['b'] },
+      renamedColumns: new Map([
+        ['a', 'c'],
+        ['b', 'a'],
+      ]),
+    })
+    expect(untouched.columns).toEqual([{ source: 'a', target: 'id' }])
+  })
+
+  test('maps a self-reference target the user changed, since targets are saved column names', () => {
+    const result = resolve({
+      foreignKey: { ...foreignKey, columns: [{ source: 'parent_id', target: 'code' }] },
+      renamedColumns: new Map([['code', 'slug']]),
+    })
+    expect(result.columns).toEqual([{ source: 'parent_id', target: 'slug' }])
+  })
+
+  test('rebases a self-reference onto the renamed table, and leaves other tables alone', () => {
+    const updatedTable = { schema: 'public', name: 't2' }
+    const self = resolve({ updatedTable })
+    expect([self.schema, self.table]).toEqual(['public', 't2'])
+
+    const other = resolve({ foreignKey: { ...foreignKey, table: 'other' }, updatedTable })
+    expect([other.schema, other.table]).toEqual(['public', 'other'])
+  })
+
+  test('returns the same key when nothing was renamed', () => {
+    expect(resolve({})).toBe(foreignKey)
+  })
+})
+
+describe('findAmbiguousForeignKeyColumn', () => {
+  const foreignKey = (source: string): ForeignKey => ({
+    id: 1,
+    schema: 'public',
+    table: 't',
+    columns: [{ source, target: 'id' }],
+    deletionAction: 'CASCADE',
+    updateAction: 'NO ACTION',
+  })
+  const swap = new Map([
+    ['a', 'c'],
+    ['b', 'a'],
+  ])
+  const find = (
+    source: string,
+    existingSource: string,
+    renamedColumns: ReadonlyMap<string, string>,
+    columnNames: string[]
+  ) =>
+    findAmbiguousForeignKeyColumn({
+      foreignKey: foreignKey(source),
+      existing: { source_columns: [existingSource] },
+      renamedColumns,
+      columnNames,
+    })
+
+  test("flags a source that matches the existing key and is another column's new name", () => {
+    expect(find('a', 'a', swap, ['c', 'a'])).toBe('a')
+  })
+
+  test('flags a source that a newly added column now uses', () => {
+    expect(find('a', 'a', new Map([['a', 'c']]), ['c', 'a'])).toBe('a')
+  })
+
+  test('does not flag the renamed name picked from the form', () => {
+    expect(find('c', 'a', new Map([['a', 'c']]), ['c', 'a'])).toBeUndefined()
+  })
+
+  test('does not flag a source that was changed in the form', () => {
+    expect(find('a', 'b', swap, ['c', 'a'])).toBeUndefined()
+  })
+
+  test('does not flag an untouched source whose original name is free after the rename', () => {
+    expect(find('b', 'b', swap, ['c', 'a'])).toBeUndefined()
+  })
+
+  test('does not flag anything when no column was renamed', () => {
+    expect(find('a', 'a', new Map(), ['a', 'b'])).toBeUndefined()
   })
 })

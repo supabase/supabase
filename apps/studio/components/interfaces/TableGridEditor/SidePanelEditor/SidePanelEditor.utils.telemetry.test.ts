@@ -1,4 +1,5 @@
 import { FOREIGN_KEY_CASCADE_ACTION } from '@supabase/pg-meta'
+import { QueryClient } from '@tanstack/react-query'
 import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,9 +7,18 @@ import type { ForeignKey } from './ForeignKeySelector/ForeignKeySelector.types'
 import type { ColumnField } from './SidePanelEditor.types'
 import { createColumn, updateColumn, updateTable } from './SidePanelEditor.utils'
 import type { ForeignKeyConstraint } from '@/data/database/foreign-key-constraints-query'
+import { tableEditorKeys } from '@/data/table-editor/keys'
 import type { RetrieveTableResult } from '@/data/tables/table-retrieve-query'
+import { formatSql } from '@/lib/formatSql'
 import type { SafePostgresColumn } from '@/lib/postgres-types'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+
+const testQueryClient = vi.hoisted(() => ({ current: undefined as QueryClient | undefined }))
+
+vi.mock('@/data/query-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/data/query-client')>()),
+  getQueryClient: () => testQueryClient.current!,
+}))
 
 const projectRef = 'test-ref'
 const connectionString = 'postgresql://localhost:5432/test'
@@ -132,10 +142,14 @@ const newEmailField: ColumnField = {
 /** Every util here runs its SQL through this endpoint; only the table retrieve needs a result. */
 const mockPgMeta = ({
   failAddColumn = false,
+  failRename = false,
+  failForeignKey = false,
   table = baseTable,
   queries,
 }: {
   failAddColumn?: boolean
+  failRename?: boolean
+  failForeignKey?: boolean
   table?: RetrieveTableResult
   queries?: string[]
 } = {}) =>
@@ -145,6 +159,18 @@ const mockPgMeta = ({
     response: async ({ request }) => {
       const { query } = (await request.json()) as { query: string }
       queries?.push(query)
+      if (failForeignKey && query.includes('ADD FOREIGN KEY')) {
+        return HttpResponse.json<APIErrorBody>(
+          { message: 'insert or update violates foreign key constraint' },
+          { status: 400 }
+        )
+      }
+      if (failRename && query.includes('RENAME COLUMN')) {
+        return HttpResponse.json<APIErrorBody>(
+          { message: 'column already exists' },
+          { status: 400 }
+        )
+      }
       if (failAddColumn && query.includes('ADD COLUMN')) {
         return HttpResponse.json<APIErrorBody>(
           { message: 'column already exists' },
@@ -171,6 +197,7 @@ const updateTableArgs = {
 describe('SidePanelEditor.utils telemetry', () => {
   beforeEach(() => {
     mockTrack.mockClear()
+    testQueryClient.current = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   })
 
   describe('createColumn', () => {
@@ -467,6 +494,62 @@ describe('SidePanelEditor.utils telemetry', () => {
 
         expect(queries.some((query) => query.includes('DROP CONSTRAINT users_pkey'))).toBe(true)
         expect(queries.some((query) => query.includes('ADD PRIMARY KEY (id, org_id)'))).toBe(true)
+      })
+    })
+
+    describe('rewriting a foreign key while its source column is renamed', () => {
+      const tableWithOrgId: RetrieveTableResult = {
+        ...baseTable,
+        columns: [idColumn, orgIdColumn],
+      }
+      const orgIdField: ColumnField = {
+        ...idField,
+        id: '10.3',
+        name: 'org_id',
+        isPrimaryKey: false,
+        isIdentity: false,
+      }
+      const run = (queries: string[], failRename: boolean, failForeignKey = false) => {
+        mockPgMeta({ table: tableWithOrgId, failRename, failForeignKey, queries })
+        return updateTable({
+          ...updateTableArgs,
+          table: tableWithOrgId,
+          payload: {},
+          columns: [idField, { ...orgIdField, name: 'organization_id' }],
+          existingForeignKeyRelations: [existingOrgFk],
+          foreignKeyRelations: [
+            { ...activeOrgFk, deletionAction: FOREIGN_KEY_CASCADE_ACTION.CASCADE },
+          ],
+        })
+      }
+      const foreignKeyWrite = (queries: string[]) =>
+        formatSql(queries.find((query) => query.includes('ADD FOREIGN KEY')) ?? '')
+      const expectedForeignKeyWrite = (sourceColumn: string) =>
+        formatSql(
+          `ALTER TABLE IF EXISTS public.users DROP CONSTRAINT IF EXISTS fk_users_org_id; ALTER TABLE public.users ADD FOREIGN KEY (${sourceColumn}) REFERENCES public.organizations (id) ON DELETE CASCADE;`
+        )
+
+      it('points the key at the new name once the rename is written', async () => {
+        const queries: string[] = []
+        await run(queries, false)
+        expect(foreignKeyWrite(queries)).toBe(expectedForeignKeyWrite('organization_id'))
+      })
+
+      it('refreshes table metadata when the key write fails after the rename was written', async () => {
+        const invalidateQueries = vi.spyOn(testQueryClient.current!, 'invalidateQueries')
+
+        await expect(run([], false, true)).rejects.toThrow()
+
+        expect(invalidateQueries).toHaveBeenCalledWith({
+          queryKey: tableEditorKeys.tableEditor(projectRef, tableWithOrgId.id),
+        })
+      })
+
+      it('keeps the key on the current name when the rename fails', async () => {
+        const queries: string[] = []
+        const result = await run(queries, true)
+        expect(result.hasError).toBe(true)
+        expect(foreignKeyWrite(queries)).toBe(expectedForeignKeyWrite('org_id'))
       })
     })
 
