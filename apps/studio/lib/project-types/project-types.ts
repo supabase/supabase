@@ -6,9 +6,9 @@
  * the user. A type that can be upgraded names its `graduatesTo` type: once a project graduates,
  * the same checks start passing and the UI expands on its own.
  *
- * PROTOTYPE: Spark projects don't exist in the platform API yet, so `resolveProjectTypeId` reads
- * them from a local mock store (see `state/spark-projects-mock.ts`). Multigres is the existing
- * `high_availability` flag.
+ * PROTOTYPE: Serverless projects (codename Spark) don't exist in the platform API yet, so
+ * `resolveProjectTypeId` reads them from a local mock store (see `state/spark-projects-mock.ts`).
+ * Multigres is the existing `high_availability` flag.
  */
 
 export const PROJECT_CAPABILITIES = [
@@ -79,8 +79,8 @@ export interface ProjectTypeDefinition {
   /** The type a project upgrades to, when it can */
   graduatesTo?: ProjectTypeId
   /**
-   * Hide unsupported features from navigation instead of showing them with an explanation. Spark
-   * hides them to stay light; Multigres shows them because support is on the way.
+   * Hide unsupported features from navigation instead of showing them with an explanation.
+   * Serverless could hide them to stay light; Multigres shows them because support is on the way.
    */
   hidesUnsupported: boolean
   /**
@@ -88,29 +88,31 @@ export interface ProjectTypeDefinition {
    * Explorer-shaped page. `full` keeps the regular Studio.
    */
   shell: 'full' | 'lightweight'
-  /** Ends "Unavailable on …", e.g. "High Availability projects" or "shared compute" */
+  /** Ends "Unavailable on …", e.g. "High Availability projects" or "Serverless projects" */
   unavailableOn: string
 }
 
 const MULTIGRES_PENDING =
   "We're working to bring this to High Availability projects. Contact support if this is blocking your work."
 
-// Spark limits below are prototype assumptions taken from the Spark scope (Database, Data API,
-// Auth and Storage). Confirm each one with the Spark team before this leaves the prototype.
-/** PROTOTYPE: what the smallest compute size is called, in one place while the name settles */
-export const SPARK_SIZE = 'Spark'
-const SPARK_GRADUATE = 'Choose a larger size to use it.'
-const SPARK_NOT_INCLUDED = `Not included on ${SPARK_SIZE}. ${SPARK_GRADUATE}`
+// Serverless limits below are prototype assumptions taken from the Spark scope (Database, Data
+// API, Auth and Storage). Confirm each one with the Spark team before this leaves the prototype.
+/** PROTOTYPE: what the two kinds of project are called, in one place while the names settle */
+export const DEDICATED_TYPE = 'Dedicated'
+export const SERVERLESS_TYPE = 'Serverless'
+// Upgrade prompts never name the Serverless type, which is a technical detail: they say what the
+// feature is, or what this project does in its place, under an "Upgrade to unlock …" title
+const CONNECTS_THROUGH_DATA_API = 'This project connects through the Data API.'
 
 export const PROJECT_TYPES: Record<ProjectTypeId, ProjectTypeDefinition> = {
   standard: {
     id: 'standard',
-    label: 'Larger sizes',
-    description: 'Every Supabase product, with backups, branching and room to grow.',
+    label: DEDICATED_TYPE,
+    description: 'Every Supabase product, with a compute size you choose, backups and branching.',
     unsupported: {},
     hidesUnsupported: false,
     shell: 'full',
-    unavailableOn: 'Instance projects',
+    unavailableOn: `${DEDICATED_TYPE} projects`,
   },
   multigres: {
     id: 'multigres',
@@ -141,36 +143,37 @@ export const PROJECT_TYPES: Record<ProjectTypeId, ProjectTypeDefinition> = {
       usageInsights: 'Usage insights for High Availability projects are coming soon.',
     },
   },
+  // `spark` is the internal codename; people only ever see the Serverless type
   spark: {
     id: 'spark',
-    // Spark is the project's smallest compute size, not a kind of project. The copy names the
-    // size and what a larger one adds, so it holds whatever the size is called or runs on.
-    label: SPARK_SIZE,
+    label: SERVERLESS_TYPE,
     description:
-      'Covers the database, Data API, Auth and Storage. Ready in seconds, for prototypes and side projects.',
+      'The database, Data API, Auth and Storage, ready in seconds. For prototypes and side projects.',
     graduatesTo: 'standard',
     hidesUnsupported: false,
     shell: 'full',
-    unavailableOn: SPARK_SIZE,
+    // Phrases like "Pausing is unavailable on this project" leave the type unnamed
+    unavailableOn: 'this project',
     unsupported: {
-      edgeFunctions: SPARK_NOT_INCLUDED,
-      realtime: SPARK_NOT_INCLUDED,
-      compute: SPARK_NOT_INCLUDED,
-      observability: `On ${SPARK_SIZE}, request and error rates show on the project home. ${SPARK_GRADUATE}`,
-      connectionPooling: `On ${SPARK_SIZE}, apps connect through the Data API. Choose a larger size to connect to Postgres directly.`,
-      sslEnforcement: `On ${SPARK_SIZE}, apps connect through the Data API. ${SPARK_GRADUATE}`,
-      networkBans: `On ${SPARK_SIZE}, apps connect through the Data API. ${SPARK_GRADUATE}`,
-      networkRestrictions: `On ${SPARK_SIZE}, apps connect through the Data API. ${SPARK_GRADUATE}`,
-      readReplicas: SPARK_NOT_INCLUDED,
-      scheduledBackups: `${SPARK_SIZE} doesn't include backups. Choose a larger size to back up this project.`,
-      pitr: `${SPARK_SIZE} doesn't include backups. Choose a larger size to back up this project.`,
-      restoreToNewProject: `${SPARK_SIZE} doesn't include backups. ${SPARK_GRADUATE}`,
-      pipelines: SPARK_NOT_INCLUDED,
-      branching: SPARK_NOT_INCLUDED,
-      diskManagement: `Disk is managed for you on ${SPARK_SIZE}. Choose a larger size to manage it yourself.`,
-      addons: SPARK_NOT_INCLUDED,
-      customDomains: `On ${SPARK_SIZE}, the project uses its supabase.co domain. Choose a larger size to add your own.`,
-      logDrains: `On ${SPARK_SIZE}, logs stay in Studio. Choose a larger size to send them elsewhere.`,
+      edgeFunctions: 'Run server-side logic close to your users.',
+      realtime: 'Send messages, presence and database changes to clients.',
+      compute: 'Run managed compute in isolation next to your database.',
+      observability: 'Request and error rates are on the project home.',
+      connectionPooling: CONNECTS_THROUGH_DATA_API,
+      sslEnforcement: CONNECTS_THROUGH_DATA_API,
+      networkBans: CONNECTS_THROUGH_DATA_API,
+      networkRestrictions: CONNECTS_THROUGH_DATA_API,
+      readReplicas: 'Serve reads from copies of your database in other regions.',
+      scheduledBackups: 'Restore your database from daily backups.',
+      pitr: 'Restore your database to any point in time.',
+      restoreToNewProject: 'Copy a backup into a new project.',
+      pipelines: 'Copy your data to other databases and warehouses.',
+      branching: 'Try changes on a copy of your project before they go live.',
+      computeSize: 'Compute is managed for you.',
+      diskManagement: 'Disk is managed for you.',
+      addons: 'Extras like an IPv4 address and a custom domain.',
+      customDomains: 'This project uses its supabase.co domain.',
+      logDrains: 'Logs stay in Studio.',
     },
   },
 }
@@ -255,10 +258,10 @@ const LIGHTWEIGHT_PAGES = [
   'data-api',
   'logs',
   'explorer',
-  // Shows the upgrade to Scale in place of the product
+  // Shows the upgrade to Dedicated in place of the product
   'compute',
   'settings/general',
-  // The upgrade to Scale's own page
+  // The upgrade to Dedicated's own page
   'upgrade',
   'settings/api-keys',
   'settings/jwt',
@@ -302,7 +305,7 @@ export function resolveLightweightRoute(pathname: string): LightweightRoute {
 }
 
 /**
- * Full Studio pages that do the job of a lightweight page, so a project on shared compute keeps
+ * Full Studio pages that do the job of a lightweight page, so a Serverless project keeps
  * them in the full rail: the Table Editor for Data, the SQL Editor for the Explorer, the files
  * browser for Files, Auth's users for Users, and the API docs and settings for the Data API.
  */
@@ -310,62 +313,63 @@ const LIGHTWEIGHT_EQUIVALENTS = [
   'editor',
   'database/tables',
   'sql',
+  // The full view of the schema graph a Serverless project home already shows
+  'database/schemas',
   'storage/files',
   'auth/users',
   'integrations/data_api',
   'api',
-  // Shows the compute size and the upgrade, with what the size doesn't include blocked off inside
+  // Offers the upgrade to Dedicated, with what Serverless doesn't include blocked off inside
   'settings/infrastructure',
-  // PROTOTYPE: Spark is assumed to deploy from GitHub like every other size
+  // PROTOTYPE: Serverless is assumed to deploy from GitHub like Dedicated
   'settings/integrations',
 ]
 
 /** Section roots that only redirect into one of their pages, which is then checked itself */
 const SECTION_ROOTS = ['storage', 'auth', 'database', 'settings']
 
-/** What to call a page a project on shared compute can't use, by path after `/project/:ref/` */
+/** What to call a page a Serverless project can't use, by path after `/project/:ref/` */
 const UNAVAILABLE_PAGE_LABELS: Record<string, string> = {
   advisors: 'Advisors',
   issues: 'Issues',
   integrations: 'Integrations',
-  'auth/overview': 'the Auth overview',
+  'auth/overview': 'Auth overview',
   'auth/audit-logs': 'Auth audit logs',
   'auth/hooks': 'Auth Hooks',
   'auth/oauth-apps': 'OAuth apps',
-  'auth/oauth-server': 'the OAuth Server',
-  'auth/passkeys': 'passkeys',
+  'auth/oauth-server': 'OAuth Server',
+  'auth/passkeys': 'Passkeys',
   'auth/performance': 'Auth performance settings',
-  'auth/protection': 'attack protection',
-  'auth/rate-limits': 'rate limits',
-  'auth/sessions': 'session settings',
-  'auth/third-party': 'third-party Auth',
-  database: 'this database page',
-  'database/schemas': 'the Schema Visualizer',
-  'database/functions': 'database functions',
-  'database/triggers': 'triggers',
-  'database/indexes': 'indexes',
-  'database/extensions': 'extensions',
-  'database/policies': 'the Policies page',
-  'database/roles': 'roles',
-  'database/types': 'enumerated types',
-  'database/publications': 'publications',
-  'database/migrations': 'migrations',
-  'database/column-privileges': 'column privileges',
-  'database/settings': 'database settings',
-  'database/backups': 'backups',
-  'storage/analytics': 'analytics buckets',
-  'storage/vectors': 'vector buckets',
-  'storage/s3': 'the S3 connection',
+  'auth/protection': 'Attack protection',
+  'auth/rate-limits': 'Rate limits',
+  'auth/sessions': 'Sessions',
+  'auth/third-party': 'Third-party Auth',
+  database: 'Database',
+  'database/functions': 'Database functions',
+  'database/triggers': 'Triggers',
+  'database/indexes': 'Indexes',
+  'database/extensions': 'Extensions',
+  'database/policies': 'Policies',
+  'database/roles': 'Roles',
+  'database/types': 'Enumerated types',
+  'database/publications': 'Publications',
+  'database/migrations': 'Migrations',
+  'database/column-privileges': 'Column privileges',
+  'database/settings': 'Database settings',
+  'database/backups': 'Backups',
+  'storage/analytics': 'Analytics buckets',
+  'storage/vectors': 'Vector buckets',
+  'storage/s3': 'S3 connection',
   'storage/signing-keys': 'Storage signing keys',
   'settings/api': 'Data API settings',
-  'settings/code-configuration': 'code configuration',
-  'settings/dashboard': 'dashboard settings',
-  'settings/webhooks': 'webhooks',
+  'settings/code-configuration': 'Code configuration',
+  'settings/dashboard': 'Dashboard settings',
+  'settings/webhooks': 'Webhooks',
 }
 
 /**
- * PROTOTYPE: the page a project on shared compute (Spark) can't use, named for the upgrade, or
- * undefined when it can. Spark keeps the full rail, so this follows what the lightweight shell
+ * PROTOTYPE: the page a Serverless project can't use, named for the upgrade to Dedicated, or
+ * undefined when it can. Serverless keeps the full rail, so this follows what the lightweight shell
  * kept: its pages, their full Studio equivalents, and nothing else.
  */
 export function getUnavailablePage(
@@ -385,12 +389,31 @@ export function getUnavailablePage(
     const label = UNAVAILABLE_PAGE_LABELS[segments.slice(0, length).join('/')]
     if (label !== undefined) return { label }
   }
-  return { label: 'this page' }
+  return { label: 'Page' }
 }
 
 /**
- * PROTOTYPE pricing. Spark: the first 100 projects in an organization are free, then each costs
- * a flat $1 a month. Scale projects keep today's free plan limit and compute pricing.
+ * Why none of a page works for a type, or undefined when some or all of it does. Navigation shows
+ * such pages disabled with this reason on hover, so nobody has to open each page to find out.
+ * Only types that can upgrade to another one get this, since the hover offers the upgrade.
+ */
+export function getPageUnavailableReason(typeId: ProjectTypeId, url: string): string | undefined {
+  const type = PROJECT_TYPES[typeId]
+  if (type.graduatesTo === undefined) return undefined
+  const pathname = url.split(/[?#]/)[0]
+
+  const capability = getRouteCapability(pathname)
+  if (capability !== undefined) {
+    const result = getCapability(typeId, capability)
+    if (!result.isSupported) return result.reason
+  }
+  if (getUnavailablePage(typeId, pathname) === undefined) return undefined
+  return `Not included on ${type.unavailableOn}.`
+}
+
+/**
+ * PROTOTYPE pricing. Serverless: the first 100 projects in an organization are free, then each
+ * costs a flat $1 a month. Dedicated projects keep today's free plan limit and compute pricing.
  */
 export const SPARK_FREE_PROJECTS = 100
 const SPARK_MONTHLY_PRICE = 1
@@ -399,7 +422,7 @@ export type SparkProjectCost =
   | { isFree: true; freeRemaining: number }
   | { isFree: false; monthlyPrice: number }
 
-/** What one more Spark project costs, given how many the organization already has */
+/** What one more Serverless project costs, given how many the organization already has */
 export function getSparkProjectCost(existingSparkProjects: number): SparkProjectCost {
   const freeRemaining = SPARK_FREE_PROJECTS - existingSparkProjects
   return freeRemaining > 0

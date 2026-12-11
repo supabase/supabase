@@ -20,9 +20,7 @@ import { CreateProjectForm } from './ProjectCreation.schema'
 import { HourlyBillingPanel } from '@/components/interfaces/Organization/BillingSettings/Subscription/HourlyBillingPanel'
 import Panel from '@/components/ui/Panel'
 import { instanceSizeSpecs } from '@/data/projects/new-project.constants'
-import { SPARK_FREE_PROJECTS, SPARK_SIZE } from '@/lib/project-types/project-types'
 
-const SHARED_VALUE = 'shared'
 /** The Free Plan's instance, which the API picks when no size is sent */
 const FREE_PLAN_VALUE = 'nano'
 
@@ -30,18 +28,11 @@ interface ComputeSizeSelectorProps {
   form: UseFormReturn<CreateProjectForm>
   /** Paid plans pick an instance size. The Free Plan gets its one free instance */
   canChooseInstanceSize: boolean
-  /** PROTOTYPE: offers shared compute (Spark) as the smallest size */
-  canChooseSharedCompute: boolean
 }
 
-export const ComputeSizeSelector = ({
-  form,
-  canChooseInstanceSize,
-  canChooseSharedCompute,
-}: ComputeSizeSelectorProps) => {
+export const ComputeSizeSelector = ({ form, canChooseInstanceSize }: ComputeSizeSelectorProps) => {
   const cloudProvider = useWatch({ control: form.control, name: 'cloudProvider' }) as CloudProvider
   const highAvailability = useWatch({ control: form.control, name: 'highAvailability' })
-  const isSharedCompute = useWatch({ control: form.control, name: 'isSharedCompute' })
 
   const sizeOptions = useMemo(
     () =>
@@ -60,39 +51,25 @@ export const ComputeSizeSelector = ({
         name="instanceSize"
         render={({ field }) => {
           const selectedSize = sizeOptions.find((option) => option === field.value)
-          const selectedSpecs =
-            selectedSize && !isSharedCompute ? instanceSizeSpecs[selectedSize] : undefined
-          const instanceValue = canChooseInstanceSize ? field.value : FREE_PLAN_VALUE
-          const selectedValue = isSharedCompute ? SHARED_VALUE : instanceValue
+          const selectedSpecs = selectedSize ? instanceSizeSpecs[selectedSize] : undefined
+          const selectedValue = canChooseInstanceSize ? field.value : FREE_PLAN_VALUE
 
           const handleValueChange = (value: string) => {
-            if (value === '') return
-            form.setValue('isSharedCompute', value === SHARED_VALUE, { shouldDirty: true })
-            if (value !== SHARED_VALUE && value !== FREE_PLAN_VALUE) field.onChange(value)
+            if (value === '' || value === FREE_PLAN_VALUE) return
+            field.onChange(value)
           }
 
           return (
-            <FormItemLayout id="instanceSize" layout="horizontal" label="Size">
+            <FormItemLayout id="instanceSize" layout="horizontal" label="Compute size">
               <Select value={selectedValue} onValueChange={handleValueChange}>
                 <SelectTrigger
                   id="instanceSize"
                   className="[&>span>div>div>[data-field=instance-details]]:hidden"
                 >
-                  <SelectValue placeholder="Select a size" />
+                  <SelectValue placeholder="Select a compute size" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {canChooseSharedCompute && !highAvailability && (
-                      <SelectItem value={SHARED_VALUE}>
-                        <ComputeOption
-                          badge={
-                            <ComputeBadge infraComputeSize={undefined}>{SPARK_SIZE}</ComputeBadge>
-                          }
-                          specs="Ready in seconds"
-                          details={`Free for ${SPARK_FREE_PROJECTS} projects per organization`}
-                        />
-                      </SelectItem>
-                    )}
                     {!canChooseInstanceSize && (
                       <SelectItem value={FREE_PLAN_VALUE}>
                         <ComputeOption
@@ -145,19 +122,13 @@ export const ComputeSizeSelector = ({
                     {!highAvailability && (
                       <SelectItem key={'disabled'} value={'disabled'} disabled>
                         <div className="flex items-center justify-center w-full">
-                          <span>Larger sizes available after creation</span>
+                          <span>Larger compute sizes available after creation</span>
                         </div>
                       </SelectItem>
                     )}
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              {isSharedCompute && (
-                <p className="mt-3 text-sm text-foreground-light">
-                  Runs the database, Data API, Auth and Storage. Choose a larger size any time for
-                  Realtime, Edge Functions and direct database connections.
-                </p>
-              )}
               {!highAvailability && selectedSpecs && (
                 <div className="mt-3">
                   <HourlyBillingPanel

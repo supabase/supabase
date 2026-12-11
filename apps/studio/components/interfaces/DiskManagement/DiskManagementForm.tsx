@@ -102,12 +102,11 @@ export function DiskManagementForm({
   const isAwsK8s = useIsAwsK8sCloudProvider()
   const isAwsNimbus = useIsAwsNimbusCloudProvider()
   const { isSupported: isDiskManagementSupported } = useProjectCapability('diskManagement')
-  const { isSupported: isComputeSizeCapabilitySupported } = useProjectCapability('computeSize')
+  const { isSupported: isComputeSizeSupported } = useProjectCapability('computeSize')
   const { projectType } = useSelectedProjectType()
-  // PROTOTYPE: on the smallest size (Spark), picking a larger one starts the compute upgrade,
-  // so the form itself never resizes it
-  const isOnSmallestSize = projectType.id === 'spark'
-  const isComputeSizeSupported = isComputeSizeCapabilitySupported && !isOnSmallestSize
+  // PROTOTYPE: a Serverless project has no compute size. Picking one starts the upgrade to
+  // Dedicated, so the cards stay enabled but the form itself never resizes it
+  const isServerless = projectType.id === 'spark'
 
   const { can: canUpdateDiskConfiguration, isSuccess: isPermissionsLoaded } =
     useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.INFRA_DISK_CONFIG_WRITE)
@@ -243,8 +242,7 @@ export function DiskManagementForm({
   const disableDiskInputs = disableDiskSizeInput || isSpendCapEnabled || !isDiskManagementSupported
 
   // Some project types (High Availability during Alpha) run on a fixed compute size
-  const disableComputeInputs =
-    !isOnSmallestSize && (isPlanUpgradeRequired || !isComputeSizeCapabilitySupported)
+  const disableComputeInputs = !isServerless && (isPlanUpgradeRequired || !isComputeSizeSupported)
   const isDirty = !!Object.keys(form.formState.dirtyFields).length
   const isProjectResizing = project?.status === PROJECT_STATUS.RESIZING
   const isProjectRequestingDiskChanges = isRequestingChanges && !isProjectResizing

@@ -206,7 +206,8 @@ export const Addons = () => {
   const { isSupported: isAddonsSupported } = useProjectCapability('addons')
   const { isSupported: isPitrSupported } = useProjectCapability('pitr')
   const { isSupported: isCustomDomainsSupported } = useProjectCapability('customDomains')
-  const getUnsupportedOn = (isSupported: boolean) => (isSupported ? undefined : projectType.label)
+  const getUnsupportedOn = (isSupported: boolean) =>
+    isSupported ? undefined : projectType.unavailableOn
 
   const {
     projectSettingsCustomDomains,

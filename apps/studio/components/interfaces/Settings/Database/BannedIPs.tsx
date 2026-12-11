@@ -68,7 +68,7 @@ export const BannedIPs = () => {
       return getUnsupportedCapabilityTitle(projectType.unavailableOn, 'Network bans')
     if (isAwsK8s) return V3_DISABLED_TITLE
     return 'You need additional permissions to unban networks'
-  }, [isUnsupportedType, isAwsK8s, projectType.label])
+  }, [isUnsupportedType, isAwsK8s, projectType.unavailableOn])
 
   const { mutate: unbanIPs, isPending: isUnbanning } = useBannedIPsDeleteMutation({
     onSuccess: () => {

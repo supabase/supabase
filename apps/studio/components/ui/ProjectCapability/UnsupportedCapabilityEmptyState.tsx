@@ -1,10 +1,10 @@
 import type { LucideIcon } from 'lucide-react'
-import { ServerIcon } from 'lucide-react'
+import { LockIcon, ServerIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from 'ui'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 
-import { getUnsupportedCapabilityTitle, UpgradeProjectButton } from './UnsupportedCapabilityNotice'
+import { getUpgradePromptTitle, UpgradeProjectButton } from './UnsupportedCapabilityNotice'
 import { useProjectCapability, useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import type { ProjectCapability } from '@/lib/project-types/project-types'
 
@@ -22,7 +22,7 @@ export function UnsupportedCapabilityEmptyState({
   capability,
   feature,
   title,
-  icon = ServerIcon,
+  icon,
   className,
 }: UnsupportedCapabilityEmptyStateProps) {
   const capabilityResult = useProjectCapability(capability)
@@ -30,8 +30,8 @@ export function UnsupportedCapabilityEmptyState({
 
   return (
     <EmptyStatePresentational
-      icon={icon}
-      title={title ?? getUnsupportedCapabilityTitle(projectType.unavailableOn, feature)}
+      icon={icon ?? (projectType.graduatesTo === undefined ? ServerIcon : LockIcon)}
+      title={title ?? getUpgradePromptTitle(projectType, feature)}
       description={capabilityResult.isSupported ? undefined : capabilityResult.reason}
       className={cn('w-full max-w-md mx-auto', className)}
     >

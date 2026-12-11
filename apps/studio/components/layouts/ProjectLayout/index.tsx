@@ -67,6 +67,7 @@ import { PROJECT_STATUS } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { navigateToUrl } from '@/lib/navigation'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { getPageDescription } from '@/lib/project-types/page-descriptions'
 import {
   CAPABILITY_LABELS,
   getRouteCapability,
@@ -603,7 +604,7 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
       <div className="flex h-full w-full items-center justify-center p-8">
         <UnsupportedCapabilityEmptyState
           capability={routeCapability}
-          title={`Choose a larger size to use ${CAPABILITY_LABELS[routeCapability]}`}
+          feature={CAPABILITY_LABELS[routeCapability]}
         />
       </div>
     )
@@ -611,7 +612,12 @@ const ContentWrapper = ({ children }: ContentWrapperProps) => {
 
   // Pages no capability covers, which shared compute leaves out all the same
   if (unavailablePage !== undefined)
-    return <UnavailablePageEmptyState label={unavailablePage.label} />
+    return (
+      <UnavailablePageEmptyState
+        label={unavailablePage.label}
+        description={getPageDescription(pathname)}
+      />
+    )
 
   return <Fragment key={selectedProject?.ref}>{children}</Fragment>
 }

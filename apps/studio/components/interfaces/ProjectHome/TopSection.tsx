@@ -37,7 +37,8 @@ export const TopSection = () => {
 
   const isPaused = project?.status === PROJECT_STATUS.INACTIVE
   const { projectType } = useSelectedProjectType()
-  const isLightweight = projectType.shell === 'lightweight'
+  // Serverless projects have no instances to draw, so their tables take the diagram's place
+  const showsSchemaGraph = projectType.id === 'spark' || projectType.shell === 'lightweight'
   const projectName =
     currentBranch && !isMainBranch
       ? currentBranch.name
@@ -107,8 +108,7 @@ export const TopSection = () => {
                 'w-full h-[400px] md:h-[500px] border border-muted rounded-md overflow-hidden flex flex-col relative'
               )}
             >
-              {isLightweight ? (
-                // A lightweight project has no instances to draw, so its tables take the space
+              {showsSchemaGraph ? (
                 <ReactFlowProvider>
                   <SchemaGraph schema="public" embedded />
                 </ReactFlowProvider>

@@ -91,7 +91,9 @@ export const BackupsList = () => {
                     backup={x}
                     index={i}
                     isHealthy={isHealthy}
-                    restoreUnavailableOn={isBackupsSupported ? undefined : projectType.label}
+                    restoreUnavailableOn={
+                      isBackupsSupported ? undefined : projectType.unavailableOn
+                    }
                     onSelectBackup={() => setSelectedBackup(x)}
                   />
                 )

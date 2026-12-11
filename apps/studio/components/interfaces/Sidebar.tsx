@@ -42,11 +42,14 @@ import {
   generateProductRoutes,
   generateSettingsRoutes,
   useApplyProjectTypeToRoutes,
+  getActiveIntegrationRoute,
+  useGenerateIntegrationRoutes,
   useGenerateOtherRoutes,
   useGenerateToolRoutes,
 } from '@/components/layouts/Navigation/NavigationBar/NavigationBar.utils'
 import { ORG_SETTINGS_ROUTES } from '@/components/layouts/OrganizationLayout/OrganizationLayout.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import { UnavailableNavHoverCard } from '@/components/ui/ProjectCapability/UnavailableNavHoverCard'
 import { ProjectIndexPageLink } from '@/data/prefetchers/project.$ref'
 import { useHideSidebar } from '@/hooks/misc/useHideSidebar'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
@@ -236,6 +239,18 @@ export function SideBarNavLink({
     <SidebarMenuButton {...buttonProps}>{content}</SidebarMenuButton>
   )
 
+  if (route.unavailableReason !== undefined) {
+    return (
+      <SidebarMenuItem>
+        <UnavailableNavHoverCard label={route.label} url={route.link ?? ''}>
+          <SidebarMenuButton {...buttonProps} disabled>
+            {content}
+          </SidebarMenuButton>
+        </UnavailableNavHoverCard>
+      </SidebarMenuItem>
+    )
+  }
+
   return (
     <SidebarMenuItem>
       {hasShortcut ? (
@@ -361,8 +376,13 @@ const FullProjectLinks = () => {
       compute: computeEnabled,
     })
   )
-  const otherRoutes = useGenerateOtherRoutes()
+  const integrationRoutes = useGenerateIntegrationRoutes()
+  const allOtherRoutes = useGenerateOtherRoutes()
+  // Integrations leads its own group, after the installed ones the rail lists by name
+  const otherRoutes = allOtherRoutes.filter((route) => route.key !== 'integrations')
+  const integrationsRoute = allOtherRoutes.find((route) => route.key === 'integrations')
   const settingsRoutes = generateSettingsRoutes(ref)
+  const activeIntegrationRoute = getActiveIntegrationRoute(integrationRoutes, ref, pathname)
 
   return (
     <>
@@ -447,6 +467,30 @@ const FullProjectLinks = () => {
           })}
         </SidebarMenu>
       </SidebarGroup>
+      {(integrationRoutes.length > 0 || integrationsRoute !== undefined) && (
+        <>
+          <Separator className="w-[calc(100%-1rem)] mx-auto" />
+          <SidebarGroup className="gap-0.5">
+            <SidebarMenu>
+              {integrationRoutes.map((route) => (
+                <SideBarNavLink
+                  key={route.key}
+                  route={route}
+                  active={activeIntegrationRoute?.key === route.key}
+                  isLoading={isProjectPending}
+                />
+              ))}
+              {integrationsRoute !== undefined && (
+                <SideBarNavLink
+                  route={integrationsRoute}
+                  active={activeRoute === 'integrations' && activeIntegrationRoute === undefined}
+                  isLoading={isProjectPending}
+                />
+              )}
+            </SidebarMenu>
+          </SidebarGroup>
+        </>
+      )}
       <Separator className="w-[calc(100%-1rem)] mx-auto" />
       {/* Settings routes to be added in with project/org nav */}
       <SidebarGroup className="gap-0.5">

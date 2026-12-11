@@ -27,6 +27,8 @@ vi.mock('@/components/layouts/Navigation/NavigationBar/NavigationBar.utils', () 
   generateSettingsRoutes: () => [],
   generateLightweightRoutes: () => [],
   useApplyProjectTypeToRoutes: () => (routes: unknown[]) => routes,
+  getActiveIntegrationRoute: () => undefined,
+  useGenerateIntegrationRoutes: () => [],
   useGenerateOtherRoutes: () => [],
   useGenerateToolRoutes: () => [],
 }))

@@ -57,7 +57,7 @@ export const ProjectTableRow = ({
   const { name, ref: projectRef } = project
   const projectStatus = inferProjectStatus(project.status)
   const { getProjectType } = useProjectTypeResolver()
-  // Spark projects have no compute size, so their type takes the compute badge's place
+  // Serverless projects have no compute size, so their type takes the compute badge's place
   const isSpark = getProjectType(project).id === 'spark'
   const [isCopied, setIsCopied] = useState(false)
 

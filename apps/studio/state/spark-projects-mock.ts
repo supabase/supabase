@@ -59,7 +59,7 @@ export function markAsSpark(ref: string) {
   dismissUpgradeComplete(ref)
 }
 
-export function unmarkAsSpark(ref: string) {
+function unmarkAsSpark(ref: string) {
   sparkProjectsMock.sparkRefs = sparkProjectsMock.sparkRefs.filter((x) => x !== ref)
 }
 

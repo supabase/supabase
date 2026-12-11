@@ -24,7 +24,7 @@ describe('getIPv4DisabledReason', () => {
         projectUpdateDisabled: true,
         canUpdateIPv4: false,
         ipv4Enabled: false,
-        unsupportedOn: 'High Availability',
+        unsupportedOn: 'High Availability projects',
       })
     ).toBe('Dedicated IPv4 address is unavailable on High Availability projects')
   })
@@ -99,7 +99,7 @@ describe('getPitrDisabledReason', () => {
         hasHipaaAddon: true,
         sufficientPgVersion: false,
         isOrioleDbInAws: true,
-        unsupportedOn: 'High Availability',
+        unsupportedOn: 'High Availability projects',
       })
     ).toBe('Point in time recovery is unavailable on High Availability projects')
   })
@@ -183,7 +183,7 @@ describe('getCustomDomainDisabledReason', () => {
       getCustomDomainDisabledReason({
         isProjectActive: false,
         projectUpdateDisabled: true,
-        unsupportedOn: 'High Availability',
+        unsupportedOn: 'High Availability projects',
       })
     ).toBe('Custom domain is unavailable on High Availability projects')
   })

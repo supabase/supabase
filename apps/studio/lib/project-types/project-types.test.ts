@@ -4,6 +4,7 @@ import {
   getUnavailablePage,
   getCapability,
   getGraduationGains,
+  getPageUnavailableReason,
   getRouteCapability,
   getSparkProjectCost,
   PROJECT_CAPABILITIES,
@@ -37,10 +38,10 @@ describe('getCapability', () => {
     }
   })
 
-  it('explains to Spark users why Edge Functions are missing', () => {
+  it('says what Edge Functions do without naming the project type, which is a technical detail', () => {
     const result = getCapability('spark', 'edgeFunctions')
     expect(result.isSupported).toBe(false)
-    if (!result.isSupported) expect(result.reason).toMatch(/larger size/)
+    if (!result.isSupported) expect(result.reason).not.toMatch(/Serverless|Dedicated/)
   })
 
   it('keeps the Data API products Spark is built around', () => {
@@ -49,10 +50,11 @@ describe('getCapability', () => {
 })
 
 describe('getGraduationGains', () => {
-  it('lists what a Spark project unlocks by upgrading, so the upgrade prompt can name it', () => {
+  it('lists what a Serverless project unlocks by upgrading to Dedicated, so the upgrade prompt can name it', () => {
     const gains = getGraduationGains('spark')
     expect(gains).toContain('edgeFunctions')
     expect(gains).toContain('pitr')
+    expect(gains).toContain('computeSize')
     expect(gains).not.toContain('pause')
   })
 
@@ -154,19 +156,47 @@ describe('getUnavailablePage', () => {
     expect(getUnavailablePage('spark', '/project/ref/settings/infrastructure')).toBeUndefined()
   })
 
-  it("names the page a project on the smallest size can't use, for the upgrade prompt", () => {
+  it('keeps the Schema Visualizer, so Serverless users can see how their tables relate', () => {
+    expect(getUnavailablePage('spark', '/project/ref/database/schemas')).toBeUndefined()
+  })
+
+  it("names the page a Serverless project can't use, as the upgrade prompt's title", () => {
     expect(getUnavailablePage('spark', '/project/ref/auth/oauth-server')).toEqual({
-      label: 'the OAuth Server',
+      label: 'OAuth Server',
     })
     expect(getUnavailablePage('spark', '/project/ref/database/functions')).toEqual({
-      label: 'database functions',
+      label: 'Database functions',
     })
     expect(getUnavailablePage('spark', '/project/ref/something-new')).toEqual({
-      label: 'this page',
+      label: 'Page',
     })
   })
 
   it('never blocks a page on larger compute sizes', () => {
     expect(getUnavailablePage('standard', '/project/ref/auth/oauth-server')).toBeUndefined()
+  })
+})
+
+describe('getPageUnavailableReason', () => {
+  it('explains a page Serverless has none of, so navigation can say why before anyone opens it', () => {
+    expect(getPageUnavailableReason('spark', '/project/ref/functions')).toMatch(/server-side logic/)
+    expect(getPageUnavailableReason('spark', '/project/ref/database/functions?schema=public')).toBe(
+      'Not included on this project.'
+    )
+  })
+
+  it('leaves pages with some Serverless features enabled', () => {
+    for (const path of [
+      '/settings/infrastructure',
+      '/database/schemas',
+      '/storage/files',
+      '/logs',
+    ]) {
+      expect(getPageUnavailableReason('spark', `/project/ref${path}`)).toBeUndefined()
+    }
+  })
+
+  it('leaves High Availability pages enabled, since their pages explain what is coming', () => {
+    expect(getPageUnavailableReason('multigres', '/project/ref/database/pipelines')).toBeUndefined()
   })
 })

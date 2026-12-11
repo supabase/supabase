@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { UnsupportedCapabilityNotice } from './UnsupportedCapabilityNotice'
+import { getUpgradeToUnlockTitle, UnsupportedCapabilityNotice } from './UnsupportedCapabilityNotice'
 import { customRender } from '@/tests/lib/custom-render'
 
 const { mockOpenUpgradeDialog, mockUseSelectedProjectQuery } = vi.hoisted(() => ({
@@ -32,8 +32,9 @@ describe('UnsupportedCapabilityNotice', () => {
 
     customRender(<UnsupportedCapabilityNotice capability="networkBans" feature="Network bans" />)
 
-    expect(screen.getByText('Network bans unavailable on Spark')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Upgrade size' }))
+    // Says it's not available without naming the type, which is a technical detail
+    expect(screen.getByText('Upgrade to unlock network bans')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Upgrade' }))
     expect(mockOpenUpgradeDialog).toHaveBeenCalledWith('spark-ref')
 
     sparkProjectsMock.sparkRefs = []
@@ -49,7 +50,7 @@ describe('UnsupportedCapabilityNotice', () => {
     expect(
       screen.getByText('Network bans unavailable on High Availability projects')
     ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Upgrade size' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Upgrade' })).not.toBeInTheDocument()
   })
 
   it('renders nothing when the project supports the feature', () => {
@@ -60,5 +61,14 @@ describe('UnsupportedCapabilityNotice', () => {
     )
 
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('getUpgradeToUnlockTitle', () => {
+  it('reads as a sentence, keeping capitals only for product names', () => {
+    expect(getUpgradeToUnlockTitle('Integrations')).toBe('Upgrade to unlock Integrations')
+    expect(getUpgradeToUnlockTitle('Edge Functions')).toBe('Upgrade to unlock Edge Functions')
+    expect(getUpgradeToUnlockTitle('Custom domains')).toBe('Upgrade to unlock custom domains')
+    expect(getUpgradeToUnlockTitle('Auth audit logs')).toBe('Upgrade to unlock Auth audit logs')
   })
 })

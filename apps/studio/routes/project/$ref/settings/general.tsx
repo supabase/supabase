@@ -16,7 +16,6 @@ import { DeleteBranchPanel } from '@/components/interfaces/Settings/General/Dele
 import { DeleteProjectPanel } from '@/components/interfaces/Settings/General/DeleteProjectPanel/DeleteProjectPanel'
 import { General } from '@/components/interfaces/Settings/General/General'
 import { Project } from '@/components/interfaces/Settings/General/Project'
-import { ProjectTypeSection } from '@/components/interfaces/Settings/General/ProjectTypeSection'
 import { ServiceVersionsSection } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersionsSection'
 import { TransferProjectPanel } from '@/components/interfaces/Settings/General/TransferProjectPanel/TransferProjectPanel'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
@@ -64,7 +63,6 @@ function ProjectSettings() {
         <General />
         {IS_PLATFORM && (
           <>
-            <ProjectTypeSection />
             <Project />
             <ServiceVersionsSection />
             {/* this is only settable on compliance orgs, currently that means HIPAA orgs */}

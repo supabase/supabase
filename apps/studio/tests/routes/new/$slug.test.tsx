@@ -883,7 +883,7 @@ describe('project creation wizard', () => {
         path: '/platform/projects/available-regions',
         response: () => HttpResponse.error(),
       })
-      await user.click(getSelectTriggerByLabel('Size'))
+      await user.click(getSelectTriggerByLabel('Compute size'))
       await user.click(await findOption(/2 GB RAM/))
       await screen.findByText('Error loading available regions')
 
@@ -1084,7 +1084,7 @@ describe('project creation wizard', () => {
       await fillProjectName('Big Project')
       await generateAndWaitForStrongPassword()
 
-      await user.click(getSelectTriggerByLabel('Size'))
+      await user.click(getSelectTriggerByLabel('Compute size'))
       await user.click(await screen.findByText('4 GB RAM / Shared compute'))
 
       fireEvent.click(screen.getByRole('button', { name: 'Create new project' }))
@@ -1297,7 +1297,9 @@ describe('project creation wizard', () => {
       expect(screen.getByText('Alpha')).toBeInTheDocument()
       expect(screen.getByText(/Free during Alpha for up to 2 projects/)).toBeInTheDocument()
       expect(
-        screen.getByText('High availability').compareDocumentPosition(screen.getByText('Size'))
+        screen
+          .getByText('High availability')
+          .compareDocumentPosition(screen.getByText('Compute size'))
       ).toBe(Node.DOCUMENT_POSITION_PRECEDING)
       expect(
         screen.queryByRole('button', { name: 'Internal-only Configuration' })

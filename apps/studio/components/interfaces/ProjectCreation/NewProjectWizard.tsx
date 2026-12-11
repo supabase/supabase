@@ -60,7 +60,7 @@ export const NewProjectWizard = ({ slug }: { slug: string }) => {
         </PageHeaderMeta>
       </PageHeader>
       <PageContainer size="small" className="pb-16 pt-6">
-        <ProjectCreationForm defaultToSharedCompute />
+        <ProjectCreationForm />
       </PageContainer>
     </div>
   )

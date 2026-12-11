@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   applyProjectTypeToRoutes,
+  generateIntegrationRoutes,
+  getActiveIntegrationRoute,
   generateLightweightRoutes,
   generateOtherRoutes,
   generateProductRoutes,
@@ -18,6 +20,7 @@ import type { Route } from '@/components/ui/ui.types'
 import { lintKeys } from '@/data/lint/keys'
 import { miscKeys } from '@/data/misc/keys'
 import type { Project } from '@/data/projects/project-detail-query'
+import { getPageDescription } from '@/lib/project-types/page-descriptions'
 import { CustomWrapper } from '@/tests/lib/custom-render'
 
 const REF = 'test-project-ref'
@@ -253,6 +256,35 @@ describe('generateOtherRoutes', () => {
   })
 })
 
+describe('generateIntegrationRoutes', () => {
+  it('lists only installed integrations, in rail order, so the rail never offers one to set up', () => {
+    const routes = generateIntegrationRoutes(REF, activeProject, ['vault', 'data_api'])
+    expect(keys(routes)).toEqual(['integrations/data_api', 'integrations/vault'])
+    expect(routes[0].link).toBe(`/project/${REF}/integrations/data_api/overview`)
+  })
+
+  it('highlights the open integration rather than Integrations, since its page lives under /integrations', () => {
+    const routes = generateIntegrationRoutes(REF, activeProject, ['data_api', 'vault'])
+    expect(
+      getActiveIntegrationRoute(routes, REF, `/project/${REF}/integrations/vault/secrets`)?.key
+    ).toBe('integrations/vault')
+    expect(getActiveIntegrationRoute(routes, REF, `/project/${REF}/integrations`)).toBe(undefined)
+  })
+
+  it('keeps Data API reachable on Serverless, where the Integrations page is not', () => {
+    const routes = applyProjectTypeToRoutes(
+      generateIntegrationRoutes(REF, activeProject, ['data_api', 'cron']),
+      'spark'
+    )
+    expect(routes.find((route) => route.key === 'integrations/data_api')?.unavailableReason).toBe(
+      undefined
+    )
+    expect(
+      routes.find((route) => route.key === 'integrations/cron')?.unavailableReason
+    ).toBeDefined()
+  })
+})
+
 describe('generateSettingsRoutes', () => {
   it('links to general settings', () => {
     const routes = generateSettingsRoutes(REF)
@@ -287,6 +319,49 @@ describe('applyProjectTypeToRoutes', () => {
       'realtime',
     ])
     expect(upgraded.find((route) => route.key === 'database')?.isNew).toBeUndefined()
+  })
+
+  describe('on Serverless', () => {
+    const activeRoutes = generateProductRoutes('ref', activeProject, {
+      compute: true,
+      authOverviewPage: true,
+    })
+    const serverless = applyProjectTypeToRoutes(activeRoutes, 'spark')
+    const unavailableKeys = serverless
+      .filter((route) => route.unavailableReason !== undefined)
+      .map((route) => route.key)
+
+    it('disables the products it has none of, so users see what works without opening each one', () => {
+      expect(unavailableKeys).toEqual(['functions', 'compute', 'realtime'])
+      expect(serverless.find((route) => route.key === 'functions')?.unavailableReason).toEqual(
+        expect.any(String)
+      )
+    })
+
+    it('describes every product it disables, so the hover card says what an upgrade adds', () => {
+      const other = applyProjectTypeToRoutes(generateOtherRoutes('ref', activeProject), 'spark')
+      const disabled = [...serverless, ...other].filter((route) => route.unavailableReason)
+      expect(disabled.length).toBeGreaterThan(0)
+      for (const route of disabled) expect(getPageDescription(route.link ?? '')).toBeDefined()
+    })
+
+    it('sends Authentication to its users, since the overview is the part Serverless lacks', () => {
+      expect(serverless.find((route) => route.key === 'auth')?.link).toBe('/project/ref/auth/users')
+    })
+
+    it('disables Advisors, whose pages Serverless has none of', () => {
+      const other = applyProjectTypeToRoutes(generateOtherRoutes('ref', activeProject), 'spark')
+      expect(other.find((route) => route.key === 'advisors')?.unavailableReason).toBeDefined()
+      expect(other.find((route) => route.key === 'logs')?.unavailableReason).toBeUndefined()
+    })
+  })
+
+  it("never disables a Dedicated project's products", () => {
+    const dedicated = applyProjectTypeToRoutes(
+      generateProductRoutes('ref', activeProject, { compute: true }),
+      'standard'
+    )
+    expect(dedicated.every((route) => route.unavailableReason === undefined)).toBe(true)
   })
 })
 

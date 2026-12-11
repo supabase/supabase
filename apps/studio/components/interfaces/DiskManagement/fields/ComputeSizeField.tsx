@@ -34,7 +34,6 @@ import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useProjectCapability, useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { getComputeCpuLabel } from '@/lib/compute-labels'
-import { SPARK_SIZE } from '@/lib/project-types/project-types'
 import { openUpgradeDialog } from '@/state/spark-projects-mock'
 
 const SKELETON_PLACEHOLDER_COUNT = 6
@@ -77,9 +76,6 @@ export function ComputeSectionBillingBadge({
   )
 }
 
-/** The radio value standing for the smallest size, which has no compute add-on */
-const SMALLEST_SIZE_VALUE = 'smallest'
-
 export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
   const { ref } = useParams()
   const { data: org } = useSelectedOrganizationQuery()
@@ -90,9 +86,9 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
   } = useShowMicroUpgradeBadge()
   const computeSizeCapability = useProjectCapability('computeSize')
   const { projectType } = useSelectedProjectType()
-  // PROTOTYPE: Spark is the size below Nano. It shows as the current size, and picking a larger
-  // one starts the compute upgrade rather than a resize
-  const isOnSmallestSize = projectType.id === 'spark'
+  // PROTOTYPE: a Serverless project has no compute size, so no card is checked and picking one
+  // starts the upgrade to Dedicated rather than a resize
+  const isServerless = projectType.id === 'spark'
 
   // Some project types (High Availability during Alpha) run on a fixed compute size,
   // so every option other than the project's current size is locked
@@ -134,11 +130,15 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
       control={control}
       render={({ field }) => (
         <div className="@container">
+          {isServerless && (
+            <p className="mb-4 text-sm text-foreground-light">
+              Compute is managed for you. Pick a size to upgrade this project.
+            </p>
+          )}
           <RadioGroupCard
-            value={isOnSmallestSize ? SMALLEST_SIZE_VALUE : field.value}
+            value={isServerless ? '' : field.value}
             onValueChange={(value: ComputeInstanceAddonVariantId) => {
-              // The smallest size is always the checked card, so any change picks a larger size
-              if (isOnSmallestSize) {
+              if (isServerless) {
                 if (ref !== undefined) openUpgradeDialog(ref)
                 return
               }
@@ -165,36 +165,13 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
             )}
             {showComputeOptions && (
               <>
-                {isOnSmallestSize && (
-                  <RadioGroupCardItem
-                    showIndicator={false}
-                    id={SMALLEST_SIZE_VALUE}
-                    value={SMALLEST_SIZE_VALUE}
-                    className="relative text-sm text-left flex flex-col gap-0 px-0 py-3 group w-full h-[110px]"
-                    label={
-                      <div className="w-full flex flex-col gap-3">
-                        <div className="px-3 flex justify-between">
-                          <ComputeBadge
-                            className="inline-flex font-semibold"
-                            infraComputeSize={undefined}
-                          >
-                            {SPARK_SIZE}
-                          </ComputeBadge>
-                        </div>
-                        <p className="px-3 text-sm text-foreground-light">
-                          Database, Data API, Auth and Storage
-                        </p>
-                      </div>
-                    }
-                  />
-                )}
                 {availableOptions.map((compute) => {
                   const lockedNanoDueToPlan =
                     org?.plan.id !== 'free' &&
                     project?.infra_compute_size !== 'nano' &&
                     compute.identifier === 'ci_nano'
                   const lockedByProjectType =
-                    !isOnSmallestSize &&
+                    !isServerless &&
                     !computeSizeCapability.isSupported &&
                     compute.identifier !== currentComputeVariantId
 

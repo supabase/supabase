@@ -21,7 +21,7 @@ const validProject: CreateProjectForm = {
   postgresVersionSelection: '',
   useOrioleDb: false,
   shouldRunMigrations: true,
-  isSharedCompute: false,
+  projectType: 'dedicated',
 }
 
 describe('project creation region validation', () => {

@@ -45,7 +45,7 @@ export const BackupItem = ({
 
   function getTooltipText() {
     if (restoreUnavailableOn !== undefined) {
-      return `Restoring from a backup is unavailable on ${restoreUnavailableOn} projects`
+      return `Restoring from a backup is unavailable on ${restoreUnavailableOn}`
     } else if (!isHealthy) {
       return 'Cannot be restored as project is not active'
     } else if (!canTriggerScheduledBackups) {

@@ -14,19 +14,27 @@ import {
 import {
   BlocksIcon,
   BracesIcon,
+  Clock5Icon,
+  Code2Icon,
+  LayersIcon,
   LightbulbIcon,
   ListIcon,
   SettingsIcon,
   TelescopeIcon,
   UsersIcon,
+  VaultIcon,
+  type LucideIcon,
 } from 'lucide-react'
 
 import {
   useIsExplorerEnabled,
   useUnifiedLogsPreview,
 } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { INTEGRATIONS } from '@/components/interfaces/Integrations/Landing/Integrations.constants'
+import { hasRequiredExtensions } from '@/components/interfaces/Integrations/Landing/Landing.utils'
 import { ICON_SIZE, ICON_STROKE_WIDTH } from '@/components/interfaces/Sidebar'
 import type { Route } from '@/components/ui/ui.types'
+import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-extensions-query'
 import { useProjectIssues } from '@/data/issues/useProjectIssues'
 import { EditorIndexPageLink } from '@/data/prefetchers/project.$ref.editor'
 import type { Project } from '@/data/projects/project-detail-query'
@@ -37,6 +45,7 @@ import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
 import { PRODUCT_NAME } from '@/lib/constants/compute'
 import {
   getGraduationGains,
+  getPageUnavailableReason,
   isCapabilityHidden,
   PROJECT_TYPES,
   type ProjectCapability,
@@ -302,6 +311,74 @@ export const generateOtherRoutes = (
   ]
 }
 
+/**
+ * Integrations that move up into the rail once installed, in rail order, so the ones used like
+ * products sit beside them. Data API is always installed, which also gives projects without the
+ * Integrations page (Serverless) a way to reach it.
+ */
+export const RAIL_INTEGRATIONS: { id: string; icon: LucideIcon }[] = [
+  { id: 'data_api', icon: Code2Icon },
+  { id: 'cron', icon: Clock5Icon },
+  { id: 'queues', icon: LayersIcon },
+  { id: 'vault', icon: VaultIcon },
+]
+
+/** Rail entries for the installed integrations listed in `RAIL_INTEGRATIONS` */
+export const generateIntegrationRoutes = (
+  ref: string | undefined,
+  project: Project | undefined,
+  installedIds: readonly string[]
+): Route[] => {
+  const { isProjectActive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
+
+  return RAIL_INTEGRATIONS.flatMap(({ id, icon: Icon }) => {
+    const integration = INTEGRATIONS.find((item) => item.id === id)
+    if (integration === undefined || !installedIds.includes(id)) return []
+    return [
+      {
+        key: `integrations/${id}`,
+        label: integration.name,
+        disabled: !isProjectActive,
+        icon: <Icon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+        link:
+          ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/integrations/${id}/overview`),
+      },
+    ]
+  })
+}
+
+/**
+ * The rail-listed integration whose page is open. Its page is still under /integrations, so this
+ * lights up its own entry in place of Integrations.
+ */
+export const getActiveIntegrationRoute = (
+  integrationRoutes: Route[],
+  ref: string | undefined,
+  pathname: string
+): Route | undefined =>
+  ref === undefined
+    ? undefined
+    : integrationRoutes.find((route) => pathname.startsWith(`/project/${ref}/${route.key}/`))
+
+export const useGenerateIntegrationRoutes = (): Route[] => {
+  const { ref } = useParams()
+  const { data: project } = useSelectedProjectQuery()
+  const applyProjectType = useApplyProjectTypeToRoutes()
+  const { data: extensions } = useDatabaseExtensionsQuery({
+    projectRef: ref,
+    connectionString: project?.connectionString,
+  })
+
+  const installedIds = RAIL_INTEGRATIONS.map(({ id }) => id).filter((id) => {
+    const integration = INTEGRATIONS.find((item) => item.id === id)
+    if (integration === undefined) return false
+    if (integration.requiredExtensions.length === 0) return true
+    return extensions !== undefined && hasRequiredExtensions({ integration, extensions })
+  })
+
+  return applyProjectType(generateIntegrationRoutes(ref, project, installedIds))
+}
+
 // [Joshen] Main hook to consume as it standardizes the generation of the menu items
 export const useGenerateOtherRoutes = (): Route[] => {
   const { ref } = useParams()
@@ -416,8 +493,17 @@ const ROUTE_KEY_CAPABILITIES: Partial<Record<string, ProjectCapability>> = {
 }
 
 /**
- * Drops rail entries the project type hides. Right after a project graduates, the
- * entries it gained are marked new, so the rail visibly expands rather than silently changing.
+ * Rail entries that land on a page the type can't use while other pages of the section work, and
+ * where to land instead. Auth's overview isn't on Serverless, but its users are.
+ */
+const LANDING_FALLBACKS: Record<string, { from: string; to: string }> = {
+  auth: { from: '/auth/overview', to: '/auth/users' },
+}
+
+/**
+ * Drops rail entries the project type hides, and marks the ones whose whole section it doesn't
+ * include so they show disabled with the reason. Right after a project graduates, the entries it
+ * gained are marked new, so the rail visibly expands rather than silently changing.
  */
 export function applyProjectTypeToRoutes(
   routes: Route[],
@@ -427,9 +513,18 @@ export function applyProjectTypeToRoutes(
   const gained = justGraduatedFrom ? getGraduationGains(justGraduatedFrom) : []
   return routes.flatMap((route) => {
     const capability = ROUTE_KEY_CAPABILITIES[route.key]
-    if (capability === undefined) return [route]
-    if (isCapabilityHidden(typeId, capability)) return []
-    return [gained.includes(capability) ? { ...route, isNew: true } : route]
+    if (capability !== undefined && isCapabilityHidden(typeId, capability)) return []
+
+    let link = route.link
+    const fallback = LANDING_FALLBACKS[route.key]
+    if (link !== undefined && fallback !== undefined && getPageUnavailableReason(typeId, link)) {
+      link = link.replace(fallback.from, fallback.to)
+    }
+    const unavailableReason =
+      link === undefined ? undefined : getPageUnavailableReason(typeId, link)
+    const isNew = capability !== undefined && gained.includes(capability) ? true : route.isNew
+
+    return [{ ...route, link, isNew, unavailableReason }]
   })
 }
 

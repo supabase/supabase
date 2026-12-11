@@ -4,9 +4,10 @@ import { useScaleUpgradeProgress } from '@/components/interfaces/ProjectType/use
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { DEDICATED_TYPE } from '@/lib/project-types/project-types'
 
 /**
- * Warns on every project page while a compute upgrade has the project offline. It can't be
+ * Warns on every project page while the upgrade to Dedicated has the project offline. It can't be
  * dismissed, since nothing in the project works until the upgrade is done. The upgrade's own page
  * already shows this, so it's left out there.
  */
@@ -20,7 +21,7 @@ export const ScaleUpgradeBanner = () => {
   return (
     <HeaderBanner
       variant="warning"
-      title="Upgrading your project"
+      title={`Upgrading to ${DEDICATED_TYPE}`}
       description={
         <>
           {`Your project is offline for ${SCALE_UPGRADE_DOWNTIME}. `}

@@ -244,7 +244,8 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
       },
     }
   )
-  // PROTOTYPE: the smallest compute size (Spark) has no direct database connections until compute upgrades
+  // PROTOTYPE: Serverless projects have no direct database connections until they upgrade to
+  // Dedicated
   const { isSupported: hasDirectConnections } = useProjectCapability('connectionPooling')
   const isDatabaseConnectionMode = state.mode === 'direct' || state.mode === 'orm'
   const showSharedComputeNotice = !hasDirectConnections && isDatabaseConnectionMode
@@ -319,7 +320,7 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
         {showSharedComputeNotice && (
           <UnsupportedCapabilityNotice
             capability="connectionPooling"
-            title="Direct connections need a larger size"
+            feature="Direct connections"
           />
         )}
 

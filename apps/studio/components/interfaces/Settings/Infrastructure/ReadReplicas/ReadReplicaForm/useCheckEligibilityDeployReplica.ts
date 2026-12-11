@@ -25,10 +25,11 @@ export const useCheckEligibilityDeployReplica = () => {
   const isProWithSpendCapEnabled = org?.plan.id === 'pro' && !org.usage_billing_enabled
   const readReplicasCapability = useProjectCapability('readReplicas')
   const { projectType } = useSelectedProjectType()
-  // Set when the project's type can't have read replicas at all, e.g. High Availability or Spark
+  // Set when the project's type can't have read replicas at all, e.g. High Availability or
+  // Serverless
   const readReplicasUnsupported = readReplicasCapability.isSupported
     ? undefined
-    : { typeLabel: projectType.label, reason: readReplicasCapability.reason }
+    : { typeLabel: projectType.unavailableOn, reason: readReplicasCapability.reason }
 
   const overdueInvoicesQuery = useOverdueInvoicesQuery({
     enabled: isNotOnHigherPlan,

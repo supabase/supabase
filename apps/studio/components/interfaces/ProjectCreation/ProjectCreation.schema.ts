@@ -41,8 +41,8 @@ export const FormSchema = z
     dbPassStrengthMessage: z.string().default(''),
     dbPassStrengthWarning: z.string().default(''),
     instanceSize: z.string().optional(),
-    /** PROTOTYPE: runs the project on shared compute (Spark) instead of its own instance */
-    isSharedCompute: z.boolean(),
+    /** PROTOTYPE: Serverless projects are mocked locally until the platform API creates them */
+    projectType: z.enum(['dedicated', 'serverless']),
     githubRepositoryId: z.string().optional().default(''),
     githubInstallationId: z.number().optional(),
     githubRepositoryName: z.string().optional().default(''),
@@ -114,3 +114,4 @@ export const FormSchema = z
   )
 
 export type CreateProjectForm = z.infer<typeof FormSchema>
+export type NewProjectType = CreateProjectForm['projectType']

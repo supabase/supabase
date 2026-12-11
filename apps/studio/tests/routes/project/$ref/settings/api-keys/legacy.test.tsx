@@ -68,7 +68,9 @@ describe('/project/$ref/settings/api-keys/legacy', () => {
       reason: 'High Availability projects only use publishable and secret API keys.',
       isPending: false,
     })
-    mockUseSelectedProjectType.mockReturnValue({ projectType: { label: 'High Availability' } })
+    mockUseSelectedProjectType.mockReturnValue({
+      projectType: { label: 'High Availability', unavailableOn: 'High Availability projects' },
+    })
 
     await renderLegacyApiKeys()
 

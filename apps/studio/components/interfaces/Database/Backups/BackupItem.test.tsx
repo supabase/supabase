@@ -39,7 +39,7 @@ describe('BackupItem', () => {
       <BackupItem
         index={0}
         isHealthy={true}
-        restoreUnavailableOn="High Availability"
+        restoreUnavailableOn="High Availability projects"
         backup={backup}
         onSelectBackup={vi.fn()}
       />

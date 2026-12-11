@@ -5,6 +5,7 @@ import { cn } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { useInstalledIntegrations } from '@/components/interfaces/Integrations/Landing/useInstalledIntegrations'
+import { RAIL_INTEGRATIONS } from '@/components/layouts/Navigation/NavigationBar/NavigationBar.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { DOCS_URL } from '@/lib/constants'
@@ -58,7 +59,11 @@ export const MarketplaceProductMenu = () => {
   const routePattern = useRoutePattern()
   const { ref, id: activeIntegrationId, type, source } = useParams()
 
-  const { installedIntegrations, isLoading } = useInstalledIntegrations()
+  const { installedIntegrations: allInstalled, isLoading } = useInstalledIntegrations()
+  // The ones the rail already lists sit there instead
+  const installedIntegrations = allInstalled.filter(
+    (integration) => !RAIL_INTEGRATIONS.some(({ id }) => id === integration.id)
+  )
 
   const baseHref = `/project/${ref}/integrations`
   const isDiscoverActive = routePattern === '/project/$ref/integrations' && !type && !source

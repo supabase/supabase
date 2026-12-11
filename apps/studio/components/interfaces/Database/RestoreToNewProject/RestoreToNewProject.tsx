@@ -153,7 +153,7 @@ export const RestoreToNewProject = () => {
     return (
       <UnsupportedCapabilityNotice
         capability="restoreToNewProject"
-        feature="Restoring to a new project"
+        feature="Restore to a new project"
       />
     )
   }

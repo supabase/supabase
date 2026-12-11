@@ -194,8 +194,8 @@ export const HomePageActions = ({ slug: _slug, hideNewProject = false }: HomePag
           />
 
           <FilterPopover
-            name="Size"
-            title="Filter projects by size"
+            name="Type"
+            title="Filter projects by type"
             options={PROJECT_TYPE_FILTER_OPTIONS}
             activeOptions={filterType}
             valueKey="key"

@@ -30,7 +30,7 @@ import {
   getGraduationGains,
   type ProjectCapability,
 } from '@/lib/project-types/project-types'
-import { SPARK_SIZE } from '@/lib/project-types/project-types'
+import { DEDICATED_TYPE } from '@/lib/project-types/project-types'
 import {
   closeUpgradeDialog,
   openUpgradeReview,
@@ -50,7 +50,7 @@ const UPGRADE_HIGHLIGHTS: ProjectCapability[] = [
 ]
 
 /**
- * Upgrades a project's compute, from shared compute to its own instance. Mounted once in ProjectLayout and opened with
+ * Upgrades a project from Serverless to Dedicated. Mounted once in ProjectLayout and opened with
  * `openUpgradeDialog(ref)` from anywhere that hits a missing capability.
  *
  * Follows the compute size change: review the monthly cost before and after here, then the
@@ -89,9 +89,10 @@ export function UpgradeProjectDialog() {
     <Dialog open={isOpen} onOpenChange={(open) => !open && closeUpgradeDialog()}>
       <DialogContent className="min-w-[560px] p-0 gap-0 overflow-hidden">
         <DialogHeader className="px-5 py-4">
-          <DialogTitle>Upgrade size</DialogTitle>
+          <DialogTitle>{`Upgrade to ${DEDICATED_TYPE}`}</DialogTitle>
           <DialogDescription>
-            {`Moves this project from ${SPARK_SIZE} to a larger size. Offline for a few minutes. Your data, API keys and users stay the same.`}
+            Unlocks all of Supabase for this project. Offline for a few minutes. Your data, API keys
+            and users stay the same.
           </DialogDescription>
         </DialogHeader>
         <DialogSectionSeparator />
@@ -100,13 +101,13 @@ export function UpgradeProjectDialog() {
           <Admonition
             type="default"
             className="border-x-0 border-t-0 rounded-none"
-            title={`Free Plan includes ${quote.limit} projects on larger sizes`}
+            title={`Free Plan includes ${quote.limit} ${DEDICATED_TYPE} projects`}
             description={
               <div className="flex flex-col items-start gap-y-3">
                 <p>Upgrade your plan to add another.</p>
                 <UpgradePlanButton
                   source="sparkProjectUpgrade"
-                  featureProposition="upgrade a project's size"
+                  featureProposition={`upgrade a project to ${DEDICATED_TYPE}`}
                   onClick={() => closeUpgradeDialog()}
                 />
               </div>

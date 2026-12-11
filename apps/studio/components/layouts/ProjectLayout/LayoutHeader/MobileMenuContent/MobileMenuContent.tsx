@@ -15,7 +15,9 @@ import {
   generateProductRoutes,
   generateSettingsRoutes,
   generateLightweightRoutes,
+  getActiveIntegrationRoute,
   useApplyProjectTypeToRoutes,
+  useGenerateIntegrationRoutes,
   useGenerateOtherRoutes,
   useGenerateToolRoutes,
 } from '@/components/layouts/Navigation/NavigationBar/NavigationBar.utils'
@@ -100,7 +102,16 @@ export function MobileMenuContent({
     ? generateLightweightRoutes(ref, project, { compute: computeEnabled })
     : applyProjectType(allProductRoutes)
   const allOtherRoutes = useGenerateOtherRoutes()
-  const otherRoutes = isLightweight ? [] : allOtherRoutes
+  const allIntegrationRoutes = useGenerateIntegrationRoutes()
+  // Same grouping as the desktop rail: Integrations leads its own group, after the installed ones
+  // listed by name
+  const otherRoutes = isLightweight
+    ? []
+    : allOtherRoutes.filter((route) => route.key !== 'integrations')
+  const integrationRoutes = isLightweight
+    ? []
+    : [...allIntegrationRoutes, ...allOtherRoutes.filter((route) => route.key === 'integrations')]
+  const activeIntegrationRoute = getActiveIntegrationRoute(allIntegrationRoutes, ref, pathname)
   const settingsRoutes = useMemo(() => generateSettingsRoutes(ref), [ref])
 
   const homeRoute: Route = useMemo(
@@ -118,6 +129,7 @@ export function MobileMenuContent({
     ...toolRoutes,
     ...productRoutes,
     ...otherRoutes,
+    ...integrationRoutes,
     ...settingsRoutes,
   ]
 
@@ -193,6 +205,21 @@ export function MobileMenuContent({
               <SidebarGroup className="gap-0.5">
                 {otherRoutes.map((route) => renderRoute(route, activeRoute === route.key))}
               </SidebarGroup>
+              {integrationRoutes.length > 0 && (
+                <>
+                  <Separator className="mx-2 w-auto bg-sidebar-border" />
+                  <SidebarGroup className="gap-0.5">
+                    {integrationRoutes.map((route) =>
+                      renderRoute(
+                        route,
+                        activeIntegrationRoute === undefined
+                          ? activeRoute === route.key
+                          : activeIntegrationRoute.key === route.key
+                      )
+                    )}
+                  </SidebarGroup>
+                </>
+              )}
               <Separator className="mx-2 w-auto bg-sidebar-border" />
               <SidebarGroup className="gap-0.5">
                 {settingsRoutes.map((route) => renderRoute(route, activeRoute === route.key))}

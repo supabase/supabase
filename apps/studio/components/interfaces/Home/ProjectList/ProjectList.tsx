@@ -192,7 +192,7 @@ export const ProjectList = ({ organization: organization_, rewriteHref }: Projec
                 </TableHeadSort>
               </TableHead>
               <TableHead className={cn(noResults && 'text-foreground-muted')}>Status</TableHead>
-              <TableHead className={cn(noResults && 'text-foreground-muted')}>Size</TableHead>
+              <TableHead className={cn(noResults && 'text-foreground-muted')}>Compute</TableHead>
               <TableHead className={cn(noResults && 'text-foreground-muted')}>Region</TableHead>
               <TableHead
                 className={cn(noResults && 'text-foreground-muted')}

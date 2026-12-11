@@ -75,7 +75,7 @@ export function ComputeSection({
         id="compute"
         className="scroll-mt-24 flex flex-col gap-4"
       >
-        <UnsupportedCapabilityNotice capability="computeSize" feature="Compute size changes" />
+        <UnsupportedCapabilityNotice capability="computeSize" feature="Compute size" />
         <ComputeSizeField form={form} disabled={disabled} />
       </PageSectionContent>
     </PageSection>

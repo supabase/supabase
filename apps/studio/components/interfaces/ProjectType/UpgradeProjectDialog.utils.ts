@@ -16,7 +16,7 @@ export type ScaleUpgradeQuote =
     }
 
 /**
- * What upgrading one Spark project to Scale changes on the bill, priced the way creating a
+ * What switching one Serverless project to Dedicated changes on the bill, priced the way creating a
  * project of each type is.
  *
  * - Spark: the organization's first 100 are free. Past that, each one costs $1 a month, so
@@ -63,7 +63,7 @@ export const SCALE_UPGRADE_STEPS = [
     label: 'Provision',
     estimateMinutes: 2,
     isOffline: false,
-    detail: 'Your project keeps serving requests while its larger size starts.',
+    detail: 'Your project keeps serving requests while its Dedicated compute starts.',
   },
   {
     label: 'Copy data',

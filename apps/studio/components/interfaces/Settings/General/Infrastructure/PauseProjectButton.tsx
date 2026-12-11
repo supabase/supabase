@@ -77,7 +77,7 @@ export const PauseProjectButton = () => {
     if (isPaused) {
       return `Your ${entityLabel} is already paused`
     } else if (!isPauseSupported) {
-      return `Pausing is unavailable on ${projectType.label} projects`
+      return `Pausing is unavailable on ${projectType.unavailableOn}`
     } else if (!canPauseProject) {
       return `You need additional permissions to pause this ${entityLabel}`
     } else if (isProjectUnhealthy) {

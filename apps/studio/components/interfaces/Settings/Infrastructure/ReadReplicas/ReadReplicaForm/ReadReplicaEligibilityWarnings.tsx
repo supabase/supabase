@@ -128,7 +128,7 @@ export const ReadReplicaEligibilityWarnings = ({
   if (readReplicasUnsupported !== undefined) {
     blockers.push({
       key: 'unsupported-project-type',
-      title: `Read replicas are unavailable for ${readReplicasUnsupported.typeLabel} projects`,
+      title: `Read replicas are unavailable on ${readReplicasUnsupported.typeLabel}`,
       body: <p>{readReplicasUnsupported.reason}</p>,
     })
   }

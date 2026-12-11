@@ -71,7 +71,7 @@ export const ConnectionPooling = () => {
   const isAws = useIsAwsCloudProvider()
   const { data: project } = useSelectedProjectQuery()
   // High Availability projects run managed poolers we describe below; other types without pooling
-  // configuration (Spark) only get the unsupported notice.
+  // configuration (Serverless) only get the unsupported notice.
   const { isHighAvailability } = useHighAvailability()
   const { isSupported: isPoolingConfigurable, isPending: isProjectPending } =
     useProjectCapability('connectionPooling')

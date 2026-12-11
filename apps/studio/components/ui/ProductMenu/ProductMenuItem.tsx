@@ -2,6 +2,10 @@ import { Badge, Button, Menu } from 'ui'
 
 import { ProductMenuGroupItem } from './ProductMenu.types'
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import {
+  UnavailableNavHoverCard,
+  usePageUnavailableReason,
+} from '@/components/ui/ProjectCapability/UnavailableNavHoverCard'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 
 interface ProductMenuItemProps {
@@ -30,6 +34,7 @@ export const ProductMenuItem = ({
     shortcutId,
     isLoading,
   } = item
+  const unavailableReason = usePageUnavailableReason(url && !isExternal ? url : undefined)
 
   const menuItem = (
     <Menu.Item icon={icon} active={isActive} onClick={onClick}>
@@ -63,6 +68,14 @@ export const ProductMenuItem = ({
 
   if (disabled) {
     return <div className="opacity-50 pointer-events-none">{menuItem}</div>
+  }
+
+  if (unavailableReason !== undefined) {
+    return (
+      <UnavailableNavHoverCard label={name} url={url}>
+        <div className="opacity-50 pointer-events-none">{menuItem}</div>
+      </UnavailableNavHoverCard>
+    )
   }
 
   if (url) {

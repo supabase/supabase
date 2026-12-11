@@ -1,4 +1,4 @@
-import { Navigate, useNavigate } from '@tanstack/react-router'
+import { Navigate, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Button } from 'ui'
@@ -13,7 +13,7 @@ import {
 } from '@/components/interfaces/ProjectType/useScaleUpgradeProgress'
 import { WorkingIllustration } from '@/components/ui/WorkingIllustration'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { SPARK_SIZE } from '@/lib/project-types/project-types'
+import { DEDICATED_TYPE } from '@/lib/project-types/project-types'
 import {
   closeUpgradeReview,
   dismissUpgradeComplete,
@@ -24,21 +24,21 @@ const STAGE_TRANSITION = { duration: 0.3, ease: 'easeOut' } as const
 
 const STAGE_HEADINGS: Record<ScaleUpgradeStage, { title: string; description: string }> = {
   review: {
-    title: 'Upgrade size',
+    title: `Upgrade to ${DEDICATED_TYPE}`,
     description: 'Your data, files, users, API URL and API keys stay the same.',
   },
   upgrading: {
-    title: 'Upgrading your project',
+    title: `Upgrading to ${DEDICATED_TYPE}`,
     description: 'You can leave this page. The upgrade carries on.',
   },
   complete: {
-    title: 'Upgrade complete',
+    title: `Now on ${DEDICATED_TYPE}`,
     description: 'Back online, with Realtime, Edge Functions and the rest of Supabase.',
   },
 }
 
 /**
- * A shared compute project's upgrade to its own instance, from reviewing what each step does to continuing into
+ * A Serverless project's upgrade to Dedicated, from reviewing what each step does to continuing into
  * the full Studio. It's the upgrade's own page, and while the upgrade runs it also stands in for
  * every project page but Home, since the project is offline and its pages are about to change.
  *
@@ -48,6 +48,8 @@ const STAGE_HEADINGS: Record<ScaleUpgradeStage, { title: string; description: st
  */
 export const ScaleUpgradeState = () => {
   const navigate = useNavigate()
+  const router = useRouter()
+  const canGoBack = useCanGoBack()
   const { data: project } = useSelectedProjectQuery()
   const { stage, currentStep } = useScaleUpgradeProgress()
 
@@ -58,7 +60,9 @@ export const ScaleUpgradeState = () => {
 
   const handleCancel = () => {
     closeUpgradeReview()
-    navigate({ to: '/project/$ref/settings/general', params: { ref: project.ref } })
+    // Back to the page that offered the upgrade, e.g. Infrastructure or a blocked feature
+    if (canGoBack) router.history.back()
+    else navigate({ to: '/project/$ref', params: { ref: project.ref } })
   }
 
   const handleContinue = () => {
@@ -87,13 +91,11 @@ export const ScaleUpgradeState = () => {
             {stage === 'review' && (
               <StagePart key="review">
                 <div className="flex items-center justify-between gap-x-4">
-                  <p className="text-sm text-foreground-lighter">
-                    {`You can't move back to ${SPARK_SIZE} afterward.`}
-                  </p>
+                  <p className="text-sm text-foreground-lighter">You can't undo this afterward.</p>
                   <div className="flex shrink-0 gap-x-2">
                     <Button onClick={handleCancel}>Cancel</Button>
                     <Button variant="primary" onClick={() => startGraduation(project.ref)}>
-                      Start upgrade
+                      {`Upgrade to ${DEDICATED_TYPE}`}
                     </Button>
                   </div>
                 </div>

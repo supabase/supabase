@@ -1,23 +1,26 @@
-import { ServerIcon } from 'lucide-react'
+import { LockIcon } from 'lucide-react'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 
-import { UpgradeProjectButton } from './UnsupportedCapabilityNotice'
-import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
+import { getUpgradeToUnlockTitle, UpgradeProjectButton } from './UnsupportedCapabilityNotice'
+
+interface UnavailablePageEmptyStateProps {
+  label: string
+  /** What the page is for, the same line its nav hover card shows */
+  description?: string
+}
 
 /**
- * Stands in for a page the project's compute size doesn't include, where no single capability
+ * Stands in for a page the project's type doesn't include, where no single capability
  * covers the page (see `getUnavailablePage`). Pages with a capability use
  * `UnsupportedCapabilityEmptyState`.
  */
-export function UnavailablePageEmptyState({ label }: { label: string }) {
-  const { projectType } = useSelectedProjectType()
-
+export function UnavailablePageEmptyState({ label, description }: UnavailablePageEmptyStateProps) {
   return (
     <div className="flex h-full w-full items-center justify-center p-8">
       <EmptyStatePresentational
-        icon={ServerIcon}
-        title={`Choose a larger size to use ${label}`}
-        description={`Not included on ${projectType.unavailableOn}.`}
+        icon={LockIcon}
+        title={getUpgradeToUnlockTitle(label === 'Page' ? 'this page' : label)}
+        description={description}
         className="w-full max-w-md mx-auto"
       >
         <UpgradeProjectButton variant="primary" />

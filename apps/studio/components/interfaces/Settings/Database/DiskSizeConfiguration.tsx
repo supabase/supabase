@@ -112,7 +112,7 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
                                 text: !canUpdateDiskSizeConfig
                                   ? 'You need additional permissions to increase the disk size'
                                   : !isDiskManagementSupported
-                                    ? `Disk size management is unavailable for ${projectType.label} projects`
+                                    ? `Disk size management is unavailable on ${projectType.unavailableOn}`
                                     : undefined,
                               },
                             }}

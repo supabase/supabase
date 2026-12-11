@@ -23,7 +23,7 @@ export const getIPv4DisabledReason = ({
   unsupportedOn,
 }: IPv4DisabledReasonOptions) => {
   if (unsupportedOn !== undefined) {
-    return `Dedicated IPv4 address is unavailable on ${unsupportedOn} projects`
+    return `Dedicated IPv4 address is unavailable on ${unsupportedOn}`
   }
 
   if (!isAws) {
@@ -64,7 +64,7 @@ export const getPitrDisabledReason = ({
   unsupportedOn,
 }: PitrDisabledReasonOptions) => {
   if (unsupportedOn !== undefined) {
-    return `Point in time recovery is unavailable on ${unsupportedOn} projects`
+    return `Point in time recovery is unavailable on ${unsupportedOn}`
   }
 
   if (!isProjectActive) {
@@ -103,7 +103,7 @@ export const getCustomDomainDisabledReason = ({
   unsupportedOn,
 }: CustomDomainDisabledReasonOptions) => {
   if (unsupportedOn !== undefined) {
-    return `Custom domain is unavailable on ${unsupportedOn} projects`
+    return `Custom domain is unavailable on ${unsupportedOn}`
   }
 
   if (!isProjectActive) {

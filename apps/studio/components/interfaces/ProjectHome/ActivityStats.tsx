@@ -188,7 +188,7 @@ export const ActivityStats = () => {
         <SingleStat
           href={getInfrastructurePath(ref)}
           icon={<CpuIcon size={18} strokeWidth={1.5} className="text-foreground" />}
-          label={<span>Size</span>}
+          label={<span>Compute</span>}
           trackingProperties={{ stat_type: 'compute' }}
           value={
             <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">

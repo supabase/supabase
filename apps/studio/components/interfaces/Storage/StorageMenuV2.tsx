@@ -1,10 +1,15 @@
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
+import type { ReactNode } from 'react'
 import { Badge, Menu } from 'ui'
 
 import { BUCKET_TYPES } from './Storage.constants'
 import { useStorageV2Page } from './Storage.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import {
+  UnavailableNavHoverCard,
+  usePageUnavailableReason,
+} from '@/components/ui/ProjectCapability/UnavailableNavHoverCard'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import {
   useIsAnalyticsBucketsEnabled,
@@ -68,26 +73,19 @@ export const StorageMenuV2 = () => {
               (type === 'vectors' && isVectorBucketsEnabled)
             const shortcutId = BUCKET_TYPE_SHORTCUTS[type as keyof typeof BUCKET_TYPES]
 
-            const item = (
-              <DynamicLink href={`/project/${ref}/storage/${type}`}>
-                <Menu.Item rounded active={isSelected}>
+            return (
+              <div key={type}>
+                <StorageMenuLink
+                  href={`/project/${ref}/storage/${type}`}
+                  label={config.displayName}
+                  isActive={isSelected}
+                  shortcutId={shortcutId}
+                >
                   <div className="flex items-center justify-between">
                     <p className="truncate">{config.displayName}</p>
                     {isAlphaEnabled && <Badge variant="success">New</Badge>}
                   </div>
-                </Menu.Item>
-              </DynamicLink>
-            )
-
-            return (
-              <div key={type}>
-                {shortcutId ? (
-                  <ShortcutTooltip shortcutId={shortcutId} side="right" delayDuration={1000}>
-                    {item}
-                  </ShortcutTooltip>
-                ) : (
-                  item
-                )}
+                </StorageMenuLink>
               </div>
             )
           })}
@@ -99,33 +97,62 @@ export const StorageMenuV2 = () => {
             <div className="md:mx-3">
               <Menu.Group title={<span className="uppercase font-mono">Configuration</span>} />
 
-              <ShortcutTooltip
+              <StorageMenuLink
+                href={`/project/${ref ?? '_'}/storage/s3`}
+                label="S3"
+                isActive={page === 's3'}
                 shortcutId={SHORTCUT_IDS.NAV_STORAGE_S3}
-                side="right"
-                delayDuration={1000}
               >
-                <Link to="/project/$ref/storage/s3" params={{ ref: ref ?? '_' }}>
-                  <Menu.Item rounded active={page === 's3'}>
-                    <p className="truncate">S3</p>
-                  </Menu.Item>
-                </Link>
-              </ShortcutTooltip>
+                <p className="truncate">S3</p>
+              </StorageMenuLink>
 
-              <ShortcutTooltip
+              <StorageMenuLink
+                href={`/project/${ref ?? '_'}/storage/signing-keys`}
+                label="URL signing keys"
+                isActive={page === 'signing-keys'}
                 shortcutId={SHORTCUT_IDS.NAV_STORAGE_SIGNING_KEYS}
-                side="right"
-                delayDuration={1000}
               >
-                <Link to="/project/$ref/storage/signing-keys" params={{ ref: ref ?? '_' }}>
-                  <Menu.Item rounded active={page === 'signing-keys'}>
-                    <p className="truncate">URL signing keys</p>
-                  </Menu.Item>
-                </Link>
-              </ShortcutTooltip>
+                <p className="truncate">URL signing keys</p>
+              </StorageMenuLink>
             </div>
           </>
         )}
       </div>
     </Menu>
+  )
+}
+
+interface StorageMenuLinkProps {
+  href: string
+  label: string
+  isActive: boolean
+  shortcutId?: ShortcutId
+  children: ReactNode
+}
+
+/** A menu link, shown disabled with why when the project's type doesn't include the page */
+const StorageMenuLink = ({ href, label, isActive, shortcutId, children }: StorageMenuLinkProps) => {
+  const unavailableReason = usePageUnavailableReason(href)
+  const menuItem = (
+    <Menu.Item rounded active={isActive}>
+      {children}
+    </Menu.Item>
+  )
+
+  if (unavailableReason !== undefined) {
+    return (
+      <UnavailableNavHoverCard label={label} url={href}>
+        <div className="opacity-50 pointer-events-none">{menuItem}</div>
+      </UnavailableNavHoverCard>
+    )
+  }
+
+  const link = <DynamicLink href={href}>{menuItem}</DynamicLink>
+  return shortcutId ? (
+    <ShortcutTooltip shortcutId={shortcutId} side="right" delayDuration={1000}>
+      {link}
+    </ShortcutTooltip>
+  ) : (
+    link
   )
 }

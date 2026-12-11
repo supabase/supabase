@@ -49,7 +49,7 @@ vi.mock('@/hooks/misc/useHighAvailability', () => ({
 vi.mock('@/hooks/misc/useProjectType', () => ({
   useProjectCapability: mockUseProjectCapability,
   useSelectedProjectType: () => ({
-    projectType: { label: 'Spark', unavailableOn: 'Spark' },
+    projectType: { label: 'Serverless', unavailableOn: 'Serverless projects' },
   }),
 }))
 
@@ -169,19 +169,23 @@ describe('ConnectionPooling', () => {
     expectEveryQueryCall(mockUseMaxConnectionsQuery, true)
   })
 
-  it('replaces the pooling settings with an explanation on types without pooling, like Spark', () => {
-    // Spark connects through the Data API, so there are no poolers to show or configure
+  it('replaces the pooling settings with an explanation on types without pooling, like Serverless', () => {
+    // Serverless connects through the Data API, so there are no poolers to show or configure
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
     mockUseProjectCapability.mockReturnValue({
       isSupported: false,
-      reason: 'Spark projects connect through the Data API.',
+      reason: 'Serverless projects connect through the Data API.',
       isPending: false,
     })
 
     customRender(<ConnectionPooling />)
 
-    expect(screen.getByText('Connection pooling unavailable on Spark')).toBeInTheDocument()
-    expect(screen.getByText('Spark projects connect through the Data API.')).toBeInTheDocument()
+    expect(
+      screen.getByText('Connection pooling unavailable on Serverless projects')
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Serverless projects connect through the Data API.')
+    ).toBeInTheDocument()
     expect(screen.queryByText('Connection poolers')).not.toBeInTheDocument()
     expectEveryQueryCall(mockUsePgbouncerConfigQuery, false)
   })

@@ -17,4 +17,6 @@ export interface Route {
    * fires. Ignored if `link` is not set.
    */
   shortcutId?: ShortcutId
+  /** Set when none of the page works for the project's type, to show it disabled with why */
+  unavailableReason?: string
 }

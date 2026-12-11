@@ -1,14 +1,14 @@
-import { SPARK_SIZE, type ProjectTypeId } from '@/lib/project-types/project-types'
+import { PROJECT_TYPES, type ProjectTypeId } from '@/lib/project-types/project-types'
 
-// Filters by what the project runs on. Keys stay strings, as the URL's filter is read as strings
+// Filters by project type. Keys stay strings, as the URL's filter is read as strings
 export const PROJECT_TYPE_FILTER_OPTIONS: { key: string; label: string }[] = [
-  { key: 'spark', label: SPARK_SIZE },
-  { key: 'standard', label: 'Larger sizes' },
-  { key: 'multigres', label: 'High Availability' },
+  { key: 'standard', label: PROJECT_TYPES.standard.label },
+  { key: 'spark', label: PROJECT_TYPES.spark.label },
+  { key: 'multigres', label: PROJECT_TYPES.multigres.label },
 ]
 
 /**
- * PROTOTYPE: Spark is a local tag, so the type filter runs on the pages already loaded. Once the
+ * PROTOTYPE: Serverless is a local tag, so the type filter runs on the pages already loaded. Once the
  * API reports project types this belongs with the status filter in the request.
  */
 export function filterProjectsByType<T>(

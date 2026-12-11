@@ -34,7 +34,7 @@ export const SSLConfiguration = () => {
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef: ref })
 
-  // Project types without SSL enforcement (High Availability, Spark) always enforce SSL and the
+  // Project types without SSL enforcement (High Availability, Serverless) always enforce SSL and the
   // API rejects any attempt to read or change the setting, so skip the query for them and show
   // the setting as always on.
   const { isSupported: isSSLConfigurable, isPending: isProjectPending } =
@@ -97,7 +97,7 @@ export const SSLConfiguration = () => {
 
   let switchTooltipMessage: string | undefined
   if (isAlwaysEnforced) {
-    switchTooltipMessage = `SSL is always enforced on ${projectType.label} projects`
+    switchTooltipMessage = `SSL is always enforced on ${projectType.unavailableOn}`
   } else if (!canUpdateSSLEnforcement) {
     switchTooltipMessage =
       'You need additional permissions to update SSL enforcement for your project'

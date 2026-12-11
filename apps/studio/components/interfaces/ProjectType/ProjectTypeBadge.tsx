@@ -10,9 +10,8 @@ interface ProjectTypeBadgeProps {
 }
 
 /**
- * Shows shared compute (Spark) where a compute size would be, since it's the smallest size rather
- * than a kind of project. Other types show their compute size, and High Availability keeps its
- * own `HighAvailabilityBadge`.
+ * Shows Serverless where a compute size would be, since a Serverless project has none. Dedicated
+ * projects show their compute size, and High Availability keeps its own `HighAvailabilityBadge`.
  */
 export function ProjectTypeBadge({
   typeId,

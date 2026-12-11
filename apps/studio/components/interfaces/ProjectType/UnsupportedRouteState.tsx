@@ -3,6 +3,7 @@ import { ZapIcon } from 'lucide-react'
 import { Button } from 'ui'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 
+import { getUpgradePromptTitle } from '@/components/ui/ProjectCapability/UnsupportedCapabilityNotice'
 import { useSelectedProjectType } from '@/hooks/misc/useProjectType'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import {
@@ -22,11 +23,12 @@ export function UnsupportedRouteState({ capability }: { capability?: ProjectCapa
   const result = capability ? getCapability(projectType.id, capability) : undefined
   const reason =
     result === undefined || result.isSupported
-      ? `Not included on ${projectType.unavailableOn}. ${projectType.graduatesTo ? 'Choose a larger size to use it.' : ''}`.trim()
+      ? `Not included on ${projectType.unavailableOn}.`
       : result.reason
-  const title = capability
-    ? `${CAPABILITY_LABELS[capability]} unavailable on ${projectType.unavailableOn}`
-    : `Unavailable on ${projectType.unavailableOn}`
+  const title = getUpgradePromptTitle(
+    projectType,
+    capability ? CAPABILITY_LABELS[capability] : undefined
+  )
 
   return (
     <div className="flex h-full w-full items-center justify-center p-8">
@@ -39,7 +41,7 @@ export function UnsupportedRouteState({ capability }: { capability?: ProjectCapa
         <div className="flex items-center gap-x-2">
           {projectType.graduatesTo !== undefined && project && (
             <Button variant="primary" onClick={() => openUpgradeDialog(project.ref)}>
-              Upgrade compute
+              Upgrade
             </Button>
           )}
           {project && (
