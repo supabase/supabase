@@ -1,3 +1,4 @@
+import { getDoBlockDelimiter } from '../../../helpers'
 import {
   ident,
   joinSqlFragments,
@@ -287,8 +288,16 @@ export const getFDWsSql = (): SafeSqlFragment => {
 export function getCreateForeignDataWrapperSql(
   wrapperMeta: SimplifiedWrapperMeta
 ): SafeSqlFragment {
+  // The wrapper, handler and validator names flow into the DO block body, so
+  // the delimiter must not appear in any of them (e.g. a name containing `$$`
+  // would otherwise terminate a `$$`-quoted block early).
+  const doBlockDelimiter = getDoBlockDelimiter([
+    wrapperMeta.name,
+    wrapperMeta.handlerName,
+    wrapperMeta.validatorName,
+  ])
   return safeSql`
-    do $$
+    do ${doBlockDelimiter}
     begin
       if not exists (
         select 1 from pg_catalog.pg_foreign_data_wrapper where fdwname = ${literal(wrapperMeta.name)}
@@ -300,7 +309,7 @@ export function getCreateForeignDataWrapperSql(
           ${literal(wrapperMeta.validatorName)}
         );
       end if;
-    end $$;
+    end ${doBlockDelimiter};
   `
 }
 
@@ -334,12 +343,30 @@ export function getCreateFDWSql({
   const encryptedOptions = wrapperMeta.server.options.filter((option) => option.encrypted)
   const unencryptedOptions = wrapperMeta.server.options.filter((option) => !option.encrypted)
 
+  // The server name, option names and values, table and schema names flow into
+  // the DO blocks below, so the delimiter must not appear in any of them (e.g.
+  // a secret value containing `$$` would otherwise terminate a `$$`-quoted
+  // block early).
+  const doBlockDelimiter = getDoBlockDelimiter(
+    [
+      formState.server_name,
+      ...Object.values(formState),
+      ...wrapperMeta.server.options.map((option) => option.name),
+      wrapperMeta.name,
+      wrapperMeta.handlerName,
+      wrapperMeta.validatorName,
+      sourceSchema,
+      targetSchema,
+      ...tables.flatMap((table) => [table.schema_name, table.table_name]),
+    ].filter((v): v is string => typeof v === 'string')
+  )
+
   const createEncryptedKeysSqlArray = encryptedOptions.map((option) => {
     const key = `${formState.server_name}_${option.name}`
     const quotedValue = literal(formState[option.name] || '')
 
     return safeSql`
-      do $$
+      do ${doBlockDelimiter}
       begin
         if ${isUsingOldWrappersSql} then
           create extension if not exists pgsodium;
@@ -359,7 +386,7 @@ export function getCreateFDWSql({
             new_name := ${literal(key)}
           );
         end if;
-      end $$;
+      end ${doBlockDelimiter};
     `
   })
 
@@ -382,7 +409,7 @@ export function getCreateFDWSql({
   )
 
   const createServerSql = safeSql`
-    do $$
+    do ${doBlockDelimiter}
     declare
       -- Old wrappers has an implicit dependency on pgsodium. For new wrappers
       -- we use Vault directly.
@@ -418,7 +445,7 @@ export function getCreateFDWSql({
           ','
         )}
       );
-    end $$;
+    end ${doBlockDelimiter};
   `
 
   const createTablesSql = joinSqlFragments(
@@ -458,6 +485,15 @@ export const getDeleteFDWSql = ({
   const encryptedOptions = wrapperMeta.server.options.filter((option) => option.encrypted)
   const currentServerOptions = parseOptionsArray(wrapper.server_options)
 
+  // The wrapper and server names and the stored secret ids flow into the DO
+  // blocks below, so the delimiter must not appear in any of them (e.g. a
+  // name containing `$$` would otherwise terminate a `$$`-quoted block early).
+  const doBlockDelimiter = getDoBlockDelimiter(
+    [wrapper.name, wrapper.server_name, ...Object.values(currentServerOptions)].filter(
+      (v): v is string => typeof v === 'string'
+    )
+  )
+
   // Secrets are looked up by the id already stored in the server's own option
   // value, never by a guessed name - the naming convention for new secrets has
   // changed more than once across this feature's history, but the stored id is
@@ -468,7 +504,7 @@ export const getDeleteFDWSql = ({
       const existingSecretId = currentServerOptions[option.name]
 
       return safeSql`
-        do $$
+        do ${doBlockDelimiter}
         begin
           if ${isUsingOldWrappersSql} then
             delete from vault.secrets where key_id = ${literal(existingSecretId)};
@@ -476,7 +512,7 @@ export const getDeleteFDWSql = ({
           else
             delete from vault.secrets where id = ${literal(existingSecretId)}::uuid;
           end if;
-        end $$;
+        end ${doBlockDelimiter};
       `
     })
 
@@ -502,7 +538,7 @@ export const getDeleteFDWSql = ({
 
     drop server if exists ${ident(wrapper.server_name)} cascade;
 
-    do $$
+    do ${doBlockDelimiter}
     begin
       if not exists (
         select 1
@@ -512,7 +548,7 @@ export const getDeleteFDWSql = ({
       ) then
         execute format('drop foreign data wrapper if exists %I cascade', ${literal(wrapper.name)});
       end if;
-    end $$;
+    end ${doBlockDelimiter};
 
     ${deleteEncryptedSecretsSql}
   `
@@ -553,6 +589,20 @@ export const getUpdateFDWSql = ({
   const unencryptedOptions = wrapperMeta.server.options.filter((option) => !option.encrypted)
   const currentServerOptions = parseOptionsArray(wrapper.server_options)
 
+  // The new server name, option names and values and the stored secret ids
+  // flow into the DO blocks below, so the delimiter must not appear in any of
+  // them (e.g. a secret value containing `$$` would otherwise terminate a
+  // `$$`-quoted block early).
+  const doBlockDelimiter = getDoBlockDelimiter(
+    [
+      newServerName,
+      wrapper.server_name,
+      ...Object.values(formState),
+      ...Object.values(currentServerOptions),
+      ...wrapperMeta.server.options.map((option) => option.name),
+    ].filter((v): v is string => typeof v === 'string')
+  )
+
   const serverOptionClauses: SafeSqlFragment[] = []
   const encryptedOptionSqlArray: SafeSqlFragment[] = []
 
@@ -579,7 +629,7 @@ export const getUpdateFDWSql = ({
     if (newValue && existingSecretId !== undefined) {
       // Secret already exists: update its value in place instead of deleting and recreating it.
       encryptedOptionSqlArray.push(safeSql`
-        do $$
+        do ${doBlockDelimiter}
         declare
           v_secret_id uuid;
         begin
@@ -594,12 +644,12 @@ export const getUpdateFDWSql = ({
             new_secret := ${literal(newValue)},
             new_name := ${literal(newSecretName)}
           );
-        end $$;
+        end ${doBlockDelimiter};
       `)
     } else if (newValue && existingSecretId === undefined) {
       // Option newly populated: create the secret then wire it up as a server option.
       encryptedOptionSqlArray.push(safeSql`
-        do $$
+        do ${doBlockDelimiter}
         begin
           if ${isUsingOldWrappersSql} then
             create extension if not exists pgsodium;
@@ -617,9 +667,9 @@ export const getUpdateFDWSql = ({
               new_name := ${literal(newSecretName)}
             );
           end if;
-        end $$;
+        end ${doBlockDelimiter};
 
-        do $$
+        do ${doBlockDelimiter}
         declare
           v_secret_ref text;
         begin
@@ -630,13 +680,13 @@ export const getUpdateFDWSql = ({
           end if;
 
           execute format('alter server ${ident(newServerName)} options (add ${ident(option.name)} %L)', v_secret_ref);
-        end $$;
+        end ${doBlockDelimiter};
       `)
     } else if (!newValue && existingSecretId !== undefined) {
       // Option cleared: drop the server option and delete the now-orphaned secret.
       serverOptionClauses.push(safeSql`drop ${ident(option.name)}`)
       encryptedOptionSqlArray.push(safeSql`
-        do $$
+        do ${doBlockDelimiter}
         begin
           if ${isUsingOldWrappersSql} then
             delete from vault.secrets where key_id = ${literal(existingSecretId)};
@@ -644,7 +694,7 @@ export const getUpdateFDWSql = ({
           else
             delete from vault.secrets where id = ${literal(existingSecretId)}::uuid;
           end if;
-        end $$;
+        end ${doBlockDelimiter};
       `)
     }
   }
