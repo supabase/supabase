@@ -21,6 +21,7 @@ import {
 } from '@/components/interfaces/ConnectSheet/ConnectionString.utils'
 import { PasswordEncodingNote } from '@/components/interfaces/ConnectSheet/PasswordEncodingNote'
 import { useConnectionStringDatabases } from '@/components/interfaces/ConnectSheet/useConnectionStringDatabases'
+import { useTrackConnectCopy } from '@/components/interfaces/ConnectSheet/useTrackConnectCopy'
 import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
 
 type DirectFilesConfig = {
@@ -35,6 +36,7 @@ type DirectFilesConfig = {
 }
 
 function DirectFilesContent({ state, deploymentMode }: StepContentProps) {
+  const trackCopy = useTrackConnectCopy(state)
   const isHighAvailability = useIsHighAvailability()
 
   const connectionSource = state.connectionSource
@@ -281,7 +283,10 @@ except Exception as e:
         {isLoadBalancerSelected &&
           'Replica connections are read-only. Connect to the primary database for writes.'}
       </p>
-      <ConnectionParameters parameters={buildConnectionParameters(connectionParams)} />
+      <ConnectionParameters
+        parameters={buildConnectionParameters(connectionParams)}
+        onCopy={() => trackCopy('Connection parameters')}
+      />
     </div>
   )
 }

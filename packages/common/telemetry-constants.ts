@@ -204,7 +204,9 @@ export interface ConnectionStringCopiedEvent {
   properties: {
     /**
      * Method selected by user, e.g. URI, PSQL, SQLAlchemy, MCP URL, Framework snippet, Command Line, Install command, JSON, etc.
-     * Required for Connection String, App Frameworks, and Mobile Frameworks tabs
+     * In the Connection String tab also File snippet and Connection parameters. In the Server tab the item copied:
+     * Install command, Environment variables, Project URL, Publishable key, Secret key or JWKS URL. Never the copied value.
+     * Required for Connection String, App Frameworks, Mobile Frameworks and Server tabs
      */
     connectionType?: string
     /**
@@ -220,7 +222,13 @@ export interface ConnectionStringCopiedEvent {
     /**
      * Tab from which the connection string was copied
      */
-    connectionTab: 'Connection String' | 'App Frameworks' | 'Mobile Frameworks' | 'ORMs' | 'MCP'
+    connectionTab:
+      | 'Connection String'
+      | 'App Frameworks'
+      | 'Mobile Frameworks'
+      | 'ORMs'
+      | 'MCP'
+      | 'Server'
     /**
      * Selected framework, tool, or client (e.g., 'Next.js', 'Prisma', 'Cursor')
      */

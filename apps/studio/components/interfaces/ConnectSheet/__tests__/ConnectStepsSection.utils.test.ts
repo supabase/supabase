@@ -79,19 +79,42 @@ describe('getConnectCopyProperties', () => {
     ).toBeUndefined()
   })
 
-  test('labels an install command copy in direct mode and ignores untyped copies', () => {
+  test('labels an install command copy in direct mode', () => {
     expect(getConnectCopyProperties({ mode: 'direct' }, 'Install command')).toEqual({
       connectionTab: 'Connection String',
       connectionType: 'Install command',
       lang: 'bash',
       source: 'studio',
     })
-    expect(getConnectCopyProperties({ mode: 'direct' })).toBeUndefined()
   })
 
-  test.each(['server', 'warehouse'] as const)('returns undefined for %s mode', (mode) => {
-    expect(getConnectCopyProperties({ mode })).toBeUndefined()
-    expect(getConnectCopyProperties({ mode }, 'Install command')).toBeUndefined()
+  test('labels file snippet and connection parameter copies in direct mode', () => {
+    const state: ConnectState = { mode: 'direct', connectionType: 'golang' }
+    expect(getConnectCopyProperties(state)).toEqual({
+      connectionTab: 'Connection String',
+      selectedItem: 'Golang',
+      connectionType: 'File snippet',
+      lang: 'go',
+      source: 'studio',
+    })
+    expect(getConnectCopyProperties(state, 'Connection parameters')).toMatchObject({
+      selectedItem: 'Golang',
+      connectionType: 'Connection parameters',
+    })
+  })
+
+  test('labels a typed copy in server mode and ignores untyped copies', () => {
+    expect(getConnectCopyProperties({ mode: 'server' }, 'Secret key')).toEqual({
+      connectionTab: 'Server',
+      connectionType: 'Secret key',
+      source: 'studio',
+    })
+    expect(getConnectCopyProperties({ mode: 'server' })).toBeUndefined()
+  })
+
+  test('returns undefined for warehouse mode', () => {
+    expect(getConnectCopyProperties({ mode: 'warehouse' })).toBeUndefined()
+    expect(getConnectCopyProperties({ mode: 'warehouse' }, 'Install command')).toBeUndefined()
   })
 })
 

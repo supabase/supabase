@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { ConnectServerEnvSecret, SERVER_ENV_VARS } from '../../../useConnectServerEnv'
+import { useTrackConnectCopy } from '../../../useTrackConnectCopy'
 import { EnvRow } from './EnvRow'
 import CopyButton from '@/components/ui/CopyButton'
 
@@ -12,6 +13,7 @@ export interface SecretEnvRowProps {
 
 export function SecretEnvRow({ secret }: SecretEnvRowProps) {
   const isDisabled = !secret.exists || !secret.canReveal
+  const trackCopy = useTrackConnectCopy({ mode: 'server' })
 
   const onToggle = () => {
     secret.toggle().catch(() => toast.error('Failed to reveal secret API key'))
@@ -57,6 +59,9 @@ export function SecretEnvRow({ secret }: SecretEnvRowProps) {
         aria-label="Copy secret key"
         asyncText={onCopy}
         disabled={isDisabled}
+        onCopied={(copiedText) => {
+          if (copiedText) trackCopy('Secret key')
+        }}
       />
     </EnvRow>
   )

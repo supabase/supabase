@@ -1,16 +1,24 @@
 import type { ConnectionStringCopiedEvent } from 'common/telemetry-constants'
 import { MCP_CLIENT_DATA } from 'ui-patterns/McpUrlBuilder/clients.data'
 
-import { FRAMEWORKS, MOBILES, ORMS } from './Connect.constants'
+import { DATABASE_CONNECTION_TYPES, FRAMEWORKS, MOBILES, ORMS } from './Connect.constants'
 import type { ConnectMode, ConnectState } from './Connect.types'
 
 type FieldValue = ConnectState[string]
 
-export type ConnectCopyType = 'Install command' | 'Command Line'
+export type ConnectCopyType =
+  | 'Install command'
+  | 'Command Line'
+  | 'Environment variables'
+  | 'Project URL'
+  | 'Publishable key'
+  | 'Secret key'
+  | 'JWKS URL'
+  | 'Connection parameters'
 
 /**
  * Properties for a `connection_string_copied` event fired from the Connect sheet.
- * Without a `copyType` the copy is a framework or ORM file snippet.
+ * Without a `copyType` the copy is a framework, ORM or direct connection file snippet.
  */
 export function getConnectCopyProperties(
   state: ConnectState,
@@ -38,11 +46,29 @@ export function getConnectCopyProperties(
   }
 
   if (state.mode === 'direct') {
-    if (!copyType) return undefined
+    if (copyType === 'Install command') {
+      return {
+        connectionTab: 'Connection String',
+        connectionType: copyType,
+        lang: 'bash',
+        source: 'studio',
+      }
+    }
+    const databaseType = DATABASE_CONNECTION_TYPES.find((item) => item.id === state.connectionType)
     return {
       connectionTab: 'Connection String',
+      selectedItem: databaseType?.label,
+      connectionType: copyType ?? 'File snippet',
+      lang: databaseType?.lang,
+      source: 'studio',
+    }
+  }
+
+  if (state.mode === 'server') {
+    if (!copyType) return undefined
+    return {
+      connectionTab: 'Server',
       connectionType: copyType,
-      lang: 'bash',
       source: 'studio',
     }
   }
