@@ -61,7 +61,12 @@ vi.mock('./DestinationPanel/DestinationPanel', () => ({
     return type ? <h2>Creation sheet: {type}</h2> : null
   },
 }))
-const VIRGINIA = { cluster_id: '3', region_code: 'us-east-1', region_name: 'Virginia' }
+const VIRGINIA = {
+  cluster_id: '3',
+  region_code: 'us-east-1',
+  region_name: 'Virginia',
+  accepts_new_pipelines: true,
+}
 
 const mockRegions = (regions = [SINGAPORE, FRANKFURT]) =>
   addAPIMock({
@@ -588,8 +593,18 @@ describe('regions', () => {
     mockRegions([
       SINGAPORE,
       FRANKFURT,
-      { cluster_id: '3', region_code: 'ap-southeast-2', region_name: 'Sydney' },
-      { cluster_id: '4', region_code: 'us-east-1', region_name: 'Virginia' },
+      {
+        cluster_id: '3',
+        region_code: 'ap-southeast-2',
+        region_name: 'Sydney',
+        accepts_new_pipelines: true,
+      },
+      {
+        cluster_id: '4',
+        region_code: 'us-east-1',
+        region_name: 'Virginia',
+        accepts_new_pipelines: true,
+      },
     ])
     mockRegionResources()
     const pending = Promise.withResolvers<void>()

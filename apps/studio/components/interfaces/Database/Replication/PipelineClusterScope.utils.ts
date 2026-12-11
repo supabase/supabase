@@ -7,7 +7,7 @@ export const toRequestClusterId = (
 ) => (clusterId === null || clusterId === defaultClusterId ? undefined : clusterId)
 
 /**
- * The cluster a new pipeline starts in: the one in the project's database region, otherwise the
+ * The cluster a new pipeline starts in: an open one in the project's database region, otherwise the
  * environment default. Returned as a request cluster ID, so the default maps to `undefined`.
  */
 export const getPreferredClusterId = (
@@ -15,7 +15,9 @@ export const getPreferredClusterId = (
   projectRegion: string | undefined
 ) => {
   const match = projectRegion
-    ? data?.regions.find((region) => region.region_code === projectRegion)
+    ? data?.regions.find(
+        (region) => region.region_code === projectRegion && region.accepts_new_pipelines
+      )
     : undefined
   return toRequestClusterId(match?.cluster_id, data?.default_cluster_id)
 }

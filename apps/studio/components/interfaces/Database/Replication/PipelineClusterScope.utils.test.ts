@@ -15,3 +15,23 @@ test.each([
 ])('%s', (_name, databaseRegion, expectedClusterId) => {
   expect(getPreferredClusterId(clusters, databaseRegion)).toBe(expectedClusterId)
 })
+
+const legacyFrankfurt = { ...FRANKFURT, cluster_id: 'legacy', accepts_new_pipelines: false }
+
+test.each([
+  ['before the replacement', [legacyFrankfurt, FRANKFURT]],
+  ['after the replacement', [FRANKFURT, legacyFrankfurt]],
+])('skips a closed same-region cluster %s', (_name, regions) => {
+  expect(getPreferredClusterId({ ...clusters, regions }, FRANKFURT.region_code)).toBe(
+    FRANKFURT.cluster_id
+  )
+})
+
+test('uses the default when the only matching cluster is closed', () => {
+  expect(
+    getPreferredClusterId(
+      { ...clusters, regions: [SINGAPORE, legacyFrankfurt] },
+      FRANKFURT.region_code
+    )
+  ).toBeUndefined()
+})
