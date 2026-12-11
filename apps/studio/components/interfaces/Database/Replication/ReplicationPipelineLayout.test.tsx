@@ -221,8 +221,18 @@ describe('ReplicationPipelineLayout', () => {
     queryClient.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
       default_cluster_id: '1',
       regions: [
-        { cluster_id: '1', region_code: 'ap-southeast-1', region_name: 'Singapore' },
-        { cluster_id: 'eu-west-1', region_code: 'eu-west-1', region_name: 'Ireland' },
+        {
+          cluster_id: '1',
+          region_code: 'ap-southeast-1',
+          region_name: 'Singapore',
+          accepts_new_pipelines: true,
+        },
+        {
+          cluster_id: 'eu-west-1',
+          region_code: 'eu-west-1',
+          region_name: 'Ireland',
+          accepts_new_pipelines: false,
+        },
       ],
     })
 
