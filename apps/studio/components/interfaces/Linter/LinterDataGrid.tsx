@@ -60,11 +60,7 @@ const lintCols = [
     name: 'Description',
     description: undefined,
     minWidth: 400,
-    value: (row: Lint) => (
-      <div className="text-xs">
-        <Markdown>{row.description}</Markdown>
-      </div>
-    ),
+    value: (row: Lint) => <Markdown className="text-xs">{row.description}</Markdown>,
   },
 ]
 
