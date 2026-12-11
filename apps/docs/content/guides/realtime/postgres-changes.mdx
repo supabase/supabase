@@ -1,14 +1,14 @@
 ---
 title: 'Postgres Changes'
-subtitle: 'Listen to Postgres changes using Supabase Realtime.'
-description: 'Listen to Postgres changes using Supabase Realtime.'
+description: 'Listen to inserts, updates, and deletes in your Postgres tables with Supabase Realtime, and set up a table so its changes reach signed-in subscribers.'
+tocVideo: _-y_Lnujq64
 ---
 
 Use Realtime's Postgres Changes to listen to database events.
 
 ## Quick start
 
-In this example we'll set up a database table, secure it with Row Level Security, and subscribe to all changes using the Supabase client libraries.
+This example creates a table, secures it with Row Level Security, and subscribes to every change with the Supabase JavaScript client.
 
 <StepHikeCompact>
 
@@ -17,7 +17,7 @@ In this example we'll set up a database table, secure it with Row Level Security
 
     [Create a new project](https://app.supabase.com) in the Supabase Dashboard.
 
-    After your project is ready, create a table in your Supabase database. You can do this with either the Table interface or the [SQL Editor](https://app.supabase.com/project/_/sql).
+    After your project is ready, create a table in your [Supabase database](/docs/guides/database/overview). You can do this with either the Table interface or the [SQL Editor](https://app.supabase.com/project/_/sql).
 
     </StepHikeCompact.Details>
 
@@ -62,7 +62,7 @@ In this example we'll set up a database table, secure it with Row Level Security
 
     <StepHikeCompact.Details title="Allow anonymous access">
 
-    In this example we'll turn on [Row Level Security](/docs/guides/database/postgres/row-level-security) for this table and allow anonymous access. In production, be sure to secure your application with the appropriate permissions.
+    Turn on [Row Level Security](/docs/guides/database/postgres/row-level-security) for the table and let anonymous users read it. To give each signed-in user only their own rows, see [Let signed-in users read their own rows](#let-signed-in-users-read-their-own-rows).
 
     </StepHikeCompact.Details>
 
@@ -70,7 +70,7 @@ In this example we'll set up a database table, secure it with Row Level Security
 
       ```sql
       -- Grant the privileges roles need
-      GRANT SELECT ON public.todos TO anon;
+      grant select on public.todos to anon;
 
       -- Turn on security
       alter table "todos"
@@ -90,11 +90,11 @@ In this example we'll set up a database table, secure it with Row Level Security
 
   <StepHikeCompact.Step step={3}>
 
-    <StepHikeCompact.Details title="Enable Postgres replication">
+    <StepHikeCompact.Details title="Add the table to the publication">
 
-      Go to your project's [Publications settings](/dashboard/project/_/database/publications), and under `supabase_realtime`, toggle on the tables you want to listen to.
+      Go to your project's [Publications settings](/dashboard/project/_/database/publications), and under `supabase_realtime`, toggle on the tables you want to listen to. If changes still don't arrive, see [Postgres Changes troubleshooting](/kb/troubleshooting/realtime-postgres-changes-troubleshooting).
 
-      Alternatively, add tables to the `supabase_realtime` publication by running the given SQL:
+      Or add the table with SQL:
 
     </StepHikeCompact.Details>
 
@@ -102,7 +102,7 @@ In this example we'll set up a database table, secure it with Row Level Security
 
       ```sql
       alter publication supabase_realtime
-      add table your_table_name;
+      add table todos;
       ```
 
     </StepHikeCompact.Code>
@@ -131,7 +131,7 @@ In this example we'll set up a database table, secure it with Row Level Security
 
     <StepHikeCompact.Details title="Create the client">
 
-      This client will be used to listen to Postgres changes.
+      Use this client to subscribe to Postgres Changes.
 
     </StepHikeCompact.Details>
 
@@ -153,7 +153,7 @@ In this example we'll set up a database table, secure it with Row Level Security
   <StepHikeCompact.Step step={6}>
     <StepHikeCompact.Details title="Listen to changes by schema">
 
-    Listen to changes on all tables in the `public` schema by setting the `schema` property to 'public' and event name to `*`. The event name can be one of:
+    Listen to changes on all tables in the `public` schema by setting `schema` to `public` and `event` to `*`. The event can be one of:
       - `INSERT`
       - `UPDATE`
       - `DELETE`
@@ -188,9 +188,9 @@ In this example we'll set up a database table, secure it with Row Level Security
   </StepHikeCompact.Step>
 
     <StepHikeCompact.Step step={7}>
-    <StepHikeCompact.Details title="Insert dummy data">
+    <StepHikeCompact.Details title="Insert a sample row">
 
-    Now we can add some data to our table which will trigger the `channelA` event handler.
+    Insert a row. The `channelA` handler logs the change.
 
     </StepHikeCompact.Details>
 
@@ -208,11 +208,63 @@ In this example we'll set up a database table, secure it with Row Level Security
 
 </StepHikeCompact>
 
+## Prepare a table
+
+A table's changes reach a subscriber only when the table has all three of the following. The quick start sets up the first two for the `anon` role.
+
+| Requirement                                                                                                | How to set it                                                                                                                                                        | Without it                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Membership in the `supabase_realtime` publication                                                          | `alter publication supabase_realtime add table YOUR_TABLE;`                                                                                                          | The server refuses the subscription with `Unable to subscribe to changes with given parameters`.                                          |
+| Read access for the subscriber's role: a `select` grant and, with Row Level Security on, a `select` policy | `grant select on YOUR_TABLE to authenticated;`, then a policy such as the one in [Let signed-in users read their own rows](#let-signed-in-users-read-their-own-rows) | Without the policy, inserts and updates never arrive and no error appears. Without the grant, events arrive as `Error 401: Unauthorized`. |
+| Replica identity `full`, for previous values and filtered deletes                                          | `alter table YOUR_TABLE replica identity full;`                                                                                                                      | `old` on an `UPDATE` holds only the primary key, and a `DELETE` filtered on a column other than the primary key never arrives.            |
+
+If changes still don't arrive, see [Postgres Changes troubleshooting](/kb/troubleshooting/realtime-postgres-changes-troubleshooting).
+
+### Let signed-in users read their own rows
+
+Realtime sends an `INSERT` or `UPDATE` only to a subscriber whose role can read the row. `DELETE` events are the exception, because Realtime can't apply RLS to them. See [Receive old records](#receiving-old-records). Signed-in users subscribe as the `authenticated` role, so the quick start's `anon` policy sends them nothing. Give `authenticated` a policy that matches only each user's rows:
+
+```sql
+-- Store the owner of each row
+alter table todos
+add column user_id uuid references auth.users default auth.uid();
+
+grant select on public.todos to authenticated;
+
+create policy "Users can read their own todos"
+on todos
+for select
+to authenticated
+using ((select auth.uid()) = user_id);
+```
+
+The `user_id` default fills in the signed-in user's ID only for rows inserted in an authenticated request. A row inserted in the SQL Editor, including the quick start's sample row, has no owner, so no signed-in user receives it. To test, assign an owner to one existing row, or insert one with an owner. Replace `1` with the ID of your test row and `USER_ID` with a user's ID from the [Users page](/dashboard/project/_/auth/users):
+
+```sql
+update todos
+set user_id = 'USER_ID'
+where id = 1 and user_id is null;
+
+insert into todos (task, user_id)
+values ('Change!', 'USER_ID');
+```
+
+The quick start's anonymous access still applies after you add this policy, so anyone can read every row without signing in. To make the table private, remove it:
+
+```sql
+drop policy "Allow anonymous access" on todos;
+revoke select on public.todos from anon;
+```
+
+A policy with `using (true)` sends every row to every signed-in user.
+
+Sign the user in before you subscribe. The client sends the user's access token to Realtime, which checks the policy as that user.
+
 ## Usage
 
 You can use the Supabase client libraries to subscribe to database changes.
 
-### Listening to specific schemas
+### Listen to a schema
 
 Subscribe to specific schema events using the `schema` parameter:
 
@@ -310,8 +362,25 @@ changes = supabase.channel('schema-db-changes').on_postgres_changes(
   "*",
   schema="public",
   callback=lambda payload: print(payload)
-)
-.subscribe()
+).subscribe()
+```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:csharp">
+<TabPanel id="csharp" label="C#">
+
+```c#
+var channel = supabase.Realtime.Channel("schema-db-changes");
+
+// Subscribes to the "public" schema in Postgres
+channel.Register(new PostgresChangesOptions("public"));
+channel.AddPostgresChangeHandler(ListenType.All, (sender, change) =>
+{
+    Console.WriteLine(change.Payload);
+});
+
+await channel.Subscribe();
 ```
 
 </TabPanel>
@@ -320,7 +389,9 @@ changes = supabase.channel('schema-db-changes').on_postgres_changes(
 
 The channel name can be any string except 'realtime'.
 
-### Listening to `INSERT` events
+### Listen to specific events
+
+Use the `event` parameter to listen only to a specific database event. `event` can be `INSERT`, `UPDATE`, `DELETE`, or `*` to listen to all changes.
 
 <Tabs
   scrollable
@@ -331,7 +402,14 @@ The channel name can be any string except 'realtime'.
 >
 <TabPanel id="js" label="JavaScript">
 
-Use the `event` parameter to listen only to database `INSERT`s:
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="insert"
+  queryGroup="pg-changes-event"
+>
+<TabPanel id="insert" label="Insert">
 
 ```js
 const changes = supabase
@@ -339,7 +417,7 @@ const changes = supabase
   .on(
     'postgres_changes',
     {
-      event: 'INSERT', // Listen only to INSERTs
+      event: 'INSERT',
       schema: 'public',
     },
     (payload) => console.log(payload)
@@ -348,11 +426,74 @@ const changes = supabase
 ```
 
 </TabPanel>
+<TabPanel id="update" label="Update">
+
+```js
+const changes = supabase
+  .channel('schema-db-changes')
+  .on(
+    'postgres_changes',
+    {
+      event: 'UPDATE',
+      schema: 'public',
+    },
+    (payload) => console.log(payload)
+  )
+  .subscribe()
+```
+
+</TabPanel>
+<TabPanel id="delete" label="Delete">
+
+```js
+const changes = supabase
+  .channel('schema-db-changes')
+  .on(
+    'postgres_changes',
+    {
+      event: 'DELETE',
+      schema: 'public',
+    },
+    (payload) => console.log(payload)
+  )
+  .subscribe()
+```
+
+</TabPanel>
+<TabPanel id="all" label="All events">
+
+```js
+const changes = supabase
+  .channel('schema-db-changes')
+  .on(
+    'postgres_changes',
+    {
+      event: '*',
+      schema: 'public',
+    },
+    (payload) => console.log(payload)
+  )
+  .subscribe()
+```
+
+</TabPanel>
+</Tabs>
+
+</TabPanel>
 <$Show if="sdk:dart">
 <TabPanel id="dart" label="Dart">
 
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="insert"
+  queryGroup="pg-changes-event"
+>
+<TabPanel id="insert" label="Insert">
+
 ```dart
-final changes = supabase
+supabase
     .channel('schema-db-changes')
     .onPostgresChanges(
         event: PostgresChangeEvent.insert,
@@ -362,11 +503,62 @@ final changes = supabase
 ```
 
 </TabPanel>
+<TabPanel id="update" label="Update">
+
+```dart
+supabase
+    .channel('schema-db-changes')
+    .onPostgresChanges(
+        event: PostgresChangeEvent.update,
+        schema: 'public',
+        callback: (payload) => print(payload))
+    .subscribe();
+```
+
+</TabPanel>
+<TabPanel id="delete" label="Delete">
+
+```dart
+supabase
+    .channel('schema-db-changes')
+    .onPostgresChanges(
+        event: PostgresChangeEvent.delete,
+        schema: 'public',
+        callback: (payload) => print(payload))
+    .subscribe();
+```
+
+</TabPanel>
+<TabPanel id="all" label="All events">
+
+```dart
+supabase
+    .channel('schema-db-changes')
+    .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        callback: (payload) => print(payload))
+    .subscribe();
+```
+
+</TabPanel>
+</Tabs>
+
+</TabPanel>
 </$Show>
 <$Show if="sdk:swift">
 <TabPanel id="swift" label="Swift">
 
-Use `InsertAction.self` as type to listen only to database `INSERT`s:
+Pass the action type to select the event.
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="insert"
+  queryGroup="pg-changes-event"
+>
+<TabPanel id="insert" label="Insert">
 
 ```swift
 let myChannel = await supabase.channel("schema-db-changes")
@@ -381,11 +573,73 @@ for await change in changes {
 ```
 
 </TabPanel>
+<TabPanel id="update" label="Update">
+
+```swift
+let myChannel = await supabase.channel("schema-db-changes")
+
+let changes = await myChannel.postgresChange(UpdateAction.self, schema: "public")
+
+await myChannel.subscribe()
+
+for await change in changes {
+  print(change.record)
+}
+```
+
+</TabPanel>
+<TabPanel id="delete" label="Delete">
+
+```swift
+let myChannel = await supabase.channel("schema-db-changes")
+
+let changes = await myChannel.postgresChange(DeleteAction.self, schema: "public")
+
+await myChannel.subscribe()
+
+for await change in changes {
+  print(change.oldRecord)
+}
+```
+
+</TabPanel>
+<TabPanel id="all" label="All events">
+
+```swift
+let myChannel = await supabase.channel("schema-db-changes")
+
+let changes = await myChannel.postgresChange(AnyAction.self, schema: "public")
+
+await myChannel.subscribe()
+
+for await change in changes {
+  switch change {
+  case .insert(let action): print(action.record)
+  case .update(let action): print(action.record)
+  case .delete(let action): print(action.oldRecord)
+  case .select(let action): print(action.record)
+  }
+}
+```
+
+</TabPanel>
+</Tabs>
+
+</TabPanel>
 </$Show>
 <$Show if="sdk:kotlin">
 <TabPanel id="kotlin" label="Kotlin">
 
-Use `PostgresAction.Insert` as type to listen only to database `INSERT`s:
+Pass the action type to select the event.
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="insert"
+  queryGroup="pg-changes-event"
+>
+<TabPanel id="insert" label="Insert">
 
 ```kotlin
 val myChannel = supabase.channel("db-changes")
@@ -402,91 +656,7 @@ myChannel.subscribe()
 ```
 
 </TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-```python
-changes = supabase.channel('schema-db-changes').on_postgres_changes(
-  "INSERT", # Listen only to INSERTs
-  schema="public",
-  callback=lambda payload: print(payload)
-)
-.subscribe()
-```
-
-</TabPanel>
-</$Show>
-</Tabs>
-
-The channel name can be any string except 'realtime'.
-
-### Listening to `UPDATE` events
-
-<Tabs
-  scrollable
-  size="small"
-  type="underlined"
-  defaultActiveId="js"
-  queryGroup="language"
->
-<TabPanel id="js" label="JavaScript">
-
-Use the `event` parameter to listen only to database `UPDATE`s:
-
-```js
-const changes = supabase
-  .channel('schema-db-changes')
-  .on(
-    'postgres_changes',
-    {
-      event: 'UPDATE', // Listen only to UPDATEs
-      schema: 'public',
-    },
-    (payload) => console.log(payload)
-  )
-  .subscribe()
-```
-
-</TabPanel>
-<$Show if="sdk:dart">
-<TabPanel id="dart" label="Dart">
-
-```dart
-supabase
-    .channel('schema-db-changes')
-    .onPostgresChanges(
-        event: PostgresChangeEvent.update, // Listen only to UPDATEs
-        schema: 'public',
-        callback: (payload) => print(payload))
-    .subscribe();
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
-
-Use `UpdateAction.self` as type to listen only to database `UPDATE`s:
-
-```swift
-let myChannel = await supabase.channel("schema-db-changes")
-
-let changes = await myChannel.postgresChange(UpdateAction.self, schema: "public")
-
-await myChannel.subscribe()
-
-for await change in changes {
-  print(change.oldRecord, change.record)
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-Use `PostgresAction.Update` as type to listen only to database `UPDATE`s:
+<TabPanel id="update" label="Update">
 
 ```kotlin
 val myChannel = supabase.channel("db-changes")
@@ -503,91 +673,7 @@ myChannel.subscribe()
 ```
 
 </TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-```python
-changes = supabase.channel('schema-db-changes').on_postgres_changes(
-  "UPDATE", # Listen only to UPDATEs
-  schema="public",
-  callback=lambda payload: print(payload)
-)
-.subscribe()
-```
-
-</TabPanel>
-</$Show>
-</Tabs>
-
-The channel name can be any string except 'realtime'.
-
-### Listening to `DELETE` events
-
-<Tabs
-  scrollable
-  size="small"
-  type="underlined"
-  defaultActiveId="js"
-  queryGroup="language"
->
-<TabPanel id="js" label="JavaScript">
-
-Use the `event` parameter to listen only to database `DELETE`s:
-
-```js
-const changes = supabase
-  .channel('schema-db-changes')
-  .on(
-    'postgres_changes',
-    {
-      event: 'DELETE', // Listen only to DELETEs
-      schema: 'public',
-    },
-    (payload) => console.log(payload)
-  )
-  .subscribe()
-```
-
-</TabPanel>
-<$Show if="sdk:dart">
-<TabPanel id="dart" label="Dart">
-
-```dart
-supabase
-    .channel('schema-db-changes')
-    .onPostgresChanges(
-        event: PostgresChangeEvent.delete, // Listen only to DELETEs
-        schema: 'public',
-        callback: (payload) => print(payload))
-    .subscribe();
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
-
-Use `DeleteAction.self` as type to listen only to database `DELETE`s:
-
-```swift
-let myChannel = await supabase.channel("schema-db-changes")
-
-let changes = await myChannel.postgresChange(DeleteAction.self, schema: "public")
-
-await myChannel.subscribe()
-
-for await change in changes {
-  print(change.oldRecord)
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-Use `PostgresAction.Delete` as type to listen only to database `DELETE`s:
+<TabPanel id="delete" label="Delete">
 
 ```kotlin
 val myChannel = supabase.channel("db-changes")
@@ -604,26 +690,168 @@ myChannel.subscribe()
 ```
 
 </TabPanel>
+<TabPanel id="all" label="All events">
+
+```kotlin
+val myChannel = supabase.channel("db-changes")
+
+val changes = myChannel.postgresChangeFlow<PostgresAction>(schema = "public")
+
+changes
+    .onEach {
+        when (it) { //You can also check for <is PostgresAction.Insert>, etc.. manually
+            is HasRecord -> println(it.record)
+            is HasOldRecord -> println(it.oldRecord)
+            else -> println(it)
+        }
+    }
+    .launchIn(yourCoroutineScope)
+
+myChannel.subscribe()
+```
+
+</TabPanel>
+</Tabs>
+
+</TabPanel>
 </$Show>
 <$Show if="sdk:python">
 <TabPanel id="python" label="Python">
 
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="insert"
+  queryGroup="pg-changes-event"
+>
+<TabPanel id="insert" label="Insert">
+
 ```python
 changes = supabase.channel('schema-db-changes').on_postgres_changes(
-  "DELETE", # Listen only to DELETEs
+  "INSERT",
   schema="public",
   callback=lambda payload: print(payload)
-)
-.subscribe()
+).subscribe()
 ```
+
+</TabPanel>
+<TabPanel id="update" label="Update">
+
+```python
+changes = supabase.channel('schema-db-changes').on_postgres_changes(
+  "UPDATE",
+  schema="public",
+  callback=lambda payload: print(payload)
+).subscribe()
+```
+
+</TabPanel>
+<TabPanel id="delete" label="Delete">
+
+```python
+changes = supabase.channel('schema-db-changes').on_postgres_changes(
+  "DELETE",
+  schema="public",
+  callback=lambda payload: print(payload)
+).subscribe()
+```
+
+</TabPanel>
+<TabPanel id="all" label="All events">
+
+```python
+changes = supabase.channel('schema-db-changes').on_postgres_changes(
+  "*",
+  schema="public",
+  callback=lambda payload: print(payload)
+).subscribe()
+```
+
+</TabPanel>
+</Tabs>
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:csharp">
+<TabPanel id="csharp" label="C#">
+
+Pass the `ListenType` to select the event.
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="insert"
+  queryGroup="pg-changes-event"
+>
+<TabPanel id="insert" label="Insert">
+
+```c#
+var channel = supabase.Realtime.Channel("schema-db-changes");
+
+channel.Register(new PostgresChangesOptions("public", eventType: ListenType.Inserts));
+channel.AddPostgresChangeHandler(ListenType.Inserts, (sender, change) =>
+{
+    Console.WriteLine(change.Payload);
+});
+
+await channel.Subscribe();
+```
+
+</TabPanel>
+<TabPanel id="update" label="Update">
+
+```c#
+var channel = supabase.Realtime.Channel("schema-db-changes");
+
+channel.Register(new PostgresChangesOptions("public", eventType: ListenType.Updates));
+channel.AddPostgresChangeHandler(ListenType.Updates, (sender, change) =>
+{
+    Console.WriteLine(change.Payload);
+});
+
+await channel.Subscribe();
+```
+
+</TabPanel>
+<TabPanel id="delete" label="Delete">
+
+```c#
+var channel = supabase.Realtime.Channel("schema-db-changes");
+
+channel.Register(new PostgresChangesOptions("public", eventType: ListenType.Deletes));
+channel.AddPostgresChangeHandler(ListenType.Deletes, (sender, change) =>
+{
+    Console.WriteLine(change.Payload);
+});
+
+await channel.Subscribe();
+```
+
+</TabPanel>
+<TabPanel id="all" label="All events">
+
+```c#
+var channel = supabase.Realtime.Channel("schema-db-changes");
+
+channel.Register(new PostgresChangesOptions("public", eventType: ListenType.All));
+channel.AddPostgresChangeHandler(ListenType.All, (sender, change) =>
+{
+    Console.WriteLine(change.Payload);
+});
+
+await channel.Subscribe();
+```
+
+</TabPanel>
+</Tabs>
 
 </TabPanel>
 </$Show>
 </Tabs>
 
-The channel name can be any string except 'realtime'.
-
-### Listening to specific tables
+### Listen to a table
 
 Subscribe to specific table events using the `table` parameter:
 
@@ -720,17 +948,31 @@ changes = supabase.channel('db-changes').on_postgres_changes(
   schema="public",
   table="todos",
   callback=lambda payload: print(payload)
-)
-.subscribe()
+).subscribe()
+```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:csharp">
+<TabPanel id="csharp" label="C#">
+
+```c#
+var channel = supabase.Realtime.Channel("table-db-changes");
+
+channel.Register(new PostgresChangesOptions("public", "todos"));
+channel.AddPostgresChangeHandler(ListenType.All, (sender, change) =>
+{
+    Console.WriteLine(change.Payload);
+});
+
+await channel.Subscribe();
 ```
 
 </TabPanel>
 </$Show>
 </Tabs>
 
-The channel name can be any string except 'realtime'.
-
-### Listening to multiple changes
+### Listen to multiple changes
 
 To listen to different events and schema/tables/filters combinations with the same channel:
 
@@ -826,7 +1068,7 @@ myChannel.subscribe()
 changes = supabase.channel('db-changes').on_postgres_changes(
   "*",
   schema="public",
-  table="messages"
+  table="messages",
   callback=lambda payload: print(payload)
 ).on_postgres_changes(
   "INSERT",
@@ -838,9 +1080,26 @@ changes = supabase.channel('db-changes').on_postgres_changes(
 
 </TabPanel>
 </$Show>
+<$Show if="sdk:csharp">
+<TabPanel id="csharp" label="C#">
+
+```c#
+var channel = supabase.Realtime.Channel("db-changes");
+
+channel.Register(new PostgresChangesOptions("public", "messages"));
+channel.Register(new PostgresChangesOptions("public", "users", eventType: ListenType.Inserts));
+
+channel.AddPostgresChangeHandler(ListenType.All, (sender, change) => Console.WriteLine(change.Payload));
+channel.AddPostgresChangeHandler(ListenType.Inserts, (sender, change) => Console.WriteLine(change.Payload));
+
+await channel.Subscribe();
+```
+
+</TabPanel>
+</$Show>
 </Tabs>
 
-### Filtering for specific changes
+### Filter changes [#filtering-for-specific-changes]
 
 Use the `filter` parameter for granular changes:
 
@@ -945,8 +1204,24 @@ changes = supabase.channel('db-changes').on_postgres_changes(
   table="todos",
   filter="id=eq.1",
   callback=lambda payload: print(payload)
-)
-.subscribe()
+).subscribe()
+```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:csharp">
+<TabPanel id="csharp" label="C#">
+
+```c#
+var channel = supabase.Realtime.Channel("table-filter-changes");
+
+channel.Register(new PostgresChangesOptions("public", "todos", ListenType.Inserts, "id=eq.1"));
+channel.AddPostgresChangeHandler(ListenType.Inserts, (sender, change) =>
+{
+    Console.WriteLine(change.Payload);
+});
+
+await channel.Subscribe();
 ```
 
 </TabPanel>
@@ -955,126 +1230,13 @@ changes = supabase.channel('db-changes').on_postgres_changes(
 
 ## Available filters
 
-Realtime offers filters so you can specify the data your client receives at a more granular level.
+A filter is a `column=operator.value` expression, such as `id=eq.1`, that Realtime evaluates on the server. For every operator, with examples for each client library, see [Postgres Changes filters](/docs/guides/realtime/postgres-changes-filters).
 
-### Equal to (`eq`)
+## Select specific columns
 
-To listen to changes when a column's value in a table equals a client-specified value:
+By default each change event contains the full row. Use `select` to receive only a subset of columns instead. This reduces payload size and the data transferred per event, which is especially useful for tables with large `bytea`, `jsonb`, or `text` columns.
 
-<Tabs
-  scrollable
-  size="small"
-  type="underlined"
-  defaultActiveId="js"
-  queryGroup="language"
->
-<TabPanel id="js" label="JavaScript">
-
-```js
-const channel = supabase
-  .channel('changes')
-  .on(
-    'postgres_changes',
-    {
-      event: 'UPDATE',
-      schema: 'public',
-      table: 'messages',
-      filter: 'body=eq.hey',
-    },
-    (payload) => console.log(payload)
-  )
-  .subscribe()
-```
-
-</TabPanel>
-<$Show if="sdk:dart">
-<TabPanel id="dart" label="Dart">
-
-```dart
-supabase
-    .channel('changes')
-    .onPostgresChanges(
-        event: PostgresChangeEvent.update,
-        schema: 'public',
-        table: 'messages',
-        filter: PostgresChangeFilter(
-          type: PostgresChangeFilterType.eq,
-          column: 'body',
-          value: 'hey',
-        ),
-        callback: (payload) => print(payload))
-    .subscribe();
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
-
-```swift
-let myChannel = await supabase.channel("db-changes")
-
-let changes = await myChannel.postgresChange(
-  UpdateAction.self,
-  schema: "public",
-  table: "messages",
-  filter: .eq("body", value: "hey")
-)
-
-await myChannel.subscribe()
-
-for await change in changes {
-  print(change.record)
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-```kotlin
-val myChannel = supabase.channel("db-changes")
-
-val changes = myChannel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
-    table = "messages"
-    filter = "body=eq.hey"
-}
-
-changes
-    .onEach {
-        println(it.record)
-    }
-    .launchIn(yourCoroutineScope)
-
-myChannel.subscribe()
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-```python
-changes = supabase.channel('db-changes').on_postgres_changes(
-  "UPDATE",
-  schema="public",
-  table="messages",
-  filter="body=eq.hey",
-  callback=lambda payload: print(payload)
-)
-.subscribe()
-```
-
-</TabPanel>
-</$Show>
-</Tabs>
-
-This filter uses Postgres's `=` filter.
-
-### Not equal to (`neq`)
-
-To listen to changes when a column's value in a table does not equal a client-specified value:
+The listed columns must be selectable by the subscribing role, and the table's primary key is always included so you can identify the row. `select` requires an explicit `schema` and `table` — it's not supported on wildcard subscriptions.
 
 <Tabs
   scrollable
@@ -1091,126 +1253,10 @@ const channel = supabase
   .on(
     'postgres_changes',
     {
-      event: 'INSERT',
-      schema: 'public',
-      table: 'messages',
-      filter: 'body=neq.bye',
-    },
-    (payload) => console.log(payload)
-  )
-  .subscribe()
-```
-
-</TabPanel>
-<$Show if="sdk:dart">
-<TabPanel id="dart" label="Dart">
-
-```dart
-supabase
-    .channel('changes')
-    .onPostgresChanges(
-        event: PostgresChangeEvent.insert,
-        schema: 'public',
-        table: 'messages',
-        filter: PostgresChangeFilter(
-          type: PostgresChangeFilterType.neq,
-          column: 'body',
-          value: 'bye',
-        ),
-        callback: (payload) => print(payload))
-    .subscribe();
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
-
-```swift
-let myChannel = await supabase.channel("db-changes")
-
-let changes = await myChannel.postgresChange(
-  UpdateAction.self,
-  schema: "public",
-  table: "messages",
-  filter: .neq("body", value: "hey")
-)
-
-await myChannel.subscribe()
-
-for await change in changes {
-  print(change.record)
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-```kotlin
-val myChannel = supabase.realtime.createChannel("db-changes")
-
-val changes = myChannel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
-    table = "messages"
-    filter = "body=neq.bye"
-}
-
-changes
-    .onEach {
-        println(it.record)
-    }
-    .launchIn(yourCoroutineScope)
-
-supabase.realtime.connect()
-myChannel.join()
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-```python
-changes = supabase.channel('db-changes').on_postgres_changes(
-  "INSERT",
-  schema="public",
-  table="messages",
-  filter="body=neq.bye",
-  callback=lambda payload: print(payload)
-)
-.subscribe()
-```
-
-</TabPanel>
-</$Show>
-</Tabs>
-
-This filter uses Postgres's `!=` filter.
-
-### Less than (`lt`)
-
-To listen to changes when a column's value in a table is less than a client-specified value:
-
-<Tabs
-  scrollable
-  size="small"
-  type="underlined"
-  defaultActiveId="js"
-  queryGroup="language"
->
-<TabPanel id="js" label="JavaScript">
-
-```js
-const channel = supabase
-  .channel('changes')
-  .on(
-    'postgres_changes',
-    {
-      event: 'INSERT',
+      event: '*',
       schema: 'public',
       table: 'profiles',
-      filter: 'age=lt.65',
+      select: ['id', 'username'], // payload.new only contains { id, username }
     },
     (payload) => console.log(payload)
   )
@@ -1225,14 +1271,10 @@ const channel = supabase
 supabase
     .channel('changes')
     .onPostgresChanges(
-        event: PostgresChangeEvent.insert,
+        event: PostgresChangeEvent.all,
         schema: 'public',
         table: 'profiles',
-        filter: PostgresChangeFilter(
-          type: PostgresChangeFilterType.lt,
-          column: 'age',
-          value: 65,
-        ),
+        select: ['id', 'username'],
         callback: (payload) => print(payload))
     .subscribe();
 ```
@@ -1246,39 +1288,13 @@ supabase
 let myChannel = await supabase.channel("db-changes")
 
 let changes = await myChannel.postgresChange(
-  InsertAction.self,
+  AnyAction.self,
   schema: "public",
   table: "profiles",
-  filter: .lt("age", value: 65)
+  select: ["id", "username"]
 )
 
 await myChannel.subscribe()
-
-for await change in changes {
-  print(change.record)
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-```kotlin
-val myChannel = supabase.channel("db-changes")
-
-val changes = myChannel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
-    table = "profiles"
-    filter = "age=lt.65"
-}
-
-changes
-    .onEach {
-        println(it.record)
-    }
-    .launchIn(yourCoroutineScope)
-
-myChannel.subscribe()
 ```
 
 </TabPanel>
@@ -1287,502 +1303,40 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
-  "INSERT",
+changes = supabase.channel('changes').on_postgres_changes(
+  "*",
   schema="public",
   table="profiles",
-  filter="age=lt.65",
+  select=["id", "username"],
   callback=lambda payload: print(payload)
-)
-.subscribe()
+).subscribe()
 ```
 
 </TabPanel>
 </$Show>
 </Tabs>
 
-This filter uses Postgres's `<` filter, so it works for non-numeric types. Make sure to check the expected behavior of the compared data's type.
+## Receive old records [#receiving-old-records]
 
-### Less than or equal to (`lte`)
-
-To listen to changes when a column's value in a table is less than or equal to a client-specified value:
-
-<Tabs
-  scrollable
-  size="small"
-  type="underlined"
-  defaultActiveId="js"
-  queryGroup="language"
->
-<TabPanel id="js" label="JavaScript">
-
-```js
-const channel = supabase
-  .channel('changes')
-  .on(
-    'postgres_changes',
-    {
-      event: 'UPDATE',
-      schema: 'public',
-      table: 'profiles',
-      filter: 'age=lte.65',
-    },
-    (payload) => console.log(payload)
-  )
-  .subscribe()
-```
-
-</TabPanel>
-<$Show if="sdk:dart">
-<TabPanel id="dart" label="Dart">
-
-```dart
-supabase
-    .channel('changes')
-    .onPostgresChanges(
-        event: PostgresChangeEvent.insert,
-        schema: 'public',
-        table: 'profiles',
-        filter: PostgresChangeFilter(
-          type: PostgresChangeFilterType.lte,
-          column: 'age',
-          value: 65,
-        ),
-        callback: (payload) => print(payload))
-    .subscribe();
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
-
-```swift
-let myChannel = await supabase.channel("db-changes")
-
-let changes = await myChannel.postgresChange(
-  InsertAction.self,
-  schema: "public",
-  table: "profiles",
-  filter: .lte("age", value: 65)
-)
-
-await myChannel.subscribe()
-
-for await change in changes {
-  print(change.record)
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-```kotlin
-val myChannel = supabase.channel("db-changes")
-
-val changes = myChannel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
-    table = "profiles"
-    filter = "age=lte.65"
-}
-
-changes
-    .onEach {
-        println(it.record)
-    }
-    .launchIn(yourCoroutineScope)
-
-myChannel.subscribe()
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-```python
-changes = supabase.channel('db-changes').on_postgres_changes(
-  "UPDATE",
-  schema="public",
-  table="profiles",
-  filter="age=lte.65",
-  callback=lambda payload: print(payload)
-)
-.subscribe()
-```
-
-</TabPanel>
-</$Show>
-</Tabs>
-
-This filter uses Postgres' `<=` filter, so it works for non-numeric types. Make sure to check the expected behavior of the compared data's type.
-
-### Greater than (`gt`)
-
-To listen to changes when a column's value in a table is greater than a client-specified value:
-
-<Tabs
-  scrollable
-  size="small"
-  type="underlined"
-  defaultActiveId="js"
-  queryGroup="language"
->
-<TabPanel id="js" label="JavaScript">
-
-```js
-const channel = supabase
-  .channel('changes')
-  .on(
-    'postgres_changes',
-    {
-      event: 'INSERT',
-      schema: 'public',
-      table: 'products',
-      filter: 'quantity=gt.10',
-    },
-    (payload) => console.log(payload)
-  )
-  .subscribe()
-```
-
-</TabPanel>
-<$Show if="sdk:dart">
-<TabPanel id="dart" label="Dart">
-
-```dart
-supabase
-    .channel('changes')
-    .onPostgresChanges(
-        event: PostgresChangeEvent.insert,
-        schema: 'public',
-        table: 'products',
-        filter: PostgresChangeFilter(
-          type: PostgresChangeFilterType.gt,
-          column: 'quantity',
-          value: 10,
-        ),
-        callback: (payload) => print(payload))
-    .subscribe();
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
-
-```swift
-let myChannel = await supabase.channel("db-changes")
-
-let changes = await myChannel.postgresChange(
-  InsertAction.self,
-  schema: "public",
-  table: "products",
-  filter: .gt("quantity", value: 10)
-)
-
-await myChannel.subscribe()
-
-for await change in changes {
-  print(change.record)
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-```kotlin
-val myChannel = supabase.channel("db-changes")
-
-val changes = myChannel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
-    table = "products"
-    filter = "quantity=gt.10"
-}
-
-changes
-    .onEach {
-        println(it.record)
-    }
-    .launchIn(yourCoroutineScope)
-
-myChannel.subscribe()
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-```python
-changes = supabase.channel('db-changes').on_postgres_changes(
-  "UPDATE",
-  schema="public",
-  table="products",
-  filter="quantity=gt.10",
-  callback=lambda payload: print(payload)
-)
-.subscribe()
-```
-
-</TabPanel>
-</$Show>
-</Tabs>
-
-This filter uses Postgres's `>` filter, so it works for non-numeric types. Make sure to check the expected behavior of the compared data's type.
-
-### Greater than or equal to (`gte`)
-
-To listen to changes when a column's value in a table is greater than or equal to a client-specified value:
-
-<Tabs
-  scrollable
-  size="small"
-  type="underlined"
-  defaultActiveId="js"
-  queryGroup="language"
->
-<TabPanel id="js" label="JavaScript">
-
-```js
-const channel = supabase
-  .channel('changes')
-  .on(
-    'postgres_changes',
-    {
-      event: 'INSERT',
-      schema: 'public',
-      table: 'products',
-      filter: 'quantity=gte.10',
-    },
-    (payload) => console.log(payload)
-  )
-  .subscribe()
-```
-
-</TabPanel>
-<$Show if="sdk:dart">
-<TabPanel id="dart" label="Dart">
-
-```dart
-supabase
-    .channel('changes')
-    .onPostgresChanges(
-        event: PostgresChangeEvent.insert,
-        schema: 'public',
-        table: 'products',
-        filter: PostgresChangeFilter(
-          type: PostgresChangeFilterType.gte,
-          column: 'quantity',
-          value: 10,
-        ),
-        callback: (payload) => print(payload))
-    .subscribe();
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
-
-```swift
-let myChannel = await supabase.channel("db-changes")
-
-let changes = await myChannel.postgresChange(
-  InsertAction.self,
-  schema: "public",
-  table: "products",
-  filter: .gte("quantity", value: 10)
-)
-
-await myChannel.subscribe()
-
-for await change in changes {
-  print(change.record)
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-```kotlin
-val myChannel = supabase.channel("db-changes")
-
-val changes = myChannel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
-    table = "products"
-    filter = "quantity=gte.10"
-}
-
-changes
-    .onEach {
-        println(it.record)
-    }
-    .launchIn(yourCoroutineScope)
-
-myChannel.subscribe()
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-```python
-changes = supabase.channel('db-changes').on_postgres_changes(
-  "UPDATE",
-  schema="public",
-  table="products",
-  filter="quantity=gte.10",
-  callback=lambda payload: print(payload)
-)
-.subscribe()
-```
-
-</TabPanel>
-</$Show>
-</Tabs>
-
-This filter uses Postgres's `>=` filter, so it works for non-numeric types. Make sure to check the expected behavior of the compared data's type.
-
-### Contained in list (in)
-
-To listen to changes when a column's value in a table equals any client-specified values:
-
-<Tabs
-  scrollable
-  size="small"
-  type="underlined"
-  defaultActiveId="js"
-  queryGroup="language"
->
-<TabPanel id="js" label="JavaScript">
-
-```js
-const channel = supabase
-  .channel('changes')
-  .on(
-    'postgres_changes',
-    {
-      event: 'INSERT',
-      schema: 'public',
-      table: 'colors',
-      filter: 'name=in.(red, blue, yellow)',
-    },
-    (payload) => console.log(payload)
-  )
-  .subscribe()
-```
-
-</TabPanel>
-<$Show if="sdk:dart">
-<TabPanel id="dart" label="Dart">
-
-```dart
-supabase
-    .channel('changes')
-    .onPostgresChanges(
-        event: PostgresChangeEvent.insert,
-        schema: 'public',
-        table: 'colors',
-        filter: PostgresChangeFilter(
-          type: PostgresChangeFilterType.inFilter,
-          column: 'name',
-          value: ['red', 'blue', 'yellow'],
-        ),
-        callback: (payload) => print(payload))
-    .subscribe();
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
-
-```swift
-let myChannel = await supabase.channel("db-changes")
-
-let changes = await myChannel.postgresChange(
-  InsertAction.self,
-  schema: "public",
-  table: "products",
-  filter: .in("name", values: ["red", "blue", "yellow"])
-)
-
-await myChannel.subscribe()
-
-for await change in changes {
-  print(change.record)
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-```kotlin
-val myChannel = supabase.channel("db-changes")
-
-val changes = myChannel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
-    table = "products"
-    filter = "name=in.(red, blue, yellow)"
-}
-
-changes
-    .onEach {
-        println(it.record)
-    }
-    .launchIn(yourCoroutineScope)
-
-myChannel.subscribe()
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-```python
-changes = supabase.channel('db-changes').on_postgres_changes(
-  "UPDATE",
-  schema="public",
-  table="products",
-  filter="name=in.(red, blue, yellow)",
-  callback=lambda payload: print(payload)
-)
-.subscribe()
-```
-
-</TabPanel>
-</$Show>
-</Tabs>
-
-This filter uses Postgres's `= ANY`. Realtime allows a maximum of 100 values for this filter.
-
-## Receiving `old` records
-
-By default, only `new` record changes are sent but if you want to receive the `old` record (previous values) whenever you `UPDATE` or `DELETE` a record, you can set the `replica identity` of your table to `full`:
+By default, `old` on an `UPDATE` or `DELETE` event holds only the primary key. To receive the whole previous row in `old`, set the table's replica identity to `full`:
 
 ```sql
 alter table
-  messages replica identity full;
+  todos replica identity full;
 ```
 
 <Admonition type="caution">
 
-RLS policies are not applied to `DELETE` statements, because there is no way for Postgres to verify that a user has access to a deleted record. When RLS is enabled and `replica identity` is set to `full` on a table, the `old` record contains only the primary key(s).
+Realtime doesn't apply RLS policies to `DELETE` events, because Postgres can't check access to a row that no longer exists. On a table with RLS turned on, `old` on a `DELETE` event holds only the primary key, even with replica identity `full`.
 
 </Admonition>
 
 ## Private schemas
 
-Postgres Changes works out of the box for tables in the `public` schema. You can listen to tables in your private schemas by granting table `SELECT` permissions to the database role found in your access token. You can run a query similar to the following:
+Postgres Changes works out of the box for tables in the `public` schema. You can listen to tables in your private schemas by granting the database role found in your access token `USAGE` on the schema and `SELECT` on the table. Without `USAGE`, Realtime can't resolve the table when it checks RLS as that role. You can run queries similar to the following:
 
 ```sql
+grant usage on schema "non_private_schema" to authenticated;
 grant select on "non_private_schema"."some_table" to authenticated;
 ```
 
@@ -1875,7 +1429,7 @@ let changes = await myChannel.postgresChange(
   UpdateAction.self,
   schema: "public",
   table: "products",
-  filter: "name=in.(red, blue, yellow)"
+  filter: "name=in.(red,blue,yellow)"
 )
 
 await myChannel.subscribe()
@@ -1900,7 +1454,7 @@ val myChannel = supabase.channel("db-changes")
 
 val changes = myChannel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
     table = "products"
-    filter = "name=in.(red, blue, yellow)"
+    filter = "name=in.(red,blue,yellow)"
 }
 
 changes
@@ -1924,72 +1478,29 @@ changes = supabase.channel('db-changes').on_postgres_changes(
   "UPDATE",
   schema="public",
   table="products",
-  filter="name=in.(red, blue, yellow)",
+  filter="name=in.(red,blue,yellow)",
   callback=lambda payload: print(payload)
-)
-.subscribe()
+).subscribe()
 ```
 
 </TabPanel>
 </$Show>
-</Tabs>
+<$Show if="sdk:csharp">
+<TabPanel id="csharp" label="C#">
 
-### Refreshed tokens
+```c#
+// Set your custom JWT after instantiating the client and before subscribing to a channel
+supabase.Realtime.SetAuth("your-custom-jwt");
 
-You will need to refresh tokens on your own, but once generated, you can pass them to Realtime.
+var channel = supabase.Realtime.Channel("db-changes");
 
-<Tabs
-  scrollable
-  size="small"
-  type="underlined"
-  defaultActiveId="js"
-  queryGroup="language"
->
-<TabPanel id="js" label="JavaScript">
+channel.Register(new PostgresChangesOptions("public", "messages", ListenType.All, "body=eq.bye"));
+channel.AddPostgresChangeHandler(ListenType.All, (sender, change) =>
+{
+    Console.WriteLine(change.Payload);
+});
 
-For example, if you're using the `supabase-js` `v2` client then you can pass your token like this:
-
-```js
-// Client setup
-
-supabase.realtime.setAuth('fresh-token')
-```
-
-</TabPanel>
-<$Show if="sdk:dart">
-<TabPanel id="dart" label="Dart">
-
-```dart
-supabase.realtime.setAuth('fresh-token');
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
-
-```swift
-await supabase.realtime.setAuth("fresh-token")
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-In Kotlin, you have to update the token manually per channel:
-
-```kotlin
-myChannel.updateAuth("fresh-token")
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-```python
-supabase.realtime.set_auth('fresh-token')
+await channel.Subscribe();
 ```
 
 </TabPanel>
@@ -1998,28 +1509,35 @@ supabase.realtime.set_auth('fresh-token')
 
 ## Limitations
 
-### Delete events are not filterable
+### Delete events
 
-You can't filter Delete events when tracking Postgres Changes. This limitation is due to the way changes are pulled from Postgres.
+You can filter `DELETE` events only when the table's replica identity is `full`. See [Receive old records](#receiving-old-records).
 
-### Spaces in table names
+## Scaling Postgres Changes
 
-Realtime currently does not work when table names contain spaces.
+Postgres Changes authorizes every event against each subscriber. When you make a single change to a table with 100 subscribed users, Realtime performs 100 authorization checks — one per user — so throughput scales with the number of subscribers, not the write rate. Changes are also processed on a single thread to preserve their order, which means larger compute add-ons don't meaningfully increase Postgres Changes throughput.
 
-### Database instance and realtime performance
+For most applications this is plenty. To get the best performance:
 
-Realtime systems usually require forethought because of their scaling dynamics. For the `Postgres Changes` feature, every change event must be checked to see if the subscribed user has access. For instance, if you have 100 users subscribed to a table where you make a single insert, it will then trigger 100 "reads": one for each user.
+- Use [filters](/docs/guides/realtime/postgres-changes-filters) and [column selection](#select-specific-columns) to send each client only the events and columns it needs.
+- Keep authorization cheap with indexed [RLS policies](/docs/guides/database/postgres/row-level-security).
 
-There can be a database bottleneck which limits message throughput. If your database cannot authorize the changes rapidly enough, the changes will be delayed until you receive a timeout.
-
-Database changes are processed on a single thread to maintain the change order. That means compute upgrades don't have a large effect on the performance of Postgres change subscriptions. You can estimate the expected maximum throughput for your database below.
-
-If you are using Postgres Changes at scale, you should consider using separate "public" table without RLS and filters. Alternatively, you can use Realtime server-side only and then re-stream the changes to your clients using a Realtime Broadcast.
-
-Enter your database settings to estimate the maximum throughput for your instance:
+Use the estimator below to gauge the maximum throughput for your instance, and run your own benchmarks to confirm it fits your use case:
 
 <RealtimeLimitsEstimator />
 
-Don't forget to run your own benchmarks to make sure that the performance is acceptable for your use case.
+<Admonition type="note">
 
-We are making many improvements to Realtime's Postgres Changes. If you are uncertain about the performance of your use case, reach out using [Support Form](/dashboard/support/new) and we will be happy to help you. We have a team of engineers that can advise you on the best solution for your use-case.
+If you expect more than ~3,000 concurrent subscribers on the same changes, use [Broadcast to stream database changes](/docs/guides/realtime/subscribing-to-database-changes#using-broadcast) instead. Broadcast sends each change once and fans it out to all subscribers, so it scales to far higher connection counts than per-subscriber authorization allows.
+
+</Admonition>
+
+If you're unsure which approach fits your use case, reach out through the [Support Form](/dashboard/support/new) — our engineers are happy to help you find the best solution.
+
+## Next steps
+
+To keep going, use these pages:
+
+- [Postgres Changes filters](/docs/guides/realtime/postgres-changes-filters): send each subscriber only the rows it needs.
+- [Row Level Security](/docs/guides/database/postgres/row-level-security): write the policies that decide which changes each user receives.
+- [Subscribing to database changes](/docs/guides/realtime/subscribing-to-database-changes): compare Postgres Changes with Broadcast for large numbers of subscribers.

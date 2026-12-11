@@ -12,6 +12,7 @@ import type {
   JitUserRule,
   JitUserRuleDraft,
 } from './JitDbAccess.types'
+import { isSupabaseManagedRole } from '@/components/interfaces/Database/Roles/Roles.utils'
 import { type DatabaseRolesData, type PgRole } from '@/data/database-roles/database-roles-query'
 import type { JitDbAccessMembersData } from '@/data/jit-db-access/jit-db-access-members-query'
 import type { OrganizationMembersData } from '@/data/organizations/organization-members-query'
@@ -188,12 +189,11 @@ function isAssignableJitRole(role: PgRole) {
     role.canLogin &&
     !role.isSuperuser &&
     !role.name.startsWith('pg_') &&
-    (!role.name.startsWith('supabase_') || role.name === 'supabase_read_only_user') &&
-    !['pgbouncer', 'authenticator'].includes(role.name)
+    (role.name === 'supabase_read_only_user' || !isSupabaseManagedRole(role))
   )
 }
 
-function serializeAllowedNetworks(roleObj: {
+export function serializeAllowedNetworks(roleObj: {
   allowed_networks?: {
     allowed_cidrs?: Array<{ cidr: string }>
     allowed_cidrs_v6?: Array<{ cidr: string }>
@@ -257,7 +257,9 @@ export function mapJitMembersToUserRules(
   const memberMap = new Map((projectMembers ?? []).map((member) => [member.user_id, member]))
   const baseRoleIds = roleOptions.map((role) => role.id)
 
-  return (jitMembers ?? []).map((item) => {
+  return (jitMembers ?? []).flatMap((item) => {
+    if (!item.user_id) return []
+
     const mappedMember = memberMap.get(item.user_id)
     const assignedRoles: JitRoleGrantDraft[] = (item.user_roles ?? []).map((roleObj) => {
       const roleWithBranchRestriction = roleObj as typeof roleObj & { branches_only?: boolean }
@@ -294,14 +296,16 @@ export function mapJitMembersToUserRules(
     const email = mappedMember?.primary_email ?? item.user_id
     const name = mappedMember?.username ?? undefined
 
-    return {
-      id: item.user_id,
-      memberId: item.user_id,
-      email,
-      name,
-      grants: cloneGrants(grants),
-      status: computeStatusFromGrants(grants),
-    }
+    return [
+      {
+        id: item.user_id,
+        memberId: item.user_id,
+        email,
+        name,
+        grants: cloneGrants(grants),
+        status: computeStatusFromGrants(grants),
+      },
+    ]
   })
 }
 

@@ -1,12 +1,11 @@
-import * as Sentry from '@sentry/nextjs'
-import { Loader2, Wrench } from 'lucide-react'
-import Link from 'next/link'
+import * as Sentry from '@sentry/react'
+import { Loader2Icon, WrenchIcon } from 'lucide-react'
 import { useCallback, useReducer, type Dispatch, type PropsWithChildren } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import SVG from 'react-inlinesvg'
 import { toast } from 'sonner'
 import { Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
-import { Admonition } from 'ui-patterns/admonition'
+import { Admonition } from 'ui-patterns/Admonition'
 
 import { AIAssistantOption } from './AIAssistantOption'
 import { DiscordCTACard } from './DiscordCTACard'
@@ -22,9 +21,10 @@ import {
 } from './SupportForm.state'
 import { NO_PROJECT_MARKER } from './SupportForm.utils'
 import { SupportFormV2 } from './SupportFormV2'
+import { DEFAULT_STATUS_PAGE_URL, getSupportStatusLabel } from './SupportStatus.utils'
 import { useSupportForm } from './useSupportForm'
+import { useSupportStatus } from './useSupportStatus'
 import CopyButton from '@/components/ui/CopyButton'
-import { useIncidentStatusQuery } from '@/data/platform/incident-status-query'
 import { useStateTransition } from '@/hooks/misc/useStateTransition'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
@@ -61,14 +61,11 @@ function SupportFormPageContent() {
   const [state, dispatch] = useReducer(supportFormReducer, undefined, createInitialSupportFormState)
   const { form, initialError, projectRef, orgSlug } = useSupportForm(dispatch)
 
-  const {
-    data: allStatusPageEvents,
-    isPending: isIncidentsPending,
-    isError: isIncidentsError,
-  } = useIncidentStatusQuery()
-  const { incidents = [] } = allStatusPageEvents ?? {}
-  const hasActiveIncidents =
-    !isIncidentsPending && !isIncidentsError && incidents && incidents.length > 0
+  const supportStatus = useSupportStatus()
+  const hasActiveIncidents = supportStatus.status === 'success' && supportStatus.hasActiveIncidents
+  const admonition = supportStatus.status === 'success' ? supportStatus.admonition : null
+  const statusPageUrl =
+    supportStatus.status === 'success' ? supportStatus.pageUrl : DEFAULT_STATUS_PAGE_URL
 
   const sendTelemetry = useSupportFormTelemetry()
   useStateTransition(state, 'submitting', 'success', (_, curr) => {
@@ -94,7 +91,12 @@ function SupportFormPageContent() {
     <SupportFormWrapper>
       <SupportFormHeader />
 
-      <IncidentAdmonition isActive={hasActiveIncidents} />
+      <IncidentAdmonition
+        isActive={admonition !== null}
+        title={admonition?.title ?? ''}
+        description={admonition?.description ?? ''}
+        statusPageUrl={statusPageUrl}
+      />
 
       {!isSuccess && !hasActiveIncidents && (
         <div className="flex flex-col gap-y-4">
@@ -126,10 +128,12 @@ function SupportFormWrapper({ children }: PropsWithChildren) {
 }
 
 function SupportFormHeader() {
-  const { data: allStatusPageEvents, isPending: isLoading, isError } = useIncidentStatusQuery()
-  const { incidents = [], maintenanceEvents = [] } = allStatusPageEvents ?? {}
-  const isMaintenance = maintenanceEvents.length > 0
-  const isIncident = incidents.length > 0
+  const supportStatus = useSupportStatus()
+  const isLoading = supportStatus.status === 'pending'
+  const isIncident = supportStatus.status === 'success' && supportStatus.hasActiveIncidents
+  const statusLabel = getSupportStatusLabel(supportStatus)
+  const statusPageUrl =
+    supportStatus.status === 'success' ? supportStatus.pageUrl : DEFAULT_STATUS_PAGE_URL
 
   return (
     <div className="flex flex-col items-start justify-between gap-y-2 sm:flex-row sm:items-center">
@@ -139,47 +143,44 @@ function SupportFormHeader() {
       </div>
 
       <div className="flex items-center gap-x-3">
-        <Button asChild variant="default" icon={<Wrench />}>
-          <Link
+        <Button asChild icon={<WrenchIcon />}>
+          <a
             href={`${DOCS_URL}/guides/troubleshooting?products=platform`}
             target="_blank"
-            rel="noreferrer"
+            rel="noreferrer noopener"
           >
             Troubleshooting
-          </Link>
+          </a>
         </Button>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               asChild
-              variant="default"
               icon={
                 isLoading ? (
-                  <Loader2 className="animate-spin" />
+                  <Loader2Icon className="animate-spin" />
                 ) : (
                   <div
-                    className={cn('h-2 w-2 rounded-full', isIncident ? 'bg-warning' : 'bg-brand')}
+                    className={cn(
+                      'h-2 w-2 rounded-full',
+                      isIncident ? 'bg-warning' : 'bg-brand-default'
+                    )}
                   />
                 )
               }
             >
-              <Link href="https://status.supabase.com/" target="_blank" rel="noreferrer">
-                {isLoading
-                  ? 'Checking status'
-                  : isError
-                    ? 'Failed to check status'
-                    : isIncident
-                      ? 'Active incident ongoing'
-                      : isMaintenance
-                        ? 'Scheduled maintenance'
-                        : 'All systems operational'}
-              </Link>
+              <a href={statusPageUrl} target="_blank" rel="noreferrer noopener">
+                {statusLabel}
+              </a>
             </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" align="center">
             Check the Supabase status page
           </TooltipContent>
         </Tooltip>
+        <span role="status" className="sr-only">
+          {isLoading ? '' : statusLabel}
+        </span>
       </div>
     </div>
   )
@@ -208,7 +209,7 @@ function SupportFormDirectEmailInfo({ projectRef }: SupportFormDirectEmailInfoPr
                 href={`mailto:support@supabase.com?subject=${encodeURIComponent('Support Request')}${hasProjectRef ? `${encodeURIComponent(' for Project ID: ')}${encodeURIComponent(projectRef)}` : ''}&body=${encodeURIComponent('Here is a detailed description of the problem I am experiencing and any other information that might be helpful...')}`}
                 className="hover:text-foreground transition-colors duration-100"
               >
-                <code className="text-code-inline text-foreground-light! underline decoration-foreground-lighter/50 hover:decoration-foreground-lighter/80 transition-colors duration-100">
+                <code className="text-foreground-light! underline decoration-foreground-lighter/50 hover:decoration-foreground-lighter/80 transition-colors duration-100">
                   support@supabase.com
                 </code>
               </a>
@@ -224,7 +225,7 @@ function SupportFormDirectEmailInfo({ projectRef }: SupportFormDirectEmailInfoPr
             <p className="flex items-center gap-x-1.5 flex-wrap">
               Project ID:{' '}
               <span className="inline-flex items-center gap-x-1">
-                <code className="text-code-inline text-foreground-light!">{projectRef}</code>
+                <code className="text-foreground-light!">{projectRef}</code>
                 <CopyButton
                   iconOnly
                   variant="text"

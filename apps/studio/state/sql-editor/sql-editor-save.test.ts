@@ -4,8 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSaveMechanism, type SaveMechanismStore } from './sql-editor-save'
 import type { StateSnippet } from './types'
 import type { SnippetFolder } from '@/data/content/sql-folders-query'
+import { classifyResponseError } from '@/data/error-classification'
+import type { SqlSnippets } from '@/types'
 
-function makeStateSnippet(overrides: Partial<StateSnippet['snippet']> = {}): StateSnippet {
+function makeStateSnippet(
+  overrides: Omit<Partial<StateSnippet['snippet']>, 'type' | 'content'> & {
+    content?: SqlSnippets.Content
+  } = {}
+): StateSnippet {
   return {
     projectRef: 'ref',
     splitSizes: [50, 50],
@@ -92,6 +98,56 @@ describe('save mechanism — saveSnippet', () => {
     expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
   })
 
+  it('ends the failure streak when a favorite save succeeds', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet() } })
+    const save = async () => {
+      t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+      await vi.runAllTimersAsync()
+    }
+
+    t.upsertContent.mockRejectedValueOnce(new Error('boom'))
+    await save()
+    await t.mechanism.saveFavorite({ id: 'snippet-1', projectRef: 'ref', previousFavorite: false })
+    t.upsertContent.mockRejectedValueOnce(new Error('boom'))
+    await save()
+
+    expect(t.notify.error).toHaveBeenCalledTimes(2)
+  })
+
+  it('tells the user when a snippet is too large to save', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet() } })
+    t.upsertContent.mockRejectedValueOnce(
+      classifyResponseError({ message: 'Request Entity Too Large', code: 413 })
+    )
+
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.runAllTimersAsync()
+
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('new_save_failed')
+    expect(t.notify.error).toHaveBeenCalledTimes(1)
+    expect(t.notify.error).toHaveBeenCalledWith(expect.stringContaining('too large'))
+  })
+
+  it('notifies once per failure streak, and again after a successful save', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet() } })
+    const save = async () => {
+      t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+      await vi.runAllTimersAsync()
+    }
+
+    t.upsertContent.mockRejectedValueOnce(new Error('boom'))
+    await save()
+    t.upsertContent.mockRejectedValueOnce(new Error('boom'))
+    await save()
+    expect(t.notify.error).toHaveBeenCalledTimes(1)
+    expect(t.notify.error).toHaveBeenCalledWith('Failed to save snippet: boom')
+
+    await save() // succeeds, ending the streak
+    t.upsertContent.mockRejectedValueOnce(new Error('boom'))
+    await save()
+    expect(t.notify.error).toHaveBeenCalledTimes(2)
+  })
+
   it('does NOT call upsertContent for a snippet whose content is not loaded', async () => {
     const snippet = makeStateSnippet({ content: undefined })
     const t = setup({ snippets: { 'snippet-1': snippet } })
@@ -150,6 +206,65 @@ describe('save mechanism — saveSnippet', () => {
     await vi.runAllTimersAsync()
 
     expect(t.upsertContent).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('save mechanism — saveFavorite', () => {
+  it('persists the snippet immediately, without debouncing', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ favorite: true }) } })
+
+    await t.mechanism.saveFavorite({ id: 'snippet-1', projectRef: 'ref', previousFavorite: false })
+
+    expect(t.upsertContent).toHaveBeenCalledTimes(1)
+    expect(t.upsertContent).toHaveBeenCalledWith({
+      projectRef: 'ref',
+      payload: expect.objectContaining({ id: 'snippet-1', favorite: true }),
+    })
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
+  })
+
+  it('cancels a pending debounced content save for the same id', async () => {
+    vi.useFakeTimers()
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ favorite: true }) } })
+
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await t.mechanism.saveFavorite({ id: 'snippet-1', projectRef: 'ref', previousFavorite: false })
+    await vi.runAllTimersAsync()
+
+    // Only the immediate favorite save fired — the debounced one never ran.
+    expect(t.upsertContent).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
+  it('invalidates the lists on a successful save, so the Favorites nav section refetches', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ favorite: true }) } })
+
+    await t.mechanism.saveFavorite({ id: 'snippet-1', projectRef: 'ref', previousFavorite: false })
+
+    expect(t.invalidate).toHaveBeenCalledWith('ref')
+  })
+
+  it('rolls back to previousFavorite, notifies, and does NOT invalidate when the save fails', async () => {
+    const t = setup({
+      snippets: { 'snippet-1': makeStateSnippet({ favorite: true, status: 'saved' }) },
+    })
+    t.upsertContent.mockRejectedValueOnce(new Error('network'))
+
+    await t.mechanism.saveFavorite({ id: 'snippet-1', projectRef: 'ref', previousFavorite: false })
+
+    expect(t.state.snippets['snippet-1']!.snippet.favorite).toBe(false)
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('save_failed')
+    expect(t.notify.error).toHaveBeenCalled()
+    expect(t.invalidate).not.toHaveBeenCalled()
+  })
+
+  it('does NOT call upsertContent for a snippet whose content is not loaded', async () => {
+    const snippet = makeStateSnippet({ content: undefined })
+    const t = setup({ snippets: { 'snippet-1': snippet } })
+
+    await t.mechanism.saveFavorite({ id: 'snippet-1', projectRef: 'ref', previousFavorite: false })
+
+    expect(t.upsertContent).not.toHaveBeenCalled()
   })
 })
 

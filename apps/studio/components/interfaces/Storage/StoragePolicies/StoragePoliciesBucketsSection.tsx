@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ChevronUp, Search, X } from 'lucide-react'
+import { ChevronUpIcon, SearchIcon, XIcon } from 'lucide-react'
 import {
   forwardRef,
   useEffect,
@@ -8,7 +8,16 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from 'react'
-import { Button, cn, Collapsible, CollapsibleContent, CollapsibleTrigger } from 'ui'
+import {
+  Button,
+  cn,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import {
   PageSection,
@@ -68,18 +77,14 @@ export const BucketsPolicies = ({
               Write policies for each bucket to control access to the bucket and its contents
             </PageSectionDescription>
           </PageSectionSummary>
-          <CollapsibleTrigger asChild>
-            <button>
-              <span className="sr-only">Toggle bucket list</span>
-              <ChevronUp
-                size={14}
-                className={cn(
-                  !expanded && 'rotate-180',
-                  'transition',
-                  'text-foreground-light hover:text-foreground'
-                )}
-              />
-            </button>
+          <CollapsibleTrigger
+            aria-label="Toggle bucket list"
+            className={cn(
+              'rounded-md p-1 text-foreground-light hover:text-foreground',
+              'focus-ring'
+            )}
+          >
+            <ChevronUpIcon size={14} className={cn(!expanded && 'rotate-180', 'transition')} />
           </CollapsibleTrigger>
         </PageSectionMeta>
         <CollapsibleContent>
@@ -98,16 +103,24 @@ export const BucketsPolicies = ({
                     const str = e.target.value
                     setSearch(str)
                   }}
-                  icon={<Search />}
+                  icon={<SearchIcon />}
                   actions={
                     search ? (
-                      <Button
-                        size="tiny"
-                        variant="text"
-                        className="p-0 h-5 w-5"
-                        icon={<X />}
-                        onClick={() => setSearch('')}
-                      />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="tiny"
+                            variant="text"
+                            className="p-0 h-5 w-5"
+                            icon={<XIcon />}
+                            onClick={() => setSearch('')}
+                            aria-label="Clear search"
+                            // Tooltip repeats the label; screen readers would read it twice
+                            aria-describedby={undefined}
+                          />
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">Clear search</TooltipContent>
+                      </Tooltip>
                     ) : null
                   }
                 />
@@ -164,7 +177,6 @@ const BucketsPoliciesVirtualizedList = ({
   })
   useEffect(() => {
     fetchNext()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- useEffectEvent fn intentionally not a dep (eslint-plugin-react-hooks v5 doesn't recognize stable useEffectEvent yet)
   }, [lastItem])
 
   return (

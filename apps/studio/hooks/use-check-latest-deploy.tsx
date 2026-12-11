@@ -1,16 +1,12 @@
 import { IS_PLATFORM } from 'common'
 import dayjs from 'dayjs'
-import { useRouter } from 'next/router'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, StatusIcon } from 'ui'
 
 import { useDeploymentCommitQuery } from '@/data/utils/deployment-commit-query'
-import { BASE_PATH } from '@/lib/constants'
 
 const DeployCheckToast = ({ id }: { id: string | number }) => {
-  const router = useRouter()
-
   return (
     <div className="flex gap-3 flex-col w-full">
       <div className="flex gap-3 flex-row">
@@ -26,11 +22,11 @@ const DeployCheckToast = ({ id }: { id: string | number }) => {
           Not now
         </Button>
         <Button
+          variant="primary"
           onClick={() => {
-            // Clear the deployment pin so the reload lands on the latest
-            // version. No-op on Next (the cookie isn't set there).
-            document.cookie = `__vdpl=; Path=${BASE_PATH || '/'}; Max-Age=0`
-            router.reload()
+            // Vercel never pins document navigations to a deployment, so a
+            // plain reload lands on the latest one.
+            window.location.reload()
           }}
         >
           Refresh

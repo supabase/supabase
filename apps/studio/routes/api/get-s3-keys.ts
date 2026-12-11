@@ -1,10 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/get-s3-keys'
+import { createApiHandlers } from '@/lib/api/apiWrapper'
 
-const handler = toWebHandler(nextHandler)
+const accessKey = process.env.S3_PROTOCOL_ACCESS_KEY_ID
+const secretKey = process.env.S3_PROTOCOL_ACCESS_KEY_SECRET
 
 export const Route = createFileRoute('/api/get-s3-keys')({
-  server: { handlers: { GET: handler } },
+  server: {
+    handlers: createApiHandlers({
+      GET: () => Response.json({ accessKey, secretKey }),
+    }),
+  },
 })

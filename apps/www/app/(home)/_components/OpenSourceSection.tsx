@@ -2,7 +2,7 @@
 
 import staticContent from '.generated/staticContent/_index.json'
 import { useSendTelemetryEvent } from '~/lib/telemetry'
-import { useInView } from 'framer-motion'
+import { useInView } from 'motion/react'
 import Link from 'next/link'
 import { useRef } from 'react'
 import { Button } from 'ui'
@@ -55,7 +55,7 @@ const COLS = 72
 const ROWS = 40
 
 const githubStars = staticContent.githubStars
-const TEXT = kFormatter(githubStars)
+const TEXT = typeof githubStars === 'number' && githubStars > 0 ? kFormatter(githubStars) : ''
 const TEXT_MASK = textToPixelMask(TEXT)
 const TEXT_W = TEXT.length * 6 - 1
 const TEXT_H = 7
@@ -63,7 +63,7 @@ const TEXT_OFFSET_X = Math.floor((COLS - TEXT_W) / 2)
 const TEXT_OFFSET_Y = Math.floor((ROWS - TEXT_H) / 2)
 
 const LEVELS_BG = [
-  'hsl(var(--background-surface-300) / 0.2)',
+  'color-mix(in oklch, var(--foreground) 5%, var(--background))',
   'hsl(var(--brand-400) / 0.08)',
   'hsl(var(--brand-500) / 0.1)',
   'hsl(var(--brand-600) / 0.12)',
@@ -170,7 +170,6 @@ export function OpenSourceSection() {
               <Button
                 asChild
                 size="small"
-                variant="default"
                 icon={
                   <svg viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path

@@ -1,5 +1,4 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { useRouter } from 'next/router'
+import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -9,14 +8,14 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
 import { useOrganizationDeleteMutation } from '@/data/organizations/organization-delete-mutation'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 
 const MAX_PROJECT_ACKNOWLEDGEMENTS = 10
 
 export const DeleteOrganizationButton = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
 
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { slug: orgSlug, name: orgName } = selectedOrganization ?? {}
@@ -36,10 +35,7 @@ export const DeleteOrganizationButton = () => {
     isFetching,
     isError,
   } = useOrgProjectsInfiniteQuery(
-    {
-      slug: orgSlug,
-      limit: MAX_PROJECT_ACKNOWLEDGEMENTS + 1,
-    },
+    { slug: orgSlug },
     {
       enabled: isOpen,
       refetchOnMount: 'always',
@@ -91,16 +87,15 @@ export const DeleteOrganizationButton = () => {
 
   const { setLastVisitedOrganization } = useLastVisitedOrganization()
 
-  const { can: canDeleteOrganization } = useAsyncCheckPermissions(
-    PermissionAction.UPDATE,
-    'organizations'
+  const { can: canDeleteOrganization } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.ADMIN_WRITE
   )
 
   const { mutate: deleteOrganization, isPending: isDeleting } = useOrganizationDeleteMutation({
     onSuccess: () => {
       toast.success(`Successfully deleted ${orgName}`)
       setLastVisitedOrganization('')
-      router.push('/organizations')
+      navigate({ to: '/organizations' })
     },
   })
 
@@ -135,28 +130,26 @@ export const DeleteOrganizationButton = () => {
 
   return (
     <>
-      <div className="mt-2">
-        <ButtonTooltip
-          variant="danger"
-          disabled={!canDeleteOrganization || !orgSlug}
-          loading={!orgSlug}
-          onClick={() => {
-            setCheckedProjects({})
-            setAcknowledgedAll(false)
-            setIsOpen(true)
-          }}
-          tooltip={{
-            content: {
-              side: 'bottom',
-              text: !canDeleteOrganization
-                ? 'You need additional permissions to delete this organization'
-                : undefined,
-            },
-          }}
-        >
-          Delete organization
-        </ButtonTooltip>
-      </div>
+      <ButtonTooltip
+        variant="danger"
+        disabled={!canDeleteOrganization || !orgSlug}
+        loading={!orgSlug}
+        onClick={() => {
+          setCheckedProjects({})
+          setAcknowledgedAll(false)
+          setIsOpen(true)
+        }}
+        tooltip={{
+          content: {
+            side: 'bottom',
+            text: !canDeleteOrganization
+              ? 'You need additional permissions to delete this organization'
+              : undefined,
+          },
+        }}
+      >
+        Delete organization
+      </ButtonTooltip>
 
       <TextConfirmModal
         visible={isOpen}

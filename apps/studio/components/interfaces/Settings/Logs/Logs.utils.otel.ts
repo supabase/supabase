@@ -1,10 +1,10 @@
-import dayjs from 'dayjs'
 import { z } from 'zod'
 
 import { LogsTableName, type SqlFilterEntry } from './Logs.constants'
 import type { Filters, LogData, LogsEndpointParams, Metadata, QueryType } from './Logs.types'
-import { buildWhereClauses } from './Logs.utils'
+import { buildWhereClauses, resolveLogTimestamp } from './Logs.utils'
 import { parseOtelTimestamp } from '@/data/logs/otel-inspection.utils'
+import { PIPELINE_ID_OTEL_SQL } from '@/data/logs/pipeline-logs'
 import {
   joinSqlFragments,
   analyticsLiteral as lit,
@@ -100,11 +100,9 @@ const SUPAVISOR_FILTERS: Record<string, SqlFilterEntry> = {
   ...COMMON_FILTERS,
   database: (value: string) => safeSql`${attr('project')} LIKE ${lit(value + '%')}`,
 }
-const ETL_FILTERS: Record<string, SqlFilterEntry> = {
+const PIPELINES_FILTERS: Record<string, SqlFilterEntry> = {
   ...COMMON_FILTERS,
-  // pipeline_id arrives as a number, but log_attributes values are strings, so
-  // compare as a string. A numeric literal here is a ClickHouse type error.
-  pipeline_id: (value: string | number) => safeSql`${attr('pipeline_id')} = ${lit(String(value))}`,
+  pipeline_id: (value: string | number) => safeSql`${PIPELINE_ID_OTEL_SQL} = ${lit(String(value))}`,
 }
 
 const col = (key: string, alias: SafeLogSqlFragment): SafeLogSqlFragment =>
@@ -211,7 +209,7 @@ const OTEL_SOURCES: Record<LogsTableName, OtelSourceDescriptor> = {
     filterTemplates: { ...COMMON_FILTERS, database: databaseFilter },
   },
   [LogsTableName.SUPAVISOR]: { source: 'supavisor_logs', filterTemplates: SUPAVISOR_FILTERS },
-  [LogsTableName.ETL]: { source: 'etl_replication_logs', filterTemplates: ETL_FILTERS },
+  [LogsTableName.PIPELINES]: { source: 'etl_replication_logs', filterTemplates: PIPELINES_FILTERS },
   [LogsTableName.AUTH_AUDIT]: { source: 'auth_audit_logs' },
   [LogsTableName.REALTIME]: { source: 'realtime_logs' },
   [LogsTableName.STORAGE]: { source: 'storage_logs' },
@@ -280,8 +278,8 @@ SELECT count() AS count FROM logs ${genOtelWhere(table, filters)}`
 
 // Bucket by minute up to 12h, otherwise by hour (matches BigQuery).
 const otelChartTruncFn = (params: LogsEndpointParams): SafeLogSqlFragment => {
-  const ite = params.iso_timestamp_end ? dayjs(params.iso_timestamp_end) : dayjs()
-  const its = params.iso_timestamp_start ? dayjs(params.iso_timestamp_start) : dayjs()
+  const ite = resolveLogTimestamp(params.iso_timestamp_end)
+  const its = resolveLogTimestamp(params.iso_timestamp_start)
   const minuteDiff = ite.diff(its, 'minute')
   const hourDiff = ite.diff(its, 'hour')
   if (minuteDiff > 60 * 12) return safeSql`toStartOfHour`

@@ -1,11 +1,10 @@
-// Shared redirect tables consumed by both `next.config.ts` (the Next.js
-// build) and `vercel.ts` (the TanStack/Vercel deploy). Defined once here
-// so the two configs don't drift.
+// Redirect tables consumed by `vercel.ts` (the Vercel edge) and
+// `routes/__root.tsx` (`matchRedirect`, for the Node server and client-side
+// navigation). Defined once here so the two don't drift.
 //
-// Shape mirrors Next's `redirects()` entry and Vercel's `Redirect` type
-// (they're identical — `source`, `destination`, `permanent`, optional
-// `has`). Basepath handling differs between the two: Next auto-prefixes,
-// Vercel doesn't — each consumer is responsible for that.
+// Shape mirrors Vercel's `Redirect` type (`source`, `destination`,
+// `permanent`, optional `has`). Vercel doesn't apply the basePath, so
+// `vercel.ts` prefixes it.
 
 export interface StudioRedirect {
   source: string
@@ -41,6 +40,30 @@ export const SELF_HOSTED_REDIRECTS: StudioRedirect[] = [
 ]
 
 export const SHARED_REDIRECTS: StudioRedirect[] = [
+  { source: '/project', destination: '/organizations', permanent: true },
+  { source: '/account', destination: '/account/me', permanent: true },
+  { source: '/org/:slug/projects', destination: '/org/:slug', permanent: true },
+  {
+    source: '/project/:ref/database/backups',
+    destination: '/project/:ref/database/backups/scheduled',
+    permanent: true,
+  },
+  {
+    source: '/project/:ref/auth/emails',
+    destination: '/project/:ref/auth/templates',
+    permanent: true,
+  },
+  {
+    source: '/project/:ref/logs/edge-functions',
+    destination: '/project/:ref/logs/edge-functions-logs',
+    permanent: true,
+  },
+  {
+    source: '/project/:ref/settings/vault',
+    destination: '/project/:ref/integrations/vault/secrets',
+    permanent: true,
+  },
+  { source: '/project/:ref/settings/billing', destination: '/org/_/billing', permanent: true },
   { source: '/project/:ref/auth', destination: '/project/:ref/auth/users', permanent: true },
   {
     source: '/project/:ref/auth/advanced',
@@ -105,13 +128,33 @@ export const SHARED_REDIRECTS: StudioRedirect[] = [
   },
   {
     source: '/project/:ref/auth/settings',
-    destination: '/project/:ref/auth/users',
+    destination: '/project/:ref/auth/providers',
     permanent: true,
   },
   {
     source: '/project/:ref/settings/billing/subscription',
     has: [{ type: 'query', key: 'panel', value: 'subscriptionPlan' }],
     destination: '/org/_/billing?panel=subscriptionPlan',
+    permanent: true,
+  },
+  {
+    source: '/project/:ref/settings/compute-and-disk',
+    destination: '/project/:ref/settings/infrastructure',
+    permanent: true,
+  },
+  {
+    source: '/project/:ref/database/replication/replica/:replicaId',
+    destination: '/project/:ref/settings/infrastructure/replica/:replicaId',
+    permanent: true,
+  },
+  {
+    source: '/project/:ref/database/replication',
+    destination: '/project/:ref/database/pipelines',
+    permanent: true,
+  },
+  {
+    source: '/project/:ref/database/replication/:pipelineId',
+    destination: '/project/:ref/database/pipelines/:pipelineId',
     permanent: true,
   },
   {
@@ -123,7 +166,7 @@ export const SHARED_REDIRECTS: StudioRedirect[] = [
   {
     source: '/project/:ref/settings/billing/subscription',
     has: [{ type: 'query', key: 'panel', value: 'computeInstance' }],
-    destination: '/project/:ref/settings/compute-and-disk',
+    destination: '/project/:ref/settings/infrastructure#cpu',
     permanent: true,
   },
   {
@@ -188,6 +231,16 @@ export const SHARED_REDIRECTS: StudioRedirect[] = [
     permanent: true,
   },
   {
+    source: '/project/:ref/logs/explorer/recent',
+    destination: '/project/:ref/logs/explorer',
+    permanent: true,
+  },
+  {
+    source: '/project/:ref/logs/explorer/saved',
+    destination: '/project/:ref/logs/explorer',
+    permanent: true,
+  },
+  {
     source: '/project/:ref/sql/quickstarts',
     destination: '/project/:ref/sql/examples',
     permanent: true,
@@ -239,6 +292,11 @@ export const SHARED_REDIRECTS: StudioRedirect[] = [
     permanent: true,
   },
   {
+    source: '/project/:ref/advisors',
+    destination: '/project/:ref/advisors/security',
+    permanent: true,
+  },
+  {
     source: '/project/:ref/advisors/query-performance',
     destination: '/project/:ref/observability/query-performance',
     permanent: true,
@@ -249,13 +307,18 @@ export const SHARED_REDIRECTS: StudioRedirect[] = [
     permanent: true,
   },
   {
+    source: '/project/:ref/observability/query-insights',
+    destination: '/project/:ref/observability/query-performance',
+    permanent: true,
+  },
+  {
     source: '/project/:ref/auth/column-privileges',
     destination: '/project/:ref/database/column-privileges',
     permanent: true,
   },
   {
     source: '/project/:ref/database/linter',
-    destination: '/project/:ref/database/security-advisor',
+    destination: '/project/:ref/advisors/security',
     permanent: true,
   },
   {
@@ -270,6 +333,11 @@ export const SHARED_REDIRECTS: StudioRedirect[] = [
   },
   {
     source: '/project/:ref/database/webhooks',
+    destination: '/project/:ref/integrations/webhooks/overview',
+    permanent: true,
+  },
+  {
+    source: '/project/:ref/database/hooks',
     destination: '/project/:ref/integrations/webhooks/overview',
     permanent: true,
   },
@@ -332,23 +400,55 @@ export const SHARED_REDIRECTS: StudioRedirect[] = [
   },
 ]
 
+// Top-level path segments (below the base path) that stay reachable in
+// maintenance mode: the maintenance page itself plus every static file it may
+// need to render. Page routes, `/api` and `/_serverFn` are still redirected —
+// maintenance takes the dashboard's backend offline too, and the maintenance
+// page doesn't depend on either.
+export const MAINTENANCE_PASSTHROUGH_SEGMENTS = [
+  'maintenance',
+  // Build output. Vite's chunks are under `/assets`, or
+  // `/_vercel/immutable/<salt>/nitro` on Vercel.
+  '_vercel',
+  'assets',
+  // Top-level entries of `public/` (kept in sync by a unit test).
+  'archive',
+  'deno',
+  'favicon',
+  'fonts',
+  'img',
+  'json',
+  'monaco-editor',
+  'supabase-logo.svg',
+]
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 // The two maintenance-mode rules are mutually exclusive; pick by env at
-// build time. Same shape for Next and Vercel.
+// build time. The lookahead matches whole segments only, so
+// `/maintenance-foo` or `/images` still redirect.
 export function getMaintenanceRedirects(maintenanceMode: boolean): StudioRedirect[] {
+  const passthrough = MAINTENANCE_PASSTHROUGH_SEGMENTS.map(escapeRegex).join('|')
   return maintenanceMode
-    ? [{ source: '/((?!maintenance|img).*)', destination: '/maintenance', permanent: false }]
+    ? [
+        {
+          source: `/((?!(?:${passthrough})(?:/|$)).*)`,
+          destination: '/maintenance',
+          permanent: false,
+        },
+      ]
     : [{ source: '/maintenance', destination: '/', permanent: false }]
 }
 
 // ---------------------------------------------------------------------------
 // Runtime matcher — used by TanStack's `__root` beforeLoad so self-hosted
-// (and any request Vercel's edge didn't already intercept) still gets the
-// same redirect behaviour as the Next.js / Vercel deploys.
+// (and any request Vercel's edge didn't already intercept) gets the same
+// redirect behavior as Vercel's edge redirects.
 //
-// The patterns above are written in Next/Vercel-flavoured syntax: `:name`
-// for a single segment, `:name*` for a trailing catch-all, literals
-// otherwise. That's all the redirect rules use, so a hand-rolled matcher
-// is simpler (and dependency-free) than pulling in path-to-regexp here.
+// The patterns above are written in Vercel redirect syntax: `:name` for a
+// single segment, `:name*` for a trailing catch-all, literals otherwise.
+// That's all the redirect rules use, so a hand-rolled matcher is simpler
+// (and dependency-free) than pulling in path-to-regexp here.
 // ---------------------------------------------------------------------------
 
 type RedirectMatch = { destination: string; permanent: boolean }
@@ -393,23 +493,71 @@ function hasQueryMatches(
   return has.every((h) => h.type === 'query' && get(h.key) === h.value)
 }
 
+// Merge the incoming request's query params (and hash) onto a redirect
+// destination, matching Vercel redirect semantics: the query string is
+// carried through to the destination; params the destination already sets
+// win; params consumed by the matched rule (its `has` query keys) are
+// dropped; a hash on the destination wins over the incoming one. `hash` is
+// the bare fragment without the leading `#`. Runtime-agnostic (also usable
+// from the Vercel edge). Exported for unit tests.
+export function preserveQueryAndHash(
+  destination: string,
+  search: URLSearchParams | Record<string, string | string[] | undefined>,
+  options: { consumedKeys?: string[]; hash?: string } = {}
+): string {
+  const { consumedKeys = [], hash = '' } = options
+
+  const hashIdx = destination.indexOf('#')
+  const destHash = hashIdx >= 0 ? destination.slice(hashIdx + 1) : ''
+  const beforeHash = hashIdx >= 0 ? destination.slice(0, hashIdx) : destination
+  const queryIdx = beforeHash.indexOf('?')
+  const destPath = queryIdx >= 0 ? beforeHash.slice(0, queryIdx) : beforeHash
+  const params = new URLSearchParams(queryIdx >= 0 ? beforeHash.slice(queryIdx + 1) : '')
+
+  const incoming =
+    search instanceof URLSearchParams
+      ? search
+      : new URLSearchParams(
+          Object.entries(search).flatMap(([key, value]): Array<[string, string]> => {
+            if (value === undefined || value === null) return []
+            if (Array.isArray(value)) return value.map((v) => [key, v])
+            return [[key, value]]
+          })
+        )
+  for (const key of new Set(incoming.keys())) {
+    if (consumedKeys.includes(key)) continue
+    if (params.has(key)) continue // destination's own value wins
+    for (const value of incoming.getAll(key)) params.append(key, value)
+  }
+
+  const queryStr = params.toString()
+  const finalHash = destHash || hash
+  return `${destPath}${queryStr ? `?${queryStr}` : ''}${finalHash ? `#${finalHash}` : ''}`
+}
+
 export function matchRedirect(input: {
   pathname: string
   search: URLSearchParams | Record<string, string | string[] | undefined>
   isPlatform: boolean
   maintenanceMode?: boolean
+  // Bare fragment without the leading `#` (TanStack's `location.hash` shape).
+  hash?: string
 }): RedirectMatch | null {
-  const { pathname, search, isPlatform, maintenanceMode = false } = input
+  const { pathname, search, isPlatform, maintenanceMode = false, hash } = input
 
   // Maintenance mode handled inline — the maintenance-on rule uses a
   // negative-lookahead regex source that the segment matcher above can't
-  // parse. Cheap to special-case here.
+  // parse. Checks the same segment list the regex is built from.
   if (maintenanceMode) {
-    if (!pathname.startsWith('/maintenance') && !pathname.startsWith('/img')) {
-      return { destination: '/maintenance', permanent: false }
+    const firstSegment = pathname.split('/')[1] ?? ''
+    if (!MAINTENANCE_PASSTHROUGH_SEGMENTS.includes(firstSegment)) {
+      return {
+        destination: preserveQueryAndHash('/maintenance', search, { hash }),
+        permanent: false,
+      }
     }
   } else if (pathname === '/maintenance') {
-    return { destination: '/', permanent: false }
+    return { destination: preserveQueryAndHash('/', search, { hash }), permanent: false }
   }
 
   const ordered = [
@@ -421,7 +569,12 @@ export function matchRedirect(input: {
     if (!params) continue
     if (!hasQueryMatches(rule.has, search)) continue
     return {
-      destination: substituteDestination(rule.destination, params),
+      // Carry the incoming query and hash through to the destination;
+      // keys the rule matched on (`has`) are consumed.
+      destination: preserveQueryAndHash(substituteDestination(rule.destination, params), search, {
+        consumedKeys: rule.has?.map((h) => h.key) ?? [],
+        hash,
+      }),
       permanent: rule.permanent,
     }
   }

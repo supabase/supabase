@@ -9,23 +9,32 @@ import { ForeignRowSelector } from './ForeignRowSelector/ForeignRowSelector'
 import { HeaderTitle } from './HeaderTitle'
 import { InputField } from './InputField'
 import { JsonEditor } from './JsonEditor'
+import { RowCreationOptions } from './RowCreationOptions'
 import type { EditValue, RowField } from './RowEditor.types'
 import {
   convertByteaToHex,
+  generateReusedRowFields,
   generateRowFields,
   generateRowObjectFromFields,
   generateUpdateRowPayload,
+  getPrimaryKeyMatch,
+  getTruncatedFieldNames,
+  mergeLargeValues,
   validateFields,
 } from './RowEditor.utils'
 import { TextEditor } from './TextEditor'
+import { useCopiedLargeValues } from './useCopiedLargeValues'
+import type { SupaRow } from '@/components/grid/types'
 import { getStableRowIdentifiers } from '@/components/grid/utils/queueOperationUtils'
 import { useIsQueueOperationsEnabled } from '@/components/interfaces/Account/Preferences/useDashboardSettings'
 import { useForeignKeyConstraintsQuery } from '@/data/database/foreign-key-constraints-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import type { Dictionary } from '@/types'
+import { useTrack } from '@/lib/telemetry/track'
 
 export interface RowEditorProps {
-  row?: Dictionary<any>
+  row?: SupaRow
+  /** Seeds a new record from an existing row; primary key, identity, and generated values are cleared */
+  duplicateFrom?: SupaRow
   selectedTable: PGTable
   visible: boolean
   editable?: boolean
@@ -38,6 +47,7 @@ const formId = 'row-editor-panel'
 
 export const RowEditor = ({
   row,
+  duplicateFrom,
   selectedTable,
   visible = false,
   editable = true,
@@ -45,11 +55,12 @@ export const RowEditor = ({
   saveChanges = noop,
   updateEditorDirty = noop,
 }: RowEditorProps) => {
+  const track = useTrack()
   const { data: project } = useSelectedProjectQuery()
   const isQueueOperationsEnabled = useIsQueueOperationsEnabled()
   const applyChangesLabel = isQueueOperationsEnabled ? 'Queue changes' : 'Save'
 
-  const [errors, setErrors] = useState<Dictionary<any>>({})
+  const [errors, setErrors] = useState<Record<string, unknown>>({})
   const [rowFields, setRowFields] = useState<RowField[]>([])
 
   const [selectedValueForTextEdit, setSelectedValueForTextEdit] = useState<EditValue>()
@@ -63,10 +74,20 @@ export const RowEditor = ({
   const isEditingJson = selectedValueForJsonEdit !== undefined
 
   const [loading, setLoading] = useState(false)
-  const [createMore, setCreateMore] = useState(false)
 
+  // Duplicating a row copies the values the grid truncated by fetching them in full
+  const copiedLargeValues = useCopiedLargeValues({
+    table: selectedTable,
+    onValuesLoaded: (values) =>
+      setRowFields((fields) => mergeLargeValues({ fields, values }).fields),
+  })
+  const [createMore, setCreateMore] = useState(false)
+  const [keepValues, setKeepValues] = useState(false)
+
+  // Generated columns are always computed by the database, so they are excluded from the form.
+  // They remain in rowFields as primary key identifiers may rely on them.
   const [requiredFields, optionalFields] = partition(
-    rowFields,
+    rowFields.filter((rowField) => !rowField.isGenerated),
     (rowField: any) => !rowField.isNullable
   )
 
@@ -89,14 +110,32 @@ export const RowEditor = ({
   )
 
   useEffect(() => {
-    if (visible) {
-      setErrors({})
-      const rowFields = generateRowFields(row, selectedTable, foreignKeys)
-      setRowFields(rowFields)
+    if (!visible) {
+      copiedLargeValues.reset()
+      return
     }
+
+    setErrors({})
+    if (duplicateFrom === undefined) {
+      copiedLargeValues.reset()
+      setRowFields(generateRowFields(row, selectedTable, foreignKeys))
+      return
+    }
+
+    const sourceFields = generateRowFields(duplicateFrom, selectedTable, foreignKeys)
+    setRowFields(
+      generateReusedRowFields({
+        fields: sourceFields,
+        blankFields: generateRowFields(undefined, selectedTable, foreignKeys),
+      })
+    )
+    copiedLargeValues.load({
+      columns: getTruncatedFieldNames(sourceFields),
+      pkMatch: getPrimaryKeyMatch({ row: duplicateFrom, table: selectedTable }),
+    })
   }, [visible])
 
-  const onUpdateField = (changes: Dictionary<any>) => {
+  const onUpdateField = (changes: Record<string, any>) => {
     const updatedProperties = Object.keys(changes)
     const updatedFields = rowFields.map((field) => {
       if (updatedProperties.includes(field.name)) {
@@ -107,6 +146,16 @@ export const RowEditor = ({
     })
     setRowFields(updatedFields)
     updateEditorDirty()
+  }
+
+  const handleOpenJsonEditor = (value: EditValue) => {
+    track('table_editor_cell_editor_opened', { editorType: 'json' })
+    setSelectedValueForJsonEdit(value)
+  }
+
+  const handleOpenTextEditor = (value: EditValue) => {
+    track('table_editor_cell_editor_opened', { editorType: 'text' })
+    setSelectedValueForTextEdit(value)
   }
 
   const onOpenForeignRowSelector = async (row: RowField) => {
@@ -125,6 +174,8 @@ export const RowEditor = ({
 
   const onSaveChanges = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    // Saving before the full values arrive would save blanks where values were expected
+    if (copiedLargeValues.isLoading) return
 
     const errors = validateFields(rowFields)
     setErrors(errors)
@@ -140,7 +191,7 @@ export const RowEditor = ({
       const configuration = { identifiers: {}, rowIdx: -1 }
       if (!isNewRecord) {
         const primaryKeyColumns = rowFields.filter((field) => field.isPrimaryKey)
-        const identifiers = {} as Dictionary<any>
+        const identifiers = {} as Record<string, unknown>
         primaryKeyColumns.forEach((column) => {
           identifiers[column.name] =
             column.format === 'bytea' ? convertByteaToHex(row![column.name]) : row![column.name]
@@ -152,8 +203,10 @@ export const RowEditor = ({
       saveChanges(payload, isNewRecord, { ...configuration, createMore }, (err?: any) => {
         setLoading(false)
         if (!err && createMore && isNewRecord) {
-          const freshFields = generateRowFields(undefined, selectedTable, foreignKeys)
-          setRowFields(freshFields)
+          const blankFields = generateRowFields(undefined, selectedTable, foreignKeys)
+          setRowFields(
+            keepValues ? generateReusedRowFields({ fields: rowFields, blankFields }) : blankFields
+          )
           setErrors({})
         }
       })
@@ -164,10 +217,13 @@ export const RowEditor = ({
 
   // Transform the rowFields to a dictionary of column names to values. Used to pass to the TextEditor
   const editedRow = useMemo(() => {
-    return rowFields.reduce((acc, field) => {
-      acc[field.name] = field.value
-      return acc
-    }, {} as Dictionary<any>)
+    return rowFields.reduce(
+      (acc, field) => {
+        acc[field.name] = field.value
+        return acc
+      },
+      {} as Record<string, unknown>
+    )
   }, [rowFields])
 
   return (
@@ -190,6 +246,7 @@ export const RowEditor = ({
           applyButtonLabel={applyChangesLabel}
           closePanel={closePanel}
           hideApply={!editable}
+          disableApply={copiedLargeValues.isLoading}
           visible={visible}
         >
           {isNewRecord && editable && (
@@ -201,6 +258,9 @@ export const RowEditor = ({
                 onCheckedChange={(checked) => setCreateMore(checked)}
               />
               <Label htmlFor="create-more">Create more</Label>
+              {createMore && (
+                <RowCreationOptions keepValues={keepValues} onKeepValuesChange={setKeepValues} />
+              )}
             </div>
           )}
         </ActionBar>
@@ -219,10 +279,13 @@ export const RowEditor = ({
                         field={field}
                         errors={errors}
                         onUpdateField={onUpdateField}
-                        onEditJson={setSelectedValueForJsonEdit}
-                        onEditText={setSelectedValueForTextEdit}
+                        onEditJson={handleOpenJsonEditor}
+                        onEditText={handleOpenTextEditor}
                         onSelectForeignKey={() => onOpenForeignRowSelector(field)}
-                        isEditable={editable}
+                        status={copiedLargeValues.statuses[field.name]}
+                        isEditable={
+                          editable && copiedLargeValues.statuses[field.name] !== 'loading'
+                        }
                         isNewRow={isNewRecord || '__tempId' in row}
                       />
                     )
@@ -248,10 +311,13 @@ export const RowEditor = ({
                           field={field}
                           errors={errors}
                           onUpdateField={onUpdateField}
-                          onEditText={setSelectedValueForTextEdit}
-                          onEditJson={setSelectedValueForJsonEdit}
+                          onEditText={handleOpenTextEditor}
+                          onEditJson={handleOpenJsonEditor}
                           onSelectForeignKey={() => onOpenForeignRowSelector(field)}
-                          isEditable={editable}
+                          status={copiedLargeValues.statuses[field.name]}
+                          isEditable={
+                            editable && copiedLargeValues.statuses[field.name] !== 'loading'
+                          }
                           isNewRow={isNewRecord || '__tempId' in row}
                         />
                       )

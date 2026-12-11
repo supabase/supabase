@@ -229,12 +229,7 @@ test.describe('Database', () => {
           await dropTable(databaseTableName)
         }
       )
-      const wait = createApiResponseWaiter(
-        page,
-        'pg-meta',
-        ref,
-        'query?key=project:default-schema:public-infinite_tables'
-      )
+      const wait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=entity-types-public-')
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/tables?schema=public`))
       await wait
 
@@ -257,7 +252,7 @@ test.describe('Database', () => {
         page,
         'pg-meta',
         ref,
-        'query?key=project:default-schema:auth-infinite_tables'
+        'query?key=entity-types-auth-'
       )
       await page.getByRole('option', { name: 'auth' }).click()
       await authSchemaWait
@@ -294,7 +289,7 @@ test.describe('Database', () => {
         page,
         'pg-meta',
         ref,
-        'query?key=project:default-schema:public-infinite_tables'
+        'query?key=entity-types-public-'
       )
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/tables?schema=public`))
       // Wait for database tables to be populated
@@ -342,7 +337,11 @@ test.describe('Database', () => {
       // validate table update — the toBeVisible assertion below already waits
       // for the list to refetch, so no racy post-mutation waitForResponse here.
       await updateTableWait
-      await expect(page.getByText(databaseTableNameUpdated, { exact: true })).toBeVisible()
+      await expect(
+        page
+          .getByRole('row')
+          .filter({ has: page.getByText(databaseTableNameUpdated, { exact: true }) })
+      ).toBeVisible()
       await expect(
         page.getByText(`Successfully updated ${databaseTableNameUpdated}!`)
       ).toBeVisible()
@@ -364,7 +363,11 @@ test.describe('Database', () => {
       // validate table duplicate — the toBeVisible assertion below already
       // waits for the list to refetch, so no racy post-mutation wait here.
       await duplicateTableWait
-      await expect(page.getByText(databaseTableNameDuplicate, { exact: true })).toBeVisible()
+      await expect(
+        page
+          .getByRole('row')
+          .filter({ has: page.getByText(databaseTableNameDuplicate, { exact: true }) })
+      ).toBeVisible()
       await expect(
         page.getByText(
           `Table ${databaseTableNameUpdated} has been successfully duplicated into ${databaseTableNameDuplicate}!`
@@ -435,7 +438,7 @@ test.describe('Database', () => {
         page,
         'pg-meta',
         ref,
-        'query?key=project:default-schema:public-infinite_tables'
+        'query?key=entity-types-public-'
       )
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/tables?schema=public`))
 
@@ -540,7 +543,7 @@ test.describe('Database', () => {
 
   test.describe('Triggers', () => {
     test('actions works as expected', async ({ page, ref }) => {
-      const triggersLoadWait = createApiResponseWaiter(page, 'pg-meta', ref, 'triggers')
+      const triggersLoadWait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=triggers')
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/triggers?schema=public`))
 
       // Wait for database triggers to be populated
@@ -582,7 +585,12 @@ test.describe('Database', () => {
         }
       )
 
-      const triggersCrudLoadWait = createApiResponseWaiter(page, 'pg-meta', ref, 'triggers')
+      const triggersCrudLoadWait = createApiResponseWaiter(
+        page,
+        'pg-meta',
+        ref,
+        'query?key=triggers'
+      )
       await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/triggers?schema=public`))
 
       // Wait for database triggers to be populated
@@ -832,6 +840,14 @@ test.describe('Database', () => {
       await page.getByRole('switch').nth(0).click()
       await page.getByRole('switch').nth(1).click()
       await page.getByRole('switch').nth(2).click()
+
+      // the password field only shows once login is enabled
+      const passwordInput = page.getByLabel('Password', { exact: true })
+      await expect(passwordInput).toHaveValue('')
+      await page.getByRole('button', { name: 'Generate a password' }).click()
+      await expect(passwordInput, 'Generated password should fill the field').not.toHaveValue('')
+      await expect(page.getByText('Password generated')).toBeAttached()
+
       await page.getByRole('button', { name: 'Save' }).click()
       await expect(
         page.getByText(`Successfully created new role: ${databaseRoleName}`),
@@ -879,9 +895,13 @@ test.describe('Database Extensions', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog, 'Enable extension dialog should be visible').toBeVisible()
     await expect(
-      dialog.getByText(`Enable ${EXTENSION_NAME}`),
+      dialog.getByRole('heading', { name: `Enable ${EXTENSION_NAME}`, exact: true }),
       'Dialog title should match extension name'
     ).toBeVisible()
+    await expect(
+      dialog.getByTestId('enable-extension-schema'),
+      'Dialog should show the extension will be installed in the extensions schema'
+    ).toHaveText('extensions')
 
     const enableWait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=extension-create')
     const refetchWait = createApiResponseWaiter(
@@ -890,7 +910,7 @@ test.describe('Database Extensions', () => {
       ref,
       'query?key=database-extensions'
     )
-    await dialog.getByRole('button', { name: 'Enable extension' }).click()
+    await dialog.getByRole('button', { name: 'Enable', exact: true }).click()
     await enableWait
     await refetchWait
 
@@ -956,113 +976,7 @@ test.describe('Database Extensions', () => {
     ).not.toBeChecked()
   })
 
-  test('can enable an extension in a different existing schema', async ({ page, ref }) => {
-    await query(`DROP EXTENSION IF EXISTS ${EXTENSION_NAME} CASCADE;`)
-
-    const extensionsWait = createApiResponseWaiter(
-      page,
-      'pg-meta',
-      ref,
-      'query?key=database-extensions'
-    )
-    await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/extensions`))
-    await extensionsWait
-
-    await page.getByPlaceholder('Search for an extension').fill(EXTENSION_NAME)
-
-    const row = page.getByRole('row').filter({ hasText: EXTENSION_NAME }).first()
-    await expect(row, 'Extension row should be visible').toBeVisible()
-    await row.getByRole('switch').click()
-
-    const dialog = page.getByRole('dialog')
-    await expect(dialog, 'Enable extension dialog should be visible').toBeVisible()
-
-    // Change schema to 'public'
-    await dialog.getByRole('combobox').click()
-    await page.getByRole('option', { name: 'public', exact: true }).click()
-
-    const enableWait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=extension-create')
-    const refetchWait = createApiResponseWaiter(
-      page,
-      'pg-meta',
-      ref,
-      'query?key=database-extensions'
-    )
-    await dialog.getByRole('button', { name: 'Enable extension' }).click()
-    await enableWait
-    await refetchWait
-
-    await expect(
-      page.getByText(`Extension "${EXTENSION_NAME}" is now enabled`),
-      'Success toast should appear after enabling in public schema'
-    ).toBeVisible({ timeout: 15000 })
-
-    await expect(
-      row.getByRole('switch'),
-      'Extension switch should be checked after enabling in public schema'
-    ).toBeChecked()
-
-    // Cleanup
-    await query(`DROP EXTENSION IF EXISTS ${EXTENSION_NAME} CASCADE;`)
-  })
-
-  test('can enable an extension in a new schema', async ({ page, ref }) => {
-    await query(`DROP EXTENSION IF EXISTS ${EXTENSION_NAME} CASCADE;`)
-
-    const extensionsWait = createApiResponseWaiter(
-      page,
-      'pg-meta',
-      ref,
-      'query?key=database-extensions'
-    )
-    await page.goto(toUrl(`/project/${env.PROJECT_REF}/database/extensions`))
-    await extensionsWait
-
-    await page.getByPlaceholder('Search for an extension').fill(EXTENSION_NAME)
-
-    const row = page.getByRole('row').filter({ hasText: EXTENSION_NAME }).first()
-    await expect(row, 'Extension row should be visible').toBeVisible()
-    await row.getByRole('switch').click()
-
-    const dialog = page.getByRole('dialog')
-    await expect(dialog, 'Enable extension dialog should be visible').toBeVisible()
-
-    // Select 'Create a new schema pgtap'
-    await dialog.getByRole('combobox').click()
-    await page.getByRole('option', { name: /Create a new schema/ }).click()
-
-    const enableWait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=extension-create')
-    const refetchWait = createApiResponseWaiter(
-      page,
-      'pg-meta',
-      ref,
-      'query?key=database-extensions'
-    )
-    await dialog.getByRole('button', { name: 'Enable extension' }).click()
-    await enableWait
-    await refetchWait
-
-    await expect(
-      page.getByText(`Extension "${EXTENSION_NAME}" is now enabled`),
-      'Success toast should appear after enabling in new schema'
-    ).toBeVisible({ timeout: 15000 })
-
-    await expect(
-      row.getByRole('switch'),
-      'Extension switch should be checked after enabling in new schema'
-    ).toBeChecked()
-
-    // Note: the created schema is owned by supabase_admin and cannot be dropped
-    // by the test query helper (runs as postgres). The schema is left empty after
-    // the extension is dropped and will be reused on subsequent runs via
-    // CREATE SCHEMA IF NOT EXISTS in the enable SQL.
-    await query(`DROP EXTENSION IF EXISTS ${EXTENSION_NAME} CASCADE;`)
-  })
-
-  test('cannot change the schema for extensions with a fixed default schema', async ({
-    page,
-    ref,
-  }) => {
+  test('shows the fixed default schema for extensions that require one', async ({ page, ref }) => {
     const FIXED_SCHEMA_EXTENSION = 'pgmq'
     const FIXED_SCHEMA = 'pgmq'
 
@@ -1086,26 +1000,17 @@ test.describe('Database Extensions', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog, 'Enable extension dialog should be visible').toBeVisible()
 
-    // Schema selector (combobox) should NOT be present for fixed-schema extensions
+    // Schema selector (combobox) should NOT be present
     await expect(
       dialog.getByRole('combobox'),
-      'Schema selector should not be present for extensions with a fixed default schema'
+      'Schema selector should not be present'
     ).not.toBeVisible()
 
-    // A disabled input showing the fixed schema should be present instead
-    const schemaInput = dialog.getByRole('textbox')
-    await expect(schemaInput, 'Fixed schema input should be visible').toBeVisible()
-    await expect(schemaInput, 'Fixed schema input should be disabled').toBeDisabled()
+    // The fixed schema should be shown as the schema the extension will be installed in
     await expect(
-      schemaInput,
-      'Fixed schema input should display the required schema name'
-    ).toHaveValue(FIXED_SCHEMA)
-
-    // Helper text confirming the schema is required
-    await expect(
-      dialog.getByText(`Extension must be installed in the "${FIXED_SCHEMA}" schema.`),
-      'Helper text should indicate the schema is required'
-    ).toBeVisible()
+      dialog.getByTestId('enable-extension-schema'),
+      'Dialog should display the required schema name'
+    ).toHaveText(FIXED_SCHEMA)
 
     // Cancel without enabling
     await dialog.getByRole('button', { name: 'Cancel' }).click()
@@ -1190,7 +1095,7 @@ test.describe('Database Enumerated Types', () => {
     await page.locator('input[name="values.0.value"]').fill(databaseEnumValue1Name)
     await page.getByRole('button', { name: 'Add value' }).click()
     await page.locator('input[name="values.1.value"]').fill(databaseEnumValue2Name)
-    const enumCreateWait = createApiResponseWaiter(page, 'pg-meta', ref, 'types')
+    const enumCreateWait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=types')
     await page.getByRole('button', { name: 'Create type' }).click()
 
     // Wait for enum response to be completed and validate it
@@ -1224,7 +1129,7 @@ test.describe('Database Enumerated Types', () => {
     await page.locator('input[name="values.0.value"]').fill(quotedEnumValue1Name)
     await page.getByRole('button', { name: 'Add value' }).click()
     await page.locator('input[name="values.1.value"]').fill(quotedEnumValue2Name)
-    const quotedEnumCreateWait = createApiResponseWaiter(page, 'pg-meta', ref, 'types')
+    const quotedEnumCreateWait = createApiResponseWaiter(page, 'pg-meta', ref, 'query?key=types')
     await page.getByRole('button', { name: 'Create type' }).click()
 
     await quotedEnumCreateWait

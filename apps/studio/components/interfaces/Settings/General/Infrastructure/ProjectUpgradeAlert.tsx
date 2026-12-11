@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useNavigate } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
-import { AlertCircle, AlertTriangle } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import { AlertCircleIcon, AlertTriangleIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -30,13 +29,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'ui'
-import { Admonition } from 'ui-patterns/admonition'
+import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
 
 import { PLAN_DETAILS } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
 import { Markdown } from '@/components/interfaces/Markdown'
-import { extractPostgresVersionDetails } from '@/components/interfaces/ProjectCreation/PostgresVersionSelector'
+import { extractPostgresVersionDetails } from '@/components/interfaces/ProjectCreation/ProjectCreation.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
 import {
@@ -53,7 +52,7 @@ const formatValue = ({ postgres_version, release_channel }: ProjectUpgradeTarget
 }
 
 export const ProjectUpgradeAlert = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref } = useParams()
   const { data: org } = useSelectedOrganizationQuery()
   const { setProjectStatus } = useSetProjectStatus()
@@ -79,7 +78,11 @@ export const ProjectUpgradeAlert = () => {
     onSuccess: (res, variables) => {
       setProjectStatus({ ref: variables.ref, status: PROJECT_STATUS.UPGRADING })
       toast.success('Upgrading project')
-      router.push(`/project/${variables.ref}?upgradeInitiated=true&trackingId=${res.tracking_id}`)
+      navigate({
+        to: '/project/$ref',
+        params: { ref: variables.ref },
+        search: { upgradeInitiated: 'true', trackingId: res.tracking_id },
+      })
     },
   })
 
@@ -173,7 +176,7 @@ export const ProjectUpgradeAlert = () => {
                     {/* @ts-ignore */}
                     {(data?.potential_breaking_changes ?? []).length > 0 && (
                       <Alert variant="destructive" title="Breaking changes">
-                        <AlertCircle className="h-4 w-4" strokeWidth={2} />
+                        <AlertCircleIcon className="h-4 w-4" strokeWidth={2} />
                         <AlertTitle>Breaking changes</AlertTitle>
                         <AlertDescription className="flex flex-col gap-3">
                           <p>
@@ -182,14 +185,14 @@ export const ProjectUpgradeAlert = () => {
                           </p>
 
                           <div>
-                            <Button size="tiny" variant="default" asChild>
-                              <Link
+                            <Button size="tiny" asChild>
+                              <a
                                 href={`${DOCS_URL}/guides/platform/migrating-and-upgrading-projects#caveats`}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noreferrer noopener"
                               >
                                 View docs
-                              </Link>
+                              </a>
                             </Button>
                           </div>
                         </AlertDescription>
@@ -200,7 +203,7 @@ export const ProjectUpgradeAlert = () => {
                         variant="warning"
                         title="Custom Postgres roles using md5 authentication have been detected"
                       >
-                        <AlertTriangle className="h-4 w-4" strokeWidth={2} />
+                        <AlertTriangleIcon className="h-4 w-4" strokeWidth={2} />
                         <AlertTitle>
                           Custom Postgres roles will not work automatically after upgrade
                         </AlertTitle>
@@ -213,25 +216,25 @@ export const ProjectUpgradeAlert = () => {
                           <div>
                             <p className="mb-1">Run the following commands after the upgrade:</p>
                             <div className="flex items-baseline gap-2">
-                              <code className="text-xs">
+                              <code data-code-style="plain" className="text-xs">
                                 {legacyAuthCustomRoles.map((role) => (
                                   <div key={role} className="pb-1">
-                                    ALTER ROLE <span className="text-brand">{role}</span> WITH
-                                    PASSWORD '<span className="text-brand">newpassword</span>';
+                                    ALTER ROLE <span className="text-primary">{role}</span> WITH
+                                    PASSWORD '<span className="text-primary">newpassword</span>';
                                   </div>
                                 ))}
                               </code>
                             </div>
                           </div>
                           <div>
-                            <Button size="tiny" variant="default" asChild>
-                              <Link
+                            <Button size="tiny" asChild>
+                              <a
                                 href={`${DOCS_URL}/guides/platform/migrating-and-upgrading-projects#caveats`}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noreferrer noopener"
                               >
                                 View docs
-                              </Link>
+                              </a>
                             </Button>
                           </div>
                         </AlertDescription>
@@ -276,14 +279,15 @@ export const ProjectUpgradeAlert = () => {
                   </div>
                 </DialogSection>
                 <DialogFooter>
-                  <Button
-                    variant="default"
-                    onClick={() => setShowUpgradeModal(false)}
-                    disabled={isUpgrading}
-                  >
+                  <Button onClick={() => setShowUpgradeModal(false)} disabled={isUpgrading}>
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={isUpgrading} loading={isUpgrading}>
+                  <Button
+                    variant="primary"
+                    type="submit"
+                    disabled={isUpgrading}
+                    loading={isUpgrading}
+                  >
                     Confirm upgrade
                   </Button>
                 </DialogFooter>

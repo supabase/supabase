@@ -1,5 +1,5 @@
 import fs from 'fs'
-import { expect, Page } from '@playwright/test'
+import { expect, Page, Route } from '@playwright/test'
 
 import { env } from '../env.config.js'
 import { expectClipboardValue } from '../utils/clipboard.js'
@@ -145,10 +145,14 @@ test.describe('SQL Editor', () => {
     await page.locator('.view-lines').click()
     await page.keyboard.press('ControlOrMeta+KeyA')
     await page.keyboard.type(`select length('hello');`)
+
+    const secondSqlMutationPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=', {
+      method: 'POST',
+    })
     await page.getByTestId('sql-run-button').click()
+    await secondSqlMutationPromise
 
     // verify the result is updated.
-    await waitForApiResponse(page, 'pg-meta', ref, 'query?key=', { method: 'POST' })
     await expect(page.getByRole('gridcell', { name: '5' })).toBeVisible()
 
     await expect(page.getByText('Loading...')).not.toBeVisible()
@@ -161,6 +165,31 @@ test.describe('SQL Editor', () => {
     await expect(page.getByRole('heading', { name: 'Potential issue detected' })).toBeVisible()
     await expect(page.getByText('This query includes destructive operations')).toBeVisible()
     await page.getByRole('button', { name: 'Cancel' }).click()
+
+    // clear SQL snippet
+    if (!isCLI()) {
+      await deleteSqlSnippet(page, ref, newSqlSnippetName)
+    } else {
+      await page.reload()
+    }
+  })
+
+  test('keeps inline editor results when opened in the SQL editor', async ({ ref }) => {
+    await page.goto(toUrl(`/project/${ref}`))
+    await page.locator('#editor-trigger').click()
+    await page.locator('.view-lines').click()
+    await page.keyboard.press('ControlOrMeta+KeyA')
+    await page.keyboard.type(`select 'kept on expand';`)
+    await page.getByTestId('sql-run-button').click()
+    await expect(page.getByRole('gridcell', { name: 'kept on expand' })).toBeVisible()
+
+    const expandButton = page.getByRole('button', { name: 'Open in SQL editor' })
+    await expandButton.click()
+    await expect(expandButton, 'Inline editor should close after expanding').not.toBeVisible()
+    await expect(
+      page.getByRole('gridcell', { name: 'kept on expand' }),
+      'Inline editor results should carry over without running the query again'
+    ).toBeVisible()
 
     // clear SQL snippet
     if (!isCLI()) {
@@ -402,6 +431,84 @@ test.describe('SQL Editor', () => {
     }
   })
 
+  test('destructive query warning modal: confirm re-runs the forced query', async ({ ref }) => {
+    await expect(page.getByText('Loading...')).not.toBeVisible()
+    await page.locator('.view-lines').click()
+    await page.keyboard.press('ControlOrMeta+KeyA')
+    await page.keyboard.type(`drop table pw_sql_editor_confirm_dne_e2e;`)
+
+    // Track whether the SQL editor dispatches this specific query to pg-meta
+    let queryDispatched = false
+    const listener = (request: any) => {
+      if (
+        request.url().includes('query?key=') &&
+        request.method() === 'POST' &&
+        request.postData()?.includes('drop table pw_sql_editor_confirm_dne_e2e')
+      ) {
+        queryDispatched = true
+      }
+    }
+    page.on('request', listener)
+
+    await page.getByTestId('sql-run-button').click()
+
+    // Destructive query -> confirmation modal, and no query is sent yet.
+    await expect(page.getByRole('heading', { name: 'Potential issue detected' })).toBeVisible()
+    expect(queryDispatched).toBe(false)
+
+    // Confirming forces the (same) destructive query to actually run.
+    const sqlMutationPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=', {
+      method: 'POST',
+    })
+    await page.getByRole('button', { name: 'Run query' }).click()
+    await sqlMutationPromise
+    expect(queryDispatched).toBe(true)
+
+    page.removeListener('request', listener)
+
+    // clear SQL snippet
+    if (!isCLI()) {
+      await deleteSqlSnippet(page, ref, newSqlSnippetName)
+    } else {
+      await page.reload()
+    }
+  })
+
+  test('debug button opens the AI Assistant with the query error pre-filled', async ({ ref }) => {
+    await expect(page.getByText('Loading...')).not.toBeVisible()
+    await page.locator('.view-lines').click()
+    await page.keyboard.press('ControlOrMeta+KeyA')
+    await page.keyboard.type(`select * from pw_sql_editor_missing_table_e2e;`)
+
+    const sqlMutationPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=', {
+      method: 'POST',
+    })
+    await page.getByTestId('sql-run-button').click()
+    await sqlMutationPromise
+
+    const debugButton = page.getByRole('button', { name: 'Debug with Assistant' })
+    await expect(debugButton, 'Debug button should appear once the query errors').toBeVisible()
+    await debugButton.click()
+
+    await expect(
+      page.getByRole('button', { name: 'Close Assistant' }),
+      'AI Assistant panel should open'
+    ).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Debug SQL snippet' }),
+      'Assistant chat should be pre-named for the debug flow'
+    ).toBeVisible()
+
+    await page.getByRole('button', { name: 'Close Assistant' }).click()
+
+    // clear SQL snippet
+    if (!isCLI()) {
+      await deleteSqlSnippet(page, ref, newSqlSnippetName)
+    } else {
+      await page.reload()
+    }
+  })
+
   test('should not show warning modal for safe alter database statement', async ({ ref }) => {
     await expect(page.getByText('Loading...')).not.toBeVisible()
     await page.locator('.view-lines').click()
@@ -480,6 +587,40 @@ hello world`)
     } else {
       await page.reload()
     }
+  })
+
+  test('shows an error toast when a snippet is too large to save', async ({ ref }) => {
+    const isContentUpsert = (url: URL) => /\/platform\/projects\/[^/]+\/content$/.test(url.pathname)
+    const failUpserts = (route: Route) =>
+      route.request().method() === 'PUT'
+        ? route.fulfill({
+            status: 413,
+            contentType: 'application/json',
+            body: JSON.stringify({ message: 'request entity too large' }),
+          })
+        : route.fallback()
+    await page.route(isContentUpsert, failUpserts)
+
+    await expect(page.getByText('Loading...')).not.toBeVisible()
+    await page.locator('.view-lines').click()
+    await page.keyboard.press('ControlOrMeta+KeyA')
+    await page.keyboard.type(`select 'too large to save';`)
+
+    await expect(
+      page.getByText(
+        'This snippet is too large to save. Shorten it or split it into smaller snippets.'
+      ),
+      'autosave should surface the failed save'
+    ).toBeVisible({ timeout: 15000 })
+
+    // The next edit saves successfully once the API accepts it again, leaving no unsaved
+    // state that would block the page reload below.
+    await page.unroute(isContentUpsert, failUpserts)
+    const savePromise = waitForApiResponse(page, 'projects', ref, 'content', { method: 'PUT' })
+    await page.keyboard.type(' ')
+    await savePromise
+
+    await page.reload()
   })
 
   test('snippet favourite works as expected', async ({ ref }) => {

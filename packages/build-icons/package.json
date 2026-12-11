@@ -10,16 +10,14 @@
   },
   "scripts": {
     "preinstall": "npx only-allow pnpm",
-    "clean": "rimraf node_modules"
-  },
-  "engines": {
-    "node": ">= 16"
+    "clean": "rimraf .turbo tsconfig.tsbuildinfo"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
     "minimist": "^1.2.7",
+    "oxfmt": "catalog:",
     "svgson": "^5.2.1"
   }
 }

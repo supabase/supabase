@@ -1,20 +1,21 @@
-import { useParams } from 'common'
 import { keyBy } from 'lodash'
 import { useCallback, useMemo } from 'react'
+import InlineSVG from 'react-inlinesvg'
 import { toast } from 'sonner'
 import { SidePanel } from 'ui'
 
+import { type ForeignProject } from '../../Integrations/VercelGithub/VercelGithub.types'
 import { ENV_VAR_RAW_KEYS } from '@/components/interfaces/Integrations/Vercel/Integrations-Vercel.constants'
-import ProjectLinker, {
-  ForeignProject,
-} from '@/components/interfaces/Integrations/VercelGithub/ProjectLinker'
+import { ProjectLinker } from '@/components/interfaces/Integrations/VercelGithub/ProjectLinker'
 import { Markdown } from '@/components/interfaces/Markdown'
-import { vercelIcon } from '@/components/to-be-cleaned/ListIcons'
 import { useOrgIntegrationsQuery } from '@/data/integrations/integrations-query-org-only'
 import { useIntegrationVercelConnectionsCreateMutation } from '@/data/integrations/integrations-vercel-connections-create-mutation'
 import { useVercelProjectsQuery } from '@/data/integrations/integrations-vercel-projects-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { BASE_PATH } from '@/lib/constants'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { getFrameworkIconUrl } from '@/lib/integration-utils'
 import { EMPTY_ARR } from '@/lib/void'
 import { useSidePanelsStateSnapshot } from '@/state/side-panels'
 
@@ -25,7 +26,7 @@ const VERCEL_ICON = (
 )
 
 export const SidePanelVercelProjectLinker = () => {
-  const { ref } = useParams()
+  const { data: selectedProject } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const sidePanelStateSnapshot = useSidePanelsStateSnapshot()
   const organizationIntegrationId = sidePanelStateSnapshot.vercelConnectionsIntegrationId
@@ -57,16 +58,18 @@ export const SidePanelVercelProjectLinker = () => {
   const getForeignProjectIcon = useCallback(
     (_project: ForeignProject) => {
       const project = vercelProjectsById[_project.id]
+      const frameworkIconUrl = getFrameworkIconUrl(project?.framework)
 
-      return !project?.framework ? (
-        vercelIcon
+      return !frameworkIconUrl ? (
+        <div className="flex items-center justify-center rounded-sm bg-black p-1 text-white">
+          <InlineSVG
+            src={`${BASE_PATH}/img/icons/vercel-icon.svg`}
+            title="Vercel Icon"
+            className="w-3"
+          />
+        </div>
       ) : (
-        <img
-          src={`${BASE_PATH}/img/icons/frameworks/${project.framework}.svg`}
-          width={21}
-          height={21}
-          alt={`icon`}
-        />
+        <img src={frameworkIconUrl} width={21} height={21} alt={`icon`} />
       )
     },
     [vercelProjectsById]
@@ -82,6 +85,9 @@ export const SidePanelVercelProjectLinker = () => {
         }
 
         sidePanelStateSnapshot.setVercelConnectionsOpen(false)
+      },
+      onError(error: StudioError) {
+        toast.error(`Failed to create connection: ${error.message}`)
       },
     })
 
@@ -126,7 +132,7 @@ Check the details below before proceeding
         <SidePanel.Content className="flex flex-col gap-2">
           <ProjectLinker
             slug={selectedOrganization?.slug}
-            defaultSupabaseProjectRef={ref}
+            defaultSupabaseProject={selectedProject}
             organizationIntegrationId={selectedIntegration?.id}
             foreignProjects={vercelProjects}
             onCreateConnections={onCreateConnections}

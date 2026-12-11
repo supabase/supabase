@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { IS_PLATFORM } from 'common'
-import Link from 'next/link'
 import { ReactNode, useEffect, useMemo, useRef } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
   Button,
@@ -111,18 +110,6 @@ const lokiSubmitSchema = z.object({
   headers: headerRecordSchema,
 })
 
-const postgresSchema = z.object({
-  type: z.literal('postgres'),
-})
-
-const bigquerySchema = z.object({
-  type: z.literal('bigquery'),
-})
-
-const clickhouseSchema = z.object({
-  type: z.literal('clickhouse'),
-})
-
 const s3Schema = z.object({
   type: z.literal('s3'),
   s3_bucket: z.string().min(1, { message: 'Bucket name is required' }),
@@ -197,9 +184,6 @@ const formUnion = z.discriminatedUnion('type', [
   webhookFormSchema,
   datadogSchema,
   lokiFormSchema,
-  postgresSchema,
-  bigquerySchema,
-  clickhouseSchema,
   s3Schema,
   sentrySchema,
   axiomSchema,
@@ -212,9 +196,6 @@ const submitUnion = z.discriminatedUnion('type', [
   webhookSubmitSchema,
   datadogSchema,
   lokiSubmitSchema,
-  postgresSchema,
-  bigquerySchema,
-  clickhouseSchema,
   s3Schema,
   sentrySchema,
   axiomSchema,
@@ -314,7 +295,7 @@ function LogDrainFormItem({
   )
 }
 
-type DefaultValues = { type: LogDrainType } & Partial<LogDrainData>
+type DefaultValues = Partial<LogDrainData>
 
 export function LogDrainDestinationSheetForm({
   open,
@@ -339,14 +320,14 @@ export function LogDrainDestinationSheetForm({
   // it produces a correct union type of all possible configs. Unfortunately, this type was not designed correctly
   // and it does not include `type` inside the config itself, so it's not trivial to create `discriminatedUnion`
   // out of it, therefore for an ease of use now, we bail to `any` until the better time come.
-  const defaultType = defaultValues?.type || 'webhook'
+  const defaultType =
+    LOG_DRAIN_TYPES.find(({ value }) => value === defaultValues?.type)?.value || 'webhook'
   const defaultHeaderEntries = useMemo(() => {
     const config = (defaultValues?.config || {}) as any
-    const type = defaultValues?.type || 'webhook'
     return headerRecordToRows(
-      mode === 'create' ? getDefaultHeadersByType(type) : config?.headers || {}
+      mode === 'create' ? getDefaultHeadersByType(defaultType) : config?.headers || {}
     )
-  }, [defaultValues, mode])
+  }, [defaultValues, mode, defaultType])
 
   const enabledLogDrainTypes = useEnabledLogDrainTypes()
 
@@ -354,11 +335,10 @@ export function LogDrainDestinationSheetForm({
 
   const formValues = useMemo(() => {
     const config = (defaultValues?.config || {}) as any
-    const type = defaultValues?.type || 'webhook'
     return {
       name: defaultValues?.name || '',
       description: defaultValues?.description || '',
-      type,
+      type: defaultType,
       http: config?.http || 'http2',
       gzip: mode === 'create' ? true : config?.gzip || false,
       headerEntries: defaultHeaderEntries,
@@ -386,15 +366,15 @@ export function LogDrainDestinationSheetForm({
       client_cert: config?.client_cert || '',
       client_key: config?.client_key || '',
     }
-  }, [defaultValues, mode, defaultHeaderEntries])
+  }, [defaultValues, mode, defaultHeaderEntries, defaultType])
 
   const form = useForm<LogDrainDestinationFormValues>({
     resolver: zodResolver(formSchema),
     values: formValues,
   })
 
-  const type = form.watch('type')
-  const tls = form.watch('tls')
+  const type = useWatch({ control: form.control, name: 'type' })
+  const tls = useWatch({ control: form.control, name: 'tls' })
 
   useEffect(() => {
     if (mode === 'create' && !open) {
@@ -411,12 +391,7 @@ export function LogDrainDestinationSheetForm({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        tabIndex={undefined}
-        showClose={false}
-        size="lg"
-        className="overflow-y-auto flex flex-col"
-      >
+      <SheetContent showClose={false} size="lg" className="overflow-y-auto flex flex-col">
         <SheetHeader>
           <SheetTitle>Add destination</SheetTitle>
         </SheetHeader>
@@ -463,8 +438,10 @@ export function LogDrainDestinationSheetForm({
                   >
                     <Select
                       defaultValue={defaultType}
-                      value={form.getValues('type')}
-                      onValueChange={(v: LogDrainType) => form.setValue('type', v)}
+                      value={type}
+                      onValueChange={(v: LogDrainDestinationFormValues['type']) =>
+                        form.setValue('type', v)
+                      }
                     >
                       <SelectTrigger>
                         {LOG_DRAIN_TYPES.find((t) => t.value === type)?.name}
@@ -507,16 +484,8 @@ export function LogDrainDestinationSheetForm({
                                 onValueChange={field.onChange}
                                 value={field.value}
                               >
-                                <FormItem asChild>
-                                  <FormControl>
-                                    <RadioGroupCardItem value="http1" label="HTTP/1" />
-                                  </FormControl>
-                                </FormItem>
-                                <FormItem asChild>
-                                  <FormControl>
-                                    <RadioGroupCardItem value="http2" label="HTTP/2" />
-                                  </FormControl>
-                                </FormItem>
+                                <RadioGroupCardItem value="http1" label="HTTP/1" />
+                                <RadioGroupCardItem value="http2" label="HTTP/2" />
                               </RadioGroupCard>
                             </FormControl>
                           </FormItemLayout>
@@ -1014,13 +983,14 @@ export function LogDrainDestinationSheetForm({
             <div className="flex flex-col gap-0.5">
               <span className="text-sm text-foreground-light">
                 <span>See full pricing breakdown</span>{' '}
-                <Link
+                <a
                   href={`${DOCS_URL}/guides/platform/manage-your-usage/log-drains`}
                   target="_blank"
+                  rel="noreferrer noopener"
                   className="text-foreground underline underline-offset-2 decoration-foreground-muted hover:decoration-foreground transition-all"
                 >
                   here
-                </Link>
+                </a>
               </span>
               <TaxDisclaimer />
             </div>

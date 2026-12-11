@@ -1,8 +1,11 @@
+'use client'
+
 import Examples from 'data/Examples'
 import Link from 'next/link'
 import { cn } from 'ui'
 
 import SectionContainer from '@/components/Layouts/SectionContainer'
+import { useSendTelemetryEvent } from '@/lib/telemetry'
 
 const EXAMPLE_LOGO: Record<string, { src: string; invert?: boolean }> = {
   'Stripe Subscriptions Starter': { src: '/images/logos/frameworks/stripe.svg' },
@@ -97,8 +100,16 @@ const SKELETON_CONTENT: Record<string, () => React.JSX.Element> = {
 }
 
 export function BuiltWithSupabaseSection() {
+  const sendTelemetryEvent = useSendTelemetryEvent()
   const featuredExamples = Examples.slice(0, 2)
   const gridExamples = Examples.slice(2, 6)
+
+  const handleTemplateCardClick = (templateTitle: string) => {
+    sendTelemetryEvent({
+      action: 'homepage_project_template_card_clicked',
+      properties: { templateTitle },
+    })
+  }
 
   return (
     <SectionContainer className="flex flex-col gap-16 py-24!">
@@ -108,12 +119,12 @@ export function BuiltWithSupabaseSection() {
           Kickstart your next project <br />
           <span className="text-foreground">with production ready templates</span>
         </h3>
-        <Link
+        <a
           href="/docs/guides/examples"
           className="text-sm text-foreground-light hover:text-foreground underline"
         >
           View all examples
-        </Link>
+        </a>
       </div>
 
       <div>
@@ -128,6 +139,7 @@ export function BuiltWithSupabaseSection() {
                 href={example.repo_url ?? '#'}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => handleTemplateCardClick(example.title)}
                 className="group flex flex-col bg-surface-75 border border-border rounded-lg overflow-hidden hover:bg-surface-100 transition-colors"
               >
                 <div className="px-6 py-5 flex flex-col gap-2.5">
@@ -135,7 +147,7 @@ export function BuiltWithSupabaseSection() {
                     <img
                       src={logo.src}
                       alt=""
-                      className={`h-5 w-fit object-contain ${logo.invert ? ' dark:invert' : ''}`}
+                      className={`h-5 w-fit object-contain object-left ${logo.invert ? ' dark:invert' : ''}`}
                     />
                   )}
                   <div>
@@ -175,6 +187,7 @@ export function BuiltWithSupabaseSection() {
                 href={example.repo_url ?? '#'}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => handleTemplateCardClick(example.title)}
                 className="group flex flex-col bg-surface-75 border border-border rounded-lg px-6 py-10 hover:bg-surface-100 transition-colors"
               >
                 <div className="flex items-center gap-2 mb-3">

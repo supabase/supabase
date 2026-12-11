@@ -1,9 +1,13 @@
 'use client'
 
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'motion/react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { cn } from 'ui'
+
+import SectionContainerWithCn from '../../../components/Layouts/SectionContainerWithCn'
+import { isCrossZoneHref } from '@/lib/cross-zone'
+import { useSendTelemetryEvent } from '@/lib/telemetry'
 
 type Framework = {
   name: string
@@ -16,21 +20,50 @@ type Framework = {
 
 export function FrameworksSectionClient({ frameworks }: { frameworks: Framework[] }) {
   const [activeIdx, setActiveIdx] = useState(0)
+  const sendTelemetryEvent = useSendTelemetryEvent()
   const active = frameworks[activeIdx]
+  const docsLinkLabel = (
+    <>
+      {`Read docs for ${active.name}`}
+      <svg
+        width={12}
+        height={12}
+        viewBox="0 0 12 12"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="shrink-0"
+      >
+        <path
+          d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5"
+          stroke="currentColor"
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </>
+  )
 
   const handleTabChange = (index: number) => {
     setActiveIdx(index)
   }
 
+  const handleDocsLinkClick = () => {
+    sendTelemetryEvent({
+      action: 'homepage_framework_quickstart_clicked',
+      properties: { frameworkName: active.name },
+    })
+  }
+
   return (
-    <div className="border-b border-border py-24">
-      <div className="mx-auto max-w-(--container-max-w,75rem) px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 md:gap-0">
+    <div className="border-b border-border">
+      <SectionContainerWithCn>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-0">
           {/* Left: title */}
-          <div className="flex flex-col justify-between py-4 gap-6 md:gap-10">
+          <div className="flex flex-col justify-between gap-6 md:gap-10">
             <h3 className="text-2xl md:text-4xl text-foreground-lighter">
               Use Supabase with{' '}
-              <span className="block">
+              <span className="md:block">
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
                     key={active.name}
@@ -56,6 +89,7 @@ export function FrameworksSectionClient({ frameworks }: { frameworks: Framework[
             >
               {frameworks.map((framework, index) => (
                 <button
+                  tabIndex={0}
                   key={framework.name}
                   role="tab"
                   aria-selected={index === activeIdx}
@@ -109,32 +143,27 @@ export function FrameworksSectionClient({ frameworks }: { frameworks: Framework[
                   />
                 </motion.div>
               </AnimatePresence>
-              <Link
-                href={active.docsUrl}
-                className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-surface-100 border border-border px-3 py-1.5 text-xs text-foreground-light hover:text-foreground hover:bg-surface-200 transition-colors whitespace-nowrap"
-              >
-                {`Read docs for ${active.name}`}
-                <svg
-                  width={12}
-                  height={12}
-                  viewBox="0 0 12 12"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="shrink-0"
+              {isCrossZoneHref(active.docsUrl) ? (
+                <a
+                  href={active.docsUrl}
+                  onClick={handleDocsLinkClick}
+                  className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-surface-100 border border-border px-3 py-1.5 text-xs text-foreground-light hover:text-foreground hover:bg-surface-200 transition-colors whitespace-nowrap"
                 >
-                  <path
-                    d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5"
-                    stroke="currentColor"
-                    strokeWidth={1.5}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </Link>
+                  {docsLinkLabel}
+                </a>
+              ) : (
+                <Link
+                  href={active.docsUrl}
+                  onClick={handleDocsLinkClick}
+                  className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-surface-100 border border-border px-3 py-1.5 text-xs text-foreground-light hover:text-foreground hover:bg-surface-200 transition-colors whitespace-nowrap"
+                >
+                  {docsLinkLabel}
+                </Link>
+              )}
             </div>
           </div>
         </div>
-      </div>
+      </SectionContainerWithCn>
     </div>
   )
 }

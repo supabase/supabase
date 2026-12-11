@@ -1,5 +1,7 @@
 @import 'config/tailwind.config.css';
-@import './../../../packages/ui/build/css/themes/faux-classic-dark.css';
+@import 'config/inline-code.css';
+@import 'ui-patterns/CodeBlock/code-block.css';
+@import 'ui-patterns/Notch/notch.css';
 
 @source '../_blog/*.mdx';
 @source '../components/**/*.tsx';
@@ -17,13 +19,142 @@
     var(--font-inter), Inter, Helvetica Neue, Helvetica, ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-manrope, var(--font-sans));
   --font-mono: var(--font-source-code-pro), 'Source Code Pro', ui-monospace, Menlo, monospace;
+
+  --color-pane-dark: hsl(var(--colors-gray-dark-300));
+}
+
+@utility recessed-surface {
+  @apply border border-background/40 bg-surface-200;
+  box-shadow:
+    inset 0 -1px 2px hsl(var(--colors-black) / 0.05),
+    inset 0 1px 0 hsl(var(--colors-white) / 0.5);
+
+  @variant dark {
+    box-shadow:
+      inset 0 -1px 2px hsl(var(--colors-black) / 0.2),
+      inset 0 1px 0 hsl(var(--colors-white) / 0.02);
+  }
+}
+
+@utility codeblock-drop-shadow {
+  @variant dark {
+    filter: drop-shadow(0 1px 1px hsl(var(--colors-black) / 0.5));
+  }
+}
+
+@utility groove {
+  box-shadow:
+    inset 0 1px 0 var(--background),
+    inset 0 2px 0 hsl(var(--colors-white) / 0.8);
+
+  @variant dark {
+    box-shadow:
+      inset 0 1px 0 var(--background),
+      inset 0 2px 0 hsl(var(--colors-white) / 0.04);
+  }
+}
+
+@utility groove-page {
+  box-shadow:
+    inset 0 1px 0 hsl(var(--colors-black) / 0.08),
+    inset 0 2px 0 hsl(var(--colors-white) / 0.8);
+
+  @variant dark {
+    box-shadow:
+      inset 0 1px 0 hsl(var(--colors-black) / 0.5),
+      inset 0 2px 0 hsl(var(--colors-white) / 0.04);
+  }
+}
+
+@utility groove-primary {
+  box-shadow:
+    inset 0 1px 0 hsl(var(--colors-black) / 0.08),
+    inset 0 2px 0 color-mix(in oklch, var(--primary) 60%, transparent);
+
+  @variant dark {
+    box-shadow:
+      inset 0 1px 0 hsl(var(--colors-black) / 0.5),
+      inset 0 2px 0 color-mix(in oklch, var(--primary) 60%, transparent);
+  }
+}
+
+@utility inverted-corner {
+  background: radial-gradient(
+    circle at 100% 0,
+    transparent 8px,
+    var(--background-surface-200) 8.5px
+  );
+}
+
+@utility split-line {
+  --split-line-width: 1.5px;
+  --split-gap: 6px;
+  background-color: transparent;
+  background-image:
+    linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
+  background-size:
+    var(--split-line-width) calc(50% - var(--split-gap) / 2),
+    var(--split-line-width) calc(50% - var(--split-gap) / 2);
+  background-position:
+    top center,
+    bottom center;
+  background-repeat: no-repeat;
+}
+
+@utility slider-split-thumb {
+  @apply split-line text-foreground;
+  width: 6px;
+  height: 32px;
+  border: 0;
+  border-radius: 0;
 }
 
 @utility section-container {
   @apply w-full mx-auto max-w-7xl px-6 lg:px-12 xl:px-24;
 }
 
+@utility construction-mask {
+  mask:
+    linear-gradient(to right, transparent, #000 35%, #000 65%, transparent),
+    linear-gradient(to bottom, #000 60%, transparent);
+  mask-composite: intersect;
+}
+
+/**
+ * Legal documents must paint the exact characters that are in their source text.
+ *
+ * Manrope is `--font-heading`, which the base layer below applies to h1-h6. Its
+ * GSUB `liga` feature -- the *standard* ligature feature, which every browser
+ * enables by default -- maps the glyph sequence `parenleft c parenright` to a
+ * composite glyph built from `copyright`. So an MDX heading written as
+ * `#### (c) Security.` is a literal ASCII `(c)` in the DOM but paints as a
+ * copyright sign: the substitution happens at glyph-shaping time, not in the
+ * text. The same feature also folds `--`, `->`, `<-`, `(>)` and `<3`.
+ *
+ * Body copy is unaffected because it uses Inter (`--font-sans`), whose Google
+ * Fonts latin subset carries no such ligature -- hence headings break while
+ * paragraphs on the same page render `(c)` and `6.1(a)(iv)` correctly.
+ *
+ * Disabling common ligatures keeps legal prose character-exact. Scoped to the
+ * legal document container rather than `.prose`, which is shared with the blog
+ * and marketing pages where these ligatures are wanted.
+ */
+@utility legal-prose {
+  font-variant-ligatures: no-common-ligatures;
+}
+
 @theme {
+  /* Scale Tailwind's default radius tokens by 4/3 to match the shared Studio curve. */
+  --radius: 0.333333rem;
+  --radius-xs: 0.166667rem;
+  --radius-sm: 0.333333rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.666667rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.333333rem;
+  --radius-3xl: 2rem;
+  --radius-4xl: 2.666667rem;
+
   --color-purple-sos-100: hsl(293 80% 97%);
   --color-purple-sos-200: hsl(293 85% 91%);
   --color-purple-sos-300: hsl(293 90% 80%);
@@ -41,12 +172,13 @@
   --animate-marquee-vertical: marquee-vertical 180s linear infinite both;
   --animate-pulse-radar: pulse-radar 3s linear infinite;
   --animate-slide-in: slideIn 250ms ease-in both;
+  --animate-draw-line: draw-line 1.8s linear both;
+  --animate-reveal-hatch: reveal-hatch 2.4s cubic-bezier(0.4, 0, 1, 1) 1.8s both;
 
   --delay-1200: 1200ms;
   --delay-1500: 1500ms;
 
   /* font sizing and weights optimized for Inter */
-  --text-sm: 0.8125rem;
   --text-base: 0.9375rem;
   --text-lg: 1rem;
   --text-xl: 1.125rem;
@@ -59,6 +191,21 @@
   --text-8xl: 5.875rem;
   --text-9xl: 7.875rem;
   --font-weight-normal: 450;
+}
+
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes reveal-hatch {
+  from {
+    scale: 0;
+  }
+  to {
+    scale: 1;
+  }
 }
 
 @keyframes flash-code {
@@ -135,22 +282,25 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: hsl(var(--border-default, currentColor));
+    border-color: var(--border-default, currentColor);
   }
 
-  h1,
   h2,
   h3,
   h4,
   h5,
   h6,
-  .h1,
   .h2,
   .h3,
   .h4,
   .h5,
   .h6 {
     @apply font-heading font-semibold;
+  }
+
+  h1,
+  .h1 {
+    @apply font-heading font-medium tracking-normal;
   }
 }
 
@@ -236,11 +386,11 @@ h6:not(.overwrite) {
 }
 
 .heading-gradient-brand {
-  @apply text-[#3ECF8E00] bg-clip-text bg-linear-to-b from-brand to-brand/80;
+  @apply text-[#3ECF8E00] bg-clip-text bg-linear-to-b from-brand-default to-brand-default/80;
 }
 
 .toc-animate {
-  @apply translate-x-1! text-brand!;
+  @apply translate-x-1! text-primary!;
 }
 
 .prose-toc a {
@@ -313,7 +463,7 @@ h6:not(.overwrite) {
 .stroke-text {
   -webkit-text-fill-color: transparent; /* Will override color (regardless of order) */
   -webkit-text-stroke-width: 1px;
-  -webkit-text-stroke-color: hsl(var(--background-selection));
+  -webkit-text-stroke-color: var(--background-selection);
 }
 
 .stroke-text.fill {
@@ -507,6 +657,7 @@ launch week
 
 :root {
   --auth-ui-card-height: 50vh;
+  --header-height: 56px;
   --lw-secondary-color: #8a8f98;
 }
 
@@ -602,8 +753,8 @@ launch week
     rgba(57, 97, 125, 0.32) 0%,
     rgba(57, 97, 125, 0.32) 5%,
     rgba(0, 222, 209, 0.75) 8%,
-    hsl(var(--background-default)) 65%,
-    hsl(var(--background-default)) 100%
+    var(--background-default) 65%,
+    var(--background-default) 100%
   );
 }
 
@@ -625,7 +776,7 @@ launch week
   background: radial-gradient(
     circle at 50% -60%,
     rgba(255, 255, 255, 0) 0%,
-    hsl(var(--background-default)) 65%
+    var(--background-default) 65%
   );
 }
 
@@ -634,7 +785,7 @@ launch week
     background: radial-gradient(
       circle at 50% -40%,
       rgba(255, 255, 255, 0) 0%,
-      hsl(var(--background-default)) 65%
+      var(--background-default) 65%
     );
   }
 }
@@ -654,7 +805,7 @@ launch week
 /* The inside of the circle */
 .flair-mask-b {
   position: absolute;
-  background-color: hsl(var(--background-default));
+  background-color: var(--background-default);
   top: 0px;
   width: 182%;
   left: -41%;
@@ -736,8 +887,8 @@ launch week
   .gradient-text-500 {
     background-image: -webkit-linear-gradient(
       45deg,
-      hsl(var(--foreground-lighter)) 0%,
-      hsl(var(--foreground-default)) 100%
+      var(--foreground-lighter) 0%,
+      var(--foreground-default) 100%
     );
   }
 
@@ -785,7 +936,7 @@ launch week
 
 .dg.ac {
   z-index: 9999 !important;
-  margin-top: 65px !important;
+  margin-top: var(--header-height) !important;
 }
 
 /* Zoomable image */

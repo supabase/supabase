@@ -493,6 +493,14 @@ describe('genChartQueryOtel', () => {
     `)
   })
 
+  it('does not throw and falls back to minute buckets for an unparseable time range', () => {
+    const badParams = { iso_timestamp_start: 'not-a-date', iso_timestamp_end: 'also-bad' }
+    expect(() => genChartQueryOtel(LogsTableName.EDGE, badParams, {})).not.toThrow()
+    expect(fmt(genChartQueryOtel(LogsTableName.EDGE, badParams, {}))).toContain(
+      'toStartOfMinute (timestamp)'
+    )
+  })
+
   it('defaults the chart bucket to minute when no time range is given', () => {
     expect(fmt(genChartQueryOtel(LogsTableName.EDGE, {}, {}))).toMatchInlineSnapshot(`
       "-- Logs Chart Query (otel) ['edge_logs']
@@ -621,31 +629,31 @@ describe('OTEL filter translation', () => {
     `)
   })
 
-  it('translates the etl pipeline_id filter', () => {
-    expect(fmt(genDefaultQueryOtel(LogsTableName.ETL, { pipeline_id: '42' })))
+  it('translates the Pipelines pipeline_id filter', () => {
+    expect(fmt(genDefaultQueryOtel(LogsTableName.PIPELINES, { pipeline_id: '42' })))
       .toMatchInlineSnapshot(`
-      "-- Logs Preview Query (otel) ['etl_replication_logs']
-      select
-        id,
-        timestamp,
-        event_message
-      from
-        logs
-      where
-        source = 'etl_replication_logs'
-        and (log_attributes['pipeline_id'] = '42')
-      order by
-        timestamp desc
-      limit
-        100"
-    `)
+        "-- Logs Preview Query (otel) ['etl_replication_logs']
+        select
+          id,
+          timestamp,
+          event_message
+        from
+          logs
+        where
+          source = 'etl_replication_logs'
+          and (log_attributes['pipeline_id_v2'] = '42')
+        order by
+          timestamp desc
+        limit
+          100"
+      `)
   })
 
-  it('quotes a numeric etl pipeline_id so it compares as a string', () => {
+  it('quotes a numeric Pipelines pipeline_id so it compares as a string', () => {
     // The replication "View logs" link puts pipeline_id in the `f` param as a
     // number; JSON.parse keeps it numeric, so model that path here.
     const filters = JSON.parse('{ "pipeline_id": 42 }')
-    expect(fmt(genDefaultQueryOtel(LogsTableName.ETL, filters))).toMatchInlineSnapshot(`
+    expect(fmt(genDefaultQueryOtel(LogsTableName.PIPELINES, filters))).toMatchInlineSnapshot(`
       "-- Logs Preview Query (otel) ['etl_replication_logs']
       select
         id,
@@ -655,7 +663,7 @@ describe('OTEL filter translation', () => {
         logs
       where
         source = 'etl_replication_logs'
-        and (log_attributes['pipeline_id'] = '42')
+        and (log_attributes['pipeline_id_v2'] = '42')
       order by
         timestamp desc
       limit
@@ -785,14 +793,6 @@ describe('mapOtelSingleLogToLegacy', () => {
     expect(log.metadata[0].request[0].method).toBeNull()
     expect(log.metadata[0].response[0].status_code).toBeNull()
     expect(log.metadata[0].response[0].headers[0].x_sb_error_code).toBeNull()
-  })
-
-  it('falls back to the legacy x_sb_error_code key for api rows', () => {
-    const log = mapOtelSingleLogToLegacy(
-      { log_attributes: { 'response.headers.x_sb_error_code': 'pgrst' } },
-      'api'
-    ) as any
-    expect(log.metadata[0].response[0].headers[0].x_sb_error_code).toBe('pgrst')
   })
 
   it('fills database metadata with null when attributes are missing', () => {

@@ -1,39 +1,37 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useRef } from 'react'
-import { cn, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from 'ui'
+import {
+  cn,
+  ScrollBar,
+  ScrollRoot,
+  ScrollViewport,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from 'ui'
 
 import type { ConnectMode, ProjectKeys } from './Connect.types'
-import { CONNECT_MODES } from './Connect.types'
 import { ConnectConfigSection, ModeSelector } from './ConnectConfigSection'
+import {
+  CLEARED_CONNECT_SHEET_QUERY_PARAMS,
+  resolveConnectSheetHydration,
+} from './ConnectSheet.utils'
 import { ConnectStepsSection } from './ConnectStepsSection'
 import { useAvailableConnectModes } from './useAvailableConnectModes'
 import { useConnectSheetParams } from './useConnectSheetParams'
 import { useConnectSheetShortcut } from './useConnectSheetShortcut'
 import { useConnectState } from './useConnectState'
-import { useAPIKeys } from '@/data/api-keys/api-keys-query'
+import { WarehouseTab } from './WarehouseTab'
+import { ApiKeysAccessNote } from '@/components/ui/ApiKeysAccessNote'
+import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
-
-function isConnectMode(value: string): value is ConnectMode {
-  return CONNECT_MODES.some((mode) => mode === value)
-}
-
-function mapConnectTabToMode(tab: string | null): ConnectMode | null {
-  if (!tab) return null
-  switch (tab) {
-    case 'frameworks':
-    case 'mobiles':
-      return 'framework'
-    case 'orms':
-      return 'orm'
-    default:
-      return isConnectMode(tab) ? tab : null
-  }
-}
 
 export const ConnectSheet = () => {
   const track = useTrack()
@@ -61,6 +59,7 @@ export const ConnectSheet = () => {
     method: queryMethod,
     type: queryType,
     mcpClient: queryMcpClient,
+    warehouseQueryEngine: queryWarehouseQueryEngine,
   } = params
 
   useEffect(() => {
@@ -72,52 +71,22 @@ export const ConnectSheet = () => {
     track('connect_sheet_opened', { source: connectSheetSource })
     setConnectSheetSource('header_button')
 
-    const effectiveTab = connectTab ?? storedPrefs.connectTab
-    const effectiveFramework = queryFramework ?? storedPrefs.framework
-    const effectiveUsing = queryUsing ?? storedPrefs.using
-    const effectiveMethod = queryMethod ?? storedPrefs.method
-    const effectiveType = queryType ?? storedPrefs.type
-    const effectiveMcpClient = queryMcpClient ?? storedPrefs.mcpClient
+    const { mode, fieldUpdates, urlUpdates } = resolveConnectSheetHydration(
+      {
+        connectTab,
+        framework: queryFramework,
+        using: queryUsing,
+        method: queryMethod,
+        type: queryType,
+        mcpClient: queryMcpClient,
+        warehouseQueryEngine: queryWarehouseQueryEngine,
+      },
+      storedPrefs,
+      availableModeIds
+    )
 
-    const mappedMode = mapConnectTabToMode(effectiveTab ?? null)
-    if (mappedMode && availableModeIds.includes(mappedMode)) {
-      setMode(mappedMode)
-    }
-
-    // Hydrate URL from storedPrefs so the URL reflects the restored state.
-    // Only write params relevant to the active mode (matches how
-    // handleModeChange/handleFieldChange manage URL params).
-    const urlUpdates: Parameters<typeof setConnectParams>[0] = {}
-    if (connectTab === null && effectiveTab) urlUpdates.connectTab = effectiveTab
-    if (mappedMode === 'framework') {
-      if (effectiveFramework) {
-        updateField('framework', effectiveFramework)
-        if (queryFramework === null) urlUpdates.framework = effectiveFramework
-        if (effectiveUsing) {
-          updateField('frameworkVariant', effectiveUsing)
-          if (queryUsing === null) urlUpdates.using = effectiveUsing
-        }
-      }
-    } else if (mappedMode === 'orm') {
-      if (effectiveFramework) {
-        updateField('orm', effectiveFramework)
-        if (queryFramework === null) urlUpdates.framework = effectiveFramework
-      }
-    } else if (mappedMode === 'direct') {
-      if (effectiveMethod) {
-        updateField('connectionMethod', effectiveMethod)
-        if (queryMethod === null) urlUpdates.method = effectiveMethod
-      }
-      if (effectiveType) {
-        updateField('connectionType', effectiveType)
-        if (queryType === null) urlUpdates.type = effectiveType
-      }
-    } else if (mappedMode === 'mcp') {
-      if (effectiveMcpClient) {
-        updateField('mcpClient', effectiveMcpClient)
-        if (queryMcpClient === null) urlUpdates.mcpClient = effectiveMcpClient
-      }
-    }
+    if (mode) setMode(mode)
+    fieldUpdates.forEach(({ fieldId, value }) => updateField(fieldId, value))
     if (Object.keys(urlUpdates).length > 0) setQueryParams(urlUpdates)
   }, [
     showConnect,
@@ -128,6 +97,7 @@ export const ConnectSheet = () => {
     queryMethod,
     queryType,
     queryMcpClient,
+    queryWarehouseQueryEngine,
     storedPrefs,
     availableModeIds,
     track,
@@ -138,14 +108,7 @@ export const ConnectSheet = () => {
   ])
 
   const clearAllQueryParams = () => {
-    setQueryParams({
-      connectTab: null,
-      framework: null,
-      using: null,
-      method: null,
-      type: null,
-      mcpClient: null,
-    })
+    setQueryParams(CLEARED_CONNECT_SHEET_QUERY_PARAMS)
   }
 
   const handleOpenChange = (sheetOpen: boolean) => {
@@ -155,11 +118,10 @@ export const ConnectSheet = () => {
 
   const { data: endpoint = '' } = useProjectApiUrl({ projectRef }, { enabled: showConnect })
 
-  const { can: canReadAPIKeys } = useAsyncCheckPermissions(
-    PermissionAction.READ,
-    'service_api_keys'
+  const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
+  const { data: apiKeysData } = useQuery(
+    apiKeysQueryOptions({ projectRef, grant: apiKeysGrant.grant }, { select: getKeys })
   )
-  const { data: apiKeysData } = useAPIKeys({ projectRef }, { enabled: canReadAPIKeys })
 
   const projectKeys: ProjectKeys = useMemo(() => {
     const { anonKey, publishableKey } = apiKeysData ?? {}
@@ -184,6 +146,7 @@ export const ConnectSheet = () => {
       method: null,
       type: null,
       mcpClient: null,
+      warehouseQueryEngine: null,
     })
   }
 
@@ -207,34 +170,62 @@ export const ConnectSheet = () => {
 
   return (
     <Sheet open={showConnect} onOpenChange={handleOpenChange}>
-      <SheetContent size="lg" className="flex flex-col gap-0 p-0 space-y-0" tabIndex={undefined}>
+      <SheetContent
+        size="lg"
+        className="flex w-full min-w-0 flex-col gap-0 space-y-0 p-0 max-w-4xl"
+      >
         <SheetHeader className={cn('text-left border-b shrink-0 py-6 px-8')}>
           <SheetTitle>Connect to your project</SheetTitle>
           <SheetDescription>Choose how you want to use Supabase</SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-1 flex-col overflow-y-auto divide-y">
-          <div className="p-8">
-            <ModeSelector
-              modes={availableModes}
-              selected={state.mode}
-              onChange={handleModeChange}
-            />
-          </div>
+        <ScrollRoot className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <ScrollViewport className="*:data-[slot=scroll-area-content]:min-w-0!">
+            <div className="flex min-w-0 flex-col divide-y">
+              <div className="p-8">
+                <ModeSelector
+                  modes={availableModes}
+                  selected={state.mode}
+                  onChange={handleModeChange}
+                />
+              </div>
 
-          {activeFields.length > 0 && (
-            <div className="border-b p-8">
-              <ConnectConfigSection
-                state={state}
-                activeFields={activeFields}
-                onFieldChange={handleFieldChange}
-                getFieldOptions={getFieldOptions}
-              />
+              {/* Only framework snippets embed API keys. The server env tab renders its own note
+                  next to the keys it offers to copy. */}
+              {state.mode === 'framework' && (
+                <ApiKeysAccessNote
+                  grant={apiKeysGrant}
+                  fallback="Replace the placeholders with your own keys."
+                  className="px-8 py-4"
+                />
+              )}
+
+              {state.mode === 'warehouse' ? (
+                <WarehouseTab />
+              ) : (
+                <>
+                  {activeFields.length > 0 && (
+                    <div className="p-8">
+                      <ConnectConfigSection
+                        state={state}
+                        activeFields={activeFields}
+                        onFieldChange={handleFieldChange}
+                        getFieldOptions={getFieldOptions}
+                      />
+                    </div>
+                  )}
+
+                  <ConnectStepsSection
+                    steps={resolvedSteps}
+                    state={state}
+                    projectKeys={projectKeys}
+                  />
+                </>
+              )}
             </div>
-          )}
-
-          <ConnectStepsSection steps={resolvedSteps} state={state} projectKeys={projectKeys} />
-        </div>
+          </ScrollViewport>
+          <ScrollBar />
+        </ScrollRoot>
       </SheetContent>
     </Sheet>
   )

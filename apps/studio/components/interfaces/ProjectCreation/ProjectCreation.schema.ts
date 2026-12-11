@@ -2,6 +2,9 @@ import { z } from 'zod'
 
 import { DEFAULT_MINIMUM_PASSWORD_STRENGTH } from '@/lib/constants'
 
+export const ORIOLE_NOT_SUPPORTED_ON_V3_MESSAGE =
+  'OrioleDB is not supported on AWS (Revamped). Choose Postgres or another cloud provider.'
+
 export const FormSchema = z
   .object({
     organization: z.string({
@@ -18,9 +21,16 @@ export const FormSchema = z
       required_error: 'Please enter a Postgres version.',
     }),
     instanceType: z.string().optional(),
-    dbRegion: z.string({
-      required_error: 'Please select a region.',
-    }),
+    kubernetesClusterId: z
+      .string()
+      .trim()
+      .transform((value) => (value === '' ? undefined : value))
+      .optional(),
+    kubernetesClusterForce: z.boolean().optional(),
+    dbRegion: z
+      .string({ required_error: 'Please select a region.' })
+      .trim()
+      .min(1, 'Please select a region.'),
     cloudProvider: z.string({
       required_error: 'Please select a cloud provider.',
     }),
@@ -42,10 +52,19 @@ export const FormSchema = z
     enableRlsEventTrigger: z.boolean(),
     postgresVersionSelection: z.string(),
     useOrioleDb: z.boolean(),
+    shouldRunMigrations: z.boolean(),
   })
   .superRefine(
     (
-      { dbPassStrength, dbPassStrengthWarning, highAvailability, cloudProvider, useOrioleDb },
+      {
+        dbPassStrength,
+        dbPassStrengthWarning,
+        highAvailability,
+        cloudProvider,
+        useOrioleDb,
+        kubernetesClusterId,
+        kubernetesClusterForce,
+      },
       ctx
     ) => {
       if (dbPassStrength < DEFAULT_MINIMUM_PASSWORD_STRENGTH) {
@@ -73,6 +92,31 @@ export const FormSchema = z
           code: z.ZodIssueCode.custom,
           path: ['useOrioleDb'],
           message: 'High availability is not supported with OrioleDB images',
+        })
+      }
+
+      if (useOrioleDb && cloudProvider === 'AWS_K8S') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['useOrioleDb'],
+          message: ORIOLE_NOT_SUPPORTED_ON_V3_MESSAGE,
+        })
+      }
+
+      if (kubernetesClusterId && cloudProvider !== 'AWS_K8S' && cloudProvider !== 'AWS_NIMBUS') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['kubernetesClusterId'],
+          message:
+            'Kubernetes cluster ID is only supported for Kubernetes-architecture cloud providers',
+        })
+      }
+
+      if (kubernetesClusterForce && !kubernetesClusterId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['kubernetesClusterForce'],
+          message: 'Force-deploy has no effect without a Kubernetes cluster ID',
         })
       }
     }
