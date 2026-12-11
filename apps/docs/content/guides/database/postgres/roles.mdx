@@ -27,11 +27,11 @@ Roles and users are essentially the same in Postgres, however if you want to use
 create role "role_name" with login password 'extremely_secure_password';
 ```
 
-You can also create login roles in the Supabase Dashboard under [Database Roles](/dashboard/project/_/database/roles), and change a role's password with **Reset password**. The Dashboard hashes the password in your browser and sends only a SCRAM-SHA-256 verifier to the database.
+You can also create login roles in the Supabase Dashboard under [Database Roles](/dashboard/project/_/database/roles), and change a role's password with **Reset password**. If the password uses only ASCII characters, the Dashboard hashes it in your browser and sends only a SCRAM-SHA-256 verifier to the database. Otherwise, it sends the plaintext password. Self-hosted Studio served over plain HTTP also sends the plaintext password, because browsers only allow the hashing in secure contexts.
 
 <Admonition type="caution">
 
-`pg_stat_statements` stores the plaintext password from a `create role` or `alter role` statement, even when the Postgres logs mask it. To keep passwords out of both, set them in the Dashboard or with `\password` in `psql`. Don't dollar-quote passwords (`$$...$$`), because the logs don't mask that form. For details, see [Provisioning Postgres role credentials without exposing them in logs](/kb/troubleshooting/provisioning-credentials-without-log-exposure).
+`pg_stat_statements` stores the plaintext password from a `create role` or `alter role` statement, even when the Postgres logs mask it. To keep passwords out of both, set an ASCII-only password in the Dashboard over HTTPS, or use `\password` in `psql`. Don't dollar-quote passwords (`$$...$$`), because the logs don't mask that form. For details, see [Provisioning Postgres role credentials without exposing them in logs](/kb/troubleshooting/provisioning-credentials-without-log-exposure).
 
 </Admonition>
 
