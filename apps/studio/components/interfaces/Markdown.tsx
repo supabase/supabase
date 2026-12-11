@@ -1,19 +1,14 @@
-import ReactMarkdown, { type Options } from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import type { ComponentProps } from 'react'
 import { cn } from 'ui'
+import { Markdown as BaseMarkdown } from 'ui-patterns/Markdown'
 
 import { UntrackedInlineLink } from '@/components/ui/InlineLink'
 
-interface MarkdownProps extends Omit<Options, 'children' | 'node'> {
-  className?: string
-  children?: string
-}
+type MarkdownProps = Omit<
+  ComponentProps<typeof BaseMarkdown>,
+  'content' | 'unstyled' | 'components'
+>
 
-const H3 = ({
-  children,
-}: React.DetailedHTMLProps<React.HTMLAttributes<HTMLHeadingElement>, HTMLHeadingElement>) => (
-  <h3 className="mb-1">{children}</h3>
-)
 const A = ({
   href,
   children,
@@ -22,19 +17,9 @@ const A = ({
   <UntrackedInlineLink href={href ?? '/'}>{children}</UntrackedInlineLink>
 )
 
-export const Markdown = ({ children, className, ...props }: MarkdownProps) => {
+// [Joshen] Tbh the only difference between our Markdown component and ui-pattern's is just the <a> styling, so perhaps we consolidate that into ui-patterns then fully deprecate this component
+export const Markdown = ({ className, ...props }: MarkdownProps) => {
   return (
-    <div className={cn('text-sm', className)}>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={{
-          h3: H3,
-          a: A,
-        }}
-        {...props}
-      >
-        {children}
-      </ReactMarkdown>
-    </div>
+    <BaseMarkdown unstyled className={cn('text-sm', className)} components={{ a: A }} {...props} />
   )
 }

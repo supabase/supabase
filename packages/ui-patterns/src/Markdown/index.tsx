@@ -34,6 +34,8 @@ interface MarkdownProps extends Omit<Options, 'children' | 'node' | 'components'
   children?: string
   className?: string
   codeBlock?: boolean
+  /** Skip the `prose` wrapper and the default element components, so the consumer fully controls styling */
+  unstyled?: boolean
   /** @deprecated Use children instead */
   content?: string
   components?: Partial<Components> & Record<string, React.ComponentType<any>>
@@ -43,6 +45,7 @@ export function Markdown({
   children,
   content = '',
   codeBlock = false,
+  unstyled = false,
   components,
   className,
   remarkPlugins,
@@ -50,13 +53,13 @@ export function Markdown({
 }: MarkdownProps) {
   // Allow opting into code block syntax highlighting
   const mergedComponents = {
-    ...defaultComponents,
+    ...(!unstyled && defaultComponents),
     ...(codeBlock && { pre: CodeBlockPre }),
     ...components,
   }
 
   return (
-    <div className={cn('prose max-w-none', className)}>
+    <div className={cn(!unstyled && 'prose max-w-none', className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, ...(remarkPlugins ?? [])]}
         components={mergedComponents}
