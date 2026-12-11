@@ -106,7 +106,8 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
   const [activeView, setActiveView] = useState<'source' | 'preview'>('source')
   const previewSrcDoc = useMemo(() => getPreviewSrcDoc(bodyValue), [bodyValue])
 
-  const { mutate: validateSpam } = useValidateSpamMutation()
+  // A failed spam check only matters when it blocks saving, which `onSubmit` reports itself
+  const { mutate: validateSpam } = useValidateSpamMutation({ onError: () => {} })
 
   const { mutate: updateAuthConfig } = useAuthConfigUpdateMutation({
     onError: (error) => {
@@ -159,6 +160,18 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
 
     const [subjectKey] = Object.keys(properties)
 
+    const saveTemplate = () =>
+      updateAuthConfig(
+        { projectRef: projectRef, config: payload },
+        {
+          onSuccess: () => {
+            setIsSavingTemplate(false)
+            setHasUnsavedChanges(false) // Reset the unsaved changes state
+            toast.success('Successfully updated email template')
+          },
+        }
+      )
+
     validateSpam(
       {
         projectRef,
@@ -179,19 +192,20 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
               'Please rectify all spam warnings before saving while using the built-in email service'
             )
           } else {
-            updateAuthConfig(
-              { projectRef: projectRef, config: payload },
-              {
-                onSuccess: () => {
-                  setIsSavingTemplate(false)
-                  setHasUnsavedChanges(false) // Reset the unsaved changes state
-                  toast.success('Successfully updated email template')
-                },
-              }
-            )
+            saveTemplate()
           }
         },
-        onError: () => setIsSavingTemplate(false),
+        onError: (error) => {
+          if (builtInSMTP) {
+            setIsSavingTemplate(false)
+            toast.error(`Failed to validate template: ${error.message}`)
+          } else {
+            // Spam warnings never block saving with a custom email sender, so neither does a
+            // failed check. Earlier warnings describe content that was not checked this time.
+            setValidationResult(undefined)
+            saveTemplate()
+          }
+        },
       }
     )
   }
