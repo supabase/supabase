@@ -4,9 +4,9 @@ title: 'Securing npm installs'
 description: 'Consumer-side guide to hardening your npm installs of Supabase packages against supply-chain attacks.'
 ---
 
-A practical guide for anyone installing Supabase packages from npm — the JavaScript client libraries (`@supabase/supabase-js` and friends), the `supabase` CLI, or any other dependency in your tree — on defending against supply-chain attacks. Most of it applies to any npm package, not just Supabase's.
+A practical guide for anyone installing Supabase packages from npm — the JavaScript client libraries (`@supabase/supabase-js` and friends), the `supabase` CLI, or any other dependency in your tree — on defending against supply-chain attacks. Most of it applies to any npm package, not only Supabase's.
 
-<Admonition type="tip">
+<Admonition type="note">
 
 Looking to **report** a vulnerability in Supabase itself? See the [Supabase security policy](https://github.com/supabase/supabase-js/security) instead. This guide is about hardening your install of Supabase (and other) packages on your machines and in your CI.
 
@@ -28,7 +28,7 @@ The good news: most of the impact is preventable from the consumer side, regardl
 6. **Pin a single source of truth for your package manager** (`packageManager` field in `package.json` with a sha512 hash).
 7. **Have a rollback plan.** Know which packages, which versions, and which credentials to rotate if a compromise is announced upstream.
 
-The rest of this document expands on each of these and covers the Edge Functions / Deno case separately.
+The rest of this document expands on each of these and covers the [Edge Functions](/docs/guides/functions) / Deno case separately.
 
 ## Pin your dependency versions
 
@@ -38,7 +38,7 @@ A committed lockfile is the floor, not the ceiling.
 
 - Commit `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, or `bun.lock`.
 - In CI, install with `npm ci` / `pnpm install --frozen-lockfile` / `yarn install --immutable` / `bun install --frozen-lockfile`. These fail if `package.json` and the lockfile disagree, which is what you want.
-- Caret ranges (`^1.2.3`) in `package.json` are fine **if** you also have a lockfile and the rest of the guidance below — the lockfile is what actually gets installed.
+- Caret ranges (`^1.2.3`) in `package.json` are fine **if** you also have a lockfile and the rest of the guidance below — the lockfile is what gets installed.
 
 **Pin transitive risk with overrides.** If you don't trust a particular transitive dep version, force a known-good version via:
 
@@ -102,7 +102,7 @@ npmPreapprovedPackages: # opt specific packages out of all package gates
   - '@your-org/*'
 ```
 
-Versions newer than the gate are excluded from resolution. Yarn's docs also note this guards against the npm registry's 72-hour unpublish window — a package you just installed could vanish, breaking your build, if you don't wait it out.
+Versions newer than the gate are excluded from resolution. Yarn's docs also note this guards against the npm registry's 72-hour unpublish window — a package you recently installed could vanish, breaking your build, if you don't wait it out.
 
 Two related yarn settings worth knowing about while you're in `.yarnrc.yml`:
 
@@ -111,7 +111,7 @@ Two related yarn settings worth knowing about while you're in `.yarnrc.yml`:
 
 ### `npm`
 
-Use the [`min-release-age`](https://docs.npmjs.com/cli/configuring-npm/config#min-release-age) config (relative, in days) or [`before`](https://docs.npmjs.com/cli/configuring-npm/config#before) (absolute date). Set in `.npmrc`:
+Use the [`min-release-age`](https://docs.npmjs.com/cli/v11/using-npm/config/#min-release-age) config (relative, in days) or [`before`](https://docs.npmjs.com/cli/v11/using-npm/config/#before) (absolute date). Set in `.npmrc`:
 
 ```ini
 min-release-age=7
@@ -141,13 +141,13 @@ Or per-command:
 bun add @supabase/supabase-js --minimum-release-age 604800
 ```
 
-Bun's age gate only affects new resolutions — existing entries in `bun.lock` are unchanged. It also runs a stability check: if multiple versions were published close together just outside your gate, Bun extends the filter to skip those (likely unstable) versions and picks an older, more mature one. Exact-version requests (`pkg@1.1.1`) respect the gate but bypass the stability extension.
+Bun's age gate only affects new resolutions — existing entries in `bun.lock` are unchanged. It also runs a stability check: if multiple versions were published close together outside your gate, Bun extends the filter to skip those (likely unstable) versions and picks an older, more mature one. Exact-version requests (`pkg@1.1.1`) respect the gate but bypass the stability extension.
 
 For Deno-based Edge Functions, see the [Edge Functions specifics](#edge-functions-specifics) section below.
 
 ## Verify package provenance
 
-`@supabase/supabase-js`, `@supabase/auth-js`, `@supabase/postgrest-js`, `@supabase/realtime-js`, `@supabase/storage-js`, and `@supabase/functions-js` publish with [sigstore provenance attestations](https://docs.npmjs.com/generating-provenance-statements) via npm OIDC trusted publishing. The attestations cryptographically tie each published tarball to the workflow run, commit, and repository it was built from.
+`@supabase/supabase-js`, `@supabase/auth-js`, `@supabase/postgrest-js`, `@supabase/realtime-js`, `@supabase/storage-js`, and `@supabase/functions-js` publish with [sigstore provenance attestations](https://docs.npmjs.com/generating-provenance-statements/) via npm OIDC trusted publishing. The attestations cryptographically tie each published tarball to the workflow run, commit, and repository it was built from.
 
 A valid Supabase attestation will always resolve to a repository under the [`supabase` GitHub organisation](https://github.com/supabase). If `npm audit signatures` reports a verified attestation pointing anywhere else for an `@supabase/*` package, treat that as a red flag.
 
@@ -230,7 +230,7 @@ Corepack (bundled with modern Node) and `pnpm/action-setup@v6+` both read this f
 
 ## Prune unused dependencies
 
-Every dependency you don't actually need is attack surface you don't actually need. Two cheap habits:
+Every dependency you don't need is attack surface you don't need. Two cheap habits:
 
 - Periodically run `npx depcheck` (or the equivalent for your stack) and remove dependencies that aren't imported anywhere.
 - Look at your direct dependencies when a CVE lands. Is the dep doing something you could do in 20 lines yourself? Some of the most-exploited packages are tiny utilities that became transitive footguns.
@@ -248,7 +248,7 @@ This is the unglamorous half of supply-chain defence: fewer packages, fewer atta
 
 Prevention is only half the job — you also need to find out when something has gone wrong upstream, ideally before the news goes wide.
 
-- **Enable [Dependabot alerts](https://docs.github.com/en/code-security/dependabot/dependabot-alerts/about-dependabot-alerts)** on every repository that has a lockfile. Free for both public and private repos. It checks your lockfile against the GitHub Advisory Database and pings you when a transitive becomes a known-vulnerable version.
+- **Enable [Dependabot alerts](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts)** on every repository that has a lockfile. Free for both public and private repos. It checks your lockfile against the GitHub Advisory Database and pings you when a transitive becomes a known-vulnerable version.
 - **Subscribe to the [GitHub Advisory Database](https://github.com/advisories)** RSS feed (filter by ecosystem: npm) for ambient awareness of new advisories — useful even for packages you don't depend on directly.
 - **Run `npm audit` / `pnpm audit` on a schedule** as a _non-blocking_ CI job. Treat it as a notifier, not a gate (audit is noisy and a blocking gate trains people to ignore it).
 - **Third-party scanners** — Socket, Snyk, Aikido, and similar services often spot compromises faster than the GHSA feed. We don't endorse a specific one; if your org already has a license, plug it in. If not, evaluate based on detection time on past incidents, not feature lists.
@@ -267,10 +267,10 @@ Talk to the Supabase Functions team if your security posture depends on a featur
 
 ## If you suspect you installed a compromised version
 
-Move quickly. Order of operations:
+Act promptly. Order of operations:
 
 1. **Treat the install host as potentially compromised.** Anything readable by the user that ran the install — env vars, files, secrets in memory — should be assumed stolen.
-2. **Rotate credentials reachable from that host**: cloud provider keys (AWS, GCP, Azure), Kubernetes / Vault tokens, GitHub tokens, npm tokens, SSH keys, and any Supabase service-role keys or anon keys that touched the box.
+2. **Rotate credentials reachable from that host**: cloud provider keys (AWS, GCP, Azure), Kubernetes / Vault tokens, GitHub tokens, npm tokens, SSH keys, and any Supabase service-role keys or anon keys that touched the box. For Supabase keys, see [Rotate a leaked or compromised API key](/docs/guides/security/rotate-leaked-api-keys).
 3. **Wipe `node_modules`** and your package manager cache (`npm cache clean --force`, `pnpm store prune`, `yarn cache clean`).
 4. **Pin to a known-good version** in `package.json` and reinstall against a fresh cache.
 5. **Check `npm audit` and the [GitHub Advisory Database](https://github.com/advisories)** for the package.
@@ -291,8 +291,8 @@ If something looks wrong with a published `@supabase/*` package, report it via t
 - TanStack/router compromise postmortem: [TanStack/router#7383](https://github.com/TanStack/router/issues/7383), [GHSA-g7cv-rxg3-hmpx](https://github.com/TanStack/router/security/advisories/GHSA-g7cv-rxg3-hmpx).
 - ["The Monsters in Your Build Cache — GitHub Actions Cache Poisoning"](https://adnanthekhan.com/2024/05/06/the-monsters-in-your-build-cache-github-actions-cache-poisoning/) (May 2024).
 - GitHub Security Lab, ["Keeping your GitHub Actions and workflows secure: Preventing pwn requests"](https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/) (Part 1 of a 4-part series, 2021–2025).
-- npm trusted publishing: [docs.npmjs.com/trusted-publishers](https://docs.npmjs.com/trusted-publishers).
-- npm provenance: [docs.npmjs.com/generating-provenance-statements](https://docs.npmjs.com/generating-provenance-statements).
+- npm trusted publishing: [docs.npmjs.com/trusted-publishers](https://docs.npmjs.com/trusted-publishers/).
+- npm provenance: [docs.npmjs.com/generating-provenance-statements](https://docs.npmjs.com/generating-provenance-statements/).
 - pnpm `minimumReleaseAge`, `blockExoticSubdeps`, `allowBuilds`: [pnpm.io/settings](https://pnpm.io/settings).
 - Renovate `minimumReleaseAge`: [docs.renovatebot.com](https://docs.renovatebot.com/configuration-options/#minimumreleaseage).
 - GitHub Advisory Database: [github.com/advisories](https://github.com/advisories).

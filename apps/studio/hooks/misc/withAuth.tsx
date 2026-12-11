@@ -1,5 +1,5 @@
-import { useAuth } from 'common'
-import { useRouter } from 'next/router'
+import { useLocation, useNavigate, useRouter } from '@tanstack/react-router'
+import { useAuth, useParams } from 'common'
 import { ComponentType, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -7,20 +7,19 @@ import { SessionTimeoutModal } from '@/components/interfaces/SignIn/SessionTimeo
 import { usePermissionsQuery } from '@/data/permissions/permissions-query'
 import { useAuthenticatorAssuranceLevelQuery } from '@/data/profile/mfa-authenticator-assurance-level-query'
 import { useSignOut } from '@/lib/auth'
-import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
-import { isNextPageWithLayout, type NextPageWithLayout } from '@/types'
+import { IS_PLATFORM } from '@/lib/constants'
+import { searchParamsToRecord } from '@/lib/router-search-params'
 
 const MAX_TIMEOUT = 10000 // 10 seconds
 
 export function withAuth<T>(
-  WrappedComponent: ComponentType<T> | NextPageWithLayout<T, T>,
+  WrappedComponent: ComponentType<T>,
   options: {
     /**
      * The auth level used to check the user credentials. In most cases, if the user has MFA enabled
-     * we want the highest level (which is 2) for all pages. For certain pages, the user should be
-     * able to access them even if he didn't finished his login (typed in his MFA code), for example
-     * the support page: We want the user to be able to submit a ticket even if he's not fully
-     * signed in.
+     * we want the highest level (which is 2) for all pages, as the platform API rejects sessions
+     * that haven't completed the MFA challenge. Only opt out for pages that don't read from the
+     * platform API and are meant to be reachable before the user has finished signing in.
      * @default true
      */
     useHighestAAL: boolean
@@ -33,6 +32,9 @@ export function withAuth<T>(
 
   const WithAuthHOC: ComponentType<T> = (props) => {
     const router = useRouter()
+    const navigate = useNavigate()
+    const currentPathname = useLocation({ select: (location) => location.pathname })
+    const { ref, organizationSlug } = useParams()
     const signOut = useSignOut()
     const { isLoading, session } = useAuth()
 
@@ -43,8 +45,11 @@ export function withAuth<T>(
       isPending: isAALLoading,
       data: aalData,
       isError: isErrorAAL,
+      isSuccess: isSuccessAAL,
       error: errorAAL,
     } = useAuthenticatorAssuranceLevelQuery()
+
+    const isAtHighestAAL = isSuccessAAL && aalData.currentLevel === aalData.nextLevel
 
     useEffect(() => {
       if (isErrorAAL) {
@@ -57,35 +62,44 @@ export function withAuth<T>(
     const { isError: isErrorPermissions, error: errorPermissions } = usePermissionsQuery()
 
     useEffect(() => {
-      if (isErrorPermissions) {
+      if (isErrorPermissions && isAtHighestAAL) {
         toast.error(
           `Failed to fetch permissions: ${errorPermissions?.message}. Try refreshing your browser, or reach out to us via a support ticket if the issue persists`
         )
       }
-    }, [isErrorPermissions, errorPermissions])
+    }, [isErrorPermissions, errorPermissions, isAtHighestAAL])
 
     const isLoggedIn = Boolean(session)
     const isFinishedLoading = !isLoading && !isAALLoading
 
-    const redirectToSignIn = useCallback(() => {
-      let pathname = location.pathname
-      if (BASE_PATH) {
-        pathname = pathname.replace(BASE_PATH, '')
-      }
+    const isCorrectLevel = options.useHighestAAL ? isAtHighestAAL : true
+    const needsMfaElevation = isLoggedIn && !isCorrectLevel
 
-      if (pathname === '/sign-in') {
+    const redirectToSignIn = useCallback(() => {
+      const { pathname, searchStr } = router.state.location
+
+      if (pathname === '/sign-in' || pathname === '/sign-in-mfa') {
         // If the user is already on the sign in page, we don't need to redirect them
         return
       }
 
-      const searchParams = new URLSearchParams(location.search)
+      const searchParams = new URLSearchParams(searchStr)
       searchParams.set('returnTo', pathname)
+      const search = searchParamsToRecord(searchParams)
+
+      if (needsMfaElevation) {
+        // Session is valid at AAL1 but needs to be elevated to AAL2. Preserve the session
+        // and send the user to the MFA challenge — typically the IdP-initiated SSO path,
+        // where the user lands directly on /dashboard without going through /sign-in-mfa.
+        void navigate({ to: '/sign-in-mfa', search })
+        return
+      }
 
       // Sign out before redirecting to sign in page incase the user is stuck in a loading state
       signOut().finally(() => {
-        router.push(`/sign-in?${searchParams.toString()}`)
+        void navigate({ to: '/sign-in', search })
       })
-    }, [router, signOut])
+    }, [router, navigate, signOut, needsMfaElevation])
 
     useEffect(() => {
       if (!isFinishedLoading) {
@@ -104,11 +118,7 @@ export function withAuth<T>(
           clearTimeout(timeoutIdRef.current)
         }
       }
-    }, [isFinishedLoading, router, redirectToSignIn])
-
-    const isCorrectLevel = options.useHighestAAL
-      ? aalData?.currentLevel === aalData?.nextLevel
-      : true
+    }, [isFinishedLoading, redirectToSignIn])
 
     const shouldRedirect = isFinishedLoading && (!isLoggedIn || !isCorrectLevel)
 
@@ -126,11 +136,11 @@ export function withAuth<T>(
     const InnerComponent = WrappedComponent as any
 
     const supportContext =
-      typeof router.query.ref === 'string' && router.pathname.startsWith('/project/')
+      typeof ref === 'string' && currentPathname.startsWith('/project/')
         ? {
-            projectRef: router.query.ref,
-            ...(typeof router.query.organizationSlug === 'string' && {
-              orgSlug: router.query.organizationSlug,
+            projectRef: ref,
+            ...(typeof organizationSlug === 'string' && {
+              orgSlug: organizationSlug,
             }),
           }
         : undefined
@@ -149,10 +159,6 @@ export function withAuth<T>(
   }
 
   WithAuthHOC.displayName = `withAuth(${WrappedComponent.displayName})`
-
-  if (isNextPageWithLayout(WrappedComponent)) {
-    ;(WithAuthHOC as NextPageWithLayout<T, T>).getLayout = WrappedComponent.getLayout
-  }
 
   return WithAuthHOC
 }

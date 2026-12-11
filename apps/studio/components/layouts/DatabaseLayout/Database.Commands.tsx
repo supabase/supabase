@@ -1,5 +1,5 @@
 import { useParams } from 'common'
-import { Blocks, Code, Database, History, Search } from 'lucide-react'
+import { BlocksIcon, CodeIcon, DatabaseIcon, HistoryIcon, SearchIcon } from 'lucide-react'
 import type { CommandOptions } from 'ui-patterns/CommandMenu'
 import { useRegisterCommands } from 'ui-patterns/CommandMenu'
 import { IRouteCommand } from 'ui-patterns/CommandMenu/internal/types'
@@ -25,7 +25,7 @@ export function useDatabaseGotoCommands(options?: CommandOptions) {
         id: 'run-sql',
         name: 'Run SQL',
         route: `/project/${ref}/sql/new`,
-        icon: () => <Code />,
+        icon: () => <CodeIcon />,
       },
     ],
     {
@@ -61,6 +61,13 @@ export function useDatabaseGotoCommands(options?: CommandOptions) {
         defaultHidden: true,
       },
       {
+        id: 'nav-database-policies',
+        name: 'Policies',
+        value: 'Database: Policies (RLS)',
+        route: `/project/${ref}/database/policies`,
+        defaultHidden: true,
+      },
+      {
         id: 'nav-database-extensions',
         name: 'Extensions',
         value: 'Database: Extensions',
@@ -82,9 +89,10 @@ export function useDatabaseGotoCommands(options?: CommandOptions) {
         ? [
             {
               id: 'nav-database-replication',
-              name: 'Replication',
-              value: 'Database: Replication',
-              route: `/project/${ref}/database/replication`,
+              name: 'Pipelines',
+              value: 'Database: Pipelines',
+              keywords: ['replication', 'etl', 'cdc', 'destinations'],
+              route: `/project/${ref}/database/pipelines`,
               defaultHidden: true,
             } as IRouteCommand,
           ]
@@ -94,6 +102,14 @@ export function useDatabaseGotoCommands(options?: CommandOptions) {
         name: 'Backups',
         value: 'Database: Backups',
         route: `/project/${ref}/database/backups/scheduled`,
+        defaultHidden: true,
+      },
+      {
+        id: 'nav-database-pitr',
+        name: 'Point in time recovery',
+        value: 'Database: Point in time recovery',
+        keywords: ['pitr', 'point in time', 'restore', 'backup'],
+        route: `/project/${ref}/database/backups/pitr`,
         defaultHidden: true,
       },
       ...(integrationsWrappers
@@ -125,37 +141,43 @@ export function useDatabaseGotoCommands(options?: CommandOptions) {
         id: 'run-schema-visualizer',
         name: 'View your schemas',
         route: `/project/${ref}/database/schemas`,
-        icon: () => <Search />,
+        icon: () => <SearchIcon />,
       },
       {
         id: 'run-view-database-functions',
         name: 'View and create functions',
         route: `/project/${ref}/database/functions`,
-        icon: () => <Database />,
+        icon: () => <DatabaseIcon />,
       },
       {
         id: 'run-view-database-triggers',
         name: 'View and create triggers',
         route: `/project/${ref}/database/triggers`,
-        icon: () => <Database />,
+        icon: () => <DatabaseIcon />,
       },
       {
         id: 'run-view-database-enumerated-types',
         name: 'View and create enumerated types',
         route: `/project/${ref}/database/types`,
-        icon: () => <Database />,
+        icon: () => <DatabaseIcon />,
       },
       {
         id: 'run-view-database-extensions',
         name: 'View your extensions',
         route: `/project/${ref}/database/extensions`,
-        icon: () => <Blocks />,
+        icon: () => <BlocksIcon />,
       },
       {
         id: 'run-view-database-indexes',
         name: 'View and create indexes',
         route: `/project/${ref}/database/indexes`,
-        icon: () => <Database />,
+        icon: () => <DatabaseIcon />,
+      },
+      {
+        id: 'run-view-database-policies',
+        name: 'View and create RLS policies',
+        route: `/project/${ref}/database/policies`,
+        icon: () => <DatabaseIcon />,
       },
       ...(databaseRoles
         ? [
@@ -163,7 +185,7 @@ export function useDatabaseGotoCommands(options?: CommandOptions) {
               id: 'run-view-database-roles',
               name: 'View your roles',
               route: `/project/${ref}/database/roles`,
-              icon: () => <Database />,
+              icon: () => <DatabaseIcon />,
             } as IRouteCommand,
           ]
         : []),
@@ -171,13 +193,13 @@ export function useDatabaseGotoCommands(options?: CommandOptions) {
         id: 'run-view-database-backups',
         name: 'View your backups',
         route: `/project/${ref}/database/backups/scheduled`,
-        icon: () => <Database />,
+        icon: () => <DatabaseIcon />,
       },
       {
         id: 'run-view-database-migrations',
         name: 'View your migrations',
         route: `/project/${ref}/database/migrations`,
-        icon: () => <History />,
+        icon: () => <HistoryIcon />,
       },
     ],
     {

@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { useBreakpoint, useParams } from 'common'
-import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, Trash } from 'lucide-react'
+import { ChevronDownIcon, TrashIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -21,9 +21,14 @@ import { formatRowsForCSV, hydrateTruncatedRows } from './Header.utils'
 import { SortPopover } from './sort/SortPopover'
 import { useTableRowOperations } from '@/components/grid/hooks/useTableRowOperations'
 import { useTableSort } from '@/components/grid/hooks/useTableSort'
+import type { SupaRow } from '@/components/grid/types'
 import { GridHeaderActions } from '@/components/interfaces/TableGridEditor/GridHeaderActions'
 import { isValueTruncated } from '@/components/interfaces/TableGridEditor/SidePanelEditor/RowEditor/RowEditor.utils'
-import { formatTableRowsToSQL } from '@/components/interfaces/TableGridEditor/TableEntity.utils'
+import {
+  formatTableRowsToJSON,
+  formatTableRowsToSQL,
+  wrapGridJsonText,
+} from '@/components/interfaces/TableGridEditor/TableEntity.utils'
 import {
   useExportAllRowsAsCsv,
   useExportAllRowsAsJson,
@@ -46,10 +51,16 @@ import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 export type HeaderProps = {
   customHeader: ReactNode
   isRefetching: boolean
+  rows?: SupaRow[]
   tableQueriesEnabled?: boolean
 }
 
-export const Header = ({ customHeader, isRefetching, tableQueriesEnabled = true }: HeaderProps) => {
+export const Header = ({
+  customHeader,
+  isRefetching,
+  rows,
+  tableQueriesEnabled = true,
+}: HeaderProps) => {
   useInitializeFiltersFromUrl()
   useSyncFiltersToUrl()
 
@@ -80,7 +91,7 @@ export const Header = ({ customHeader, isRefetching, tableQueriesEnabled = true 
         <div className="flex-1 px-1.5">{customHeader}</div>
       ) : snap.selectedRows.size > 0 ? (
         <div className="flex-1 px-1.5">
-          <RowHeader tableQueriesEnabled={tableQueriesEnabled} />
+          <RowHeader rows={rows} tableQueriesEnabled={tableQueriesEnabled} />
         </div>
       ) : (
         <div
@@ -128,10 +139,11 @@ export const Header = ({ customHeader, isRefetching, tableQueriesEnabled = true 
 }
 
 type RowHeaderProps = {
+  rows?: SupaRow[]
   tableQueriesEnabled?: boolean
 }
 
-const RowHeader = ({ tableQueriesEnabled = true }: RowHeaderProps) => {
+const RowHeader = ({ rows: visibleRows, tableQueriesEnabled = true }: RowHeaderProps) => {
   const { id: _id } = useParams()
   const tableId = _id ? Number(_id) : undefined
 
@@ -194,7 +206,7 @@ const RowHeader = ({ tableQueriesEnabled = true }: RowHeaderProps) => {
 
   const onRowsDelete = () => {
     const rowIdxs = Array.from(snap.selectedRows) as number[]
-    const rows = allRows.filter((x) => rowIdxs.includes(x.idx))
+    const rows = (visibleRows ?? allRows).filter((x) => rowIdxs.includes(x.idx))
 
     deleteRows({
       rows,
@@ -236,6 +248,7 @@ const RowHeader = ({ tableQueriesEnabled = true }: RowHeaderProps) => {
         projectRef: project.ref,
         connectionString: project.connectionString ?? null,
         roleImpersonationState: roleImpersonationState as RoleImpersonationState,
+        jsonAsText: type === 'sql',
       })
       if (hydrated.status !== 'ok') {
         throw new Error('Failed to fetch full values for truncated cells')
@@ -247,9 +260,10 @@ const RowHeader = ({ tableQueriesEnabled = true }: RowHeaderProps) => {
           columns: snap.table!.columns.map((column) => column.name),
         })
       } else if (type === 'sql') {
-        return formatTableRowsToSQL(snap.table, rows)
+        // Grid rows carry json columns as text, mark it so SQL output emits it verbatim
+        return formatTableRowsToSQL(snap.table, wrapGridJsonText(snap.table, rows))
       } else {
-        return JSON.stringify(rows)
+        return formatTableRowsToJSON(snap.table, rows)
       }
     })()
 
@@ -343,12 +357,7 @@ const RowHeader = ({ tableQueriesEnabled = true }: RowHeaderProps) => {
           {!snap.allRowsSelected ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  variant="default"
-                  size="tiny"
-                  iconRight={<ChevronDown />}
-                  loading={isCopying}
-                >
+                <Button size="tiny" iconRight={<ChevronDownIcon />} loading={isCopying}>
                   Copy
                 </Button>
               </DropdownMenuTrigger>
@@ -361,7 +370,6 @@ const RowHeader = ({ tableQueriesEnabled = true }: RowHeaderProps) => {
           ) : (
             <ButtonTooltip
               disabled
-              variant="default"
               tooltip={{
                 content: {
                   side: 'bottom',
@@ -376,12 +384,7 @@ const RowHeader = ({ tableQueriesEnabled = true }: RowHeaderProps) => {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="default"
-                size="tiny"
-                iconRight={<ChevronDown />}
-                loading={isExporting}
-              >
+              <Button size="tiny" iconRight={<ChevronDownIcon />} loading={isExporting}>
                 Export
               </Button>
             </DropdownMenuTrigger>
@@ -433,7 +436,7 @@ const RowHeader = ({ tableQueriesEnabled = true }: RowHeaderProps) => {
             <ButtonTooltip
               variant="danger"
               size="tiny"
-              icon={<Trash />}
+              icon={<TrashIcon />}
               onClick={onRowsDelete}
               disabled={snap.allRowsSelected && isImpersonatingRole}
               tooltip={{

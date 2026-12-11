@@ -1,5 +1,4 @@
-import { ChevronRight, HelpCircle } from 'lucide-react'
-import Link from 'next/link'
+import { ChevronRightIcon, HelpCircleIcon } from 'lucide-react'
 import {
   Button,
   Card,
@@ -9,18 +8,22 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  type ChartConfig,
 } from 'ui'
 import { ChartEmptyState, ChartLoadingState } from 'ui-patterns/Chart'
 import { LogsBarChart } from 'ui-patterns/LogsBarChart'
 
 import type { LogsBarChartDatum } from '../ProjectHome/ProjectUsage.metrics'
+import type { UnifiedLogType } from '../UnifiedLogs/UnifiedLogs.utils'
 import { getHealthStatus, type ServiceKey } from './ObservabilityOverview.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 type ServiceConfig = {
   key: ServiceKey
   name: string
   description: string
   reportUrl?: string
+  logType: UnifiedLogType
   logsUrl: string
 }
 
@@ -36,7 +39,7 @@ type ServiceData = {
 export type ServiceHealthTableProps = {
   services: ServiceConfig[]
   serviceData: Record<string, ServiceData>
-  onBarClick: (logsUrl: string) => (datum: LogsBarChartDatum) => void
+  onBarClick: (service: ServiceConfig) => (datum: LogsBarChartDatum) => void
   datetimeFormat: string
 }
 
@@ -44,7 +47,13 @@ const colorClassMap: Record<string, string> = {
   muted: 'bg-gray-500',
   destructive: 'bg-destructive',
   warning: 'bg-warning',
-  brand: 'bg-brand',
+  brand: 'bg-brand-default',
+}
+
+const LEVEL_CHART_CONFIG: ChartConfig = {
+  error_count: { label: 'Errors' },
+  warning_count: { label: 'Warnings' },
+  ok_count: { label: 'Infos' },
 }
 
 const SERVICE_DESCRIPTIONS: Record<ServiceKey, string> = {
@@ -106,22 +115,23 @@ const ServiceCell = ({
             )}
           />
           <h3 className="text-foreground-light font-mono uppercase text-xs truncate m-0">
-            <Link
+            <DynamicLink
               href={reportUrl}
               className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-foreground-light focus-visible:after:ring-offset-2 focus-visible:after:rounded-sm"
             >
               {service.name}
-            </Link>
+            </DynamicLink>
           </h3>
           {description && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
                   type="button"
+                  tabIndex={0}
                   className="relative z-10 text-foreground-lighter hover:text-foreground-light transition-colors shrink-0"
                   aria-label={`About ${service.name}`}
                 >
-                  <HelpCircle size={12} />
+                  <HelpCircleIcon size={12} />
                 </button>
               </TooltipTrigger>
               <TooltipContent side="top" className="max-w-xs">
@@ -152,9 +162,9 @@ const ServiceCell = ({
                 aria-label={`Go to ${service.name} report`}
                 asChild
               >
-                <Link href={reportUrl}>
-                  <ChevronRight size={14} strokeWidth={1.5} />
-                </Link>
+                <DynamicLink href={reportUrl}>
+                  <ChevronRightIcon size={14} strokeWidth={1.5} />
+                </DynamicLink>
               </Button>
             </TooltipTrigger>
             <TooltipContent side="top">Go to {service.name} report</TooltipContent>
@@ -171,6 +181,7 @@ const ServiceCell = ({
             hideDateRange
             hideXAxis
             data={data.eventChartData}
+            chartConfig={LEVEL_CHART_CONFIG}
             DateTimeFormat={datetimeFormat}
             onBarClick={onBarClick}
             EmptyState={<ChartEmptyState className="h-full" description="No traffic" />}
@@ -208,7 +219,7 @@ export const ServiceHealthTable = ({
                   key={service.key}
                   service={service}
                   data={data}
-                  onBarClick={onBarClick(service.logsUrl)}
+                  onBarClick={onBarClick(service)}
                   datetimeFormat={datetimeFormat}
                   className={cn(
                     'border-default border-b',

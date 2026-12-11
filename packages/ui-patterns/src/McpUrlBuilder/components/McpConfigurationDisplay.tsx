@@ -1,14 +1,12 @@
 'use client'
 
-import { stringify as stringifyToml } from '@std/toml/stringify'
-import yaml from 'js-yaml'
 import { ExternalLink } from 'lucide-react'
-import Image from 'next/image'
 import { Button, cn } from 'ui'
 import { CodeBlock, type CodeBlockLang } from 'ui-patterns/CodeBlock'
 
 import type { McpClient, McpClientConfig, McpOnCopyCallback } from '../types'
 import { getMcpButtonData } from '../utils/getMcpButtonData'
+import { serializeMcpConfig } from '../utils/serializeMcpConfig'
 
 interface McpConfigurationDisplayProps {
   selectedClient: McpClient
@@ -19,8 +17,6 @@ interface McpConfigurationDisplayProps {
   onInstallCallback?: () => void
   isPlatform?: boolean
 }
-
-type ConfigFormat = CodeBlockLang | 'toml'
 
 export function McpConfigurationDisplay({
   selectedClient,
@@ -38,33 +34,10 @@ export function McpConfigurationDisplay({
     isPlatform,
   })
 
-  // Extract file extension and determine format
-  const fileExtension = selectedClient.configFile?.split('.').pop()?.toLowerCase()
-  // If the file extension is not 'json', 'yaml', or 'toml', default to 'txt'
-  let configFormat: ConfigFormat | undefined
-  if (['json', 'yaml', 'toml'].includes(fileExtension ?? '')) {
-    configFormat = fileExtension as ConfigFormat
-  }
-
-  // Serialize config based on format
-  let configValue: string
-  switch (configFormat) {
-    case 'yaml':
-      configValue = yaml.dump(clientConfig, { indent: 2, lineWidth: -1 })
-      break
-    case 'toml':
-      configValue = stringifyToml(clientConfig as Record<string, any>).trim()
-      break
-    case 'json':
-      configValue = JSON.stringify(clientConfig, null, 2)
-      break
-    default:
-      configValue = String(clientConfig)
-  }
-
-  // Toml will default to undefined display language
+  const { lang, value: configValue } = serializeMcpConfig(selectedClient.configFile, clientConfig)
+  // TOML has no CodeBlock highlighter, so render it without a language.
   const displayLanguage: CodeBlockLang | undefined =
-    configFormat === 'toml' ? undefined : configFormat
+    lang === 'toml' ? undefined : (lang as CodeBlockLang)
 
   return (
     <div className={cn('space-y-4', className)}>
@@ -81,9 +54,10 @@ export function McpConfigurationDisplay({
               className="flex items-center gap-2 [&>span]:flex [&>span]:items-center [&>span]:gap-2"
               onClick={onInstallCallback}
             >
-              <Image
+              <img
                 src={mcpButtonData.imageSrc}
-                alt={`${selectedClient.label} icon`}
+                alt=""
+                aria-hidden="true"
                 width={16}
                 height={16}
                 className="shrink-0"
@@ -105,11 +79,7 @@ export function McpConfigurationDisplay({
               : mcpButtonData
                 ? 'Or add'
                 : 'Add'}{' '}
-            this configuration to{' '}
-            <code className="px-1 py-0.5 bg-surface-200 rounded-sm">
-              {selectedClient.configFile}
-            </code>
-            :
+            this configuration to <code>{selectedClient.configFile}</code>:
           </div>
           <CodeBlock
             value={configValue}
@@ -132,7 +102,7 @@ export function McpConfigurationDisplay({
               href={selectedClient.docsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-brand-link hover:underline inline-flex items-center"
+              className="text-primary hover:underline inline-flex items-center"
             >
               View setup guide
               <ExternalLink className="h-3 w-3 ml-1" />
@@ -143,7 +113,7 @@ export function McpConfigurationDisplay({
               href={selectedClient.externalDocsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-brand-link hover:underline inline-flex items-center"
+              className="text-primary hover:underline inline-flex items-center"
             >
               View {selectedClient.label} docs
               <ExternalLink className="h-3 w-3 ml-1" />

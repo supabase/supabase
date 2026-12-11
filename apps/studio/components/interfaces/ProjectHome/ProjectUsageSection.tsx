@@ -1,21 +1,29 @@
-import { useParams } from 'common'
+import { useNavigate } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import dayjs from 'dayjs'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, Loading, WarningIcon } from 'ui'
-import { Row } from 'ui-patterns'
 import { ChartEmptyState } from 'ui-patterns/Chart'
 import { LogsBarChart } from 'ui-patterns/LogsBarChart'
+import { Row } from 'ui-patterns/Row'
 
-import NoDataPlaceholder from '@/components/ui/Charts/NoDataPlaceholder'
+import { isChartIntervalKey, resolveChartInterval } from './ChartInterval.utils'
+import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import {
+  buildUnifiedLogsUrl,
+  type UnifiedLogType,
+} from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
+import { NoDataPlaceholder } from '@/components/ui/Charts/NoDataPlaceholder'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ChartIntervalDropdown } from '@/components/ui/Logs/ChartIntervalDropdown'
 import { CHART_INTERVALS } from '@/components/ui/Logs/logs.utils'
 import { UsageApiCounts, useProjectLogStatsQuery } from '@/data/analytics/project-log-stats-query'
 import { fillTimeseriesSorted } from '@/hooks/analytics/useFillTimeseriesSorted'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 
 type LogsBarChartDatum = {
@@ -25,8 +33,6 @@ type LogsBarChartDatum = {
   warning_count: number
 }
 
-type ChartIntervalKey = '1hr' | '1day' | '7day'
-
 type ServiceKey = 'db' | 'auth' | 'storage' | 'realtime'
 
 type ServiceEntry = {
@@ -34,6 +40,7 @@ type ServiceEntry = {
   title: string
   href?: string
   route: string
+  logType: UnifiedLogType
   enabled: boolean
 }
 
@@ -45,7 +52,7 @@ type ServiceComputed = ServiceEntry & {
 }
 
 export const ProjectUsageSection = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref: projectRef } = useParams()
   const { data: organization } = useSelectedOrganizationQuery()
   const track = useTrack()
@@ -55,14 +62,13 @@ export const ProjectUsageSection = () => {
   ])
   const { getEntitlementMax } = useCheckEntitlements('log.retention_days')
   const retentionDays = getEntitlementMax()
+  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
-  const DEFAULT_INTERVAL: ChartIntervalKey =
-    retentionDays !== undefined && retentionDays < 7 ? '1hr' : '1day'
-  const [interval, setInterval] = useState<ChartIntervalKey>(DEFAULT_INTERVAL)
-
-  useEffect(() => {
-    setInterval(retentionDays !== undefined && retentionDays < 7 ? '1hr' : '1day')
-  }, [retentionDays])
+  const [storedInterval, setStoredInterval] = useLocalStorageQuery<string | undefined>(
+    LOCAL_STORAGE_KEYS.HOME_CHART_INTERVAL(projectRef ?? ''),
+    undefined
+  )
+  const interval = resolveChartInterval(storedInterval, retentionDays)
 
   const selectedInterval = CHART_INTERVALS.find((i) => i.key === interval) || CHART_INTERVALS[1]
 
@@ -116,6 +122,7 @@ export const ProjectUsageSection = () => {
         title: 'Database requests',
         href: `/project/${projectRef}/editor`,
         route: '/logs/postgres-logs',
+        logType: 'postgres',
         enabled: true,
       },
       {
@@ -123,6 +130,7 @@ export const ProjectUsageSection = () => {
         title: 'Auth requests',
         href: `/project/${projectRef}/auth/users`,
         route: '/logs/auth-logs',
+        logType: 'auth',
         enabled: authEnabled,
       },
       {
@@ -130,12 +138,15 @@ export const ProjectUsageSection = () => {
         title: 'Storage requests',
         href: `/project/${projectRef}/storage/buckets`,
         route: '/logs/storage-logs',
+        logType: 'storage',
         enabled: storageEnabled,
       },
       {
         key: 'realtime',
         title: 'Realtime requests',
+        href: `/project/${projectRef}/realtime/inspector`,
         route: '/logs/realtime-logs',
+        logType: 'realtime',
         enabled: true,
       },
     ],
@@ -178,26 +189,31 @@ export const ProjectUsageSection = () => {
     [serviceBase, filledCharts, isLoading, error]
   )
 
-  const handleBarClick =
-    (logRoute: string, serviceKey: ServiceKey) => (datum: LogsBarChartDatum) => {
-      if (!datum?.timestamp) return
+  const handleBarClick = (service: ServiceEntry) => (datum: LogsBarChartDatum) => {
+    if (!datum?.timestamp) return
 
-      const datumTimestamp = dayjs(datum.timestamp).toISOString()
-      const start = dayjs(datumTimestamp).subtract(1, 'minute').toISOString()
-      const end = dayjs(datumTimestamp).add(1, 'minute').toISOString()
+    const datumTimestamp = dayjs(datum.timestamp).toISOString()
+    const start = dayjs(datumTimestamp).subtract(1, 'minute').toISOString()
+    const end = dayjs(datumTimestamp).add(1, 'minute').toISOString()
 
+    if (isUnifiedLogsEnabled) {
+      navigateToUrl(
+        navigate,
+        buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })
+      )
+    } else {
       const queryParams = new URLSearchParams({
         iso_timestamp_start: start,
         iso_timestamp_end: end,
       })
-
-      router.push(`/project/${projectRef}${logRoute}?${queryParams.toString()}`)
-
-      track('home_project_usage_chart_clicked', {
-        service_type: serviceKey,
-        bar_timestamp: datum.timestamp,
-      })
+      navigateToUrl(navigate, `/project/${projectRef}${service.route}?${queryParams.toString()}`)
     }
+
+    track('home_project_usage_chart_clicked', {
+      service_type: service.key,
+      bar_timestamp: datum.timestamp,
+    })
+  }
 
   const enabledServices = services.filter((s) => s.enabled)
   const totalRequests = enabledServices.reduce((sum, s) => sum + (s.total || 0), 0)
@@ -211,7 +227,9 @@ export const ProjectUsageSection = () => {
         </div>
         <ChartIntervalDropdown
           value={interval}
-          onChange={(interval) => setInterval(interval as ChartIntervalKey)}
+          onChange={(next) => {
+            if (isChartIntervalKey(next)) setStoredInterval(next)
+          }}
           organizationSlug={organization?.slug}
           dropdownAlign="end"
           tooltipSide="left"
@@ -225,7 +243,7 @@ export const ProjectUsageSection = () => {
                 <div className="flex flex-col">
                   <CardTitle className="text-xs font-mono uppercase text-foreground-light">
                     {s.href ? (
-                      <Link
+                      <DynamicLink
                         href={s.href}
                         onClick={() => {
                           track('home_project_usage_service_clicked', {
@@ -235,7 +253,7 @@ export const ProjectUsageSection = () => {
                         }}
                       >
                         {s.title}
-                      </Link>
+                      </DynamicLink>
                     ) : (
                       s.title
                     )}
@@ -251,7 +269,7 @@ export const ProjectUsageSection = () => {
                   data={s.data}
                   error={s.error}
                   DateTimeFormat={datetimeFormat}
-                  onBarClick={handleBarClick(s.route, s.key)}
+                  onBarClick={handleBarClick(s)}
                   hideZeroValues={true}
                   chartConfig={{
                     error_count: {

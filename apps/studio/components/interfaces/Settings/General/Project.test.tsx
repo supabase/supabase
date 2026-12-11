@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Project } from './Project'
+import { customRender } from '@/tests/lib/custom-render'
 
 const { mockUseIsFeatureEnabled, mockUseProjectPauseStatusQuery, mockUseSelectedProjectQuery } =
   vi.hoisted(() => ({
@@ -10,27 +11,6 @@ const { mockUseIsFeatureEnabled, mockUseProjectPauseStatusQuery, mockUseSelected
     mockUseProjectPauseStatusQuery: vi.fn(),
     mockUseSelectedProjectQuery: vi.fn(),
   }))
-
-vi.mock('next/link', () => ({
-  default: ({ href, children }: { href: string; children: ReactNode }) => (
-    <a href={href}>{children}</a>
-  ),
-}))
-
-vi.mock('ui', () => ({
-  Button: ({
-    children,
-    asChild,
-    type: _type,
-    ...props
-  }: {
-    children: ReactNode
-    asChild?: boolean
-    type?: string
-  }) => (asChild ? <>{children}</> : <button {...props}>{children}</button>),
-  Card: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  CardContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-}))
 
 vi.mock('ui-patterns/PageSection', () => ({
   PageSection: ({ children, id }: { children: ReactNode; id?: string }) => (
@@ -48,11 +28,11 @@ vi.mock('@/components/interfaces/Project/ResumeProjectButton', () => ({
 }))
 
 vi.mock('./Infrastructure/PauseProjectButton', () => ({
-  default: () => <div>PauseProjectButton</div>,
+  PauseProjectButton: () => <div>PauseProjectButton</div>,
 }))
 
 vi.mock('./Infrastructure/RestartServerButton', () => ({
-  default: () => <div>RestartServerButton</div>,
+  RestartServerButton: () => <div>RestartServerButton</div>,
 }))
 
 vi.mock('@/data/projects/project-pause-status-query', () => ({
@@ -69,8 +49,6 @@ vi.mock('@/hooks/misc/useSelectedProject', () => ({
 
 describe('Project settings availability', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-
     mockUseIsFeatureEnabled.mockReturnValue({
       projectSettingsRestartProject: true,
     })
@@ -91,7 +69,7 @@ describe('Project settings availability', () => {
       },
     })
 
-    render(<Project />)
+    customRender(<Project />)
 
     expect(screen.getByText('Restart project')).toBeInTheDocument()
     expect(screen.getByText('RestartServerButton')).toBeInTheDocument()
@@ -115,7 +93,7 @@ describe('Project settings availability', () => {
       isSuccess: true,
     })
 
-    render(<Project />)
+    customRender(<Project />)
 
     expect(screen.getByText('Resume project')).toBeInTheDocument()
     expect(screen.getByText('Bring your paused project back online.')).toBeInTheDocument()
@@ -140,7 +118,7 @@ describe('Project settings availability', () => {
       isSuccess: true,
     })
 
-    render(<Project />)
+    customRender(<Project />)
 
     expect(screen.getAllByText('View project dashboard')).toHaveLength(2)
     expect(

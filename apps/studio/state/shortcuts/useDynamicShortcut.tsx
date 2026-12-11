@@ -7,7 +7,7 @@ import { hotkeyToKeys } from './formatShortcut'
 import type { ShortcutHotkeyMeta, ShortcutOptions } from './types'
 import { orderShortcutCommands } from './utils'
 import { COMMAND_MENU_SECTIONS } from '@/components/interfaces/App/CommandMenu/CommandMenu.utils'
-import useLatest from '@/hooks/misc/useLatest'
+import { useLatest } from '@/hooks/misc/useLatest'
 
 /**
  * Props shared by both the hook and the `<DynamicShortcut>` component.
@@ -117,7 +117,7 @@ export function useDynamicShortcut({
  *     sequence={[String(i + 1)]}
  *     label={`Go to ${tab.label}`}
  *     registerInCommandMenu
- *     callback={() => router.push(tab.href)}
+ *     callback={() => navigateToUrl(navigate, tab.href)}
  *   />
  * ))}
  * ```

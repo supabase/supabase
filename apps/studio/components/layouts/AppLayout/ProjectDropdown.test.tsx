@@ -1,17 +1,28 @@
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
 import { screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ProjectDropdown } from './ProjectDropdown'
+import type { OrganizationProjectSelector } from '@/components/ui/OrganizationProjectSelector'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { createMockOrganization, render } from '@/tests/helpers'
 
-const { mockSelectedOrganization, mockSelectedProject, mockSelectorProject } = vi.hoisted(() => ({
-  mockSelectedOrganization: vi.fn(),
-  mockSelectedProject: vi.fn(),
-  mockSelectorProject: vi.fn(),
-}))
+type OrganizationProjectSelectorProps = ComponentProps<typeof OrganizationProjectSelector>
 
-const mockPush = vi.hoisted(() => vi.fn())
+const { mockSelectedOrganization, mockSelectedProject, mockSelectorProject, mockSelectorProps } =
+  vi.hoisted(() => ({
+    mockSelectedOrganization: vi.fn(),
+    mockSelectedProject: vi.fn(),
+    mockSelectorProject: vi.fn(),
+    mockSelectorProps: vi.fn(),
+  }))
 
 vi.mock('common', async (importOriginal) => {
   const original = (await importOriginal()) as typeof import('common')
@@ -20,14 +31,6 @@ vi.mock('common', async (importOriginal) => {
     useParams: () => ({ ref: 'proj_1' }),
   }
 })
-
-vi.mock('next/router', () => ({
-  useRouter: () => ({
-    route: '/project/[ref]/settings',
-    query: { ref: 'proj_1' },
-    push: mockPush,
-  }),
-}))
 
 vi.mock('@/lib/constants', async (importOriginal) => {
   const original = (await importOriginal()) as typeof import('@/lib/constants')
@@ -54,12 +57,22 @@ vi.mock('@/hooks/misc/useIsFeatureEnabled', () => ({
 }))
 
 vi.mock('@/components/ui/OrganizationProjectSelector', () => ({
-  OrganizationProjectSelector: ({ renderRow, renderTrigger }: any) => (
-    <div>
-      <div data-testid="project-selector-trigger">{renderTrigger?.({})}</div>
-      <div data-testid="project-selector-row">{renderRow?.(mockSelectorProject())}</div>
-    </div>
-  ),
+  OrganizationProjectSelector: (props: OrganizationProjectSelectorProps) => {
+    mockSelectorProps(props)
+    return (
+      <div>
+        <div data-testid="project-selector-trigger">
+          {props.renderTrigger?.({
+            isLoading: false,
+            project: mockSelectorProject(),
+            listboxId: 'project-selector-listbox',
+            open: false,
+          })}
+        </div>
+        <div data-testid="project-selector-row">{props.renderRow?.(mockSelectorProject())}</div>
+      </div>
+    )
+  },
 }))
 
 vi.mock('@/components/ui/PartnerIcon', () => ({
@@ -71,7 +84,6 @@ vi.mock('@/components/ui/PartnerIcon', () => ({
 
 describe('ProjectDropdown', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
     mockSelectedOrganization.mockReturnValue(
       createMockOrganization({
         slug: 'supabase-org',
@@ -165,5 +177,25 @@ describe('ProjectDropdown', () => {
       'data-managed-by',
       MANAGED_BY.VERCEL_MARKETPLACE
     )
+  })
+
+  it('provides project command items with links that preserve the current route', async () => {
+    const rootRoute = createRootRoute()
+    const settingsRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/project/$ref/settings',
+      component: () => <ProjectDropdown />,
+    })
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([settingsRoute]),
+      history: createMemoryHistory({ initialEntries: ['/project/proj_1/settings'] }),
+    })
+    await router.load()
+
+    render(<RouterProvider router={router} />)
+
+    const selectorProps = mockSelectorProps.mock.lastCall?.[0]
+    expect(selectorProps.getItemHref({ ref: 'proj_2' })).toBe('/project/proj_2/settings')
+    expect(selectorProps.onSelect).toBeUndefined()
   })
 })

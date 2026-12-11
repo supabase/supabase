@@ -1,28 +1,25 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import {
-  Badge,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from 'ui'
-import { ShimmeringLoader } from 'ui-patterns'
 import { PageBreadcrumbs, PageBreadcrumbsActions } from 'ui-patterns/PageBreadcrumbs'
+import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 interface MarketplaceDetailBreadrumbsProps {
   isLoading?: boolean
   title?: string
   actions?: ReactNode
-  isInstalled?: boolean
 }
 
 export const MarketplaceDetailBreadrumbs = ({
   isLoading,
   title,
-  isInstalled,
   actions,
 }: MarketplaceDetailBreadrumbsProps) => {
   const { ref } = useParams()
@@ -40,7 +37,9 @@ export const MarketplaceDetailBreadrumbs = ({
       <BreadcrumbList className="flex-1 min-w-0 flex-nowrap [&_li]:text-xs">
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
-            <Link href={`/project/${ref}/integrations`}>Integrations</Link>
+            <Link to="/project/$ref/integrations" params={{ ref: ref ?? '_' }}>
+              Integrations
+            </Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator />
@@ -48,7 +47,6 @@ export const MarketplaceDetailBreadrumbs = ({
           <BreadcrumbPage className="block min-w-0 truncate">
             {isLoading ? <ShimmeringLoader className="w-24" /> : title}
           </BreadcrumbPage>
-          {isInstalled && <Badge variant="success">Installed</Badge>}
         </BreadcrumbItem>
       </BreadcrumbList>
     </PageBreadcrumbs>

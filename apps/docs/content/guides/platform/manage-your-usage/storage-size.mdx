@@ -12,6 +12,8 @@ You are charged for the total size of all assets in your buckets.
 Storage size is charged by Gigabyte-Hours (GB-Hrs). 1 GB-Hr represents the use of 1 GB of storage for 1 hour.
 For example, storing 10 GB of data for 5 hours results in 50 GB-Hrs (10 GB × 5 hours).
 
+Because usage is measured in GB-Hrs, your Storage size for quota and billing is effectively the average across the billing period, not the live size. For example, storing 20 GB for the first half of the month and 0 GB for the second half averages to 10 GB. This means reducing storage late in the cycle lowers the average only gradually, so it may not immediately clear a restriction until the next billing cycle begins.
+
 ### Usage on your invoice
 
 Usage is shown as "Storage Size GB-Hrs" on your invoice.
@@ -89,20 +91,20 @@ select
     name,
     bucket_id as bucket,
     case
-        when (metadata->>'size')::int >= 1073741824 then
-            ((metadata->>'size')::int / 1073741824.0)::numeric(10, 2) || ' GB'
-        when (metadata->>'size')::int >= 1048576 then
-            ((metadata->>'size')::int / 1048576.0)::numeric(10, 2) || ' MB'
-        when (metadata->>'size')::int >= 1024 then
-            ((metadata->>'size')::int / 1024.0)::numeric(10, 2) || ' KB'
+        when (metadata->>'size')::bigint >= 1073741824 then
+            ((metadata->>'size')::bigint / 1073741824.0)::numeric(10, 2) || ' GB'
+        when (metadata->>'size')::bigint >= 1048576 then
+            ((metadata->>'size')::bigint / 1048576.0)::numeric(10, 2) || ' MB'
+        when (metadata->>'size')::bigint >= 1024 then
+            ((metadata->>'size')::bigint / 1024.0)::numeric(10, 2) || ' KB'
         else
-            (metadata->>'size')::int || ' bytes'
+            (metadata->>'size')::bigint || ' bytes'
         end as size
 from
     storage.objects
 where
-    (metadata->>'size')::int > 1048576 * 5
-order by (metadata->>'size')::int desc
+    (metadata->>'size')::bigint > 1048576 * 5
+order by (metadata->>'size')::bigint desc
 ```
 
 List buckets with their total size:
@@ -110,7 +112,7 @@ List buckets with their total size:
 ```sql
 select
     bucket_id,
-    (sum((metadata->>'size')::int) / 1048576.0)::numeric(10, 2) as total_size_megabyte
+    (sum((metadata->>'size')::bigint) / 1048576.0)::numeric(10, 2) as total_size_megabyte
 from
     storage.objects
 group by
@@ -119,10 +121,31 @@ order by
     total_size_megabyte desc;
 ```
 
+In a bucket with [object versioning](/docs/guides/storage/buckets/object-versioning) turned on, noncurrent versions count toward your storage size, and these queries include them. To count only current versions, add `archived_at is null` to the `where` clause.
+
+List buckets with their total size, split into current and noncurrent versions:
+
+```sql
+select
+    bucket_id,
+    case when archived_at is null then 'current' else 'noncurrent' end as version_status,
+    (sum((metadata->>'size')::bigint) / 1048576.0)::numeric(10, 2) as total_size_megabyte
+from
+    storage.objects
+group by
+    bucket_id,
+    version_status
+order by
+    bucket_id,
+    version_status;
+```
+
 ## Optimize usage
 
 - [Limit the upload size](/docs/guides/storage/production/scaling#limit-the-upload-size) for your buckets
 - [Delete assets](/docs/guides/storage/management/delete-objects) that are no longer in use
+
+If storage usage is higher than you expect, see [Unexpectedly high storage usage](/kb/troubleshooting/storage-unexpectedly-high-usage-or-exceed_storage_size_quota-errors-ae21a5).
 
 ## Exceeding Quotas
 

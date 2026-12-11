@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { Button } from 'ui'
-import { Admonition } from 'ui-patterns'
+import { Admonition } from 'ui-patterns/Admonition'
 
 const PublicSchemaNotEnabledAlert = () => {
   const { ref: projectRef } = useParams()
@@ -13,9 +13,11 @@ const PublicSchemaNotEnabledAlert = () => {
         You will not be able to query tables and views in the public schema via supabase-js or HTTP
         clients. Configure this behavior in your project's Data API settings.
       </p>
-      <Button asChild variant="default" className="mt-1">
+      <Button asChild className="mt-1">
         <Link
-          href={`/project/${projectRef}/settings/api#postgrest-config`}
+          to="/project/$ref/settings/api"
+          params={{ ref: projectRef ?? '_' }}
+          hash="postgrest-config"
           className="no-underline!"
         >
           View API settings

@@ -1,8 +1,14 @@
+import { Link } from '@tanstack/react-router'
 import { Handle, Node, NodeProps, Position } from '@xyflow/react'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { Database, DatabaseBackup, HelpCircle, Loader2, MoreVertical } from 'lucide-react'
-import Link from 'next/link'
+import {
+  DatabaseBackupIcon,
+  DatabaseIcon,
+  HelpCircleIcon,
+  Loader2Icon,
+  MoreVerticalIcon,
+} from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryStates } from 'nuqs'
 import { toast } from 'sonner'
 import {
@@ -19,8 +25,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from 'ui'
-import { TimestampInfo } from 'ui-patterns'
+import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
+import { ComputeMetricsFooter } from './ComputeMetricsFooter'
 import {
   ERROR_STATES,
   INIT_PROGRESS,
@@ -29,21 +36,20 @@ import {
   NODE_WIDTH,
   PrimaryNodeData,
   REGION_NODE_HEIGHT,
-  REPLICA_STATUS,
   ReplicaNodeData,
 } from './InstanceConfiguration.constants'
 import { formatSeconds } from './InstanceConfiguration.utils'
-import { metricColor } from './InstanceNode.utils'
-import SparkBar from '@/components/ui/SparkBar'
+import { getReadReplicaPath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
+import { REPLICA_STATUS } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/ReadReplicas.constants'
+import { RegionFlag } from '@/components/ui/RegionFlag'
+import { SparkBar } from '@/components/ui/SparkBar'
 import {
   DatabaseInitEstimations,
   ReplicaInitializationStatus,
   useReadReplicasStatusesQuery,
 } from '@/data/read-replicas/replicas-status-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
-import { useComputeMetrics } from '@/hooks/analytics/useComputeMetrics'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { BASE_PATH } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
 export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) => {
@@ -59,7 +65,7 @@ export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) =>
         >
           <div className="flex gap-x-3">
             <div className="min-w-8 h-8 bg-blue-600 border border-blue-800 rounded-md flex items-center justify-center">
-              <Database size={16} />
+              <DatabaseIcon size={16} />
             </div>
             <div className="flex flex-col gap-y-0.5">
               <p className="text-sm">API Load Balancer</p>
@@ -71,11 +77,20 @@ export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) =>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="text" icon={<MoreVertical />} className="px-1" />
+              <Button
+                aria-label="More options"
+                variant="text"
+                icon={<MoreVerticalIcon />}
+                className="px-1"
+              />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-40" side="bottom" align="end">
               <DropdownMenuItem asChild className="gap-x-2">
-                <Link href={`/project/${ref}/integrations/data_api/overview?source=load-balancer`}>
+                <Link
+                  to="/project/$ref/integrations/$id/$pageId"
+                  params={{ ref: ref ?? '_', id: 'data_api', pageId: 'overview' }}
+                  search={{ source: 'load-balancer' }}
+                >
                   View API URL
                 </Link>
               </DropdownMenuItem>
@@ -91,24 +106,10 @@ export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) =>
 export const PrimaryNode = ({ data }: NodeProps<Node<PrimaryNodeData>>) => {
   // [Joshen] Just FYI Handles cannot be conditionally rendered
   const { region, computeSize, numReplicas, numRegions, hasLoadBalancer } = data
-  const { ref } = useParams()
 
   const { projectHomepageShowInstanceSize } = useIsFeatureEnabled([
     'project_homepage:show_instance_size',
   ])
-
-  const {
-    cpu,
-    disk,
-    memory,
-    connections,
-    isLoading: metricsLoading,
-    isError: metricsError,
-  } = useComputeMetrics({
-    projectRef: ref,
-  })
-
-  const observabilityUrl = `/project/${ref}/observability/database`
 
   return (
     <>
@@ -125,7 +126,7 @@ export const PrimaryNode = ({ data }: NodeProps<Node<PrimaryNodeData>>) => {
         >
           <div className="flex gap-x-3">
             <div className="w-8 h-8 bg-brand-500 border border-brand-600 rounded-md flex items-center justify-center">
-              <Database size={16} />
+              <DatabaseIcon size={16} />
             </div>
             <div className="flex flex-col gap-y-0.5">
               <p className="text-sm">Primary Database</p>
@@ -138,13 +139,13 @@ export const PrimaryNode = ({ data }: NodeProps<Node<PrimaryNodeData>>) => {
                     <span
                       className="text-sm transition text-foreground-light hover:text-foreground"
                       onClick={async () =>
-                        await copyToClipboard(region.region, () => toast('Copied project region'))
+                        await copyToClipboard(region.region, () => toast('Copied region'))
                       }
                     >
                       {region.region}
                     </span>
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Click to copy</TooltipContent>
+                  <TooltipContent side="bottom">Copy region</TooltipContent>
                 </Tooltip>
                 {projectHomepageShowInstanceSize && (
                   <>
@@ -155,62 +156,22 @@ export const PrimaryNode = ({ data }: NodeProps<Node<PrimaryNodeData>>) => {
               </p>
             </div>
           </div>
-          <img
-            alt="region icon"
-            className="w-8 rounded-xs mt-0.5"
-            src={`${BASE_PATH}/img/regions/${region.region}.svg`}
-          />
+          <RegionFlag className="mt-0.5 w-8" region={region.region} />
         </div>
         {numReplicas > 0 && (
           <div className="border-t p-3 py-2">
             <p className="text-sm text-foreground-light">
               <span className="text-foreground">
-                {numReplicas} replica{numReplicas > 1 ? 's' : ''}
+                {numReplicas} replica{numReplicas > 1 ? <span>s</span> : ''}
               </span>{' '}
               deployed across{' '}
               <span className="text-foreground">
-                {numRegions} region{numRegions > 1 ? 's' : ''}
+                {numRegions} region{numRegions > 1 ? <span>s</span> : ''}
               </span>
             </p>
           </div>
         )}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Link
-              href={observabilityUrl}
-              className="border-t px-3 py-2 hover:bg-surface-200 transition flex items-center gap-x-3 text-xs"
-            >
-              {metricsLoading ? (
-                <div className="h-3 w-44 rounded-sm bg-surface-300 animate-pulse" />
-              ) : metricsError ? (
-                <span className="text-foreground-lighter">Metrics unavailable</span>
-              ) : (
-                <>
-                  <span>
-                    CPU <span className={metricColor(cpu)}>{cpu.toFixed(0)}%</span>
-                  </span>
-                  <span className="text-foreground-lighter">·</span>
-                  <span>
-                    Disk <span className={metricColor(disk)}>{disk.toFixed(0)}%</span>
-                  </span>
-                  <span className="text-foreground-lighter">·</span>
-                  <span>
-                    RAM <span className={metricColor(memory)}>{memory.toFixed(0)}%</span>
-                  </span>
-                  {connections.max > 0 && (
-                    <>
-                      <span className="text-foreground-lighter">·</span>
-                      <span className="text-foreground-light">
-                        {connections.peak}/{connections.max} conns
-                      </span>
-                    </>
-                  )}
-                </>
-              )}
-            </Link>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">Go to Database Report</TooltipContent>
-        </Tooltip>
+        <ComputeMetricsFooter />
       </div>
       <Handle
         type="source"
@@ -251,6 +212,8 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
     error?: string
   }) ?? { status: undefined, progress: undefined, estimations: undefined, error: undefined }
 
+  const handleCopyId = () => copyToClipboard(id, () => toast('Copied replica ID'))
+
   const created = dayjs(inserted_at).format('DD MMM YYYY')
   const stage = progress !== undefined ? Number(progress.split('_')[0]) : 0
   const stagePercent = stage / (Object.keys(INIT_PROGRESS).length - 1)
@@ -286,16 +249,26 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
             )}
           >
             {isInTransition ? (
-              <Loader2 className="animate-spin" size={16} />
+              <Loader2Icon className="animate-spin" size={16} />
             ) : (
-              <DatabaseBackup size={16} />
+              <DatabaseBackupIcon size={16} />
             )}
           </div>
           <div className="flex flex-col gap-y-0.5">
             <div className="flex items-center gap-x-2">
-              <p className="text-sm truncate">
-                Replica {id.length > 0 && `(ID: ${formatDatabaseID(id)})`}
-              </p>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    tabIndex={0}
+                    className="text-sm truncate cursor-pointer"
+                    onClick={handleCopyId}
+                  >
+                    Replica{id.length > 0 && <span> (ID: {formatDatabaseID(id)})</span>}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Copy ID</TooltipContent>
+              </Tooltip>
               {initStatus === ReplicaInitializationStatus.InProgress ||
               status === REPLICA_STATUS.COMING_UP ||
               status === REPLICA_STATUS.UNKNOWN ||
@@ -307,7 +280,7 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
                   <Badge variant="destructive">Init failed</Badge>
                   <Tooltip>
                     <TooltipTrigger>
-                      <HelpCircle size={16} />
+                      <HelpCircleIcon size={16} />
                     </TooltipTrigger>
                     <TooltipContent
                       side="bottom"
@@ -365,7 +338,7 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
                       type="horizontal"
                       value={stagePercent * 100}
                       max={100}
-                      barClass="bg-brand"
+                      barClass="bg-primary-bright"
                     />
                   </div>
                 </TooltipTrigger>
@@ -403,7 +376,12 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="text" icon={<MoreVertical />} className="px-1" />
+            <Button
+              aria-label="More options"
+              variant="text"
+              icon={<MoreVerticalIcon />}
+              className="px-1"
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-40" side="bottom" align="end">
             <DropdownMenuItem
@@ -415,11 +393,12 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
             >
               View connection string
             </DropdownMenuItem>
+            <DropdownMenuItem className="gap-x-2" onClick={handleCopyId}>
+              Copy replica ID
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="gap-x-2">
-              <Link href={`/project/${ref}/database/replication/replica/${id}`}>
-                Manage replica
-              </Link>
+            <DropdownMenuItem className="gap-x-2" asChild>
+              <Link to={getReadReplicaPath(ref, id)}>Manage replica</Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -439,11 +418,7 @@ export const RegionNode = ({ data }: any) => {
       style={{ width: regionNodeWidth, height: REGION_NODE_HEIGHT }}
     >
       <div className="absolute bottom-2 flex items-center justify-between gap-x-2">
-        <img
-          alt="region icon"
-          className="w-5 rounded-xs"
-          src={`${BASE_PATH}/img/regions/${region.region}.svg`}
-        />
+        <RegionFlag className="w-5" region={region.region} />
         <p className="text-sm">{region.name}</p>
       </div>
     </div>

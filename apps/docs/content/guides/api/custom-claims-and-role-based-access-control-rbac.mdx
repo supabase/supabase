@@ -18,7 +18,7 @@ Custom Claims are special attributes attached to a user that you can use to cont
 }
 ```
 
-To implement Role-Based Access Control (RBAC) with `custom claims`, use a [Custom Access Token Auth Hook](/docs/guides/auth/auth-hooks#hook-custom-access-token). This hook runs before a token is issued. You can use it to add additional claims to the user's JWT.
+To implement Role-Based Access Control (RBAC) with `custom claims`, use a [Custom Access Token Auth Hook](/docs/guides/auth/auth-hooks/custom-access-token-hook). This hook runs before a token is issued. You can use it to add additional claims to the user's JWT.
 
 This guide uses the [Slack Clone example](https://github.com/supabase/supabase/tree/master/examples/slack-clone/nextjs-slack-clone) to demonstrate how to add a `user_role` claim and use it in your [Row Level Security (RLS) policies](/docs/guides/database/postgres/row-level-security).
 
@@ -51,7 +51,19 @@ create table public.role_permissions (
   unique (role, permission)
 );
 comment on table public.role_permissions is 'Application permissions for each role.';
+
+-- Secure the tables
+alter table public.user_roles enable row level security;
+alter table public.role_permissions enable row level security;
 ```
+
+<Admonition type="caution">
+
+Both tables decide what every user is allowed to do, so they need Row Level Security. In projects that grant Data API privileges on new tables by default, `anon` and `authenticated` can read and write tables in the `public` schema. Without `enable row level security`, any signed-in user could then read and write these tables, including inserting a row that grants themselves the `admin` role.
+
+Neither table gets a policy for `anon` or `authenticated`, because nothing should read them directly. The `authorize` function below is `security definer`, so it queries `role_permissions` on the caller's behalf without exposing it.
+
+</Admonition>
 
 <Admonition type="note">
 
@@ -71,7 +83,7 @@ values
 
 ## Create Auth Hook to apply user role
 
-The [Custom Access Token Auth Hook](/docs/guides/auth/auth-hooks#hook-custom-access-token) runs before a token is issued. You can use it to edit the JWT.
+The [Custom Access Token Auth Hook](/docs/guides/auth/auth-hooks/custom-access-token-hook) runs before a token is issued. You can use it to edit the JWT.
 
 <Tabs
   scrollable
@@ -144,7 +156,7 @@ using (true);
 
 In the dashboard, navigate to [`Authentication > Hooks (Beta)`](/dashboard/project/_/auth/hooks) and select the appropriate Postgres function from the dropdown menu.
 
-When developing locally, follow the [local development](/docs/guides/auth/auth-hooks#local-development) instructions.
+When developing locally, follow the [local development](/docs/guides/auth/auth-hooks#developing) instructions.
 
 <Admonition type="note">
 
@@ -181,7 +193,7 @@ $$ language plpgsql stable security definer set search_path = '';
 
 <Admonition type="note">
 
-You can read more about using functions in RLS policies in the [RLS guide](/docs/guides/database/postgres/row-level-security#using-functions).
+You can read more about using functions in RLS policies in the [RLS guide](/docs/guides/database/postgres/row-level-security#use-security-definer-functions).
 
 </Admonition>
 
@@ -213,11 +225,11 @@ For server-side logic you can use packages like [`express-jwt`](https://github.c
 
 ## Conclusion
 
-You now have a robust system in place to manage user roles and permissions within your database that automatically propagates to Supabase Auth.
+You now have a robust system in place to manage user roles and permissions within your database that automatically propagates to [Supabase Auth](/docs/guides/auth).
 
 ## More resources
 
 - [Auth Hooks](/docs/guides/auth/auth-hooks)
 - [Row Level Security](/docs/guides/database/postgres/row-level-security)
-- [RLS Functions](/docs/guides/database/postgres/row-level-security#using-functions)
+- [RLS helper functions](/docs/guides/database/postgres/row-level-security#helper-functions)
 - [Next.js Slack Clone Example](https://github.com/supabase/supabase/tree/master/examples/slack-clone/nextjs-slack-clone)

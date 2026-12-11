@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { isEqual } from 'lodash'
-import { HelpCircle, Settings } from 'lucide-react'
-import Link from 'next/link'
+import { HelpCircleIcon, SettingsIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -25,12 +25,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from 'ui'
-import { Admonition } from 'ui-patterns/admonition'
+import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { pgmqArchiveTable, pgmqQueueTable } from '../Queues.utils'
 import { getQueueFunctionsMapping } from './Queue.utils'
-import AlertError from '@/components/ui/AlertError'
+import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useQueuesExposePostgrestStatusQuery } from '@/data/database-queues/database-queues-expose-postgrest-status-query'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
@@ -214,7 +214,7 @@ export const QueueSettings = ({}: QueueSettingsProps) => {
       toast.success('Successfully updated permissions')
       setOpen(false)
     } catch (error: unknown) {
-      toast.error(`Failed to update permissions: ${getErrorMessage(error)}`)
+      toast.error(`Failed to update permissions: ${getErrorMessage(error, 'unknown error')}`)
     } finally {
       setIsSaving(false)
     }
@@ -241,7 +241,7 @@ export const QueueSettings = ({}: QueueSettingsProps) => {
         <ButtonTooltip
           variant="text"
           className="px-1.5"
-          icon={<Settings />}
+          icon={<SettingsIcon />}
           title="Settings"
           tooltip={{ content: { side: 'bottom', text: 'Queue settings' } }}
         />
@@ -255,7 +255,7 @@ export const QueueSettings = ({}: QueueSettingsProps) => {
             {isExposed && (
               <>
                 These will also determine access to each function available from the{' '}
-                <code className="text-code-inline">pgmq_public</code> schema.
+                <code>pgmq_public</code> schema.
               </>
             )}
           </SheetDescription>
@@ -272,7 +272,8 @@ export const QueueSettings = ({}: QueueSettingsProps) => {
                   You may opt to manage your queues via any Supabase client libraries or PostgREST
                   endpoints by enabling this in the{' '}
                   <Link
-                    href={`/project/${project?.ref}/integrations/queues/settings`}
+                    to="/project/$ref/integrations/$id/$pageId"
+                    params={{ ref: project?.ref ?? '_', id: 'queues', pageId: 'settings' }}
                     className="underline transition underline-offset-2 decoration-foreground-lighter hover:decoration-foreground"
                   >
                     queues settings
@@ -298,16 +299,18 @@ export const QueueSettings = ({}: QueueSettingsProps) => {
                       <Tooltip>
                         <TooltipTrigger className="mx-auto flex items-center gap-x-1 capitalize text-foreground-light font-normal">
                           {x}
-                          {isExposed && <HelpCircle size={14} strokeWidth={1.5} />}
+                          {isExposed && <HelpCircleIcon size={14} strokeWidth={1.5} />}
                         </TooltipTrigger>
                         {isExposed && (
                           <TooltipContent side="bottom" className="w-64 flex flex-col gap-y-1">
                             <p>
                               Required for{' '}
-                              {relatedFunctions.length === 6
-                                ? 'all'
-                                : `the following ${relatedFunctions.length}`}{' '}
-                              functions:
+                              {relatedFunctions.length === 6 ? (
+                                <span>all</span>
+                              ) : (
+                                <span>{`the following ${relatedFunctions.length}`}</span>
+                              )}{' '}
+                              <span>functions:</span>
                             </p>
                             <div className="max-w-full flex flex-wrap gap-x-0.5 gap-y-1">
                               {relatedFunctions.map((y) => (
@@ -372,7 +375,7 @@ export const QueueSettings = ({}: QueueSettingsProps) => {
           </Table>
         </SheetSection>
         <SheetFooter>
-          <Button variant="default" disabled={isSaving} onClick={() => setOpen(false)}>
+          <Button disabled={isSaving} onClick={() => setOpen(false)}>
             Cancel
           </Button>
           <Button variant="primary" loading={isSaving} onClick={onSaveConfiguration}>

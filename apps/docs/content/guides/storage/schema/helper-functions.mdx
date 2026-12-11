@@ -8,7 +8,7 @@ sidebar_label: 'Schema'
 
 Supabase Storage provides SQL helper functions which you can use to write RLS policies.
 
-### `storage.filename()`
+## `storage.filename()`
 
 Returns the name of a file. For example, if your file is stored in `public/subfolder/avatar.png` it would return: `'avatar.png'`
 
@@ -26,7 +26,7 @@ using (
 );
 ```
 
-### `storage.foldername()`
+## `storage.foldername()`
 
 Returns an array path, with all of the subfolders that a file belongs to. For example, if your file is stored in `public/subfolder/avatar.png` it would return: `[ 'public', 'subfolder' ]`
 
@@ -44,7 +44,7 @@ with check (
 );
 ```
 
-### `storage.extension()`
+## `storage.extension()`
 
 Returns the extension of a file. For example, if your file is stored in `public/subfolder/avatar.png` it would return: `'png'`
 
@@ -62,13 +62,13 @@ with check (
 );
 ```
 
-### `storage.allow_only_operation()`
+## `storage.allow_only_operation()`
 
 Returns `true` when the current Storage API operation exactly matches the provided operation name.
 
 This is useful when a single SQL privilege such as `SELECT` is used by multiple Storage actions, but you want a policy to apply to only one of them, such as object listing versus object download.
 
-The current operation names are defined in [`src/http/routes/operations.ts`](https://github.com/supabase/storage/blob/master/src/http/routes/operations.ts).
+For the operation name of each file operation, see [Storage permissions](/docs/guides/storage/security/permissions#file-operations).
 
 Storage normalizes operation names before comparing them, so both of the following forms are treated as equivalent:
 
@@ -92,7 +92,7 @@ using (
 );
 ```
 
-### `storage.allow_any_operation()`
+## `storage.allow_any_operation()`
 
 Returns `true` when the current Storage API operation exactly matches any operation in the provided array.
 

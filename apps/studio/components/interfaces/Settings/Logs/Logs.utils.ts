@@ -3,6 +3,7 @@ import { IS_PLATFORM } from 'common'
 import dayjs, { Dayjs } from 'dayjs'
 import { get } from 'lodash'
 import uniqBy from 'lodash/uniqBy'
+import type { editor, IPosition, languages } from 'monaco-editor'
 import { useEffect } from 'react'
 import logConstants from 'shared-data/log-constants'
 
@@ -11,10 +12,12 @@ import {
   AUTH_LOG_WARNING_CONDITION,
   LogsTableName,
   SQL_FILTER_TEMPLATES,
+  type SqlFilterEntry,
 } from './Logs.constants'
-import type { Filters, LogData, LogsEndpointParams, QueryType } from './Logs.types'
+import type { Filters, LogData, LogsEndpointParams, Metadata, QueryType } from './Logs.types'
 import { convertResultsToCSV } from '@/components/interfaces/SQLEditor/UtilityPanel/Results.utils'
 import BackwardIterator from '@/components/ui/CodeEditor/Providers/BackwardIterator'
+import { parseOtelTimestamp } from '@/data/logs/otel-inspection.utils'
 import {
   analyticsLiteral,
   joinSqlFragments,
@@ -58,51 +61,52 @@ const getDotKeys = (obj: { [k: string]: unknown }, parent?: string): string[] =>
   const keys = Object.keys(obj).filter((k) => obj[k])
   return keys.flatMap((k) => {
     const currKey = parent ? `${parent}.${k}` : k
-    if (typeof obj[k] === 'object') {
-      return getDotKeys(obj[k] as any, currKey)
+    const value = obj[k]
+    if (typeof value === 'object' && value !== null) {
+      return getDotKeys({ ...value }, currKey)
     } else {
       return [currKey]
     }
   })
 }
 
+// Fallback for filter keys with no template: a plain `key = value`.
+// Drops the clause on non-scalar or un-encodable input.
+const defaultResolveUnknownClause = (dotKey: string, value: unknown): SafeLogSqlFragment | null => {
+  if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
+    return null
+  }
+  try {
+    return safeSql`${quotedIdent(dotKey)} = ${analyticsLiteral(value)}`
+  } catch {
+    return null
+  }
+}
+
 /**
- * Root keys in the filter object are considered to be AND filters.
- * Nested keys under a root key are considered to be OR filters.
+ * Builds the AND-joined WHERE clauses for a table's filters. Top-level keys are
+ * ANDed, nested keys under one key are ORed.
  *
- * For example:
- * ```
- * {my_value: 'something', nested: {id: 123, test: 123 }}
- * ```
- * This would be converted into `WHERE (my_value = 'something') and (id = 123 or test = 123)
- *
- * The template of the filter determines the actual filter statement. If no template is provided, a generic equality statement will be used.
- * This only applies for root keys of the filter.
- * For example:
- * ```
- * {'my.nested.value': 123}
- * ```
- * with no template, it will be converted into `WHERE (my.nested.value = 123)
- *
- * @returns a where statement with WHERE clause.
+ * `filterTemplates` and `resolveUnknownClause` can be passed in so the OTEL
+ * builders reuse this with their own ClickHouse conditions. Defaults keep the
+ * BigQuery behavior.
  */
-const buildWhereClauses = (table: LogsTableName, filters: Filters): SafeLogSqlFragment[] => {
+export const buildWhereClauses = (
+  table: LogsTableName,
+  filters: Filters,
+  filterTemplates: Record<string, SqlFilterEntry> = SQL_FILTER_TEMPLATES[table],
+  resolveUnknownClause: (
+    dotKey: string,
+    value: unknown
+  ) => SafeLogSqlFragment | null = defaultResolveUnknownClause
+): SafeLogSqlFragment[] => {
   const keys = Object.keys(filters)
-  const filterTemplates = SQL_FILTER_TEMPLATES[table]
   const _resolveTemplateToStatement = (dotKey: string): SafeLogSqlFragment | null => {
     const template = filterTemplates[dotKey]
     const value = get(filters, dotKey)
 
     if (template === undefined) {
-      // Unknown filter from a filter override — generic equality predicate; drop on bad input.
-      if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
-        return null
-      }
-      try {
-        return safeSql`${quotedIdent(dotKey)} = ${analyticsLiteral(value)}`
-      } catch {
-        return null
-      }
+      return resolveUnknownClause(dotKey, value)
     }
 
     if (typeof template === 'function') {
@@ -141,8 +145,13 @@ const buildWhereClauses = (table: LogsTableName, filters: Filters): SafeLogSqlFr
     .filter((s) => s !== null)
 }
 
-const genWhereStatement = (table: LogsTableName, filters: Filters): SafeLogSqlFragment => {
-  const clauses = buildWhereClauses(table, filters)
+export const genWhereStatement = (
+  table: LogsTableName,
+  filters: Filters,
+  filterTemplates?: Record<string, SqlFilterEntry>,
+  resolveUnknownClause?: (dotKey: string, value: unknown) => SafeLogSqlFragment | null
+): SafeLogSqlFragment => {
+  const clauses = buildWhereClauses(table, filters, filterTemplates, resolveUnknownClause)
   return clauses.length > 0 ? safeSql`where ${joinSqlFragments(clauses, ' and ')}` : safeSql``
 }
 
@@ -233,6 +242,13 @@ limit ${limitLit}
     case 'pg_upgrade_logs':
       return safeSql`select id, ${LOG_TABLE_SQL[table]}.timestamp, event_message from ${LOG_TABLE_SQL[table]} ${joins} ${where} ${orderBy} limit ${analyticsLiteral(100)}`
 
+    case 'etl_replication_logs':
+      return safeSql`select id, t.timestamp, event_message from ${LOG_TABLE_SQL[table]} t
+  ${where}
+  ${orderBy}
+  limit ${limitLit}
+  `
+
     case 'pg_cron_logs': {
       const userClauses = buildWhereClauses(table, filters)
       const pgCronWhere =
@@ -307,7 +323,7 @@ export const LOG_TABLE_SQL: Record<LogsTableName, SafeLogSqlFragment> = {
   [LogsTableName.PGBOUNCER]: safeSql`pgbouncer_logs`,
   [LogsTableName.PG_UPGRADE]: safeSql`pg_upgrade_logs`,
   [LogsTableName.PG_CRON]: safeSql`pg_cron_logs`,
-  [LogsTableName.ETL]: safeSql`etl_replication_logs`,
+  [LogsTableName.PIPELINES]: safeSql`etl_replication_logs`,
   [LogsTableName.MULTIGRES]: safeSql`multigres_logs`,
 }
 
@@ -337,16 +353,24 @@ export const parseMultigresEventMessage = (
   }
 }
 
+// Presets like "Last 24 hours" compute their start moments before this check runs,
+// so allow a small grace window past the exact cutoff instead of locking them out.
+const ENTITLEMENT_CUTOFF_GRACE_MS = 60 * 1000
+
 /**
  * Determine if we should show the user an upgrade prompt while browsing logs
+ *
+ * [Joshen] Tbh this should be a guard from API, and not UI to ensure that the checks are
+ * consistent. To investigate separately - e.g upgrade prompt should show if API for logs
+ * returns a error regarding the date range
  */
-export const maybeShowUpgradePromptIfNotEntitled = (
+export const isStartOutsideRetention = (
   from: string | null | undefined,
   entitledToDays: number | undefined
 ) => {
   if (!entitledToDays) return false
-  const day = Math.abs(dayjs().diff(dayjs(from), 'day'))
-  return day > entitledToDays
+  const cutoff = dayjs().subtract(entitledToDays, 'day').subtract(ENTITLEMENT_CUTOFF_GRACE_MS, 'ms')
+  return dayjs(from).isBefore(cutoff)
 }
 
 export const genCountQuery = (table: LogsTableName, filters: Filters): SafeLogSqlFragment => {
@@ -356,16 +380,25 @@ export const genCountQuery = (table: LogsTableName, filters: Filters): SafeLogSq
     where = basePgCronWhere
   }
   const joins = genCrossJoinUnnests(table)
-  return safeSql`SELECT count(*) as count FROM ${LOG_TABLE_SQL[table]} ${joins} ${where}`
+  // Pipelines filters read the row through the `t` alias.
+  const alias = table === LogsTableName.PIPELINES ? safeSql` t` : safeSql``
+  return safeSql`SELECT count(*) as count FROM ${LOG_TABLE_SQL[table]}${alias} ${joins} ${where}`
+}
+
+// Falls back to now for missing or unparseable params so an Invalid Date can't
+// reach .toISOString() downstream and throw RangeError (Sentry 7580074952).
+export const resolveLogTimestamp = (value?: string): Dayjs => {
+  const parsed = dayjs(value)
+  return value && parsed.isValid() ? parsed : dayjs()
 }
 
 /** calculates how much the chart start datetime should be offset given the current datetime filter params */
 const calcChartStart = (
   params: Partial<LogsEndpointParams>
 ): [Dayjs, 'minute' | 'hour' | 'day'] => {
-  const ite = params.iso_timestamp_end ? dayjs(params.iso_timestamp_end) : dayjs()
+  const ite = resolveLogTimestamp(params.iso_timestamp_end)
   // todo @TzeYiing needs typing
-  const its: any = params.iso_timestamp_start ? dayjs(params.iso_timestamp_start) : dayjs()
+  const its = resolveLogTimestamp(params.iso_timestamp_start)
 
   let trunc: 'minute' | 'hour' | 'day' = 'minute'
   let extendValue = 60 * 6
@@ -443,14 +476,12 @@ export const ensureNoTimestampConflict = (
   [nextStart, nextEnd]: TsPair
 ): TsPair => {
   if (initialStart && initialEnd && nextEnd && !nextStart) {
-    const resolvedDiff = dayjs(nextEnd).diff(dayjs(initialStart))
-    let start = dayjs(initialStart)
+    const end = resolveLogTimestamp(nextEnd)
+    let start = resolveLogTimestamp(initialStart)
 
-    if (resolvedDiff <= 0) {
-      // start ts is definitely before end ts
-      const currDiff = Math.abs(dayjs(initialEnd).diff(start, 'minute'))
-      // shift start ts backwards by the current ts difference
-      start = dayjs(nextEnd).subtract(currDiff, 'minute')
+    if (end.diff(start) <= 0) {
+      const currDiff = Math.abs(resolveLogTimestamp(initialEnd).diff(start, 'minute'))
+      start = end.subtract(currDiff, 'minute')
     }
     return [start.toISOString(), nextEnd]
   } else if (!nextEnd && nextStart) {
@@ -468,12 +499,23 @@ export const useEditorHints = () => {
 
   useEffect(() => {
     if (monaco) {
-      const competionProvider = {
+      const competionProvider: languages.CompletionItemProvider = {
         triggerCharacters: ['`', ' ', '.'],
-        provideCompletionItems: function (model: any, position: any, context: any) {
+        provideCompletionItems: function (
+          model: editor.ITextModel,
+          position: IPosition,
+          context: languages.CompletionContext
+        ) {
           let iterator = new BackwardIterator(model, position.column - 2, position.lineNumber - 1)
           if (iterator.isNextDQuote()) return { suggestions: [] }
-          let suggestions: { label: string; kind: any; insertText: string }[] = []
+          let suggestions: languages.CompletionItem[] = []
+          const word = model.getWordUntilPosition(position)
+          const range = {
+            startLineNumber: position.lineNumber,
+            endLineNumber: position.lineNumber,
+            startColumn: word.startColumn,
+            endColumn: word.endColumn,
+          }
 
           let schemasInUse = logConstants.schemas.filter((schema) =>
             iterator._text.includes(schema.reference)
@@ -494,6 +536,7 @@ export const useEditorHints = () => {
               label: key,
               kind: monaco.languages.CompletionItemKind.Property,
               insertText: key,
+              range,
             }))
             suggestions = suggestions.concat(trailingToAdd)
           }
@@ -504,6 +547,7 @@ export const useEditorHints = () => {
               label: schema.reference,
               kind: monaco.languages.CompletionItemKind.Class,
               insertText: schema.reference,
+              range,
             }))
 
             const fields = schemasInUse.flatMap((schema) => schema.fields)
@@ -517,6 +561,7 @@ export const useEditorHints = () => {
               label: key,
               kind: monaco.languages.CompletionItemKind.Property,
               insertText: key,
+              range,
             }))
             suggestions = suggestions.concat(leadingToAdd)
             suggestions = suggestions.concat(referencesToAdd)
@@ -525,7 +570,7 @@ export const useEditorHints = () => {
             suggestions: uniqBy(suggestions, 'label'),
           }
         },
-      } as any
+      }
 
       // register completion item provider for pgsql
       const completeProvider = monaco.languages.registerCompletionItemProvider(
@@ -545,8 +590,11 @@ export const useEditorHints = () => {
  *
  * min/max are the datetime strings that extend beyond the given timeseries data.
  */
+const toTimestampInput = (value: unknown): string | number =>
+  typeof value === 'number' ? value : String(value)
+
 export const fillTimeseries = (
-  timeseriesData: any[],
+  timeseriesData: Record<string, unknown>[],
   timestampKey: string,
   valueKey: string | string[],
   defaultValue: number,
@@ -561,7 +609,7 @@ export const fillTimeseries = (
   // If we have more points than minPointsToFill, just normalize timestamps and return
   if (timeseriesData.length > minPointsToFill) {
     return timeseriesData.map((datum) => {
-      const timestamp = datum[timestampKey]
+      const timestamp = toTimestampInput(datum[timestampKey])
       const iso = isUnixMicro(timestamp)
         ? unixMicroToIsoTimestamp(timestamp)
         : dayjs.utc(timestamp).toISOString()
@@ -570,11 +618,20 @@ export const fillTimeseries = (
     })
   }
 
-  if (timeseriesData.length <= 1 && !(min && max)) return timeseriesData
-  const dates: unknown[] = timeseriesData.map((datum) => dayjs.utc(datum[timestampKey]))
+  if (timeseriesData.length === 1 && !(min && max)) {
+    const timestamp = toTimestampInput(timeseriesData[0][timestampKey])
+    timeseriesData[0][timestampKey] = isUnixMicro(timestamp)
+      ? unixMicroToIsoTimestamp(timestamp)
+      : dayjs.utc(timestamp).toISOString()
+    return timeseriesData
+  }
+  const dates = timeseriesData.map((datum) => {
+    const timestamp = toTimestampInput(datum[timestampKey])
+    return dayjs.utc(isUnixMicro(timestamp) ? unixMicroToIsoTimestamp(timestamp) : timestamp)
+  })
 
-  const maxDate = max ? dayjs.utc(max) : dayjs.utc(Math.max.apply(null, dates as number[]))
-  const minDate = min ? dayjs.utc(min) : dayjs.utc(Math.min.apply(null, dates as number[]))
+  const maxDate = max ? dayjs.utc(max) : dayjs.utc(Math.max(...dates.map((date) => date.valueOf())))
+  const minDate = min ? dayjs.utc(min) : dayjs.utc(Math.min(...dates.map((date) => date.valueOf())))
 
   // When no data exists but min/max are provided, we need to determine truncation from the time range
   const truncationSamples = timeseriesData.length > 0 ? dates : [minDate, maxDate]
@@ -590,10 +647,10 @@ export const fillTimeseries = (
       truncation = unitMap[unitChar]
     } else {
       // Fallback for invalid format
-      truncation = getTimestampTruncation(truncationSamples as Dayjs[])
+      truncation = getTimestampTruncation(truncationSamples)
     }
   } else {
-    truncation = getTimestampTruncation(truncationSamples as Dayjs[])
+    truncation = getTimestampTruncation(truncationSamples)
   }
 
   // If no data exists and no interval specified, default to minute precision
@@ -601,11 +658,8 @@ export const fillTimeseries = (
     truncation = 'minute'
   }
 
-  const newData = timeseriesData.map((datum) => {
-    const timestamp = datum[timestampKey]
-    const iso = isUnixMicro(timestamp)
-      ? unixMicroToIsoTimestamp(timestamp)
-      : dayjs.utc(timestamp).toISOString()
+  const newData = timeseriesData.map((datum, index) => {
+    const iso = dates[index].toISOString()
 
     if (Array.isArray(valueKey) && valueKey.length === 0) {
       return { [timestampKey]: iso }
@@ -617,8 +671,7 @@ export const fillTimeseries = (
 
   let currentDate = minDate
   while (currentDate.isBefore(maxDate) || currentDate.isSame(maxDate)) {
-    const found = dates.find((d) => {
-      const d_date = d as Dayjs
+    const found = dates.find((d_date) => {
       return (
         d_date.year() === currentDate.year() &&
         d_date.month() === currentDate.month() &&
@@ -702,6 +755,13 @@ export function checkForILIKEClause(query: string) {
   return ilikeClauseRegex.test(queryWithoutComments)
 }
 
+export function checkForLimitClause(query: string) {
+  const queryWithoutComments = query.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//gm, '')
+
+  const limitClauseRegex = /\b(LIMIT)\b\s+\d+(?=(?:[^']*'[^']*')*[^']*$)/i
+  return limitClauseRegex.test(queryWithoutComments)
+}
+
 export function checkForWildcard(query: string) {
   const queryWithoutComments = query.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//gm, '')
 
@@ -778,8 +838,16 @@ export function getAuthLogSeverity(level?: unknown, status?: unknown): string {
   return normalizedLevel
 }
 
-export function jwtAPIKey(metadata: any) {
-  const apikeyHeader = metadata?.[0]?.request?.[0]?.sb?.[0]?.jwt?.[0]?.apikey?.[0]
+type JwtApiKeyHeader = {
+  invalid?: boolean
+  payload?: { algorithm?: string; issuer?: string; role?: string; subject?: string }[]
+}
+type ApiKeyHeader = { error?: string; prefix?: string }
+type AuthorizationHeader = { invalid?: boolean; payload?: { role?: string }[] }
+
+export function jwtAPIKey(metadata?: Metadata) {
+  const apikeyHeader: JwtApiKeyHeader | undefined =
+    metadata?.[0]?.request?.[0]?.sb?.[0]?.jwt?.[0]?.apikey?.[0]
   if (!apikeyHeader) {
     return undefined
   }
@@ -796,6 +864,7 @@ export function jwtAPIKey(metadata: any) {
   if (
     payload.algorithm === 'HS256' &&
     payload.issuer === 'supabase' &&
+    payload.role !== undefined &&
     ['anon', 'service_role'].includes(payload.role) &&
     !payload.subject
   ) {
@@ -805,8 +874,9 @@ export function jwtAPIKey(metadata: any) {
   return '<unrecognized>'
 }
 
-export function apiKey(metadata: any) {
-  const apikeyHeader = metadata?.[0]?.request?.[0]?.sb?.[0]?.apikey?.[0]?.apikey?.[0]
+export function apiKey(metadata?: Metadata) {
+  const apikeyHeader: ApiKeyHeader | undefined =
+    metadata?.[0]?.request?.[0]?.sb?.[0]?.apikey?.[0]?.apikey?.[0]
   if (!apikeyHeader) {
     return undefined
   }
@@ -818,8 +888,9 @@ export function apiKey(metadata: any) {
   return `${apikeyHeader.prefix}...`
 }
 
-export function role(metadata: any) {
-  const authorizationHeader = metadata?.[0]?.request?.[0]?.sb?.[0]?.jwt?.[0]?.authorization?.[0]
+export function role(metadata?: Metadata) {
+  const authorizationHeader: AuthorizationHeader | undefined =
+    metadata?.[0]?.request?.[0]?.sb?.[0]?.jwt?.[0]?.authorization?.[0]
   if (!authorizationHeader) {
     return undefined
   }
@@ -836,7 +907,11 @@ export function role(metadata: any) {
   return payload.role
 }
 
-export function formatLogsAsJson(rows: LogData[]): string {
+type LogExportData = Pick<LogData, 'id' | 'event_message'> & {
+  timestamp: string | number
+} & Record<string, unknown>
+
+export function formatLogsAsJson(rows: LogExportData[]): string {
   return JSON.stringify(rows, null, 2)
 }
 
@@ -844,7 +919,7 @@ export function formatLogsAsCsv(rows: LogData[]): string {
   return convertResultsToCSV(rows as unknown as Record<string, unknown>[]) ?? ''
 }
 
-export function formatLogsAsMarkdown(rows: LogData[]): string {
+export function formatLogsAsMarkdown(rows: LogExportData[]): string {
   return rows
     .map((row, i) => {
       const lines: string[] = [`## Log ${i + 1}`]
@@ -854,7 +929,7 @@ export function formatLogsAsMarkdown(rows: LogData[]): string {
         if (isFinite(numTs)) {
           tsString = new Date(numTs / 1000).toISOString()
         } else if (typeof row.timestamp === 'string') {
-          const d = new Date(row.timestamp)
+          const d = parseOtelTimestamp(row.timestamp)
           tsString = isNaN(d.getTime()) ? row.timestamp : d.toISOString()
         } else {
           tsString = String(row.timestamp)
@@ -864,7 +939,7 @@ export function formatLogsAsMarkdown(rows: LogData[]): string {
       if (row.event_message) {
         lines.push(`**Message:** ${row.event_message}`)
       }
-      const { id: _id, timestamp: _ts, event_message: _msg, ...rest } = row as any
+      const { id: _id, timestamp: _ts, event_message: _msg, ...rest } = row
       if (Object.keys(rest).length > 0) {
         lines.push('', '**Details:**', '```json', JSON.stringify(rest, null, 2), '```')
       }
@@ -886,7 +961,7 @@ const QUERY_TYPE_LABELS: Record<QueryType, string> = {
   pg_upgrade: 'Postgres upgrade',
   pg_cron: 'pg_cron',
   pgbouncer: 'PgBouncer',
-  etl: 'ETL',
+  pipelines: 'Pipelines',
   multigres: 'Multigres',
 }
 
@@ -904,7 +979,7 @@ const LOG_TABLE_TO_SERVICE_LABEL: Record<LogsTableName, string> = {
   pgbouncer_logs: 'PgBouncer',
   pg_upgrade_logs: 'Postgres upgrade',
   pg_cron_logs: 'pg_cron',
-  etl_replication_logs: 'ETL',
+  etl_replication_logs: 'Pipelines',
   multigres_logs: 'Multigres',
 }
 
@@ -924,7 +999,18 @@ function extractServiceLabelFromSql(sql: string): string | null {
   return tableName && isLogsTableName(tableName) ? LOG_TABLE_TO_SERVICE_LABEL[tableName] : null
 }
 
-export function buildLogsPrompt(rows: LogData[], queryType?: string, sqlQuery?: string): string {
+export function buildLogsPrompt(
+  rows: LogExportData[],
+  {
+    queryType,
+    sqlQuery,
+    omittedCount = 0,
+  }: {
+    queryType?: string
+    sqlQuery?: string
+    omittedCount?: number
+  } = {}
+): string {
   const serviceLabel =
     (queryType && isQueryType(queryType) ? QUERY_TYPE_LABELS[queryType] : null) ??
     (sqlQuery ? extractServiceLabelFromSql(sqlQuery) : null)
@@ -932,9 +1018,14 @@ export function buildLogsPrompt(rows: LogData[], queryType?: string, sqlQuery?: 
   const sqlContext = sqlQuery ? `\n\n**Query used:**\n\`\`\`sql\n${sqlQuery.trim()}\n\`\`\`` : ''
   const header = `I have ${rows.length} Supabase log entr${rows.length === 1 ? 'y' : 'ies'}${serviceContext} I'd like help debugging:\n\n`
   const body = formatLogsAsMarkdown(rows)
+  const omittedContext =
+    omittedCount > 0
+      ? `\n\n+${omittedCount.toLocaleString('en-US')} more matching log entr${omittedCount === 1 ? 'y' : 'ies'} not included.`
+      : ''
   return (
     header +
     body +
+    omittedContext +
     sqlContext +
     '\n\nWhat do these logs indicate? What steps can I take to resolve it? Keep your answer very concise and actionable. Max 2 or 3 bullet points.'
   )

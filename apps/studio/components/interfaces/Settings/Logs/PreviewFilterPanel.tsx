@@ -1,7 +1,6 @@
+import { useLocation } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { Eye, EyeOff, RefreshCw, Search, Terminal, X } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import { EyeIcon, EyeOffIcon, RefreshCwIcon, SearchIcon, TerminalIcon, XIcon } from 'lucide-react'
 import { useEffect, useState, type RefObject } from 'react'
 import {
   Button,
@@ -26,8 +25,10 @@ import type { Filters, LogSearchCallback, LogTemplate } from './Logs.types'
 import LogsFilterPopover from './LogsFilterPopover'
 import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
 import { DownloadResultsButton } from '@/components/ui/DownloadResultsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useLoadBalancersQuery } from '@/data/read-replicas/load-balancers-query'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { IS_PLATFORM } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -62,7 +63,7 @@ interface PreviewFilterPanelProps {
 /**
  * Logs control panel header + wrapper
  */
-const PreviewFilterPanel = ({
+export const PreviewFilterPanel = ({
   isLoading,
   newCount,
   onRefresh,
@@ -83,7 +84,8 @@ const PreviewFilterPanel = ({
   setSelectedDatePickerValue,
   searchInputRef,
 }: PreviewFilterPanelProps) => {
-  const router = useRouter()
+  const routePattern = useRoutePattern()
+  const pathname = useLocation({ select: (location) => location.pathname })
   const { ref } = useParams()
   const [search, setSearch] = useState('')
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false)
@@ -92,13 +94,12 @@ const PreviewFilterPanel = ({
     setIsDatePickerOpen((prev) => !prev)
   )
 
-  const logName = router.pathname.split('/').pop()
+  const logName = pathname.split('/').pop()
 
   const { data: loadBalancers } = useLoadBalancersQuery({ projectRef: ref })
 
   // [Joshen] These are the routes tested that can show replica logs
-  const showDatabaseSelector =
-    IS_PLATFORM && LOG_ROUTES_WITH_REPLICA_SUPPORT.includes(router.pathname)
+  const showDatabaseSelector = IS_PLATFORM && LOG_ROUTES_WITH_REPLICA_SUPPORT.includes(routePattern)
 
   const hasEdits = search !== defaultSearchValue
 
@@ -151,7 +152,7 @@ const PreviewFilterPanel = ({
               />
             </ShortcutTooltip>
             <InputGroupAddon>
-              <Search />
+              <SearchIcon />
             </InputGroupAddon>
             <InputGroupAddon align="inline-end">
               <div className="flex items-center gap-x-1">
@@ -176,7 +177,7 @@ const PreviewFilterPanel = ({
                           handleInputSearch('')
                         }}
                       >
-                        <X />
+                        <XIcon />
                       </InputGroupButton>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">Clear search</TooltipContent>
@@ -189,20 +190,20 @@ const PreviewFilterPanel = ({
 
         <ShortcutTooltip shortcutId={SHORTCUT_IDS.LOGS_PREVIEW_REFRESH} side="bottom">
           <Button
+            aria-label="Refresh logs"
             title="refresh"
-            variant="default"
             className="px-1.5"
             icon={
               <div className="relative">
                 {newCount > 0 && (
                   <div className="absolute -top-3 -right-3 flex items-center justify-center">
-                    <div className="absolute h-4 w-4 animate-ping rounded-full bg-brand opacity-60"></div>
+                    <div className="absolute h-4 w-4 animate-ping rounded-full bg-primary-bright opacity-60"></div>
                     <div className="relative z-10 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-medium leading-none text-white">
                       {newCount > 1000 ? `${Math.floor(newCount / 100) / 10}K` : newCount}
                     </div>
                   </div>
                 )}
-                <RefreshCw />
+                <RefreshCwIcon />
               </div>
             }
             loading={isLoading}
@@ -257,9 +258,8 @@ const PreviewFilterPanel = ({
         <div className="flex items-center space-x-2">
           <ShortcutTooltip shortcutId={SHORTCUT_IDS.LOGS_PREVIEW_TOGGLE_CHART} side="bottom">
             <Button
-              variant="default"
               onClick={() => onToggleEventChart()}
-              icon={isShowingEventChart ? <Eye /> : <EyeOff />}
+              icon={isShowingEventChart ? <EyeIcon /> : <EyeOffIcon />}
             >
               Chart
             </Button>
@@ -280,8 +280,8 @@ const PreviewFilterPanel = ({
         <div className="flex items-center justify-center gap-x-2">
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button asChild className="px-1.5" variant="default" icon={<Terminal />}>
-                <Link href={queryUrl} />
+              <Button asChild className="px-1.5" icon={<TerminalIcon />}>
+                <DynamicLink href={queryUrl} />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="text-xs">
@@ -300,12 +300,10 @@ const PreviewFilterPanel = ({
           />
         </div>
       ) : (
-        <Button asChild variant="default" onClick={onExploreClick}>
-          <Link href={queryUrl}>Explore via query</Link>
+        <Button asChild onClick={onExploreClick}>
+          <DynamicLink href={queryUrl}>Explore via query</DynamicLink>
         </Button>
       )}
     </div>
   )
 }
-
-export default PreviewFilterPanel
