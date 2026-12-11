@@ -15,6 +15,7 @@ import {
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { BASE_PATH } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { helpPanelState } from '@/state/help-panel-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -29,6 +30,7 @@ export const HelpPanel = ({
   supportLinkQueryParams: Partial<SupportFormUrlKeys> | undefined
 }) => {
   const snap = useAiAssistantStateSnapshot()
+  const track = useTrack()
   const { openSidebar, closeSidebar } = useSidebarManagerSnapshot()
   const helpSnap = useSnapshot(helpPanelState)
   const [view, setView] = useState<'home' | 'support'>(() => helpPanelState.requestedView)
@@ -41,6 +43,8 @@ export const HelpPanel = ({
   }, [helpSnap.requestedView])
 
   const isSupportView = view === 'support'
+  const trackDiscordClick = () =>
+    track('help_option_clicked', { option: 'discord', source: 'help_panel' })
   const openAssistant = () => {
     onClose()
     openSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
@@ -81,6 +85,7 @@ export const HelpPanel = ({
             <HelpSection
               excludeIds={['discord']}
               isPlatform={IS_PLATFORM}
+              source="help_panel"
               projectRef={projectRef}
               supportLinkQueryParams={supportLinkQueryParams}
               onAssistantClick={openAssistant}
@@ -107,6 +112,10 @@ export const HelpPanel = ({
                     target="_blank"
                     rel="noreferrer"
                     className="group dark block cursor-pointer"
+                    onClick={trackDiscordClick}
+                    onAuxClick={(event) => {
+                      if (event.button === 1) trackDiscordClick()
+                    }}
                   >
                     <img
                       className="absolute inset-0 h-full w-full object-cover opacity-50 transition-opacity group-hover:opacity-40"

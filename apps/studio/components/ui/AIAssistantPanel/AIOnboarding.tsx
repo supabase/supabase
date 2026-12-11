@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 
 import { CHAT_TEMPLATES, codeSnippetPrompts } from './AIAssistant.prompts'
 import { ActionCard } from '@/components/layouts/Tabs/ActionCard'
+import { useTrack } from '@/lib/telemetry/track'
 import type { SqlSnippet } from '@/state/ai-assistant-state'
 
 interface AIOnboardingProps {
@@ -23,17 +24,21 @@ export const AIOnboarding = ({
   onValueChange,
   onFocusInput,
 }: AIOnboardingProps) => {
+  const track = useTrack()
   const suggestionPrompts = suggestions?.prompts ?? []
   const hasSuggestions = suggestionPrompts.length > 0
   let templates = CHAT_TEMPLATES
+  let suggestionSource: 'default' | 'sql_snippet' | 'contextual' = 'default'
 
   if (hasSuggestions) {
+    suggestionSource = 'contextual'
     templates = suggestionPrompts.map((suggestion) => ({
       title: suggestion.label,
       icon: MessageSquarePlusIcon,
       initialMessage: suggestion.description,
     }))
   } else if (sqlSnippets && sqlSnippets.length > 0) {
+    suggestionSource = 'sql_snippet'
     templates = codeSnippetPrompts.map((prompt) => ({
       title: prompt.title,
       icon: prompt.icon,
@@ -62,6 +67,12 @@ export const AIOnboarding = ({
                 tabIndex={0}
                 className="rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => {
+                  track('assistant_suggestion_clicked', {
+                    suggestionSource,
+                    // Contextual suggestions come from the page that opened the chat, so only
+                    // the titles of the built-in templates are sent.
+                    ...(suggestionSource !== 'contextual' && { suggestion: template.title }),
+                  })
                   onValueChange(template.initialMessage)
                   onFocusInput?.()
                 }}

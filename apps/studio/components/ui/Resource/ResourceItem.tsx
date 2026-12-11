@@ -1,5 +1,5 @@
 import { ChevronRightIcon, MoreVerticalIcon } from 'lucide-react'
-import { forwardRef, HTMLAttributes, KeyboardEvent, ReactNode } from 'react'
+import { forwardRef, HTMLAttributes, KeyboardEvent, MouseEventHandler, ReactNode } from 'react'
 import {
   Button,
   CardContent,
@@ -17,10 +17,12 @@ export interface ResourceAction {
   onClick: () => void
 }
 
-export interface ResourceItemProps extends HTMLAttributes<HTMLDivElement> {
+export interface ResourceItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onAuxClick'> {
   media?: ReactNode
   meta?: ReactNode
   onClick?: () => void
+  /** Fires for non-primary buttons, e.g. a middle-click that opens `href` in a new tab. */
+  onAuxClick?: MouseEventHandler<HTMLElement>
   children?: ReactNode
   actions?: ResourceAction[]
   href?: string
@@ -34,6 +36,7 @@ export const ResourceItem = forwardRef<HTMLDivElement, ResourceItemProps>(
       media,
       meta,
       onClick,
+      onAuxClick,
       children,
       className,
       actions,
@@ -92,7 +95,7 @@ export const ResourceItem = forwardRef<HTMLDivElement, ResourceItemProps>(
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          onClick && <ChevronRightIcon strokeWidth={1.5} size={16} />
+          onClick && !href && <ChevronRightIcon strokeWidth={1.5} size={16} />
         )}
       </>
     )
@@ -110,6 +113,8 @@ export const ResourceItem = forwardRef<HTMLDivElement, ResourceItemProps>(
           href={href}
           target={target}
           rel={rel}
+          onClick={onClick}
+          onAuxClick={onAuxClick}
           className={cn('py-4 px-(--card-padding-x) border-b last:border-none', rootClassName)}
         >
           {content}
@@ -122,6 +127,7 @@ export const ResourceItem = forwardRef<HTMLDivElement, ResourceItemProps>(
         ref={ref}
         className={rootClassName}
         onClick={onClick}
+        onAuxClick={onAuxClick}
         onKeyDown={handleKeyDown}
         role={onClick ? 'button' : role}
         tabIndex={onClick ? (tabIndex ?? 0) : tabIndex}

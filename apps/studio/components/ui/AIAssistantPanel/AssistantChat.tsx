@@ -22,6 +22,7 @@ import {
 } from './AIAssistant.utils'
 import { AIOnboarding } from './AIOnboarding'
 import { AssistantAgentHarnessFooter } from './AssistantAgentHarnessFooter'
+import { getToolTypeForApproval } from './AssistantChat.utils'
 import { AssistantChatForm } from './AssistantChatForm'
 import {
   Conversation,
@@ -29,6 +30,7 @@ import {
   ConversationScrollButton,
 } from './elements/Conversation'
 import { Message } from './Message'
+import type { AddToolApprovalResponse } from './Message.Context'
 import { groupMessageParts } from './Message.Parts.utils'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { useCheckOpenAIKeyQuery } from '@/data/ai/check-api-key-query'
@@ -216,6 +218,45 @@ export const AssistantChat = ({
     [state, setMessages, messagesRef, isChatLoadingRef, stop, chatId]
   )
 
+  // Read through a ref so the message callbacks stay stable and memoized messages don't rerender
+  const trackRef = useLatest(track)
+
+  const handleDeleteMessage = useCallback(
+    (messageId: string) => {
+      trackRef.current('assistant_message_action_clicked', { action: 'delete' })
+      deleteMessageFromHere(messageId)
+    },
+    [trackRef, deleteMessageFromHere]
+  )
+
+  const handleBranchMessage = useCallback(
+    (messageId: string) => {
+      trackRef.current('assistant_message_action_clicked', { action: 'branch' })
+      onBranchChat(messageId)
+    },
+    [trackRef, onBranchChat]
+  )
+
+  // The one place approve and skip clicks are tracked. Auto-denials of parallel tool calls
+  // call `addToolApprovalResponse` directly, so they aren't counted as user decisions.
+  const handleToolApprovalResponse = useCallback<AddToolApprovalResponse>(
+    (args) => {
+      const toolType = getToolTypeForApproval(messagesRef.current, args.id)
+      if (toolType) {
+        trackRef.current('assistant_tool_confirmation_clicked', {
+          toolType,
+          decision: args.approved ? 'approve' : 'deny',
+        })
+      }
+      return addToolApprovalResponse(args)
+    },
+    [messagesRef, trackRef, addToolApprovalResponse]
+  )
+
+  const handleCopyMessage = useCallback(() => {
+    trackRef.current('assistant_message_action_clicked', { action: 'copy' })
+  }, [trackRef])
+
   const editMessage = useCallback(
     (messageId: string) => {
       const messages = messagesRef.current
@@ -324,8 +365,8 @@ export const AssistantChat = ({
               message={message}
               isLoading={chatStatus === 'submitted' || chatStatus === 'streaming'}
               readOnly={message.role === 'user'}
-              addToolApprovalResponse={addToolApprovalResponse}
-              onDelete={deleteMessageFromHere}
+              addToolApprovalResponse={handleToolApprovalResponse}
+              onDelete={handleDeleteMessage}
               onEdit={editMessage}
               isAfterEditedMessage={isAfterEditedMessage}
               isBeingEdited={isBeingEdited}
@@ -333,7 +374,8 @@ export const AssistantChat = ({
               isLastMessage={isLastMessage}
               onRate={handleRateMessage}
               rating={messageRatings[message.id] ?? null}
-              onBranch={onBranchChat}
+              onBranch={handleBranchMessage}
+              onCopy={handleCopyMessage}
             />
             {branchedConversation && branchedFrom?.messageId === message.id && (
               <div className="flex items-center gap-2 mt-6">
@@ -356,19 +398,20 @@ export const AssistantChat = ({
       }),
     [
       chatMessages,
-      deleteMessageFromHere,
+      handleDeleteMessage,
       editMessage,
       cancelEdit,
       editingMessageId,
       editedMessageIndex,
       chatStatus,
-      addToolApprovalResponse,
+      handleToolApprovalResponse,
       handleRateMessage,
       messageRatings,
       branchedConversation,
       branchedFrom,
       onSelectChat,
-      onBranchChat,
+      handleBranchMessage,
+      handleCopyMessage,
     ]
   )
 
@@ -541,6 +584,7 @@ export const AssistantChat = ({
               sendMessageToAssistant(finalMessage)
             }}
             onStop={() => {
+              track('assistant_stop_button_clicked')
               stop()
               // to save partial responses from the AI
               // Read the live SDK state: the rendered snapshot may trail the stream by 50ms.

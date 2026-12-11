@@ -1251,6 +1251,110 @@ export interface AssistantEditInSqlEditorClickedEvent {
 }
 
 /**
+ * User took a chat-level action in the AI Assistant side panel: from the header buttons and its
+ * "More options" menu, from the chat history popover, or with the matching keyboard shortcut.
+ * `rename` fires only when a chat gets a new name. `new_chat` also fires from the "New chat"
+ * button shown when a chat exceeds its context.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantChatActionClickedEvent {
+  action: 'assistant_chat_action_clicked'
+  properties: {
+    /** The chat action the user took. */
+    action:
+      | 'new_chat'
+      | 'rename'
+      | 'copy_chat_id'
+      | 'maximize'
+      | 'minimize'
+      | 'open_in_explorer'
+      | 'permission_settings'
+      | 'history_opened'
+      | 'history_selected'
+      | 'delete'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked a suggestion card on the empty state of an AI Assistant chat, which puts the
+ * suggested prompt in the chat input.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantSuggestionClickedEvent {
+  action: 'assistant_suggestion_clicked'
+  properties: {
+    /**
+     * Which set of cards the suggestion came from: the default templates, the templates shown
+     * when SQL snippets are attached, or suggestions that a Studio page passed in when it opened
+     * the chat.
+     */
+    suggestionSource: 'default' | 'sql_snippet' | 'contextual'
+    /** Title of the built-in template. Omitted for contextual suggestions. */
+    suggestion?: string
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the Stop response button while the AI Assistant was responding.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantStopButtonClickedEvent {
+  action: 'assistant_stop_button_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User took an action on a single AI Assistant message: copied a response, branched a chat
+ * from a response, or confirmed deleting their own message.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantMessageActionClickedEvent {
+  action: 'assistant_message_action_clicked'
+  properties: {
+    /** The message action the user took. */
+    action: 'copy' | 'branch' | 'delete'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User approved or skipped a tool action that the AI Assistant asked to run, from the confirm
+ * bar under the tool preview.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantToolConfirmationClickedEvent {
+  action: 'assistant_tool_confirmation_clicked'
+  properties: {
+    /**
+     * The tool the Assistant asked to run: a SQL query, an Edge Function deploy, a notebook
+     * create, update or delete, or a notebook run. Opt-in level requests
+     * (`update_opt_in_level`) are not tracked.
+     */
+    toolType: 'sql' | 'edge_function' | 'notebook' | 'notebook_run'
+    /** Whether the user approved or skipped the tool action. */
+    decision: 'approve' | 'deny'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User clicked on Add block -> SQL Snippets -> a SQL snippet in a custom reports page.
  *
  * @group Events
@@ -2078,6 +2182,25 @@ export interface SignInButtonClickedEvent {
  */
 export interface HelpButtonClickedEvent {
   action: 'help_button_clicked'
+  groups: Partial<TelemetryGroups>
+}
+
+/**
+ * User clicked an option in the help options list, either in the Help & Support side panel or in
+ * the "Issue with my project" step of the header Feedback dropdown. On the side panel, the
+ * Discord card under the list also sends `option: 'discord'`.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface HelpOptionClickedEvent {
+  action: 'help_option_clicked'
+  properties: {
+    /** The help option the user picked. */
+    option: 'assistant' | 'docs' | 'troubleshooting' | 'discord' | 'status' | 'support'
+    /** Where the help options were shown. */
+    source: 'help_panel' | 'feedback_dropdown'
+  }
   groups: Partial<TelemetryGroups>
 }
 
@@ -5991,6 +6114,12 @@ export interface LegacyApiKeysUpdatedEvent {
  * @hidden
  */
 export type TelemetryEvent =
+  | HelpOptionClickedEvent
+  | AssistantChatActionClickedEvent
+  | AssistantSuggestionClickedEvent
+  | AssistantStopButtonClickedEvent
+  | AssistantMessageActionClickedEvent
+  | AssistantToolConfirmationClickedEvent
   | AccountRecoveryReminderExposedEvent
   | StudioDocsLinkClickedEvent
   | AccountRecoveryActionClickedEvent
