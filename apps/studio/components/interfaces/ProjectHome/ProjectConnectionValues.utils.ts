@@ -1,7 +1,7 @@
 import type { HomeProjectCredentialCopiedEvent } from 'common/telemetry-constants'
 
 import type { ConnectionStringPooler } from '@/components/interfaces/ConnectSheet/Connect.types'
-import { toSafeConnectionString } from '@/components/interfaces/ConnectSheet/ConnectionString.utils'
+import { getCopyableConnectionStrings } from '@/components/interfaces/ConnectSheet/ConnectionString.utils'
 
 export type ConnectionOption = {
   credentialType: Exclude<
@@ -12,16 +12,6 @@ export type ConnectionOption = {
   /** When to use this connection, in a few words */
   description: string
   uri: string
-}
-
-/** A database's connection strings, each in the form the Connect sheet copies */
-export function getCopyableConnectionStrings(pooler: ConnectionStringPooler) {
-  return {
-    direct: toSafeConnectionString(pooler.direct ?? ''),
-    sessionPooler: toSafeConnectionString(pooler.sessionShared),
-    transactionPooler: toSafeConnectionString(pooler.transactionShared),
-    dedicatedPooler: toSafeConnectionString(pooler.transactionDedicated ?? ''),
-  }
 }
 
 /**
