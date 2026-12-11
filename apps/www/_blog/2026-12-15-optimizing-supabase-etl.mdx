@@ -64,18 +64,21 @@ Our test table had large rows full of text. These settings stayed the same for e
 
 <div className="overflow-x-auto">
 
-| Setting                      | Value                                        |
-| ---------------------------- | -------------------------------------------- |
-| **Data**                     |                                              |
-| Rows                         | 1.82 million                                 |
-| Source `COPY` data           | 119.4 GB, about 66 kB of `COPY` text per row |
-| **Location**                 |                                              |
-| Source database and ETL      | AWS, Singapore region                        |
-| Destination                  | BigQuery, GCP Singapore region               |
-| **Resources**                |                                              |
-| ETL container CPU            | 0.25 request, 0.5 limit                      |
-| ETL container memory         | 500 MiB request, 600 MiB limit               |
-| Tokio runtime worker threads | 1                                            |
+| Data               | Value                                        |
+| ------------------ | -------------------------------------------- |
+| Rows               | 1.82 million                                 |
+| Source `COPY` data | 119.4 GB, about 66 kB of `COPY` text per row |
+
+| Location                | Value                          |
+| ----------------------- | ------------------------------ |
+| Source database and ETL | AWS, Singapore region          |
+| Destination             | BigQuery, GCP Singapore region |
+
+| Resources                    | Value                          |
+| ---------------------------- | ------------------------------ |
+| ETL container CPU            | 0.25 request, 0.5 limit        |
+| ETL container memory         | 500 MiB request, 600 MiB limit |
+| Tokio runtime worker threads | 1                              |
 
 </div>
 
@@ -83,11 +86,11 @@ The 66 kB is the size of each row in the text format Postgres sends during `COPY
 
 ### Why half a CPU meant one worker
 
-ETL is built on Tokio, Rust’s most popular async runtime. Tokio runs many lightweight tasks on a small pool of worker threads. ETL had plenty of tasks: it can copy several tables at once, split large tables across multiple copy tasks, and keep several requests to BigQuery in flight.
+ETL is built on Tokio, Rust’s most popular async runtime. Tokio runs many lightweight tasks on a small pool of worker threads. ETL can have many tasks running at any given time: it can copy several tables at once, split large tables across multiple copy tasks, and keep several requests to BigQuery in flight.
 
-But Tokio sizes its worker pool from the CPUs the container is allowed to use, and with a limit of half a CPU, that comes out to **one worker thread**. Our metrics confirmed it: they only ever showed a single worker.
+Tokio sizes its worker thread pool by reading the CPUs provided to ETL’s environment. With a limit of half a CPU on the container running ETL, the pool gets **one worker thread**. Our metrics confirmed this and showed us a single worker.
 
-So every task took turns on one thread. In the original run, that worker was busy 86–90% of the time, and the container was using about 0.45 of its 0.5 CPU. Adding more tasks wouldn’t help: they would just queue for the same worker and the same CPU budget. The only way to go faster was to make each task do less work.
+So every task took turns on one thread. Before our changes, that worker was busy 86–90% of the time, and the container was using about 0.45 of its 0.5 CPU. Adding more tasks to speed up the copy phase wouldn’t help, because the new tasks would just wait for the same worker and the same CPU budget. The only way to go faster was to make each task do less work.
 
 <BlogCollapsible title="How Tokio ended up with one worker" containerClassName="my-8 rounded-lg border p-5">
 
