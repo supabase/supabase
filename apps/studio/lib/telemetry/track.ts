@@ -16,7 +16,7 @@ import { getStudioSharedTelemetryProperties } from './shared-properties'
 import { organizationKeys } from '@/data/organizations/keys'
 import { getOrganizations } from '@/data/organizations/organizations-query'
 import { projectKeys } from '@/data/projects/keys'
-import { getProjectDetail, prefetchProjectDetail } from '@/data/projects/project-detail-query'
+import { getProjectDetail, type ProjectDetailData } from '@/data/projects/project-detail-query'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -65,7 +65,8 @@ async function attachOrgGroup(
   try {
     const [project, orgs] = await Promise.all([
       skipWake
-        ? prefetchProjectDetail(queryClient, { ref: projectRef })
+        ? (queryClient.getQueryData<ProjectDetailData>(projectKeys.detail(projectRef)) ??
+          getProjectDetail({ ref: projectRef, skipWake }))
         : queryClient.ensureQueryData({
             queryKey: projectKeys.detail(projectRef),
             queryFn: ({ client, signal }) =>

@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -15,6 +16,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { useTrack } from './track'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
+import { projectKeys } from '@/data/projects/keys'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { ProfileProvider } from '@/lib/profile'
@@ -629,8 +631,9 @@ describe('useTrack', () => {
     })
   })
 
-  it("attaches an overridden project's own organization, not the page's, without waking it", async () => {
+  it("attaches an overridden project's own organization, not the page's, without waking or caching it", async () => {
     let wakeCount = 0
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     addAPIMock({
       method: 'get',
       path: '/platform/projects/:ref',
@@ -689,6 +692,7 @@ describe('useTrack', () => {
         url: '/project/proj-b',
         authContext: createMockAuthContext(),
         profileContext: createMockProfileContext(),
+        queryClient,
       }
     )
 
@@ -701,6 +705,7 @@ describe('useTrack', () => {
     await waitFor(() => expect(telemetryRequests).toHaveLength(1))
     expect(telemetryRequests[0].groups).toEqual({ project: 'proj-a', organization: 'org-a' })
     expect(wakeCount).toBe(0)
+    expect(queryClient.getQueryState(projectKeys.detail('proj-a'))).toBeUndefined()
   })
 
   it('does not attach page organization when groupOverrides clears project to undefined', async () => {
