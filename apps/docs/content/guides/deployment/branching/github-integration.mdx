@@ -151,7 +151,9 @@ All other configurations, including API, Auth, and seed files, are ignored by de
 
 ## Preventing migration failures
 
-We highly recommend turning on a 'required check' for the Supabase integration. You can do this from your GitHub repository settings. This prevents PRs from being merged when migration checks fail, and stops invalid migrations from being merged into your production branch.
+We highly recommend turning on a 'required check' for the Supabase integration. You can do this from your GitHub repository settings. This prevents PRs from being merged when migration checks fail, and stops invalid migrations from being merged into your production branch
+
+Require your [application or database test workflow](/docs/guides/local-development/testing/overview#continuous-integration-testing) alongside the integration check when a migration changes the data an application user can access. Include both an allowed and a denied case in the pull request's test run.
 
 <Image
 
