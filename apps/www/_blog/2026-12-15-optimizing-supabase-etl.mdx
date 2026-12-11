@@ -128,7 +128,7 @@ Both changes shipped in [PR #878](https://github.com/supabase/etl/pull/878). The
 
 ## Reading bytes instead of characters
 
-Next, we looked at the parser: the code that turns Postgres’s `COPY` text into rows. Every row copied during the initial sync goes through it, whatever the destination, so a faster parser speeds up the copy phase for every destination. Changes streamed after the copy use a different decoder.
+Turning off compression freed up CPU, but the worker was still busy about 60% of the time. Next, we looked at the parser: the code that turns Postgres’s `COPY` text into rows. Every copied row goes through it, whatever the destination, so a faster parser speeds up the copy phase for every destination, not just BigQuery. It doesn’t help the streaming phase, which uses a different decoder.
 
 In `COPY` text, only three characters matter to the parser: a **tab** separates fields, a **newline** ends a row, and a **backslash** starts an escape sequence such as `\t`. Everything else is just data.
 
@@ -198,7 +198,7 @@ A parser rewrite is a good time to check the edges. Our tests covered invalid UT
 
 </BlogCollapsible>
 
-## Results: from 114.6 to 18.8 minutes
+## Fast and cheap
 
 We copied the same table three times in our testing environment, with the same resource limits:
 
@@ -223,7 +223,7 @@ The client changes cut the copy from 114.6 to 26.0 minutes, and the new parser b
 
 The copy also got cheaper. The container used about 0.26 CPU instead of 0.45, and the worker was busy 25–28% of the time instead of 86–90%. **The copy finished sooner and used less CPU, with the same limits.**
 
-Your speedup will depend on your workload. Network speed, CPU allocation, table size, row size, and column types all change where the bottleneck is. A smaller table, for example, spends more of its total time on setup, and rows full of escape sequences take more work to parse.
+Your speedup will depend on your workload. Network speed, CPU allocation, table size, row size, and column types all change where the bottleneck is. A smaller table, for example, spends a bigger share of its time on fixed startup work that a faster parser doesn’t speed up, and rows full of escape sequences take more work to parse.
 
 <BlogCollapsible title="How we measured, with the original Grafana panels" containerClassName="my-8 rounded-lg border p-5">
 
