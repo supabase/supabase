@@ -44,7 +44,7 @@ interface FormFieldProps {
   readOnly?: boolean
 }
 
-const FormField = ({
+export const FormField = ({
   projectRef,
   name,
   properties,
@@ -404,5 +404,3 @@ const FormField = ({
       return null
   }
 }
-
-export default FormField

@@ -4,7 +4,6 @@ import { useTheme } from 'next-themes'
 import { useQueryState } from 'nuqs'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import ReactMarkdown from 'react-markdown'
 import { toast } from 'sonner'
 import {
   Badge,
@@ -24,7 +23,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { NO_REQUIRED_CHARACTERS } from '../Auth.constants'
 import { AuthAlert } from './AuthAlert'
 import type { Provider } from './AuthProvidersForm.types'
-import FormField from './FormField'
+import { FormField } from './FormField'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
@@ -249,7 +248,7 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
                   <Admonition
                     type="warning"
                     title={provider.misc.alert.title}
-                    description={<ReactMarkdown>{provider.misc.alert.description}</ReactMarkdown>}
+                    description={<Markdown>{provider.misc.alert.description}</Markdown>}
                   />
                 </SheetSection>
               )}
