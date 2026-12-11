@@ -102,7 +102,7 @@ export const DefaultLayout = ({
       <LayoutSidebarProvider>
         <ProjectContextProvider projectRef={ref}>
           <MobileSheetProvider>
-            <div className="flex flex-col h-screen w-screen">
+            <div className="flex flex-col h-screen w-full">
               <SkipToContent href="#main" />
               {/* Top Banner */}
               <AppBannerWrapper />

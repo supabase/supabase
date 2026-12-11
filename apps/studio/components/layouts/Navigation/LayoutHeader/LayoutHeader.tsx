@@ -97,7 +97,8 @@ export const LayoutHeader = ({
         )}
         <div
           className={cn(
-            'flex items-center justify-between h-full pr-3 flex-1 overflow-x-auto gap-x-8 pl-4'
+            // Scroll is a last-resort fallback at very narrow widths; a visible bar would cover the 48px header
+            'flex items-center justify-between h-full pr-3 flex-1 min-w-0 overflow-x-auto no-scrollbar gap-x-4 lg:gap-x-8 pl-4'
           )}
         >
           <div className="flex md:hidden items-center text-sm not-sr-only">
@@ -120,9 +121,9 @@ export const LayoutHeader = ({
             </AnimatePresence>
           </div>
 
-          <div className="hidden md:flex items-center text-sm">
+          <div className="hidden md:flex items-center text-sm min-w-0">
             <HomeIcon />
-            <div className="flex items-center md:pl-2">
+            <div className="flex items-center md:pl-2 min-w-0">
               {showOrgSelection && IS_PLATFORM ? (
                 <>
                   <LayoutHeaderDivider className="hidden md:block" />
@@ -207,7 +208,7 @@ export const LayoutHeader = ({
             </AnimatePresence>
             <BreadcrumbsView defaultValue={breadcrumbs} />
           </div>
-          <div className="flex items-center gap-x-2">
+          <div className="flex items-center gap-x-2 shrink-0">
             {customHeaderComponents && customHeaderComponents}
             {IS_PLATFORM ? (
               <>
