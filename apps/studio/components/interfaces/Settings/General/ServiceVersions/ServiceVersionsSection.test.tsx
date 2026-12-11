@@ -231,6 +231,35 @@ describe('ServiceVersionsSection', () => {
     expect(screen.getByText('Project upgrade available')).toBeInTheDocument()
   })
 
+  it('keeps the manual upgrade with installed versions and hides disabled services', () => {
+    mockUseFeatures.mockReturnValue({
+      projectAuthAll: false,
+      projectSettingsDatabaseUpgrades: true,
+    })
+    render(<ServiceVersionsSection installed />)
+
+    expect(screen.getByRole('heading', { name: 'Installed' })).toBeInTheDocument()
+    expect(screen.queryByText('Auth')).not.toBeInTheDocument()
+    expect(screen.getByText('12.2.8')).toBeInTheDocument()
+    expect(screen.getByText('15.8.1.060')).toBeInTheDocument()
+    expect(screen.getByText('Project upgrade available')).toBeInTheDocument()
+  })
+
+  it('keeps the installed Postgres version and upgrade available when service versions fail to load', () => {
+    mockUseServiceVersions.mockReturnValue({
+      error: new Error('versions failed'),
+      isError: true,
+      isSuccess: false,
+      isPending: false,
+    })
+
+    render(<ServiceVersionsSection installed />)
+
+    expect(screen.getByText('Failed to retrieve versions')).toBeInTheDocument()
+    expect(screen.getByText('15.8.1.060')).toBeInTheDocument()
+    expect(screen.getByText('Project upgrade available')).toBeInTheDocument()
+  })
+
   it('shows the read-replica upgrade block instead of the upgrade action', () => {
     mockUseReadReplicas.mockReturnValue({
       data: [{ identifier: 'project-ref' }, { identifier: 'replica-1' }],

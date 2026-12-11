@@ -23,6 +23,14 @@ Object.defineProperty(window, 'matchMedia', {
 Element.prototype.setPointerCapture = vi.fn()
 Element.prototype.releasePointerCapture = vi.fn()
 
+Object.defineProperty(window, 'ResizeObserver', {
+  configurable: true,
+  value: class {
+    observe() {}
+    disconnect() {}
+  },
+})
+
 afterEach(() => {
   cleanup()
 })

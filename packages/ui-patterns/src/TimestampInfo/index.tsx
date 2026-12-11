@@ -67,6 +67,7 @@ export const TimestampInfo = ({
   format = 'DD MMM YY HH:mm:ss',
   labelFormat = 'DD MMM YY HH:mm:ss',
   label,
+  tabIndex,
   timezone: timezoneProp,
 }: {
   className?: string
@@ -75,6 +76,7 @@ export const TimestampInfo = ({
   format?: string
   labelFormat?: string
   label?: string
+  tabIndex?: number
   /**
    * IANA timezone to render the timestamp in. When omitted the component
    * falls back to the value supplied by `TimestampInfoProvider`, then to the
@@ -90,7 +92,7 @@ export const TimestampInfo = ({
   const utc = timestampUtcFormatter({ utcTimestamp, format })
   const relative = timestampRelativeFormatter({ utcTimestamp })
   const [align, setAlign] = useState<'start' | 'end'>('start')
-  const triggerRef = useRef<HTMLButtonElement>(null)
+  const triggerRef = useRef<HTMLSpanElement>(null)
   const localTimezone = effectiveTimezone ?? browserTimezone
   // Show the browser timezone as a separate row whenever the user has
   // overridden it via the picker, so they don't lose context for "what time
@@ -171,10 +173,12 @@ export const TimestampInfo = ({
     <Tooltip>
       <TooltipTrigger
         asChild
-        ref={triggerRef}
-        className={`text-xs ${className} border-b border-transparent hover:border-dashed hover:border-foreground-light`}
+        className={cn(
+          'cursor-help text-xs underline decoration-dotted decoration-foreground-muted/50 underline-offset-4 transition-colors hover:decoration-foreground-muted',
+          className
+        )}
       >
-        <span>
+        <span ref={triggerRef} tabIndex={tabIndex}>
           {label
             ? label
             : displayAs === 'local'

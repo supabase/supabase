@@ -2,7 +2,12 @@ import { useFlag, useParams } from 'common'
 import { ArrowUpRightIcon } from 'lucide-react'
 
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import {
+  SHOW_PROJECT_UPDATES_PREVIEW,
+  useUpdatePreview,
+} from '@/components/interfaces/ProjectUpdates/preview'
 import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
+import { StateDot } from '@/components/ui/StateDot'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -35,6 +40,18 @@ export const useGenerateSettingsMenu = () => {
   const showLogDrains = logsAll && projectSettingsLogDrains
 
   const isProjectActive = project?.status === PROJECT_STATUS.ACTIVE_HEALTHY
+  const updatesItems =
+    SHOW_PROJECT_UPDATES_PREVIEW && ref
+      ? [
+          {
+            name: 'Updates',
+            key: 'updates',
+            url: `/project/${ref}/settings/updates`,
+            items: [],
+            rightIcon: <PendingUpdateIndicator projectRef={ref} />,
+          },
+        ]
+      : []
 
   if (!IS_PLATFORM) {
     return [
@@ -47,6 +64,7 @@ export const useGenerateSettingsMenu = () => {
             url: `/project/${ref}/settings/general`,
             items: [],
           },
+          ...updatesItems,
           {
             name: 'API Keys',
             key: 'api-keys',
@@ -108,26 +126,7 @@ export const useGenerateSettingsMenu = () => {
           items: [],
           shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_GENERAL,
         },
-        ...(showConfigDrift
-          ? [
-              {
-                name: 'Code configuration',
-                key: 'code-configuration',
-                url: `/project/${ref}/settings/code-configuration`,
-                items: [],
-              },
-            ]
-          : []),
-        {
-          name: 'Infrastructure',
-          key: 'infrastructure',
-          url: getInfrastructurePath(ref),
-          items: [],
-          disabled: !isProjectActive,
-          isLoading: isPending,
-          shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_INFRASTRUCTURE,
-        },
-
+        ...updatesItems,
         {
           name: 'Integrations',
           key: 'integrations',
@@ -136,6 +135,15 @@ export const useGenerateSettingsMenu = () => {
           disabled: !isProjectActive,
           isLoading: isPending,
           shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_INTEGRATIONS,
+        },
+        {
+          name: 'Infrastructure',
+          key: 'infrastructure',
+          url: getInfrastructurePath(ref),
+          items: [],
+          disabled: !isProjectActive,
+          isLoading: isPending,
+          shortcutId: SHORTCUT_IDS.NAV_PROJECT_SETTINGS_INFRASTRUCTURE,
         },
         ...(platformWebhooksEnabled
           ? [
@@ -203,6 +211,16 @@ export const useGenerateSettingsMenu = () => {
               },
             ]
           : []),
+        ...(showConfigDrift
+          ? [
+              {
+                name: 'Code Configuration',
+                key: 'code-configuration',
+                url: `/project/${ref}/settings/code-configuration`,
+                items: [],
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -253,4 +271,19 @@ export const useGenerateSettingsMenu = () => {
       ],
     },
   ]
+}
+
+function PendingUpdateIndicator({ projectRef }: { projectRef: string }) {
+  const { scenario } = useUpdatePreview(projectRef)
+  const isPending =
+    scenario === 'scheduled' ||
+    scenario === 'deferred' ||
+    scenario === 'critical' ||
+    scenario === 'retry'
+
+  return isPending ? (
+    <StateDot variant="warning" labelClassName="sr-only">
+      Update pending
+    </StateDot>
+  ) : null
 }
