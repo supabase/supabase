@@ -17,20 +17,26 @@ export const PipelineRegionField = ({
   clusterId,
   databaseRegion,
   isPreparing = false,
-  showOnMatch = false,
+  isEditing = false,
 }: {
   destinationType?: DestinationType
   clusterId?: string
   databaseRegion?: string
   isPreparing?: boolean
-  showOnMatch?: boolean
+  isEditing?: boolean
 }) => {
   const cluster = usePipelineRegion(clusterId)
-  if (!showOnMatch && databaseRegion && cluster?.region_code === databaseRegion) return null
 
-  const isDifferentRegion =
-    databaseRegion && cluster?.region_code && databaseRegion !== cluster.region_code
-  const regionName = cluster?.region_name || cluster?.region_code
+  let description = 'Selected automatically.'
+  if (isEditing) {
+    description = 'Where this pipeline runs. You cannot change its region here.'
+  } else if (databaseRegion && cluster?.region_code) {
+    description = 'Selected automatically based on your database region.'
+    if (databaseRegion !== cluster.region_code) {
+      const regionName = cluster.region_name || cluster.region_code
+      description = `Pipelines is not yet available in your database region (${databaseRegion}), so this pipeline uses ${regionName}.`
+    }
+  }
 
   return (
     <FormItemLayout
@@ -42,11 +48,7 @@ export const PipelineRegionField = ({
           <Loader2Icon aria-hidden="true" className="size-4 animate-spin text-foreground-light" />
         )
       }
-      description={
-        isDifferentRegion
-          ? `Pipelines are not yet available in your database region (${databaseRegion}), so this pipeline will run in ${regionName}.`
-          : undefined
-      }
+      description={description}
     >
       <PipelineRegionDisplay cluster={cluster} />
     </FormItemLayout>
