@@ -1316,6 +1316,12 @@ changes = supabase.channel('changes').on_postgres_changes(
 </$Show>
 </Tabs>
 
+## Read column values
+
+In a Postgres Changes event, a `bytea` column is a hexadecimal string. Each pair of characters represents one byte. For example, the bytes `01 02 03 04 05` arrive as `"0102030405"`.
+
+In the JavaScript client, `date` and `timestamptz` values are strings. A `bigint` column arrives as a JavaScript number, so values outside the safe integer range can lose precision.
+
 ## Receive old records [#receiving-old-records]
 
 By default, `old` on an `UPDATE` or `DELETE` event holds only the primary key. To receive the whole previous row in `old`, set the table's replica identity to `full`:
