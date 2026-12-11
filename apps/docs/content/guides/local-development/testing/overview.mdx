@@ -20,6 +20,10 @@ Application-level tests check your policies end to end, through the same client 
 
 For more information about testing RLS policies from TypeScript, see [Test the policy from your application](/docs/guides/database/postgres/testing-row-level-security#test-the-policy-from-your-application).
 
+### Concurrent writes
+
+For a rule such as one reservation per slot, seed a disposable database and send two requests from separate sessions. Coordinate the requests so they contend for the same record. Wait for both to finish, then read the committed state from a separate connection. Assert the expected result for both requests and the final count of reservations. Repeat through the application when its API response or side effects form part of the rule.
+
 ### Continuous integration testing
 
 Set up automated database testing in your CI pipeline:
