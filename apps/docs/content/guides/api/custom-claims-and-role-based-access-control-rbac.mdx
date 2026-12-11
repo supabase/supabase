@@ -213,7 +213,9 @@ In a JavaScript client application you can for example use the [`jwt-decode` pac
 ```js
 import { jwtDecode } from 'jwt-decode'
 
-const { subscription: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+const {
+  data: { subscription: authListener },
+} = supabase.auth.onAuthStateChange((event, session) => {
   if (session) {
     const jwt = jwtDecode(session.access_token)
     const userRole = jwt.user_role
