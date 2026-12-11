@@ -43,6 +43,7 @@ describe('PrivacySettings', () => {
 
   afterEach(() => {
     document.cookie = '_sb_country=; max-age=0'
+    Reflect.deleteProperty(navigator, 'globalPrivacyControl')
   })
 
   it('opts a US visitor out of every non-essential service', async () => {
@@ -79,6 +80,25 @@ describe('PrivacySettings', () => {
       { serviceId: 'a1', status: true },
       { serviceId: 'a2', status: true },
     ])
+  })
+
+  it("asks before opting in over the browser's GPC signal", async () => {
+    Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, configurable: true })
+    document.cookie = '_sb_country=US'
+    consent.categories = [
+      {
+        slug: 'analytics',
+        label: 'Analytics',
+        description: '',
+        isEssential: false,
+        services: [service('a1', false)],
+      },
+    ]
+    const user = await openModal()
+
+    expect(screen.getByText(/sends a Global Privacy Control signal/)).toBeInTheDocument()
+    await user.click(screen.getByRole('switch', { name: /allow sale and sharing/i }))
+    expect(screen.getByRole('button', { name: 'Keep my opt-out' })).toBeInTheDocument()
   })
 
   it('treats a missing country as US', async () => {

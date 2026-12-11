@@ -1,5 +1,12 @@
-// Return true only once GPC is applied as an opt-out: the Privacy Settings
-// modal tells the visitor their signal was applied.
+import { useEffect, useState } from 'react'
+
+// Read after mount so the server and first client render agree on false.
 export function useGlobalPrivacyControl(): boolean {
-  return false
+  const [isDetected, setIsDetected] = useState(false)
+
+  useEffect(() => {
+    setIsDetected('globalPrivacyControl' in navigator && navigator.globalPrivacyControl === true)
+  }, [])
+
+  return isDetected
 }
