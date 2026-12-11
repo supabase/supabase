@@ -22,6 +22,8 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
 
 </Admonition>
 
+The direct storage hostname exists only for hosted projects. When you [run Supabase locally with the CLI](/docs/guides/local-development/cli/getting-started#access-your-projects-services), add `/storage/v1/upload/resumable` to the local API URL instead. `supabase start` and `supabase status` print that URL as **Project URL**. With the default configuration, the local stack serves plain `http`, so the endpoint is `http://127.0.0.1:54321/storage/v1/upload/resumable`.
+
 <Tabs
   scrollable
   size="small"
