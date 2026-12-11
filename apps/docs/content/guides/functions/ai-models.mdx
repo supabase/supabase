@@ -70,6 +70,8 @@ Generate text embeddings using the built-in [`gte-small`](https://huggingface.co
 
 `gte-small` model exclusively caters to English texts, and any lengthy texts will be truncated to a maximum of 512 tokens. While you can provide inputs longer than 512 tokens, truncation may affect the accuracy.
 
+For text in other languages, you can match keywords instead with [full-text search](/docs/guides/database/full-text-search) and that language's configuration, for example `to_tsvector('arabic', content)`. To list the configurations in your database, run `select cfgname from pg_ts_config;`. For a language that isn't listed, such as Japanese, use the [PGroonga](/docs/guides/database/extensions/pgroonga) extension.
+
 </Admonition>
 
 ```ts
