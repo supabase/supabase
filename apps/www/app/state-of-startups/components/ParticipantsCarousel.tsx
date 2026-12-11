@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo } from 'react'
+import { useMemo, type FocusEvent } from 'react'
 
 import './surveyResults.css'
 
@@ -33,6 +33,30 @@ function shuffleSeeded<T>(items: T[], seed: number): T[] {
   return copy
 }
 
+const handleRowFocus = (event: FocusEvent<HTMLDivElement>) => {
+  const row = event.currentTarget
+  const track = row.firstElementChild
+  const item =
+    event.target instanceof HTMLElement && event.target.matches(':focus-visible')
+      ? event.target.closest('li')
+      : null
+  const [animation] = track?.getAnimations() ?? []
+  if (!track || !item || !(animation instanceof CSSAnimation)) return
+
+  // a scroll offset stays after focus leaves and opens a gap in the loop, so the loop moves instead
+  row.scrollLeft = 0
+  const fadeWidth = row.clientWidth * 0.04
+  const itemBox = item.getBoundingClientRect()
+  const rowBox = row.getBoundingClientRect()
+  if (itemBox.left >= rowBox.left + fadeWidth && itemBox.right <= rowBox.right - fadeWidth) return
+
+  const progress = Math.max(0, (item.offsetLeft - fadeWidth) / (track.clientWidth / 2))
+  const duration = Number(animation.effect?.getComputedTiming().duration)
+  const time = (animation.animationName === 'marqueeRight' ? 1 - progress : progress) * duration
+  // the end of one loop is the start of the next, so the time stays 1ms before it
+  animation.currentTime = Math.min(time, duration - 1)
+}
+
 export function ParticipantsCarousel({ participants }: { participants: Participant[] }) {
   const rows = useMemo(() => {
     const shuffled = shuffleSeeded(participants, 1)
@@ -52,6 +76,7 @@ export function ParticipantsCarousel({ participants }: { participants: Participa
           <div
             key={rowIndex}
             className="marquee-row group relative w-full overflow-hidden"
+            onFocus={handleRowFocus}
             style={{
               maskImage: 'linear-gradient(to right, transparent, black 4%, black 96%, transparent)',
               WebkitMaskImage:
@@ -63,9 +88,14 @@ export function ParticipantsCarousel({ participants }: { participants: Participa
               style={{ animationDuration: `${duration}s` }}
             >
               {loop.map((participant, index) => (
-                <li key={`${rowIndex}-${index}-${participant.company}`} className="shrink-0">
+                <li
+                  key={`${rowIndex}-${index}-${participant.company}`}
+                  className="shrink-0"
+                  aria-hidden={index >= row.length}
+                >
                   <Link
                     href={participant.url}
+                    tabIndex={index >= row.length ? -1 : undefined}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-xs md:text-sm font-mono tracking-widest uppercase text-foreground-lighter hover:text-primary transition-colors whitespace-nowrap"
