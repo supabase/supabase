@@ -62,7 +62,7 @@ dotnet add package Supabase
 
     - Replace `using Newtonsoft.Json;` with `using System.Text.Json.Serialization;`.
     - Replace `[JsonProperty("name")]` with `[JsonPropertyName("name")]`.
-    - Remove `[JsonObject(...)]`.
+    - Remove `[JsonObject(...)]`. With `MemberSerialization.OptIn`, only members marked `[JsonProperty]` were serialized. `System.Text.Json` serializes every public property, so add `[JsonIgnore]` to any public property that must stay out of the JSON.
     - Keep `[JsonIgnore]`. It exists in both libraries.
     - Replace `NullValueHandling` with `[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]`.
 
@@ -205,7 +205,7 @@ var options = new JsonSerializerOptions
 
     PostgREST does not return an error when a delete matches no rows or a Row Level Security policy blocks it. The old return type dropped the response, so you could not tell whether any rows were deleted ([#334](https://github.com/supabase-community/supabase-csharp/issues/334)). The deleted rows are now in `Models`. The SDK still does not throw on an empty delete.
 
-    If you `await` the call and ignore the result, recompile against v8. No code change is needed. If you store the call as a `Task` or a `Func<Task>`, change the type to `Task<ModeledResponse<TModel>>`.
+    Code that awaits the call and ignores the result, or stores it in a `Task` variable or a `Func<Task>`, compiles unchanged. Recompile against v8. To read the deleted rows, use `Task<ModeledResponse<TModel>>`, or `Func<Task<ModeledResponse<TModel>>>` for a factory.
 
     The `Delete(TModel model)` overload has not changed.
 
@@ -296,7 +296,7 @@ try
         // No match.
     }
 }
-catch (PostgrestException ex)
+catch (PostgrestException ex) when (ex.StatusCode == 406)
 {
     // More than one row matched.
 }
@@ -437,21 +437,23 @@ var isOnline = await networkStatus.PingCheckAsync(url);
 <TabPanel id="v1" label="Before">
 
 ```csharp
-var channel = client.Realtime.Channel("public", "todos");
-channel.OnPostgresChange(OnInsert, ListenType.Inserts);
+var todos = new PostgresChangesFilter { Schema = "public", Table = "todos" };
+var channel = client.Realtime.Channel("todos-changes");
+channel.OnPostgresChange(OnInsert, ListenType.Inserts, todos);
 await channel.Subscribe();
 
 // Accepted, but never received events
-channel.OnPostgresChange(OnUpdate, ListenType.Updates);
+channel.OnPostgresChange(OnUpdate, ListenType.Updates, todos);
 ```
 
 </TabPanel>
 <TabPanel id="v8" label="After">
 
 ```csharp
-var channel = client.Realtime.Channel("public", "todos");
-channel.OnPostgresChange(OnInsert, ListenType.Inserts);
-channel.OnPostgresChange(OnUpdate, ListenType.Updates);
+var todos = new PostgresChangesFilter { Schema = "public", Table = "todos" };
+var channel = client.Realtime.Channel("todos-changes");
+channel.OnPostgresChange(OnInsert, ListenType.Inserts, todos);
+channel.OnPostgresChange(OnUpdate, ListenType.Updates, todos);
 await channel.Subscribe();
 ```
 
