@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { Button, StatusIcon } from 'ui'
 
@@ -17,6 +17,12 @@ const COLLATION_CHECK_TOAST_ID = 'collation-check-toast'
 
 // Outlives the layout that shows the toast, which remounts when the user moves between sections
 let toastProjectRef: string | undefined
+let mountedLayoutCount = 0
+
+const dismissCollationCheckToast = () => {
+  toast.dismiss(COLLATION_CHECK_TOAST_ID)
+  toastProjectRef = undefined
+}
 
 const getCollationSectionHref = (ref: string) =>
   `/project/${encodeURIComponent(ref)}/settings/general#${COLLATION_SECTION_ID}`
@@ -122,22 +128,31 @@ export function useCollationCheckToast() {
     !isCollationToastDismissed({ endedAt: check?.ended_at, dismissedAt })
 
   const endedAt = check?.ended_at
-  const shownForRef = useRef<string>(undefined)
+
+  useEffect(() => {
+    mountedLayoutCount += 1
+    return () => {
+      mountedLayoutCount -= 1
+      // Moving between sections mounts the next layout in the same commit, so by the time this
+      // runs the count only reaches zero when the user has left the project
+      queueMicrotask(() => {
+        if (mountedLayoutCount === 0) dismissCollationCheckToast()
+      })
+    }
+  }, [])
 
   useEffect(() => {
     if (toastProjectRef !== undefined && toastProjectRef !== projectRef) {
-      toast.dismiss(COLLATION_CHECK_TOAST_ID)
-      toastProjectRef = undefined
+      dismissCollationCheckToast()
     }
 
     if (!projectRef) return
 
     if (!isVisible) {
-      if (shownForRef.current === projectRef) toast.dismiss(COLLATION_CHECK_TOAST_ID)
+      if (toastProjectRef === projectRef) dismissCollationCheckToast()
       return
     }
-    if (shownForRef.current === projectRef) return
-    shownForRef.current = projectRef
+    if (toastProjectRef === projectRef) return
     toastProjectRef = projectRef
 
     toast.custom(

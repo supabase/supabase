@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components } from 'api-types'
@@ -79,12 +80,19 @@ function recordRequests() {
   return requests
 }
 
-const renderSection = ({ isCollationUxEnabled = true } = {}) =>
+const renderSection = ({
+  isCollationUxEnabled = true,
+  queryClient,
+}: { isCollationUxEnabled?: boolean; queryClient?: QueryClient } = {}) =>
   customRender(
     <MockFeatureFlags flags={{ collationUpgradeUx: isCollationUxEnabled }}>
       <CollationSection />
     </MockFeatureFlags>,
-    { profileContext: createMockProfileContext(), authContext: createMockAuthContext() }
+    {
+      queryClient,
+      profileContext: createMockProfileContext(),
+      authContext: createMockAuthContext(),
+    }
   )
 
 const isCheckRequest = (request: string) => request.endsWith(CHECK_PATH)
@@ -116,10 +124,12 @@ describe('CollationSection', () => {
   ])('renders nothing when %s', async (_label, state) => {
     const requests = recordRequests()
     mockCheck(state)
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
-    const { container } = renderSection()
+    const { container } = renderSection({ queryClient })
 
     await waitFor(() => expect(requests.filter(isCheckRequest)).toHaveLength(1))
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
     await act(async () => {})
     expect(container).toBeEmptyDOMElement()
   })

@@ -24,7 +24,7 @@ export function recordTelemetry() {
     path: '/platform/telemetry/event',
     response: async ({ request }) => {
       events.push((await request.json()) as RecordedTelemetryEvent)
-      return HttpResponse.json<Record<string, never>>({}, { status: 201 })
+      return new HttpResponse(null, { status: 201 })
     },
   })
   return events

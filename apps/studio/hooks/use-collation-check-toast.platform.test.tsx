@@ -1,10 +1,11 @@
+import { DatabaseUpgradeStatus } from '@supabase/shared-types/out/events'
 import { QueryClient } from '@tanstack/react-query'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components, platformComponents } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { SonnerToaster } from 'ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,6 +18,8 @@ import {
   succeeded,
 } from '@/components/interfaces/Database/Collation/Collation.utils.fixtures'
 import { CollationSection } from '@/components/interfaces/Database/Collation/CollationSection'
+import { UpgradingState } from '@/components/layouts/ProjectLayout/UpgradingState'
+import { projectKeys } from '@/data/projects/keys'
 import { createMockOrganizationResponse } from '@/tests/helpers'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
@@ -124,10 +127,17 @@ const Flags = ({
   </MockFeatureFlags>
 )
 
-const Harness = () => {
+const ToastHost = () => {
   useCollationCheckToast()
-  return <SonnerToaster theme="light" />
+  return null
 }
+
+const Harness = () => (
+  <>
+    <ToastHost />
+    <SonnerToaster theme="light" />
+  </>
+)
 
 const createQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
@@ -308,7 +318,106 @@ describe('useCollationCheckToast', () => {
       await waitFor(() =>
         expect(eventsNamed(telemetry, 'collation_check_toast_action_clicked')).toHaveLength(1)
       )
-      const [clicked] = eventsNamed(telemetry, 'collation_check_toast_action_clicked')
     })
+  })
+
+  describe('project scope', () => {
+    // The toaster lives at the app root, so it outlasts the layout that calls the hook
+    const ScopeHarness = () => {
+      const [layoutKey, setLayoutKey] = useState(0)
+      const [isInProject, setIsInProject] = useState(true)
+      return (
+        <Flags>
+          {isInProject && <ToastHost key={layoutKey} />}
+          <button tabIndex={0} onClick={() => setLayoutKey((key) => key + 1)}>
+            Change section
+          </button>
+          <button tabIndex={0} onClick={() => setIsInProject(false)}>
+            Leave project
+          </button>
+          <SonnerToaster theme="light" />
+        </Flags>
+      )
+    }
+
+    const renderScope = () =>
+      customRender(<ScopeHarness />, {
+        queryClient: createQueryClient(),
+        profileContext: createMockProfileContext(),
+        authContext: createMockAuthContext(),
+      })
+
+    it('keeps one toast while the user moves between sections', async () => {
+      mockProjectContext()
+      const requested = mockCheck(dirtyCheck())
+
+      renderScope()
+      expect(await screen.findByText(TOAST_TITLE)).toBeInTheDocument()
+      await waitFor(() => expect(telemetry).toHaveLength(1))
+
+      await userEvent.click(screen.getByRole('button', { name: 'Change section' }))
+      await act(async () => {})
+
+      expect(screen.getByText(TOAST_TITLE)).toBeInTheDocument()
+      expect(requested).toEqual(['collation_check'])
+      expect(eventsNamed(telemetry, 'collation_check_toast_exposed')).toHaveLength(1)
+    })
+
+    it('removes the toast when the user leaves the project', async () => {
+      mockProjectContext()
+      mockCheck(dirtyCheck())
+
+      renderScope()
+      expect(await screen.findByText(TOAST_TITLE)).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Leave project' }))
+
+      await waitFor(() => expect(screen.queryByText(TOAST_TITLE)).not.toBeInTheDocument())
+    })
+  })
+
+  it('reads the check again when the user returns from an upgrade', async () => {
+    mockProjectContext()
+    const requested = mockCheck(task(cleanCheckPayload))
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/upgrade/status',
+      response: {
+        databaseUpgradeStatus: {
+          initiated_at: CHECK_ENDED_AT,
+          latest_status_at: NEWER_CHECK_ENDED_AT,
+          status: DatabaseUpgradeStatus.Upgraded,
+          target_version: '17',
+        },
+      },
+    })
+
+    const queryClient = createQueryClient()
+    const { unmount } = renderToast(queryClient)
+    await settle(queryClient, requested, ['collation_check'])
+    unmount()
+
+    mockProjectContext({ status: 'UPGRADING' })
+    await act(() => queryClient.invalidateQueries({ queryKey: projectKeys.detail('default') }))
+    customRender(
+      <Flags>
+        <ToastHost />
+        <UpgradingState />
+        <SonnerToaster theme="light" />
+      </Flags>,
+      {
+        queryClient,
+        profileContext: createMockProfileContext(),
+        authContext: createMockAuthContext(),
+      }
+    )
+    const returnButton = await screen.findByRole('button', { name: 'Return to project' })
+    expect(requested).toEqual(['collation_check'])
+
+    mockProjectContext()
+    mockCheck(dirtyCheck(NEWER_CHECK_ENDED_AT))
+    await userEvent.click(returnButton)
+
+    expect(await screen.findByText(TOAST_TITLE)).toBeInTheDocument()
   })
 })
