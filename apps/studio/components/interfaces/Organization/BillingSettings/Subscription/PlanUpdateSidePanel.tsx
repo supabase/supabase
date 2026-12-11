@@ -1,5 +1,5 @@
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
+import { useFlag, useParams } from 'common'
 import { isEqual } from 'lodash'
 import { parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
@@ -159,6 +159,10 @@ export const PlanUpdateSidePanel = () => {
   const { can: canUpdateSubscription } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.ORGANIZATION.BILLING_WRITE
   )
+  const { can: canReadSubscription } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.BILLING_READ
+  )
+  const projectUpdateDisabled = useFlag('disableProjectCreationAndUpdate')
 
   const { panel, setPanel } = useOrgSettingsPanel()
   const visible = panel === 'subscriptionPlan'
@@ -259,10 +263,13 @@ export const PlanUpdateSidePanel = () => {
     />
   )
 
-  // Fail closed until subscription succeeds: unresolved plan ids look eligible.
+  // Fail closed until subscription succeeds: unresolved plan ids look eligible. Also require
+  // billing-read: disabled queries can keep a cached isSuccess.
   const showAwsMarketplacePurchase =
     isSuccessSubscription &&
+    canReadSubscription &&
     canUpdateSubscription &&
+    !projectUpdateDisabled &&
     selectedOrganization?.managed_by === MANAGED_BY.SUPABASE &&
     !isPartnerBilledOrganization &&
     subscription.billing_via_partner === false &&
