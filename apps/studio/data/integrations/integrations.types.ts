@@ -199,6 +199,8 @@ export type IntegrationConnectionsCreateVariables = {
     supabase_project_ref: string
     integration_id: string
     metadata: any
+    env_sync_targets?: EnvironmentTargets[]
+    public_env_var_prefix?: string
   }
   orgSlug: string | undefined
   new?: {
