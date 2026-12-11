@@ -7,6 +7,7 @@ import ReactMarkdown from 'react-markdown'
 import { Button, cn, ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { Markdown } from '../Markdown'
 import { LintDetail } from './LintDetail'
 import { EntityTypeIcon } from './Linter.utils'
 import { LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.constants'
@@ -62,7 +63,7 @@ const lintCols = [
     minWidth: 400,
     value: (row: Lint) => (
       <div className="text-xs">
-        <ReactMarkdown>{row.description}</ReactMarkdown>
+        <Markdown>{row.description}</Markdown>
       </div>
     ),
   },
