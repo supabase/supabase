@@ -217,10 +217,13 @@ export const RowEditor = ({
 
   // Transform the rowFields to a dictionary of column names to values. Used to pass to the TextEditor
   const editedRow = useMemo(() => {
-    return rowFields.reduce((acc, field) => {
-      acc[field.name] = field.value
-      return acc
-    }, {} as Record<string, unknown>)
+    return rowFields.reduce(
+      (acc, field) => {
+        acc[field.name] = field.value
+        return acc
+      },
+      {} as Record<string, unknown>
+    )
   }, [rowFields])
 
   return (
