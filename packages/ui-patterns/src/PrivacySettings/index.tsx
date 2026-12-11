@@ -1,6 +1,7 @@
 'use client'
 
 import { useConsentState } from 'common/consent-state'
+import { FrameworkLink } from 'common/framework'
 import { useGlobalPrivacyControl } from 'common/global-privacy-control'
 import { getPrivacyLinkLabel, isUsOptOutVisitor, readVisitorCountry } from 'common/visitor-country'
 import { PropsWithChildren, useEffect, useState } from 'react'
@@ -9,14 +10,22 @@ import {
   cn,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogSection,
   DialogSectionSeparator,
   DialogTitle,
   DialogTrigger,
-  Label,
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
   Switch,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
 } from 'ui'
 
 import { Admonition } from '../Admonition'
@@ -51,24 +60,30 @@ export const PrivacySettings = ({
   const { categories, updateServices } = useConsentState()
   const isGpcDetected = useGlobalPrivacyControl()
 
-  const [serviceConsentMap, setServiceConsentMap] = useState(() => new Map<string, boolean>())
+  const [categoryChoices, setCategoryChoices] = useState(() => new Map<string, boolean>())
 
-  function handleServicesChange(services: { id: string; status: boolean }[]) {
-    let newServiceConsentMap = new Map(serviceConsentMap)
-    services.forEach((service) => {
-      newServiceConsentMap.set(service.id, service.status)
-    })
-    setServiceConsentMap(newServiceConsentMap)
+  const categorySettings = (categories ?? []).map((category) => {
+    const savedChecked = category.services.every((service) => service.consent.status)
+    const checked = categoryChoices.get(category.slug) ?? savedChecked
+    return { category, checked, hasChanged: checked !== savedChecked }
+  })
+  const servicesToSave = categorySettings
+    .filter(({ category, hasChanged }) => !category.isEssential && hasChanged)
+    .flatMap(({ category, checked }) =>
+      category.services.map((service) => ({ serviceId: service.id, status: checked }))
+    )
+
+  const handleOpenChange = (open: boolean) => {
+    if (open) setIsUsVisitor(isUsOptOutVisitor(readVisitorCountry(document.cookie)))
+    else setCategoryChoices(new Map())
+    setIsOpen(open)
   }
 
-  const handleConfirmPreferences = () => {
-    const services = Array.from(serviceConsentMap.entries()).map(([id, status]) => ({
-      serviceId: id,
-      status,
-    }))
-    updateServices(services)
+  const closeDialog = () => handleOpenChange(false)
 
-    setIsOpen(false)
+  const handleSavePreferences = () => {
+    updateServices(servicesToSave)
+    closeDialog()
   }
 
   const handleSaveUsChoices = (isAllowed: boolean) => {
@@ -79,12 +94,7 @@ export const PrivacySettings = ({
       )
     updateServices(services)
 
-    setIsOpen(false)
-  }
-
-  const handleOpenChange = (open: boolean) => {
-    if (open) setIsUsVisitor(isUsOptOutVisitor(readVisitorCountry(document.cookie)))
-    setIsOpen(open)
+    closeDialog()
   }
 
   return (
@@ -100,7 +110,12 @@ export const PrivacySettings = ({
       </DialogTrigger>
       <DialogContent size="medium">
         <DialogHeader>
-          <DialogTitle>{isUsVisitor ? 'Your Privacy Choices' : 'Privacy Settings'}</DialogTitle>
+          <DialogTitle>{isUsVisitor ? 'Your privacy choices' : 'Privacy settings'}</DialogTitle>
+          {!isUsVisitor && (
+            <DialogDescription className="sr-only">
+              Choose which optional services can use cookies.
+            </DialogDescription>
+          )}
         </DialogHeader>
         <DialogSectionSeparator />
         {isUsVisitor ? (
@@ -108,19 +123,19 @@ export const PrivacySettings = ({
             categories={categories}
             isGpcDetected={isGpcDetected}
             onSave={handleSaveUsChoices}
-            onCancel={() => setIsOpen(false)}
+            onCancel={closeDialog}
           />
         ) : (
           <>
-            <DialogSection className="space-y-4">
+            <DialogSection>
               <div className="divide-y divide-border">
                 {categories === null ? (
                   <Admonition
                     type="warning"
-                    title="Unable to Load Privacy Settings"
+                    title="Unable to load privacy settings"
                     description={
                       <>
-                        We couldn't load the privacy settings due to an ad blocker or network error.
+                        We couldn’t load the privacy settings due to an ad blocker or network error.
                         Please disable any ad blockers and try again. If the problem persists,
                         please{' '}
                         <a href="https://supabase.com/dashboard/support/new" className="underline">
@@ -131,23 +146,35 @@ export const PrivacySettings = ({
                     }
                   />
                 ) : (
-                  [...categories]
-                    .reverse()
-                    .map((category) => (
-                      <Category
-                        key={category.slug}
-                        category={category}
-                        handleServicesChange={handleServicesChange}
-                      />
-                    ))
+                  [...categorySettings].reverse().map(({ category, checked }) => (
+                    <Category
+                      key={category.slug}
+                      category={category}
+                      checked={checked}
+                      onCheckedChange={(nextChecked) => {
+                        setCategoryChoices((choices) =>
+                          new Map(choices).set(category.slug, nextChecked)
+                        )
+                      }}
+                    />
+                  ))
                 )}
               </div>
             </DialogSection>
             <DialogFooter>
-              <Button onClick={() => setIsOpen(false)}>Cancel</Button>
-              <Button variant="primary" onClick={handleConfirmPreferences}>
-                Confirm
+              <Button size="tiny" onClick={closeDialog}>
+                Cancel
               </Button>
+              {categories !== null && (
+                <Button
+                  size="tiny"
+                  variant="primary"
+                  disabled={servicesToSave.length === 0}
+                  onClick={handleSavePreferences}
+                >
+                  Save
+                </Button>
+              )}
             </DialogFooter>
           </>
         )}
@@ -158,62 +185,64 @@ export const PrivacySettings = ({
 
 function Category({
   category,
-  handleServicesChange,
+  checked,
+  onCheckedChange,
 }: {
   category: {
     slug: string
     label: string
     description: string
     isEssential: boolean
-    services: readonly {
-      id: string
-      consent: {
-        status: boolean
-      }
-    }[]
   }
-  handleServicesChange: (services: { id: string; status: boolean }[]) => void
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
 }) {
-  const [isChecked, setIsChecked] = useState(() =>
-    category.services.every((service) => service.consent.status)
-  )
-
-  function handleChange() {
-    setIsChecked(!isChecked)
-
-    handleServicesChange(
-      category.services.map((service) => ({
-        id: service.id,
-        status: !isChecked,
-      }))
-    )
-  }
+  const descriptionId = `${category.slug}-description`
+  const essentialReason = 'Required for the site to work.'
 
   return (
-    <div className="flex flex-row items-center justify-between gap-4" key={category.slug}>
-      <div className="space-y-0.5">
-        <Label className="text-base" htmlFor={category.slug}>
+    <Field orientation="horizontal" className="py-4 first:pt-0 last:pb-0">
+      <FieldContent className="gap-0.5">
+        <FieldLabel className="text-sm" htmlFor={category.slug}>
           {category.label}
-        </Label>
-        <div className="text-sm text-foreground-light" id={`${category.slug}-description`}>
-          {category.description}
-          <br />
-          <a
+        </FieldLabel>
+        <FieldDescription className="text-sm text-foreground-lighter" id={descriptionId}>
+          {category.description}{' '}
+          <FrameworkLink
             href="https://supabase.com/privacy#8-cookies-and-similar-technologies-used-on-our-european-services"
-            className="underline"
+            className="focus-ring whitespace-nowrap"
           >
             Learn more
-          </a>
-        </div>
-      </div>
-      <Switch
-        id={category.slug}
-        checked={isChecked}
-        disabled={category.isEssential}
-        defaultChecked={isChecked}
-        onCheckedChange={handleChange}
-        aria-describedby={`${category.slug}-description`}
-      />
-    </div>
+          </FrameworkLink>
+        </FieldDescription>
+      </FieldContent>
+      {category.isEssential ? (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Switch
+                id={category.slug}
+                checked={checked}
+                readOnly
+                aria-disabled
+                data-disabled=""
+                aria-describedby={`${descriptionId} ${category.slug}-reason`}
+              />
+            </TooltipTrigger>
+            <TooltipContent side="top">{essentialReason}</TooltipContent>
+          </Tooltip>
+          <span className="sr-only" id={`${category.slug}-reason`}>
+            {essentialReason}
+          </span>
+        </TooltipProvider>
+      ) : (
+        <Switch
+          id={category.slug}
+          checked={checked}
+          onCheckedChange={onCheckedChange}
+          aria-describedby={descriptionId}
+        />
+      )}
+    </Field>
   )
 }

@@ -49,9 +49,9 @@ describe('PrivacySettings', () => {
     document.cookie = '_sb_country=US'
     const user = await openModal()
 
-    expect(screen.getByRole('heading', { name: 'Your Privacy Choices' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Your privacy choices' })).toBeInTheDocument()
     await user.click(screen.getByRole('switch', { name: /allow sale and sharing/i }))
-    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(consent.updateServices).toHaveBeenCalledExactlyOnceWith([
       { serviceId: 'a1', status: false },
@@ -73,7 +73,7 @@ describe('PrivacySettings', () => {
     const user = await openModal()
 
     await user.click(screen.getByRole('switch', { name: /allow sale and sharing/i }))
-    await user.click(screen.getByRole('button', { name: 'Save my choices' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(consent.updateServices).toHaveBeenCalledExactlyOnceWith([
       { serviceId: 'a1', status: true },
@@ -84,15 +84,57 @@ describe('PrivacySettings', () => {
   it('treats a missing country as US', async () => {
     await openModal()
 
-    expect(screen.getByRole('heading', { name: 'Your Privacy Choices' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Your privacy choices' })).toBeInTheDocument()
   })
 
   it('keeps per-category settings for non-US visitors', async () => {
     document.cookie = '_sb_country=DE'
-    await openModal()
+    const user = await openModal()
 
-    expect(screen.getByRole('heading', { name: 'Privacy Settings' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /privacy settings/i })).toBeInTheDocument()
     expect(screen.getByText('Analytics')).toBeInTheDocument()
     expect(screen.queryByText(/allow sale and sharing/i)).not.toBeInTheDocument()
+
+    const essential = screen.getByRole('switch', { name: 'Essential' })
+    expect(essential).toHaveAttribute('aria-disabled', 'true')
+    expect(essential).toHaveAccessibleDescription(/required for the site to work/i)
+    essential.focus()
+    await user.keyboard(' ')
+    expect(essential).toBeChecked()
+  })
+
+  it('only saves per-category changes that differ from the saved choices', async () => {
+    document.cookie = '_sb_country=DE'
+    const user = await openModal()
+    const analytics = screen.getByRole('switch', { name: 'Analytics' })
+    const save = screen.getByRole('button', { name: 'Save' })
+
+    expect(save).toBeDisabled()
+    await user.click(analytics)
+    expect(save).toBeEnabled()
+    await user.click(analytics)
+    expect(save).toBeDisabled()
+    expect(consent.updateServices).not.toHaveBeenCalled()
+
+    await user.click(analytics)
+    await user.click(save)
+    expect(consent.updateServices).toHaveBeenCalledExactlyOnceWith([
+      { serviceId: 'a1', status: false },
+      { serviceId: 'a2', status: false },
+    ])
+  })
+
+  it.each(['Cancel', 'Escape', 'Close'])('discards per-category changes on %s', async (dismiss) => {
+    document.cookie = '_sb_country=DE'
+    const user = await openModal()
+    await user.click(screen.getByRole('switch', { name: 'Analytics' }))
+
+    if (dismiss === 'Escape') await user.keyboard('{Escape}')
+    else await user.click(screen.getByRole('button', { name: dismiss }))
+
+    await user.click(screen.getByRole('button', { name: 'Privacy' }))
+    expect(screen.getByRole('switch', { name: 'Analytics' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(consent.updateServices).not.toHaveBeenCalled()
   })
 })
