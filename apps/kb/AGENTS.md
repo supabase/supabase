@@ -94,6 +94,8 @@ A few things here are intentional, not bugs to fix:
   to disk) and summarized in a build warning, rather than guessed at.
 - No link rewriting or markdown reprocessing — body content is written exactly as fetched.
 - Output is `.md`, not `.mdx` — this source isn't MDX-safe (e.g. GFM autolinks break MDX's JSX parser).
+- `errors` become one line each (`<status> <code>: <message>`, e.g. `401 PGRST303: JWT issued at future`). The page and
+  the `.md` export list them above the body, so search can match the exact error text.
 - `topics` are passed through verbatim from the source, unvalidated against `TOPIC_NAMES` — unlike `guides`.
   `description` is optional too, since the source doesn't provide one.
 

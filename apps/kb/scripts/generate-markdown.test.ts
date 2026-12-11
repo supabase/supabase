@@ -182,6 +182,14 @@ describe('renderMarkdown', () => {
       '# Sample guide\n\nA short summary.\n\nLast updated: 2026-10-23\n\nBody text.\n'
     )
   })
+
+  it('lists the errors an article covers above the body, so search indexes them', () => {
+    const data = { title: 'Sample article', errors: ['401 PGRST303: JWT issued at future'] }
+
+    expect(renderMarkdown(data, 'Body text.')).toBe(
+      '# Sample article\n\nThis article covers these errors:\n\n- `401 PGRST303: JWT issued at future`\n\nBody text.\n'
+    )
+  })
 })
 
 describe('renderTopicMarkdown', () => {
