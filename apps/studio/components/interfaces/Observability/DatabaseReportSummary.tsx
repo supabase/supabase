@@ -1,0 +1,79 @@
+import {
+  MetricCard,
+  MetricCardContent,
+  MetricCardHeader,
+  MetricCardLabel,
+  MetricCardValue,
+} from 'ui-patterns/MetricCard'
+
+import { getDatabaseReportSummary } from './DatabaseReportSummary.utils'
+import type { InfraMonitoringResponse } from '@/data/analytics/infra-monitoring-query'
+
+const METRICS = {
+  cpu: {
+    label: 'Average CPU usage',
+    tooltip: 'Average CPU usage during the selected time range.',
+  },
+  memory: {
+    label: 'Average RAM used',
+    tooltip: 'Average RAM in use as a share of total RAM, excluding cache, buffers, and swap.',
+  },
+  disk: {
+    label: 'Average disk usage',
+    tooltip:
+      'Average space used by the system, write-ahead logs, and database as a share of disk capacity.',
+  },
+  connections: {
+    label: 'Peak database connections',
+    tooltip: 'Highest database connection count observed during the selected time range.',
+  },
+} as const
+
+function formatMetricValue(metric: keyof typeof METRICS, value: number) {
+  return metric === 'connections' ? value.toLocaleString() : `${value.toFixed(0)}%`
+}
+
+export function DatabaseReportSummary({
+  data,
+  isLoading,
+  isError,
+}: {
+  data: InfraMonitoringResponse | undefined
+  isLoading: boolean
+  isError: boolean
+}) {
+  const values = getDatabaseReportSummary(data)
+  const metrics = ['cpu', 'memory', 'disk', 'connections'] as const
+
+  return (
+    <section aria-labelledby="database-report-summary" className="flex flex-col gap-2">
+      <h2 id="database-report-summary" className="text-sm text-foreground-light">
+        Selected time range summary
+      </h2>
+      <div className="grid grid-cols-2 gap-2 @6xl:grid-cols-4">
+        {metrics.map((metric) => {
+          const value = values[metric]
+          const { label, tooltip } = METRICS[metric]
+          const formattedValue = value !== undefined && formatMetricValue(metric, value)
+          const canShowValue = !isError && value !== undefined
+
+          return (
+            <MetricCard key={metric} isLoading={isLoading}>
+              <MetricCardHeader>
+                <MetricCardLabel tooltip={tooltip}>{label}</MetricCardLabel>
+              </MetricCardHeader>
+              <MetricCardContent>
+                {(isLoading || canShowValue) && <MetricCardValue>{formattedValue}</MetricCardValue>}
+                {!isLoading && !canShowValue && (
+                  <p className="text-sm text-foreground-light">
+                    {isError ? 'Unable to load' : 'No data'}
+                  </p>
+                )}
+              </MetricCardContent>
+            </MetricCard>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
