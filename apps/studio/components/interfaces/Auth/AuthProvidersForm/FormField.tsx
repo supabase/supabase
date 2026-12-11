@@ -2,7 +2,6 @@ import { format } from 'date-fns'
 import { CalendarIcon, ExternalLinkIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useFormContext, type Control } from 'react-hook-form'
-import ReactMarkdown from 'react-markdown'
 import {
   Button,
   Calendar,
@@ -113,9 +112,9 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
+                      <Markdown unwrapDisallowed disallowedElements={['p']}>
                         {description}
-                      </ReactMarkdown>
+                      </Markdown>
                     ) : null
                   }
                 >
@@ -282,9 +281,9 @@ const FormField = ({
                           readOnly={readOnly}
                         />
                         <InputGroupAddon align="inline-end">
-                          <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
+                          <Markdown unwrapDisallowed disallowedElements={['p']}>
                             {properties.units}
-                          </ReactMarkdown>
+                          </Markdown>
                         </InputGroupAddon>
                       </InputGroup>
                     </FormControl>
@@ -360,11 +359,9 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <div className="form-field-markdown">
-                        <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
-                          {description}
-                        </ReactMarkdown>
-                      </div>
+                      <Markdown unwrapDisallowed disallowedElements={['p']}>
+                        {description}
+                      </Markdown>
                     ) : null
                   }
                 >
