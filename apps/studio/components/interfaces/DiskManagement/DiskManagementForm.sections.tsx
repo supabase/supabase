@@ -219,6 +219,7 @@ interface AdvancedSectionProps {
   afterPrice: number
   disableIopsThroughputConfig?: boolean
   canUpdateDiskConfiguration: boolean
+  disableAutoscaleInputs: boolean
   isDiskTooSmallForCustomIops: boolean
   disableDiskInputs: boolean
   disableDiskSizeInput: boolean
@@ -234,6 +235,7 @@ export function AdvancedSection({
   afterPrice,
   disableIopsThroughputConfig,
   canUpdateDiskConfiguration,
+  disableAutoscaleInputs,
   isDiskTooSmallForCustomIops,
   disableDiskInputs,
   disableDiskSizeInput,
@@ -261,7 +263,10 @@ export function AdvancedSection({
       <PageSectionContent className="flex flex-col gap-4">
         <Card ref={autoscaleSettingsRef} className="scroll-mt-24">
           <CardContent className="flex flex-col gap-y-8">
-            <AutoScaleFields form={form} disableInput={isHighAvailability} />
+            <AutoScaleFields
+              form={form}
+              disableInput={isHighAvailability || disableAutoscaleInputs}
+            />
           </CardContent>
         </Card>
 

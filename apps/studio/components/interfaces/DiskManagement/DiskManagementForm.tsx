@@ -10,6 +10,7 @@ import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageSection,
   PageSectionContent,
+  PageSectionDescription,
   PageSectionMeta,
   PageSectionSummary,
   PageSectionTitle,
@@ -236,12 +237,13 @@ export function DiskManagementForm({
 
   const disableDiskInputs = disableDiskSizeInput || isSpendCapEnabled || isHighAvailability
 
+  const noPermissions = isPermissionsLoaded && !canUpdateDiskConfiguration
   // Compute resizing is not supported for High Availability projects during Alpha
-  const disableComputeInputs = isPlanUpgradeRequired || isHighAvailability
+  const disableComputeInputs = isPlanUpgradeRequired || isHighAvailability || noPermissions
   const isDirty = !!Object.keys(form.formState.dirtyFields).length
   const isProjectResizing = project?.status === PROJECT_STATUS.RESIZING
   const isProjectRequestingDiskChanges = isRequestingChanges && !isProjectResizing
-  const noPermissions = isPermissionsLoaded && !canUpdateDiskConfiguration
+  const showNoPermissionsNote = isEntitlementsLoaded && !isPlanUpgradeRequired && noPermissions
 
   const isDiskNoticeVisible = !isProjectPending && !(isAws || isAwsNimbus)
 
@@ -466,38 +468,30 @@ export function DiskManagementForm({
             </PageSectionContent>
           </PageSection>
 
-          {(isProjectResizing ||
-            isProjectRequestingDiskChanges ||
-            (isEntitlementsLoaded && !isPlanUpgradeRequired && noPermissions)) && (
-            <div className="relative flex flex-col gap-10">
-              <DiskMangementRestartRequiredSection
-                visible={isProjectResizing}
-                title="Your project will now automatically restart."
-                description="Your project will be unavailable for up to 2 mins."
-              />
-              <NoticeBar
-                type="default"
-                visible={isProjectRequestingDiskChanges}
-                title="Disk configuration changes have been requested"
-                description="The requested changes will be applied to your disk shortly"
-              />
-              <NoticeBar
-                type="default"
-                visible={isEntitlementsLoaded && !isPlanUpgradeRequired && noPermissions}
-                title="You do not have permission to update disk configuration"
-                description="Please contact your organization administrator to update your disk configuration"
-              />
-            </div>
-          )}
-
           {beforeScaling}
 
           <PageSection>
             <PageSectionMeta>
               <PageSectionSummary>
                 <PageSectionTitle>Scaling</PageSectionTitle>
+                {showNoPermissionsNote && (
+                  <PageSectionDescription>
+                    You need additional permissions to change compute and disk settings.
+                  </PageSectionDescription>
+                )}
               </PageSectionSummary>
             </PageSectionMeta>
+            <DiskMangementRestartRequiredSection
+              visible={isProjectResizing}
+              title="Your project will now automatically restart."
+              description="Your project will be unavailable for up to 2 mins."
+            />
+            <NoticeBar
+              type="default"
+              visible={isProjectRequestingDiskChanges}
+              title="Disk configuration changes have been requested"
+              description="The requested changes will be applied to your disk shortly"
+            />
             {isEntitlementsLoaded && isPlanUpgradeRequired && (
               <UpgradeToPro
                 featureProposition="configure compute and disk"
@@ -542,6 +536,7 @@ export function DiskManagementForm({
                   afterPrice={advancedAfterPrice}
                   disableIopsThroughputConfig={disableIopsThroughputConfig}
                   canUpdateDiskConfiguration={canUpdateDiskConfiguration}
+                  disableAutoscaleInputs={noPermissions}
                   isDiskTooSmallForCustomIops={isDiskTooSmallForCustomIops}
                   disableDiskInputs={disableDiskInputs}
                   disableDiskSizeInput={disableDiskSizeInput}
