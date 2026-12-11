@@ -5,6 +5,7 @@ import { delay, HttpResponse } from 'msw'
 import { useSyncExternalStore } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
+import type { ReplicationClustersData } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
 import { Route } from '@/routes/project/$ref/database/pipelines/new'
 import { CustomWrapper } from '@/tests/lib/custom-render'
@@ -18,6 +19,7 @@ const state = vi.hoisted(() => ({
   loading: false,
   flagsLoaded: true,
   orgPending: false,
+  projectPending: false,
   isHighAvailability: false,
   canUseReplication: true,
 }))
@@ -64,7 +66,10 @@ vi.mock('@/hooks/misc/useSelectedOrganization', () => ({
   useSelectedOrganizationQuery: () => ({ isPending: state.orgPending }),
 }))
 vi.mock('@/hooks/misc/useHighAvailability', () => ({
-  useHighAvailability: () => ({ isPending: false, isHighAvailability: state.isHighAvailability }),
+  useHighAvailability: () => ({
+    isPending: state.projectPending,
+    isHighAvailability: state.isHighAvailability,
+  }),
 }))
 vi.mock('@/hooks/misc/useIsFeatureEnabled', () => ({
   useIsFeatureEnabled: () => state.canUseReplication,
@@ -130,6 +135,30 @@ const mockSources = (sources: components['schemas']['SourcesResponse_Output']['s
     path: '/platform/replication/:ref/sources',
     response: () => HttpResponse.json<components['schemas']['SourcesResponse_Output']>({ sources }),
   })
+const source = {
+  id: 42,
+  name: 'default',
+  tenant_id: 'tenant',
+  config: { host: 'localhost', port: 5432, name: 'postgres', username: 'postgres' },
+}
+const regions: ReplicationClustersData = {
+  default_cluster_id: '1',
+  regions: [
+    {
+      cluster_id: '1',
+      region_code: 'ap-southeast-1',
+      region_name: 'Singapore',
+      accepts_new_pipelines: true,
+    },
+    {
+      cluster_id: '2',
+      region_code: 'eu-central-1',
+      region_name: 'Frankfurt',
+      accepts_new_pipelines: true,
+    },
+  ],
+}
+
 beforeEach(() => {
   state.navigate.mockClear()
   addAPIMock({
@@ -141,25 +170,14 @@ beforeEach(() => {
         regions: [],
       }),
   })
-  mockSources([
-    {
-      id: 42,
-      name: 'default',
-      tenant_id: 'tenant',
-      config: {
-        host: 'localhost',
-        port: 5432,
-        name: 'postgres',
-        username: 'postgres',
-      },
-    },
-  ])
+  mockSources([source])
   Object.assign(state, {
     hasProjectRef: true,
     enabled: true,
     loading: false,
     flagsLoaded: true,
     orgPending: false,
+    projectPending: false,
     isHighAvailability: false,
     canUseReplication: true,
   })
@@ -168,6 +186,22 @@ it('renders the page body when the preview and project allow access', async () =
   await renderPage()
   expect(await screen.findByText('Wizard form')).toBeInTheDocument()
 })
+it('opens the wizard when the project only has a source in a non-default region', async () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient.setQueryData(replicationKeys.clusters(), regions)
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/sources',
+    response: ({ request }) =>
+      HttpResponse.json<components['schemas']['SourcesResponse_Output']>({
+        sources: new URL(request.url).searchParams.get('cluster_id') === '2' ? [source] : [],
+      }),
+  })
+
+  await renderPage({ queryClient })
+  expect(await screen.findByText('Wizard form')).toBeInTheDocument()
+})
+
 it.each([
   { loading: true },
   { orgPending: true },
@@ -203,27 +237,8 @@ it('returns through the shared router without reloading the toast host', async (
 })
 
 it('returns to the combined list when closing a regional wizard', async () => {
-  const requestedClusters: Array<string | null> = []
-  addAPIMock({
-    method: 'get',
-    path: '/platform/replication/:ref/sources',
-    response: ({ request }) => {
-      requestedClusters.push(new URL(request.url).searchParams.get('cluster_id'))
-      return HttpResponse.json<components['schemas']['SourcesResponse_Output']>({
-        sources: [
-          {
-            id: 42,
-            name: 'default',
-            tenant_id: 'tenant',
-            config: { host: 'localhost', port: 5432, name: 'postgres', username: 'postgres' },
-          },
-        ],
-      })
-    },
-  })
   await renderPage({ clusterId: 'eu-west-1' })
   fireEvent.click(await screen.findByRole('button', { name: 'Wizard form' }))
-  expect(requestedClusters).toContain('eu-west-1')
   expect(state.navigate).toHaveBeenCalledWith({
     ...pipelinesList,
   })
@@ -294,6 +309,22 @@ it('rechecks cached enablement before allowing direct entry', async () => {
   expect(screen.queryByText('Wizard form')).not.toBeInTheDocument()
 })
 
+it('shows a lookup error when a cached source cannot be confirmed on entry', async () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
+  queryClient.setQueryData(replicationKeys.sources('default'), {
+    sources: [{ id: 42, name: 'default' }],
+  })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/replication/:ref/sources',
+    response: () => HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 400 }),
+  })
+
+  await renderPage({ queryClient })
+  expect(await screen.findByText('Failed to retrieve pipeline sources')).toBeVisible()
+  expect(screen.queryByText('Wizard form')).not.toBeInTheDocument()
+})
+
 it('keeps the header and disabled destination step visible while preview access loads', async () => {
   state.loading = true
   await renderPage()
@@ -331,7 +362,7 @@ it('keeps the header visible while source enablement loads', async () => {
   expect(screen.queryByText('Wizard form')).not.toBeInTheDocument()
 })
 
-it('keeps the same live status when loading finishes and the wizard is ready', async () => {
+it('keeps the admitted wizard mounted while the project lookup retries', async () => {
   state.loading = true
   await renderPage()
   const status = screen.getByRole('status', { name: 'Pipeline creation status' })
@@ -339,9 +370,13 @@ it('keeps the same live status when loading finishes and the wizard is ready', a
 
   setState({ loading: false })
 
-  expect(await screen.findByText('Wizard form')).toBeInTheDocument()
+  const wizard = await screen.findByText('Wizard form')
   expect(screen.getByRole('status', { name: 'Pipeline creation status' })).toBe(status)
-  expect(status).toHaveTextContent('Pipeline creation ready')
+  expect(status).toBeEmptyDOMElement()
+
+  setState({ projectPending: true })
+  expect(screen.getByText('Wizard form')).toBe(wizard)
+  expect(status).toBeEmptyDOMElement()
 })
 
 it('keeps the same live status when loading finishes with a redirect', async () => {
