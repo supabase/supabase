@@ -55,6 +55,12 @@ export const logDrainsDestinations: ContentListingGroup = {
       icon: { kind: 'last9', color: '#00B4A0', bg: 'rgba(0,180,160,0.1)' },
     },
     {
+      title: 'Bronto',
+      description: 'Stream logs to Bronto for OpenTelemetry-native observability.',
+      href: '/guides/observability/log-drains#bronto',
+      icon: { kind: 'bronto', color: '#00B4A0', bg: 'rgba(0,180,160,0.1)' },
+    },
+    {
       title: 'Syslog',
       description: 'Forward logs to a remote Syslog receiver over TCP or TLS (RFC 5424).',
       href: '/guides/observability/log-drains#syslog',

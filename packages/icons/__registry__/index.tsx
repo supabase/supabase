@@ -85,6 +85,16 @@ export const Index: Record<string, any> = [
   jsx: "import { BoxPlus } from \"icons\"\n  <BoxPlus/>\n  "
 },
 {
+  name: "bronto",
+  componentName: "Bronto",
+  deprecated: false,
+  raw: "import createSupabaseIcon from '../createSupabaseIcon';\n\n/**\n * @component @name Bronto\n * @description Supabase SVG icon component, renders SVG Element with children.\n *\n * @preview ![img](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDAiIHN0eWxlPSJiYWNrZ3JvdW5kLWNvbG9yOiAjZmZmOyBib3JkZXItcmFkaXVzOiAycHgiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPiAgPHBhdGggZD0iTTMuMDAgMTguNjdMMTAuMzIgMTYuNTlMMTAuMzIgMTguNDhMMTcuNTMgMTguNDhMMTcuODEgMTMuMzdMMTguMjEgOC44OEwyMC4wMSA4Ljg4TDIxLjAwIDcuMDdMMTcuMzcgNS4yOUwxNi4xNSA2LjI2TDE0LjY1IDEwLjMxTDEyLjE0IDEwLjM3TDEwLjA2IDEyLjQwWiIvPgo8L3N2Zz4=)\n *\n * @param {Object} props - Supabase icons props and any valid SVG attribute\n * @returns {JSX.Element} JSX Element\n *\n */\nconst Bronto = createSupabaseIcon(\n  'Bronto',\n  [\n    [\n      'path',\n      {\n        d: 'M3.00 18.67L10.32 16.59L10.32 18.48L17.53 18.48L17.81 13.37L18.21 8.88L20.01 8.88L21.00 7.07L17.37 5.29L16.15 6.26L14.65 10.31L12.14 10.37L10.06 12.40Z',\n        key: 'j9v0f9',\n      },\n    ],\n  ],\n  {\n    fill: 'none',\n    stroke: 'currentColor',\n    strokeWidth: '1.5',\n    strokeLinecap: 'round',\n    strokeLinejoin: 'round',\n  },\n);\n\nexport default Bronto;\n",
+  component: React.lazy(() => import('icons/src/icons/bronto')),
+  import: "import { Bronto } from 'icons'",
+  svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M3.00 18.67L10.32 16.59L10.32 18.48L17.53 18.48L17.81 13.37L18.21 8.88L20.01 8.88L21.00 7.07L17.37 5.29L16.15 6.26L14.65 10.31L12.14 10.37L10.06 12.40Z\"/>\n</svg>",
+  jsx: "import { Bronto } from \"icons\"\n  <Bronto/>\n  "
+},
+{
   name: "bucket-plus",
   componentName: "BucketPlus",
   deprecated: false,

@@ -20332,6 +20332,25 @@
                             }
                           },
                           "title": "otlp"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "region": {
+                              "type": "string"
+                            },
+                            "api_key": {
+                              "type": "string"
+                            },
+                            "dataset": {
+                              "type": "string"
+                            },
+                            "collection": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "title": "bronto"
                         }
                       ]
                     },
@@ -20348,6 +20367,7 @@
                         "s3",
                         "axiom",
                         "last9",
+                        "bronto",
                         "otlp",
                         "syslog"
                       ]
@@ -20725,6 +20745,25 @@
                         },
                         "additionalProperties": false,
                         "title": "otlp"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "region": {
+                            "type": "string"
+                          },
+                          "api_key": {
+                            "type": "string"
+                          },
+                          "dataset": {
+                            "type": "string"
+                          },
+                          "collection": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "title": "bronto"
                       }
                     ]
                   },
@@ -20741,6 +20780,7 @@
                       "s3",
                       "axiom",
                       "last9",
+                      "bronto",
                       "otlp",
                       "syslog"
                     ]
@@ -20955,6 +20995,25 @@
                           }
                         },
                         "title": "otlp"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "region": {
+                            "type": "string"
+                          },
+                          "api_key": {
+                            "type": "string"
+                          },
+                          "dataset": {
+                            "type": "string"
+                          },
+                          "collection": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "title": "bronto"
                       }
                     ]
                   },
@@ -20971,6 +21030,7 @@
                       "s3",
                       "axiom",
                       "last9",
+                      "bronto",
                       "otlp",
                       "syslog"
                     ]
@@ -21190,6 +21250,25 @@
                         },
                         "additionalProperties": false,
                         "title": "otlp"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "region": {
+                            "type": "string"
+                          },
+                          "api_key": {
+                            "type": "string"
+                          },
+                          "dataset": {
+                            "type": "string"
+                          },
+                          "collection": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "title": "bronto"
                       }
                     ]
                   },
@@ -21206,6 +21285,7 @@
                       "s3",
                       "axiom",
                       "last9",
+                      "bronto",
                       "otlp",
                       "syslog"
                     ]

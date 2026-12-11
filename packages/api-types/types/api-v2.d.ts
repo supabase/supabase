@@ -1649,6 +1649,7 @@ export interface components {
             | 'last9'
             | 'otlp'
             | 'syslog'
+            | 'bronto'
           config:
             | {
                 gzip?: boolean
@@ -1712,6 +1713,12 @@ export interface components {
                 }
                 /** @default http/protobuf */
                 protocol?: string
+              }
+            | {
+                api_key?: string
+                region?: string
+                dataset?: string
+                collection?: string
               }
           description?: string
           name: string
@@ -1785,6 +1792,7 @@ export interface components {
             | 'last9'
             | 'otlp'
             | 'syslog'
+            | 'bronto'
           config:
             | {
                 gzip?: boolean
@@ -1848,6 +1856,12 @@ export interface components {
                 }
                 /** @default http/protobuf */
                 protocol: string
+              }
+            | {
+                api_key?: string
+                region?: string
+                dataset?: string
+                collection?: string
               }
           description?: string | null
           name: string
@@ -1908,6 +1922,7 @@ export interface components {
             | 'last9'
             | 'otlp'
             | 'syslog'
+            | 'bronto'
           config:
             | {
                 gzip?: boolean
@@ -1972,6 +1987,12 @@ export interface components {
                 /** @default http/protobuf */
                 protocol: string
               }
+            | {
+                api_key?: string
+                region?: string
+                dataset?: string
+                collection?: string
+              }
           description?: string | null
           name: string
         }
@@ -2026,6 +2047,7 @@ export interface components {
             | 'last9'
             | 'otlp'
             | 'syslog'
+            | 'bronto'
           config?:
             | {
                 gzip?: boolean
@@ -2089,6 +2111,12 @@ export interface components {
                 }
                 /** @default http/protobuf */
                 protocol?: string
+              }
+            | {
+                api_key?: string
+                region?: string
+                dataset?: string
+                collection?: string
               }
           description?: string
           name?: string

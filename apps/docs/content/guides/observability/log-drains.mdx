@@ -1,7 +1,7 @@
 ---
-id: 'log-drains'
-title: 'Log Drains'
-description: 'Getting started with Supabase Log Drains'
+id: "log-drains"
+title: "Log Drains"
+description: "Getting started with Supabase Log Drains"
 tocVideo: A4GFmvgxS-E
 ---
 
@@ -47,15 +47,17 @@ supabase functions new log-receiver
 Update the function body to log the incoming payload:
 
 ```ts
-import 'npm:@supabase/functions-js/edge-runtime.d.ts'
+import "npm:@supabase/functions-js/edge-runtime.d.ts";
 
 Deno.serve(async (req) => {
-  const data = await req.json()
-  console.log(`Received ${data.length} logs, first log:\n ${JSON.stringify(data[0])}`)
-  return new Response(JSON.stringify({ message: 'ok' }), {
-    headers: { 'Content-Type': 'application/json' },
-  })
-})
+  const data = await req.json();
+  console.log(
+    `Received ${data.length} logs, first log:\n ${JSON.stringify(data[0])}`,
+  );
+  return new Response(JSON.stringify({ message: "ok" }), {
+    headers: { "Content-Type": "application/json" },
+  });
+});
 ```
 
 Deploy it:
@@ -86,26 +88,28 @@ Deploying an Edge Function as a log drain target will create a feedback loop —
 Gzip payloads can be decompressed using Node-compatible built-in APIs. See the Edge Function [compression guide](/docs/guides/functions/compression) for more details.
 
 ```ts
-import { gunzipSync } from 'node:zlib'
+import { gunzipSync } from "node:zlib";
 
 Deno.serve(async (req) => {
   try {
-    const contentEncoding = req.headers.get('content-encoding')
-    if (contentEncoding !== 'gzip') {
-      return new Response('Request body is not gzip compressed', { status: 400 })
+    const contentEncoding = req.headers.get("content-encoding");
+    if (contentEncoding !== "gzip") {
+      return new Response("Request body is not gzip compressed", {
+        status: 400,
+      });
     }
 
-    const compressedBody = await req.arrayBuffer()
-    const decompressedBody = gunzipSync(new Uint8Array(compressedBody))
-    const data = JSON.parse(new TextDecoder().decode(decompressedBody))
-    console.log(`Received: ${data.length} logs.`)
+    const compressedBody = await req.arrayBuffer();
+    const decompressedBody = gunzipSync(new Uint8Array(compressedBody));
+    const data = JSON.parse(new TextDecoder().decode(decompressedBody));
+    console.log(`Received: ${data.length} logs.`);
 
-    return new Response('ok', { headers: { 'Content-Type': 'text/plain' } })
+    return new Response("ok", { headers: { "Content-Type": "text/plain" } });
   } catch (error) {
-    console.error('Error:', error)
-    return new Response('Error processing request', { status: 500 })
+    console.error("Error:", error);
+    return new Response("Error processing request", { status: 500 });
   }
-})
+});
 ```
 
 </details>
@@ -309,6 +313,25 @@ Logs are sent to Last9 using its OpenTelemetry-native ingestion endpoint. Creden
 **Steps:**
 
 1. In the Last9 dashboard, open the OTEL integration panel and note your region, username, and password.
+2. Create the drain in [Project Settings > Log Drains](/dashboard/project/_/settings/log-drains).
+
+## Bronto
+
+Logs are sent to Bronto using its OpenTelemetry-native ingestion endpoint and an api key.
+
+**Required configuration:**
+
+- Region — your Bronto account region (US/EU, etc.).
+- API Key — a Bronto API key with ingestion permissions.
+
+**Optional Additional Configuration**
+
+- Dataset — Name of the Bronto dataset in which to store data.
+- Collection - Namespace of the data in the event you want to group multiple datasets.
+
+**Steps:**
+
+1. In Bronto, create an API key with ingestion permissions.
 2. Create the drain in [Project Settings > Log Drains](/dashboard/project/_/settings/log-drains).
 
 ## Syslog

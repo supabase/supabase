@@ -38,6 +38,7 @@ import { z } from 'zod'
 import {
   DATADOG_REGIONS,
   LAST9_REGIONS,
+  BRONTO_REGIONS,
   LOG_DRAIN_TYPES,
   LogDrainType,
   OTLP_PROTOCOLS,
@@ -143,6 +144,14 @@ const last9Schema = z.object({
   password: z.string().min(1, { message: 'Password is required' }),
 })
 
+const brontoSchema = z.object({
+  type: z.literal('bronto'),
+  api_key: z.string().min(1, { message: 'API key is required' }),
+  region: z.string().min(1, { message: 'Region is required' }),
+  dataset: z.string().optional(),
+  collection: z.string().optional(),
+})
+
 const otlpFields = {
   type: z.literal('otlp'),
   endpoint: httpEndpointUrlSchema({
@@ -190,6 +199,7 @@ const formUnion = z.discriminatedUnion('type', [
   last9Schema,
   otlpFormSchema,
   syslogSchema,
+  brontoSchema,
 ])
 
 const submitUnion = z.discriminatedUnion('type', [
@@ -202,6 +212,7 @@ const submitUnion = z.discriminatedUnion('type', [
   last9Schema,
   otlpSubmitSchema,
   syslogSchema,
+  brontoSchema,
 ])
 
 const formSchema = z
@@ -347,6 +358,8 @@ export function LogDrainDestinationSheetForm({
       region: config?.region || '',
       username: config?.username || '',
       password: config?.password || '',
+      dataset: config?.dataset || '',
+      collection: config?.collection || '',
       dsn: config?.dsn || '',
       s3_bucket: config?.s3_bucket || '',
       storage_region: config?.storage_region || '',
@@ -924,6 +937,79 @@ export function LogDrainDestinationSheetForm({
                     )}
                   </>
                 )}
+
+                {type === 'bronto' ? (
+                  <div className="grid gap-4 px-content">
+                    <LogDrainFormItem
+                      type="password"
+                      value="api_key"
+                      label="Bronto API Key"
+                      formControl={form.control}
+                      description={
+                        <>
+                          The API Key created within Bronto.{' '}
+                          <a
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm underline transition hover:text-foreground"
+                            href="https://app.eu.bronto.io/settings/api-keys"
+                          >
+                            https://app.eu.bronto.io/settings/api-keys
+                          </a>
+                        </>
+                      }
+                    />
+                    <FormField
+                      name="region"
+                      control={form.control}
+                      render={({ field }) => (
+                        <FormItemLayout
+                          layout="horizontal"
+                          label={'Region'}
+                          description={
+                            <p>
+                              Region that the Bronto account is in.
+                            </p>
+                          }
+                        >
+                          <FormControl>
+                            <Select value={field.value} onValueChange={field.onChange}>
+                              <SelectTrigger className="col-span-3">
+                                <SelectValue placeholder="Select a region" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectGroup>
+                                  <SelectLabel>Region</SelectLabel>
+                                  {BRONTO_REGIONS.map((reg) => (
+                                    <SelectItem key={reg.value} value={reg.value}>
+                                      {reg.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectGroup>
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                        </FormItemLayout>
+                      )}
+                    />
+                    <LogDrainFormItem
+                      type="text"
+                      value="dataset"
+                      label="Dataset"
+                      placeholder="unknown_dataset"
+                      formControl={form.control}
+                      description="Optional Name of the dataset to send logs to."
+                    />
+                    <LogDrainFormItem
+                      type="text"
+                      value="collection"
+                      label="Collection"
+                      placeholder="default"
+                      formControl={form.control}
+                      description="Optional namespace of the dataset for grouping datasets."
+                    />
+                  </div>
+                ): null}
                 {HEADER_ENABLED_TYPES.includes(type as (typeof HEADER_ENABLED_TYPES)[number]) && (
                   <div className="px-content">
                     <FormField

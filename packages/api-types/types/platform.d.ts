@@ -6386,10 +6386,26 @@ export interface components {
             /** @default http/protobuf */
             protocol?: string
           }
+        | {
+            api_key?: string
+            region?: string
+            dataset?: string
+            collection?: string
+          }
       description?: string
       name: string
       /** @enum {string} */
-      type: 'webhook' | 'datadog' | 'loki' | 'sentry' | 's3' | 'axiom' | 'last9' | 'otlp' | 'syslog'
+      type:
+        | 'webhook'
+        | 'datadog'
+        | 'loki'
+        | 'sentry'
+        | 's3'
+        | 'axiom'
+        | 'last9'
+        | 'otlp'
+        | 'syslog'
+        | 'bronto'
     }
     CreateBucketIndexBody: {
       /** @enum {string} */
@@ -10536,6 +10552,12 @@ export interface components {
             /** @default http/protobuf */
             protocol: string
           }
+        | {
+            api_key?: string
+            region?: string
+            dataset?: string
+            collection?: string
+          }
       description?: string | null
       readonly id: number
       readonly metadata: {
@@ -10557,6 +10579,7 @@ export interface components {
         | 's3'
         | 'axiom'
         | 'last9'
+        | 'bronto'
         | 'otlp'
         | 'syslog'
     }
@@ -15066,6 +15089,12 @@ export interface components {
             /** @default http/protobuf */
             protocol?: string
           }
+        | {
+            api_key?: string
+            region?: string
+            dataset?: string
+            collection?: string
+          }
       description?: string
       name?: string
       /** @enum {string} */
@@ -15077,6 +15106,7 @@ export interface components {
         | 's3'
         | 'axiom'
         | 'last9'
+        | 'bronto'
         | 'otlp'
         | 'syslog'
     }
