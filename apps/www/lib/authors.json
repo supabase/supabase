@@ -1226,5 +1226,13 @@
     "position": "Storage Engineer",
     "author_url": "https://github.com/TylerHillery",
     "author_image_url": "https://github.com/TylerHillery.png"
+  },
+  {
+    "author_id": "mrinal_paliwal",
+    "author": "Mrinal Paliwal",
+    "username": "mnpw",
+    "position": "Engineering",
+    "author_url": "https://github.com/mnpw",
+    "author_image_url": "https://github.com/mnpw.png"
   }
 ]
