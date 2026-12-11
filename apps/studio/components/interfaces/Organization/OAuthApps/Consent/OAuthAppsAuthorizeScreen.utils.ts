@@ -194,8 +194,8 @@ export function getInitialProjectRefs({
   projectRef,
 }: {
   isProjectScopingModeEnabled: boolean
-  approvedProjectRefs: string[] | undefined
-  existingGrantProjectRefs: string[] | null | undefined
+  approvedProjectRefs: readonly string[] | undefined
+  existingGrantProjectRefs: readonly string[] | null | undefined
   projectRef: string | undefined
 }): string[] {
   if (!isProjectScopingModeEnabled) return []
@@ -226,14 +226,14 @@ export function getInitialProjectSelection({
   initialProjects,
   maxSelected,
 }: {
-  existingGrant: { project_refs: string[] | null } | null
+  existingGrant: { project_refs: readonly string[] | null } | null
   approvedOrganizationSlug: string | undefined
-  approvedProjectRefs: string[] | undefined
+  approvedProjectRefs: readonly string[] | undefined
   projectRef: string | undefined
   databaseAccess: unknown
   isProjectScopingModeEnabled: boolean
   hasInitialRefs: boolean
-  initialProjects: Pick<OrgProject, 'ref' | 'status'>[] | undefined
+  initialProjects: readonly Pick<OrgProject, 'ref' | 'status'>[] | undefined
   maxSelected: number
 }): InitialProjectSelection {
   const hasAllProjectsGrant = existingGrant !== null && !existingGrant?.project_refs?.length
@@ -251,7 +251,7 @@ export function getInitialProjectSelection({
     return { type: 'all-projects' }
   }
 
-  let projectRefs = projectRef !== undefined ? [projectRef] : []
+  let projectRefs: readonly string[] = projectRef !== undefined ? [projectRef] : []
   if (existingGrant?.project_refs) projectRefs = existingGrant.project_refs
   if (approvedProjectRefs) projectRefs = approvedProjectRefs
 
