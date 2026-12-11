@@ -344,14 +344,14 @@ jobs:
       - name: check for file changes
         id: git_status
         run: |
-          echo "status=$(git status -s)" >> $GITHUB_OUTPUT
+          echo "status=$(git status -s -- database.types.ts)" >> $GITHUB_OUTPUT
       - name: Commit files
         if: ${{contains(steps.git_status.outputs.status, ' ')}}
         run: |
           git add database.types.ts
           git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git commit -m "Update database types" -a
+          git commit -m "Update database types"
       - name: Push changes
         if: ${{contains(steps.git_status.outputs.status, ' ')}}
         uses: ad-m/github-push-action@master
