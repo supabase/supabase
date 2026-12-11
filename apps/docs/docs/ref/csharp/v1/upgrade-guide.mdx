@@ -1,0 +1,462 @@
+---
+id: upgrade-guide
+title: Upgrade to supabase-csharp v8
+description: 'Learn how to upgrade to supabase-csharp v8.'
+---
+
+This guide covers the breaking changes in v8 and how to update your code. For the full list of changes, see the [changelog](https://github.com/supabase/supabase-csharp/blob/master/CHANGELOG.md).
+
+All `Supabase.*` packages share one version number, so v8 applies to every package at once.
+
+## Upgrade the client library
+
+<RefSubLayout.EducationRow>
+  <RefSubLayout.Details>
+
+    Install the latest `Supabase` package. Upgrade any `Supabase.*` package you reference directly to v8 as well.
+
+  </RefSubLayout.Details>
+  <RefSubLayout.Examples>
+
+```sh
+dotnet add package Supabase
+```
+
+  </RefSubLayout.Examples>
+</RefSubLayout.EducationRow>
+
+### Target .NET Standard 2.1
+
+<RefSubLayout.EducationRow>
+  <RefSubLayout.Details>
+
+    Every package now targets `netstandard2.1` instead of `netstandard2.0`. This gives the SDK access to newer runtime APIs.
+
+    Your project already supports `netstandard2.1` if it runs on .NET Core 3.0 or later, .NET 5 or later, recent MAUI, Mono 6.4 or later, or recent Xamarin.
+
+    .NET Framework stops at `netstandard2.0`, so projects on any .NET Framework version can no longer reference these packages. The same applies to Mono before 6.4 and older Xamarin or Unity versions. Move the project to a runtime that supports `netstandard2.1`, such as .NET 8 or later.
+
+  </RefSubLayout.Details>
+</RefSubLayout.EducationRow>
+
+## Serialization
+
+<RefSubLayout.EducationRow>
+  <RefSubLayout.Details>
+
+    The SDK now uses `System.Text.Json` instead of `Newtonsoft.Json`. `System.Text.Json` ships with the .NET runtime, so the SDK has fewer dependencies and supports trimming and ahead-of-time (AOT) compilation.
+
+    The wire format has not changed. If you only call SDK methods such as `Table<T>()`, `Auth`, `Realtime`, and `Storage`, you do not need to change anything.
+
+    Update your code if you define models with JSON attributes, call `JsonConvert` directly, or pass serialization settings to the SDK.
+
+  </RefSubLayout.Details>
+</RefSubLayout.EducationRow>
+
+### Model attributes
+
+<RefSubLayout.EducationRow>
+  <RefSubLayout.Details>
+
+    Switch model attributes to their `System.Text.Json.Serialization` versions:
+
+    - Replace `using Newtonsoft.Json;` with `using System.Text.Json.Serialization;`.
+    - Replace `[JsonProperty("name")]` with `[JsonPropertyName("name")]`.
+    - Remove `[JsonObject(...)]`.
+    - Keep `[JsonIgnore]`. It exists in both libraries.
+    - Replace `NullValueHandling` with `[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]`.
+
+  </RefSubLayout.Details>
+  <RefSubLayout.Examples>
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="v1"
+  queryGroup="version"
+>
+<TabPanel id="v1" label="Before">
+
+```csharp
+using Newtonsoft.Json;
+
+[JsonObject(MemberSerialization = MemberSerialization.OptIn)]
+public class MyModel
+{
+    [JsonProperty("user_id")]
+    public int UserId { get; set; }
+}
+```
+
+</TabPanel>
+<TabPanel id="v8" label="After">
+
+```csharp
+using System.Text.Json.Serialization;
+
+public class MyModel
+{
+    [JsonPropertyName("user_id")]
+    public int UserId { get; set; }
+}
+```
+
+</TabPanel>
+</Tabs>
+
+  </RefSubLayout.Examples>
+</RefSubLayout.EducationRow>
+
+### Direct serialization calls
+
+<RefSubLayout.EducationRow>
+  <RefSubLayout.Details>
+
+    Replace `JsonConvert` with `JsonSerializer`. For most calls, the swap is one to one.
+
+    `Newtonsoft.Json` reads numbers stored as strings by default. To keep that behavior, pass `JsonSerializerOptions` with `NumberHandling = JsonNumberHandling.AllowReadingFromString`.
+
+  </RefSubLayout.Details>
+  <RefSubLayout.Examples>
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="v1"
+  queryGroup="version"
+>
+<TabPanel id="v1" label="Before">
+
+```csharp
+using Newtonsoft.Json;
+
+var json = JsonConvert.SerializeObject(obj);
+var model = JsonConvert.DeserializeObject<MyModel>(json);
+```
+
+</TabPanel>
+<TabPanel id="v8" label="After">
+
+```csharp
+using System.Text.Json;
+
+var json = JsonSerializer.Serialize(obj);
+var model = JsonSerializer.Deserialize<MyModel>(json);
+```
+
+</TabPanel>
+</Tabs>
+
+  </RefSubLayout.Examples>
+</RefSubLayout.EducationRow>
+
+### Serialization options
+
+<RefSubLayout.EducationRow>
+  <RefSubLayout.Details>
+
+    Replace `JsonSerializerSettings` with `JsonSerializerOptions`. Option types such as `ClientOptions` and `PostgrestOptions` keep the same shape. Where they take serialization options, they now take the `System.Text.Json` types.
+
+  </RefSubLayout.Details>
+  <RefSubLayout.Examples>
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="v1"
+  queryGroup="version"
+>
+<TabPanel id="v1" label="Before">
+
+```csharp
+var settings = new JsonSerializerSettings
+{
+    NullValueHandling = NullValueHandling.Ignore
+};
+```
+
+</TabPanel>
+<TabPanel id="v8" label="After">
+
+```csharp
+var options = new JsonSerializerOptions
+{
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+};
+```
+
+</TabPanel>
+</Tabs>
+
+  </RefSubLayout.Examples>
+</RefSubLayout.EducationRow>
+
+## Database
+
+### `Delete()` returns the deleted rows
+
+<RefSubLayout.EducationRow>
+  <RefSubLayout.Details>
+
+    The parameterless `Delete()` now returns `Task<ModeledResponse<TModel>>` instead of `Task`.
+
+    PostgREST does not return an error when a delete matches no rows or a Row Level Security policy blocks it. The old return type dropped the response, so you could not tell whether any rows were deleted ([#334](https://github.com/supabase-community/supabase-csharp/issues/334)). The deleted rows are now in `Models`. The SDK still does not throw on an empty delete.
+
+    If you `await` the call and ignore the result, recompile against v8. No code change is needed. If you store the call as a `Task` or a `Func<Task>`, change the type to `Task<ModeledResponse<TModel>>`.
+
+    The `Delete(TModel model)` overload has not changed.
+
+  </RefSubLayout.Details>
+  <RefSubLayout.Examples>
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="v1"
+  queryGroup="version"
+>
+<TabPanel id="v1" label="Before">
+
+```csharp
+await client.Table<Todo>()
+    .Filter("id", Operator.Equals, "1")
+    .Delete();
+```
+
+</TabPanel>
+<TabPanel id="v8" label="After">
+
+```csharp
+var response = await client.Table<Todo>()
+    .Filter("id", Operator.Equals, "1")
+    .Delete();
+
+if (response.Models.Count == 0)
+{
+    // The row did not exist, or an RLS policy hid it.
+}
+```
+
+</TabPanel>
+</Tabs>
+
+  </RefSubLayout.Examples>
+</RefSubLayout.EducationRow>
+
+### `Single()` throws when more than one row matches
+
+<RefSubLayout.EducationRow>
+  <RefSubLayout.Details>
+
+    `Single()` returns `null` for zero rows and the model for one row. When more than one row matches, it now throws a `PostgrestException` instead of returning `null`.
+
+    Before v8, zero matches and several matches both returned `null`. A filter that matched too many rows looked the same as "not found" ([#300](https://github.com/supabase-community/supabase-csharp/issues/300)). Now `null` always means no match.
+
+    If your filter targets a primary key or a unique column, nothing changes. Otherwise, catch the exception or narrow the filter to one row. The exception has a `StatusCode` of `406`.
+
+  </RefSubLayout.Details>
+  <RefSubLayout.Examples>
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="v1"
+  queryGroup="version"
+>
+<TabPanel id="v1" label="Before">
+
+```csharp
+var todo = await client.Table<Todo>()
+    .Filter("name", Operator.Equals, "walk the dog")
+    .Single();
+
+if (todo is null)
+{
+    // No match, or more than one match.
+}
+```
+
+</TabPanel>
+<TabPanel id="v8" label="After">
+
+```csharp
+try
+{
+    var todo = await client.Table<Todo>()
+        .Filter("name", Operator.Equals, "walk the dog")
+        .Single();
+
+    if (todo is null)
+    {
+        // No match.
+    }
+}
+catch (PostgrestException ex)
+{
+    // More than one row matched.
+}
+```
+
+</TabPanel>
+</Tabs>
+
+  </RefSubLayout.Examples>
+</RefSubLayout.EducationRow>
+
+## Auth
+
+### OAuth `state` removed
+
+<RefSubLayout.EducationRow>
+  <RefSubLayout.Details>
+
+    `SignInOptions.State` and `ProviderAuthState.State` are gone. The SDK no longer adds a `state` parameter to the provider authorize URL.
+
+    The Auth server creates and checks the OAuth `state` itself. A client-side `state` clashed with it and made social sign-in fail with `error_code=bad_oauth_state` ([#377](https://github.com/supabase-community/supabase-csharp/issues/377)).
+
+    Delete any use of `State`. Sign-in works without it. If you used `state` for CSRF checks, put your own token in the `RedirectTo` query string. The Auth server keeps that query string and sends it back to your callback, where you can check it. `ProviderAuthState.PKCEVerifier` is still available.
+
+  </RefSubLayout.Details>
+  <RefSubLayout.Examples>
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="v1"
+  queryGroup="version"
+>
+<TabPanel id="v1" label="Before">
+
+```csharp
+var auth = await client.SignIn(Provider.Google, new SignInOptions
+{
+    FlowType = OAuthFlowType.PKCE,
+    State = myCsrfToken,
+});
+```
+
+</TabPanel>
+<TabPanel id="v8" label="After">
+
+```csharp
+var auth = await client.SignIn(Provider.Google, new SignInOptions
+{
+    FlowType = OAuthFlowType.PKCE,
+    RedirectTo = $"https://example.com/callback?csrf={myCsrfToken}",
+});
+
+// In the callback, check the csrf query parameter, then exchange the code:
+// await client.ExchangeCodeForSession(storedPkceVerifier, code);
+```
+
+</TabPanel>
+</Tabs>
+
+  </RefSubLayout.Examples>
+</RefSubLayout.EducationRow>
+
+### A failed token refresh keeps the session
+
+<RefSubLayout.EducationRow>
+  <RefSubLayout.Details>
+
+    Before v8, `RetrieveSessionAsync` destroyed the session when a refresh failed for any reason. An app that started offline lost its saved session and the user had to sign in again ([#390](https://github.com/supabase-community/supabase-csharp/issues/390)).
+
+    Now only an invalid refresh token signs the user out. A network error, a timeout, or a 5xx response keeps the session, and the next refresh tries again. When the client is offline, the method returns the saved session instead of throwing.
+
+    Update your code if you detected a failed refresh through a `null` return, the offline exception, or the `SignedOut` event. A returned session no longer guarantees a valid access token.
+
+  </RefSubLayout.Details>
+</RefSubLayout.EducationRow>
+
+### `PingCheck` renamed to `PingCheckAsync`
+
+<RefSubLayout.EducationRow>
+  <RefSubLayout.Details>
+
+    `NetworkStatus.PingCheck` is now `NetworkStatus.PingCheckAsync`, to match the .NET naming rule for async methods.
+
+  </RefSubLayout.Details>
+  <RefSubLayout.Examples>
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="v1"
+  queryGroup="version"
+>
+<TabPanel id="v1" label="Before">
+
+```csharp
+var isOnline = await networkStatus.PingCheck(url);
+```
+
+</TabPanel>
+<TabPanel id="v8" label="After">
+
+```csharp
+var isOnline = await networkStatus.PingCheckAsync(url);
+```
+
+</TabPanel>
+</Tabs>
+
+  </RefSubLayout.Examples>
+</RefSubLayout.EducationRow>
+
+## Realtime
+
+### Register `postgres_changes` listeners before `Subscribe()`
+
+<RefSubLayout.EducationRow>
+  <RefSubLayout.Details>
+
+    Adding a `postgres_changes` listener after `Subscribe()` now throws a `RealtimeException`. This applies to `Channel.OnPostgresChange(...)`, `Client.On(...)`, and `Channel.Register(...)`.
+
+    The channel sends its `postgres_changes` listeners to the server when it joins. A listener added later never received events ([#385](https://github.com/supabase-community/supabase-csharp/issues/385)). The SDK now throws instead.
+
+    Register every `postgres_changes` listener before you call `Subscribe()`. To listen for other changes later, create a new channel.
+
+  </RefSubLayout.Details>
+  <RefSubLayout.Examples>
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="v1"
+  queryGroup="version"
+>
+<TabPanel id="v1" label="Before">
+
+```csharp
+var channel = client.Realtime.Channel("public", "todos");
+channel.OnPostgresChange(OnInsert, ListenType.Inserts);
+await channel.Subscribe();
+
+// Accepted, but never received events
+channel.OnPostgresChange(OnUpdate, ListenType.Updates);
+```
+
+</TabPanel>
+<TabPanel id="v8" label="After">
+
+```csharp
+var channel = client.Realtime.Channel("public", "todos");
+channel.OnPostgresChange(OnInsert, ListenType.Inserts);
+channel.OnPostgresChange(OnUpdate, ListenType.Updates);
+await channel.Subscribe();
+```
+
+</TabPanel>
+</Tabs>
+
+  </RefSubLayout.Examples>
+</RefSubLayout.EducationRow>
