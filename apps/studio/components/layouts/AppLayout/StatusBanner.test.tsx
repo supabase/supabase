@@ -114,7 +114,7 @@ describe('StatusBanner', () => {
 
   test('keeps the project update banner without a self-link on Updates', async () => {
     customRender(<ProjectUpdateBanner />, {
-      initialUrl: '/project/project-a/settings/updates#upcoming-update',
+      initialUrl: '/project/project-a/settings/update',
     })
 
     expect(await screen.findByText('Project update scheduled')).toBeInTheDocument()
@@ -194,7 +194,7 @@ describe('StatusBanner', () => {
 
     expect(await screen.findByRole('link', { name: 'View details' })).toHaveAttribute(
       'href',
-      '/project/project-a/settings/updates#upcoming-update'
+      '/project/project-a/settings/update'
     )
 
     mswServer.use(

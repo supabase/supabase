@@ -62,7 +62,7 @@ export function ProjectUpdates({ projectRef }: { projectRef: string }) {
 
   return (
     <>
-      <PageSection id="upcoming-update">
+      <PageSection>
         <PageSectionMeta>
           <PageSectionSummary>
             <PageSectionTitle>Upcoming update</PageSectionTitle>

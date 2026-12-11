@@ -62,7 +62,6 @@ function ProjectUpdateNotice({ projectRef }: { projectRef: string }) {
             <Link
               to="/project/$ref/settings/updates"
               params={{ ref: projectRef }}
-              hash="upcoming-update"
               className="whitespace-nowrap font-normal text-foreground-light"
             >
               View details
