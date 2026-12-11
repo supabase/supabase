@@ -291,7 +291,12 @@ const ComposedChartHandler = ({
 
   if (!combinedData) {
     return (
-      <div className="flex h-64 w-full flex-col items-center justify-center gap-y-2 border border-dashed rounded-md">
+      <div
+        className={cn(
+          'flex min-h-64 w-full flex-col items-center justify-center gap-y-2 border border-dashed rounded-md',
+          className
+        )}
+      >
         <WarningIcon />
         <p className="text-xs text-foreground-lighter">Unable to load data for {label}</p>
       </div>
@@ -401,7 +406,8 @@ export function LazyComposedChartHandler(props: ComposedChartHandlerProps) {
   const anchorId = props.id ?? props.label.toLowerCase().replaceAll(' ', '-')
   return (
     <LazyChartWrapper id={anchorId}>
-      <ComposedChartHandler {...props} />
+      {/* Fill the grid cell so cards in the same row share a height, with or without a legend */}
+      <ComposedChartHandler {...props} className={cn('h-full', props.className)} />
     </LazyChartWrapper>
   )
 }
