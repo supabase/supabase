@@ -50,7 +50,6 @@ import { RegionsList, SmartRegionsList } from './markdown-schema/RegionsList'
 import { SharedData } from './markdown-schema/SharedData'
 import { StepHike } from './markdown-schema/StepHike'
 import { TabPanel } from './markdown-schema/TabPanel'
-import { TerraformProviderSchema } from './markdown-schema/TerraformProviderSchema'
 import { WrapperDashboardIntegration } from './markdown-schema/WrapperDashboardIntegration'
 import {
   collectMarkdownSources,
@@ -222,7 +221,6 @@ const SCHEMA: ComponentSchema = {
   ContentListings,
   NavData,
   SharedData,
-  TerraformProviderSchema,
   WrapperDashboardIntegration,
 }
 

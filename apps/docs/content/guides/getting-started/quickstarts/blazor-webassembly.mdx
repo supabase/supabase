@@ -1,0 +1,154 @@
+---
+title: 'Use Supabase with Blazor WebAssembly'
+subtitle: 'Learn how to create a Supabase project, add some sample data to your database, and query the data from a Blazor WebAssembly app.'
+breadcrumb: 'Framework Quickstarts'
+---
+
+<AiPrompt id="blazor-webassembly" />
+
+<$Partial path="quickstart_db_setup.mdx" />
+
+## 3. Create a Blazor WebAssembly app [#create-an-app]
+
+Create a Blazor WebAssembly app with the .NET CLI. This guide uses .NET 11.
+
+```bash
+dotnet new blazorwasm -o InstrumentsApp
+cd InstrumentsApp
+```
+
+## 4. Set up AI tooling (optional) [#set-up-ai-tooling]
+
+<$Partial path="quickstart_ai_tooling.mdx" />
+
+## 5. Install the Supabase client library [#install-the-client-library]
+
+Install the [`Supabase.Extensions.DependencyInjection`](https://www.nuget.org/packages/Supabase.Extensions.DependencyInjection) package from NuGet. This package includes the `Supabase` package and adds the `AddSupabase()` method, which registers the client with the app's services.
+
+```bash
+dotnet add package Supabase.Extensions.DependencyInjection
+```
+
+## 6. Create the Supabase client [#create-the-client]
+
+Register the client in `Program.cs` with `AddSupabase()`. The app's components share this one client. Replace the two placeholders with your project URL and publishable key. You can get both from the following helper, or from the project [**Connect** panel](/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=dotnet):
+
+<Button variant="primary" asChild>
+  <a href="/dashboard/project/_?showConnect=true&connectTab=frameworks&framework=dotnet">
+    Open Connect panel
+  </a>
+</Button>
+
+```csharp name=Program.cs
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using InstrumentsApp;
+using Supabase.Extensions.DependencyInjection;
+
+var builder = WebAssemblyHostBuilder.CreateDefault(args);
+builder.RootComponents.Add<App>("#app");
+builder.RootComponents.Add<HeadOutlet>("head::after");
+
+builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+
+builder.Services.AddSupabase(
+    supabaseUrl: "YOUR_SUPABASE_URL",
+    supabaseKey: "YOUR_SUPABASE_PUBLISHABLE_KEY");
+
+await builder.Build().RunAsync();
+```
+
+<$Partial path="api_settings.mdx" variables={{ "framework": "dotnet", "tab": "frameworks" }} />
+
+<Admonition type="note">
+
+A Blazor WebAssembly app runs in the browser and can't read environment variables, so this guide puts the project URL and publishable key in `Program.cs`. The publishable key is safe to ship in your app, because Row Level Security and database privileges control access to your data.
+
+</Admonition>
+
+## 7. Create a data model for instruments [#create-a-data-model-for-instruments]
+
+Create an `Instrument.cs` file in the project folder. The attributes map the class to the `instruments` table and its properties to the columns.
+
+```csharp name=Instrument.cs
+using Supabase.Postgrest.Attributes;
+using Supabase.Postgrest.Models;
+
+namespace InstrumentsApp;
+
+[Table("instruments")]
+public class Instrument : BaseModel
+{
+    [PrimaryKey("id")]
+    public long Id { get; set; }
+
+    [Column("name")]
+    public string Name { get; set; } = string.Empty;
+}
+```
+
+## 8. Query data from the app [#query-data]
+
+Replace the contents of `Pages/Home.razor`. The page injects the client, queries the `instruments` table when it loads, and lists each instrument name.
+
+```razor name=Pages/Home.razor
+@page "/"
+@inject Supabase.Client Supabase
+
+<PageTitle>Instruments</PageTitle>
+
+<h1>Instruments</h1>
+
+@if (error is not null)
+{
+    <p>Error loading instruments: @error</p>
+}
+else
+{
+    <ul>
+        @foreach (var instrument in instruments)
+        {
+            <li>@instrument.Name</li>
+        }
+    </ul>
+}
+
+@code {
+    private List<Instrument> instruments = new();
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var response = await Supabase.From<Instrument>().Get();
+            instruments = response.Models;
+        }
+        catch (Exception e)
+        {
+            error = e.Message;
+        }
+    }
+}
+```
+
+## 9. Start the app [#start-the-app]
+
+Start the development server:
+
+```bash
+dotnet run
+```
+
+Open the `localhost` URL that the terminal prints. The page lists `violin`, `viola`, and `cello`.
+
+<$Partial path="quickstart_going_to_production.mdx" />
+
+## Next steps
+
+Build on this app with the following resources:
+
+- Set up [Auth](/docs/guides/auth) for your app
+- Explore the [C# reference](/docs/reference/csharp/introduction)
+- [Insert more data](/docs/guides/database/import-data) into your database
+- Upload and serve static files using [Storage](/docs/guides/storage)

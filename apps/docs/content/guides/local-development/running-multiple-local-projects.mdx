@@ -282,7 +282,6 @@ Keep these differences in mind when you turn the setting on for an app that used
 - Local projects started this way keep separate data. Turning on the setting doesn't copy the database from a local project you started with the default `supabase start`. It also doesn't stop that local project.
 - `supabase stop --no-backup` and `supabase stop --project-id` aren't available. Use `supabase stack destroy` to remove data and `supabase stack stop --all` to stop every local project.
 - The `-o` and `--output` flags aren't available. Use `--output-format` instead, and `--env` in place of `-o env`.
-- `functions serve` needs a running local project. Start one with `supabase start` first.
 
 ## Limitations
 
