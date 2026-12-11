@@ -8,10 +8,11 @@ import { MessageActions } from './Message.Actions'
 import type { AddToolApprovalResponse, MessageInfo } from './Message.Context'
 import { MessageProvider, useMessageActionsContext, useMessageInfoContext } from './Message.Context'
 import { MessageDisplay } from './Message.Display'
+import { useTurnStart } from './Message.timing'
 
 function AssistantMessage({ message }: { message: VercelMessage }) {
   const { onBranch, onCancelEdit, onRate } = useMessageActionsContext()
-  const { id, variant, state, isLastMessage, readOnly, rating, isLoading } = useMessageInfoContext()
+  const { id, variant, state, readOnly, rating, isLoading } = useMessageInfoContext()
 
   const handleRate = (newRating: 'positive' | 'negative', reason?: string) => {
     onRate?.(id, newRating, reason)
@@ -28,6 +29,7 @@ function AssistantMessage({ message }: { message: VercelMessage }) {
   return (
     <MessageDisplay.Container
       className={cn(
+        'mt-3',
         variant === 'warning' && 'bg-warning-200',
         state === 'predecessor-editing' && 'opacity-50 transition-opacity cursor-pointer'
       )}
@@ -37,7 +39,7 @@ function AssistantMessage({ message }: { message: VercelMessage }) {
         <MessageDisplay.Content message={message} />
       </MessageDisplay.MainArea>
       {!readOnly && onRate && !isLoading && (
-        <MessageActions alwaysShow={isLastMessage}>
+        <MessageActions>
           <MessageActions.Copy onClick={handleCopy} />
           <MessageActions.ThumbsUp
             onClick={() => handleRate('positive')}
@@ -57,25 +59,30 @@ function AssistantMessage({ message }: { message: VercelMessage }) {
 }
 
 function UserMessage({ message }: { message: VercelMessage }) {
-  const { id, variant, state } = useMessageInfoContext()
+  const { id, variant, state, isLoading, isLastMessage } = useMessageInfoContext()
   const { onCancelEdit, onEdit, onDelete } = useMessageActionsContext()
+  useTurnStart(isLoading && !!isLastMessage)
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false)
 
   return (
     <>
       <MessageDisplay.Container
         className={cn(
-          'mt-6 text-foreground',
-          variant === 'warning' && 'bg-warning-200',
+          'mt-12 text-foreground w-full max-w-3xl mx-auto flex flex-col items-end',
           state === 'predecessor-editing' && 'opacity-50 transition-opacity cursor-pointer'
         )}
         onClick={state === 'predecessor-editing' ? onCancelEdit : undefined}
       >
-        <MessageDisplay.MainArea className="w-full max-w-3xl mx-auto">
-          <MessageDisplay.ProfileImage />
+        <MessageDisplay.ProfileImage />
+        <MessageDisplay.MainArea
+          className={cn(
+            'mt-2 max-w-[80%] rounded-2xl bg-muted px-4 py-2.5 text-foreground',
+            variant === 'warning' && 'bg-warning-200'
+          )}
+        >
           <MessageDisplay.Content message={message} />
         </MessageDisplay.MainArea>
-        <MessageActions>
+        <MessageActions align="end">
           <MessageActions.Edit
             onClick={state === 'idle' ? () => onEdit(id) : onCancelEdit}
             tooltip={state === 'idle' ? 'Edit message' : 'Cancel editing'}

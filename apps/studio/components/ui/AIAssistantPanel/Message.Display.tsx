@@ -3,8 +3,9 @@ import { memo, type PropsWithChildren } from 'react'
 import { cn } from 'ui'
 
 import { useMessageInfoContext } from './Message.Context'
-import { MessagePartSwitcher, MessagePartToolGroup } from './Message.Parts'
-import { groupMessageParts, isRunningToolCall } from './Message.Parts.utils'
+import { MessagePartSwitcher, MessagePartToolGroup, MessagePartWorkGroup } from './Message.Parts'
+import { groupMessageParts, isRunningToolCall, splitWorkItems } from './Message.Parts.utils'
+import { useWorkDuration } from './Message.timing'
 import { MessageMarkdown } from './MessageMarkdown'
 import { ProfileImage as ProfileImageDisplay } from '@/components/ui/ProfileImage'
 import { useProfileNameAndPicture } from '@/lib/profile'
@@ -12,11 +13,7 @@ import { useProfileNameAndPicture } from '@/lib/profile'
 function MessageDisplayProfileImage() {
   const { username, avatarUrl } = useProfileNameAndPicture()
   return (
-    <ProfileImageDisplay
-      alt={username}
-      src={avatarUrl}
-      className="w-5 h-5 shrink-0 rounded-full translate-y-0.5"
-    />
+    <ProfileImageDisplay alt={username} src={avatarUrl} className="w-6 h-6 shrink-0 rounded-full" />
   )
 }
 
@@ -47,7 +44,7 @@ const MessageDisplayContent = memo(function MessageDisplayContent({
 }: {
   message: VercelMessage
 }) {
-  const { id, isLoading, isLastMessage, readOnly } = useMessageInfoContext()
+  const { id, isLoading, isLastMessage, readOnly, isUserMessage } = useMessageInfoContext()
 
   const messageParts = message.parts
   const content =
@@ -58,11 +55,25 @@ const MessageDisplayContent = memo(function MessageDisplayContent({
   // state/text now so later mutations cannot change memoized parts' previous props.
   const items = groupMessageParts((messageParts ?? []).map((part) => ({ ...part })))
   const isStreaming = isLoading && !!isLastMessage
+  const workDurationMs = useWorkDuration(id, isStreaming)
+  const { work, visible } = isUserMessage ? { work: [], visible: items } : splitWorkItems(items)
 
   return (
     <div className="flex-1 min-w-0">
+      {work.length > 0 && (
+        <MessagePartWorkGroup
+          items={work}
+          // Running while work trails the turn, or a parallel call outlasts later text
+          isRunning={
+            isStreaming &&
+            (items.at(-1)?.type === 'tool-group' ||
+              work.some((item) => item.type === 'tool-group' && item.parts.some(isRunningToolCall)))
+          }
+          durationMs={workDurationMs}
+        />
+      )}
       {messageParts?.length > 0
-        ? items.map((item, idx) => {
+        ? visible.map((item, idx) => {
             if (item.type === 'part') {
               return <MessagePartSwitcher key={item.partIndex} part={item.part} />
             }
@@ -72,7 +83,7 @@ const MessageDisplayContent = memo(function MessageDisplayContent({
                 parts={item.parts}
                 // The trailing group can still grow, and a parallel call can outlast a later block
                 isRunning={
-                  isStreaming && (idx === items.length - 1 || item.parts.some(isRunningToolCall))
+                  isStreaming && (idx === visible.length - 1 || item.parts.some(isRunningToolCall))
                 }
               />
             )
