@@ -157,7 +157,9 @@ Don't swap `--linked` for `--remote` in place. Move `--remote` to the end of the
 
 ## Hosted changes need confirmation
 
-Every command that changes a hosted project asks for confirmation first. The question defaults to **No**, except for commands that only create something: `projects create`, `orgs create`, `branches create`, `domains create`, and `bootstrap`. Pressing Enter now declines `db push`, deploys, secret changes, and migration history updates.
+Every command that changes a hosted project asks for confirmation first. The question defaults to **No**, except for commands that only create something: `projects create`, `orgs create`, `branches create`, `domains create`, and local starter `bootstrap`. Pressing Enter now declines `db push`, deploys, secret changes, and migration history updates.
+
+For [hosted starter templates](/docs/guides/local-development/cli/hosted-starters), `bootstrap` defaults to **No** when targeting an existing project or requesting buckets, migrations, or missing secrets. A new project without those requests keeps the **Yes** default.
 
 When the CLI can't ask, the command fails with `HostedMutationConsentRequiredError` and changes nothing, unless you pass `--yes` or export `SUPABASE_YES=1` in your shell. The CLI can't ask when:
 
