@@ -2060,7 +2060,7 @@ export interface OpenSourceRepoCardClickedEvent {
  * User clicked the green "Start Project" button in various locations described in properties.
  *
  * @group Events
- * @source www
+ * @source www, docs
  */
 export interface StartProjectButtonClickedEvent {
   action: 'start_project_button_clicked'
