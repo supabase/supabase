@@ -769,6 +769,119 @@ export const createTable = async ({
 }
 
 /** TODO: Refactor to do in a single transaction */
+/** Maps the original name to the new name of every existing column that is renamed in the form. */
+export const getRenamedColumns = ({
+  table,
+  columns,
+}: {
+  table: Pick<RetrieveTableResult, 'columns'>
+  columns: Pick<ColumnField, 'id' | 'name'>[]
+}) => {
+  const originalNameById = new Map((table.columns ?? []).map((column) => [column.id, column.name]))
+  const renamedColumns = new Map<string, string>()
+  for (const column of columns) {
+    const originalName = originalNameById.get(column.id)
+    // Column names are trimmed when written (see generateUpdateColumnPayload), so compare and map trimmed
+    const newName = column.name.trim()
+    if (originalName !== undefined && originalName.trim() !== newName) {
+      renamedColumns.set(originalName, newName)
+    }
+  }
+  return renamedColumns
+}
+
+/** Existing foreign keys that changed in the form, paired with the constraint they were loaded from. */
+const getForeignKeysToRewrite = ({
+  foreignKeys,
+  existingForeignKeyRelations,
+}: {
+  foreignKeys: ForeignKey[]
+  existingForeignKeyRelations: ForeignKeyConstraint[]
+}) =>
+  foreignKeys
+    .filter((x) => typeof x.id === 'number' && !x.toRemove)
+    .flatMap((foreignKey) => {
+      const existing = existingForeignKeyRelations.find((y) => foreignKey.id === y.id)
+      if (existing === undefined) return []
+      const hasChanged = checkIfRelationChanged(
+        existing as unknown as ForeignKeyConstraint,
+        foreignKey
+      )
+      return hasChanged ? [{ foreignKey, existing }] : []
+    })
+
+/**
+ * Returns a source column name that cannot be resolved: it matches the existing constraint, which
+ * would make it an original name that was renamed, but it is also the current name of a column in
+ * the form, so it could equally be a column picked from the form. Names alone cannot tell the two
+ * apart, so the save has to stop rather than guess and attach the key to the wrong column.
+ *
+ * Targets are never ambiguous: the target selector lists the saved columns of the referenced
+ * table, so a target is always an original name.
+ */
+export const findAmbiguousForeignKeyColumn = ({
+  foreignKey,
+  existing,
+  renamedColumns,
+  columnNames,
+}: {
+  foreignKey: ForeignKey
+  existing: Pick<ForeignKeyConstraint, 'source_columns'>
+  renamedColumns: ReadonlyMap<string, string>
+  /** Trimmed names of every column in the form, including columns that are new */
+  columnNames: readonly string[]
+}) => {
+  const currentNames = new Set(columnNames)
+  return foreignKey.columns.find(
+    (column, index) =>
+      column.source === existing.source_columns[index] &&
+      renamedColumns.has(column.source) &&
+      currentNames.has(column.source)
+  )?.source
+}
+
+/**
+ * Foreign keys loaded from the database still name columns, and the table they reference when it
+ * is the table being edited, as they were before this save. Point a rewritten key at the renamed
+ * columns and table so the SQL targets what exists after the save.
+ *
+ * A source that still matches the existing constraint is an original name and gets mapped. One that
+ * differs was picked from the form, which already shows the new names, so it is kept as is. Targets
+ * are always original names, because the target selector lists the saved columns of the table.
+ */
+export const applyRenamesToForeignKey = ({
+  foreignKey,
+  existing,
+  renamedColumns,
+  originalTable,
+  updatedTable,
+}: {
+  foreignKey: ForeignKey
+  existing: Pick<ForeignKeyConstraint, 'source_columns'>
+  renamedColumns: ReadonlyMap<string, string>
+  originalTable: { schema: string; name: string }
+  updatedTable: { schema: string; name: string }
+}): ForeignKey => {
+  const referencesSelf =
+    foreignKey.schema === originalTable.schema && foreignKey.table === originalTable.name
+  const isTableMoved =
+    originalTable.schema !== updatedTable.schema || originalTable.name !== updatedTable.name
+  if (renamedColumns.size === 0 && !(referencesSelf && isTableMoved)) return foreignKey
+
+  return {
+    ...foreignKey,
+    ...(referencesSelf ? { schema: updatedTable.schema, table: updatedTable.name } : {}),
+    columns: foreignKey.columns.map((column, index) => ({
+      ...column,
+      source:
+        column.source === existing.source_columns[index]
+          ? (renamedColumns.get(column.source) ?? column.source)
+          : column.source,
+      target: referencesSelf ? (renamedColumns.get(column.target) ?? column.target) : column.target,
+    })),
+  }
+}
+
 /**
  * Compares the primary key in the form against the one on the table by column id, so that
  * renaming a key column or reordering columns in the form is not mistaken for a primary key
@@ -808,7 +921,7 @@ export const getPrimaryKeyChange = ({
   }
 }
 
-export const updateTable = async ({
+const performTableUpdate = async ({
   projectRef,
   connectionString,
   toastId,
@@ -832,6 +945,29 @@ export const updateTable = async ({
   track: Track
 }) => {
   const queryClient = getQueryClient()
+
+  // Check before writing anything, so a save that has to stop leaves the table untouched
+  const plannedRenames = getRenamedColumns({ table, columns })
+  for (const { foreignKey, existing } of getForeignKeysToRewrite({
+    foreignKeys: foreignKeyRelations,
+    existingForeignKeyRelations,
+  })) {
+    const ambiguousColumn = findAmbiguousForeignKeyColumn({
+      foreignKey,
+      existing,
+      renamedColumns: plannedRenames,
+      columnNames: columns.map((column) => column.name.trim()),
+    })
+    if (ambiguousColumn !== undefined) {
+      throw new Error(
+        `Can't update the foreign key on "${ambiguousColumn}" while columns are being renamed to each other's names. Save the column renames first, then edit the foreign key.`
+      )
+    }
+  }
+
+  // Only renames that succeeded: a failed column update leaves the old name in place, and a
+  // foreign key must not be pointed at a name that was never written
+  const committedRenames = new Map<string, string>()
 
   const { isUpdated: isPrimaryKeyUpdated, columnNames: primaryKeyColumns } = getPrimaryKeyChange({
     table,
@@ -955,6 +1091,9 @@ export const updateTable = async ({
             toast.error(`Failed to update column "${column.name}": ${res.error.message}`)
           } else {
             hasColumnChanges = true
+            if (columnPayload.name !== undefined) {
+              committedRenames.set(originalColumn.name, columnPayload.name)
+            }
           }
         }
       }
@@ -979,6 +1118,14 @@ export const updateTable = async ({
     table: updatedTable,
     foreignKeys: foreignKeyRelations,
     existingForeignKeyRelations,
+    resolveRenames: (foreignKey, existing) =>
+      applyRenamesToForeignKey({
+        foreignKey,
+        existing,
+        renamedColumns: committedRenames,
+        originalTable: { schema: table.schema, name: table.name },
+        updatedTable: { schema: updatedTable.schema, name: updatedTable.name },
+      }),
   })
 
   await invalidateTableMetadata(queryClient, {
@@ -1007,6 +1154,27 @@ export const updateTable = async ({
     hasError,
     hasChanges,
     columnCountChanged: columns.length !== originalColumns.length,
+  }
+}
+
+export const updateTable = async (args: Parameters<typeof performTableUpdate>[0]) => {
+  try {
+    return await performTableUpdate(args)
+  } catch (error) {
+    // Writes made before the failure are committed, so refresh what the editor reads. Otherwise a
+    // retry would plan its renames and key changes against the table as it was before this save.
+    const { projectRef, table, payload } = args
+    await invalidateTableMetadata(getQueryClient(), {
+      projectRef,
+      schema: table.schema,
+      tableId: table.id,
+      tableName: table.name,
+      newSchema: payload.schema ?? table.schema,
+      newTableName: payload.name ?? table.name,
+      includeRows: true,
+      includeLint: true,
+    })
+    throw error
   }
 }
 
@@ -1295,12 +1463,15 @@ const updateForeignKeys = async ({
   table,
   foreignKeys,
   existingForeignKeyRelations,
+  resolveRenames = (foreignKey) => foreignKey,
 }: {
   projectRef: string
   connectionString?: string | null
   table: { schema: string; name: string }
   foreignKeys: ForeignKey[]
   existingForeignKeyRelations: ForeignKeyConstraint[]
+  /** Applied only to the foreign keys that get rewritten, after change detection, so a rename on its own never rewrites one */
+  resolveRenames?: (foreignKey: ForeignKey, existing: ForeignKeyConstraint) => ForeignKey
 }) => {
   // Foreign keys will get updated here accordingly
   const relationsToAdd = foreignKeys.filter((x) => typeof x.id === 'string')
@@ -1323,13 +1494,10 @@ const updateForeignKeys = async ({
     })
   }
 
-  const remainingRelations = foreignKeys.filter((x) => typeof x.id === 'number' && !x.toRemove)
-  const relationsToUpdate = remainingRelations.filter((x) => {
-    const existingRelation = existingForeignKeyRelations.find((y) => x.id === y.id)
-    if (existingRelation !== undefined) {
-      return checkIfRelationChanged(existingRelation as unknown as ForeignKeyConstraint, x)
-    } else return false
-  })
+  const relationsToUpdate = getForeignKeysToRewrite({
+    foreignKeys,
+    existingForeignKeyRelations,
+  }).map(({ foreignKey, existing }) => resolveRenames(foreignKey, existing))
   if (relationsToUpdate.length > 0) {
     await updateForeignKey({
       projectRef,
