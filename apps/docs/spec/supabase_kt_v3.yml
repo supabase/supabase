@@ -4789,7 +4789,7 @@ functions:
         isSpotlight: true
         code: |
           ```kotlin
-          const factors = supabase.auth.admin.retrieveFactors(uid = "id")
+          val factors = supabase.auth.admin.retrieveFactors(uid = "id")
           ```
   - id: mfa-delete-factor
     title: 'mfa.deleteFactor()'
