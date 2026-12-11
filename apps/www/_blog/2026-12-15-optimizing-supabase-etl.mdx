@@ -56,11 +56,11 @@ ETL reads existing rows with Postgres’s `COPY` command. It parses each row int
     dark: '/images/blog/supabase-etl-initial-copy/copy-path-dark.svg',
     light: '/images/blog/supabase-etl-initial-copy/copy-path-light.svg',
   }}
-  alt="Postgres sends COPY text to ETL for parsing, batching, and BigQuery encoding. Many ETL and client tasks shared one Tokio runtime worker in these staging runs. BigQuery is a remote service. The send timer starts after parsing and batching."
-  caption="In these staging runs, all of ETL’s tasks and the BigQuery client’s tasks shared one worker thread, so CPU-heavy work in one task held up the others."
+  alt="Postgres sends COPY text to ETL for parsing, batching, and BigQuery encoding. Many ETL and client tasks shared one Tokio runtime worker in these runs in our testing environment. BigQuery is a remote service. The send timer starts after parsing and batching."
+  caption="In these runs in our testing environment, all of ETL’s tasks and the BigQuery client’s tasks shared one worker thread, so CPU-heavy work in one task held up the others."
 />
 
-The test table had large rows full of text. The setup stayed the same across all three staging runs in this post:
+The test table had large rows full of text. The setup stayed the same across all three runs in our testing environment:
 
 <div className="overflow-x-auto">
 
@@ -118,7 +118,7 @@ Together with some other client tuning, this raised copy throughput from about 1
 
 We also stopped encoding rows twice. Before, checking a row’s size and then encoding it for sending could format values like dates, UUIDs, and JSON twice. Now ETL encodes each row once and reuses the bytes.
 
-Both changes shipped in [PR #878](https://github.com/supabase/etl/pull/878). They also apply when streaming changes after the copy, though we only measured the copy phase. Our staging runs measured the client changes together, not compression on its own. And compression is still the right choice when bandwidth, not CPU, is the tighter limit.
+Both changes shipped in [PR #878](https://github.com/supabase/etl/pull/878). They also apply when streaming changes after the copy, though we only measured the copy phase. Our runs in the testing environment measured the client changes together, not compression on its own. And compression is still the right choice when bandwidth, not CPU, is the tighter limit.
 
 ## Reading bytes instead of characters
 
@@ -186,7 +186,7 @@ fn find_next_special(haystack: &[u8]) -> Option<usize> {
 
 `haystack` is the rest of the row. Below 32 bytes, a simple loop avoids the setup cost of the vectorized search. The threshold only looks at how much of the row is left, so rows packed with escapes can still need many searches.
 
-The illustration shows the parser after the PR #889 follow-up. The staging runs measured the first rewrite; the local benchmarks below include the follow-up. Even with borrowing, each final text value still owns its own string.
+The illustration shows the parser after the PR #889 follow-up. The runs in our testing environment measured the first rewrite; the local benchmarks below include the follow-up. Even with borrowing, each final text value still owns its own string.
 
 A parser rewrite is a good time to check the edges. Our tests covered invalid UTF-8, missing row terminators, dangling escapes, multibyte text, escaped delimiters, and rows with the wrong number of columns. The follow-up also tightened `NULL` handling: the raw `\N` marker means `NULL`, but an escaped backslash followed by `N` is literal text, so the parser must tell them apart before unescaping.
 
@@ -194,7 +194,7 @@ A parser rewrite is a good time to check the edges. Our tests covered invalid UT
 
 ## Results: from 114.6 to 18.8 minutes
 
-We copied the same table three times in staging, with the same resource limits:
+We copied the same table three times in our testing environment, with the same resource limits:
 
 1. The original implementation.
 2. With the BigQuery client changes, including turning off compression.
@@ -209,8 +209,8 @@ We copied the same table three times in staging, with the same resource limits:
     dark: '/images/blog/supabase-etl-initial-copy/results-dark.svg',
     light: '/images/blog/supabase-etl-initial-copy/results-light.svg',
   }}
-  alt="Across three staging copies, complete duration fell from 114.6 to 26.0 to 18.8 minutes. Steady source COPY throughput rose from about 17.5 to 79–80 to 110–115 MB/s. Tokio worker busy time fell from 86–90% to about 60% to 25–28%."
-  caption="Rounded measurements from three staging runs with the same table and limits. Copy time covers the whole table; throughput and busy time describe steady copying. Whiskers show the reported ranges."
+  alt="Across three copies in our testing environment, complete duration fell from 114.6 to 26.0 to 18.8 minutes. Steady source COPY throughput rose from about 17.5 to 79–80 to 110–115 MB/s. Tokio worker busy time fell from 86–90% to about 60% to 25–28%."
+  caption="Rounded measurements from three runs in our testing environment with the same table and limits. Copy time covers the whole table; throughput and busy time describe steady copying. Whiskers show the reported ranges."
 />
 
 The client changes cut the copy from 114.6 to 26.0 minutes, and the new parser brought it down to 18.8 minutes: **about 6.1× faster** overall (`114.6 / 18.8`). Throughput rose from about 17.5 MB/s to 110–115 MB/s.
@@ -236,7 +236,7 @@ The panels below show the same three runs, from left to right. Compare the activ
   width={2128}
   height={762}
   src="/images/blog/supabase-etl-initial-copy/grafana-batch-send-duration.png"
-  alt="Original Grafana panel showing p50 and p99 batch send duration falling across the three staging copies."
+  alt="Original Grafana panel showing p50 and p99 batch send duration falling across the three copies in our testing environment."
   caption="Yellow: estimated median (p50). Green: estimated 99th percentile (p99). The dashboard shows the highest reported estimate in each rolling five-minute window."
 />
 
@@ -249,7 +249,7 @@ This timer **starts after rows have been parsed and batched**. It covers encodin
   width={2124}
   height={766}
   src="/images/blog/supabase-etl-initial-copy/grafana-bytes-received-processed-rate.png"
-  alt="Original Grafana panel showing source COPY byte rates increasing across the three staging copies, with received bytes mirrored below zero."
+  alt="Original Grafana panel showing source COPY byte rates increasing across the three copies in our testing environment, with received bytes mirrored below zero."
   caption="The received series is mirrored below zero for comparison; it does not represent negative throughput. Both counters use the same raw row length during table copy."
 />
 
@@ -260,7 +260,7 @@ This timer **starts after rows have been parsed and batched**. It covers encodin
   width={2124}
   height={762}
   src="/images/blog/supabase-etl-initial-copy/grafana-tokio-worker-busy-ratio.png"
-  alt="Original Grafana panel showing the single Tokio worker’s busy ratio falling across the three staging copies."
+  alt="Original Grafana panel showing the single Tokio worker’s busy ratio falling across the three copies in our testing environment."
   caption="The busy ratio comes from the rate of cumulative worker busy time over the dashboard’s rate window. It is distinct from container CPU utilization."
 />
 
@@ -271,7 +271,7 @@ This timer **starts after rows have been parsed and batched**. It covers encodin
   width={2118}
   height={762}
   src="/images/blog/supabase-etl-initial-copy/grafana-tokio-worker-park-unpark-rate.png"
-  alt="Original Grafana panel showing worker park and unpark transitions becoming more frequent across the three staging copies."
+  alt="Original Grafana panel showing worker park and unpark transitions becoming more frequent across the three copies in our testing environment."
   caption="These are transitions per second, not I/O operations. A full park/wake cycle contributes two transitions. A task waiting for I/O does not park the worker if other tasks are runnable."
 />
 
@@ -279,7 +279,7 @@ This timer **starts after rows have been parsed and batched**. It covers encodin
 
 ## Benchmarking the parser on its own
 
-Staging measured the whole copy. To see how much faster the parser itself got, we benchmarked it on a laptop. These benchmarks also include two later improvements: the PR #889 follow-up, and a faster UTF-8 check using [`simdutf8` (PR #927)](https://github.com/supabase/etl/pull/927). Once the parser stopped spending time on scanning and copying, checking UTF-8 had become a big part of what was left.
+The testing environment runs measured the whole copy. To see how much faster the parser itself got, we benchmarked it on a laptop. These benchmarks also include two later improvements: the PR #889 follow-up, and a faster UTF-8 check using [`simdutf8` (PR #927)](https://github.com/supabase/etl/pull/927). Once the parser stopped spending time on scanning and copying, checking UTF-8 had become a big part of what was left.
 
 Each test parses one text field of 50,000 bytes:
 
@@ -300,7 +300,7 @@ _Rounded median parse times on a MacBook Pro with an Apple M4 chip. Lower is bet
 - **Non-ASCII text:** changing the UTF-8 validator alone cut the time from 45.3 µs to 11.6 µs.
 - **Text full of escapes** is the hard case. With little plain text to skip over, the parser still handles escapes one by one, and the gain is only about 1.1×.
 
-These timings come from a different machine than staging and from synthetic rows, so they don’t predict the staging speedup. Different row shapes expose different limits, which is why we test several.
+These timings come from a different machine than our testing environment and from synthetic rows, so they don’t predict the speedup we saw there. Different row shapes expose different limits, which is why we test several.
 
 <BlogCollapsible title="Benchmark method" containerClassName="my-8 rounded-lg border p-5">
 
@@ -335,6 +335,6 @@ It also proposed confident explanations that turned out to be wrong, and tests t
 
 ## Wrapping up
 
-For the staging workload, removing work from the BigQuery client and the `COPY` parser cut the copy phase from 114.6 to 18.8 minutes, with the same resource limits. The client changes also help when streaming changes, and the parser improvements speed up the copy phase for every destination.
+For the workload in our testing environment, removing work from the BigQuery client and the `COPY` parser cut the copy phase from 114.6 to 18.8 minutes, with the same resource limits. The client changes also help when streaming changes, and the parser improvements speed up the copy phase for every destination.
 
 You can [set up Supabase Pipelines](/docs/guides/database/replication/pipelines) to replicate your Postgres data, or [explore Supabase ETL](https://github.com/supabase/etl) to see how the engine works.
