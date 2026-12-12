@@ -213,7 +213,7 @@ export const validateFields = (fields: RowField[]) => {
         errors[field.name] = 'Value is an invalid array'
       }
     }
-    if (field.format.includes('json') && (field.value?.length ?? 0) > 0) {
+    if (JSON_TYPES.includes(field.format) && (field.value?.length ?? 0) > 0) {
       const isTruncated = isValueTruncated(field.value, field.format)
       // don't validate if the value is truncated
       if (isTruncated) return
@@ -332,7 +332,7 @@ export const generateRowObjectFromFields = ({
       rowObject[field.name] = undefined
     } else if (isArray && value !== null) {
       rowObject[field.name] = tryParseJson(value)
-    } else if (field.format.includes('json')) {
+    } else if (JSON_TYPES.includes(field.format)) {
       if (typeof field.value === 'object') {
         rowObject[field.name] = value
       } else if (isString(value)) {
