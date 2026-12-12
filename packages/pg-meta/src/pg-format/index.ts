@@ -261,16 +261,17 @@ export function keyword(value: string): SafeSqlFragment {
  * `keyword()` is the wrong tool here: it only accepts a single word, so every
  * parameterized or multi-word type that `format_type()` returns throws. A type
  * spelling is a dotted identifier path (each segment unquoted or
- * double-quoted), optional multi-word qualifiers, an optional `(n[, m])`
- * typmod, and optional `[]` array markers. Anything else — semicolons,
- * quotes outside identifiers, comments, non-numeric typmods — is rejected.
- * This is a structural check, not full type-system validation: unknown but
- * well-formed spellings still fail at execution, they just cannot break out
- * of the type position.
+ * double-quoted), an optional `(n[, m])` typmod, and optional `[]` array
+ * markers. Multi-word forms are allow-listed (`character varying`,
+ * `double precision`, `timestamp with time zone`, interval field ranges,
+ * and the like): arbitrary extra words are rejected, so column clauses such
+ * as `NOT NULL` or `DEFAULT chr(65)` cannot ride along into a column
+ * definition. Anything else — semicolons, quotes outside identifiers,
+ * comments, non-numeric typmods — is rejected too.
  */
 export function sqlTypeName(value: string): SafeSqlFragment {
   if (
-    /^(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)(?:\.(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*))*(?: +[A-Za-z]+)*(?:\(\d+(?:,\s*\d+)?\))?(?: +[A-Za-z]+)*(?:\[\])*$/.test(
+    /^(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)(?:\.(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*))*(?: +(?:varying|precision|character(?: +varying)?|with(?:out)? +time +zone|(?:year|month|day|hour|minute|second)(?: +to +(?:month|hour|minute|second))?))?(?:\(\d+(?:,\s*\d+)?\))?(?: +with(?:out)? +time +zone)?(?:\[\])*$/.test(
       value
     )
   ) {
