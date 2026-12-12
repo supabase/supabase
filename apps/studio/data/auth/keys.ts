@@ -24,6 +24,7 @@ export const authKeys = {
       providers?: string[]
       forceExactCount?: boolean
       column?: OptimizedSearchColumns
+      improvedSearchEnabled?: boolean
     }
   ) => ['projects', projectRef, 'users-count', params].filter(Boolean),
 
