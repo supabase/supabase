@@ -248,6 +248,15 @@ describe('pg-format', () => {
       expect(() => sqlTypeName('text"')).toThrow('Not a valid type name')
     })
 
+    test('rejects column clauses after the type', () => {
+      expect(() => sqlTypeName('text NOT NULL')).toThrow('Not a valid type name')
+      expect(() => sqlTypeName('text DEFAULT chr(65)')).toThrow('Not a valid type name')
+      expect(() => sqlTypeName('text primary key')).toThrow('Not a valid type name')
+      expect(() => sqlTypeName('timestamp with time zone not null')).toThrow(
+        'Not a valid type name'
+      )
+    })
+
     test('rejects non-numeric typmods', () => {
       expect(() => sqlTypeName('varchar(x)')).toThrow('Not a valid type name')
       expect(() => sqlTypeName('numeric(10,2,3)')).toThrow('Not a valid type name')
