@@ -266,6 +266,7 @@ describe('pg-format', () => {
       expect(() => sqlTypeName('varchar(x)')).toThrow('Not a valid type name')
       expect(() => sqlTypeName('numeric(10,2,3)')).toThrow('Not a valid type name')
       expect(() => sqlTypeName('text()')).toThrow('Not a valid type name')
+      expect(() => sqlTypeName('numeric(-10)')).toThrow('Not a valid type name')
     })
   })
 
