@@ -8,6 +8,28 @@ afterAll(async () => {
   await cleanupRoot()
 })
 
+test('improved email search count uses plain email and raw bounds', () => {
+  const sql = getUsersCountSQL({
+    keywords: 'John',
+    column: 'email',
+    improvedSearchEnabled: true,
+    forceExactCount: true,
+  })
+  expect(sql).toContain(`email >= 'John'`)
+  expect(sql).toContain(`email < 'Joho'`)
+  expect(sql).not.toContain('lower(email)')
+})
+
+test('legacy email search count uses lower(email) and lowercased bounds', () => {
+  const sql = getUsersCountSQL({
+    keywords: 'John',
+    column: 'email',
+    forceExactCount: true,
+  })
+  expect(sql).toContain(`lower(email) >= 'john'`)
+  expect(sql).toContain(`lower(email) < 'joho'`)
+})
+
 const withTestDatabase = (
   name: string,
   fn: (db: Awaited<ReturnType<typeof createTestDatabase>>) => Promise<void>
