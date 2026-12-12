@@ -218,6 +218,9 @@ describe('pg-format', () => {
       expect(sqlTypeName('time(3) with time zone')).toBe('time(3) with time zone')
       expect(sqlTypeName('interval year to month')).toBe('interval year to month')
       expect(sqlTypeName('interval day to second(6)')).toBe('interval day to second(6)')
+      expect(sqlTypeName('DOUBLE PRECISION')).toBe('DOUBLE PRECISION')
+      expect(sqlTypeName('Timestamp With Time Zone')).toBe('Timestamp With Time Zone')
+      expect(sqlTypeName('CHARACTER VARYING(255)')).toBe('CHARACTER VARYING(255)')
     })
 
     test('accepts array types and schema-qualified types', () => {
