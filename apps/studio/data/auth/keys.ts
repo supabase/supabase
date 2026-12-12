@@ -12,6 +12,7 @@ export const authKeys = {
       sort?: string
       order?: string
       column?: OptimizedSearchColumns
+      improvedSearchEnabled?: boolean
     }
   ) => ['projects', projectRef, 'users-infinite', params].filter(Boolean),
   usersSearch: (projectRef: string | undefined, keywords: string) =>
@@ -24,6 +25,7 @@ export const authKeys = {
       providers?: string[]
       forceExactCount?: boolean
       column?: OptimizedSearchColumns
+      improvedSearchEnabled?: boolean
     }
   ) => ['projects', projectRef, 'users-count', params].filter(Boolean),
 

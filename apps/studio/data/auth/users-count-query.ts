@@ -19,6 +19,7 @@ type UsersCountVariables = {
 
   /** If set, uses optimized prefix search for the specified column */
   column?: OptimizedSearchColumns
+  improvedSearchEnabled?: boolean
 }
 
 export async function getUsersCount(
@@ -30,10 +31,18 @@ export async function getUsersCount(
     providers,
     forceExactCount,
     column,
+    improvedSearchEnabled,
   }: UsersCountVariables,
   signal?: AbortSignal
 ) {
-  const sql = getUsersCountSQL({ filter, keywords, providers, forceExactCount, column })
+  const sql = getUsersCountSQL({
+    filter,
+    keywords,
+    providers,
+    forceExactCount,
+    column,
+    improvedSearchEnabled,
+  })
 
   const { result } = await executeSql(
     {
@@ -74,6 +83,7 @@ export const useUsersCountQuery = <TData = UsersCountData>(
     providers,
     forceExactCount,
     column,
+    improvedSearchEnabled,
   }: UsersCountVariables,
   { enabled = true, ...options }: UseCustomQueryOptions<UsersCountData, UsersCountError, TData> = {}
 ) =>
@@ -84,6 +94,11 @@ export const useUsersCountQuery = <TData = UsersCountData>(
       providers,
       forceExactCount,
       column,
+      // The flag only changes the SQL for optimized email searches with
+      // keywords. Omit it otherwise so consumers that pass false and
+      // consumers that omit it share one count query.
+      improvedSearchEnabled:
+        column === 'email' && keywords ? improvedSearchEnabled : undefined,
     }),
     queryFn: ({ signal }) =>
       getUsersCount(
@@ -95,6 +110,7 @@ export const useUsersCountQuery = <TData = UsersCountData>(
           providers,
           forceExactCount,
           column,
+          improvedSearchEnabled,
         },
         signal
       ),
