@@ -20,7 +20,7 @@ When I joined the Supabase docs team several months ago with the goal of improvi
 
 Today, the share of users who open search and then click a result is up from \~33% to \~56%, and searches with no results dropped from \~40% to under \~4%.
 
-We decided to invest into improving it. But first, we needed to know what was actually wrong and how we could solve it. Here's a deep dive into the process and final delivery of our new search.
+We decided to invest into improving it. But first, we needed to know what was actually wrong and how we could solve it. Here's a deep dive into the process and final delivery of our new search, which runs entirely on Supabase: Postgres full-text search, ranking with `ts_rank_cd`, and typo tolerance with `pg_trgm`.
 
 ## Gathering data
 
