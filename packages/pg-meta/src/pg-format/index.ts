@@ -271,7 +271,7 @@ export function keyword(value: string): SafeSqlFragment {
  */
 export function sqlTypeName(value: string): SafeSqlFragment {
   if (
-    /^(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)(?:\.(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*))*(?: +(?:varying|precision|character(?: +varying)?|with(?:out)? +time +zone|(?:year|month|day|hour|minute|second)(?: +to +(?:month|hour|minute|second))?))?(?:\(\d+(?:,\s*\d+)?\))?(?: +with(?:out)? +time +zone)?(?:\[\])*$/.test(
+    /^(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)(?:\.(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*))*(?: +(?:varying|precision|character(?: +varying)?|with(?:out)? +time +zone|(?:year|month|day|hour|minute|second)(?: +to +(?:month|hour|minute|second))?))?(?:\(\d+(?:,\s*\d+)?\))?(?: +with(?:out)? +time +zone)?(?:\[\])*$/i.test(
       value
     )
   ) {
