@@ -11,6 +11,7 @@ export const getUsersCountSQL = ({
   providers,
   forceExactCount = false,
   column,
+  improvedSearchEnabled = false,
 }: {
   filter?: 'verified' | 'unverified' | 'anonymous'
   keywords?: string
@@ -18,6 +19,8 @@ export const getUsersCountSQL = ({
   forceExactCount?: boolean
   /** If set, uses optimized prefix search for the specified column */
   column?: OptimizedSearchColumns
+  /** Matches the improved listing predicate instead of the legacy one */
+  improvedSearchEnabled?: boolean
 }): SafeSqlFragment => {
   const hasValidKeywords = keywords && keywords !== ''
 
@@ -27,7 +30,17 @@ export const getUsersCountSQL = ({
 
   const optimizedSearchMode = column && hasValidKeywords
   if (optimizedSearchMode) {
-    if (column === 'email') {
+    if (column === 'email' && improvedSearchEnabled) {
+      // The improved listing compares plain email against the raw keyword
+      // bounds, so the count uses the same predicate. Lowercasing here would
+      // count rows the listing cannot show.
+      const range = stringRange(keywords)
+      const lowerBound = literal(range[0])
+      const upperBound = range[1] ? literal(range[1]) : null
+      conditions.push(
+        safeSql`email >= ${lowerBound}${upperBound ? safeSql` and email < ${upperBound}` : safeSql``}`
+      )
+    } else if (column === 'email') {
       // The column is lowercased in the comparison, so the search bounds must
       // be too: an uppercase letter in the keyword makes the range empty under
       // bytewise collation (lower(email) starts lowercase, the upper bound
