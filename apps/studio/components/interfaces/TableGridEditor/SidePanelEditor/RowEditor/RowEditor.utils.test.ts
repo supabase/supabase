@@ -427,6 +427,21 @@ describe('validateFields', () => {
     expect(validateFields(fields)).toEqual({ tags: 'Value is an invalid array' })
   })
 
+  it.each(['pending', 'true', 'null'])(
+    'should not validate an enum named json_status as JSON: %s',
+    (value) => {
+      const fields = [
+        createField({
+          name: 'status',
+          format: 'json_status',
+          enums: ['pending', 'true', 'null'],
+          value,
+        }),
+      ]
+      expect(validateFields(fields)).toEqual({})
+    }
+  )
+
   it('should accept valid JSON', () => {
     const fields: RowField[] = [
       createField({
@@ -595,6 +610,21 @@ describe('generateRowObjectFromFields - additional cases', () => {
     ]
     expect(generateRowObjectFromFields({ fields })).toEqual({})
   })
+
+  it.each(['pending', 'true', 'null'])(
+    'should preserve enum values for a type named json_status: %s',
+    (value) => {
+      const fields = [
+        createField({
+          name: 'status',
+          format: 'json_status',
+          enums: ['pending', 'true', 'null'],
+          value,
+        }),
+      ]
+      expect(generateRowObjectFromFields({ fields })).toEqual({ status: value })
+    }
+  )
 
   it('should handle JSON fields', () => {
     const fields: RowField[] = [
