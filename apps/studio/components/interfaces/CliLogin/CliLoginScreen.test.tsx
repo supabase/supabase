@@ -1,14 +1,28 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { CliLoginScreen } from '@/components/interfaces/CliLogin/CliLoginScreen'
 import type { ProfileContextType } from '@/lib/profile'
 import { customRender } from '@/tests/lib/custom-render'
 
-const { createCliLoginSessionMock } = vi.hoisted(() => ({
+const { createCliLoginSessionMock, track, mockUser } = vi.hoisted(() => ({
   createCliLoginSessionMock: vi.fn(),
+  track: vi.fn(),
+  mockUser: { current: null as { created_at?: string } | null },
 }))
+
+vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => track }))
+
+vi.mock('common', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('common')>()),
+  useUser: () => mockUser.current,
+}))
+
+beforeEach(() => {
+  track.mockClear()
+  mockUser.current = { created_at: '2020-01-01T00:00:00Z' }
+})
 
 vi.mock('@/data/cli/login', () => ({
   createCliLoginSession: createCliLoginSessionMock,
@@ -233,5 +247,123 @@ describe('CliLoginScreen', () => {
       expect(navigate).toHaveBeenCalledWith('/cli/login?device_code=FRESH000')
     })
     expect(navigate).not.toHaveBeenCalledWith('/cli/login?device_code=STALE000')
+  })
+
+  describe('telemetry', () => {
+    const loginSessionId = 'a1b2c3d4-0000-4000-8000-1234567890ab'
+
+    test('tracks the session once it is created, as an existing account', async () => {
+      createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
+      const { navigate } = renderScreen({ sessionId: loginSessionId })
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled())
+      expect(track).toHaveBeenCalledTimes(1)
+      expect(track).toHaveBeenCalledWith('cli_login_session_created', {
+        isNewAccount: false,
+        loginSessionId,
+      })
+    })
+
+    test.each([
+      { minutesAgo: 5, isNewAccount: true },
+      { minutesAgo: 59, isNewAccount: true },
+      { minutesAgo: 61, isNewAccount: false },
+    ])(
+      'marks an account created $minutesAgo minutes ago as new: $isNewAccount',
+      async ({ minutesAgo, isNewAccount }) => {
+        mockUser.current = {
+          created_at: new Date(Date.now() - minutesAgo * 60 * 1000).toISOString(),
+        }
+        createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
+        const { navigate } = renderScreen({ sessionId: loginSessionId })
+
+        await waitFor(() => expect(navigate).toHaveBeenCalled())
+        expect(track).toHaveBeenCalledWith('cli_login_session_created', {
+          isNewAccount,
+          loginSessionId,
+        })
+      }
+    )
+
+    test('omits isNewAccount when the creation time is unknown', async () => {
+      mockUser.current = { created_at: '' }
+      createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
+      const { navigate } = renderScreen({ sessionId: loginSessionId })
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled())
+      expect(track).toHaveBeenCalledWith('cli_login_session_created', {
+        loginSessionId,
+      })
+    })
+
+    test('sends nothing when the session request fails', async () => {
+      createCliLoginSessionMock.mockRejectedValue(new Error('Session expired'))
+      renderScreen()
+
+      expect(await screen.findByText('Unable to create CLI sign-in')).toBeInTheDocument()
+      expect(track).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      { sessionId: loginSessionId, expected: true },
+      { sessionId: 'abc-123', expected: false },
+      { sessionId: 'not a valid id!', expected: false },
+    ])(
+      'sends the session id on both events only when it is valid: $sessionId',
+      async ({ sessionId, expected }) => {
+        const loginSessionProperties = expected ? { loginSessionId: sessionId } : {}
+        createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
+        const { navigate, rerender } = renderScreen({ sessionId })
+
+        await waitFor(() => expect(navigate).toHaveBeenCalled())
+        expect(track).toHaveBeenCalledWith('cli_login_session_created', {
+          isNewAccount: false,
+          ...loginSessionProperties,
+        })
+
+        // The code view's URL carries only device_code.
+        rerender(<CliLoginScreen isLoggedIn deviceCode="ABCDEFGH" navigate={navigate} />)
+        const copyEvent = new Event('copy', { bubbles: true })
+        Object.defineProperty(copyEvent, 'clipboardData', { value: { setData: vi.fn() } })
+        screen.getByLabelText('Verification code ABCDEFGH').dispatchEvent(copyEvent)
+
+        expect(track).toHaveBeenLastCalledWith('cli_login_code_copied', {
+          copyMethod: 'selection',
+          isNewAccount: false,
+          ...loginSessionProperties,
+        })
+      }
+    )
+
+    test('tracks a Copy button copy, without a session id when the code page is opened directly', async () => {
+      const user = userEvent.setup()
+      vi.spyOn(window.document, 'hasFocus').mockReturnValue(true)
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: vi.fn() },
+      })
+      renderScreen({ deviceCode: 'ZXCV9876' })
+
+      await user.click(screen.getByRole('button', { name: 'Copy code' }))
+      await waitFor(() =>
+        expect(track).toHaveBeenCalledWith('cli_login_code_copied', {
+          copyMethod: 'button',
+          isNewAccount: false,
+        })
+      )
+    })
+
+    test('tracks a selection copy', () => {
+      renderScreen({ deviceCode: 'ZXCV9876' })
+
+      const copyEvent = new Event('copy', { bubbles: true })
+      Object.defineProperty(copyEvent, 'clipboardData', { value: { setData: vi.fn() } })
+      screen.getByLabelText('Verification code ZXCV9876').dispatchEvent(copyEvent)
+
+      expect(track).toHaveBeenCalledWith('cli_login_code_copied', {
+        copyMethod: 'selection',
+        isNewAccount: false,
+      })
+    })
   })
 })

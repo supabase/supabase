@@ -5418,6 +5418,45 @@ export interface AccessTokenCopiedEvent {
 }
 
 /**
+ * Triggered once per CLI sign-in session, when opening the `supabase login` link authorizes the
+ * session and the dashboard issues the verification code. Not sent when the request fails.
+ *
+ * @group Events
+ * @source studio
+ * @page /cli/login
+ */
+export interface CliLoginSessionCreatedEvent {
+  action: 'cli_login_session_created'
+  properties: {
+    /** The account was created in the last hour, so the person most likely signed up on the way. Omitted when the account's creation time is unknown. */
+    isNewAccount?: boolean
+    /** The CLI login session ID from the `session_id` query param, the same value the CLI sends as `login_session_id`. Omitted when it is not a UUID. */
+    loginSessionId?: string
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when the CLI verification code is copied, from the Copy button or by selecting the
+ * code and copying it.
+ *
+ * @group Events
+ * @source studio
+ * @page /cli/login
+ */
+export interface CliLoginCodeCopiedEvent {
+  action: 'cli_login_code_copied'
+  properties: {
+    copyMethod: 'button' | 'selection'
+    /** The account was created in the last hour, so the person most likely signed up on the way. Omitted when the account's creation time is unknown. */
+    isNewAccount?: boolean
+    /** The CLI login session ID this page created the code for, the same value the CLI sends as `login_session_id`. Omitted when it is not a UUID, or when the code page was opened or reloaded directly. */
+    loginSessionId?: string
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
  * Triggered when the "I have copied the key and stored it securely" checkbox is toggled on the
  * token created step. `isChecked` is the resulting state, so unticking is tracked too.
  *
@@ -6336,6 +6375,8 @@ export type TelemetryEvent =
   | AccessTokenCreationSheetDismissedEvent
   | AccessTokenRemovedEvent
   | AccessTokenCopiedEvent
+  | CliLoginSessionCreatedEvent
+  | CliLoginCodeCopiedEvent
   | AccessTokenStoredCheckboxClickedEvent
   | AccessTokenDoneButtonClickedEvent
   | ResourceExhaustionBannerUpgradeClickedEvent
