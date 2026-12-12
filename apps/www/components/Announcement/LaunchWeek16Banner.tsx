@@ -27,7 +27,7 @@ export const LaunchWeek16Banner = () => {
     <div className="relative isolate grid min-h-14 grid-cols-[minmax(0,1fr)_2rem] items-center gap-x-2 overflow-hidden border-b border-muted bg-alternative px-4 py-3 text-sm text-foreground sm:grid-cols-[2rem_minmax(0,1fr)_2rem]">
       <LaunchWeek16Stickers
         className="-z-10"
-        day={4}
+        day={5}
         spots={[
           '-top-1 left-3 -rotate-12 max-sm:hidden',
           '-top-3 right-14 rotate-12 sm:top-1',
@@ -38,7 +38,7 @@ export const LaunchWeek16Banner = () => {
       <div className="col-start-1 row-start-1 flex flex-col items-start justify-center gap-1.5 text-left sm:col-start-2 sm:flex-row sm:items-center sm:gap-3 sm:text-center">
         <p className="flex flex-wrap justify-start gap-x-1.5 leading-5 sm:justify-center">
           <span className="font-medium">Launch Week 16</span>
-          <span className="text-foreground-light">/ Day 4</span>
+          <span className="text-foreground-light">/ Day 5</span>
         </p>
         <span
           aria-hidden="true"
@@ -46,8 +46,8 @@ export const LaunchWeek16Banner = () => {
         />
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           {[
-            { title: 'Supabase CLI v3', href: '/blog/supabase-cli-v3-agentic-debugging' },
-            { title: 'Connected Logs', href: '/blog/connected-logs-find-the-root-cause-faster' },
+            { title: 'Official Supabase SDKs', href: '/blog/official-supabase-sdks' },
+            { title: 'Realtime Replay', href: '/blog/realtime-replay-generally-available' },
           ].map(({ title, href }, index) => (
             <Fragment key={href}>
               {index > 0 ? (

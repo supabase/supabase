@@ -33,6 +33,12 @@ const STICKERS = {
     { file: 'day-4-matching-ids.svg', width: 78 },
     { file: 'day-4-live-logs.svg', width: 40 },
   ],
+  5: [
+    { file: 'day-5-go.svg', width: 40 },
+    { file: 'day-5-cassette.svg', width: 70 },
+    { file: 'day-5-official-sdk.svg', width: 78 },
+    { file: 'day-5-ga-seal.svg', width: 50 },
+  ],
 }
 
 export const LaunchWeek16StickerEdge = () => (
