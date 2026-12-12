@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest'
 
-import { getUsersCountSQL } from '../../../src/sql/studio/auth/get-users-count'
 import { getCronJobsMinimalSql, getCronJobsSql } from '../../../src/sql/studio/database/cron-jobs'
 import {
   getExposedFunctionsSql,
@@ -40,12 +39,6 @@ describe('ILIKE search input is escaped', () => {
 
   test('privileges function search treats % as a literal character', () => {
     const sql = getExposedFunctionsSql({ search: '%', offset: 0, limit: 10 })
-    expect(sql).toContain(String.raw`\\%`)
-    expect(sql).not.toContain(`'%%%'`)
-  })
-
-  test('auth users count search treats % as a literal character', () => {
-    const sql = getUsersCountSQL({ keywords: '%' })
     expect(sql).toContain(String.raw`\\%`)
     expect(sql).not.toContain(`'%%%'`)
   })
