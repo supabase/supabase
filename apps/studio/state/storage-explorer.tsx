@@ -1,17 +1,6 @@
 import { BlobReader, BlobWriter, ZipWriter } from '@zip.js/zip.js'
 import { IS_PLATFORM } from 'common'
-import {
-  capitalize,
-  chunk,
-  compact,
-  debounce,
-  find,
-  findIndex,
-  has,
-  isObject,
-  uniq,
-  uniqBy,
-} from 'lodash'
+import { chunk, compact, debounce, find, findIndex, has, isObject, uniq, uniqBy } from 'lodash'
 import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react'
 import { useLatest } from 'react-use'
 import { toast } from 'sonner'
@@ -72,6 +61,7 @@ import { archivedObjectNamesQueryOptions } from '@/data/storage/versioning/archi
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
+import { getErrorMessage } from '@/lib/get-error-message'
 import { lookupMime } from '@/lib/mime'
 import { createProjectSupabaseClient } from '@/lib/project-supabase-client'
 
@@ -93,6 +83,26 @@ const STORAGE_PROGRESS_INFO_TEXT = "Do not close the browser until it's complete
 let abortController: AbortController
 if (typeof window !== 'undefined') {
   abortController = new AbortController()
+}
+
+function getUploadFailureReason(error: unknown, allowedMimeTypes: Bucket['allowed_mime_types']) {
+  const response = error instanceof tus.DetailedError ? error.originalResponse : undefined
+  const status = response?.getStatus()
+  if (status === 409) return 'A file with this name already exists.'
+
+  if (status === 400) {
+    const body = response?.getBody()
+    if (typeof body === 'string') {
+      if (body.includes('Invalid key:')) return 'The file name is invalid.'
+      if (body.includes('Invalid Compact JWS')) return 'The upload could not be authenticated.'
+    }
+  }
+
+  return describeUploadFailure({
+    status,
+    fallback: getErrorMessage(error, 'The upload could not be completed.'),
+    allowedMimeTypes,
+  })
 }
 
 export function createStorageExplorerState({
@@ -138,7 +148,7 @@ export function createStorageExplorerState({
 
     abortUploadCallbacks: {} as { [key: string]: (() => void)[] },
     abortUploads: (toastId: string | number) => {
-      state.abortUploadCallbacks[toastId].forEach((callback) => callback())
+      state.abortUploadCallbacks[toastId]?.forEach((callback) => callback())
       state.abortUploadCallbacks[toastId] = []
     },
 
@@ -1107,6 +1117,79 @@ export function createStorageExplorerState({
         | ProjectStorageConfigResponse
         | undefined
       const fileSizeLimit = storageConfiguration?.fileSizeLimit
+      const uploadCanceled = Symbol('upload canceled')
+      const failures: { name: string; reason: string }[] = []
+      let uploadedCount = 0
+      let canceledCount = 0
+      let exceededGlobalLimit = false
+
+      const reportUploadOutcome = (toastId?: string | number, needsRefresh = false) => {
+        const total = uploadedCount + failures.length + canceledCount
+        if (total === 0) return
+
+        const fileLabel = total === 1 ? 'file' : 'files'
+        if (uploadedCount === total && !needsRefresh) {
+          toast.success(`Successfully uploaded ${total} ${fileLabel}!`, {
+            id: toastId,
+            closeButton: true,
+            duration: SONNER_DEFAULT_DURATION,
+          })
+          return
+        }
+
+        const options = {
+          id: toastId,
+          closeButton: true,
+          duration: Infinity,
+          description: (
+            <>
+              {failures.length > 0 && (
+                <details>
+                  <summary className="cursor-pointer">
+                    View failed files ({failures.length})
+                  </summary>
+                  <div
+                    role="region"
+                    aria-label="Failed files"
+                    tabIndex={0}
+                    className="mt-2 max-h-32 overflow-y-auto"
+                  >
+                    <ul className="list-disc space-y-1 pl-4">
+                      {failures.map(({ name, reason }, index) => (
+                        <li key={index} className="wrap-anywhere">
+                          <span className="font-medium">{name}</span>
+                          <span> · {reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  {exceededGlobalLimit && (
+                    <p className="mt-2">
+                      Review the global upload limit in{' '}
+                      <InlineLink href={`/project/${state.projectRef}/storage/settings`}>
+                        Storage Settings
+                      </InlineLink>
+                      .
+                    </p>
+                  )}
+                </details>
+              )}
+              {canceledCount > 0 && <p>{canceledCount} canceled.</p>}
+              {needsRefresh && <p>Refresh Storage to check that the file list is up to date.</p>}
+            </>
+          ),
+        }
+
+        if (failures.length === total) {
+          toast.error(`Failed to upload ${total} ${fileLabel}`, options)
+        } else if (canceledCount === total) {
+          toast.warning('Upload canceled', options)
+        } else if (uploadedCount === total) {
+          toast.warning(`Uploaded ${total} ${fileLabel}`, options)
+        } else {
+          toast.warning(`Uploaded ${uploadedCount} of ${total} files`, options)
+        }
+      }
 
       const t1 = new Date()
 
@@ -1114,7 +1197,11 @@ export function createStorageExplorerState({
       // Resolved before the awaits below so the destination can be checked for drift
       // afterwards: the user is free to navigate while a drop is being read and prompted on.
       const derivedColumnIndex = columnIndex === -1 ? state.getLatestColumnIndex() : columnIndex
-      const bucketIdAtStart = state.selectedBucket.id
+      const {
+        id: bucketIdAtStart,
+        public: isUploadBucketPublic,
+        allowed_mime_types: allowedMimeTypes,
+      } = state.selectedBucket
       const destinationPath = state.columns?.[derivedColumnIndex]?.path ?? ''
 
       const canPromptOnConflict =
@@ -1141,55 +1228,26 @@ export function createStorageExplorerState({
           )
         : Array.from(files as FileList)
 
-      const filesWithinUploadLimit =
-        fileSizeLimit !== undefined
-          ? filesToUpload.filter((file) => file.size <= fileSizeLimit)
-          : filesToUpload
+      const filesToAttempt = filesToUpload.filter((file) => {
+        if (file.name === '.DS_Store') return false
 
-      if (filesWithinUploadLimit.length < filesToUpload.length) {
-        const numberOfFilesRejected = filesToUpload.length - filesWithinUploadLimit.length
-        const { value, unit } = convertFromBytes(fileSizeLimit as number)
+        const name = file.path || file.name
+        if (fileSizeLimit !== undefined && file.size > fileSizeLimit) {
+          const { value, unit } = convertFromBytes(fileSizeLimit)
+          exceededGlobalLimit = true
+          failures.push({ name, reason: `Exceeds the global upload limit of ${value} ${unit}.` })
+          return false
+        }
+        if (file.size === 0) {
+          failures.push({ name, reason: 'The file is empty.' })
+          return false
+        }
+        return true
+      })
 
-        toast.error(
-          <div className="flex flex-col gap-y-1">
-            <p className="text-foreground">
-              Failed to upload {numberOfFilesRejected} file
-              {numberOfFilesRejected > 1 ? <span>s</span> : ''} <span>as</span>{' '}
-              {numberOfFilesRejected > 1 ? <span>their</span> : <span>its</span>} <span>size</span>
-              {numberOfFilesRejected > 1 ? <span>s are</span> : <span>{' is'}</span>}{' '}
-              <span>beyond the global upload limit of</span> {value} {unit}
-              <span>.</span>
-            </p>
-            <p className="text-foreground-light">
-              You can change the global file size upload limit in{' '}
-              <InlineLink href={`/project/${state.projectRef}/storage/settings`}>
-                Storage Settings
-              </InlineLink>
-              .
-            </p>
-          </div>,
-          { duration: 8000 }
-        )
-
-        if (numberOfFilesRejected === filesToUpload.length) return
-      }
-
-      const filesWithNonZeroSize = filesWithinUploadLimit.filter((file) => file.size > 0)
-      if (filesWithNonZeroSize.length < filesWithinUploadLimit.length) {
-        const numberOfFilesRejected = filesWithinUploadLimit.length - filesWithNonZeroSize.length
-        toast.error(
-          <div className="flex flex-col gap-y-1">
-            <p className="text-foreground">
-              Failed to upload {numberOfFilesRejected} file
-              {numberOfFilesRejected > 1 ? <span>s</span> : ''} <span>as</span>{' '}
-              {numberOfFilesRejected > 1 ? <span>their</span> : <span>its</span>} <span>size</span>
-              {numberOfFilesRejected > 1 ? <span>s are</span> : <span>{' is'}</span>}{' '}
-              <span>0.</span>
-            </p>
-          </div>
-        )
-
-        if (numberOfFilesRejected === filesWithinUploadLimit.length) return
+      if (filesToAttempt.length === 0) {
+        reportUploadOutcome()
+        return
       }
 
       // If we're uploading a folder which name already exists in the same folder that we're uploading to
@@ -1197,26 +1255,24 @@ export function createStorageExplorerState({
       const topLevelFolders: string[] = (state.columns?.[derivedColumnIndex]?.items ?? [])
         .filter((item) => !item.id)
         .map((item) => item.name)
-      const formattedFilesToUpload = filesWithinUploadLimit
-        .filter((file) => file.name !== '.DS_Store')
-        .map((file) => {
-          // If the files are from clicking "Upload button", just take them as they are since users cannot
-          // upload folders from clicking that button, only via drag drop
-          if (!file.path) return file
+      const formattedFilesToUpload = filesToAttempt.map((file) => {
+        // If the files are from clicking "Upload button", just take them as they are since users cannot
+        // upload folders from clicking that button, only via drag drop
+        if (!file.path) return file
 
-          const path = file.path.split('/')
-          const topLevelFolder = path.length > 1 ? path[0] : null
-          if (topLevelFolders.includes(topLevelFolder as string)) {
-            const newTopLevelFolder = sanitizeNameForDuplicateInColumn(state, {
-              name: topLevelFolder as string,
-              autofix,
-              columnIndex,
-            })
-            path[0] = newTopLevelFolder as string
-            file.path = path.join('/')
-          }
-          return file
-        })
+        const path = file.path.split('/')
+        const topLevelFolder = path.length > 1 ? path[0] : null
+        if (topLevelFolders.includes(topLevelFolder as string)) {
+          const newTopLevelFolder = sanitizeNameForDuplicateInColumn(state, {
+            name: topLevelFolder as string,
+            autofix,
+            columnIndex,
+          })
+          path[0] = newTopLevelFolder as string
+          file.path = path.join('/')
+        }
+        return file
+      })
 
       // Asked before anything is written, because the answer changes where the bytes land: a
       // replace overwrites the object in place, which on a versioned bucket turns the file it
@@ -1297,9 +1353,6 @@ export function createStorageExplorerState({
         remainingTime: 0,
       })
       const uploadedTopLevelFolders: string[] = []
-      const numberOfFilesToUpload = formattedFilesToUpload.length
-      let numberOfFilesUploadedSuccess = 0
-      let numberOfFilesUploadedFail = 0
 
       const pathToFile = state.openedFolders
         .slice(0, derivedColumnIndex)
@@ -1390,9 +1443,10 @@ export function createStorageExplorerState({
         const bucketName = state.selectedBucket.name
 
         return () => {
-          return new Promise<void>(async (resolve, reject) => {
+          return new Promise<void>((resolve, reject) => {
             const fileSizeInMB = file.size / (1024 * 1024)
             const startTime = Date.now()
+            let isCanceled = false
 
             let chunkSize: number
 
@@ -1448,62 +1502,7 @@ export function createStorageExplorerState({
 
                 return !doNotRetryStatuses.includes(status)
               },
-              onError: (error) => {
-                numberOfFilesUploadedFail += 1
-                if (error instanceof tus.DetailedError) {
-                  const status = error.originalResponse?.getStatus()
-
-                  switch (status) {
-                    case 415: {
-                      // Unsupported mime type
-                      toast.error(
-                        capitalize(
-                          error?.originalResponse?.getBody() ||
-                            `Failed to upload ${file.name}: ${metadata.mimetype} is not allowed`
-                        ),
-                        {
-                          description: `Allowed MIME types: ${state.selectedBucket.allowed_mime_types?.join(', ')}`,
-                        }
-                      )
-                      break
-                    }
-                    case 413: {
-                      // Payload too large
-                      toast.error(
-                        `Failed to upload ${file.name}: File size exceeds the bucket file size limit.`
-                      )
-                      break
-                    }
-                    case 409: {
-                      // Resource already exists
-                      toast.error(`Failed to upload ${file.name}: File name already exists.`)
-                      break
-                    }
-                    case 400: {
-                      const responseBody = error.originalResponse?.getBody()
-                      if (typeof responseBody === 'string') {
-                        if (responseBody.includes('Invalid key:')) {
-                          toast.error(`Failed to upload ${file.name}: File name is invalid.`)
-                          break
-                        }
-
-                        if (responseBody.includes('Invalid Compact JWS')) {
-                          toast.error(`Failed to upload ${file.name}: Invalid Compact JWS.`)
-                          break
-                        }
-                      }
-                      // if it's not handled by the two ifs, fallthrough to the default case which shows the generic error message
-                    }
-                    default: {
-                      toast.error(`Failed to upload ${file.name}: ${error.message}`)
-                      break
-                    }
-                  }
-                } else {
-                  toast.error(`Failed to upload ${file.name}: ${error.message}`)
-                }
-                reject(error)
-              },
+              onError: (error) => reject(error),
               onProgress: (bytesSent, bytesTotal) => {
                 if (startingBytes === 0 && bytesSent > chunkSize) {
                   startingBytes = bytesSent
@@ -1525,116 +1524,94 @@ export function createStorageExplorerState({
                 }
                 state.onUploadProgress(toastId)
               },
-              onSuccess() {
-                numberOfFilesUploadedSuccess += 1
-                resolve()
-              },
+              onSuccess: () => resolve(),
             })
 
             if (!Array.isArray(state.abortUploadCallbacks[toastId])) {
               state.abortUploadCallbacks[toastId] = []
             }
             state.abortUploadCallbacks[toastId].push(() => {
+              isCanceled = true
               // abort(true) returns a promise that rejects if the terminate request fails
               // (e.g. network unreachable). The upload is already stopped locally, so the
               // failure is safe to ignore, but it must be caught to avoid an unhandled rejection.
               upload.abort(true).catch((error) => {
                 console.warn('Failed to terminate upload on the server', error)
               })
-              reject(new Error('Upload aborted by user'))
+              reject(uploadCanceled)
             })
 
-            // Check if there are any previous uploads to continue.
-            return upload.findPreviousUploads().then((previousUploads) => {
-              // Found previous uploads so we select the first one.
-              if (previousUploads.length) {
-                upload.resumeFromPreviousUpload(previousUploads[0])
-              }
-
-              upload.start()
-            })
+            upload
+              .findPreviousUploads()
+              .then((previousUploads) => {
+                if (isCanceled) return
+                const previousUpload = previousUploads[0]
+                if (previousUpload) upload.resumeFromPreviousUpload(previousUpload)
+                upload.start()
+              })
+              .catch(reject)
           })
         }
       })
 
-      // For file uploads specifically, we have to lower the batch size for now as the client side
-      // is just unable to handle such volumes of transfer
-      // [Joshen] I realised this can be simplified with just a vanilla for loop, no need for reduce
-      // Just take note, but if it's working fine, then it's okay
-      const batchedPromises = chunk(promises, 10)
-      try {
-        await batchedPromises.reduce(async (previousPromise, nextBatch) => {
-          await previousPromise
-          await Promise.allSettled(nextBatch.map((batch) => batch()))
-          state.onUploadProgress(toastId)
-        }, Promise.resolve())
+      // Limit concurrent uploads to avoid transferring too many files at once.
+      let fileIndex = 0
+      for (const batch of chunk(promises, 10)) {
+        const results = await Promise.allSettled(batch.map((upload) => upload()))
+        for (const result of results) {
+          const file = formattedFilesToUpload[fileIndex++]
+          if (result.status === 'fulfilled') {
+            uploadedCount += 1
+          } else if (result.reason === uploadCanceled) {
+            canceledCount += 1
+          } else {
+            const error: unknown = result.reason
+            failures.push({
+              name: file.path || file.name,
+              reason: getUploadFailureReason(error, allowedMimeTypes),
+            })
+          }
+        }
+        state.onUploadProgress(toastId)
+      }
 
-        if (numberOfFilesUploadedSuccess > 0) {
+      // The files are already uploaded. A failed housekeeping request only affects the list.
+      let needsRefresh = false
+      if (uploadedCount > 0) {
+        try {
           await deleteBucketObject({
             projectRef: state.projectRef,
-            bucketId: state.selectedBucket.id,
+            bucketId: bucketIdAtStart,
             paths: [`${pathToFile}/${EMPTY_FOLDER_PLACEHOLDER_FILE_NAME}`],
           })
+        } catch {
+          needsRefresh = true
         }
-
-        await state.refetchAllOpenedFolders()
-
-        // The preview URL is cached against the path for a week, so without this the panel
-        // keeps rendering the bytes from before the replace, and the version list stays short.
-        await Promise.all(
-          replacedPaths.flatMap((path) => [
-            queryClient.invalidateQueries({
-              queryKey: storageKeys.objectVersions(state.projectRef, state.selectedBucket.id, path),
-            }),
-            queryClient.invalidateQueries({
-              queryKey: storageKeys.fileUrl({
-                projectRef: state.projectRef,
-                isBucketPublic: state.selectedBucket.public,
-                bucketId: state.selectedBucket.id,
-                path,
-              }),
-            }),
-          ])
-        )
-
-        if (
-          numberOfFilesToUpload === 0 ||
-          (numberOfFilesUploadedSuccess === 0 && numberOfFilesUploadedFail === 0)
-        ) {
-          toast.dismiss(toastId)
-        } else if (numberOfFilesUploadedFail === numberOfFilesToUpload) {
-          if (numberOfFilesToUpload === 1) {
-            // [Joshen] We'd already be showing a toast when the upload files, so this is to prevent a
-            // duplicate error toast if its only one file that's getting uploaded
-            toast.dismiss(toastId)
-          } else {
-            toast.error(
-              `Failed to upload ${numberOfFilesToUpload} file${numberOfFilesToUpload > 1 ? 's' : ''}!`,
-              { id: toastId, closeButton: true, duration: SONNER_DEFAULT_DURATION }
-            )
-          }
-        } else if (numberOfFilesUploadedSuccess === numberOfFilesToUpload) {
-          toast.success(
-            `Successfully uploaded ${numberOfFilesToUpload} file${
-              numberOfFilesToUpload > 1 ? 's' : ''
-            }!`,
-            { id: toastId, closeButton: true, duration: SONNER_DEFAULT_DURATION }
-          )
-        } else {
-          toast.success(
-            `Successfully uploaded ${numberOfFilesUploadedSuccess} out of ${numberOfFilesToUpload} file${
-              numberOfFilesToUpload > 1 ? 's' : ''
-            }!`,
-            { id: toastId, closeButton: true, duration: SONNER_DEFAULT_DURATION }
-          )
-        }
-      } catch (e) {
-        toast.error('Failed to upload files', {
-          id: toastId,
-          closeButton: true,
-          duration: SONNER_DEFAULT_DURATION,
-        })
       }
+
+      // The preview URL is cached for a week, so an overwritten file needs a fresh URL.
+      const refreshResults = await Promise.allSettled([
+        state.refetchAllOpenedFolders(),
+        ...replacedPaths.flatMap((path) => [
+          queryClient.invalidateQueries({
+            queryKey: storageKeys.objectVersions(state.projectRef, bucketIdAtStart, path),
+          }),
+          queryClient.invalidateQueries({
+            queryKey: storageKeys.fileUrl({
+              projectRef: state.projectRef,
+              isBucketPublic: isUploadBucketPublic,
+              bucketId: bucketIdAtStart,
+              path,
+            }),
+          }),
+        ]),
+      ])
+
+      reportUploadOutcome(
+        toastId,
+        needsRefresh || refreshResults.some((result) => result.status === 'rejected')
+      )
+      delete state.abortUploadCallbacks[toastId]
 
       const t2 = new Date()
       console.log(
