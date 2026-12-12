@@ -1,12 +1,10 @@
 import { useMemo } from 'react'
 
 import { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
-import { Organization } from '@/types'
 
-export interface OAuthAppsAuthorizeScreenProps {
-  authId?: string
+interface MemberOrganizationOptions {
   request?: OAuthAppsAuthorizeRequestData
   organizationSlug?: string
   projectRef?: string
@@ -16,7 +14,7 @@ export const useMemberOrganization = ({
   organizationSlug,
   projectRef,
   request,
-}: Omit<OAuthAppsAuthorizeScreenProps, 'navigate'>):
+}: MemberOrganizationOptions):
   | { isPending: false; isError: true; error: Error; data: null }
   | { isPending: true; isError: false; error: null; data: null }
   | {
@@ -32,7 +30,7 @@ export const useMemberOrganization = ({
       skipWake: true,
     },
     {
-      enabled: projectRef != null,
+      enabled: request?.project_scoping_mode === true && !organizationSlug && projectRef != null,
     }
   )
 

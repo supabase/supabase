@@ -22,6 +22,7 @@ import {
 import { isActiveHref, isReferencePath } from './DocsSidebarNav.utils'
 import { MenuItem, MenuItemLabel } from './GlobalNavigationMenu'
 import MenuIconPicker from './MenuIconPicker'
+import { isMenuLevel } from './NavigationMenu.utils'
 import NavigationMenuGuideList from './NavigationMenuGuideList'
 import { SidebarGroupLabel } from './SidebarGroupLabel'
 import { IA_NAV_PENDING_CLASS } from '~/features/IaNav/constants'
@@ -137,8 +138,12 @@ const getPageStack = ({
   activeGroup,
   referenceSection,
 }: PageStackOptions): SidebarLevel[] => {
-  // reference pages have a nav of their own, so the reference list is their deepest level
-  if (referenceSection) return [SECTIONS_LEVEL, { kind: 'section', section: referenceSection }]
+  if (referenceSection) {
+    const referenceLevel: SidebarLevel = { kind: 'section', section: referenceSection }
+    // most reference pages show their nav in the right rail, so the reference list is their deepest level
+    if (!activeItem?.hasPageNav) return [SECTIONS_LEVEL, referenceLevel]
+    return [SECTIONS_LEVEL, referenceLevel, { kind: 'product', item: activeItem }]
+  }
   if (!activeItem) return [SECTIONS_LEVEL]
   const productLevel: SidebarLevel = { kind: 'product', item: activeItem }
   // a single page section, like start, has no section list of its own
@@ -196,7 +201,7 @@ const useDocsSidebarNavState = (
     setLevelChangeId(null)
   }
 
-  // option-1 menu ids can share a tree, like realtime and api, so products match on the tree
+  // option-1 menu ids can share a tree, like api and graphql, so products match on the tree
   const pageTree = menuId ? navItems[menuId] : undefined
   const treeItems = pageTree
     ? sectionItems.filter((item) => item.level && navItems[item.level] === pageTree)
@@ -214,6 +219,8 @@ const useDocsSidebarNavState = (
       undefined
     ) ??
     treeItems[0] ??
+    // reference pages have no guide tree and can have versioned menu ids, so the row matches on the level
+    (menuId ? sectionItems.find((item) => isMenuLevel(menuId, item.level)) : undefined) ??
     // a tree that no section lists, like resources, is a level of its own on its pages
     (isMenu(pageTree) && isActiveHref(pageTree.url, pathname)
       ? { label: pageTree.title, href: pageTree.url, level: menuId }
@@ -265,6 +272,7 @@ const useDocsSidebarNavState = (
     pathname,
     stack,
     level,
+    isRootLevel: stack.length < 2,
     activeItem,
     additionalNavItems,
     onLevelOpen,
@@ -286,7 +294,7 @@ export const DocsSidebarNavProvider = ({
 )
 
 export const DocsSidebarNavTop = ({ className }: DocsSidebarNavTopProps) => {
-  const { stack, level, onLevelJump } = useDocsSidebarNav()
+  const { stack, level, isRootLevel, onLevelJump } = useDocsSidebarNav()
   const isNavReady = useIaNavReady()
   const navClassName = cn(
     'min-w-0 items-center pl-1',
@@ -294,7 +302,7 @@ export const DocsSidebarNavTop = ({ className }: DocsSidebarNavTopProps) => {
     className
   )
   // the section list is the root, and the logo already links the docs home
-  if (stack.length < 2) return null
+  if (isRootLevel) return null
 
   const parentIndex = stack.length - 2
   const parentLabel = getLevelLabel(stack[parentIndex])
@@ -322,7 +330,7 @@ export const DocsSidebarNavTop = ({ className }: DocsSidebarNavTopProps) => {
 }
 
 export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
-  const { pathname, level, activeItem, levelChangeRef } = useDocsSidebarNav()
+  const { pathname, level, isRootLevel, activeItem, levelChangeRef } = useDocsSidebarNav()
   const navItems = useNavItems()
   const isNavReady = useIaNavReady()
   const isPageTree = level.kind === 'product' && level.item === activeItem
@@ -330,12 +338,12 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
   const overviewLink = overviewHref ? (
     <MenuItem
       href={overviewHref}
-      title="Getting Started"
+      title="Getting started"
       aria-current={overviewHref === pathname ? 'page' : undefined}
       className={cn(
         MENU_ROW_CLASS_NAME,
         'hidden lg:flex',
-        overviewHref === pathname && 'text-foreground'
+        overviewHref === pathname && 'bg-selection font-medium text-foreground'
       )}
     />
   ) : null
@@ -345,8 +353,10 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
       {isPageTree ? null : (
         <div
           ref={levelChangeRef}
+          data-has-overview={overviewLink ? '' : undefined}
           className={cn(
-            'docs-sidebar-level hidden lg:flex lg:flex-col lg:pt-2',
+            'docs-sidebar-level hidden lg:flex lg:flex-col',
+            isRootLevel && 'lg:pt-2',
             !isNavReady && IA_NAV_PENDING_CLASS
           )}
         >
@@ -356,8 +366,10 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
       )}
       <div
         ref={isPageTree ? levelChangeRef : undefined}
+        data-has-overview={isPageTree && overviewLink ? '' : undefined}
         className={cn(
-          'docs-sidebar-level lg:pt-2',
+          'docs-sidebar-level',
+          isRootLevel && 'lg:pt-2',
           !isPageTree && 'lg:hidden',
           !isNavReady && IA_NAV_PENDING_CLASS
         )}
@@ -408,6 +420,8 @@ const LevelView = ({ level }: LevelViewProps) => {
   const { additionalNavItems } = useDocsSidebarNav()
   if (level.kind === 'sections') return <SectionsView />
   if (level.kind === 'section') return <GroupView group={level.section} />
+  // the page renders this nav, so the level stays empty until its route loads
+  if (level.item.hasPageNav) return null
   return (
     <NavigationMenuGuideList id={level.item.level ?? ''} additionalNavItems={additionalNavItems} />
   )
@@ -507,7 +521,7 @@ const GroupView = ({ group }: GroupViewProps) => {
           const hasGuideTree = isMenu(item.level ? navItems[item.level] : undefined)
           return (
             <li key={`${group.label}-${item.label}`} className="flex flex-col">
-              {hasGuideTree ? (
+              {hasGuideTree || item.hasPageNav ? (
                 <ProductLink item={item} isActive={isActive} onLevelOpen={onLevelOpen}>
                   <SectionLabel item={item} />
                 </ProductLink>

@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Alert, AlertDescription, AlertTitle, Button, WarningIcon } from 'ui'
 
 import { DOCS_URL } from '@/lib/constants'
@@ -47,7 +47,9 @@ export const AuthAlert = ({
             <AlertDescription className="flex flex-col gap-y-3">
               <p>The SMS hook will be used in place of the SMS provider configured</p>
               <Button asChild className="w-min" icon={<ExternalLinkIcon />}>
-                <Link href={`/project/${ref}/auth/hooks`}>View auth hooks</Link>
+                <Link to="/project/$ref/auth/hooks" params={{ ref: ref ?? '_' }}>
+                  View auth hooks
+                </Link>
               </Button>
             </AlertDescription>
           </Alert>

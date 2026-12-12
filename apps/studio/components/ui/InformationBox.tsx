@@ -1,7 +1,8 @@
 import { ExternalLinkIcon, Maximize2Icon, Minimize2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { forwardRef, ReactNode, useState } from 'react'
 import { Button } from 'ui'
+
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface InformationBoxProps {
   icon?: ReactNode
@@ -76,9 +77,9 @@ const InformationBox = forwardRef<HTMLDivElement, InformationBoxProps>(
               {url && (
                 <div>
                   <Button asChild icon={<ExternalLinkIcon />}>
-                    <Link href={url} target="_blank" rel="noreferrer">
+                    <DynamicLink href={url} target="_blank" rel="noreferrer">
                       {urlLabel}
-                    </Link>
+                    </DynamicLink>
                   </Button>
                 </div>
               )}

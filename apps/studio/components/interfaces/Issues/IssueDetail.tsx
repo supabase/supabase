@@ -1,7 +1,6 @@
 import { useParams } from 'common'
 import { Issues } from 'icons'
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import type { ComponentProps, ReactNode } from 'react'
 import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -60,15 +59,15 @@ const IssueMeta = ({ issue }: { issue: Issue }) => {
       <span aria-hidden className="text-foreground-muted">
         ·
       </span>
-      <Link
+      <a
         href={issue.docsUrl}
         target="_blank"
-        rel="noreferrer"
+        rel="noreferrer noopener"
         className="flex items-center gap-1.5 hover:text-foreground"
       >
         View docs
         <ExternalLinkIcon size={14} aria-hidden />
-      </Link>
+      </a>
     </p>
   )
 }

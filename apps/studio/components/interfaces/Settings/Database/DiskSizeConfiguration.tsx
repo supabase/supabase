@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ExternalLinkIcon, InfoIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle, Button, InfoIcon as StatusInfoIcon } from 'ui'
@@ -136,7 +136,9 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
                             <div className="col-span-2 mt-4">
                               <Button asChild iconRight={<ExternalLinkIcon size={14} />}>
                                 <Link
-                                  href={`/project/${projectRef}/reports/database#database-size-report`}
+                                  to="/project/$ref/observability/database"
+                                  params={{ ref: projectRef ?? '_' }}
+                                  hash="database-size-report"
                                 >
                                   View detailed summary
                                 </Link>
@@ -192,9 +194,12 @@ Read more about [disk management](${DOCS_URL}/guides/platform/database-size#disk
                 )}
                 <Button asChild className="mt-3">
                   <Link
-                    href={`/org/${organization?.slug}/billing?panel=${
-                      hasAccessToDiskSizeConfig === false ? 'subscriptionPlan' : 'costControl'
-                    }`}
+                    to="/org/$slug/billing"
+                    params={{ slug: organization?.slug ?? '_' }}
+                    search={{
+                      panel:
+                        hasAccessToDiskSizeConfig === false ? 'subscriptionPlan' : 'costControl',
+                    }}
                     target="_blank"
                   >
                     {hasAccessToDiskSizeConfig === false

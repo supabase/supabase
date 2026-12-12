@@ -9,6 +9,7 @@ export const entityTypeKeys = {
       filterTypes?: string[]
       excludePartitions?: boolean
       parentId?: number
+      enrich?: boolean
     }
   ) => ['projects', projectRef, 'entity-types', ...(params ? [params] : [])] as const,
   partitionCount: (projectRef: string | undefined, id: number | undefined) =>

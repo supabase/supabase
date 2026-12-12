@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { ChevronDownIcon, Loader2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import {
   Alert,
@@ -295,7 +295,7 @@ export const RestoreToNewProject = () => {
               </span>
             </p>
             <Button asChild className="mt-2">
-              <Link href={`/project/${restoringClone?.target_project?.ref ?? '_'}`}>
+              <Link to="/project/$ref" params={{ ref: restoringClone?.target_project?.ref ?? '_' }}>
                 Go to new project
               </Link>
             </Button>

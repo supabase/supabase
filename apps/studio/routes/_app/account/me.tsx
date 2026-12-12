@@ -1,5 +1,4 @@
-import { createFileRoute, useLocation } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
 import { Card, CardContent, CardFooter } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
@@ -55,8 +54,6 @@ const PreferencesPageHeader = ({ description }: { description: string }) => (
 )
 
 const PlatformPreferences = () => {
-  const { href } = useLocation()
-
   const { profileShowInformation, profileShowAnalyticsAndMarketing, profileShowAccountDeletion } =
     useIsFeatureEnabled([
       'profile:show_information',
@@ -64,13 +61,6 @@ const PlatformPreferences = () => {
       'profile:show_account_deletion',
     ])
   const { error, isLoading, isError } = useProfile()
-
-  useEffect(() => {
-    const hash = href.split('#')[1]
-    if (isLoading || !hash) return
-
-    document.getElementById(hash)?.scrollIntoView({ block: 'start' })
-  }, [href, isLoading])
 
   return (
     <>
