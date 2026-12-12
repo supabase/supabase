@@ -144,7 +144,7 @@ This situation makes sense when moving from semantic search to full-text-search 
 1. Same as before, **strict full text search.**
 2. If that returns zero results, we **prefix terms with wild cards**, ie: `edge fun` becomes `edge:* & fun:*` so people don't have to type the full term and will be shown early results while typing.
 3. If that returns zero results, then we **run the terms under OR**, which will give partial results for individual terms or different word order.
-4. If that returns zero results then we are most probably under a typo/misspelling scenario, then we use [`pg_trgm` extension](https://www.postgresql.org/docs/current/pgtrgm.html) with a 0.4 tier to **return the closest bit**, which covers missing first letters like `dge functions` too, a very common case.
+4. If that returns zero results then we are most probably under a typo/misspelling scenario, then we enable the [`pg_trgm` extension](https://supabase.com/docs/guides/database/extensions) and use its [`word_similarity`](https://www.postgresql.org/docs/current/pgtrgm.html) function with a threshold of 0.4 to **return the closest match**, which covers missing first letters like `dge functions` too, a very common case.
 
 After this, we went down to less **than \~4%** of no results cases.
 
