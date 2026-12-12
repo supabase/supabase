@@ -1,4 +1,3 @@
-import { escapeIlikeLiteral } from '../../../helpers'
 import { joinSqlFragments, literal, safeSql, type SafeSqlFragment } from '../../../pg-format'
 import { COUNT_ESTIMATE_SQL, THRESHOLD_COUNT } from '../database/get-count-estimate'
 import { prefixToUUID, stringRange } from './get-users-common'
@@ -55,7 +54,7 @@ export const getUsersCountSQL = ({
   } else {
     // Unified search mode - apply all filters
     if (hasValidKeywords) {
-      const escapedFilterKeywords = literal(`%${escapeIlikeLiteral(keywords)}%`)
+      const escapedFilterKeywords = literal(`%${keywords}%`)
       conditions.push(
         safeSql`id::text ilike ${escapedFilterKeywords} or email ilike ${escapedFilterKeywords} or phone ilike ${escapedFilterKeywords}`
       )
