@@ -6,7 +6,7 @@ import {
   isCustomEmailTemplateEditingRestricted,
   isCustomEmailTemplateRestrictionStatusKnown,
 } from './EmailTemplates.utils'
-import type { Organization } from '@/types'
+import type { Organization } from '@/data/organizations/organizations-query'
 
 const freeOrganization = { plan: { id: 'free', name: 'Free' } } as unknown as Organization
 const proOrganization = { plan: { id: 'pro', name: 'Pro' } } as unknown as Organization

@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from 'ui'
+import { useContext, useEffect, useState } from 'react'
+import { cn, Tabs, TabsContent, TabsList, TabsTrigger } from 'ui'
 import { CodeBlock, type CodeBlockLang } from 'ui-patterns/CodeBlock'
+
+import { CopyCallbackContext } from '../SimpleCodeBlock/SimpleCodeBlock'
 
 interface MultipleCodeBlockFile {
   name: string
@@ -12,6 +14,7 @@ interface MultipleCodeBlockProps {
   files: MultipleCodeBlockFile[]
   value?: string
   onValueChange?: (value: string) => void
+  className?: string
 }
 
 const languageAliases: Record<string, CodeBlockLang> = {
@@ -91,7 +94,12 @@ const resolveLanguage = (language: string | undefined, name: string): CodeBlockL
   return inferLanguageFromName(name) ?? 'js'
 }
 
-export const MultipleCodeBlock = ({ files, value, onValueChange }: MultipleCodeBlockProps) => {
+export const MultipleCodeBlock = ({
+  files,
+  value,
+  onValueChange,
+  className,
+}: MultipleCodeBlockProps) => {
   if (!files?.length) {
     return null
   }
@@ -99,6 +107,7 @@ export const MultipleCodeBlock = ({ files, value, onValueChange }: MultipleCodeB
   const defaultValue = files[0]?.name ?? ''
   const isControlled = value !== undefined
   const [internalValue, setInternalValue] = useState(defaultValue)
+  const onCopy = useContext(CopyCallbackContext)
 
   const trimmedFiles = files.map((file) => ({
     ...file,
@@ -128,7 +137,7 @@ export const MultipleCodeBlock = ({ files, value, onValueChange }: MultipleCodeB
     <Tabs
       value={activeValue}
       onValueChange={handleValueChange}
-      className="border rounded-lg gap-0 space-y-0 overflow-hidden"
+      className={cn('border rounded-lg gap-0 space-y-0 overflow-hidden', className)}
     >
       <TabsList className="bg-surface-75 px-5 gap-5 overflow-x-auto border-0 border-b">
         {files.map((file) => (
@@ -147,7 +156,7 @@ export const MultipleCodeBlock = ({ files, value, onValueChange }: MultipleCodeB
           key={file.name}
           value={file.name}
           forceMount
-          className="p-0 max-h-72 overflow-scroll data-[state=inactive]:hidden"
+          className="p-0 max-h-72 overflow-y-auto data-[state=inactive]:hidden"
           data-connect-tab-content
           data-tab-label={file.name}
         >
@@ -155,6 +164,7 @@ export const MultipleCodeBlock = ({ files, value, onValueChange }: MultipleCodeB
             value={typeof file.code === 'string' ? file.code.trim() : file.code}
             language={resolveLanguage(file.language, file.name)}
             className="min-h-72 !bg-surface-75 rounded-none border-0"
+            onCopyCallback={onCopy}
           />
         </TabsContent>
       ))}

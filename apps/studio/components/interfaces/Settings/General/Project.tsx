@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { Button, Card, CardContent } from 'ui'
 import {
   PageSection,
@@ -60,8 +60,8 @@ export const Project = () => {
             <PageSectionTitle>{entityLabelCapitalized} availability</PageSectionTitle>
             <PageSectionDescription>
               {isPaused
-                ? `Resume your paused ${entityLabel} or review recovery options`
-                : `Restart or pause your ${entityLabel} when performing maintenance`}
+                ? `Resume your paused ${entityLabel} or review recovery options.`
+                : `Restart or pause your ${entityLabel} when performing maintenance.`}
             </PageSectionDescription>
           </PageSectionSummary>
         </PageSectionMeta>
@@ -72,16 +72,18 @@ export const Project = () => {
                 <div>
                   <p className="text-sm">{primaryActionLabel}</p>
                   <div className="max-w-[420px]">
-                    <p className="text-sm text-foreground-light">{primaryActionDescription}</p>
+                    <p className="text-sm text-foreground-lighter">{primaryActionDescription}</p>
                   </div>
                 </div>
                 {isPaused ? (
                   shouldShowDashboardLink ? (
-                    <Button asChild variant="default">
-                      <Link href={`/project/${project?.ref}`}>View project dashboard</Link>
+                    <Button asChild>
+                      <Link to="/project/$ref" params={{ ref: project?.ref ?? '_' }}>
+                        View project dashboard
+                      </Link>
                     </Button>
                   ) : (
-                    <ResumeProjectButton />
+                    <ResumeProjectButton source="settings_general" />
                   )
                 ) : (
                   <RestartServerButton />
@@ -98,7 +100,7 @@ export const Project = () => {
                   <div>
                     <p className="text-sm">Pause {entityLabel}</p>
                     <div className="max-w-[420px]">
-                      <p className="text-sm text-foreground-light">
+                      <p className="text-sm text-foreground-lighter">
                         Your {entityLabel} will not be accessible while it is paused.
                       </p>
                     </div>

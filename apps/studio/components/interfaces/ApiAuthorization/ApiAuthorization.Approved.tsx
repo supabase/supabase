@@ -8,7 +8,7 @@ import {
 } from '@/components/interfaces/Organization/OAuthApps/AuthorizeRequesterDetails'
 import { InterstitialLayout } from '@/components/layouts/InterstitialLayout'
 import type { ApiAuthorizationResponse } from '@/data/api-authorization/api-authorization-query'
-import type { Organization } from '@/types'
+import type { Organization } from '@/data/organizations/organizations-query'
 
 export interface ApiAuthorizationApprovedScreenProps {
   requester: ApiAuthorizationResponse

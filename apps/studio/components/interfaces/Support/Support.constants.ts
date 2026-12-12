@@ -3,7 +3,11 @@ import { isFeatureEnabled } from 'common'
 
 const billingEnabled = isFeatureEnabled('billing:all')
 
-export type ExtendedSupportCategories = SupportCategories | 'Plan_upgrade' | 'Others'
+export type ExtendedSupportCategories =
+  | SupportCategories
+  | 'Plan_upgrade'
+  | 'Permission_issue'
+  | 'Others'
 
 export const CATEGORY_OPTIONS: {
   value: ExtendedSupportCategories
@@ -47,6 +51,12 @@ export const CATEGORY_OPTIONS: {
     description: 'Issues with logging in and MFA',
     query: undefined,
   },
+  {
+    value: 'Permission_issue' as const,
+    label: 'Permission issue',
+    description: 'Issues accessing an organization or project you should have access to',
+    query: undefined,
+  },
   ...(billingEnabled
     ? [
         {
@@ -77,6 +87,15 @@ export const CATEGORY_OPTIONS: {
           query: undefined,
         },
       ]),
+  {
+    // Must stay 'Others' (plural). The backend lowercases this before writing
+    // it to Front's `Type` custom field, which is a fixed, case-sensitive
+    // enum containing 'others' — not 'other'.
+    value: 'Others' as const,
+    label: 'Other',
+    description: "An issue that doesn't fit the categories above",
+    query: undefined,
+  },
 ]
 
 export const SEVERITY_OPTIONS = [
@@ -129,18 +148,24 @@ export const SERVICE_OPTIONS = [
   },
   {
     id: 5,
+    name: 'Multigres',
+    value: 'Multigres',
+    disabled: false,
+  },
+  {
+    id: 6,
     name: 'Realtime',
     value: 'Realtime',
     disabled: false,
   },
   {
-    id: 6,
+    id: 7,
     name: 'Storage',
     value: 'Storage',
     disabled: false,
   },
   {
-    id: 7,
+    id: 8,
     name: 'Others',
     value: 'Others',
     disabled: false,

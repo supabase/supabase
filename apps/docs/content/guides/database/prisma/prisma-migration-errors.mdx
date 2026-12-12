@@ -1,0 +1,152 @@
+---
+id: 'prisma-migration-errors'
+title: 'Drift detected and cross schema errors in Prisma migrations'
+description: 'Find the cause and fix for the Prisma errors drift detected and cross schema references, which come from Supabase managed schemas such as auth and storage.'
+breadcrumb: 'ORM Quickstarts'
+---
+
+This guide addresses Prisma migration errors that come from schemas Prisma doesn't manage, such as the Supabase managed `auth` and `storage` schemas. Each error lists its causes, the fix, and how to check that the fix worked. For connection errors, see [Prisma connection errors](/docs/guides/database/prisma/prisma-troubleshooting).
+
+<Admonition type="note">
+
+A full list of errors can be found in [Prisma's official docs](https://www.prisma.io/docs/orm/reference/error-reference).
+
+</Admonition>
+
+## Errors
+
+### Drift detected: Your database schema is not in sync with your migration history
+
+Prisma relies on migration files to ensure your database aligns with Prisma's model. External schema changes are detected as "drift", which Prisma will try to overwrite, potentially causing data loss.
+
+#### Causes [#possible-causes-your-database-schema-is-not-in-sync]
+
+- **Supabase Managed Schemas**: Supabase may update managed schemas like auth and storage to introduce new features. Granting Prisma access to these schemas can lead to drift during updates.
+- **External Schema Modifications**: Your team or another tool might have modified the database schema outside of Prisma, causing drift.
+
+#### Fix [#solution-your-database-schema-is-not-in-sync]
+
+- **Baselining migrations**: [baselining](https://www.prisma.io/docs/orm/prisma-migrate/workflows/baselining) re-syncs Prisma by capturing the current database schema as the starting point for future migrations.
+
+#### Verify [#verify-your-database-schema-is-not-in-sync]
+
+Run the migration command that failed again. If Prisma no longer reports drift, the fix worked.
+
+---
+
+### Cross schema references are only allowed when the target schema is listed in the schemas property of your data-source
+
+A Prisma migration is referencing a schema it is not permitted to manage.
+
+#### Causes [#possible-causes-cross-schema-references]
+
+- A migration references a schema that Prisma is not permitted to manage.
+
+#### Fix [#solutions-cross-schema-references]
+
+- Multi-schema support: If the external schema isn't Supabase managed, list the relevant schemas on the `datasource` block in your `schema.prisma` file.
+
+```prisma schema.prisma
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  schemas   = ["public", "other_schema"] //list out relevant schemas
+}
+```
+
+- Supabase managed schemas: Schemas managed by Supabase, such as `auth` and `storage`, may be changed to support new features. Referencing these schemas directly will cause schema drift in the future. It is best to remove references to these schemas from your migrations.
+
+An alternative strategy to reference these tables is to duplicate values into Prisma managed table with triggers. Below is an example for duplicating values from `auth.users` into a table called `profiles`.
+
+<details>
+	<summary>Show/Hide Details</summary>
+
+    ```sql table_in_public
+    -- Create the 'profiles' table in the 'public' schema
+    create table public.profiles (
+      id uuid primary key,             -- 'id' is a UUID and the primary key for the table
+      email varchar(256)               -- 'email' is a variable character field with a maximum length of 256 characters
+    );
+    ```
+
+    ```sql trigger_on_insert
+    -- Function to handle the insertion of a new user into the 'profiles' table
+    create function public.handle_new_user()
+    returns trigger
+    language plpgsql
+    security definer set search_path = ''
+    as $$
+    begin
+
+      -- Insert the new user's data into the 'profiles' table
+      insert into public.profiles (id, email)
+      values (new.id, new.email);
+
+      return new;     -- Return the new record
+    end;
+    $$;
+    ```
+
+    ```sql trigger_on_update
+    -- Function to handle the updating of a user's information in the 'profiles' table
+    create function public.update_user()
+    returns trigger
+    language plpgsql
+    security definer set search_path = ''
+    as
+    $$
+    begin
+      -- Update the user's data in the 'profiles' table
+      update public.profiles
+      set email = new.email     -- Update the 'email' field
+      where id = new.id;        -- Match the 'id' field with the new record
+
+      return new;  -- Return the new record
+    end;
+    $$;
+    ```
+
+    ```sql trigger_on_delete
+    -- Function to handle the deletion of a user from the 'profiles' table
+    create function public.delete_user()
+    returns trigger
+    language plpgsql
+    security definer set search_path = ''
+    as
+    $$
+    begin
+      -- Delete the user's data from the 'profiles' table
+      delete from public.profiles
+      where id = old.id;  -- Match the 'id' field with the old record
+
+      return old;  -- Return the old record
+    end;
+    $$;
+    ```
+
+    ```sql triggers_on_auth
+    -- Trigger to run 'handle_new_user' function after a new user is inserted into 'auth.users' table
+    create trigger on_auth_user_created
+      after insert on auth.users
+      for each row execute procedure public.handle_new_user();
+
+    -- Trigger to run 'update_user' function after a user is updated in the 'auth.users' table
+    create trigger on_auth_user_updated
+      after update on auth.users
+      for each row execute procedure public.update_user();
+
+    -- Trigger to run 'delete_user' function after a user is deleted from the 'auth.users' table
+    create trigger on_auth_user_deleted
+      after delete on auth.users
+      for each row execute procedure public.delete_user();
+    ```
+
+</details>
+
+#### Verify [#verify-cross-schema-references]
+
+Run the migration command that failed again. If Prisma no longer reports the cross schema error, the fix worked.

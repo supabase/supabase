@@ -1,6 +1,5 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { CirclePause } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { useNavigate } from '@tanstack/react-router'
+import { CirclePauseIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -18,27 +17,31 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useSetProjectStatus } from '@/data/projects/project-detail-query'
 import { useProjectPauseMutation } from '@/data/projects/project-pause-mutation'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { useIsProjectActive, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import {
+  useIsHighAvailability,
+  useIsProjectActive,
+  useSelectedProjectQuery,
+} from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 
 export const PauseProjectButton = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
+  const track = useTrack()
   const { data: project } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()
   const { setProjectStatus } = useSetProjectStatus()
 
   const isProjectActive = useIsProjectActive()
+  const isHighAvailability = useIsHighAvailability()
   const isProjectUnhealthy = project?.status === PROJECT_STATUS.ACTIVE_UNHEALTHY
   const [isModalOpen, setIsModalOpen] = useState(false)
 
   const projectRef = project?.ref ?? ''
   const isPaused = project?.status === PROJECT_STATUS.INACTIVE
-  const { can: canPauseProject } = useAsyncCheckPermissions(
-    PermissionAction.INFRA_EXECUTE,
-    'queue_jobs.projects.pause'
-  )
+  const { can: canPauseProject } = useAsyncCheckPermissionsV2([FGA_PERMISSIONS.PROJECT.ADMIN_WRITE])
 
   const isFreePlan = organization?.plan.id === 'free'
   const isBranch = Boolean(project?.parent_project_ref)
@@ -52,7 +55,7 @@ export const PauseProjectButton = () => {
     onSuccess: (_, variables) => {
       setProjectStatus({ ref: variables.ref, status: PROJECT_STATUS.PAUSING })
       toast.success('Pausing project...')
-      router.push(`/project/${projectRef}`)
+      navigate({ to: '/project/$ref', params: { ref: projectRef } })
     },
   })
 
@@ -60,6 +63,7 @@ export const PauseProjectButton = () => {
     if (!canPauseProject) {
       return toast.error(`You do not have the required permissions to pause this ${entityLabel}`)
     }
+    track('project_lifecycle_action_submitted', { action: 'pause', source: 'settings_general' })
     pauseProject({ ref: projectRef })
   }
 
@@ -68,11 +72,14 @@ export const PauseProjectButton = () => {
     project === undefined ||
     isPaused ||
     !canPauseProject ||
-    !isProjectActive
+    !isProjectActive ||
+    isHighAvailability
 
   function getTooltipText() {
     if (isPaused) {
       return `Your ${entityLabel} is already paused`
+    } else if (isHighAvailability) {
+      return 'Pausing is unavailable on High Availability projects'
     } else if (!canPauseProject) {
       return `You need additional permissions to pause this ${entityLabel}`
     } else if (isProjectUnhealthy) {
@@ -89,8 +96,7 @@ export const PauseProjectButton = () => {
   return (
     <>
       <ButtonTooltip
-        variant="default"
-        icon={<CirclePause />}
+        icon={<CirclePauseIcon />}
         onClick={() => setIsModalOpen(true)}
         loading={isPausing}
         disabled={buttonDisabled}

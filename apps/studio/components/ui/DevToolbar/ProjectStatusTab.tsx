@@ -1,5 +1,3 @@
-'use client'
-
 import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { useEffect, useState } from 'react'
@@ -40,6 +38,8 @@ const STATUS_LABELS: Record<ProjectStatus, string> = {
   PAUSING: 'Pausing',
   PAUSE_FAILED: 'Pause failed',
   RESIZING: 'Resizing',
+  RIGHTSIZING: 'Rightsizing',
+  PROMOTING: 'Promoting',
 }
 
 const STATUS_OPTIONS = Object.values(PROJECT_STATUS)

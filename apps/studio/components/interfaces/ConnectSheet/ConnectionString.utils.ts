@@ -2,7 +2,7 @@ import type { ConnectionStringMethod } from './Connect.constants'
 import type { ConnectionStringPooler } from './Connect.types'
 
 export const DEFAULT_PORT = '5432'
-export const PASSWORD_PLACEHOLDER = '[YOUR-PASSWORD]'
+export const PASSWORD_PLACEHOLDER = '[YOUR-DATABASE-PASSWORD]'
 
 /** Appends query params to a connection string, joining with `?` or `&` as needed */
 export const appendConnectionStringParams = (uri: string, params: string) =>
@@ -108,6 +108,27 @@ export const buildJdbcString = (params: ConnectionParams) => {
   return `jdbc:postgresql://${params.host}:${params.port}/${params.database}?user=${params.user}&password=${PASSWORD_PLACEHOLDER}${extraParams}`
 }
 
+/**
+ * Ensures a connection string's query params carry `sslmode=require` without
+ * dropping params the URI already has (e.g. `options=reference%3D...` or
+ * `sslnegotiation=direct`).
+ */
+export const withRequiredSslmode = (search: string) => {
+  if (!search) return '?sslmode=require'
+  if (search.includes('sslmode=')) return search
+  return `${search}&sslmode=require`
+}
+
+export const buildDotnetConnectionString = (params: ConnectionParams) => {
+  // Multigres only accepts direct SSL negotiation; Npgsql (9+) spells it
+  // `SSL Negotiation=Direct` and throws on the parameter in older versions,
+  // so only emit it when the resolved URI carries the param.
+  const sslNegotiation = params.search.includes('sslnegotiation=direct')
+    ? ';SSL Negotiation=Direct'
+    : ''
+  return `Host=${params.host};Port=${params.port};Database=${params.database};Username=${params.user};Password=${PASSWORD_PLACEHOLDER};SSL Mode=Require;Trust Server Certificate=true${sslNegotiation}`
+}
+
 export const buildConnectionStringWithPassword = (
   connectionString: string,
   password: string
@@ -131,3 +152,40 @@ export const buildConnectionParameters = (params: ConnectionParams) => [
   { key: 'database', value: params.database },
   { key: 'user', value: params.user },
 ]
+
+export const buildTokenConnectionString = ({
+  connectionString,
+  role,
+  projectRef,
+  method,
+}: {
+  connectionString: string
+  role: string
+  projectRef?: string
+  method: 'direct' | 'session'
+}): string => {
+  if (!connectionString || !role || (method === 'session' && !projectRef)) return ''
+
+  let protocol: string
+  try {
+    const source = new URL(connectionString)
+    if (!['postgres:', 'postgresql:'].includes(source.protocol) || !source.hostname) return ''
+    protocol = source.protocol
+  } catch {
+    return ''
+  }
+
+  const params = parseConnectionParams(connectionString)
+  const search = new URLSearchParams(withRequiredSslmode(params.search))
+  if (!['require', 'verify-ca', 'verify-full'].includes(search.get('sslmode') ?? '')) {
+    search.set('sslmode', 'require')
+  }
+  if (method === 'session') {
+    const options = search.get('options') ?? ''
+    if (!/(?:^|\s)-c\s+jit=true(?:\s|$)/.test(options)) {
+      search.set('options', `${options} -c jit=true`.trim())
+    }
+  }
+  const user = method === 'session' ? `${role}.${projectRef}` : role
+  return `${protocol}//${encodeURIComponent(user)}:[ACCOUNT_ACCESS_TOKEN]@${params.host}:${params.port}/${params.database}?${search.toString().replaceAll('+', '%20')}`
+}

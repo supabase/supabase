@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { Badge, TableCell, TableHead, TableRow } from 'ui'
 
 import { IntegrationLogo } from '../Integration/IntegrationLogo'
@@ -10,6 +9,7 @@ import {
   MarketplaceSourceBadge,
 } from './Marketplace.constants'
 import type { IntegrationDefinition } from '@/components/interfaces/Integrations/Landing/Integrations.constants'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 interface MarketplaceListRowProps {
@@ -33,7 +33,7 @@ export const MarketplaceListRow = ({ integration, isInstalled }: MarketplaceList
       </TableCell>
 
       <TableCell>
-        <Link href={href} className="block w-full rounded-md hover:underline focus-ring">
+        <DynamicLink href={href} className="block w-full rounded-md hover:underline focus-ring">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
             <div className="relative z-10 text-sm font-medium @lg:text-sm after:absolute after:-inset-y-2 after:left-0 after:right-[calc(100%+6px)] after:content-['']">
               {integration.name}
@@ -48,7 +48,7 @@ export const MarketplaceListRow = ({ integration, isInstalled }: MarketplaceList
               {integration.description}
             </p>
           )}
-        </Link>
+        </DynamicLink>
       </TableCell>
 
       <TableCell className={`w-28 text-xs text-foreground-lighter ${HIDE_BELOW_XL}`}>

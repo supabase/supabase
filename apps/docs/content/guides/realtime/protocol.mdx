@@ -11,7 +11,6 @@ To start the connection we use the WebSocket URL, which for:
 - Supabase projects: `wss://<PROJECT_REF>.supabase.co/realtime/v1/websocket?apikey=<API_KEY>`
 - self-hosted projects: `wss://<HOST>:<PORT>/socket/websocket?apikey=<API_KEY>`
 
-{/* supa-mdx-lint-disable-next-line Rule003Spelling */}
 As an example, using [websocat](https://github.com/vi/websocat), you would run the following command in your terminal:
 
 ```bash
@@ -114,8 +113,6 @@ The two special message types have a well defined binary format where the first 
 | 3    | USER_BROADCAST_PUSH | User-initiated broadcast push |
 | 4    | USER_BROADCAST      | User broadcast message        |
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
 #### User Broadcast Push
 
 ```
@@ -151,7 +148,8 @@ The two special message types have a well defined binary format where the first 
 - **Ref**: Variable length string
 - **Topic**: Variable length string
 - **User Event**: Variable length string
-- **Metadata**: Variable length JSON string
+- **Metadata**: Variable length JSON string. Optional keys:
+  - `persist`: Makes the broadcast available for replay, which a client requests with `config.broadcast.replay` in [`phx_join`](#phx_join). Use `true` for 72 hours, or `{"ttl": <seconds>}` with a value from 1 to 259200 (72 hours). The `ttl` sets how long replay returns the message, not when it's deleted. This option works only in binary frames on private channels. Anywhere else, the server delivers the broadcast without storing it and returns no error.
 - **User Payload**: Variable length payload data
 
 #### User Broadcast
@@ -199,9 +197,7 @@ Messages for all events are encoded as text frames using JSON except with the `b
 | `broadcast`    | Broadcast message sent to all clients in a channel       | ✅           | ✅                |
 | `presence`     | Presence state update sent after joining a channel       | ✅           | ✅                |
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
-#### phx_join
+#### phx_join [#phx_join]
 
 This is the initial message required to join a channel. The client sends this message to the server to join a specific topic and configure the features it wants to use, such as Postgres changes, Presence, and Broadcast. The payload of the `phx_join` event contains the configuration options for the channel.
 
@@ -285,8 +281,6 @@ Example on protocol version `2.0.0`:
 ]
 ```
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
 #### phx_leave
 
 This message is sent by the client to leave a channel. It can be used to clean up resources or stop listening for events on that channel. Payload should be empty object.
@@ -297,11 +291,9 @@ Example on protocol version `2.0.0`:
 ["1", "3", "realtime:avatar-stack-demo", "phx_leave", {}]
 ```
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
 #### heartbeat
 
-The heartbeat message should be sent at least every 25 seconds to avoid a connection timeout. Payload should be an empty object.
+The [heartbeat message](/kb/troubleshooting/realtime-heartbeat-messages) should be sent at least every 25 seconds to avoid a connection timeout. Payload should be an empty object.
 
 For heartbeat, the topic `phoenix` is used as this special message is not connected to a specific channel.
 
@@ -311,9 +303,7 @@ Example on protocol version `2.0.0`:
 [null, "26", "phoenix", "heartbeat", {}]
 ```
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
-#### access_token
+#### access_token [#access-token]
 
 Used to setup a new token to be used by Realtime for authentication and to refresh the token to prevent a private channel from closing when the token expires.
 
@@ -338,8 +328,6 @@ Example on protocol version `2.0.0`:
   }
 ]
 ```
-
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
 
 #### broadcast (text frame)
 
@@ -380,8 +368,6 @@ Example on protocol version `2.0.0`:
 ]
 ```
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
 #### broadcast (binary frame)
 
 See the [User Broadcast Push](#user-broadcast-push) section for the binary frame structure.
@@ -419,7 +405,45 @@ user-event                // User Event
 
 The payload encoding is a hint for the client to know if the payload should be treated as JSON or not.
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
+The following frame sends the same broadcast with `persist` metadata. The metadata `{"persist":{"ttl":3600}}` is 24 bytes, so the Metadata Size is `0x18`:
+
+```
+0x03                      // Type
+0x02                      // Join Ref Size
+0x01                      // Ref Size
+0x12                      // Topic Size
+0x0A                      // User Event Size
+0x18                      // Metadata Size
+0x01                      // Payload Encoding (1 = JSON)
+10                        // Actual Join Ref
+1                         // Actual Ref
+realtime:chat-room        // Topic
+user-event                // User Event
+{"persist":{"ttl":3600}}  // Metadata
+{                         // User Event Payload
+  "content": "Hello, World!",
+  "createdAt": "2025-11-17T21:14:14Z",
+  "id": "9b823349-71c0-465b-9a83-a63aa2a9ae6d",
+  "username": "VCSHLD556nQD-B-vUTJJ3"
+}
+```
+
+If the client joined the channel with `config.broadcast.ack` set to `true`, the server replies only after it stores the message. The reply includes the ID of the stored message. This is the same `id` that the server sends in `meta` when it replays the message:
+
+```json
+[
+  "10",
+  "1",
+  "realtime:chat-room",
+  "phx_reply",
+  {
+    "status": "ok",
+    "response": { "id": "006554ce-d22d-469c-877a-88bef47214a3" }
+  }
+]
+```
+
+If the server doesn't store the message, it replies with an error code. See [Broadcast errors](#broadcast-errors).
 
 #### presence
 
@@ -466,8 +490,6 @@ Example on protocol version `2.0.0`:
 | `presence_diff`    | Presence state diff update sent after a change in presence state        | ⛔           | ⛔                |
 | `postgres_changes` | Postgres CDC message containing changes to the database                 | ⛔           | ⛔                |
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
 #### phx_close
 
 This message is sent by the server to signal that the channel has been closed. Payload will be empty object.
@@ -478,8 +500,6 @@ Example on protocol version `2.0.0`:
 ["3", "3", "realtime:avatar-stack-demo", "phx_close", {}]
 ```
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
 #### phx_error
 
 This message is sent by the server when the channel process terminates unexpectedly. Payload will be an empty object. See [Reconnection](#reconnection) for recovery guidance.
@@ -487,8 +507,6 @@ This message is sent by the server when the channel process terminates unexpecte
 ```json
 ["3", "3", "realtime:avatar-stack-demo", "phx_error", {}]
 ```
-
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
 
 #### phx_reply
 
@@ -551,8 +569,6 @@ Example on protocol version `2.0.0`:
 ]
 ```
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
 #### system
 
 The server sends system messages to inform clients about the status of their Realtime channel subscriptions. See [Channel-level system errors](#channel-level-system-errors) for the full list of messages and recovery actions.
@@ -605,11 +621,7 @@ When a channel is joined with `config.broadcast.replication_ready` set to `true`
 ]
 ```
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
-#### broadcast (text frame)
-
-{/* supa-mdx-lint-disable-next-line Rule003Spelling */}
+#### broadcast (text frame) [#server-sent-events-broadcast-text-frame]
 
 This is the structure of broadcast events received by all clients subscribed to a channel. The `payload` field contains the event name and data that was broadcasted.
 
@@ -656,9 +668,7 @@ Example on protocol version `2.0.0`:
 ]
 ```
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
-#### broadcast (binary frame)
+#### broadcast (binary frame) [#server-sent-events-broadcast-binary-frame]
 
 See the [User Broadcast](#user-broadcast) section for the binary frame structure.
 
@@ -689,8 +699,6 @@ message                                       // User Event
 ```
 
 The metadata field is JSON encoded. The payload encoding is a hint for the client to know if the payload should be treated as JSON or not.
-
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
 
 #### postgres_changes
 
@@ -779,8 +787,6 @@ When the subscription was joined with a `select` array (see [phx_join](#phx_join
 ]
 ```
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
 #### presence_state
 
 After joining, the server sends a `presence_state` message to a client with presence information. The payload field contains keys, where each key represents a client and its value is a JSON object containing information about that client. The key is defined by the client when joining the channel. If not specified, a UUID is automatically generated.
@@ -842,8 +848,6 @@ Example on protocol version `2.0.0`:
   }
 ]
 ```
-
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
 
 #### presence_diff
 
@@ -921,8 +925,6 @@ Errors arrive on four channels:
 - A `system` event on a live channel — channel-level system errors are always followed by `phx_close`, while `postgres_changes` system errors are informational and leave the channel open.
 - A `phx_error` when the channel process terminates unexpectedly.
 
-{/* supa-mdx-lint-disable-next-line Rule001HeadingCase */}
-
 ### Join errors
 
 When a `phx_join` is rejected, the `phx_reply` payload carries `response.reason` as `"<ErrorCode>: <human message>"`. The server adds a backoff delay before replying, so avoid aggressive client-side retry loops on join errors.
@@ -978,15 +980,48 @@ The `ids` array on incoming `postgres_changes` payloads must match the subscript
 
 ### Broadcast errors
 
-Broadcast errors only affect **private channels**. When `config.broadcast.ack` is `false` (the default), all push failures — including size violations and RLS write denials — are silently dropped. RLS denials are always silent regardless of `ack`.
-
-When `ack` is `true`, the server replies on error with `response.error` (an atom string), not `response.reason`:
+When `config.broadcast.ack` is `false` (the default), the server doesn't reply to a failed push. When `ack` is `true`, it replies with the error in `response.error` (an atom string), not `response.reason`:
 
 ```json
 { "status": "error", "response": { "error": "payload_size_exceeded" } }
 ```
 
-Note that the JS client (`send()`) resolves to the string `'error'` and does not expose the specific `error` atom to callers.
+On public channels, the only error is `payload_size_exceeded`. Private channels can also return authorization errors, such as `unauthorized` when no RLS policy allows the sender to write, and persistence errors.
+
+When `ack` is `true`, a failed push can return one of the following codes in `response.error`:
+
+| Error code                               | Description                                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `unauthorized`                           | The RLS write policy on `realtime.messages` denied the broadcast                                         |
+| `payload_size_exceeded`                  | The broadcast payload is larger than the tenant's maximum payload size                                   |
+| `rls_policy_error`                       | Error on RLS policy used for authorization                                                               |
+| `query_canceled`                         | A database query was canceled, usually due to a statement timeout                                        |
+| `missing_partition`                      | Realtime was unable to find the expected messages partition                                              |
+| `unable_to_connect_to_project`           | Unable to connect to the project database                                                                |
+| `increase_connection_pool`               | The number of connections set for Realtime is not enough for your current use case                       |
+| `unable_to_set_policies`                 | Error when setting up authorization policies                                                             |
+| `unable_to_handle_broadcast`             | Error when handling a broadcast message                                                                  |
+| `database_lack_of_connections`           | Realtime was not able to connect to the tenant's database due to not having enough available connections |
+| `database_connection_rate_limit_reached` | The rate of attempts to connect to the tenant's database has reached the limit                           |
+| `initializing_project_connection`        | The connection to the tenant's database is still starting                                                |
+
+A broadcast sent with `persist` can also fail with one of the following codes:
+
+| Error code                 | Description                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `persistence_unauthorized` | Delivered but not stored: RLS doesn't allow the sender to persist                                             |
+| `persistence_rate_limit`   | Delivered but not stored: the connection sent more persisted messages than its limit, across all its channels |
+| `persistence_buffer_full`  | Delivered but not stored: too many messages or bytes are waiting to be stored for the project                 |
+| `persistence_failed`       | Delivered but not stored: inserting into `realtime.messages` failed                                           |
+| `persistence_unavailable`  | Delivered, may or may not be stored: the pipeline that writes messages isn't running                          |
+| `persistence_timeout`      | Delivered, may still be stored: the write didn't finish within the ack timeout                                |
+| `persistence_invalid_ttl`  | Not delivered or stored: the `persist` value or its `ttl` is not valid                                        |
+
+Note that the JS client (`send()`) resolves to the string `'error'` and does not expose the specific `error` atom to callers. The exception is a `send()` with both `ack` and `persist`: it resolves to the server's `error` code, such as `persistence_unauthorized` or `payload_size_exceeded`.
+
+The server delivers a broadcast before it stores it. If you resend a message after any code except `persistence_invalid_ttl`, subscribers receive it twice.
+
+To store a message, the sender needs `insert` access on `realtime.messages` for two extensions: `broadcast` to send the broadcast, and `persistence` to store it. One policy can cover both. If no policy allows `broadcast`, the push fails with `unauthorized`, and the server neither delivers nor stores the message. See [Allow users to store messages](/docs/guides/realtime/broadcast#allow-users-to-store-messages) for an example.
 
 ### Presence errors
 

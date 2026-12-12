@@ -4,6 +4,7 @@ title: 'Realtime'
 description: 'Send and receive messages to connected clients.'
 subtitle: 'Send and receive messages to connected clients.'
 hideToc: true
+tocVideo: _-y_Lnujq64
 ---
 
 Supabase provides a globally distributed [Realtime](https://github.com/supabase/realtime) service with the following features:
@@ -11,6 +12,10 @@ Supabase provides a globally distributed [Realtime](https://github.com/supabase/
 - [Broadcast](/docs/guides/realtime/broadcast): Send low-latency messages between clients. Perfect for real-time messaging, database changes, cursor tracking, game events, and custom notifications.
 - [Presence](/docs/guides/realtime/presence): Track and synchronize user state across clients. Ideal for showing who's online, or active participants.
 - [Postgres Changes](/docs/guides/realtime/postgres-changes): Listen to database changes in real-time.
+
+Realtime is enabled by default for every project, and the **Enable Realtime service** toggle in [Realtime Settings](/docs/guides/realtime/settings#enable-realtime-service) turns Realtime off and on.
+
+Broadcast and Presence work on public channels with no setup, and private channels also need [Realtime Authorization](/docs/guides/realtime/authorization) policies. Postgres Changes needs setup for each table you listen to, starting with the `supabase_realtime` publication. For the steps, see [Prepare a table](/docs/guides/realtime/postgres-changes#prepare-a-table).
 
 ## What can you build?
 

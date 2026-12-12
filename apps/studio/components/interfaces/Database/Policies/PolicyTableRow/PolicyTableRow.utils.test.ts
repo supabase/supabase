@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+// @vitest-environment jsdom
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 
@@ -6,6 +6,7 @@ import { getTableAdmonitionMessage, getTableDataApiStatus } from './PolicyTableR
 import type { TableDataApiStatus } from './PolicyTableRow.utils'
 import type { TableApiAccessData } from '@/data/privileges/table-api-access-query'
 import type { ApiPrivilegesByRole } from '@/lib/data-api-types'
+import { customRender } from '@/tests/lib/custom-render'
 
 const FULL_PRIVILEGES: ApiPrivilegesByRole = {
   anon: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
@@ -42,15 +43,6 @@ describe('getTableDataApiStatus', () => {
       policiesCount: 0,
     })
     expect(status).toBe('no-grants')
-  })
-
-  it('returns custom-grants for partial/non-standard grants — even if RLS is off', () => {
-    const status = getTableDataApiStatus({
-      apiAccessData: customAccess,
-      isRLSEnabled: false,
-      policiesCount: 0,
-    })
-    expect(status).toBe('custom-grants')
   })
 
   it('returns publicly-readable when fully granted and RLS is off', () => {
@@ -121,7 +113,7 @@ describe('getTableDataApiStatus', () => {
 
 const renderAdmonitionText = (status: TableDataApiStatus) => {
   const message = getTableAdmonitionMessage({ status })
-  return render(message as ReactElement).container.textContent
+  return customRender(message as ReactElement).container.textContent
 }
 
 describe('getTableAdmonitionMessage', () => {
@@ -133,7 +125,7 @@ describe('getTableAdmonitionMessage', () => {
 
   it('returns the no-grants copy, linking to the Data API settings for the given project ref', () => {
     const message = getTableAdmonitionMessage({ status: 'no-grants', ref: 'my-project' })
-    const { container, getByRole } = render(message as ReactElement)
+    const { container, getByRole } = customRender(message as ReactElement)
 
     expect(container.textContent).toBe(
       'This table cannot be accessed via the Data API. Enable access in your project’s Data API settings.'

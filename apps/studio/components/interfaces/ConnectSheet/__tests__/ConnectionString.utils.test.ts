@@ -1,31 +1,26 @@
 import { describe, expect, test } from 'vitest'
 
+import type { ConnectionStringMethod } from '../Connect.constants'
+import type { ConnectionStringPooler } from '../Connect.types'
 import {
   appendConnectionStringParams,
   buildConnectionParameters,
   buildConnectionStringWithPassword,
+  buildDotnetConnectionString,
   buildJdbcString,
   buildPsqlCommand,
   buildSafeConnectionString,
+  buildTokenConnectionString,
   DEFAULT_PORT,
   parseConnectionParams,
   PASSWORD_PLACEHOLDER,
   resolveConnectionString,
+  withRequiredSslmode,
 } from '../ConnectionString.utils'
 
 describe('parseConnectionParams', () => {
-  test('returns hidden defaults for an empty string', () => {
-    expect(parseConnectionParams('')).toEqual({
-      host: 'hidden',
-      port: DEFAULT_PORT,
-      user: 'hidden',
-      database: 'hidden',
-      search: '',
-    })
-  })
-
-  test('returns hidden defaults for an unparseable URL', () => {
-    expect(parseConnectionParams('not a url')).toEqual({
+  test.each(['', 'not a url'])('returns hidden defaults for %j', (uri) => {
+    expect(parseConnectionParams(uri)).toEqual({
       host: 'hidden',
       port: DEFAULT_PORT,
       user: 'hidden',
@@ -36,7 +31,7 @@ describe('parseConnectionParams', () => {
 
   test('parses a platform-shaped connection string', () => {
     const uri =
-      'postgresql://postgres.projref:[YOUR-PASSWORD]@aws-0-eu-west-1.pooler.supabase.com:6543/postgres'
+      'postgresql://postgres.projref:[YOUR-DATABASE-PASSWORD]@aws-0-eu-west-1.pooler.supabase.com:6543/postgres'
     expect(parseConnectionParams(uri)).toEqual({
       host: 'aws-0-eu-west-1.pooler.supabase.com',
       port: '6543',
@@ -48,7 +43,7 @@ describe('parseConnectionParams', () => {
 
   test('keeps the query string in search', () => {
     const uri =
-      'postgresql://postgres:[YOUR-PASSWORD]@db.proj.supabase.co:5432/postgres?sslmode=require&sslnegotiation=direct'
+      'postgresql://postgres:[YOUR-DATABASE-PASSWORD]@db.proj.supabase.co:5432/postgres?sslmode=require&sslnegotiation=direct'
     expect(parseConnectionParams(uri).search).toBe('?sslmode=require&sslnegotiation=direct')
   })
 
@@ -56,7 +51,7 @@ describe('parseConnectionParams', () => {
     // The URL parser percent-encodes the `[`/`]` in self-hosted's POOLER_TENANT_ID placeholder.
     // parseConnectionParams must decode so the displayed user matches what we wrote.
     const uri =
-      'postgresql://postgres.[POOLER_TENANT_ID]:[YOUR-PASSWORD]@supabase.example.com:6543/postgres'
+      'postgresql://postgres.[POOLER_TENANT_ID]:[YOUR-DATABASE-PASSWORD]@supabase.example.com:6543/postgres'
     expect(parseConnectionParams(uri).user).toBe('postgres.[POOLER_TENANT_ID]')
   })
 })
@@ -68,7 +63,7 @@ describe('buildSafeConnectionString', () => {
 
   test('rebuilds the URL with PASSWORD_PLACEHOLDER and the parsed params (round-trips brackets)', () => {
     const uri =
-      'postgresql://postgres.[POOLER_TENANT_ID]:[YOUR-PASSWORD]@supabase.example.com:6543/postgres'
+      'postgresql://postgres.[POOLER_TENANT_ID]:[YOUR-DATABASE-PASSWORD]@supabase.example.com:6543/postgres'
     const params = parseConnectionParams(uri)
     const safe = buildSafeConnectionString(uri, params)
     expect(safe).toBe(
@@ -77,7 +72,8 @@ describe('buildSafeConnectionString', () => {
   })
 
   test('preserves search params from the original URL', () => {
-    const uri = 'postgresql://postgres.proj:[YOUR-PASSWORD]@host:5432/postgres?sslmode=require'
+    const uri =
+      'postgresql://postgres.proj:[YOUR-DATABASE-PASSWORD]@host:5432/postgres?sslmode=require'
     const params = parseConnectionParams(uri)
     expect(buildSafeConnectionString(uri, params)).toContain('?sslmode=require')
   })
@@ -101,7 +97,7 @@ describe('buildConnectionStringWithPassword', () => {
 })
 
 describe('resolveConnectionString', () => {
-  const pooler = {
+  const pooler: ConnectionStringPooler = {
     transactionShared: 'tx-shared',
     sessionShared: 'session-shared',
     transactionDedicated: 'tx-dedicated',
@@ -120,55 +116,21 @@ describe('resolveConnectionString', () => {
     ).toBe('')
   })
 
-  test('direct method returns the direct URI', () => {
-    expect(
-      resolveConnectionString({
-        connectionMethod: 'direct',
-        useSharedPooler: false,
-        connectionStringPooler: pooler,
-      })
-    ).toBe('direct-uri')
-  })
-
-  test('session method returns sessionShared', () => {
-    expect(
-      resolveConnectionString({
-        connectionMethod: 'session',
-        useSharedPooler: false,
-        connectionStringPooler: pooler,
-      })
-    ).toBe('session-shared')
-  })
-
-  test('transaction prefers dedicated when available and useSharedPooler is false', () => {
-    expect(
-      resolveConnectionString({
-        connectionMethod: 'transaction',
-        useSharedPooler: false,
-        connectionStringPooler: pooler,
-      })
-    ).toBe('tx-dedicated')
-  })
-
-  test('transaction falls back to shared when useSharedPooler is true', () => {
-    expect(
-      resolveConnectionString({
-        connectionMethod: 'transaction',
-        useSharedPooler: true,
-        connectionStringPooler: pooler,
-      })
-    ).toBe('tx-shared')
-  })
-
-  test('transaction falls back to shared when no dedicated pooler exists', () => {
-    expect(
-      resolveConnectionString({
-        connectionMethod: 'transaction',
-        useSharedPooler: false,
-        connectionStringPooler: { ...pooler, transactionDedicated: undefined },
-      })
-    ).toBe('tx-shared')
-  })
+  test.each<[ConnectionStringMethod, boolean, ConnectionStringPooler, string]>([
+    ['direct', false, pooler, 'direct-uri'],
+    ['session', false, pooler, 'session-shared'],
+    // transaction prefers the dedicated pooler when available
+    ['transaction', false, pooler, 'tx-dedicated'],
+    ['transaction', true, pooler, 'tx-shared'],
+    ['transaction', false, { ...pooler, transactionDedicated: undefined }, 'tx-shared'],
+  ])(
+    '%s method (useSharedPooler: %s) resolves the expected URI',
+    (connectionMethod, useSharedPooler, connectionStringPooler, expected) => {
+      expect(
+        resolveConnectionString({ connectionMethod, useSharedPooler, connectionStringPooler })
+      ).toBe(expected)
+    }
+  )
 })
 
 describe('appendConnectionStringParams', () => {
@@ -236,6 +198,52 @@ describe('buildJdbcString', () => {
   })
 })
 
+describe('withRequiredSslmode', () => {
+  test('returns ?sslmode=require for an empty search', () => {
+    expect(withRequiredSslmode('')).toBe('?sslmode=require')
+  })
+
+  test('leaves a search that already sets sslmode unchanged', () => {
+    expect(withRequiredSslmode('?sslmode=require&sslnegotiation=direct')).toBe(
+      '?sslmode=require&sslnegotiation=direct'
+    )
+  })
+
+  test('appends sslmode=require to existing params without it', () => {
+    expect(withRequiredSslmode('?options=reference%3Dproj')).toBe(
+      '?options=reference%3Dproj&sslmode=require'
+    )
+  })
+})
+
+describe('buildDotnetConnectionString', () => {
+  const params = {
+    host: 'db.proj.supabase.co',
+    port: '5432',
+    user: 'postgres',
+    database: 'postgres',
+    search: '',
+  }
+
+  test('builds the base Npgsql string without SSL negotiation', () => {
+    expect(buildDotnetConnectionString(params)).toBe(
+      `Host=db.proj.supabase.co;Port=5432;Database=postgres;Username=postgres;Password=${PASSWORD_PLACEHOLDER};SSL Mode=Require;Trust Server Certificate=true`
+    )
+  })
+
+  test('appends SSL Negotiation=Direct when the URI requires direct negotiation', () => {
+    expect(
+      buildDotnetConnectionString({
+        ...params,
+        port: '5433',
+        search: '?sslmode=require&sslnegotiation=direct',
+      })
+    ).toBe(
+      `Host=db.proj.supabase.co;Port=5433;Database=postgres;Username=postgres;Password=${PASSWORD_PLACEHOLDER};SSL Mode=Require;Trust Server Certificate=true;SSL Negotiation=Direct`
+    )
+  })
+})
+
 describe('buildConnectionParameters', () => {
   test('produces host/port/database/user rows in display order', () => {
     expect(
@@ -253,4 +261,83 @@ describe('buildConnectionParameters', () => {
       { key: 'user', value: 'u' },
     ])
   })
+})
+
+describe('buildTokenConnectionString', () => {
+  test('uses the granted role and requires SSL for direct connections without adding pooler token options', () => {
+    const uri = buildTokenConnectionString({
+      connectionString:
+        'postgresql://postgres:secret@db.project.supabase.co:5432/postgres?sslnegotiation=direct',
+      role: 'reader/one',
+      projectRef: 'project',
+      method: 'direct',
+    })
+    const parsed = new URL(uri)
+    expect(decodeURIComponent(parsed.username)).toBe('reader/one')
+    expect(uri).toContain('[ACCOUNT_ACCESS_TOKEN]')
+    expect(uri).not.toContain('secret')
+    expect(parsed.hostname).toBe('db.project.supabase.co')
+    expect(parsed.searchParams.get('sslmode')).toBe('require')
+    expect(parsed.searchParams.get('sslnegotiation')).toBe('direct')
+    expect(parsed.searchParams.has('options')).toBe(false)
+  })
+
+  test('uses the project-qualified role and token option for shared pooler connections while preserving options', () => {
+    const uri = buildTokenConnectionString({
+      connectionString:
+        'postgresql://postgres.project:secret@pooler.example.com:5432/postgres?options=reference%3Dproject&sslmode=verify-full&application_name=report%2Bexport%20job',
+      role: 'reader/one',
+      projectRef: 'project',
+      method: 'session',
+    })
+    const parsed = new URL(uri)
+    expect(decodeURIComponent(parsed.username)).toBe('reader/one.project')
+    expect(parsed.hostname).toBe('pooler.example.com')
+    expect(parsed.port).toBe('5432')
+    expect(parsed.searchParams.get('sslmode')).toBe('verify-full')
+    expect(parsed.searchParams.get('options')).toContain('reference=project')
+    expect(parsed.searchParams.get('options')).toContain('-c jit=true')
+    expect(uri).toContain('options=reference%3Dproject%20-c%20jit%3Dtrue')
+    expect(uri).not.toContain('+')
+    expect(uri).toContain('application_name=report%2Bexport%20job')
+    expect(parsed.searchParams.get('application_name')).toBe('report+export job')
+    expect(uri).toContain('[ACCOUNT_ACCESS_TOKEN]')
+    expect(uri).not.toContain('secret')
+  })
+
+  test('upgrades a non-SSL setting to require token connections over SSL', () => {
+    const uri = buildTokenConnectionString({
+      connectionString:
+        'postgresql://postgres@db.project.supabase.co:5432/postgres?sslmode=disable',
+      role: 'reader',
+      projectRef: 'project',
+      method: 'direct',
+    })
+    expect(new URL(uri).searchParams.get('sslmode')).toBe('require')
+  })
+
+  test.each(['', 'not a connection string'])(
+    'does not generate a copyable string from %j',
+    (connectionString) => {
+      expect(
+        buildTokenConnectionString({
+          connectionString,
+          role: 'reader',
+          projectRef: 'project',
+          method: 'session',
+        })
+      ).toBe('')
+    }
+  )
+})
+
+test('keeps an existing Supavisor token option when rebuilding a token URI', () => {
+  const uri = buildTokenConnectionString({
+    connectionString:
+      'postgresql://postgres.ref:secret@pooler:5432/postgres?options=-c%20jit%3Dtrue%20-c%20statement_timeout%3D5000',
+    role: 'reader',
+    projectRef: 'ref',
+    method: 'session',
+  })
+  expect(new URL(uri).searchParams.get('options')).toBe('-c jit=true -c statement_timeout=5000')
 })

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { TestInfo } from '@playwright/test'
 
+import { parsePagePaths } from '../../shared/paths.ts'
 import {
   attachScanReport,
   blockingViolations,
@@ -11,15 +12,17 @@ import {
   settleForAxe,
   shouldEnforceAll,
   unloadedResult,
+  violationIds,
 } from '../utils/axe-helpers.js'
 import {
-  articleSelectorForPagePath,
-  browserLikeUserAgent,
+  checkLinkFromBrowser,
   collectDocsOwnedLinks,
-  parseDocsE2EPagePaths,
+  GUIDE_ARTICLE_SELECTOR,
+  type LinkCheckResult,
 } from '../utils/docs-links.js'
 
-const pagePaths = parseDocsE2EPagePaths(process.env.DOCS_E2E_PAGE_PATHS)
+const pagePaths = parsePagePaths(process.env.DOCS_E2E_PAGE_PATHS)
+const LINK_CHECK_CONCURRENCY = 4
 
 function annotate(testInfo: TestInfo, description: string) {
   testInfo.annotations.push({ type: 'warning', description })
@@ -27,10 +30,7 @@ function annotate(testInfo: TestInfo, description: string) {
 }
 
 test.describe('Docs owned pages', () => {
-  // playwright.config.ts sets fullyParallel: false, and Playwright shards
-  // work by file rather than by test in that mode — without this, every test
-  // in this single spec file runs on one worker no matter what --workers is
-  // passed. Opt this describe block into parallel scheduling explicitly.
+  // Without this, every test in this file runs on one worker.
   test.describe.configure({ mode: 'parallel' })
 
   test('resolved page list must not be empty', () => {
@@ -46,7 +46,7 @@ test.describe('Docs owned pages', () => {
       const baseURL = testInfo.project.use.baseURL
       expect(baseURL, 'A Playwright base URL should be configured').toBeTruthy()
 
-      const articleSelector = articleSelectorForPagePath(pagePath)
+      const articleSelector = GUIDE_ARTICLE_SELECTOR
       const response = await page.goto(pagePath)
       expect(response, `Expected a response for ${pagePath}`).not.toBeNull()
       expect(
@@ -58,19 +58,38 @@ test.describe('Docs owned pages', () => {
       await expect(article, 'Page article should be present').toBeVisible()
 
       const links = await collectDocsOwnedLinks(page, baseURL!, articleSelector)
-      const userAgent = await browserLikeUserAgent(page)
+      const anchoredUrls = new Set(links.filter((link) => link.anchor).map((link) => link.url))
+      const urls = [...new Set(links.map((link) => link.url))]
 
-      for (const url of links) {
-        try {
-          const linkResponse = await page.request.get(url, { headers: { 'user-agent': userAgent } })
-          expect
-            .soft(linkResponse.ok(), `${url} should resolve (status ${linkResponse.status()})`)
-            .toBeTruthy()
-        } catch (error) {
+      const results = new Map<string, LinkCheckResult>()
+      const queue = [...urls]
+      await Promise.all(
+        Array.from({ length: LINK_CHECK_CONCURRENCY }, async () => {
+          for (let url = queue.shift(); url; url = queue.shift()) {
+            results.set(url, await checkLinkFromBrowser(page, url, anchoredUrls.has(url)))
+          }
+        })
+      )
+
+      for (const url of urls) {
+        const result = results.get(url)!
+        expect
+          .soft(
+            result.ok,
+            result.error
+              ? `${url} should be reachable (${result.error})`
+              : `${url} should resolve (status ${result.status})`
+          )
+          .toBeTruthy()
+      }
+
+      for (const { url, anchor } of links) {
+        const result = results.get(url)!
+        if (anchor && result.ok) {
           expect
             .soft(
-              null,
-              `${url} should be reachable (${error instanceof Error ? error.message : error})`
+              result.anchors.includes(anchor),
+              `${pagePath} links to ${url}#${anchor}, but ${url} has no element with id "${anchor}"`
             )
             .toBeTruthy()
         }
@@ -84,7 +103,7 @@ test.describe('Docs owned pages', () => {
     }, testInfo) => {
       test.setTimeout(120_000)
 
-      const include = articleSelectorForPagePath(pagePath)
+      const include = GUIDE_ARTICLE_SELECTOR
 
       let response
       try {
@@ -109,8 +128,8 @@ test.describe('Docs owned pages', () => {
 
       await expect(
         page.locator(include),
-        `No article matching "${include}" on ${pagePath}. This suite covers guides and ` +
-          'troubleshooting entries; other routes have no article element to scan.'
+        `No article matching "${include}" on ${pagePath}. This suite covers guides; ` +
+          'other routes have no article element to scan.'
       ).toBeVisible()
 
       const result = await scanArticle(page, pagePath, include)
@@ -140,7 +159,7 @@ test.describe('Docs owned pages', () => {
       const enforced = shouldEnforceAll() ? 'all WCAG 2.1 A/AA rules' : ENFORCED_RULES.join(', ')
 
       expect(
-        blocking,
+        violationIds(blocking),
         `${pagePath} has blocking a11y violations (${enforced}):\n${formatViolations(blocking)}`
       ).toEqual([])
     })

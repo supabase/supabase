@@ -1,6 +1,7 @@
 import dayjs from 'dayjs'
-import Link from 'next/link'
 import { Alert, AlertDescription, AlertTitle } from 'ui'
+
+import { InlineLink } from '@/components/ui/InlineLink'
 
 interface Props {
   awsContractEndDate: string
@@ -23,9 +24,9 @@ const AwsMarketplaceAutoRenewalWarning = ({
             {dayjs(awsContractEndDate).format('MMMM DD')}. If you have more than 2 projects running,
             all your projects will be paused. To ensure uninterrupted service, enable “Auto Renewal”
             in your {''}
-            <Link href={awsContractSettingsUrl} target="_blank" className="underline">
+            <InlineLink href={awsContractSettingsUrl}>
               AWS Marketplace subscription settings
-            </Link>
+            </InlineLink>
             .
           </div>
         </AlertDescription>

@@ -1,6 +1,5 @@
 import { PendingAddRow, SupaRow } from '@/components/grid/types'
 import type { Entity } from '@/data/table-editor/table-editor-types'
-import type { Dictionary } from '@/types'
 
 export enum QueuedOperationType {
   EDIT_CELL_CONTENT = 'edit_cell_content',
@@ -12,7 +11,7 @@ export enum QueuedOperationType {
  * Payload for EDIT_CELL_CONTENT operations
  */
 export interface EditCellContentPayload {
-  rowIdentifiers: Dictionary<unknown> // Primary key values to identify the row
+  rowIdentifiers: Record<string, unknown> // Primary key values to identify the row
   columnName: string
   oldValue: unknown
   newValue: unknown
@@ -35,7 +34,7 @@ export interface AddRowPayload {
  * Payload for DELETE_ROW operations
  */
 export interface DeleteRowPayload {
-  rowIdentifiers: Dictionary<unknown> // Primary key values
+  rowIdentifiers: Record<string, unknown> // Primary key values
   originalRow: SupaRow // Full row for display/undo
   table: Entity
 }

@@ -1,7 +1,7 @@
 ---
 id: 'drizzle'
-title: 'Drizzle'
-description: 'Drizzle Quickstart'
+title: 'Connect to Postgres with Drizzle'
+description: 'Install Drizzle ORM, define your tables as TypeScript models, and connect to your Supabase Postgres database through the connection pooler with Postgres.js.'
 breadcrumb: 'ORM Quickstarts'
 hideToc: true
 ---
@@ -64,11 +64,11 @@ If you plan on solely using Drizzle instead of the Supabase Data API (PostgREST)
 
     <StepHikeCompact.Details title="Connect">
 
-    Connect to your database using the Connection Pooler.
+    Connect to your database using the connection pooler.
 
-    From the project  [**Connect** panel](/dashboard/project/_?showConnect=true), copy the URI from the "Shared Pooler" option and save it as the `DATABASE_URL` environment variable. Remember to replace the password placeholder with your actual database password.
+    From the project [**Connect** panel](/dashboard/project/_?showConnect=true&connectTab=direct&method=transaction), copy the **Transaction pooler** URI and save it as the `DATABASE_URL` environment variable. Replace the password placeholder with your database password.
 
-    In local SUPABASE_DB_URL require to be adapted to work with Docker resolver
+    In a local Edge Function, the `db.ts` sample swaps the `supabase_db_` host for `db`, which Postgres.js can resolve. See [Reach the local Supabase services](/docs/guides/functions/development-environment#reach-the-local-supabase-services).
 
     </StepHikeCompact.Details>
 
@@ -90,7 +90,7 @@ If you plan on solely using Drizzle instead of the Supabase Data API (PostgREST)
       connectionString = url.href
     }
 
-    // Disable prefetch as it is not supported for "Transaction" pool mode
+    // Disable prepared statements, which the transaction pooler doesn't support
     export const client = postgres(connectionString, { prepare: false })
     export const db = drizzle(client)
     ```
@@ -100,3 +100,7 @@ If you plan on solely using Drizzle instead of the Supabase Data API (PostgREST)
   </StepHikeCompact.Step>
 
 </StepHikeCompact>
+
+## Related resources
+
+- [Build a TanStack and Drizzle app with Postgres Database](/kb/guides/setup-drizzle-with-postgres-and-tanstack-start)

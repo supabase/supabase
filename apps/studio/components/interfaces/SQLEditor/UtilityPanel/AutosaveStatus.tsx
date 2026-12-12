@@ -1,6 +1,6 @@
 import { LOCAL_STORAGE_KEYS } from 'common'
-import { PowerOff } from 'lucide-react'
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { PowerOffIcon } from 'lucide-react'
+import { Button, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import {
   useFeaturePreviewModal,
@@ -8,7 +8,7 @@ import {
 } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
-import { hasUnsavedChanges } from '@/state/sql-editor/sql-editor-lifecycle'
+import { hasUnsavedChanges, isSaveFailed } from '@/state/sql-editor/sql-editor-lifecycle'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 
 export type AutosaveStatusProps = { id: string }
@@ -28,11 +28,20 @@ export const AutosaveStatus = ({ id }: AutosaveStatusProps) => {
     // there's nothing to report a save status for.
     if (snippet === undefined) return null
 
-    const unsavedChanges = hasUnsavedChanges(snippet.snippet.status)
+    const { status } = snippet.snippet
+    const saveFailed = isSaveFailed(status)
+    let label = 'Saved'
+    if (saveFailed) label = 'Failed to save'
+    else if (hasUnsavedChanges(status)) label = 'Unsaved edits'
 
+    // One persistent region so a repeated failure, which doesn't toast again,
+    // is still announced when the label changes.
     return (
-      <span className="text-xs text-foreground-lighter">
-        {unsavedChanges ? 'Unsaved edits' : 'Saved'}
+      <span
+        role="status"
+        className={cn('text-xs', saveFailed ? 'text-destructive' : 'text-foreground-lighter')}
+      >
+        {label}
       </span>
     )
   }
@@ -49,7 +58,7 @@ export const AutosaveStatus = ({ id }: AutosaveStatusProps) => {
               size="tiny"
               className="px-1"
               aria-label="Disable autosave"
-              icon={<PowerOff size={14} className="text-foreground-light" />}
+              icon={<PowerOffIcon size={14} className="text-foreground-light" />}
               onClick={() => {
                 track('sql_editor_autosave_disable_clicked')
                 selectFeaturePreview(LOCAL_STORAGE_KEYS.UI_PREVIEW_SQL_EDITOR_MANUAL_SAVE)

@@ -1,10 +1,20 @@
+import type { AdminUserAttributes } from '@supabase/supabase-js'
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/platform/auth/[ref]/users'
-
-const handler = toWebHandler(nextHandler)
+import { parseJsonBody } from '@/lib/api/apiHelpers'
+import { createApiHandlers } from '@/lib/api/apiWrapper'
+import { selfHostedSupabaseAdmin as supabase } from '@/lib/api/self-hosted-admin'
 
 export const Route = createFileRoute('/api/platform/auth/$ref/users/')({
-  server: { handlers: { POST: handler } },
+  server: {
+    handlers: createApiHandlers({
+      POST: async ({ request }) => {
+        const body = await parseJsonBody<AdminUserAttributes>(request)
+        const { data, error } = await supabase.auth.admin.createUser(body)
+
+        if (error) return Response.json({ error: { message: error.message } }, { status: 400 })
+        return Response.json(data.user)
+      },
+    }),
+  },
 })

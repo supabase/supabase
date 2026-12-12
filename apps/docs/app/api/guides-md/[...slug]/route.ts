@@ -5,8 +5,9 @@ import { NextResponse } from 'next/server'
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string[] }> }) {
   const { slug } = await params
+  const slugPath = slug.join('/')
   const baseDir = path.join(process.cwd(), 'public/markdown/guides')
-  const filePath = path.join(baseDir, `${slug.join('/')}.md`)
+  const filePath = path.join(baseDir, `${slugPath}.md`)
 
   if (!filePath.startsWith(baseDir + path.sep) && filePath !== baseDir) {
     return notFoundResponse(request, slug)

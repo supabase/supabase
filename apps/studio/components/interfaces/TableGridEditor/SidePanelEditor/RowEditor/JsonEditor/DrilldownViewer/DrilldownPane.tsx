@@ -1,11 +1,9 @@
 import { isNull, noop } from 'lodash'
-import { ChevronRight } from 'lucide-react'
-
-import type { Dictionary } from '@/types'
+import { ChevronRightIcon } from 'lucide-react'
 
 interface DrilldownPaneProps {
   pane: number
-  jsonData: Dictionary<any>
+  jsonData: Record<string, any>
   activeKey?: string
   onSelectKey: (key: string, pane: number) => void
 }
@@ -57,7 +55,7 @@ const DrilldownPane = ({ pane, jsonData, activeKey, onSelectKey = noop }: Drilld
               key === activeKey ? 'opacity-100' : 'opacity-50'
             } group-hover:opacity-100 transition`}
           >
-            <ChevronRight strokeWidth={2} size={16} />
+            <ChevronRightIcon strokeWidth={2} size={16} />
           </div>
         </div>
       ))}

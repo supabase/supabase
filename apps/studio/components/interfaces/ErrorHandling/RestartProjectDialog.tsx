@@ -1,16 +1,14 @@
-'use client'
-
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { useRouter } from 'next/router'
+import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { useSetProjectStatus } from '@/data/projects/project-detail-query'
 import { useProjectRestartMutation } from '@/data/projects/project-restart-mutation'
 import { useProjectRestartServicesMutation } from '@/data/projects/project-restart-services-mutation'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
+import { navigateToUrl } from '@/lib/navigation'
 
 interface RestartProjectDialogProps {
   visible: boolean
@@ -24,13 +22,12 @@ export function RestartProjectDialog({
   onClose,
   restartType = 'database',
 }: RestartProjectDialogProps) {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { data: project } = useSelectedProjectQuery()
   const { setProjectStatus } = useSetProjectStatus()
 
-  const { can: canRestartProject } = useAsyncCheckPermissions(
-    PermissionAction.INFRA_EXECUTE,
-    'reboot'
+  const { can: canRestartProject } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.OPERATIONS_WRITE
   )
 
   const { mutate: restartProject, isPending: isRestartingProject } = useProjectRestartMutation({
@@ -39,7 +36,7 @@ export function RestartProjectDialog({
         setProjectStatus({ ref: project.ref, status: PROJECT_STATUS.RESTARTING })
       }
       toast.success('Restarting project')
-      router.push(`/project/${project?.ref}`)
+      navigateToUrl(navigate, `/project/${project?.ref}`)
       onClose()
     },
     onError: (error) => {
@@ -54,7 +51,7 @@ export function RestartProjectDialog({
           setProjectStatus({ ref: project.ref, status: PROJECT_STATUS.RESTARTING })
         }
         toast.success('Restarting database')
-        router.push(`/project/${project?.ref}`)
+        navigateToUrl(navigate, `/project/${project?.ref}`)
         onClose()
       },
       onError: (error) => {

@@ -1,12 +1,22 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/platform/storage/[ref]/vector-buckets/[id]/indexes/[indexName]'
-
-const handler = toWebHandler(nextHandler)
+import { createApiHandlers } from '@/lib/api/apiWrapper'
+import { selfHostedSupabaseAdmin as supabase } from '@/lib/api/self-hosted-admin'
+import { storageErrorResponse } from '@/lib/api/self-hosted/storage'
 
 export const Route = createFileRoute(
   '/api/platform/storage/$ref/vector-buckets/$id/indexes/$indexName'
 )({
-  server: { handlers: { DELETE: handler } },
+  server: {
+    handlers: createApiHandlers({
+      DELETE: async ({ params }) => {
+        const { data, error } = await supabase.storage.vectors
+          .from(params.id)
+          .deleteIndex(params.indexName)
+
+        if (error) return storageErrorResponse(error)
+        return Response.json(data)
+      },
+    }),
+  },
 })

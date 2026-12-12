@@ -1,10 +1,17 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import dynamic from 'next/dynamic'
-import Link from 'next/link'
-import { useMemo, useRef, type ComponentType } from 'react'
+import {
+  lazy,
+  Suspense,
+  useMemo,
+  useRef,
+  type ComponentType,
+  type LazyExoticComponent,
+} from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
+import { CopyCallbackContext } from 'ui-patterns/SimpleCodeBlock/SimpleCodeBlock'
 
 import type {
   ConnectionStringPooler,
@@ -25,6 +32,7 @@ import {
 } from './ConnectStepsSection.utils'
 import { CopyPromptButton } from './CopyPromptAdmonition'
 import { buildConnectionStringPooler, getConnectionStrings } from './DatabaseSettings.utils'
+import { useTrackConnectCopy } from './useTrackConnectCopy'
 import { getAddons } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -35,7 +43,8 @@ import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
-import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
+import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useIsAwsCloudProvider, useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { pluckObjectFields } from '@/lib/helpers'
 
@@ -142,19 +151,44 @@ function useConnectionStringPooler(deploymentMode: DeploymentMode): ConnectionSt
 // — Vite replaces `import.meta.env.SSR` at build time and tree-shakes the
 // call so the 37 content modules stay out of the server graph (pulling them
 // in reshuffles chunks enough to surface latent circular-dep bugs in
-// unrelated modules). Next/webpack doesn't know about `import.meta.glob`
-// either; the try/catch lets that branch fall through to the webpack-friendly
-// `import()` below.
-let contentModules: Record<string, () => Promise<unknown>> = {}
+// unrelated modules).
+type StepContentModule = { default: ComponentType<StepContentProps> }
+
+let contentModules: Record<string, () => Promise<StepContentModule>> = {}
 if (!import.meta.env?.SSR) {
-  try {
-    contentModules = import.meta.glob('./content/**/content.{tsx,ts}')
-  } catch {
-    // webpack build: import.meta.glob is undefined, keep empty map
-  }
+  contentModules = import.meta.glob<StepContentModule>('./content/**/content.{tsx,ts}')
 }
 
-type StepContentModule = { default: ComponentType<StepContentProps> }
+const EmptyStepContent = () => null
+
+const stepContentComponents = new Map<
+  string,
+  LazyExoticComponent<ComponentType<StepContentProps>>
+>()
+
+function getStepContentComponent(
+  filePath: string
+): LazyExoticComponent<ComponentType<StepContentProps>> {
+  const cached = stepContentComponents.get(filePath)
+  if (cached) return cached
+
+  const loader =
+    contentModules[`./content/${filePath}/content.tsx`] ??
+    contentModules[`./content/${filePath}/content.ts`] ??
+    (import.meta.env?.SSR
+      ? () => Promise.resolve({ default: EmptyStepContent })
+      : () => Promise.reject(new Error(`Connect step content not found: ${filePath}`)))
+
+  const Component = lazy(loader)
+  stepContentComponents.set(filePath, Component)
+  return Component
+}
+
+const stepContentFallback = (
+  <div className="p-4 min-h-[200px]">
+    <GenericSkeletonLoader />
+  </div>
+)
 
 /**
  * Dynamically loads and renders a content component from the content directory.
@@ -175,42 +209,35 @@ function StepContent({
 }) {
   // Resolve any template placeholders in the content path
   const filePath = useMemo(() => resolveContentPath(contentId, state), [contentId, state])
+  const ContentComponent = getStepContentComponent(filePath)
 
-  // Dynamically import the content component
-  const ContentComponent = useMemo(() => {
-    const viteLoader =
-      contentModules[`./content/${filePath}/content.tsx`] ??
-      contentModules[`./content/${filePath}/content.ts`]
-
-    const loader = viteLoader
-      ? (viteLoader as () => Promise<StepContentModule>)
-      : () =>
-          import(/* @vite-ignore */ `./content/${filePath}/content`) as Promise<StepContentModule>
-
-    return dynamic<StepContentProps>(loader, {
-      loading: () => (
-        <div className="p-4 min-h-[200px]">
-          <GenericSkeletonLoader />
-        </div>
-      ),
-    })
-  }, [filePath])
+  const trackCopy = useTrackConnectCopy(state)
 
   return (
-    <ContentComponent
-      state={state}
-      projectKeys={projectKeys}
-      connectionStringPooler={connectionStringPooler}
-      deploymentMode={deploymentMode}
-    />
+    <CopyCallbackContext.Provider value={trackCopy}>
+      <Suspense fallback={stepContentFallback}>
+        <ContentComponent
+          state={state}
+          projectKeys={projectKeys}
+          connectionStringPooler={connectionStringPooler}
+          deploymentMode={deploymentMode}
+        />
+      </Suspense>
+    </CopyCallbackContext.Provider>
   )
 }
 
 export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsSectionProps) {
   const { ref } = useParams()
+  const isAws = useIsAwsCloudProvider()
   const stepsContainerRef = useRef<HTMLDivElement | null>(null)
   const deploymentMode = useDeploymentMode()
+  const isHighAvailability = useIsHighAvailability()
   const connectionStringPooler = useConnectionStringPooler(deploymentMode)
+
+  const { projectAddonsDedicatedIpv4Address } = useIsFeatureEnabled([
+    'project_addons:dedicated_ipv4_address',
+  ])
 
   const { data: ipv4Addon } = useProjectAddonsQuery(
     { projectRef: ref },
@@ -222,11 +249,14 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
     }
   )
   const showIpv4AddonNotice = shouldShowIpv4AddonNotice({
+    isAws,
     isPlatform: deploymentMode.isPlatform,
+    isIpv4Enabled: projectAddonsDedicatedIpv4Address,
     mode: state.mode,
     connectionMethod: state.connectionMethod,
     useSharedPooler: state.useSharedPooler,
     hasIpv4Addon: !!ipv4Addon,
+    isHighAvailability,
   })
   const showSessionPoolerNotice = shouldShowSessionPoolerNotice({
     isPlatform: deploymentMode.isPlatform,
@@ -272,8 +302,13 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
             title="Database access requires the Data API"
             description="Client library database queries will not work until the Data API is enabled."
             actions={[
-              <Button asChild key="enable" variant="default">
-                <Link href={`/project/${ref}/integrations/data_api`}>Enable Data API</Link>
+              <Button asChild key="enable">
+                <Link
+                  to="/project/$ref/integrations/$id"
+                  params={{ ref: ref ?? '_', id: 'data_api' }}
+                >
+                  Enable Data API
+                </Link>
               </Button>,
             ]}
           />
@@ -293,8 +328,14 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
               </>
             }
             actions={
-              <Button asChild variant="default">
-                <Link href={`/project/${ref}/settings/addons?panel=ipv4`}>Enable IPv4 add-on</Link>
+              <Button asChild>
+                <Link
+                  to="/project/$ref/settings/addons"
+                  params={{ ref: ref ?? '_' }}
+                  search={{ panel: 'ipv4' }}
+                >
+                  Enable IPv4 add-on
+                </Link>
               </Button>
             }
           />

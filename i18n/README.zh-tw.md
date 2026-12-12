@@ -7,7 +7,7 @@
 
 [Supabase](https://supabase.com) 是 Postgres 開發平台。我們使用企業級開源工具建構 Firebase 提供的各項功能。
 
-- [x] 託管式 Postgres 資料庫。[文件](https://supabase.com/docs/guides/database)
+- [x] 託管式 Postgres 資料庫。[文件](https://supabase.com/docs/guides/database/overview)
 - [x] 身分驗證與授權。[文件](https://supabase.com/docs/guides/auth)
 - [x] 自動產生的 API。
   - [x] REST。[文件](https://supabase.com/docs/guides/api)
@@ -41,20 +41,20 @@
 
 ## 運作方式
 
-Supabase 由多項開源工具組成。我們使用企業級開源產品建構 Firebase 提供的各項功能。如果已有採用 MIT、Apache 2 或同等開放授權的工具與社群，我們就會使用並支援該工具；如果尚不存在，我們則自行建置並開放原始碼。Supabase 並非逐項對應 Firebase，而是以開源工具為開發者提供類似 Firebase 的開發體驗。
+Supabase 由多項開源工具組成。我們使用企業級開源產品建構 Firebase 提供的各項功能。如果已有採用 MIT、Apache 2 或同等開放授權的工具與社群，我們就會採用並支援這些工具。如果還沒有合適的工具，我們就自行開發並公開原始碼。Supabase 希望透過開源工具提供類似 Firebase 的開發體驗，兩者的功能無須逐一對應。
 
 **架構**
 
 Supabase 是[託管式平台](https://supabase.com/dashboard)。你不必安裝任何軟體，註冊後即可開始使用 Supabase。
-你也可以[自行託管](https://supabase.com/docs/guides/hosting/overview)，或[在本機開發](https://supabase.com/docs/guides/local-development)。
+你也可以[自行託管](https://supabase.com/docs/guides/self-hosting)，或[在本機開發](https://supabase.com/docs/guides/local-development)。
 
 ![架構](../apps/docs/public/img/supabase-architecture.svg)
 
-- [PostgreSQL](https://www.postgresql.org/)是一個物件關係型資料庫系統，經過 30 多年的積極開發，它在可靠性、功能穩健性和性能方面赢得了良好的聲譽。
-- [Realtime](https://github.com/supabase/realtime)是一個 Elixir 服務器，允許你使用 websockets 監聽 PostgreSQL 的插入、更新和刪除。Realtime 對 Postgres 内置的複製功能進行投票，以了解資料庫的數位化，將變化轉换為 JSON，然后通過 websockets 將 JSON 廣播邊授權客户。
-- [PostgREST](http://postgrest.org/)是一個網路服務器，它把你的 PostgreSQL 資料庫直接變成一個 RESTful API。
+- [Postgres](https://www.postgresql.org/) 是物件關聯式資料庫系統，持續開發超過 30 年，以可靠性、功能完整性和效能著稱。
+- [Realtime](https://github.com/supabase/realtime) 是以 Elixir 開發的伺服器，讓你透過 WebSocket 監聽 PostgreSQL 的新增、更新與刪除事件。Realtime 透過 Postgres 內建的複寫機制取得資料異動，將異動轉換成 JSON，再透過 WebSocket 傳送給已獲授權的用戶端。
+- [PostgREST](http://postgrest.org/) 是網頁伺服器，能直接將 PostgreSQL 資料庫轉為 RESTful API。
 - [pg_graphql](http://github.com/supabase/pg_graphql/)是一個 PostgreSQL 邊擴展，暴露了一個 GraphQL API。
-- [Storage](https://github.com/supabase/storage-api) 提供了一個 RESTful 接口來管理存儲在 S3 中的文件，使用 Postgres 來管理權限。
+- [Storage](https://github.com/supabase/storage) 提供了一個 RESTful 接口來管理存儲在 S3 中的文件，使用 Postgres 來管理權限。
 - [postgres-meta](https://github.com/supabase/postgres-meta) 是一個用於管理你的 Postgres 的 RESTful API，允許你獲取表、添加角色和運行查詢等。
 - [GoTrue](https://github.com/netlify/gotrue) 是一個基於 SWT 的 API，用於管理用户和發行 SWT 令牌。
 - [Kong](https://github.com/Kong/kong)是一個雲原生 API 網關。
@@ -74,9 +74,9 @@ Supabase 是[託管式平台](https://supabase.com/dashboard)。你不必安裝�
     <th></th>
     <th>Supabase</th>
     <th><a href="https://github.com/postgrest/postgrest" target="_blank" rel="noopener noreferrer">PostgREST</a></th>
-    <th><a href="https://github.com/supabase/gotrue" target="_blank" rel="noopener noreferrer">GoTrue</a></th>
+    <th><a href="https://github.com/supabase/auth" target="_blank" rel="noopener noreferrer">GoTrue</a></th>
     <th><a href="https://github.com/supabase/realtime" target="_blank" rel="noopener noreferrer">Realtime</a></th>
-    <th><a href="https://github.com/supabase/storage-api" target="_blank" rel="noopener noreferrer">Storage</a></th>
+    <th><a href="https://github.com/supabase/storage" target="_blank" rel="noopener noreferrer">Storage</a></th>
     <th>Functions</th>
   </tr>
   <!-- TEMPLATE FOR NEW ROW -->
@@ -105,11 +105,11 @@ Supabase 是[託管式平台](https://supabase.com/dashboard)。你不必安裝�
     <tr>
     <td>Flutter</td>
     <td><a href="https://github.com/supabase/supabase-flutter" target="_blank" rel="noopener noreferrer">supabase-flutter</a></td>
-    <td><a href="https://github.com/supabase/postgrest-dart" target="_blank" rel="noopener noreferrer">postgrest-dart</a></td>
-    <td><a href="https://github.com/supabase/gotrue-dart" target="_blank" rel="noopener noreferrer">gotrue-dart</a></td>
-    <td><a href="https://github.com/supabase/realtime-dart" target="_blank" rel="noopener noreferrer">realtime-dart</a></td>
-    <td><a href="https://github.com/supabase/storage-dart" target="_blank" rel="noopener noreferrer">storage-dart</a></td>
-    <td><a href="https://github.com/supabase/functions-dart" target="_blank" rel="noopener noreferrer">functions-dart</a></td>
+    <td><a href="https://github.com/supabase/supabase-flutter/tree/main/packages/postgrest" target="_blank" rel="noopener noreferrer">postgrest</a></td>
+    <td><a href="https://github.com/supabase/supabase-flutter/tree/main/packages/supabase_auth" target="_blank" rel="noopener noreferrer">supabase_auth</a></td>
+    <td><a href="https://github.com/supabase/supabase-flutter/tree/main/packages/supabase_realtime" target="_blank" rel="noopener noreferrer">supabase_realtime</a></td>
+    <td><a href="https://github.com/supabase/supabase-flutter/tree/main/packages/supabase_storage" target="_blank" rel="noopener noreferrer">supabase_storage</a></td>
+    <td><a href="https://github.com/supabase/supabase-flutter/tree/main/packages/supabase_functions" target="_blank" rel="noopener noreferrer">supabase_functions</a></td>
   </tr>
   <tr>
     <td>Swift</td>
@@ -129,18 +129,27 @@ Supabase 是[託管式平台](https://supabase.com/dashboard)。你不必安裝�
     <td><a href="https://github.com/supabase/storage-py" target="_blank" rel="noopener noreferrer">storage-py</a></td>
     <td><a href="https://github.com/supabase/functions-py" target="_blank" rel="noopener noreferrer">functions-py</a></td>
   </tr>
-  <!-- /notranslate -->
-  <th colspan="7">💚 社群 💚</th>
-  <!-- notranslate -->
   <tr>
     <td>C#</td>
-    <td><a href="https://github.com/supabase-community/supabase-csharp" target="_blank" rel="noopener noreferrer">supabase-csharp</a></td>
+    <td><a href="https://github.com/supabase/supabase-csharp" target="_blank" rel="noopener noreferrer">supabase-csharp</a></td>
     <td><a href="https://github.com/supabase-community/postgrest-csharp" target="_blank" rel="noopener noreferrer">postgrest-csharp</a></td>
     <td><a href="https://github.com/supabase-community/gotrue-csharp" target="_blank" rel="noopener noreferrer">gotrue-csharp</a></td>
     <td><a href="https://github.com/supabase-community/realtime-csharp" target="_blank" rel="noopener noreferrer">realtime-csharp</a></td>
     <td><a href="https://github.com/supabase-community/storage-csharp" target="_blank" rel="noopener noreferrer">storage-csharp</a></td>
     <td><a href="https://github.com/supabase-community/functions-csharp" target="_blank" rel="noopener noreferrer">functions-csharp</a></td>
   </tr>
+  <tr>
+    <td>Kotlin</td>
+    <td><a href="https://github.com/supabase/supabase-kt" target="_blank" rel="noopener noreferrer">supabase-kt</a></td>
+    <td><a href="https://github.com/supabase/supabase-kt/tree/master/Postgrest" target="_blank" rel="noopener noreferrer">postgrest-kt</a></td>
+    <td><a href="https://github.com/supabase/supabase-kt/tree/master/Auth" target="_blank" rel="noopener noreferrer">auth-kt</a></td>
+    <td><a href="https://github.com/supabase/supabase-kt/tree/master/Realtime" target="_blank" rel="noopener noreferrer">realtime-kt</a></td>
+    <td><a href="https://github.com/supabase/supabase-kt/tree/master/Storage" target="_blank" rel="noopener noreferrer">storage-kt</a></td>
+    <td><a href="https://github.com/supabase/supabase-kt/tree/master/Functions" target="_blank" rel="noopener noreferrer">functions-kt</a></td>
+  </tr>
+  <!-- /notranslate -->
+  <th colspan="7">💚 社群 💚</th>
+  <!-- notranslate -->
   <tr>
     <td>Go</td>
     <td>-</td>
@@ -158,15 +167,6 @@ Supabase 是[託管式平台](https://supabase.com/dashboard)。你不必安裝�
     <td>-</td>
     <td><a href="https://github.com/supabase-community/storage-java" target="_blank" rel="noopener noreferrer">storage-java</a></td>
     <td>-</td>
-  </tr>
-  <tr>
-    <td>Kotlin</td>
-    <td><a href="https://github.com/supabase-community/supabase-kt" target="_blank" rel="noopener noreferrer">supabase-kt</a></td>
-    <td><a href="https://github.com/supabase-community/supabase-kt/tree/master/Postgrest" target="_blank" rel="noopener noreferrer">postgrest-kt</a></td>
-    <td><a href="https://github.com/supabase-community/supabase-kt/tree/master/Auth" target="_blank" rel="noopener noreferrer">auth-kt</a></td>
-    <td><a href="https://github.com/supabase-community/supabase-kt/tree/master/Realtime" target="_blank" rel="noopener noreferrer">realtime-kt</a></td>
-    <td><a href="https://github.com/supabase-community/supabase-kt/tree/master/Storage" target="_blank" rel="noopener noreferrer">storage-kt</a></td>
-    <td><a href="https://github.com/supabase-community/supabase-kt/tree/master/Functions" target="_blank" rel="noopener noreferrer">functions-kt</a></td>
   </tr>
   <tr>
     <td>Ruby</td>

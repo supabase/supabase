@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router'
+import { type AnyRouter, useNavigate } from '@tanstack/react-router'
 
 import { LINTER_LEVELS } from './Linter.constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -11,41 +11,44 @@ interface UseAdvisorPageShortcutsParams {
   isRefreshDisabled: boolean
 }
 
-/**
- * Registers shortcuts that apply across the Security and Performance Advisor
- * pages:
- *   - 1 / 2 / 3: switch to Errors / Warnings / Info tab
- *   - Shift+R: rerun the linter
- *   - Escape: close the lint detail panel (only when a lint is selected)
- *
- * The tab handlers mirror the URL update that `LintPageTabs` performs on click,
- * so the `preset` query stays in sync and the side panel closes.
- */
 export function useAdvisorPageShortcuts({
   setCurrentTab,
   refetch,
   hasSelectedLint,
   isRefreshDisabled,
 }: UseAdvisorPageShortcutsParams) {
-  const router = useRouter()
+  const navigate = useNavigate()
 
   const switchTab = (level: LINTER_LEVELS) => {
     setCurrentTab(level)
-    const { sort, search, id, ...rest } = router.query
-    router.push({ ...router, query: { ...rest, preset: level } })
+    navigate<AnyRouter, string>({
+      to: '.',
+      search: (prev: Record<string, unknown>) => {
+        const { sort: _sort, search: _search, id: _id, ...rest } = prev
+        return { ...rest, preset: level }
+      },
+    })
   }
 
   useShortcut(SHORTCUT_IDS.ADVISORS_TAB_ERRORS, () => switchTab(LINTER_LEVELS.ERROR))
   useShortcut(SHORTCUT_IDS.ADVISORS_TAB_WARNINGS, () => switchTab(LINTER_LEVELS.WARN))
   useShortcut(SHORTCUT_IDS.ADVISORS_TAB_INFO, () => switchTab(LINTER_LEVELS.INFO))
 
-  useShortcut(SHORTCUT_IDS.ADVISORS_REFRESH, refetch, { enabled: !isRefreshDisabled })
+  useShortcut(SHORTCUT_IDS.ADVISORS_REFRESH, refetch, {
+    enabled: !isRefreshDisabled,
+    label: 'Refresh advisor',
+  })
 
   useShortcut(
     SHORTCUT_IDS.ADVISORS_CLOSE_DETAIL,
     () => {
-      const { id, ...rest } = router.query
-      router.push({ query: rest })
+      navigate<AnyRouter, string>({
+        to: '.',
+        search: (prev: Record<string, unknown>) => {
+          const { id: _id, ...rest } = prev
+          return rest
+        },
+      })
     },
     { enabled: hasSelectedLint }
   )

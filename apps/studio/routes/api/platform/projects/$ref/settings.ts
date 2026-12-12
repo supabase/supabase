@@ -1,10 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/platform/projects/[ref]/settings'
-
-const handler = toWebHandler(nextHandler)
+import { createApiHandlers } from '@/lib/api/apiWrapper'
+import { getProjectSettings } from '@/lib/api/self-hosted/settings'
 
 export const Route = createFileRoute('/api/platform/projects/$ref/settings')({
-  server: { handlers: { GET: handler } },
+  server: {
+    handlers: createApiHandlers({
+      GET: () => Response.json(getProjectSettings()),
+    }),
+  },
 })

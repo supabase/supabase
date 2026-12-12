@@ -1,10 +1,11 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { AlertTriangle, ExternalLink } from 'lucide-react'
-import Link from 'next/link'
+import { AlertTriangleIcon, ExternalLinkIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
 
 import ConfirmDisableReadOnlyModeModal from './DatabaseSettings/ConfirmDisableReadOnlyModal'
+import { InlineLinkClassName } from '@/components/ui/InlineLink'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { DOCS_URL } from '@/lib/constants'
@@ -25,7 +26,7 @@ export const DatabaseReadOnlyAlert = () => {
     <>
       {isReadOnlyMode && (
         <Alert variant="destructive">
-          <AlertTriangle />
+          <AlertTriangleIcon />
           <AlertTitle>
             Project is in read-only mode and database is no longer accepting write requests
           </AlertTitle>
@@ -40,18 +41,30 @@ export const DatabaseReadOnlyAlert = () => {
               {organization?.plan.id === 'free' ? (
                 <li>
                   <Link
-                    href={`/org/${organization?.slug}/billing?panel=subscriptionPlan&source=databaseReadOnlyAlertUpgradePlan`}
+                    to="/org/$slug/billing"
+                    params={{ slug: organization?.slug ?? '_' }}
+                    search={{
+                      panel: 'subscriptionPlan',
+                      source: 'databaseReadOnlyAlertUpgradePlan',
+                    }}
+                    className={InlineLinkClassName}
                   >
-                    <a className="text underline">Upgrade to the Pro Plan</a>
+                    Upgrade to the Pro Plan
                   </Link>{' '}
                   to increase your database size limit to 8GB.
                 </li>
               ) : organization?.plan.id === 'pro' && organization?.usage_billing_enabled ? (
                 <li>
                   <Link
-                    href={`/org/${organization?.slug}/billing?panel=subscriptionPlan&source=databaseReadOnlyAlertSpendCap`}
+                    to="/org/$slug/billing"
+                    params={{ slug: organization?.slug ?? '_' }}
+                    search={{
+                      panel: 'subscriptionPlan',
+                      source: 'databaseReadOnlyAlertSpendCap',
+                    }}
+                    className={InlineLinkClassName}
                   >
-                    <a className="text-foreground underline">Disable your Spend Cap</a>
+                    Disable your Spend Cap
                   </Link>{' '}
                   to allow your project to auto-scale and expand beyond the 8GB database size limit
                 </li>
@@ -59,10 +72,8 @@ export const DatabaseReadOnlyAlert = () => {
             </ul>
           </AlertDescription>
           <div className="mt-4 flex items-center space-x-2">
-            <Button variant="default" onClick={() => setShowConfirmationModal(true)}>
-              Disable read-only mode
-            </Button>
-            <Button asChild variant="default" icon={<ExternalLink />}>
+            <Button onClick={() => setShowConfirmationModal(true)}>Disable read-only mode</Button>
+            <Button asChild icon={<ExternalLinkIcon />}>
               <a
                 href={`${DOCS_URL}/guides/platform/database-size#disabling-read-only-mode`}
                 target="_blank"

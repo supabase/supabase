@@ -55,6 +55,15 @@ export const formatMemberRoleToProjectRoleConfiguration = (
   return roleConfiguration
 }
 
+// Project rows loaded from a member hold a project-scoped role id with its org base role in
+// baseRoleId, while rows edited or added in the panel hold the org base role id directly.
+// Match against baseRoleId only when one side omits it so distinct project-scoped roles sharing
+// a base role still count as changed.
+const isSameRole = (a: ProjectRoleConfiguration, b: ProjectRoleConfiguration) =>
+  a.roleId === b.roleId ||
+  (a.baseRoleId === undefined && a.roleId === b.baseRoleId) ||
+  (b.baseRoleId === undefined && b.roleId === a.baseRoleId)
+
 export const deriveChanges = (
   original: ProjectRoleConfiguration[] = [],
   final: ProjectRoleConfiguration[] = []
@@ -73,7 +82,7 @@ export const deriveChanges = (
     const updatedRoleForProject = final.find((y) => x.ref === y.ref)
     if (updatedRoleForProject === undefined) {
       removed.push(x)
-    } else if (updatedRoleForProject.roleId !== x.roleId) {
+    } else if (!isSameRole(updatedRoleForProject, x)) {
       updated.push({
         ref: updatedRoleForProject.ref,
         name: updatedRoleForProject.name,
@@ -92,6 +101,15 @@ export const deriveChanges = (
   })
 
   return { removed, added, updated }
+}
+
+/** Order-insensitive: the same projects with the same roles count as unchanged */
+export const hasRoleConfigurationChanges = (
+  original: ProjectRoleConfiguration[],
+  final: ProjectRoleConfiguration[]
+) => {
+  const { removed, added, updated } = deriveChanges(original, final)
+  return removed.length > 0 || added.length > 0 || updated.length > 0
 }
 
 // [Joshen] Essentially spit out 3 arrays
@@ -143,14 +161,15 @@ export const deriveRoleChangeActions = (
       return toRemove.push(role.id)
     }
 
-    const projectsToAddToRole = (groupByAddedRoles[role.base_role_id]?.map((r) => r.ref) ??
+    const projectsToAddToRole = (groupByAddedRoles[role.base_role_id ?? '']?.map((r) => r.ref) ??
       []) as string[]
     const projectsToRemoveFromRole = (groupByRemovedRoles[role.id]?.map((r) => r.ref) ??
       []) as string[]
     const projectsUpdatingFromRole = (groupByUpdatingFromRoles[role.id]?.map((r) => r.ref) ??
       []) as string[]
-    const projectsUpdatingToRole = (groupByUpdatingToRoles[role.base_role_id]?.map((r) => r.ref) ??
-      []) as string[]
+    const projectsUpdatingToRole = (groupByUpdatingToRoles[role.base_role_id ?? '']?.map(
+      (r) => r.ref
+    ) ?? []) as string[]
     const projectRefsAppliedUpdated = projectRefsApplied
       .filter((x) => !projectsToRemoveFromRole.includes(x))
       .filter((x) => !projectsUpdatingFromRole.includes(x))

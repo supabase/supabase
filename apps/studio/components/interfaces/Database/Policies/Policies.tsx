@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { isEmpty } from 'lodash'
-import Link from 'next/link'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, Card, CardContent } from 'ui'
@@ -142,8 +142,10 @@ export const Policies = ({
             RLS Policies control per-user access to table rows. Create a table in this schema first
             before creating a policy.
           </p>
-          <Button asChild variant="default">
-            <Link href={`/project/${ref}/editor`}>Create a table</Link>
+          <Button asChild>
+            <Link to="/project/$ref/editor" params={{ ref: ref ?? '_' }}>
+              Create a table
+            </Link>
           </Button>
         </CardContent>
       </Card>

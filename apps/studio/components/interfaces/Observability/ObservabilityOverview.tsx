@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { RefreshCw } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { RefreshCwIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
@@ -13,8 +13,8 @@ import { useObservabilityOverviewData } from './ObservabilityOverview.utils'
 import { ObservabilityOverviewFooter } from './ObservabilityOverviewFooter'
 import { ServiceHealthTable } from './ServiceHealthTable'
 import { useSlowQueriesCount } from './useSlowQueriesCount'
-import ReportHeader from '@/components/interfaces/Reports/ReportHeader'
-import ReportPadding from '@/components/interfaces/Reports/ReportPadding'
+import { ReportHeader } from '@/components/interfaces/Reports/ReportHeader'
+import { ReportPadding } from '@/components/interfaces/Reports/ReportPadding'
 import {
   buildUnifiedLogsUrl,
   type UnifiedLogType,
@@ -23,9 +23,11 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { ChartIntervalDropdown } from '@/components/ui/Logs/ChartIntervalDropdown'
 import { CHART_INTERVALS } from '@/components/ui/Logs/logs.utils'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import { databaseKeys } from '@/data/database/keys'
 import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { navigateToUrl } from '@/lib/navigation'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
@@ -34,7 +36,7 @@ const REPORT_TITLE = 'Overview'
 type ChartIntervalKey = '1hr' | '1day' | '7day'
 
 export const ObservabilityOverview = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref: projectRef } = useParams()
   const { data: organization } = useSelectedOrganizationQuery()
   const queryClient = useQueryClient()
@@ -67,7 +69,7 @@ export const ObservabilityOverview = () => {
     queryClient.invalidateQueries({ queryKey: ['projects', projectRef, 'service-health'] })
     queryClient.invalidateQueries({ queryKey: ['project-metrics'] })
     queryClient.invalidateQueries({ queryKey: ['infra-monitoring'] })
-    queryClient.invalidateQueries({ queryKey: ['max-connections'] })
+    queryClient.invalidateQueries({ queryKey: databaseKeys.maxConnections(projectRef) })
   }, [queryClient, projectRef])
 
   useShortcut(SHORTCUT_IDS.OBSERVABILITY_REFRESH, handleRefresh)
@@ -168,16 +170,17 @@ export const ObservabilityOverview = () => {
       const end = dayjs.utc(datum.timestamp).add(1, unit).toISOString()
 
       if (isUnifiedLogsEnabled) {
-        router.push(
+        navigateToUrl(
+          navigate,
           buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })
         )
       } else {
         const queryParams = new URLSearchParams({ its: start, ite: end })
         const separator = service.logsUrl.includes('?') ? '&' : '?'
-        router.push(`${service.logsUrl}${separator}${queryParams.toString()}`)
+        navigateToUrl(navigate, `${service.logsUrl}${separator}${queryParams.toString()}`)
       }
     },
-    [router, interval, isUnifiedLogsEnabled, projectRef]
+    [navigate, interval, isUnifiedLogsEnabled, projectRef]
   )
 
   return (
@@ -201,7 +204,7 @@ export const ObservabilityOverview = () => {
             label="Refresh report"
             side="bottom"
           >
-            <Button variant="outline" icon={<RefreshCw size={14} />} onClick={handleRefresh}>
+            <Button variant="outline" icon={<RefreshCwIcon size={14} />} onClick={handleRefresh}>
               Refresh
             </Button>
           </ShortcutTooltip>

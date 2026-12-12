@@ -1,10 +1,20 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/v1/projects/[ref]/api-keys'
-
-const handler = toWebHandler(nextHandler)
+import { createApiHandlers } from '@/lib/api/apiWrapper'
+import { applyRevealToApiKey, getNonPlatformApiKeys } from '@/lib/api/self-hosted/api-keys'
 
 export const Route = createFileRoute('/api/v1/projects/$ref/api-keys')({
-  server: { handlers: { GET: handler } },
+  server: {
+    handlers: createApiHandlers(
+      {
+        GET: ({ request }) => {
+          const reveal = new URL(request.url).searchParams.get('reveal') === 'true'
+          return Response.json(
+            getNonPlatformApiKeys().map((key) => applyRevealToApiKey(key, reveal))
+          )
+        },
+      },
+      { withAuth: true }
+    ),
+  },
 })

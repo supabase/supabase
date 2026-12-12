@@ -6,8 +6,8 @@ import { CH } from '@code-hike/mdx/components'
 import DefaultLayout from '~/components/Layouts/Default'
 import { type ListingDetail, type Partner } from '~/types/partners'
 import { useBreakpoint } from 'common'
-import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight, ChevronLeft, ExternalLink } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import type { SerializeResult as MDXRemoteSerializeResult } from 'next-mdx-remote-client'
 import { MDXClient } from 'next-mdx-remote-client/csr'
 import Image from 'next/image'
@@ -46,8 +46,8 @@ export default function PartnerCatalogDetail({ partner, serializedListings }: Pr
     const tabsEl = tabsRef.current
     if (!tabsEl) return
 
-    // Sticky bar sticks at top-16 (4rem), so show it once the tabs scroll past that point.
-    const handleScroll = () => setShowStickyBar(tabsEl.getBoundingClientRect().bottom <= 64)
+    // Sticky bar sticks at the 56px header height, so show it once the tabs scroll past that point.
+    const handleScroll = () => setShowStickyBar(tabsEl.getBoundingClientRect().bottom <= 56)
 
     handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
@@ -142,7 +142,12 @@ export default function PartnerCatalogDetail({ partner, serializedListings }: Pr
                 <h1 className="h1 mb-0!">{partner.title}</h1>
               </div>
               {installHref && (
-                <Button asChild size="medium" iconRight={<ArrowUpRight strokeWidth={1.5} />}>
+                <Button
+                  variant="primary"
+                  asChild
+                  size="medium"
+                  iconRight={<ArrowUpRight strokeWidth={1.5} />}
+                >
                   <a href={installHref} target="_blank" rel="noreferrer">
                     {activeListing.publishedInMarketplace
                       ? 'Install integration'
@@ -161,11 +166,11 @@ export default function PartnerCatalogDetail({ partner, serializedListings }: Pr
               {/* Listings tabs */}
               <div className="flex">
                 {allListings.map((listing, i) => (
-                  <button
-                    tabIndex={0}
+                  <Link
                     key={listing.slug}
-                    type="button"
-                    onClick={() => {
+                    href={`?tab=${encodeURIComponent(listing.slug)}`}
+                    onNavigate={(event) => {
+                      event.preventDefault()
                       setActiveSlug(listing.slug)
                       setFocusedImage(null)
                     }}
@@ -177,7 +182,7 @@ export default function PartnerCatalogDetail({ partner, serializedListings }: Pr
                     )}
                   >
                     {listing.label}
-                  </button>
+                  </Link>
                 ))}
               </div>
             </SectionContainerWithCn>
@@ -264,7 +269,7 @@ export default function PartnerCatalogDetail({ partner, serializedListings }: Pr
           <div className="absolute h-full w-full inset-0 z-20 pointer-events-none">
             <div
               className={cn(
-                'transition-all border-b bg-background/90 -translate-y-3/4 dark:bg-background/95 backdrop-blur-xs sticky top-16 z-20',
+                'transition-all border-b bg-background/90 -translate-y-3/4 dark:bg-background/95 backdrop-blur-xs sticky top-(--header-height) z-20',
                 showStickyBar
                   ? 'opacity-100 pointer-events-auto translate-y-0'
                   : 'opacity-0 pointer-events-none'
@@ -295,7 +300,7 @@ export default function PartnerCatalogDetail({ partner, serializedListings }: Pr
                   </div>
                 </div>
                 {installHref && (
-                  <Button asChild>
+                  <Button variant="primary" asChild>
                     <a href={installHref} target="_blank" rel="noreferrer">
                       {activeListing.publishedInMarketplace
                         ? 'Install integration'
@@ -311,7 +316,7 @@ export default function PartnerCatalogDetail({ partner, serializedListings }: Pr
         <div className="border-t bg-background">
           <SectionContainerWithCn className="mx-auto max-w-2xl flex flex-col items-center gap-6 py-24 px-6 text-center">
             <h2 className="h2 text-balance">Interested in partnering with Supabase?</h2>
-            <Button asChild size="medium">
+            <Button variant="primary" asChild size="medium">
               <Link href="/partners#become-a-partner">Become a partner</Link>
             </Button>
           </SectionContainerWithCn>
@@ -338,6 +343,7 @@ function PartnerDetails({
             videoId={activeListing.youtubeId}
             imgUrl={`https://img.youtube.com/vi/${activeListing.youtubeId}/0.jpg`}
             imgOverlayText="Watch an introductory video"
+            videoTitle={`Introduction to ${partner.title}`}
             triggerContainerClassName="w-full"
           />
         )}
@@ -355,7 +361,7 @@ function PartnerDetails({
               <span className="text-lighter">Category</span>
               <Link
                 href={`/partners/catalog?cat=${encodeURIComponent(category.slug)}`}
-                className="text-brand-link hover:underline transition-colors"
+                className="text-primary hover:underline transition-colors"
               >
                 {category.name}
               </Link>
@@ -373,7 +379,7 @@ function PartnerDetails({
                 }
                 target="_blank"
                 rel="noreferrer"
-                className="text-brand-link hover:underline transition-colors"
+                className="text-primary hover:underline transition-colors"
               >
                 {(() => {
                   try {
@@ -396,7 +402,7 @@ function PartnerDetails({
                 href={activeListing.docsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="text-brand-link hover:underline transition-colors"
+                className="text-primary hover:underline transition-colors"
               >
                 <span className="flex items-center space-x-1">
                   <span>Learn</span>

@@ -1,6 +1,6 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { useParams } from 'common'
-import { CpuIcon, Lock, Microchip } from 'lucide-react'
+import { CpuIcon, LockIcon, MicrochipIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { UseFormReturn, useWatch } from 'react-hook-form'
 import {
@@ -20,15 +20,21 @@ import { ComputeBadge } from 'ui-patterns/ComputeBadge'
 
 import { DiskStorageSchemaType } from '../DiskManagement.schema'
 import { ComputeInstanceAddonVariantId, InfraInstanceSize } from '../DiskManagement.types'
-import { ComputeAddonVariant, getAvailableComputeOptions } from '../DiskManagement.utils'
+import {
+  ComputeAddonVariant,
+  getAvailableComputeOptions,
+  mapComputeSizeNameToAddonVariantId,
+} from '../DiskManagement.utils'
 import { BillingChangeBadge } from '../ui/BillingChangeBadge'
 import FormMessage from '../ui/FormMessage'
 import { useShowMicroUpgradeBadge } from './useShowMicroUpgradeBadge'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
-import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { getComputeCpuLabel } from '@/lib/compute-labels'
 
 const SKELETON_PLACEHOLDER_COUNT = 6
 
@@ -73,8 +79,22 @@ export function ComputeSectionBillingBadge({
 export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
   const { ref } = useParams()
   const { data: org } = useSelectedOrganizationQuery()
-  const { project, isProjectLoading, isEntitlementLoading, showMicroUpgradeBadge } =
-    useShowMicroUpgradeBadge()
+  const {
+    project,
+    isLoading: isMicroUpgradeLoading,
+    showMicroUpgradeBadge,
+  } = useShowMicroUpgradeBadge()
+  const { isHighAvailability } = useHighAvailability()
+
+  const { can: canUpdateDiskConfiguration } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.INFRA_DISK_CONFIG_WRITE
+  )
+
+  // High Availability projects run on a fixed compute size during Alpha,
+  // so every option other than the project's current size is locked
+  const currentComputeVariantId = project?.infra_compute_size
+    ? mapComputeSizeNameToAddonVariantId(project.infra_compute_size)
+    : undefined
 
   const showComputePrice = useIsFeatureEnabled('project_addons:show_compute_price')
 
@@ -84,7 +104,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
     error: addonsError,
   } = useProjectAddonsQuery({ projectRef: ref })
 
-  const isLoading = isProjectLoading || isAddonsLoading || isEntitlementLoading
+  const isLoading = isMicroUpgradeLoading || isAddonsLoading
 
   const { control, setValue, trigger } = form
 
@@ -100,8 +120,6 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
     return getAvailableComputeOptions(availableAddons, project?.cloud_provider)
   }, [availableAddons, project?.cloud_provider])
 
-  const subscriptionPitr = addons?.selected_addons.find((addon) => addon.type === 'pitr')
-
   const showSkeletons = isLoading
   const showLoadError = !isLoading && !!addonsError
   const showComputeOptions = !isLoading && !addonsError
@@ -113,7 +131,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
       render={({ field }) => (
         <div className="@container">
           <RadioGroupCard
-            {...field}
+            value={field.value}
             onValueChange={(value: ComputeInstanceAddonVariantId) => {
               setValue('computeSize', value, {
                 shouldDirty: true,
@@ -122,7 +140,6 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
               trigger('provisionedIOPS')
               trigger('throughput')
             }}
-            defaultValue={field.value}
             disabled={disabled}
             className={cn(
               !addonsError && 'grid grid-cols-2 gap-4 @[680px]:grid-cols-3 @[900px]:grid-cols-4'
@@ -133,21 +150,21 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                 .fill(0)
                 .map((_, i) => <Skeleton key={i} className="w-full h-[110px] rounded-md" />)}
             {showLoadError && (
-              <FormMessage message={'Failed to load Compute size options'} type="error">
+              <FormMessage message={'Failed to load compute size options'} type="error">
                 <p>{addonsError?.message}</p>
               </FormMessage>
             )}
             {showComputeOptions && (
               <>
                 {availableOptions.map((compute) => {
-                  const lockedMicroDueToPITR =
-                    compute.identifier === 'ci_micro' && !!subscriptionPitr
                   const lockedNanoDueToPlan =
                     org?.plan.id !== 'free' &&
                     project?.infra_compute_size !== 'nano' &&
                     compute.identifier === 'ci_nano'
+                  const lockedDueToHighAvailability =
+                    isHighAvailability && compute.identifier !== currentComputeVariantId
 
-                  const lockedOption = lockedNanoDueToPlan || lockedMicroDueToPITR
+                  const lockedOption = lockedNanoDueToPlan || lockedDueToHighAvailability
 
                   // Nano on a paid plan is billed at the Micro rate
                   const isNanoBilledAsMicro =
@@ -161,16 +178,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                       )?.price
                     : compute.price
 
-                  const cpuLabel = (() => {
-                    const cpuCores = compute.meta?.cpu_cores
-                    if (typeof cpuCores === 'number') {
-                      return `${cpuCores}-core CPU`
-                    }
-                    if (cpuCores) {
-                      return `${cpuCores} CPU`
-                    }
-                    return 'CPU'
-                  })()
+                  const cpuLabel = getComputeCpuLabel(compute.identifier, compute.meta?.cpu_cores)
 
                   return (
                     <RadioGroupCardItem
@@ -179,7 +187,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                       key={compute.identifier}
                       value={compute.identifier}
                       className={cn(
-                        'relative text-sm text-left flex flex-col gap-0 px-0 py-3 [&_label]:w-full group w-full h-[110px]',
+                        'relative text-sm text-left flex flex-col gap-0 px-0 py-3 group w-full h-[110px]',
                         lockedOption && 'opacity-50'
                       )}
                       disabled={disabled || lockedOption}
@@ -195,7 +203,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                                       onClick={(e) => e.stopPropagation()}
                                       onPointerDown={(e) => e.stopPropagation()}
                                     >
-                                      <span>Free Upgrade</span>
+                                      <span>Upgrade available</span>
                                     </div>
                                   </HoverCardTrigger>
                                   <HoverCardContent
@@ -205,17 +213,17 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                                     onClick={(e) => e.stopPropagation()}
                                   >
                                     <p className="text-sm font-medium text-foreground">
-                                      Upgrade to Micro Compute
+                                      Upgrade to Micro compute
                                     </p>
                                     <p className="text-sm text-foreground-light">
-                                      This Project is already paying for Micro Compute. You can
-                                      upgrade to Micro Compute at any time when convenient.
+                                      This Project is already paying for Micro compute. You can
+                                      upgrade to Micro compute at any time when convenient.
                                     </p>
                                   </HoverCardContent>
                                 </HoverCard>
                               )}
                               <div className="w-full flex flex-col gap-3 justify-between">
-                                <div className="relative px-3 opacity-50 group-data-checked:opacity-100 flex justify-between">
+                                <div className="relative px-3 opacity-50 group-data-[state=checked]:opacity-100 flex justify-between">
                                   <ComputeBadge
                                     className="inline-flex font-semibold"
                                     infraComputeSize={compute.name as InfraInstanceSize}
@@ -223,7 +231,7 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                                   <div className="flex items-center space-x-1">
                                     {lockedOption && (
                                       <div className="bg border rounded-lg h-7 w-7 flex items-center justify-center">
-                                        <Lock size={14} />
+                                        <LockIcon size={14} />
                                       </div>
                                     )}
                                     {!lockedOption && showComputePrice && (
@@ -237,7 +245,11 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                                         <span className="text-foreground-light translate-y-px">
                                           {' '}
                                           /{' '}
-                                          {compute.price_interval === 'monthly' ? 'month' : 'hour'}
+                                          {compute.price_interval === 'monthly' ? (
+                                            <span>month</span>
+                                          ) : (
+                                            <span>hour</span>
+                                          )}
                                         </span>
                                       </>
                                     )}
@@ -247,14 +259,17 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                                 <div className="w-full">
                                   <div className="px-3 text-sm flex flex-col gap-1">
                                     <div className="text-foreground-light flex gap-2 items-center">
-                                      <Microchip
+                                      <MicrochipIcon
                                         strokeWidth={1}
                                         size={14}
                                         className="text-foreground-lighter"
                                       />
                                       <span>
-                                        {compute.identifier === 'ci_nano' && 'Up to '}
-                                        {compute.meta?.memory_gb ?? 0} GB memory
+                                        {compute.identifier === 'ci_nano' && (
+                                          <span>{'Up to '}</span>
+                                        )}
+                                        {compute.meta?.memory_gb ?? <span>{0}</span>}{' '}
+                                        <span>GB memory</span>
                                       </span>
                                     </div>
                                     <div className="text-foreground-light flex gap-2 items-center">
@@ -270,14 +285,10 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                               </div>
                             </div>
                           </TooltipTrigger>
-                          {lockedMicroDueToPITR && (
+                          {lockedDueToHighAvailability && (
                             <TooltipContent side="bottom" className="w-64 text-center">
-                              Project has PITR enabled which requires a minimum of Small compute.
-                              Please{' '}
-                              <InlineLink href="/project/_/settings/addons?panel=pitr">
-                                disable PITR
-                              </InlineLink>{' '}
-                              first before selecting Micro
+                              Compute size can't be changed on High Availability projects during
+                              Alpha
                             </TooltipContent>
                           )}
                         </Tooltip>
@@ -285,50 +296,52 @@ export function ComputeSizeField({ form, disabled }: ComputeSizeFieldProps) {
                     />
                   )
                 })}
-                <div
-                  className={cn(
-                    'relative text-sm text-left flex flex-col gap-0 px-0 py-3 w-full h-[110px]',
-                    'bg-overlay rounded-md border p-2 hover:border-foreground-muted'
-                  )}
-                >
-                  <SupportLink
-                    queryParams={{
-                      projectRef: ref,
-                      category: SupportCategories.SALES_ENQUIRY,
-                      subject: 'Enquiry about larger instance sizes',
-                    }}
+                {canUpdateDiskConfiguration && !isHighAvailability && (
+                  <div
+                    className={cn(
+                      'relative text-sm text-left flex flex-col gap-0 px-0 py-3 w-full h-[110px]',
+                      'bg-overlay rounded-md border p-2 hover:border-control-hover'
+                    )}
                   >
-                    <div className="w-full flex flex-col gap-3 justify-between">
-                      <div className="relative px-3 flex justify-between">
-                        <ComputeBadge infraComputeSize=">16XL" />
+                    <SupportLink
+                      queryParams={{
+                        projectRef: ref,
+                        category: SupportCategories.SALES_ENQUIRY,
+                        subject: 'Enquiry about larger instance sizes',
+                      }}
+                    >
+                      <div className="w-full flex flex-col gap-3 justify-between">
+                        <div className="relative px-3 flex justify-between">
+                          <ComputeBadge infraComputeSize=">16XL" />
 
-                        <div className="flex items-center space-x-1 opacity-50 ">
-                          <span className="text-foreground-light text-sm">Contact Us</span>
-                        </div>
-                      </div>
-                      <div className="w-full">
-                        <div className="px-3 text-sm flex flex-col gap-1">
-                          <div className="text-foreground-light flex gap-2 items-center">
-                            <Microchip
-                              strokeWidth={1}
-                              size={14}
-                              className="text-foreground-lighter"
-                            />
-                            <span>Custom memory</span>
-                          </div>
-                          <div className="text-foreground-light flex gap-2 items-center">
-                            <CpuIcon
-                              strokeWidth={1}
-                              size={14}
-                              className="text-foreground-lighter"
-                            />
-                            <span>Custom CPU</span>
+                          <div className="flex items-center space-x-1 opacity-50 ">
+                            <span className="text-foreground-light text-sm">Contact Us</span>
                           </div>
                         </div>
+                        <div className="w-full">
+                          <div className="px-3 text-sm flex flex-col gap-1">
+                            <div className="text-foreground-light flex gap-2 items-center">
+                              <MicrochipIcon
+                                strokeWidth={1}
+                                size={14}
+                                className="text-foreground-lighter"
+                              />
+                              <span>Custom memory</span>
+                            </div>
+                            <div className="text-foreground-light flex gap-2 items-center">
+                              <CpuIcon
+                                strokeWidth={1}
+                                size={14}
+                                className="text-foreground-lighter"
+                              />
+                              <span>Custom compute</span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </SupportLink>
-                </div>
+                    </SupportLink>
+                  </div>
+                )}
               </>
             )}
           </RadioGroupCard>
