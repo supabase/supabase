@@ -327,13 +327,15 @@ export function createStorageExplorerState({
       folderName,
       index,
       searchString,
+      showErrorToast = true,
     }: {
       bucketId: string
       folderId: string | null
       folderName: string
       index: number
       searchString?: string
-    }) => {
+      showErrorToast?: boolean
+    }): Promise<{ hasListingError: boolean }> => {
       state.abortApiCalls()
       state.updateRowStatus({
         name: folderName,
@@ -395,6 +397,7 @@ export function createStorageExplorerState({
           },
           index
         )
+        return { hasListingError: false }
       } catch (error: any) {
         if (isRequestAborted(error)) {
           state.updateRowStatus({
@@ -402,9 +405,12 @@ export function createStorageExplorerState({
             status: STORAGE_ROW_STATUS.READY,
             columnIndex: index,
           })
-        } else {
+          return { hasListingError: false }
+        }
+        if (showErrorToast) {
           toast.error(`Failed to retrieve folder contents from "${folderName}": ${error.message}`)
         }
+        return { hasListingError: true }
       }
     },
 
@@ -462,23 +468,29 @@ export function createStorageExplorerState({
       }
     },
 
-    refetchAllOpenedFolders: async () => {
+    refetchAllOpenedFolders: async ({ showErrorToast = true } = {}): Promise<{
+      hasListingError: boolean
+    }> => {
       const paths = state.openedFolders.map((folder) => folder.name)
+      const rootSearch = paths.length === 0 ? state.itemSearchString : undefined
+      const { hasListingError } = await state.fetchFoldersByPath({
+        paths,
+        searchString: rootSearch,
+        showErrorToast,
+      })
 
-      if (state.itemSearchString && paths.length === 0) {
-        await state.fetchFoldersByPath({ paths, searchString: state.itemSearchString })
-      } else if (state.itemSearchString) {
-        await state.fetchFoldersByPath({ paths })
+      let hasSearchError = false
+      if (state.itemSearchString && paths.length > 0) {
         // Reapply the filter to the current column only.
-        await state.fetchFolderContents({
+        const result = await state.fetchFolderContents({
           bucketId: state.selectedBucket.id,
           folderId: state.openedFolders[paths.length - 1].id,
           folderName: paths[paths.length - 1],
           index: paths.length - 1,
           searchString: state.itemSearchString,
+          showErrorToast,
         })
-      } else {
-        await state.fetchFoldersByPath({ paths })
+        hasSearchError = result.hasListingError
       }
 
       // The archived overlay is part of what the explorer shows, and an archive or a
@@ -486,6 +498,7 @@ export function createStorageExplorerState({
       await getQueryClient().invalidateQueries({
         queryKey: storageKeys.archivedObjects(state.projectRef, state.selectedBucket?.id),
       })
+      return { hasListingError: hasListingError || hasSearchError }
     },
 
     refreshAll: async () => {
@@ -505,12 +518,14 @@ export function createStorageExplorerState({
       paths,
       searchString = '',
       showLoading = false,
+      showErrorToast = true,
     }: {
       paths: string[]
       searchString?: string
       showLoading?: boolean
-    }): Promise<{ missingPaths: string[] }> => {
-      if (state.selectedBucket.id === undefined) return { missingPaths: [] }
+      showErrorToast?: boolean
+    }): Promise<{ missingPaths: string[]; hasListingError: boolean }> => {
+      if (state.selectedBucket.id === undefined) return { missingPaths: [], hasListingError: false }
 
       // The listings below are issued against this bucket. The provider is keyed per
       // project rather than per bucket, so a bucket switch mid-flight would otherwise
@@ -545,7 +560,7 @@ export function createStorageExplorerState({
             })
             return { items: data, isComplete: true }
           } catch (error: any) {
-            toast.error(`Failed to fetch folders: ${error.message}`)
+            if (showErrorToast) toast.error(`Failed to fetch folders: ${error.message}`)
             // Flagged so an empty listing isn't read as "the folder has nothing in it"
             return { items: [], isComplete: false }
           }
@@ -569,7 +584,9 @@ export function createStorageExplorerState({
         }
       })
 
-      if (state.selectedBucket.id !== bucketIdAtStart) return { missingPaths: [] }
+      if (state.selectedBucket.id !== bucketIdAtStart) {
+        return { missingPaths: [], hasListingError: false }
+      }
 
       // Package into columns and update this.columns
       state.columns = formattedFolders
@@ -602,7 +619,7 @@ export function createStorageExplorerState({
       })
       state.openedFolders = updatedOpenedFolders
 
-      return { missingPaths }
+      return { missingPaths, hasListingError: foldersItems.some(({ isComplete }) => !isComplete) }
     },
 
     /**
@@ -1123,9 +1140,16 @@ export function createStorageExplorerState({
       let canceledCount = 0
       let exceededGlobalLimit = false
 
-      const reportUploadOutcome = (toastId?: string | number, needsRefresh = false) => {
+      const reportUploadOutcome = (
+        toastId?: string | number,
+        needsRefresh = false,
+        cancellationReason?: string
+      ) => {
         const total = uploadedCount + failures.length + canceledCount
-        if (total === 0) return
+        if (total === 0) {
+          if (cancellationReason) toast.error(cancellationReason)
+          return
+        }
 
         const fileLabel = total === 1 ? 'file' : 'files'
         if (uploadedCount === total && !needsRefresh) {
@@ -1175,6 +1199,7 @@ export function createStorageExplorerState({
                 </details>
               )}
               {canceledCount > 0 && <p>{canceledCount} canceled.</p>}
+              {cancellationReason && <p>{cancellationReason}</p>}
               {needsRefresh && <p>Refresh Storage to check that the file list is up to date.</p>}
             </>
           ),
@@ -1325,7 +1350,10 @@ export function createStorageExplorerState({
         conflicts.liveNames.length + conflicts.archivedNames.length > 0
       ) {
         const resolution = await onConflict(conflicts)
-        if (resolution === 'cancel') return
+        if (resolution === 'cancel') {
+          reportUploadOutcome()
+          return
+        }
         shouldReplaceConflicts = resolution === 'replace'
       }
 
@@ -1335,7 +1363,11 @@ export function createStorageExplorerState({
         destinationColumn.path !== destinationPath ||
         state.selectedBucket.id !== bucketIdAtStart
       ) {
-        toast.error('Upload cancelled: the folder you dropped into is no longer open')
+        reportUploadOutcome(
+          undefined,
+          false,
+          'Upload cancelled: the folder you dropped into is no longer open'
+        )
         return
       }
 
@@ -1590,8 +1622,8 @@ export function createStorageExplorerState({
       }
 
       // The preview URL is cached for a week, so an overwritten file needs a fresh URL.
-      const refreshResults = await Promise.allSettled([
-        state.refetchAllOpenedFolders(),
+      const [folderRefresh, ...previewRefreshes] = await Promise.allSettled([
+        state.refetchAllOpenedFolders({ showErrorToast: false }),
         ...replacedPaths.flatMap((path) => [
           queryClient.invalidateQueries({
             queryKey: storageKeys.objectVersions(state.projectRef, bucketIdAtStart, path),
@@ -1609,7 +1641,10 @@ export function createStorageExplorerState({
 
       reportUploadOutcome(
         toastId,
-        needsRefresh || refreshResults.some((result) => result.status === 'rejected')
+        needsRefresh ||
+          folderRefresh.status === 'rejected' ||
+          folderRefresh.value.hasListingError ||
+          previewRefreshes.some((result) => result.status === 'rejected')
       )
       delete state.abortUploadCallbacks[toastId]
 
