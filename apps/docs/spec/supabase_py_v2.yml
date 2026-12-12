@@ -2199,7 +2199,7 @@ functions:
                 {
                   "identity_id": "22222222-2222-2222-2222-222222222222",
                   "id": "1",
-                  "user_id": "1",
+                  "user_id": "6aa5d0d4-2a9f-4483-b6c8-0cf4c6c98ac4",
                   "identity_data": {
                     "email": "example@email.com",
                     "email_verified": true,
