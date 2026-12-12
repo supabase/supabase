@@ -244,7 +244,7 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
   }
 
   // Infer datetime type
-  if (Date.parse(String(columnData))) {
+  if (!Number.isNaN(Date.parse(String(columnData)))) {
     const isAllTimestamptz = columnDataAcrossRows.every((item) =>
       dayjs(String(item), 'YYYY-MM-DD hh:mm:ss').isValid()
     )
