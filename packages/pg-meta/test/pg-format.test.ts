@@ -207,6 +207,8 @@ describe('pg-format', () => {
       expect(sqlTypeName('character(1)')).toBe('character(1)')
       expect(sqlTypeName('numeric(10,2)')).toBe('numeric(10,2)')
       expect(sqlTypeName('numeric(10, 2)')).toBe('numeric(10, 2)')
+      expect(sqlTypeName('numeric(10,-2)')).toBe('numeric(10,-2)')
+      expect(sqlTypeName('numeric(10, -2)')).toBe('numeric(10, -2)')
       expect(sqlTypeName('vector(1536)')).toBe('vector(1536)')
       expect(sqlTypeName('bit varying(8)')).toBe('bit varying(8)')
     })
