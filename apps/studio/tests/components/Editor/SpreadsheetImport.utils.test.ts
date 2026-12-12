@@ -54,6 +54,12 @@ describe('SpreadsheetImport.utils: inferColumnType', () => {
     const type = inferColumnType('metadata', mockData)
     expect(type).toBe('jsonb')
   })
+  test.each(['1970-01-01T00:00:00.000Z', '1969-12-31T19:00:00-05:00'])(
+    'should infer the Unix epoch timestamp as timestamptz: %s',
+    (date) => {
+      expect(inferColumnType('date', [{ date }])).toBe('timestamptz')
+    }
+  )
   test('should infer date type correctly', () => {
     const mockData4 = [
       { event: 'christmas', date: '2022-12-25 17:45:23 UTC' },
