@@ -94,7 +94,11 @@ export const useUsersCountQuery = <TData = UsersCountData>(
       providers,
       forceExactCount,
       column,
-      improvedSearchEnabled,
+      // The flag only changes the SQL for optimized email searches with
+      // keywords. Omit it otherwise so consumers that pass false and
+      // consumers that omit it share one count query.
+      improvedSearchEnabled:
+        column === 'email' && keywords ? improvedSearchEnabled : undefined,
     }),
     queryFn: ({ signal }) =>
       getUsersCount(
