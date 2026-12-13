@@ -1,4 +1,7 @@
 import dayjs from 'dayjs'
+import { z } from 'zod'
+
+const calendarDate = z.string().date()
 
 /**
  * An ISO-8601 datetime proven valid at construction via a dayjs parse. Callers that need to
@@ -15,5 +18,11 @@ export type IsoDateTimeString = string & { readonly __isoDateTimeBrand: unique s
  */
 export function isoDateTimeString(raw: string): IsoDateTimeString | null {
   if (!raw) return null
+
+  // Day.js can roll February 29 into March in a non-leap year. Check the calendar
+  // date as written, before applying any offset that might change the day.
+  const date = raw.match(/^\d{4}-\d{2}-\d{2}/)?.[0]
+  if (date && !calendarDate.safeParse(date).success) return null
+
   return dayjs(raw).isValid() ? (raw as IsoDateTimeString) : null
 }

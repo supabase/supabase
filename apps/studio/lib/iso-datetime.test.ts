@@ -8,6 +8,15 @@ describe('isoDateTimeString', () => {
     expect(isoDateTimeString(raw)).toBe(raw)
   })
 
+  it('preserves a leap day whose offset puts the UTC instant on the previous date', () => {
+    const raw = '2024-02-29T00:00:00.123456+05:30'
+    expect(isoDateTimeString(raw)).toBe(raw)
+  })
+
+  it('rejects an invalid day even when the UTC instant would fall on a valid date', () => {
+    expect(isoDateTimeString('2025-04-31T00:00:00+05:30')).toBeNull()
+  })
+
   it('rejects an empty string', () => {
     expect(isoDateTimeString('')).toBeNull()
   })
