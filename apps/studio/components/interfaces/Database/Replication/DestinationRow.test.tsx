@@ -1,20 +1,24 @@
 import { QueryClient } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { platformComponents as components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
-import { HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { Table, TableBody } from 'ui'
 import { describe, expect, test, vi } from 'vitest'
 
 import { DestinationRow as DestinationRowComponent } from './DestinationRow'
+import type { SlotLagMetrics } from './ReplicationPipelineStatus/ReplicationPipelineStatus.types'
+import type { DestinationWireResponse } from '@/data/replication/api-types'
+import { API_URL } from '@/lib/constants'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
-import { routerMock } from '@/tests/lib/route-mock'
+import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 
 type ReplicationPipelinesResponse = components['schemas']['PipelinesResponse_Output']
-type ReplicationDestinationResponse = components['schemas']['DestinationResponse_Output']
+type ReplicationDestinationResponse = DestinationWireResponse<
+  components['schemas']['DestinationResponse_Output']
+>
 type ReplicationSourcesResponse = components['schemas']['SourcesResponse_Output']
 type ReplicationPipelineStatusResponse = components['schemas']['PipelineStatusResponse_Output']
 type ReplicationPipelineReplicationStatusResponse =
@@ -24,14 +28,14 @@ type ReplicationPipelineVersionResponse = components['schemas']['PipelineVersion
 // Tooltip/Popover descendants use Web Animations
 mockAnimationsApi()
 
-const DestinationRow = (props: { destinationId: number }) => (
+const DestinationRow = (props: { destinationId: number; clusterId?: string }) => (
   <PipelineRequestStatusProvider>
-    <DestinationRowComponent {...props} />
+    <DestinationRowComponent clusterId={undefined} {...props} />
   </PipelineRequestStatusProvider>
 )
 
 const DESTINATION_ID = 1
-const PIPELINE_ID = 42
+const PIPELINE_ID = '42'
 
 const addSourcesMock = () =>
   addAPIMock({
@@ -50,7 +54,7 @@ const addSourcesMock = () =>
       }),
   })
 
-const addDestinationMock = () =>
+const addDestinationMock = (config?: ReplicationDestinationResponse['config']) =>
   addAPIMock({
     method: 'get',
     path: '/platform/replication/:ref/destinations/:destination_id',
@@ -59,7 +63,7 @@ const addDestinationMock = () =>
         tenant_id: 't',
         id: DESTINATION_ID,
         name: 'My BigQuery Destination',
-        config: {
+        config: config ?? {
           big_query: {
             project_id: 'gcp-proj',
             dataset_id: 'analytics',
@@ -73,13 +77,14 @@ const addPipelinesMock = (waitForResponse?: Promise<void>) =>
   addAPIMock({
     method: 'get',
     path: '/platform/replication/:ref/pipelines',
-    response: async () => {
+    response: async ({ request }) => {
       await waitForResponse
       return HttpResponse.json<ReplicationPipelinesResponse>({
         pipelines: [
           {
             id: PIPELINE_ID,
             tenant_id: 't',
+            cluster_id: new URL(request.url).searchParams.get('cluster_id') ?? 'c',
             source_id: 1,
             source_name: 'main-db',
             destination_id: DESTINATION_ID,
@@ -127,7 +132,7 @@ const addReplicationStatusMock = (
       }),
   })
 
-const addVersionMock = () =>
+const addVersionMock = (hasUpdate = false) =>
   addAPIMock({
     method: 'get',
     path: '/platform/replication/:ref/pipelines/:pipeline_id/version',
@@ -135,6 +140,7 @@ const addVersionMock = () =>
       HttpResponse.json<ReplicationPipelineVersionResponse>({
         pipeline_id: PIPELINE_ID,
         version: { id: 1, name: 'v0.3.0' },
+        ...(hasUpdate ? { new_version: { id: 2, name: 'v0.4.0' } } : {}),
       }),
   })
 
@@ -147,6 +153,52 @@ describe('DestinationRow', () => {
     addReplicationStatusMock(0)
     addVersionMock()
   }
+
+  test.each(['started', 'stopped', 'failed'] as const)(
+    'only offers stopping and deletion for an unknown destination when %s',
+    async (status) => {
+      addAllMocks()
+      addDestinationMock({ unknown: {} })
+      addPipelineStatusMock(status)
+      addVersionMock(true)
+
+      customRender(<DestinationRow destinationId={DESTINATION_ID} />)
+
+      expect(await screen.findByRole('img', { name: 'Unknown destination' })).toBeVisible()
+      await userEvent.click(await screen.findByRole('button', { name: 'Pipeline options' }))
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+        'View details',
+        ...(status === 'stopped' ? [] : ['Stop pipeline']),
+        'Delete pipeline',
+      ])
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Delete pipeline' }))
+      expect(await screen.findByPlaceholderText('Type the pipeline name')).toBeVisible()
+    }
+  )
+
+  test.each(['started', 'failed'] as const)(
+    'stops an unknown destination pipeline when %s',
+    async (status) => {
+      addAllMocks()
+      addDestinationMock({ unknown: {} })
+      addPipelineStatusMock(status)
+      addAPIMock({
+        method: 'post',
+        path: '/platform/replication/:ref/pipelines/:pipeline_id/stop',
+        response: () => {
+          addPipelineStatusMock('stopped')
+          return HttpResponse.json<Record<string, never>>({}, { status: 202 })
+        },
+      })
+
+      customRender(<DestinationRow destinationId={DESTINATION_ID} />)
+      await screen.findByRole('img', { name: 'Unknown destination' })
+      await screen.findByText(status === 'started' ? 'Running' : 'Failed')
+      await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Stop pipeline' }))
+      expect(await screen.findByText('Stopped')).toBeVisible()
+    }
+  )
 
   test('shows the destination before its pipeline details load', async () => {
     let finishPipelineRequest = () => {}
@@ -175,25 +227,94 @@ describe('DestinationRow', () => {
 
     await act(async () => finishPipelineRequest())
 
-    expect(await screen.findByText('supabase_realtime')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Pipeline options' })).toBeInTheDocument()
     expect(row).toHaveAttribute('tabindex', '0')
-    expect(screen.getByRole('button', { name: 'Pipeline options' })).toBeInTheDocument()
   })
 
-  test('waits for asynchronous shutdown before deleting the pipeline', async () => {
+  test('starts only the selected cluster when two rows share a pipeline ID', async () => {
     addAllMocks()
-    routerMock.setCurrentUrl('/project/default/database/pipelines')
-    let isStopping = false
-    let completeShutdown: () => void = () => {}
-    const shutdown = new Promise<void>((resolve) => {
-      completeShutdown = resolve
+    const clusterIds = ['2', '3']
+    const start = Promise.withResolvers<void>()
+    const startRequests: { clusterId: string | null; pipelineId: unknown }[] = []
+    const startedClusters = new Set<string | null>()
+    const getClusterId = (request: Request) => new URL(request.url).searchParams.get('cluster_id')
+
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
+      response: ({ request }) => {
+        const clusterId = getClusterId(request)
+        return HttpResponse.json<ReplicationPipelineStatusResponse>({
+          pipeline_id: PIPELINE_ID,
+          status: { name: startedClusters.has(clusterId) ? 'started' : 'stopped' },
+        })
+      },
     })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/replication/:ref/pipelines/:pipeline_id/start',
+      response: async ({ request, params }) => {
+        const clusterId = getClusterId(request)
+        startRequests.push({ clusterId, pipelineId: params.pipeline_id })
+        await start.promise
+        startedClusters.add(clusterId)
+        return HttpResponse.json<Record<string, never>>({})
+      },
+    })
+
+    customRender(
+      <PipelineRequestStatusProvider>
+        <Table>
+          <TableBody>
+            {clusterIds.map((clusterId) => (
+              <DestinationRowComponent
+                key={clusterId}
+                destinationId={DESTINATION_ID}
+                clusterId={clusterId}
+              />
+            ))}
+          </TableBody>
+        </Table>
+      </PipelineRequestStatusProvider>
+    )
+
+    const [firstRow, secondRow] = (await screen.findAllByRole('row')).map((row) => within(row))
+    const user = userEvent.setup()
+    try {
+      expect(await firstRow.findByText('Stopped')).toBeVisible()
+      expect(await secondRow.findByText('Stopped')).toBeVisible()
+      await user.click(firstRow.getByRole('button', { name: 'Pipeline options' }))
+      await user.click(screen.getByRole('menuitem', { name: 'Start pipeline' }))
+
+      expect(await firstRow.findByText('Starting')).toBeVisible()
+      expect(secondRow.getByText('Stopped')).toBeVisible()
+      await waitFor(() =>
+        expect(startRequests).toEqual([{ clusterId: '2', pipelineId: PIPELINE_ID }])
+      )
+
+      start.resolve()
+      expect(await firstRow.findByText('Running')).toBeVisible()
+      expect(secondRow.getByText('Stopped')).toBeVisible()
+    } finally {
+      start.resolve()
+    }
+  })
+
+  test('waits for shutdown and deletes from the original cluster after switching clusters', async () => {
+    addAllMocks()
+    const originalClusterId = 'original-cluster'
+    const otherClusterId = 'other-cluster'
+    let isStopping = false
+    const shutdown = Promise.withResolvers<void>()
     const shutdownStatusRequested = vi.fn()
+    const otherClusterStatusRequested = vi.fn()
+    const stopRequested = vi.fn()
     const deleted = vi.fn()
     addAPIMock({
       method: 'post',
       path: '/platform/replication/:ref/pipelines/:pipeline_id/stop',
-      response: () => {
+      response: ({ request, params }) => {
+        stopRequested(new URL(request.url).searchParams.get('cluster_id'), params.pipeline_id)
         isStopping = true
         return HttpResponse.json<Record<string, never>>({}, { status: 202 })
       },
@@ -201,47 +322,73 @@ describe('DestinationRow', () => {
     addAPIMock({
       method: 'get',
       path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
-      response: async () => {
-        if (isStopping) {
+      response: async ({ request, params }) => {
+        const clusterId = new URL(request.url).searchParams.get('cluster_id')
+        const isShuttingDown = isStopping && clusterId === originalClusterId
+        if (isShuttingDown) {
           shutdownStatusRequested()
-          await shutdown
+          await shutdown.promise
         }
+        if (clusterId === otherClusterId) otherClusterStatusRequested(params.pipeline_id)
         return HttpResponse.json<ReplicationPipelineStatusResponse>({
           pipeline_id: PIPELINE_ID,
-          status: { name: isStopping ? 'stopped' : 'started' },
+          status: { name: isShuttingDown ? 'stopped' : 'started' },
         })
       },
     })
     addAPIMock({
       method: 'delete',
       path: '/platform/replication/:ref/destinations-pipelines/:destination_id/:pipeline_id',
-      response: () => {
-        deleted()
+      response: ({ request, params }) => {
+        deleted(
+          new URL(request.url).searchParams.get('cluster_id'),
+          params.destination_id,
+          params.pipeline_id
+        )
         return HttpResponse.json<components['schemas']['DeleteDestinationPipelineResponse_Output']>(
           { destination_deleted: true, destination_id: DESTINATION_ID, pipeline_id: PIPELINE_ID }
         )
       },
     })
-    customRender(<DestinationRow destinationId={DESTINATION_ID} />)
-    await screen.findByText('supabase_realtime')
+    const renderRow = (clusterId: string) => (
+      <Table>
+        <TableBody>
+          <DestinationRow destinationId={DESTINATION_ID} clusterId={clusterId} />
+        </TableBody>
+      </Table>
+    )
+    const { rerender } = customRender(renderRow(originalClusterId), {
+      initialUrl: '/project/default/database/pipelines',
+    })
+    await screen.findByRole('button', { name: 'Pipeline options' })
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete pipeline' }))
-    await userEvent.type(
-      screen.getByPlaceholderText('Type the pipeline name'),
-      'My BigQuery Destination'
-    )
+    await userEvent.click(screen.getByPlaceholderText('Type the pipeline name'))
+    await userEvent.paste('My BigQuery Destination')
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Delete pipeline' })).toBeEnabled()
     )
     // jsdom does not reliably submit portalled forms through button activation.
     fireEvent.submit(screen.getByRole('dialog').querySelector('form')!)
-    await waitFor(() => expect(shutdownStatusRequested).toHaveBeenCalledOnce())
-    expect(deleted).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Deleting…' })).toBeDisabled()
-    await act(async () => {
-      completeShutdown()
-    })
-    await waitFor(() => expect(deleted).toHaveBeenCalledOnce())
+    try {
+      await waitFor(() => expect(shutdownStatusRequested).toHaveBeenCalledOnce())
+      expect(stopRequested).toHaveBeenCalledExactlyOnceWith(originalClusterId, PIPELINE_ID)
+      expect(screen.getByRole('button', { name: 'Deleting…' })).toBeDisabled()
+
+      rerender(renderRow(otherClusterId))
+      await waitFor(() => expect(otherClusterStatusRequested).toHaveBeenCalledWith(PIPELINE_ID))
+      expect(deleted).not.toHaveBeenCalled()
+    } finally {
+      await act(async () => shutdown.resolve())
+    }
+
+    await waitFor(() =>
+      expect(deleted).toHaveBeenCalledExactlyOnceWith(
+        originalClusterId,
+        String(DESTINATION_ID),
+        PIPELINE_ID
+      )
+    )
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Deleting…' })).not.toBeInTheDocument()
     )
@@ -249,7 +396,6 @@ describe('DestinationRow', () => {
 
   test('keeps deletion retryable when shutdown status cannot be verified', async () => {
     addAllMocks()
-    routerMock.setCurrentUrl('/project/default/database/pipelines')
     let isStopping = false
     const deleted = vi.fn()
     addAPIMock({
@@ -284,13 +430,11 @@ describe('DestinationRow', () => {
     })
     const queryClient = new QueryClient()
     customRender(<DestinationRow destinationId={DESTINATION_ID} />, { queryClient })
-    await screen.findByText('supabase_realtime')
+    await screen.findByRole('button', { name: 'Pipeline options' })
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete pipeline' }))
-    await userEvent.type(
-      screen.getByPlaceholderText('Type the pipeline name'),
-      'My BigQuery Destination'
-    )
+    await userEvent.click(screen.getByPlaceholderText('Type the pipeline name'))
+    await userEvent.paste('My BigQuery Destination')
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Delete pipeline' })).toBeEnabled()
     )
@@ -310,41 +454,38 @@ describe('DestinationRow', () => {
 
   test('navigates to the pipeline when the row is clicked', async () => {
     addAllMocks()
-    routerMock.setCurrentUrl('/project/default/database/pipelines')
+    const { router } = customRender(<DestinationRow destinationId={DESTINATION_ID} />, {
+      initialUrl: '/project/default/database/pipelines',
+    })
 
-    customRender(<DestinationRow destinationId={DESTINATION_ID} />)
-
-    const row = (await screen.findByText('supabase_realtime')).closest('tr')
+    const row = (await screen.findByRole('button', { name: 'Pipeline options' })).closest('tr')
     expect(row).not.toBeNull()
+    expect(screen.queryByText(`#${PIPELINE_ID}`)).not.toBeInTheDocument()
     await userEvent.click(row!)
 
-    expect(routerMock.asPath).toBe(`/project/default/database/pipelines/${PIPELINE_ID}`)
+    await waitFor(() =>
+      expect(router.state.location.href).toBe(`/project/default/database/pipelines/${PIPELINE_ID}`)
+    )
   })
 
   test('does not navigate when the row overflow menu is opened', async () => {
     addAllMocks()
-    routerMock.setCurrentUrl('/project/default/database/pipelines')
+    const { router } = customRender(<DestinationRow destinationId={DESTINATION_ID} />, {
+      initialUrl: '/project/default/database/pipelines',
+    })
 
-    customRender(<DestinationRow destinationId={DESTINATION_ID} />)
-
-    await screen.findByText('supabase_realtime')
+    await screen.findByRole('button', { name: 'Pipeline options' })
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
 
-    expect(routerMock.asPath).toBe('/project/default/database/pipelines')
+    expect(router.state.location.href).toBe('/project/default/database/pipelines')
   })
 
   test('shows "Caught up" when confirmed_flush_lsn_bytes is 0', async () => {
-    addSourcesMock()
-    addDestinationMock()
-    addPipelinesMock()
-    addPipelineStatusMock('started')
-    addReplicationStatusMock(0)
-    addVersionMock()
+    addAllMocks()
 
     customRender(<DestinationRow destinationId={DESTINATION_ID} />)
 
     const lag = await screen.findByText('Caught up')
-    expect(lag).toHaveClass('text-foreground-light')
     expect(lag.closest('[aria-live="polite"]')).toHaveAttribute('aria-atomic', 'true')
   })
 
@@ -358,10 +499,47 @@ describe('DestinationRow', () => {
 
     customRender(<DestinationRow destinationId={DESTINATION_ID} />)
 
-    expect(await screen.findByText('2 KB')).toHaveClass('text-foreground-light')
+    expect(await screen.findByText('2 KB')).toBeInTheDocument()
   })
 
-  test('shows initial sync with the same lag text treatment', async () => {
+  test('shows unavailable lag instead of caught up when the distance is null', async () => {
+    addSourcesMock()
+    addDestinationMock()
+    addPipelinesMock()
+    addPipelineStatusMock('started')
+    // Exercise an unavailable measurement outside the current production OpenAPI contract.
+    type UnavailableLagResponse = Omit<
+      ReplicationPipelineReplicationStatusResponse,
+      'apply_lag'
+    > & {
+      apply_lag: SlotLagMetrics
+    }
+    mswServer.use(
+      http.get(
+        `${API_URL}/platform/replication/:ref/pipelines/:pipeline_id/replication-status`,
+        () =>
+          HttpResponse.json<UnavailableLagResponse>({
+            pipeline_id: PIPELINE_ID,
+            apply_lag: {
+              active: true,
+              wal_status: 'reserved',
+              restart_lsn_bytes: 0,
+              confirmed_flush_lsn_bytes: null,
+              safe_wal_size_bytes: null,
+            },
+            table_statuses: [],
+          })
+      )
+    )
+    addVersionMock()
+
+    customRender(<DestinationRow destinationId={DESTINATION_ID} />)
+
+    expect(await screen.findByText('Unavailable')).toBeInTheDocument()
+    expect(screen.queryByText('Caught up')).not.toBeInTheDocument()
+  })
+
+  test('shows initial sync while tables are copying', async () => {
     addSourcesMock()
     addDestinationMock()
     addPipelinesMock()
@@ -380,7 +558,7 @@ describe('DestinationRow', () => {
 
     customRender(<DestinationRow destinationId={DESTINATION_ID} />)
 
-    expect(await screen.findByText('Initial sync')).toHaveClass('text-foreground-light')
+    expect(await screen.findByText('Initial sync')).toBeInTheDocument()
   })
 
   test('shows initial sync when apply lag is unavailable', async () => {
@@ -477,60 +655,18 @@ describe('DestinationRow', () => {
     expect(await screen.findByText('Lag unavailable')).toBeInTheDocument()
   })
 
-  test('shows publication name from pipeline config', async () => {
-    addSourcesMock()
-    addDestinationMock()
-    addPipelinesMock()
-    addPipelineStatusMock('started')
-    addReplicationStatusMock(0)
-    addVersionMock()
+  test.each([
+    ['started', 'Running'],
+    ['failed', 'Failed'],
+    ['stopped', 'Stopped'],
+  ] as const)('shows the %s pipeline status as %s', async (statusName, label) => {
+    addAllMocks()
+    addPipelineStatusMock(statusName)
 
     customRender(<DestinationRow destinationId={DESTINATION_ID} />)
 
-    expect(await screen.findByText('supabase_realtime')).toBeInTheDocument()
-  })
-
-  test('shows Running badge when pipeline is started', async () => {
-    addSourcesMock()
-    addDestinationMock()
-    addPipelinesMock()
-    addPipelineStatusMock('started')
-    addReplicationStatusMock(0)
-    addVersionMock()
-
-    customRender(<DestinationRow destinationId={DESTINATION_ID} />)
-
-    const status = await screen.findByText('Running')
-    const liveRegion = status.closest('[aria-live="polite"]')
-
-    expect(status).toBeInTheDocument()
-    expect(liveRegion).toHaveAttribute('aria-atomic', 'true')
-  })
-
-  test('shows Failed badge when pipeline has failed', async () => {
-    addSourcesMock()
-    addDestinationMock()
-    addPipelinesMock()
-    addPipelineStatusMock('failed')
-    addReplicationStatusMock(0)
-    addVersionMock()
-
-    customRender(<DestinationRow destinationId={DESTINATION_ID} />)
-
-    expect(await screen.findByText('Failed')).toBeInTheDocument()
-  })
-
-  test('shows Stopped badge when pipeline is stopped', async () => {
-    addSourcesMock()
-    addDestinationMock()
-    addPipelinesMock()
-    addPipelineStatusMock('stopped')
-    addReplicationStatusMock(0)
-    addVersionMock()
-
-    customRender(<DestinationRow destinationId={DESTINATION_ID} />)
-
-    expect(await screen.findByText('Stopped')).toBeInTheDocument()
+    const status = await screen.findByText(label)
+    expect(status.closest('[aria-live="polite"]')).toHaveAttribute('aria-atomic', 'true')
   })
 
   test('shows table errors in the subtext and on the logo when tables have replication errors', async () => {

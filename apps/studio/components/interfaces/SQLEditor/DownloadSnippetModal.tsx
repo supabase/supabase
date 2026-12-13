@@ -1,6 +1,5 @@
 import { snakeCase } from 'lodash'
-import { ExternalLink } from 'lucide-react'
-import Link from 'next/link'
+import { ExternalLinkIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
   Button,
@@ -53,7 +52,7 @@ export const DownloadSnippetModal = ({ id, ...props }: DownloadSnippetModalProps
       caption: (
         <>
           Run this command from your project directory to download the snippet in a new migration
-          named <code className="text-code-inline break-normal">{migrationName}</code>.
+          named <code className="break-normal">{migrationName}</code>.
         </>
       ),
       docLink: {
@@ -70,7 +69,7 @@ export const DownloadSnippetModal = ({ id, ...props }: DownloadSnippetModalProps
         <>
           Run this command from your project directory to download the snippet. If your query
           consists of sample data, append it to the end of{' '}
-          <code className="text-code-inline break-normal">supabase/seed.sql</code>.
+          <code className="break-normal">supabase/seed.sql</code>.
         </>
       ),
       docLink: {
@@ -86,7 +85,7 @@ export const DownloadSnippetModal = ({ id, ...props }: DownloadSnippetModalProps
       caption: (
         <>
           Run this command from your project directory to download the snippet into a new SQL file
-          named <code className="text-code-inline break-normal">{migrationName}.sql</code>.
+          named <code className="break-normal">{migrationName}.sql</code>.
         </>
       ),
       cli: generateFileCliCommand(id, migrationName),
@@ -153,17 +152,17 @@ export const DownloadSnippetModal = ({ id, ...props }: DownloadSnippetModalProps
         <DialogSection>
           <div className="flex items-center justify-start gap-x-2">
             {selectedSnippet.docLink && (
-              <Button asChild icon={<ExternalLink />}>
-                <Link href={selectedSnippet.docLink.href} target="_blank" rel="noreferrer">
+              <Button asChild icon={<ExternalLinkIcon />}>
+                <a href={selectedSnippet.docLink.href} target="_blank" rel="noreferrer">
                   {selectedSnippet.docLink.label}
-                </Link>
+                </a>
               </Button>
             )}
 
-            <Button asChild icon={<ExternalLink />}>
-              <Link href={CLI_DOCS_URL} target="_blank" rel="noreferrer">
+            <Button asChild icon={<ExternalLinkIcon />}>
+              <a href={CLI_DOCS_URL} target="_blank" rel="noreferrer">
                 About CLI
-              </Link>
+              </a>
             </Button>
           </div>
         </DialogSection>

@@ -7,26 +7,23 @@ import type { RequestHandler } from './$types'
 export const GET: RequestHandler = async ({ url, locals: { supabase } }) => {
   const token_hash = url.searchParams.get('token_hash')
   const type = url.searchParams.get('type') as EmailOtpType | null
-  const next = url.searchParams.get('next') ?? '/account'
-
-  /**
-   * Clean up the redirect URL by deleting the Auth flow parameters.
-   *
-   * `next` is preserved for now, because it's needed in the error case.
-   */
-  const redirectTo = new URL(url)
-  redirectTo.pathname = next
-  redirectTo.searchParams.delete('token_hash')
-  redirectTo.searchParams.delete('type')
+  // Keep "next" only when it points to this site
+  const target = URL.parse(url.searchParams.get('next') ?? '/account', url.origin)
+  const next =
+    target &&
+    ['http:', 'https:'].includes(target.protocol) &&
+    target.host === url.host &&
+    !target.pathname.startsWith('//')
+      ? `${target.pathname}${target.search}${target.hash}`
+      : '/account'
 
   if (token_hash && type) {
     const { error } = await supabase.auth.verifyOtp({ type, token_hash })
     if (!error) {
-      redirectTo.searchParams.delete('next')
-      redirect(303, redirectTo)
+      redirect(303, next)
     }
   }
 
-  redirectTo.pathname = '/auth/error'
-  redirect(303, redirectTo)
+  // return the user to an error page with some instructions
+  redirect(303, '/auth/error')
 }

@@ -1,6 +1,5 @@
-import * as Sentry from '@sentry/nextjs'
-import { Loader2, Wrench } from 'lucide-react'
-import Link from 'next/link'
+import * as Sentry from '@sentry/react'
+import { Loader2Icon, WrenchIcon } from 'lucide-react'
 import { useCallback, useReducer, type Dispatch, type PropsWithChildren } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import SVG from 'react-inlinesvg'
@@ -132,6 +131,7 @@ function SupportFormHeader() {
   const supportStatus = useSupportStatus()
   const isLoading = supportStatus.status === 'pending'
   const isIncident = supportStatus.status === 'success' && supportStatus.hasActiveIncidents
+  const statusLabel = getSupportStatusLabel(supportStatus)
   const statusPageUrl =
     supportStatus.status === 'success' ? supportStatus.pageUrl : DEFAULT_STATUS_PAGE_URL
 
@@ -143,14 +143,14 @@ function SupportFormHeader() {
       </div>
 
       <div className="flex items-center gap-x-3">
-        <Button asChild icon={<Wrench />}>
-          <Link
+        <Button asChild icon={<WrenchIcon />}>
+          <a
             href={`${DOCS_URL}/guides/troubleshooting?products=platform`}
             target="_blank"
-            rel="noreferrer"
+            rel="noreferrer noopener"
           >
             Troubleshooting
-          </Link>
+          </a>
         </Button>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -158,7 +158,7 @@ function SupportFormHeader() {
               asChild
               icon={
                 isLoading ? (
-                  <Loader2 className="animate-spin" />
+                  <Loader2Icon className="animate-spin" />
                 ) : (
                   <div
                     className={cn(
@@ -169,15 +169,18 @@ function SupportFormHeader() {
                 )
               }
             >
-              <Link href={statusPageUrl} target="_blank" rel="noreferrer">
-                {getSupportStatusLabel(supportStatus)}
-              </Link>
+              <a href={statusPageUrl} target="_blank" rel="noreferrer noopener">
+                {statusLabel}
+              </a>
             </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" align="center">
             Check the Supabase status page
           </TooltipContent>
         </Tooltip>
+        <span role="status" className="sr-only">
+          {isLoading ? '' : statusLabel}
+        </span>
       </div>
     </div>
   )
@@ -206,7 +209,7 @@ function SupportFormDirectEmailInfo({ projectRef }: SupportFormDirectEmailInfoPr
                 href={`mailto:support@supabase.com?subject=${encodeURIComponent('Support Request')}${hasProjectRef ? `${encodeURIComponent(' for Project ID: ')}${encodeURIComponent(projectRef)}` : ''}&body=${encodeURIComponent('Here is a detailed description of the problem I am experiencing and any other information that might be helpful...')}`}
                 className="hover:text-foreground transition-colors duration-100"
               >
-                <code className="text-code-inline text-foreground-light! underline decoration-foreground-lighter/50 hover:decoration-foreground-lighter/80 transition-colors duration-100">
+                <code className="text-foreground-light! underline decoration-foreground-lighter/50 hover:decoration-foreground-lighter/80 transition-colors duration-100">
                   support@supabase.com
                 </code>
               </a>
@@ -222,7 +225,7 @@ function SupportFormDirectEmailInfo({ projectRef }: SupportFormDirectEmailInfoPr
             <p className="flex items-center gap-x-1.5 flex-wrap">
               Project ID:{' '}
               <span className="inline-flex items-center gap-x-1">
-                <code className="text-code-inline text-foreground-light!">{projectRef}</code>
+                <code className="text-foreground-light!">{projectRef}</code>
                 <CopyButton
                   iconOnly
                   variant="text"

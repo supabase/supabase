@@ -1,5 +1,5 @@
-import { ListTree, MessageCircle, Plus } from 'lucide-react'
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
+import { ListTreeIcon, PlusIcon } from 'lucide-react'
 import {
   Button,
   cn,
@@ -17,8 +17,6 @@ import { BranchLink } from './BranchLink'
 import { CommandItemLink } from '@/components/ui/CommandItemLink'
 import type { Branch } from '@/data/branches/branches-query'
 import { useTrack } from '@/lib/telemetry/track'
-
-const BRANCHING_GITHUB_DISCUSSION_LINK = 'https://github.com/orgs/supabase/discussions/18937'
 
 export interface BranchDropdownCommandContentProps {
   embedded: boolean
@@ -48,38 +46,22 @@ export function BranchDropdownCommandContent({
   if (embedded) {
     return (
       <Command className={cn(className, 'flex flex-col flex-1 min-h-0 overflow-hidden')}>
-        <div className="grid grid-cols-2 gap-2 shrink-0 p-2 border-b">
+        <div className="flex items-center gap-2 shrink-0 border-b p-2">
           <Button
-            variant="text"
+            variant="outline"
             size="small"
             asChild
             block
-            icon={<ListTree size={14} strokeWidth={1.5} />}
+            icon={<ListTreeIcon size={14} strokeWidth={1.5} />}
           >
             <Link
-              href={`/project/${projectRef}/branches`}
+              to="/project/$ref/branches"
+              params={{ ref: projectRef ?? '_' }}
               className="text-xs text-foreground-light hover:text-foreground"
               onClick={onClose}
             >
               Manage branches
             </Link>
-          </Button>
-          <Button
-            variant="text"
-            size="small"
-            asChild
-            block
-            icon={<MessageCircle size={14} strokeWidth={1.5} />}
-          >
-            <a
-              target="_blank"
-              rel="noreferrer noopener"
-              href={BRANCHING_GITHUB_DISCUSSION_LINK}
-              onClick={onClose}
-              className="text-xs text-foreground-light hover:text-foreground"
-            >
-              Branching feedback
-            </a>
           </Button>
           <Button
             size="small"
@@ -90,7 +72,7 @@ export function BranchDropdownCommandContent({
               onClose()
               onCreateBranch()
             }}
-            icon={<Plus size={14} strokeWidth={1.5} />}
+            icon={<PlusIcon size={14} strokeWidth={1.5} />}
           >
             Create branch
           </Button>
@@ -145,7 +127,7 @@ export function BranchDropdownCommandContent({
             }}
           >
             <div className="w-full flex items-center gap-2">
-              <Plus size={14} strokeWidth={1.5} />
+              <PlusIcon size={14} strokeWidth={1.5} />
               <p>Create branch</p>
             </div>
           </CommandItem>
@@ -157,25 +139,8 @@ export function BranchDropdownCommandContent({
               onClose()
             }}
           >
-            <ListTree size={14} strokeWidth={1.5} />
+            <ListTreeIcon size={14} strokeWidth={1.5} />
             <p>Manage branches</p>
-          </CommandItemLink>
-        </CommandGroup>
-
-        <CommandSeparator />
-
-        <CommandGroup>
-          <CommandItemLink
-            href={BRANCHING_GITHUB_DISCUSSION_LINK}
-            linkProps={{ target: '_blank', rel: 'noreferrer noopener' }}
-            className="cursor-pointer w-full gap-2"
-            onSelect={onClose}
-          >
-            <MessageCircle size={14} strokeWidth={1} className="mt-0.5" />
-            <div>
-              <p>Branching feedback</p>
-              <p className="text-lighter">Join GitHub Discussion</p>
-            </div>
           </CommandItemLink>
         </CommandGroup>
       </CommandList>

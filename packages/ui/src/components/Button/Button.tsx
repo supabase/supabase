@@ -22,7 +22,7 @@ const buttonVariants = cva(
   duration-200
   rounded-md
   transition-[background-color,border-color,color,scale]
-  [&:not([aria-haspopup])]:motion-safe:active:scale-[0.97]
+  [&:not([aria-haspopup],.raised-control-group>*)]:motion-safe:active:scale-[0.97]
   focus-ring
   border
   control-surface-shadows
@@ -232,6 +232,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const nativeDisabled = disabled && !focusableWhenDisabled
 
     const computedTabIndex = getExplicitTabIndex(tabIndex, nativeDisabled)
+    const isIconOnly = asChild
+      ? Boolean(showIcon) &&
+        isValidElement<{ children?: ReactNode }>(children) &&
+        (children.props.children == null || children.props.children === false)
+      : children == null || children === false
 
     const renderIconContainer = (content: ReactNode) => (
       <div aria-hidden className={cn(IconContainerVariants({ size, variant }))}>
@@ -269,7 +274,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             focusableWhenDisabled,
             block,
             rounded,
-            iconOnly: children == null || children === false,
+            iconOnly: isIconOnly,
           }),
           className
         )}

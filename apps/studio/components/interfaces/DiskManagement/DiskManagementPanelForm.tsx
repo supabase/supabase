@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import {
@@ -34,7 +34,7 @@ export function DiskManagementPanelForm() {
           description="Disk configuration is now managed alongside project compute on the Infrastructure page."
           actions={
             <Button asChild>
-              <Link href={getInfrastructurePath(projectRef)}>Go to Infrastructure</Link>
+              <Link to={getInfrastructurePath(projectRef)}>Go to Infrastructure</Link>
             </Button>
           }
         />

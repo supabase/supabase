@@ -1,13 +1,14 @@
+import { useNavigate } from '@tanstack/react-router'
+import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { List, Loader2 } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { ListIcon, Loader2Icon } from 'lucide-react'
 import React, { PropsWithChildren, useEffect, useMemo, useRef, useState } from 'react'
 import { Card, cn, WarningIcon } from 'ui'
 
-import type { ChartHighlightAction } from './ChartHighlightActions'
+import type { ChartHighlightAction, UpdateDateRange } from './ChartHighlightActions'
 import type { ChartData } from './Charts.types'
 import { ComposedChart } from './ComposedChart'
-import { MultiAttribute } from './ComposedChart.utils'
+import { MultiAttribute, ThresholdZone } from './ComposedChart.utils'
 import { useChartHighlight } from './useChartHighlight'
 import Panel from '@/components/ui/Panel'
 import { AnalyticsInterval, DataPoint } from '@/data/analytics/constants'
@@ -15,7 +16,6 @@ import { useInfraMonitoringQueries } from '@/data/analytics/infra-monitoring-que
 import { InfraMonitoringAttribute } from '@/data/analytics/infra-monitoring-query'
 import { useProjectDailyStatsQueries } from '@/data/analytics/project-daily-stats-queries'
 import { ProjectDailyStatsAttribute } from '@/data/analytics/project-daily-stats-query'
-import type { UpdateDateRange } from '@/pages/project/[ref]/observability/database'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
 const parseChartTimestamp = (value: string) => {
@@ -27,6 +27,8 @@ export interface ComposedChartHandlerProps {
   id?: string
   label: string
   attributes: MultiAttribute[]
+  thresholdZones?: ThresholdZone[]
+  thresholdZoneAttribute?: string
   startDate: string
   endDate: string
   interval?: string
@@ -109,6 +111,7 @@ const LazyChartWrapper = ({ id, children }: PropsWithChildren<{ id: string }>) =
 const ComposedChartHandler = ({
   label,
   attributes,
+  thresholdZoneAttribute,
   startDate,
   endDate,
   interval,
@@ -132,8 +135,8 @@ const ComposedChartHandler = ({
   syncId,
   ...otherProps
 }: PropsWithChildren<ComposedChartHandlerProps>) => {
-  const router = useRouter()
-  const { ref } = router.query
+  const navigate = useNavigate()
+  const { ref } = useParams()
 
   const state = useDatabaseSelectorStateSnapshot()
   const [chartStyle, setChartStyle] = useState<string>(defaultChartStyle)
@@ -149,7 +152,8 @@ const ComposedChartHandler = ({
     interval as AnalyticsInterval,
     databaseIdentifier,
     Array.isArray(data) ? undefined : data,
-    isVisible
+    isVisible,
+    thresholdZoneAttribute
   )
 
   const combinedData = useMemo(() => {
@@ -191,6 +195,8 @@ const ComposedChartHandler = ({
 
           const queryData = attributeQueries[index]?.data?.data
           const matchingPoint = queryData?.find((p: any) => p.period_start === timestamp)
+          if (attr.attribute === thresholdZoneAttribute && matchingPoint?.[attr.attribute] == null)
+            return
           let value = matchingPoint?.[attr.attribute] ?? 0
 
           if (attr.manipulateValue && typeof attr.manipulateValue === 'function') {
@@ -216,9 +222,12 @@ const ComposedChartHandler = ({
       })
 
     return combined as DataPoint[]
-  }, [data, attributeQueries, attributes])
+  }, [data, attributeQueries, attributes, thresholdZoneAttribute])
 
-  const loading = isLoading || attributeQueries.some((query: any) => query.isLoading)
+  const loading =
+    data !== undefined
+      ? isLoading
+      : isLoading || attributeQueries.some((query: any) => query.isLoading)
 
   const _highlightedValue = useMemo(() => {
     if (highlightedValue !== undefined) return highlightedValue
@@ -251,18 +260,20 @@ const ComposedChartHandler = ({
       {
         id: 'open-logs',
         label: 'Open in Postgres Logs',
-        icon: <List size={12} />,
+        icon: <ListIcon size={12} />,
         onSelect: ({ start, end }) => {
-          const projectRef = ref as string
-          if (!projectRef) return
+          if (!ref) return
           const its = parseChartTimestamp(start).toISOString()
           const ite = parseChartTimestamp(end).toISOString()
-          const url = `/project/${projectRef}/logs/postgres-logs?its=${its}&ite=${ite}`
-          router.push(url)
+          void navigate({
+            to: '/project/$ref/logs/postgres-logs',
+            params: { ref },
+            search: { its, ite },
+          })
         },
       },
     ]
-  }, [ref])
+  }, [ref, navigate])
 
   if (loading) {
     return (
@@ -272,7 +283,7 @@ const ComposedChartHandler = ({
           className
         )}
       >
-        <Loader2 size={18} className="animate-spin text-border-strong" />
+        <Loader2Icon size={18} className="animate-spin text-border-strong" />
         <p className="text-xs text-foreground-lighter">Loading data for {label}</p>
       </Card>
     )
@@ -298,6 +309,7 @@ const ComposedChartHandler = ({
         <div className="absolute right-6 z-50 flex justify-between scroll-mt-16">{children}</div>
         <ComposedChart
           attributes={attributes}
+          thresholdZoneAttribute={thresholdZoneAttribute}
           data={combinedData as DataPoint[]}
           format={format}
           // [Joshen] This is where it's messing up
@@ -333,7 +345,8 @@ const useAttributeQueries = (
   interval: AnalyticsInterval,
   databaseIdentifier: string | undefined,
   data: ChartData | undefined,
-  isVisible: boolean
+  isVisible: boolean,
+  thresholdZoneAttribute?: string
 ) => {
   const infraAttributes = attributes
     .filter((attr) => attr?.provider === 'infra-monitoring')
@@ -351,7 +364,8 @@ const useAttributeQueries = (
     interval,
     databaseIdentifier,
     data,
-    isVisible
+    isVisible,
+    thresholdZoneAttribute
   )
   const dailyStatsQueries = useProjectDailyStatsQueries(
     dailyStatsAttributes,

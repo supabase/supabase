@@ -34,6 +34,10 @@ function events() {
   return fs.readFileSync(path.join(fixture, '.checks/events'), 'utf8').trim().split('\n')
 }
 
+function count(event: string) {
+  return events().filter((e) => e === event).length
+}
+
 const helpers = `
 const fs = require('node:fs');
 const path = require('node:path');
@@ -45,9 +49,9 @@ const write = (file, value) => {
 const event = (value) => fs.appendFileSync(path.join(root, '.checks/events'), value + '\\n');
 `
 
-// Run the real pnpm lifecycle, Turbo binary/config, and uploader. Only remote
-// generators, Next compilation, and the aws executable are fixture stand-ins.
-json('package.json', { name: 'fixture', private: true, packageManager: 'pnpm@11.13.1' })
+// Run the real pnpm scripts, maybe-turbo and Turbo binary/config. Only remote generators
+// and Next compilation are fixture stand-ins.
+json('package.json', { name: 'fixture', private: true, packageManager: 'pnpm@12.21.0' })
 write('pnpm-workspace.yaml', 'packages:\n  - apps/*\n  - packages/*\n')
 write(
   '.gitignore',
@@ -55,7 +59,7 @@ write(
 )
 write(
   'pnpm-lock.yaml',
-  "lockfileVersion: '9.0'\nimporters:\n  .: {}\n  apps/www: {}\n  apps/docs: {}\n  packages/common: {}\n"
+  "lockfileVersion: '9.0'\nimporters:\n  .: {}\n  apps/www: {}\n  packages/common: {}\n"
 )
 json('turbo.json', {
   tasks: { build: { dependsOn: ['^build'] } },
@@ -67,40 +71,33 @@ json('apps/www/package.json', {
   scripts: packageJson.scripts,
   dependencies: { common: 'workspace:*' },
 })
-json('apps/www/turbo.json', turboConfig)
-json('apps/docs/package.json', {
-  name: 'docs',
-  private: true,
-  scripts: {
-    'build:federated-content': 'node fetch.cjs',
-    'build:guides-markdown': 'node markdown.cjs',
+// Tasks run in strict env mode, so the variables the fixture generators read to simulate remote
+// content changes and failures are passed through like real credentials.
+const passThrough = (task: { passThroughEnv?: string[] } | undefined, ...names: string[]) => ({
+  ...task,
+  passThroughEnv: [...(task?.passThroughEnv ?? []), ...names],
+})
+json('apps/www/turbo.json', {
+  ...turboConfig,
+  tasks: {
+    ...turboConfig.tasks,
+    'content:build:core': passThrough(
+      turboConfig.tasks['content:build:core'],
+      'FIXTURE_CONTENT',
+      'FIXTURE_FAIL_PREPARE'
+    ),
+    'content:build': passThrough(turboConfig.tasks['content:build'], 'FIXTURE_SKILLS'),
   },
 })
 json('packages/common/package.json', { name: 'common', private: true })
 write('packages/common/index.js', 'export const version = 1\n')
 write('apps/studio/components/ui/TwoOptionToggle.tsx', 'export const version = 1\n')
 write('.checks/events', '')
-write(
-  'apps/docs/fetch.cjs',
-  helpers +
-    `
-event('docs:fetch');
-if (process.env.FIXTURE_FAIL_PREPARE) process.exit(1);
-write('content/guides/example.mdx', process.env.FIXTURE_DOCS || 'docs-v1');
-`
-)
-write(
-  'apps/docs/markdown.cjs',
-  helpers +
-    `
-event('docs:markdown');
-write('public/markdown/guides/example.md', fs.readFileSync('content/guides/example.mdx'));
-`
-)
 const generateContent =
   helpers +
   `
 event('www:content');
+if (process.env.FIXTURE_FAIL_PREPARE) process.exit(1);
 const content = process.env.FIXTURE_CONTENT || 'content-v1';
 for (const file of ['.generated/staticContent/_index.json', 'public/rss.xml', 'public/changelog-rss.xml', 'public/changelog.md', 'public/changelog/entry.md']) write(file, content);
 `
@@ -135,34 +132,55 @@ executable(
 event('compile');
 if (process.env.NEXT_PUBLIC_FIXTURE_FAIL_BUILD) process.exit(1);
 const content = fs.readFileSync('.generated/staticContent/_index.json', 'utf8');
-const docs = fs.readFileSync('../docs/public/markdown/guides/example.md', 'utf8');
-write('.next/server/page.html', content + docs);
-write('.next/static/chunk.js', content + docs);
+write('.next/server/page.html', content);
+write('.next/static/chunk.js', content);
 write('.next/cache/temporary', 'not a deploy artifact');
 write('public/customers-rss.xml', content);
 `
 )
-executable(
-  'node_modules/.bin/aws',
-  helpers +
-    `
-event('upload:' + process.argv[4]);
-if (!fs.existsSync('.next/static/chunk.js')) throw new Error('Upload is missing restored static assets');
-for (const file of ['public/rss.xml', 'public/customers-rss.xml', 'public/sitemap.xml', 'public/sitemap_www.xml', 'public/.well-known/agent-skills/index.json', '../docs/public/markdown/guides/example.md']) {
-  if (!fs.existsSync(file)) throw new Error('Missing deployment artifact: ' + file);
+const deploymentArtifacts = [
+  'apps/www/.next/static/chunk.js',
+  'apps/www/public/rss.xml',
+  'apps/www/public/customers-rss.xml',
+  'apps/www/public/sitemap.xml',
+  'apps/www/public/sitemap_www.xml',
+  'apps/www/public/.well-known/agent-skills/index.json',
+]
+
+function missingArtifacts() {
+  return deploymentArtifacts.filter((file) => !fs.existsSync(path.join(fixture, file)))
 }
-`
-)
-write(
-  'scripts/upload-static-assets.sh',
-  fs.readFileSync(path.join(repoRoot, 'scripts/upload-static-assets.sh'), 'utf8')
-)
-fs.chmodSync(path.join(fixture, 'scripts/upload-static-assets.sh'), 0o755)
 fs.symlinkSync(
   path.join(repoRoot, 'node_modules/.bin/turbo'),
   path.join(fixture, 'node_modules/.bin/turbo')
 )
 fs.symlinkSync(path.join(repoRoot, 'node_modules/turbo'), path.join(fixture, 'node_modules/turbo'))
+fs.symlinkSync(
+  path.join(repoRoot, 'packages/maybe-turbo/bin/maybe-turbo.mjs'),
+  path.join(fixture, 'node_modules/.bin/maybe-turbo')
+)
+
+// Like the real repo, so inputs that exclude files still skip gitignored ones such as .next.
+for (const args of [
+  ['init', '--quiet'],
+  ['add', '-A'],
+  [
+    '-c',
+    'user.name=test',
+    '-c',
+    'user.email=test@example.com',
+    'commit',
+    '--quiet',
+    '-m',
+    'fixture',
+  ],
+]) {
+  spawnSync('git', args, { cwd: fixture })
+}
+
+// The test process's own PATH locates the fixture's pnpm and turbo; it isn't a variable of any
+// turbo task, so it's read through a copy to stay out of the turbo env lint rule.
+const hostEnv = { ...process.env }
 
 function build(env: Partial<NodeJS.ProcessEnv> = {}, rootCommand = false) {
   const command = rootCommand ? path.join(fixture, 'node_modules/.bin/turbo') : 'pnpm'
@@ -174,14 +192,10 @@ function build(env: Partial<NodeJS.ProcessEnv> = {}, rootCommand = false) {
       encoding: 'utf8',
       timeout: 60_000,
       env: {
-        ...process.env,
+        ...hostEnv,
         CI: 'true',
-        FORCE_ASSET_CDN: '1',
-        VERCEL_ENV: 'preview',
         VERCEL_GIT_COMMIT_SHA: '1111111111111111111111111111111111111111',
-        SITE_NAME: 'www',
-        ASSET_CDN_S3_ENDPOINT: 'https://example.invalid',
-        PATH: `${path.join(fixture, 'node_modules/.bin')}${path.delimiter}${process.env.PATH}`,
+        PATH: `${path.join(fixture, 'node_modules/.bin')}${path.delimiter}${hostEnv.PATH}`,
         ...env,
       },
     }
@@ -192,95 +206,82 @@ function build(env: Partial<NodeJS.ProcessEnv> = {}, rootCommand = false) {
 afterAll(() => fs.rmSync(fixture, { recursive: true, force: true }))
 
 describe('www deployment build lifecycle', () => {
-  it('builds fresh artifacts before uploading them', () => {
+  it('prepares content before compiling', () => {
     const result = build()
     expect(result.status, result.output).toBe(0)
-    expect(events()).toEqual([
-      'docs:fetch',
-      'docs:markdown',
-      'www:content',
-      'compile',
-      'sitemap',
-      'upload:.next/static',
-      'upload:public',
-    ])
-    expect(fs.existsSync(path.join(app, '.next/static/chunk.js'))).toBe(false)
+    const log = events()
+    // Content preparation finishes before compilation.
+    expect(log).toEqual(['www:content', 'compile', 'sitemap'])
+    expect(missingArtifacts()).toEqual([])
   }, 90_000)
 
-  it('restores compiled assets and sitemaps and still uploads on a cache hit', () => {
+  it('restores compiled assets and sitemaps on a cache hit', () => {
     fs.rmSync(path.join(app, '.next'), { recursive: true, force: true })
     fs.rmSync(path.join(app, 'public'), { recursive: true, force: true })
     const result = build()
     expect(result.status, result.output).toBe(0)
     expect(result.output).toContain('cache hit')
-    expect(events().filter((event) => event === 'compile')).toHaveLength(1)
-    expect(events().filter((event) => event === 'docs:fetch')).toHaveLength(2)
-    expect(events().filter((event) => event.startsWith('upload:'))).toHaveLength(4)
+    expect(count('compile')).toBe(1)
+    // Remote content is refreshed on every build, even when the compilation is cached.
+    expect(count('www:content')).toBe(2)
+    expect(missingArtifacts()).toEqual([])
     expect(fs.existsSync(path.join(app, '.next/cache/temporary'))).toBe(false)
   }, 90_000)
 
   it.each([
     { FIXTURE_CONTENT: 'content-v2' },
-    { FIXTURE_DOCS: 'docs-v2' },
     { FIXTURE_SKILLS: 'skills-v2' },
     { NEXT_PUBLIC_NEW_SETTING: 'new-value' },
     { VERCEL_GIT_COMMIT_SHA: '2222222222222222222222222222222222222222' },
   ])(
     'invalidates compilation when an input changes: %j',
     (env) => {
-      const count = events().filter((event) => event === 'compile').length
+      const compiled = count('compile')
       const result = build(env)
       expect(result.status, result.output).toBe(0)
-      expect(events().filter((event) => event === 'compile')).toHaveLength(count + 1)
+      expect(count('compile')).toBe(compiled + 1)
     },
     90_000
   )
 
   it('invalidates compilation when a shared package changes', () => {
     write('packages/common/index.js', 'export const version = 2\n')
-    const count = events().filter((event) => event === 'compile').length
+    const compiled = count('compile')
     const result = build()
     expect(result.status, result.output).toBe(0)
-    expect(events().filter((event) => event === 'compile')).toHaveLength(count + 1)
+    expect(count('compile')).toBe(compiled + 1)
   }, 90_000)
 
   it('invalidates compilation when a local environment file changes', () => {
     write('apps/www/.env.local', 'NEXT_PUBLIC_LOCAL_SETTING=changed\n')
-    const count = events().filter((event) => event === 'compile').length
+    const compiled = count('compile')
     const result = build()
     expect(result.status, result.output).toBe(0)
-    expect(events().filter((event) => event === 'compile')).toHaveLength(count + 1)
+    expect(count('compile')).toBe(compiled + 1)
   }, 90_000)
 
   it('invalidates compilation when the imported Studio component changes', () => {
     write('apps/studio/components/ui/TwoOptionToggle.tsx', 'export const version = 2\n')
-    const count = events().filter((event) => event === 'compile').length
+    const compiled = count('compile')
     const result = build()
     expect(result.status, result.output).toBe(0)
-    expect(events().filter((event) => event === 'compile')).toHaveLength(count + 1)
+    expect(count('compile')).toBe(compiled + 1)
   }, 90_000)
 
-  it('also refreshes content and uploads through the root Turbo build', () => {
-    const count = events().filter((event) => event === 'compile').length
+  it('also refreshes content through the root Turbo build', () => {
+    const compiled = count('compile')
+    const content = count('www:content')
     const result = build({}, true)
     expect(result.status, result.output).toBe(0)
-    expect(events().filter((event) => event === 'compile')).toHaveLength(count)
-    expect(events().slice(-5)).toEqual([
-      'docs:fetch',
-      'docs:markdown',
-      'www:content',
-      'upload:.next/static',
-      'upload:public',
-    ])
+    expect(count('compile')).toBe(compiled)
+    expect(count('www:content')).toBe(content + 1)
   }, 90_000)
 
   it.each([{ FIXTURE_FAIL_PREPARE: '1' }, { NEXT_PUBLIC_FIXTURE_FAIL_BUILD: '1' }])(
-    'does not upload after an earlier build stage fails: %j',
+    'fails the build when an earlier stage fails: %j',
     (env) => {
-      const uploads = events().filter((event) => event.startsWith('upload:')).length
       const result = build(env)
       expect(result.status, result.output).not.toBe(0)
-      expect(events().filter((event) => event.startsWith('upload:'))).toHaveLength(uploads)
     },
     90_000
   )

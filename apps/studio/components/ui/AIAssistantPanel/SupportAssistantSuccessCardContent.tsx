@@ -1,8 +1,16 @@
 import type { UIMessage as MessageType } from '@ai-sdk/react'
-import { ArrowUpRight } from 'lucide-react'
-import dynamic from 'next/dynamic'
-import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Link } from '@tanstack/react-router'
+import { ArrowUpRightIcon } from 'lucide-react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import type { JSX } from 'react'
 import type { StreamdownProps } from 'streamdown'
 import {
@@ -38,10 +46,7 @@ type SupportAssistantPreviewChat = AiAssistantState['chatInstances'][string]
 
 const EMPTY_MESSAGES: MessageType[] = []
 
-const Streamdown = dynamic<StreamdownProps>(
-  () => import('streamdown').then((mod) => mod.Streamdown),
-  { ssr: false }
-)
+const Streamdown = lazy(() => import('streamdown').then((mod) => ({ default: mod.Streamdown })))
 
 interface SupportAssistantSuccessCardContentProps {
   request: SubmittedSupportRequest
@@ -159,9 +164,14 @@ export function SupportAssistantSuccessCardContent({
           </div>
         </CardHeader>
         <CardContent>
-          <Button asChild size="tiny" iconRight={<ArrowUpRight size={14} strokeWidth={1.5} />}>
+          <Button asChild size="tiny" iconRight={<ArrowUpRightIcon size={14} strokeWidth={1.5} />}>
             <Link
-              href={`/project/${request.projectRef}?sidebar=ai-assistant&${ASSISTANT_HANDOFF_QUERY_PARAM}=${handoffToken}`}
+              to="/project/$ref"
+              params={{ ref: request.projectRef ?? '_' }}
+              search={{
+                sidebar: 'ai-assistant',
+                [ASSISTANT_HANDOFF_QUERY_PARAM]: handoffToken,
+              }}
               onClick={() =>
                 track(
                   'support_assistant_follow_up_card_clicked',
@@ -205,7 +215,7 @@ export function SupportAssistantSuccessCardContent({
             <CardDescription>Assistant may be able to help</CardDescription>
           </div>
         </div>
-        <ArrowUpRight
+        <ArrowUpRightIcon
           size={14}
           strokeWidth={1.5}
           className="shrink-0 text-foreground-lighter transition-colors group-hover:text-foreground"
@@ -271,12 +281,14 @@ function SupportAssistantResponsePreview({ chat }: { chat: SupportAssistantPrevi
 
 function SupportAssistantPreviewMarkdown({ children }: { children: string }) {
   return (
-    <Streamdown
-      className="prose prose-sm dark:prose-dark max-w-none space-y-3 text-sm text-foreground-light prose-p:my-0 prose-strong:font-medium prose-strong:text-foreground prose-code:text-xs prose-li:my-0 prose-ul:my-0 prose-ol:my-0"
-      components={supportAssistantPreviewMarkdownComponents}
-    >
-      {children}
-    </Streamdown>
+    <Suspense fallback={null}>
+      <Streamdown
+        className="prose prose-sm dark:prose-dark max-w-none space-y-3 text-sm text-foreground-light prose-p:my-0 prose-strong:font-medium prose-strong:text-foreground prose-code:text-xs prose-li:my-0 prose-ul:my-0 prose-ol:my-0"
+        components={supportAssistantPreviewMarkdownComponents}
+      >
+        {children}
+      </Streamdown>
+    </Suspense>
   )
 }
 

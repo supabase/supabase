@@ -1,5 +1,5 @@
 import { untrustedSql, type SafeSqlFragment, type UntrustedSqlFragment } from '@supabase/pg-meta'
-import { TABLE_EVENT_ACTIONS } from 'common/telemetry-constants'
+import { TABLE_EVENT_ACTIONS, type SqlEditorQueryCompletedEvent } from 'common/telemetry-constants'
 
 import { isLogsSource, sqlSourceToFenceLanguage, type SqlSnippetSource } from './querySource'
 import {
@@ -22,6 +22,7 @@ import { untrustedLogSql, type UntrustedLogSqlFragment } from '@/data/logs/safe-
 import type { Database } from '@/data/read-replicas/replicas-query'
 import { applyAutoLimit } from '@/data/sql/utils'
 import { generateUuid } from '@/lib/api/snippets.browser'
+import { isStudioError, type StudioErrorTag } from '@/lib/errors/studio-errors'
 import { removeCommentsFromSql } from '@/lib/helpers'
 import { wrapWithRoleImpersonation } from '@/lib/role-impersonation'
 import { sqlEventParser } from '@/lib/sql-event-parser'
@@ -306,6 +307,7 @@ export function buildExecuteParams({
     projectRef,
     connectionString,
     sql: wrapWithRoleImpersonation(formattedSql, impersonatedRoleState),
+    sqlOrigin: 'user' as const,
     autoLimit: appendAutoLimit ? limit : undefined,
     isRoleImpersonationEnabled: isRoleImpersonationEnabled(impersonatedRoleState.role),
     isStatementTimeoutDisabled: true as const,
@@ -615,4 +617,61 @@ export function resolveDiffKeyAction(
     default:
       return { type: 'none' }
   }
+}
+
+type QueryCompletedProperties = SqlEditorQueryCompletedEvent['properties']
+type QueryErrorType = NonNullable<QueryCompletedProperties['errorType']>
+
+/**
+ * Describes a result's size for telemetry against the SQL editor's row limit, so the event never
+ * carries the exact row count. `autoLimit` is the limit the editor added to the query, if any.
+ */
+export function getResultSize(
+  rowCount: number,
+  autoLimit?: number
+): NonNullable<QueryCompletedProperties['resultSize']> {
+  if (rowCount <= 0) return 'zero'
+  if (autoLimit !== undefined && rowCount >= autoLimit) return 'aboveRowLimit'
+  return 'inRowLimit'
+}
+
+// A Record so a new error tag fails typecheck until it gets a category here.
+const QUERY_ERROR_TYPES: Record<StudioErrorTag, QueryErrorType> = {
+  UserSqlError: 'sql_error',
+  StudioSqlError: 'sql_error',
+  DbConnectionTimeout: 'connection_timeout',
+  SupavisorSessionPool: 'session_pool_limit',
+  NetworkUnreachable: 'network_unreachable',
+  RequestAborted: 'request_aborted',
+  PlatformError: 'platform_error',
+  UnclassifiedApiError: 'api_error',
+  MalformedResponse: 'malformed_response',
+  UnexpectedError: 'unexpected',
+}
+
+const SQLSTATE = /^[0-9A-Z]{5}$/
+
+/**
+ * Describes a failed SQL editor query for telemetry by its category and Postgres SQLSTATE, never by
+ * its message, which can quote the user's SQL and data.
+ */
+export function getQueryErrorTelemetry(
+  error: unknown
+): Pick<QueryCompletedProperties, 'errorType' | 'sqlState'> {
+  if (!isStudioError(error)) return { errorType: 'unexpected' }
+
+  const errorType = QUERY_ERROR_TYPES[error._tag]
+  const { sqlState } = error
+  return errorType === 'sql_error' && sqlState !== undefined && SQLSTATE.test(sqlState)
+    ? { errorType, sqlState }
+    : { errorType }
+}
+
+/**
+ * Tells how the user ran a Monaco editor action registered with `editor.addAction`.
+ * Monaco's context menu passes the model URI to the action's `run` callback, while a
+ * keybinding (or the command palette) passes no arguments.
+ */
+export function getEditorActionTrigger(args: readonly unknown[]): 'context_menu' | 'shortcut' {
+  return args[0] === undefined ? 'shortcut' : 'context_menu'
 }
