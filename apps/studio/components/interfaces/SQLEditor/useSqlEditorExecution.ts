@@ -8,6 +8,8 @@ import type { PotentialIssues } from './SQLEditor.types'
 import {
   analyzeQueryIssues,
   buildExecuteParams,
+  getQueryErrorTelemetry,
+  getResultSize,
   hasBlockingIssues,
   resolveConnectionString,
   shouldAutoGenerateTitle,
@@ -76,6 +78,17 @@ export function useSqlEditorExecution({
 
   const { mutate: execute, isPending: isExecuting } = useExecuteSqlMutation({
     onSuccess(data, vars) {
+      const rowCount = Array.isArray(data.result) ? data.result.length : 0
+      track(
+        'sql_editor_query_completed',
+        {
+          source: 'database',
+          result: 'success',
+          resultSize: getResultSize(rowCount, vars.autoLimit),
+        },
+        { project: vars.projectRef }
+      )
+
       if (id) {
         sessionSnap.addResult(id, data.result, vars.autoLimit)
       }
@@ -85,6 +98,12 @@ export function useSqlEditorExecution({
       refocusEditorAfterRunIfNeeded()
     },
     onError(error, vars) {
+      track(
+        'sql_editor_query_completed',
+        { source: 'database', result: 'error', ...getQueryErrorTelemetry(error) },
+        { project: vars.projectRef }
+      )
+
       if (id) {
         editor.highlightErrorLine(error, hasSelection)
         sessionSnap.addResultError(id, error, vars.autoLimit)
@@ -152,7 +171,7 @@ export function useSqlEditorExecution({
         grant: unguarded.migrating,
       })
 
-      track('sql_editor_query_run_button_clicked', { source: 'database' })
+      track('sql_editor_query_run_button_clicked', { source: 'database', hasSelection })
     },
     [
       editor,
@@ -169,6 +188,7 @@ export function useSqlEditorExecution({
       databases,
       eventTriggers,
       limit,
+      hasSelection,
       track,
     ]
   )

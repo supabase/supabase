@@ -92,15 +92,15 @@ The `realtime` schema creates the following tables:
     payload jsonb null, -- The payload of the message
     event text null, -- The event of the message
     private boolean null default false, -- If the message is going to use a private channel
-    updated_at timestamp without time zone not null default now(), -- The timestamp of the message
-    inserted_at timestamp without time zone not null default now(), -- The timestamp of the message
+    updated_at timestamp without time zone not null default timezone('utc', clock_timestamp()), -- The timestamp of the message
+    inserted_at timestamp without time zone not null default timezone('utc', clock_timestamp()), -- The timestamp of the message
     id uuid not null default gen_random_uuid (), -- The id of the message
     constraint messages_pkey primary key (id, inserted_at)) partition by RANGE (inserted_at);
     ```
 
 <Admonition type="note">
 
-Realtime has a cleanup process that will delete tables older than 3 days.
+Realtime keeps messages for 72 hours. See [How long messages are kept](/docs/guides/realtime/broadcast#how-long-messages-are-kept).
 
 </Admonition>
 

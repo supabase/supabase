@@ -73,7 +73,7 @@ export const oauthProjectDatabaseAccessQueryOptions = ({
   slug,
   projectRef,
 }: OAuthProjectDatabaseAccessVariables) =>
-  queryOptions({
+  queryOptions<OAuthProjectDatabaseAccessData, StudioError>({
     queryKey: oauthAppsKeys.projectDatabaseAccess(slug, projectRef),
     queryFn: ({ signal }) => getOAuthProjectDatabaseAccess({ slug, projectRef }, signal),
     retry: false,

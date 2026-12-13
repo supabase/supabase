@@ -1,5 +1,5 @@
 import fs from 'fs'
-import { expect, Page } from '@playwright/test'
+import { expect, Page, Route } from '@playwright/test'
 
 import { env } from '../env.config.js'
 import { expectClipboardValue } from '../utils/clipboard.js'
@@ -587,6 +587,40 @@ hello world`)
     } else {
       await page.reload()
     }
+  })
+
+  test('shows an error toast when a snippet is too large to save', async ({ ref }) => {
+    const isContentUpsert = (url: URL) => /\/platform\/projects\/[^/]+\/content$/.test(url.pathname)
+    const failUpserts = (route: Route) =>
+      route.request().method() === 'PUT'
+        ? route.fulfill({
+            status: 413,
+            contentType: 'application/json',
+            body: JSON.stringify({ message: 'request entity too large' }),
+          })
+        : route.fallback()
+    await page.route(isContentUpsert, failUpserts)
+
+    await expect(page.getByText('Loading...')).not.toBeVisible()
+    await page.locator('.view-lines').click()
+    await page.keyboard.press('ControlOrMeta+KeyA')
+    await page.keyboard.type(`select 'too large to save';`)
+
+    await expect(
+      page.getByText(
+        'This snippet is too large to save. Shorten it or split it into smaller snippets.'
+      ),
+      'autosave should surface the failed save'
+    ).toBeVisible({ timeout: 15000 })
+
+    // The next edit saves successfully once the API accepts it again, leaving no unsaved
+    // state that would block the page reload below.
+    await page.unroute(isContentUpsert, failUpserts)
+    const savePromise = waitForApiResponse(page, 'projects', ref, 'content', { method: 'PUT' })
+    await page.keyboard.type(' ')
+    await savePromise
+
+    await page.reload()
   })
 
   test('snippet favourite works as expected', async ({ ref }) => {

@@ -78,8 +78,10 @@ const DELIVERY_ATTRIBUTES: DeliveryResource['attributes'] = {
   status: 'failure',
 }
 
-const renderPage = (endpointId?: string) =>
-  customRender(<PlatformWebhooksPage scope="project" endpointId={endpointId} />)
+const renderPage = (endpointId?: string, searchParams?: string) =>
+  customRender(<PlatformWebhooksPage scope="project" endpointId={endpointId} />, {
+    nuqs: { searchParams },
+  })
 
 const mockEndpointsList = (endpoints: EndpointResource[] = []) => {
   addAPIMock({
@@ -667,6 +669,80 @@ describe('PlatformWebhooksPage (project scope)', () => {
     })
   })
 
+  describe('deliveries filters', () => {
+    const mockDeliveriesRequests = () => {
+      const requests: Array<Record<string, string | null>> = []
+      mockEndpointsList([{ id: ENDPOINT_ID, type: 'endpoint', attributes: ENDPOINT_ATTRIBUTES }])
+      addAPIMock({
+        method: 'get',
+        path: '/v2/projects/:ref/webhooks/endpoints/:id/deliveries',
+        response: ({ request }) => {
+          const params = new URL(request.url).searchParams
+          requests.push({
+            status: params.get('filter[status]'),
+            responseCode: params.get('filter[response_code]'),
+            attemptTimestamp: params.get('filter[attempt_timestamp]'),
+            eventType: params.get('filter[event.type]'),
+          })
+          return HttpResponse.json<DeliveryListResponse>({
+            data: [
+              {
+                id: 'delivery-1',
+                type: 'delivery' as const,
+                attributes: { ...DELIVERY_ATTRIBUTES, id: 'delivery-1' },
+              },
+            ],
+            links: { first: null, last: null, next: null, prev: null },
+          })
+        },
+      })
+      return requests
+    }
+
+    test('sends no filter params when none is picked', async () => {
+      const requests = mockDeliveriesRequests()
+      renderPage(ENDPOINT_ID)
+
+      expect(await screen.findByLabelText('Retry delivery-1')).toBeInTheDocument()
+      expect(requests[0]).toEqual({
+        status: null,
+        responseCode: null,
+        attemptTimestamp: null,
+        eventType: null,
+      })
+    })
+
+    test('sends the filters from the URL to the deliveries endpoint', async () => {
+      const requests = mockDeliveriesRequests()
+      renderPage(
+        ENDPOINT_ID,
+        '?deliveryStatus=failure&deliveryResponse=5xx&deliveryTime=1h&deliveryEvent=v1.project.paused'
+      )
+
+      expect(await screen.findByLabelText('Retry delivery-1')).toBeInTheDocument()
+      expect(requests[0]).toMatchObject({
+        status: 'eq(failure)',
+        responseCode: 'and(gte(500),lt(600))',
+        eventType: 'eq(v1.project.paused)',
+      })
+      expect(requests[0].attemptTimestamp).toMatch(/^gte\(\d{4}-\d{2}-\d{2}T[\d:.]+Z\)$/)
+    })
+
+    test('sends several picked statuses and events as an in() list', async () => {
+      const requests = mockDeliveriesRequests()
+      renderPage(
+        ENDPOINT_ID,
+        '?deliveryStatus=failure,pending&deliveryEvent=v1.project.paused,v1.project.restarted'
+      )
+
+      expect(await screen.findByLabelText('Retry delivery-1')).toBeInTheDocument()
+      expect(requests[0]).toMatchObject({
+        status: 'in(failure,pending)',
+        eventType: 'in(v1.project.paused,v1.project.restarted)',
+      })
+    })
+  })
+
   describe('deliveries pagination', () => {
     const mockPagedDeliveries = (ids: string[]) => {
       const requests: Array<{ size: string | null; after: string | null }> = []
@@ -708,6 +784,7 @@ describe('PlatformWebhooksPage (project scope)', () => {
       expect(requests[0]).toEqual({ size: '6', after: null })
       expect(screen.getByLabelText('Previous page')).toBeDisabled()
       expect(screen.getByLabelText('Next page')).toBeEnabled()
+      expect(screen.getByText('Page 1')).toBeInTheDocument()
 
       fireEvent.click(screen.getByLabelText('Next page'))
 
@@ -716,12 +793,14 @@ describe('PlatformWebhooksPage (project scope)', () => {
       expect(requests).toContainEqual({ size: '6', after: 'delivery-3' })
       expect(screen.getByLabelText('Next page')).toBeDisabled()
       expect(screen.getByLabelText('Previous page')).toBeEnabled()
+      expect(screen.getByText('Page 2')).toBeInTheDocument()
 
       fireEvent.click(screen.getByLabelText('Previous page'))
 
       expect(await screen.findByLabelText('Retry delivery-7')).toBeInTheDocument()
       expect(screen.getByLabelText('Retry delivery-3')).toBeInTheDocument()
       expect(screen.getByLabelText('Previous page')).toBeDisabled()
+      expect(screen.getByText('Page 1')).toBeInTheDocument()
     })
 
     test('disables both buttons when the deliveries exactly fill one page', async () => {

@@ -8,9 +8,6 @@ const navigation = vi.hoisted(() => ({ pathname: '/guides/auth/passwords' }))
 
 vi.mock('next/navigation', () => ({ usePathname: () => navigation.pathname }))
 
-// the variant hook loads browser-only modules
-vi.mock('~/features/IaNav/useIaNavVariant', () => ({ useIaNavVariant: () => 'control' }))
-
 const getCurrentCrumbNames = () =>
   [
     ...screen
@@ -30,13 +27,15 @@ describe('HeaderBreadcrumbs', () => {
   })
 
   it('links a group crumb to its overview page', () => {
-    navigation.pathname = '/guides/database/replication/pipelines'
+    navigation.pathname = '/guides/database/supavisor'
 
     render(<HeaderBreadcrumbs />)
 
-    const groupLink = screen.getByRole('link', { name: 'Database replication' })
-    expect(groupLink.getAttribute('href')).toBe('/guides/database/replication')
-    expect(getCurrentCrumbNames()).toEqual(['Pipelines'])
+    const groupLink = screen.getByRole('link', { name: 'Connection pooling' })
+    expect(groupLink.getAttribute('href')).toBe(
+      '/guides/database/connecting-to-postgres/pooling-and-limits'
+    )
+    expect(getCurrentCrumbNames()).toEqual(['Supavisor'])
   })
 
   it('shows the group as the current crumb on its overview page', () => {

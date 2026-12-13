@@ -135,10 +135,6 @@ export const runAndManage: NavMenuConstant = {
           enabled: fullPlatformEnabled,
         },
         { name: 'Audit logs (team activity)', url: '/guides/security/platform-audit-logs' },
-        {
-          name: 'Team access to Postgres',
-          url: '/guides/platform/team-database-access',
-        },
       ],
     },
     {

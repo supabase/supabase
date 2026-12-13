@@ -6,9 +6,9 @@ import { EnterpriseCard } from './EnterpriseCard'
 import { PlanCard } from './PlanCard'
 import { getLiftedSide } from './PlanCards.utils'
 import { getPlanChangeType } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
+import type { Organization } from '@/data/organizations/organizations-query'
 import type { OrgPlan, PlanId } from '@/data/subscriptions/types'
 import { useTrack } from '@/lib/telemetry/track'
-import type { Organization } from '@/types/base'
 
 export interface PlanCardsProps {
   availablePlans: OrgPlan[]

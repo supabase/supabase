@@ -126,6 +126,31 @@ describe('buildTelemetryEventRequest', () => {
     })
   })
 
+  it('attaches shared properties alongside event-specific properties without colliding on source', () => {
+    const request = buildTelemetryEventRequest(
+      API_URL,
+      {
+        action: 'api_key_created',
+        properties: { keyType: 'publishable', source: 'create_dialog' },
+        groups: { project: 'p', organization: 'o' },
+      },
+      '/project/[ref]/settings/api-keys',
+      {
+        feature_area: 'Settings',
+        resource_type: 'key',
+        entry_source: 'other',
+      }
+    )
+
+    expect(request?.body.custom_properties).toStrictEqual({
+      feature_area: 'Settings',
+      resource_type: 'key',
+      entry_source: 'other',
+      keyType: 'publishable',
+      source: 'create_dialog',
+    })
+  })
+
   it('sends the live PostHog session id, and the cookie one until PostHog has loaded', () => {
     const event = {
       action: 'kb_search_submitted',
