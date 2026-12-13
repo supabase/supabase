@@ -700,6 +700,15 @@ describe('snippets.utils', () => {
       })
     })
 
+    it('allows a folder to share its name with a snippet at the root or in another folder', async () => {
+      mockTree({
+        root: [file('Reports.sql'), dir('Archive')],
+        folders: { Archive: [file('Reports.sql')] },
+      })
+
+      await expect(createFolder('Reports')).resolves.toMatchObject({ name: 'Reports' })
+    })
+
     it('should throw error when folder already exists', async () => {
       mockTree({ root: [dir('Existing Folder')] })
 
