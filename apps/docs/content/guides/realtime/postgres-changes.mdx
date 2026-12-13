@@ -1320,7 +1320,9 @@ changes = supabase.channel('changes').on_postgres_changes(
 
 In a Postgres Changes event, a `bytea` column is a hexadecimal string. Each pair of characters represents one byte. For example, the bytes `01 02 03 04 05` arrive as `"0102030405"`.
 
-In the JavaScript client, `date` and `timestamptz` values are strings. A `bigint` column arrives as a JavaScript number, so values outside the safe integer range can lose precision.
+In the JavaScript client, `date` and `timestamptz` values are strings. A `bigint` column arrives as a JavaScript number. Integers outside the safe range of `-(2^53 - 1)` to `2^53 - 1` can lose precision during JSON parsing.
+
+If you need the exact identifier, include its decimal representation in a `text` column on the published table and read that string from the event. Converting a rounded number to `BigInt` cannot recover the lost digits.
 
 ## Receive old records [#receiving-old-records]
 
