@@ -11,7 +11,7 @@ You can read more about it in the [official announcement](https://github.com/org
 
 However, this migration was never automatically applied to self-hosted Supabase instances.
 
-Since self-hosted v0.6.0, the default `docker-compose.yml` connects Studio and `postgres-meta` to Postgres as `postgres`. Deployments created with an earlier configuration still need the steps below.
+Since self-hosted v0.6.0, the default `docker-compose.yml` connects Studio and `postgres-meta` to Postgres as `postgres`. Deployments created with an earlier configuration still need to [change the configuration](#changing-the-configuration).
 
 As a result:
 
@@ -39,7 +39,7 @@ This script only updates ownership for database objects in the `public` schema. 
 
 ### Step 2: Update environment variables in docker-compose.yml
 
-If your `docker-compose.yml` is from self-hosted v0.6.0 or later, both variables are already set to `postgres` and you can skip this step.
+Skip this step if both variables are already set to `postgres` in your `docker-compose.yml`, which is the default since self-hosted v0.6.0.
 
 - In your `docker-compose.yml` configuration, uncomment the following line for the `studio` service to use the `postgres` role for read/write operations:
 
