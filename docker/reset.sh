@@ -26,7 +26,7 @@ confirm () {
 # "down -v" leaves their named volumes behind.
 compose_files () {
     files="docker-compose.yml"
-    enabled=$(grep '^COMPOSE_FILE=' .env | head -n1 | cut -d= -f2- | tr -d "\r" | sed 's/^[[:space:]]*//')
+    enabled=$(grep '^[[:space:]]*COMPOSE_FILE[[:space:]]*=' .env | head -n1 | cut -d= -f2- | tr -d "\r" | sed 's/^[[:space:]]*//')
     # Read the value the way Compose does: a quoted value ends at the closing
     # quote, an unquoted one at an inline comment.
     case "$enabled" in

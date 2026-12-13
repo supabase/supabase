@@ -97,6 +97,11 @@ assert_line "$DOCKER_STUB_LOG" \
     "COMPOSE_FILE=docker-compose.yml:docker-compose.rustfs.yml:./dev/docker-compose.dev.yml" \
     "whitespace before a quoted value"
 
+new_deployment delimiter "COMPOSE_FILE = docker-compose.yml:docker-compose.rustfs.yml"
+assert_line "$DOCKER_STUB_LOG" \
+    "COMPOSE_FILE=docker-compose.yml:docker-compose.rustfs.yml:./dev/docker-compose.dev.yml" \
+    "whitespace around the delimiter"
+
 echo ""
 echo "=== reset.sh skips override files that no longer exist ==="
 new_deployment missing "COMPOSE_FILE=docker-compose.yml:docker-compose.rustfs.yml:docker-compose.gone.yml"
