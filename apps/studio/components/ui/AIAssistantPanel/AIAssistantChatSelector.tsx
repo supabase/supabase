@@ -11,6 +11,7 @@ import {
   CommandList,
   CommandSeparator,
   Input,
+  isImeComposing,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -136,6 +137,7 @@ export const AIAssistantChatSelector = ({
                             onClick={(e) => e.stopPropagation()}
                             onBlur={handleInputBlur}
                             onKeyDown={(e) => {
+                              if (isImeComposing(e)) return
                               if (e.key === 'Enter') {
                                 e.preventDefault()
                                 e.stopPropagation()

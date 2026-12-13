@@ -37,6 +37,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   FieldDescription,
+  isImeComposing,
   Label,
   Tooltip,
   TooltipContent,
@@ -115,7 +116,7 @@ const NavigateDialog = ({
             placeholder="parent/child/grandchild"
             aria-describedby={descriptionId}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') onSubmit(event)
+              if (event.key === 'Enter' && !isImeComposing(event)) onSubmit(event)
             }}
           />
           <FieldDescription id={descriptionId} className="text-foreground-lighter">

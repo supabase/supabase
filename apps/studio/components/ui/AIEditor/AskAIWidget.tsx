@@ -1,5 +1,5 @@
 import { ChangeEvent, KeyboardEvent, useCallback, useEffect, useRef } from 'react'
-import { Button, ExpandingTextArea } from 'ui'
+import { Button, ExpandingTextArea, isImeComposing } from 'ui'
 
 interface AskAIWidgetProps {
   value: string
@@ -46,6 +46,7 @@ export const AskAIWidget = ({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (isImeComposing(e)) return
       if (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
         e.preventDefault()
         handleSubmit()

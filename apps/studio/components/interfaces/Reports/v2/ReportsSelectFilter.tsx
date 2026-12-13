@@ -10,6 +10,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  isImeComposing,
   Label,
   Popover,
   PopoverContent,
@@ -69,7 +70,7 @@ export const ReportsSelectFilter = ({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !isImeComposing(e)) {
       e.preventDefault()
       handleApply()
     }

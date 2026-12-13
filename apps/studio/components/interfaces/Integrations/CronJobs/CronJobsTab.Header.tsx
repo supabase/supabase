@@ -1,6 +1,6 @@
 import { RefreshCwIcon, SearchIcon, XIcon } from 'lucide-react'
 import type { KeyboardEvent, Ref } from 'react'
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { Button, isImeComposing, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 
 import { EnableCleanupButton } from './CronJobsTab.EnableCleanupButton'
@@ -28,6 +28,7 @@ export const CronJobsTabHeader = ({
   onCreateJob,
 }: CronJobsTabHeaderProps) => {
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (isImeComposing(event)) return
     onSearchInputEscape(search, onClearSearch)(event)
     if (event.key === 'Enter' || event.code === 'NumpadEnter') {
       onSearchSubmit()

@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
+  isImeComposing,
 } from 'ui'
 
 import { ButtonTooltip } from '../ButtonTooltip'
@@ -91,6 +92,7 @@ export const AIAssistantHeader = ({
   }
 
   const handleKeyDownInput = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (isImeComposing(e)) return
     if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
