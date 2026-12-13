@@ -1,6 +1,6 @@
 import type { UIMessage as MessageType } from '@ai-sdk/react'
+import { Link } from '@tanstack/react-router'
 import { ArrowUpRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import {
   lazy,
   Suspense,
@@ -166,7 +166,12 @@ export function SupportAssistantSuccessCardContent({
         <CardContent>
           <Button asChild size="tiny" iconRight={<ArrowUpRightIcon size={14} strokeWidth={1.5} />}>
             <Link
-              href={`/project/${request.projectRef}?sidebar=ai-assistant&${ASSISTANT_HANDOFF_QUERY_PARAM}=${handoffToken}`}
+              to="/project/$ref"
+              params={{ ref: request.projectRef ?? '_' }}
+              search={{
+                sidebar: 'ai-assistant',
+                [ASSISTANT_HANDOFF_QUERY_PARAM]: handoffToken,
+              }}
               onClick={() =>
                 track(
                   'support_assistant_follow_up_card_clicked',

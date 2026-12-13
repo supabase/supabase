@@ -31,7 +31,7 @@ Four inputs, read in this sequence (sequence, not priority; Linear remains the p
 3. **Code.** Read the actual implementation before writing a single behavior claim — the PRD describes intent, the code describes what shipped. Check the Linear issue/project first for a linked `supabase/supabase` PR — its diff and description are the most precise "what actually shipped" source, more precise than a general codebase read. If no PR is linked, locate the feature directly in `supabase/supabase` (or the product's own repo), and apply [`ask-the-docs`](../ask-the-docs/SKILL.md)'s reuse/minimalism lens: understand what exists before describing it. When behavior spans services (CLI, Auth, migrations, platform, …), follow [`pm-the-docs`](../pm-the-docs/SKILL.md) → [universe-lookup](../pm-the-docs/reference/universe-lookup.md) **capability gate** (universe when accessible, else OSS public search / linked repos — not `ask-the-docs`). If code and PRD disagree, the code wins for behavior claims — flag the mismatch rather than silently picking one.
 4. **Whatever else the author supplies.** Screenshots, example projects, related pages, Slack threads, a specific voice sample. Screenshots are for more than general context — use them to verify the _exact_ button/menu/field labels before writing instructional steps that reference them; a mismatched UI label is one of the easiest, most avoidable errors in a draft. Ask for these when the feature's user-facing shape is still unclear after 1–3, rather than guessing.
 
-When the draft adds to or rewrites an existing page, also read the whole page, each page it links to, and other pages under `apps/docs/content/` on the same topic. Note facts the draft must not repeat, and nearby text that the draft would make untrue, such as "the steps above".
+When the draft adds to or rewrites an existing page, also read the whole page, each page it links to, and other pages under `apps/docs/content/` and `apps/kb/src/content/` on the same topic. Search by the terms of the behavior as well as the page title. Note facts the draft must not repeat, and nearby text that the draft would make untrue, such as "the steps above".
 
 Summarize all four back to the requester before drafting: what's confirmed, what's product intent vs. shipped behavior, what's still a gap. Stop and ask if a real gap would change the draft's structure or scope.
 
@@ -39,10 +39,10 @@ Summarize all four back to the requester before drafting: what's confirmed, what
 
 Before drafting, classify what's actually being asked for against the real content types (see [`ask-the-docs`](../ask-the-docs/SKILL.md)'s `app-map.md` "Content types" table, and [reference/content-type-gate.md](reference/content-type-gate.md) here):
 
-- **Guide / tutorial** — hand-written MDX under `content/guides/`. This is what this skill drafts.
-- **Troubleshooting**: not in `apps/docs`. Troubleshooting articles live in `/kb`, fetched into `apps/kb/src/content/troubleshooting/` from a private repo at build time, and they don't take direct contributions. See `apps/kb/README.md`.
+- **Guide page**: MDX that a person writes, under `content/guides/`. This is what this skill drafts. Pick the page type in [Choose a template](../../../apps/docs/style-guide/03-page-structure.md#choose-a-template): explainer, how-to guide, quickstart, reference, or troubleshooting.
+- **Troubleshooting article in `/kb`**: not written here. These articles live in `/kb`, fetched into `apps/kb/src/content/troubleshooting/` from a private repo at build time, and they don't take direct contributions. See `apps/kb/README.md`. A troubleshooting page for one symptom of a `/docs` feature is a guide page that follows the troubleshooting template.
 - **Knowledge base (`/kb`)**: plain Markdown under `apps/kb/src/content/` for content where the answer depends on the user's stack: comparisons, migration guides, buy-vs-build, applied how-tos. Also in scope, but follow `apps/kb/AGENTS.md`, not the `apps/docs` MDX conventions. Product facts stay in `/docs`; the `/kb` article links to them. See [reference/content-type-gate.md](reference/content-type-gate.md#what-goes-in-docs-and-what-goes-in-kb).
-- **Reference** — generated from `spec/` (OpenAPI, SDK YAML, CLI config) → `features/docs/generated/**`. **Not hand-authored via the standard MDX path.** If the ask is actually reference-type content (a new API endpoint, config option, or SDK method that needs a reference entry), stop drafting MDX — it would diverge from or get silently overwritten by the generator. Instead point to the spec/codegen pipeline (`apps/docs/spec/`, `apps/docs/generator/`; see `ask-the-docs`'s `management-api-reference.md` for the OpenAPI-specific flow) and say so explicitly rather than producing a page that looks done but isn't the real fix.
+- **Generated reference** — generated from `spec/` (OpenAPI, SDK YAML, CLI config) → `features/docs/generated/**`. **Not written as a guide page.** If the ask is actually reference-type content (a new API endpoint, config option, or SDK method that needs a reference entry), stop drafting MDX — it would diverge from or get silently overwritten by the generator. Instead point to the spec/codegen pipeline (`apps/docs/spec/`, `apps/docs/generator/`; see `ask-the-docs`'s `management-api-reference.md` for the OpenAPI-specific flow) and say so explicitly rather than producing a page that looks done but isn't the real fix.
 
 When in doubt, ask `ask-the-docs` (Reference or Federated) or `pm-the-docs` (`/docs` vs `/kb`) rather than guessing — this classification is the one call in this skill most likely to be wrong if made from outside knowledge of the app.
 
@@ -57,6 +57,19 @@ Before drafting, pick the page's template and confirm it with the requester.
 
 For `/kb`, this gate applies to guides (`apps/kb/src/content/guides/`). Skip it for FAQs (`apps/kb/src/content/faqs/`): an FAQ answers its question in the first sentence of the body, as `apps/kb/AGENTS.md` defines.
 
+## Phase 1.7 — Tutorial check
+
+A page that sets out to teach is a tutorial, even when the request is for an explainer or a how-to guide. When Phase 1.6 picked one of those, look for these signs before drafting:
+
+- It builds something to explain a concept, not to finish the reader's task.
+- It uses sample data, such as a `todos` table, instead of placeholders.
+- Most steps stop to explain why.
+- The result needs two or more features working together.
+- It's for readers new to the product or concept.
+- The opening promises the reader will learn or understand something.
+
+When two or more are true, name them and ask the requester whether to write a [tutorial](../../../apps/docs/style-guide/templates/tutorial.md) instead of the page, or alongside it. On a yes, go back to Phase 1.6 with the tutorial template. If the requester is unavailable, draft what they asked for and note the proposal in the handoff.
+
 ## Phase 2 — Draft
 
 - For `apps/docs` pages, follow `apps/docs` MDX conventions (component usage, frontmatter, code sample wiring). See [`ask-the-docs`](../ask-the-docs/SKILL.md) for the pipeline details rather than re-deriving them. For `/kb` content, follow `apps/kb/AGENTS.md` instead: plain GitHub-flavored Markdown, no components, and frontmatter with `title`, `description`, and `topics`.
@@ -66,6 +79,7 @@ For `/kb`, this gate applies to guides (`apps/kb/src/content/guides/`). Skip it 
 - **Write timeless documentation, cut redundancy, and prefer a paragraph to a single-item list.** See [timeless documentation](../../../apps/docs/style-guide/03-page-structure.md#write-timeless-documentation), [brevity](../../../apps/docs/style-guide/01-voice-and-tone.md#brevity), and [lists](../../../apps/docs/style-guide/02-elements.md#lists).
 - **Strip internal business context before the final draft.** HTML comments flagging PRD intent, roadmap speculation, internal ticket discussions, or "gap-fill" notes must be removed from MDX before handoff. Open-source docs shouldn't expose internal planning. Flag assumptions and open questions for reviewers in the PR description instead, not in the shipped content.
 - Search [`WORD_LIST.md`](../../../apps/docs/style-guide/WORD_LIST.md) when introducing or reviewing technical terms, UI actions, abbreviations, and potentially ambiguous language during drafting. Use the two-pass protocol in [Use with an AI agent](../../../apps/docs/style-guide/WORD_LIST.md#use-with-an-ai-agent) rather than reading the file end to end.
+- **Propose a diagram where the text explains how parts connect.** In `apps/docs` pages, when a passage walks through three or more components or a flow across systems, add a Mermaid diagram next to it, per [diagrams](../../../apps/docs/style-guide/02-elements.md#diagrams). Keep the prose: the diagram supports the text, it doesn't replace it.
 - Reuse repeated content through `apps/docs/content/_partials/` instead of copying it. For nav wiring, partials, and file placement, see [`ask-the-docs`](../ask-the-docs/SKILL.md)'s `app-map.md` and `federated-docs.md`.
 
 ## Phase 2.5 — Review checklist
@@ -76,13 +90,14 @@ Before handing off, confirm:
 - [ ] Every behavior claim traces to the code read (ideally the linked PR), not just the PRD, checked claim by claim in the [accuracy pass](#accuracy-pass)
 - [ ] Every "why it matters" / positioning line traces to Linear/PM context or prior Frame/Shape output, not invented
 - [ ] Inferred or assumed material is flagged, not stated as fact
-- [ ] Content type confirmed as Guide or `/kb` (not Reference that belongs in generated output, and not Troubleshooting, which takes no direct contributions)
+- [ ] Content type confirmed as a guide page with one template, or `/kb` (not a generated reference, and not a `/kb` troubleshooting article, which takes no direct contributions)
 - [ ] Nav placement and nav enablement both wired, not just the placement
 - [ ] Internal links resolve; first-use of new terms/acronyms is defined
 - [ ] Offered [`test-the-docs`](../test-the-docs/SKILL.md) for runnable snippets (CLI, SQL, client code, or example apps)
 - [ ] Future promises minimized where possible (timeless documentation principle)
 - [ ] No unnecessary redundancy (same point restated multiple ways)
 - [ ] Single-item lists avoided unless there's a specific reason
+- [ ] In `apps/docs` pages, a diagram added where the text explains how three or more parts connect, with `accTitle` and `accDescr`
 - [ ] Internal gap-fill and business context comments removed from MDX (keep only in PR description if needed for review)
 
 ### Compliance checklist
@@ -103,10 +118,11 @@ Before handoff, run both passes from [Use with an AI agent](../../../apps/docs/s
 Run this after the compliance checklist, as a separate pass. A clean style review does not show that the page is true. Run it in a fresh subagent that gets only the draft and the pinned version, so it checks the code and not the drafting agent's summary.
 
 1. List every behavior claim in the draft: what the feature accepts, rejects, returns, or requires. Include what each command or script the page tells readers to run changes, beyond its stated purpose.
-2. For each claim, open the source lines again at a pinned version: the commit your branch is based on, or the release tag when the code lives in another repo. Do not check against your notes or an earlier summary of the code.
-3. Compare the claim with every branch in those lines, including early returns, special cases, and fallbacks. If the code has an exception that the sentence leaves out, add the exception or narrow the sentence.
-4. Treat _any_, _all_, _always_, _only_, and _never_ as claims about every case. Keep them only when the code or a test covers every case.
-5. Put the file, line range, and version for each claim in the handoff, so a reviewer can check it.
+2. For each claim, check that the reader needs it. Cut a claim about internal mechanism, instead of making it more exact. See [Document what the reader can use](../../../apps/docs/style-guide/01-voice-and-tone.md#document-what-the-reader-can-use).
+3. For each claim you keep, open the source lines again at a pinned version: the commit your branch is based on, or the release tag when the code lives in another repo. Do not check against your notes or an earlier summary of the code.
+4. Compare the claim with every branch in those lines, including early returns, special cases, and fallbacks. If the code has an exception that the sentence leaves out, and the exception changes what the reader sees or does, add the exception or narrow the sentence.
+5. Treat _any_, _all_, _always_, _only_, and _never_ as claims about every case. Keep them only when the code or a test covers every case.
+6. Put the file, line range, and version for each claim in the handoff, so a reviewer can check it.
 
 When brevity and accuracy conflict, keep the sentence short and complete. Do not drop an exception to make a sentence read better.
 
@@ -127,7 +143,7 @@ Only apply this phase when the draft renames, moves, or deletes an existing page
 This skill stops at a reviewable draft. It does not open worktrees or PRs itself:
 
 - **Offer** [`test-the-docs`](../test-the-docs/SKILL.md) when the draft includes runnable procedural snippets. Ask before starting verification. Gate prerequisites **per artifact class** (Docker Compose stack profile for DB/API artifacts; examples profile / Node in-runner for `example-app`). If declined, or a required prerequisite for that class is missing, record `deferred` for those artifacts only and continue. When accepted, attach the verification report to the PR body / self-review note.
-- Before opening the PR, run [`review-the-docs`](../review-the-docs/SKILL.md) local self-review (build, classify, and read the change as a reader), including `pnpm build:guides-markdown` where applicable and the anchor checks in [reference/drafting-mechanics.md](reference/drafting-mechanics.md).
+- Before opening the PR, run [`review-the-docs`](../review-the-docs/SKILL.md) local self-review (build, classify, and run the Content review), including `pnpm build:guides-markdown` where applicable and the anchor checks in [reference/drafting-mechanics.md](reference/drafting-mechanics.md).
 - When the PR is opened, carry the Phase 1/2 flagged-assumptions list into the PR description (for example, a "needs review" section) so a reviewer sees it, not just as an inline comment buried in the draft.
 - If the feature is UI-driven and the PR will need screenshots or GIFs, say so in the handoff rather than capturing evidence here.
 

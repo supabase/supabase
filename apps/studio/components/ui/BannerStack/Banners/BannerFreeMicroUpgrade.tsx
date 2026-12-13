@@ -1,12 +1,11 @@
+import { Link } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { useParams } from 'common/hooks'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { ComputeBadge } from 'ui-patterns/ComputeBadge'
 
 import { BannerCard } from '../BannerCard'
 import { BANNER_ID, useBannerStack } from '../BannerStackProvider'
-import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { ChevronsUpAnimated } from '@/components/ui/ComputeBadgeWrapper'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useTrack } from '@/lib/telemetry/track'
@@ -44,7 +43,8 @@ export const BannerFreeMicroUpgrade = () => {
         <div className="flex flex-col gap-y-1 mb-2">
           <p className="text-sm font-medium">Compute Upgrade available</p>
           <p className="text-xs text-foreground-lighter text-balance">
-            Your Pro plan includes a free upgrade to Micro — double the memory at no extra cost.
+            Your plan includes an upgrade from Nano to Micro compute at no additional costs, which
+            doubles the memory
           </p>
         </div>
         <div className="flex gap-2">
@@ -58,7 +58,13 @@ export const BannerFreeMicroUpgrade = () => {
               track('free_micro_upgrade_banner_cta_clicked')
             }}
           >
-            <Link href={`${getInfrastructurePath(ref)}?upgrade=micro`}>Upgrade for free</Link>
+            <Link
+              to="/project/$ref/settings/infrastructure"
+              params={{ ref: ref ?? '_' }}
+              search={{ upgrade: 'micro' }}
+            >
+              Upgrade for free
+            </Link>
           </Button>
         </div>
       </div>

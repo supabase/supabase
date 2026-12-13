@@ -34,17 +34,11 @@ export function buildSentryServerOptions({
     ignoreErrors: [
       'ResizeObserver',
       'Failed to load Stripe.js',
-      // Next.js internals, not actual errors (harmless on TanStack)
-      'NEXT_NOT_FOUND',
-      'NEXT_REDIRECT',
       // Network / infrastructure
       /504 Gateway Time-out/,
       'Network request failed',
       'Failed to fetch',
       'AbortError',
-      // Code-split loading failures
-      'ChunkLoadError',
-      /Loading chunk [\d]+ failed/,
       // React hydration mismatches caused by extensions modifying DOM before hydration
       /text content does not match/i,
       /There was an error while hydrating/i,

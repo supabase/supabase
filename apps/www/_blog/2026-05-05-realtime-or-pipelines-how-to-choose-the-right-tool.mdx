@@ -52,7 +52,7 @@ This is designed for live UI updates. A user inserts a message into a chat table
 
 Realtime's Postgres Changes feature does not guarantee delivery. If a client disconnects for 30 seconds and reconnects, the changes that happened during those 30 seconds are gone. Realtime does not queue them and does not track how far each client has read.
 
-[Broadcast Replay](/blog/realtime-broadcast-replay) offers limited catch-up for Broadcast from Database messages: clients can request up to 25 messages from the last 3 days using a `since` timestamp. But this only works on private channels, only for database-sourced broadcasts, and is currently in public alpha. It is not a general-purpose replay mechanism for all Realtime events.
+[Replay](/docs/guides/realtime/broadcast#replay) offers limited catch-up for Broadcast messages: a client that joins a private channel can get the most recent stored messages from the last 72 hours using a `since` timestamp, 25 by default and up to 100 with `limit`. Realtime always stores messages from Broadcast from Database, and stores messages sent from a client or over REST when the sender sets `persist`. It is not a general-purpose replay mechanism for all Realtime events.
 
 Postgres Changes uses temporary replication slots. When no clients are subscribed, it stops replicating data entirely. When clients subscribe again, a new slot is created.
 

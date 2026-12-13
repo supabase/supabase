@@ -1,6 +1,5 @@
 import { useParams } from 'common'
 import { ArrowRightIcon, Loader2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect } from 'react'
 import { Badge, Button } from 'ui'
 
@@ -94,14 +93,14 @@ const BuildingState = () => {
                   description={
                     <p className="text-sm text-foreground-light">
                       Browse the Supabase{' '}
-                      <Link
+                      <a
                         href={`${DOCS_URL}`}
                         className="mb-0 text-primary transition-colors hover:text-primary-hover"
                         target="_blank"
                         rel="noreferrer"
                       >
                         documentation
-                      </Link>
+                      </a>
                       .
                     </p>
                   }

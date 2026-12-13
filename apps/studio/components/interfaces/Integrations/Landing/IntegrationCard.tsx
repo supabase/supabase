@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { BadgeCheckIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Badge, Card, CardContent, cn } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -49,7 +49,11 @@ export const IntegrationCard = ({
 
   if (featured) {
     return (
-      <Link href={`/project/${project?.ref}/integrations/${id}/overview`} className="h-full">
+      <Link
+        to="/project/$ref/integrations/$id/$pageId"
+        params={{ ref: project?.ref ?? '_', id, pageId: 'overview' }}
+        className="h-full"
+      >
         <Card className="h-full">
           {/* Full-width image/icon at the top */}
           <div className="w-full h-24 bg-surface-400 rounded-t-md flex items-center justify-center overflow-hidden relative">
@@ -82,7 +86,11 @@ export const IntegrationCard = ({
   }
 
   return (
-    <Link href={`/project/${project?.ref}/integrations/${id}/overview`} className="h-full">
+    <Link
+      to="/project/$ref/integrations/$id/$pageId"
+      params={{ ref: project?.ref ?? '_', id, pageId: 'overview' }}
+      className="h-full"
+    >
       <Card className="h-full">
         <CardContent className="flex flex-col p-4 @2xl:p-6 h-full">
           <div className="flex items-start justify-between mb-4">

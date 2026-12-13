@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { isEmpty } from 'lodash'
-import Link from 'next/link'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, Card, CardContent } from 'ui'
@@ -143,7 +143,9 @@ export const Policies = ({
             before creating a policy.
           </p>
           <Button asChild>
-            <Link href={`/project/${ref}/editor`}>Create a table</Link>
+            <Link to="/project/$ref/editor" params={{ ref: ref ?? '_' }}>
+              Create a table
+            </Link>
           </Button>
         </CardContent>
       </Card>

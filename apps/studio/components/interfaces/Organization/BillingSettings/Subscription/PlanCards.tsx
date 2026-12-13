@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router'
+import { useParams } from 'common'
 import { plans as subscriptionsPlans } from 'shared-data/plans'
 
 import { AwsMarketplacePurchaseCallout } from './AwsMarketplacePurchaseCallout'
@@ -6,9 +6,9 @@ import { EnterpriseCard } from './EnterpriseCard'
 import { PlanCard } from './PlanCard'
 import { getLiftedSide } from './PlanCards.utils'
 import { getPlanChangeType } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
+import type { Organization } from '@/data/organizations/organizations-query'
 import type { OrgPlan, PlanId } from '@/data/subscriptions/types'
 import { useTrack } from '@/lib/telemetry/track'
-import type { Organization } from '@/types/base'
 
 export interface PlanCardsProps {
   availablePlans: OrgPlan[]
@@ -35,7 +35,7 @@ export function PlanCards({
   showAwsMarketplacePurchase = false,
   onSelectTier,
 }: PlanCardsProps) {
-  const router = useRouter()
+  const { source } = useParams()
   const track = useTrack()
 
   const currentPlanIndex = subscriptionsPlans.findIndex(
@@ -52,9 +52,6 @@ export function PlanCards({
         const isCurrentPlan = index === currentPlanIndex
         const liftedSide = getLiftedSide({ index, liftedIndex: currentPlanIndex })
 
-        const source = Array.isArray(router.query.source)
-          ? router.query.source[0]
-          : router.query.source
         const shouldHighlight = source === 'log-drains-empty-state' && plan.id === 'tier_pro'
 
         if (plan.id === 'tier_enterprise') {

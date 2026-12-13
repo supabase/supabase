@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { TerminalIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { Button, Card, CardContent } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -167,7 +167,7 @@ export const CliLoginScreen = ({
             }: ${status.missingParameters.join(', ')}.`}
           />
           <Button block asChild>
-            <Link href="/organizations">Back to dashboard</Link>
+            <Link to="/organizations">Back to dashboard</Link>
           </Button>
         </div>
       </CliLoginInterstitial>
@@ -195,7 +195,7 @@ export const CliLoginScreen = ({
             }
           />
           <Button block asChild>
-            <Link href="/organizations">Back to dashboard</Link>
+            <Link to="/organizations">Back to dashboard</Link>
           </Button>
         </div>
       </CliLoginInterstitial>

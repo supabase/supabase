@@ -108,13 +108,3 @@ export function filterToolsByOptInLevel(tools: ToolSet, aiOptInLevel: AiOptInLev
       })
   )
 }
-
-/**
- * Drops tools that need approval. A one-shot request can't answer an approval request, so a
- * call to one ends generation without output.
- */
-export function withoutApprovalTools(tools: ToolSet): ToolSet {
-  return Object.fromEntries(
-    Object.entries(tools).filter(([, toolInstance]) => !toolInstance.needsApproval)
-  )
-}

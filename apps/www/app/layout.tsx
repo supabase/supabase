@@ -9,6 +9,7 @@ import { genFaviconData } from 'common/MetaFavicons/app-router'
 import type { Metadata, Viewport } from 'next'
 
 import Providers from './providers'
+import { PageviewMetric } from '@/components/PageviewMetric'
 import { APP_NAME, DEFAULT_META_DESCRIPTION } from '@/lib/constants'
 
 const site_title = `${APP_NAME} | The Postgres Development Platform`
@@ -57,7 +58,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_HINT_SCRIPT }} />
       </head>
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          <PageviewMetric />
+          {children}
+        </Providers>
       </body>
     </html>
   )

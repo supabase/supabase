@@ -68,6 +68,8 @@ const formId = 'destination-editor'
 
 interface DestinationFormProps {
   selectedType: DestinationType
+  /** The cluster this destination belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
   visible: boolean
   existingDestination?: ExistingDestination
   typeSelection?: ReactNode
@@ -78,6 +80,7 @@ interface DestinationFormProps {
 
 export const DestinationForm = ({
   selectedType,
+  clusterId,
   visible,
   existingDestination,
   typeSelection,
@@ -115,10 +118,10 @@ export const DestinationForm = ({
   const { isEnabled: isCreationPreviewEnabled } = usePipelineCreationPreview()
   const shouldShowConnectionSection = isCreationPreviewEnabled && !editMode
 
-  const sourceId = useReplicationSourceId({ projectRef })
+  const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
   const { data: publicationNames = [], isSuccess: isSuccessPublicationNames } =
-    useReplicationPublicationNamesQuery({ projectRef, sourceId })
+    useReplicationPublicationNamesQuery({ projectRef, clusterId, sourceId })
 
   const {
     data: destinationData,
@@ -126,6 +129,7 @@ export const DestinationForm = ({
     isSuccess: isSuccessDestination,
   } = useReplicationDestinationByIdQuery({
     projectRef,
+    clusterId,
     destinationId: existingDestination?.destinationId,
   })
 
@@ -135,6 +139,7 @@ export const DestinationForm = ({
     isSuccess: isSuccessPipeline,
   } = useReplicationPipelineByIdQuery({
     projectRef,
+    clusterId,
     pipelineId: existingDestination?.pipelineId,
   })
   const isErrorExistingConfig = editMode && (isErrorDestination || isErrorPipeline)
@@ -149,7 +154,7 @@ export const DestinationForm = ({
     destinationValidationFailures,
     pipelineValidationFailures,
     resetValidation,
-  } = useDestinationForm({ selectedType })
+  } = useDestinationForm({ selectedType, clusterId })
 
   const defaultValues = useMemo(
     () =>
@@ -219,7 +224,7 @@ export const DestinationForm = ({
   const isManagedDuckLake = selectedType === 'DuckLake' && ducklakeMode === DUCKLAKE_MODE_SUPABASE
   const publicationName = useWatch({ control: form.control, name: 'publicationName' })
   const { data: selectedPublication, isSuccess: isSuccessPublication } =
-    useReplicationPublicationQuery({ projectRef, sourceId, publicationName })
+    useReplicationPublicationQuery({ projectRef, clusterId, sourceId, publicationName })
 
   const isSelectedPublicationMissing =
     isSuccessPublicationNames &&
@@ -481,7 +486,7 @@ export const DestinationForm = ({
             <fieldset disabled={!isExistingConfigReady} className="contents">
               {shouldShowConnectionSection && (
                 <>
-                  <PipelineConnectionSection type={selectedType} form={form}>
+                  <PipelineConnectionSection type={selectedType} form={form} clusterId={clusterId}>
                     {destinationFields}
                   </PipelineConnectionSection>
                   <DialogSectionSeparator />
@@ -489,6 +494,7 @@ export const DestinationForm = ({
               )}
               {shouldShowConnectionSection ? (
                 <PipelineDataSection
+                  clusterId={clusterId}
                   type={selectedType}
                   form={form}
                   onSelectNewPublication={() => setPublicationPanelVisible(true)}
@@ -510,10 +516,11 @@ export const DestinationForm = ({
                       <DestinationNameInput form={form} destinationType={selectedType} />
                       <PublicationSelection
                         form={form}
+                        clusterId={clusterId}
                         onSelectNewPublication={() => setPublicationPanelVisible(true)}
                       />
-                      <TableCopySelection form={form} editMode={editMode} />
-                      <PipelineRegionField destinationType={selectedType} />
+                      <TableCopySelection form={form} editMode={editMode} clusterId={clusterId} />
+                      <PipelineRegionField destinationType={selectedType} clusterId={clusterId} />
                     </div>
                   </div>
 
@@ -522,14 +529,23 @@ export const DestinationForm = ({
 
                   <DialogSectionSeparator />
 
-                  <AdvancedSettings type={selectedType} form={form} group="all" />
+                  <AdvancedSettings
+                    type={selectedType}
+                    form={form}
+                    group="all"
+                    clusterId={clusterId}
+                  />
                 </>
               )}
 
               {shouldShowConnectionSection && (
                 <>
                   <DialogSectionSeparator />
-                  <PipelineDestinationReview type={selectedType} control={form.control} />
+                  <PipelineDestinationReview
+                    type={selectedType}
+                    control={form.control}
+                    clusterId={clusterId}
+                  />
                   <DialogSectionSeparator />
                   <PipelineDataReview
                     type={selectedType}
@@ -537,7 +553,11 @@ export const DestinationForm = ({
                     publication={selectedPublication}
                   />
                   <DialogSectionSeparator />
-                  <PipelineReviewCosts control={form.control} publication={selectedPublication} />
+                  <PipelineReviewCosts
+                    control={form.control}
+                    publication={selectedPublication}
+                    clusterId={clusterId}
+                  />
                 </>
               )}
 
@@ -600,6 +620,7 @@ export const DestinationForm = ({
 
       <NewPublicationPanel
         visible={publicationPanelVisible}
+        clusterId={clusterId}
         onClose={(newPublication?: string) => {
           if (newPublication) {
             form.setValue('tableSyncCopyMode', 'include_all_tables', {
@@ -633,6 +654,7 @@ export const DestinationForm = ({
 
       <PipelineCostDialog
         open={showCostDialog}
+        clusterId={clusterId}
         isConfirming={isSaving}
         publicationName={pendingFormValues?.publicationName}
         publicationTables={pendingPublicationTables}

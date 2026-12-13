@@ -1,5 +1,5 @@
-/** Compute is billed hourly; the platform prices a full month as 744 hours. */
-const BILLABLE_HOURS_PER_MONTH = 744
+/** Compute is billed hourly; the platform prices a full month as 730 hours. */
+const BILLABLE_HOURS_PER_MONTH = 730
 
 /** Compute credit included on every paid plan, applied per organization, not per project. */
 export const MONTHLY_COMPUTE_CREDIT = 10

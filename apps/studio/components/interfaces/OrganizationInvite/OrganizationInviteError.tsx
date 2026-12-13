@@ -1,4 +1,3 @@
-import { useRouter } from 'next/router'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -20,13 +19,12 @@ export const OrganizationInviteError = ({
   isError,
   isInvalidInvite,
 }: OrganizationInviteError) => {
-  const router = useRouter()
   const signOut = useSignOut()
   const { profile } = useProfile()
 
   const handleSignOut = async () => {
     await signOut()
-    router.reload()
+    window.location.reload()
   }
 
   if (isInvalidInvite) {
@@ -43,6 +41,15 @@ export const OrganizationInviteError = ({
       <Admonition
         type="danger"
         description={error?.message ?? 'Open the full invite link again, or ask for a new invite.'}
+      />
+    )
+  }
+
+  if (data?.expired_token) {
+    return (
+      <Admonition
+        type="warning"
+        description="Invites expire after 24 hours. Ask the organization owner to send you a new invite."
       />
     )
   }
@@ -68,15 +75,6 @@ export const OrganizationInviteError = ({
           Sign out
         </Button>
       </div>
-    )
-  }
-
-  if (data.expired_token) {
-    return (
-      <Admonition
-        type="warning"
-        description="Ask the organization owner to send you a new invite."
-      />
     )
   }
 
