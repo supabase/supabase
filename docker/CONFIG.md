@@ -649,13 +649,13 @@ The fields below are repeated for each provider. Substitute `<PROVIDER>` with on
 
 ### Rate limits
 
-Limits marked *per client* are counted separately for each client, after a burst of 30 requests (for anonymous sign-ins, a burst equal to the limit). Auth applies them only when it can identify the client: from the header named in `GOTRUE_RATE_LIMIT_HEADER`, or from `Sb-Forwarded-For` when `GOTRUE_SECURITY_SB_FORWARDED_FOR_ENABLED=true`. `docker-compose.yml` sets neither, so by default only the email and SMS limits apply.
+Limits marked *per client* are counted separately for each client, after a burst of 30 requests (for anonymous sign-ins, a burst equal to the limit). Auth applies them only when it can identify the client: from the header named in `GOTRUE_RATE_LIMIT_HEADER`, or from `Sb-Forwarded-For` when `GOTRUE_SECURITY_SB_FORWARDED_FOR_ENABLED=true`, which takes precedence. Whichever header you use, your proxy must set and overwrite it. `docker-compose.yml` sets neither, so by default only the email and SMS limits apply.
 
 | Variable | Type | Set by | Description | Notes |
 |---|---|---|---|---|
 | `GOTRUE_RATE_LIMIT_ANONYMOUS_USERS` | number | CLI | Rate limit for anonymous user creation. | Default: `30` per hour, per client |
 | `GOTRUE_RATE_LIMIT_EMAIL_SENT` | number | CLI | Rate limit for outgoing emails on `/signup`, `/invite`, `/magiclink`, `/recover`, `/otp`, `/user`. Accepts `n` or `n/duration` (burst). | Default: `30` per hour |
-| `GOTRUE_RATE_LIMIT_HEADER` | string |  | HTTP header whose first value identifies the client for the per-client Auth rate limits, including the MFA and SAML limits. Use a header your proxy sets: a client can send any `X-Forwarded-For` value. | Not set in compose. Per-client limits are skipped when it's unset or a request doesn't have the header |
+| `GOTRUE_RATE_LIMIT_HEADER` | string |  | HTTP header whose first value identifies the client for the per-client Auth rate limits, including the MFA and SAML limits. Use a header that your proxy sets and overwrites. | Not set in compose. When it's unset or a request doesn't have the header, per-client limits are skipped unless `Sb-Forwarded-For` identifies the client |
 | `GOTRUE_RATE_LIMIT_O_AUTH_DYNAMIC_CLIENT_REGISTER` | number |  | Rate limit for OAuth dynamic client registration. | Default: `10` per 5 minutes, per client |
 | `GOTRUE_RATE_LIMIT_OTP` | number | CLI | Rate limit for `/signup`, `/recover`, `/resend`, `/magiclink`, `/otp`, and `PUT /user`. | Default: `30` per 5 minutes, per client |
 | `GOTRUE_RATE_LIMIT_PASSKEY` | number |  | Rate limit for passkey endpoints. | Default: `30` per 5 minutes, per client |
