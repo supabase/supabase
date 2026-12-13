@@ -148,6 +148,38 @@ describe('TableEntity.utils: formatTableRowsToSQL', () => {
     )
   })
 
+  it('should write arrays that are not text as untyped literals, which take the column type', () => {
+    const table: SupaTable = {
+      id: 1,
+      type: ENTITY_TYPE.TABLE,
+      columns: [
+        { name: 'scores', dataType: 'ARRAY', format: '_int4', position: 0 },
+        { name: 'emails', dataType: 'ARRAY', format: '_email', position: 1 },
+        { name: 'grid', dataType: 'ARRAY', format: '_int4', position: 2 },
+        { name: 'tags', dataType: 'ARRAY', format: '_text', position: 3 },
+      ],
+      name: 'demo',
+      schema: 'public',
+      comment: undefined,
+      estimateRowCount: 1,
+    }
+    // The grid reads array columns as text[], so the elements arrive as strings
+    const rows = [
+      {
+        scores: ['1', null],
+        emails: ["o'neil", 'a"b\\c'],
+        grid: [
+          ['1', '2'],
+          ['3', '4'],
+        ],
+        tags: ['a'],
+      },
+    ]
+    expect(formatTableRowsToSQL(table, rows)).toBe(
+      `INSERT INTO public.demo (scores, emails, grid, tags) VALUES ('{"1",NULL}', '{"o''neil","a\\"b\\\\c"}', '{{"1","2"},{"3","4"}}', ARRAY['a']);`
+    )
+  })
+
   it('should escape quotes and backslashes in json and jsonb values', () => {
     const table: SupaTable = {
       id: 1,
@@ -365,7 +397,7 @@ describe('TableEntity.utils: wrapGridJsonText', () => {
     expect(wrapped[0].tags).toEqual(['{"x":1}'])
     expect(formatTableRowsToSQL(table, wrapped)).toBe(
       `INSERT INTO public.demo (note, meta, tags) VALUES ` +
-        `('{"a":1}', '{"text":"say \\"hi\\""}', ARRAY['{"x":1}']), ('n', '"hello"', '{}');`
+        `('{"a":1}', '{"text":"say \\"hi\\""}', '{"{\\"x\\":1}"}'), ('n', '"hello"', '{}');`
     )
   })
 
