@@ -1,5 +1,3 @@
-'use client'
-
 import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
@@ -10,11 +8,10 @@ import { InfoTooltip } from 'ui-patterns/info-tooltip'
 import type { OverdueInvoicesResponse } from '@/data/invoices/invoices-overdue-query'
 import { invoicesKeys } from '@/data/invoices/keys'
 import { organizationKeys } from '@/data/organizations/keys'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { usageKeys } from '@/data/usage/keys'
 import type { ResourceWarning } from '@/data/usage/resource-warnings-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import type { Organization } from '@/types'
 
 type Severity = 'warning' | 'critical' | null
 

@@ -1,14 +1,16 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import {
   ProjectUpgradeEligibilityValidationError,
   ProjectUpgradeEligibilityWarning,
 } from '@/data/config/project-upgrade-eligibility-query'
 import { DOCS_URL } from '@/lib/constants'
+import { pluralize } from '@/lib/helpers'
 
 export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: string }) => {
   const { ref } = useParams()
@@ -21,7 +23,9 @@ export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: stri
       description={`You will need to remove all read replicas prior to upgrading your Postgres version to the latest available (${latestPgVersion}).`}
       actions={
         <Button asChild>
-          <Link href={`/project/${ref}/settings/infrastructure`}>Manage read replicas</Link>
+          <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
+            Manage read replicas
+          </Link>
         </Button>
       }
     />
@@ -130,9 +134,37 @@ const ValidationErrorItem = ({ error }: { error: ProjectUpgradeEligibilityValida
       </div>
       {manageLink && (
         <Button size="tiny" asChild>
-          <Link href={manageLink}>Manage</Link>
+          <DynamicLink href={manageLink}>Manage</DynamicLink>
         </Button>
       )}
+    </li>
+  )
+}
+
+const isEtlReplicationSlot = (error: ProjectUpgradeEligibilityValidationError) =>
+  error.type === 'active_replication_slot' && error.slot_name.startsWith('supabase_etl_')
+
+const isEtlApplySlot = (error: ProjectUpgradeEligibilityValidationError) =>
+  error.type === 'active_replication_slot' && error.slot_name.startsWith('supabase_etl_apply')
+
+const PipelinesValidationErrorItem = ({ pipelineCount }: { pipelineCount: number }) => {
+  const { ref: projectRef } = useParams()
+  const description =
+    pipelineCount > 0
+      ? `Stop all pipelines before upgrading (${pipelineCount} active ${pluralize(pipelineCount, 'pipeline')})`
+      : 'Stop all pipelines before upgrading'
+
+  return (
+    <li className="py-3 last:pb-0 flex flex-row gap-x-3 justify-between items-center">
+      <div className="flex flex-col gap-y-0.5 flex-1 min-w-0">
+        <h6 className="text-sm font-normal text-foreground">Active pipelines must be stopped</h6>
+        <p className="text-foreground-lighter text-xs">{description}</p>
+      </div>
+      <Button size="tiny" asChild>
+        <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
+          Manage
+        </Link>
+      </Button>
     </li>
   )
 }
@@ -144,17 +176,24 @@ export const ValidationErrorsWarning = ({
 }) => {
   if (validationErrors.length === 0) return null
 
+  // Pipelines create several replication slots; surface them as a single issue, counting
+  // pipelines via their apply slot (one per pipeline)
+  const hasEtlSlots = validationErrors.some(isEtlReplicationSlot)
+  const pipelineCount = validationErrors.filter(isEtlApplySlot).length
+  const otherErrors = validationErrors.filter((error) => !isEtlReplicationSlot(error))
+
   return (
     <Admonition type="note" showIcon={false} title="A newer version of Postgres is available">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col">
         <p>
           The following issues must be resolved before upgrading.{' '}
           <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>Learn more</InlineLink>
         </p>
-        <ul className="border-t border-border-muted flex flex-col divide-y divide-border-muted">
-          {validationErrors.map((error, idx) => (
+        <ul className="border-t border-border-muted flex flex-col divide-y divide-border-muted [&>li]:before:hidden pl-0!">
+          {otherErrors.map((error, idx) => (
             <ValidationErrorItem key={`${error.type}-${idx}`} error={error} />
           ))}
+          {hasEtlSlots && <PipelinesValidationErrorItem pipelineCount={pipelineCount} />}
         </ul>
       </div>
     </Admonition>
@@ -223,9 +262,9 @@ export const ValidationWarningsAdmonition = ({
       description={getWarningDescription(warning)}
     >
       <Button asChild className="mt-2">
-        <Link href={getWarningLink(warning)} target="_blank" rel="noreferrer">
+        <a href={getWarningLink(warning)} target="_blank" rel="noreferrer noopener">
           Read upgrade notes
-        </Link>
+        </a>
       </Button>
     </Admonition>
   ))

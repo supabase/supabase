@@ -1,6 +1,6 @@
 import { MenuId } from '~/components/Navigation/NavigationMenu/NavigationMenu'
 import { reference_api } from '~/components/Navigation/NavigationMenu/NavigationMenu.constants'
-import { TocAnchorsProvider } from '~/features/docs/GuidesMdx.client'
+import { GuideTocMenu, TocAnchorsProvider } from '~/features/docs/GuidesMdx.client'
 import { getSectionsBySlug } from '~/features/docs/Reference.generated.singleton'
 import { getRefFrontmatter } from '~/features/docs/Reference.mdx'
 import { ReferenceNavigation } from '~/features/docs/Reference.navigation'
@@ -13,6 +13,8 @@ import {
 } from '~/features/docs/Reference.sidebar'
 import { LayoutMainContent } from '~/layouts/DefaultLayout'
 import { SidebarSkeleton } from '~/layouts/MainSkeleton'
+import { PROD_URL } from '~/lib/constants'
+import { serializeJsonLd, techArticleSchema } from '~/lib/json-ld'
 import { notFound, redirect } from 'next/navigation'
 import { cn } from 'ui'
 
@@ -34,40 +36,60 @@ async function ApiOperationPage({ operationSlug }: { operationSlug: string }) {
   const section = sectionsBySlug?.get(operationSlug)
   if (!section) notFound()
 
+  const navigationProps = {
+    libraryId: 'api',
+    name: 'Management API',
+    menuData: reference_api,
+    libPath: 'api',
+    version: 'latest',
+    isLatestVersion: true,
+    realNavigation: true,
+  }
+
   const isIntroduction = section.type === 'markdown'
   const additionalLinks = isIntroduction
     ? (((await getRefFrontmatter(`api/${section.id}`)).links as ReferenceLink[] | undefined) ?? [])
     : []
 
+  const title = section.title ?? operationSlug
+  const techArticleJsonLd = serializeJsonLd(
+    techArticleSchema({
+      url: `${PROD_URL}/reference/api/${operationSlug}`,
+      headline: `Management API: ${title}`,
+      description: `Management API reference for the Supabase API: ${title}`,
+    })
+  )
+
   return (
-    <ReferenceContentScrollHandler libPath="api" version="latest" isLatestVersion={true}>
+    <ReferenceContentScrollHandler
+      libPath={navigationProps.libPath}
+      version={navigationProps.version}
+      isLatestVersion={navigationProps.isLatestVersion}
+    >
       <SidebarSkeleton
         menuId={MenuId.RefApi}
-        NavigationMenu={
-          <ReferenceNavigation
-            libraryId="api"
-            name="Management API"
-            menuData={reference_api}
-            libPath="api"
-            version="latest"
-            isLatestVersion={true}
-            realNavigation
-          />
-        }
+        hasRightRail={isIntroduction}
+        NavigationMenu={<ReferenceNavigation {...navigationProps} />}
       >
-        <LayoutMainContent>
+        <LayoutMainContent className="layout-v2:mx-0 layout-v2:pt-6">
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: techArticleJsonLd }}
+          />
           {isIntroduction ? (
             <TocAnchorsProvider>
               <div className="grid grid-cols-12 relative gap-4">
                 <article
-                  // Used to get headings for the table of contents
                   id="sb-docs-guide-main-article"
-                  className="@container/article col-span-12 md:col-span-8 min-w-0"
+                  className="@container/article col-span-12 md:col-span-8 layout-v2:md:col-span-12 min-w-0"
                 >
+                  <GuideTocMenu />
                   <SectionSwitch libraryId="api" version="latest" section={section} />
-                  {/* The sidebar is hidden below `md`, so keep the links reachable */}
                   {additionalLinks.length !== 0 && (
-                    <ReferenceLinks links={additionalLinks} className="mt-8 md:hidden" />
+                    <ReferenceLinks
+                      links={additionalLinks}
+                      className="mt-8 md:hidden layout-v2:md:block layout-v2:lg:hidden"
+                    />
                   )}
                 </article>
                 <ReferenceSidebar

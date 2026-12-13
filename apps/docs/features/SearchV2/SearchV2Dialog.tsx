@@ -1,6 +1,7 @@
 'use client'
 
 import { useDocsSearchV2 } from 'common'
+import { describeSearchQuery } from 'common/search-query-telemetry'
 import type { DocsSearchV2AskAiOpenedEvent } from 'common/telemetry-constants'
 import {
   SearchActionItem,
@@ -15,6 +16,7 @@ import { useEffect } from 'react'
 
 import { AskAiIcon } from './AskAiIcon'
 import { SEARCH_V2_ENDPOINT, SEARCH_V2_MIN_CHARACTERS } from './constants'
+import { reshapeDocsResult } from './reshapeDocsResult'
 import type { SearchV2CloseReason } from './useSearchV2Dialog'
 import { useSendTelemetryEvent } from '@/lib/telemetry'
 
@@ -56,13 +58,17 @@ export function SearchV2Panel({
   const sendTelemetryEvent = useSendTelemetryEvent()
   const { searchState, handleDocsSearchDebounced, resetSearch } = useDocsSearchV2({
     endpoint: SEARCH_V2_ENDPOINT,
+    reshape: reshapeDocsResult,
   })
 
   useEffect(() => {
     if (searchState.status === 'results' || searchState.status === 'noResults') {
       sendTelemetryEvent({
         action: 'docs_search_v2_search_submitted',
-        properties: { query: searchState.query, hasResults: searchState.status === 'results' },
+        properties: {
+          ...describeSearchQuery(searchState.query),
+          hasResults: searchState.status === 'results',
+        },
       })
     }
   }, [searchState, sendTelemetryEvent])
@@ -82,7 +88,7 @@ export function SearchV2Panel({
       onResultActivate={(result, { query }) =>
         sendTelemetryEvent({
           action: 'docs_search_v2_result_clicked',
-          properties: { resultPath: result.path, query },
+          properties: { resultPath: result.path, ...describeSearchQuery(query) },
         })
       }
       onResultNavigate={(path) => onResultNavigate(path)}

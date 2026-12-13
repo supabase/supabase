@@ -1,6 +1,6 @@
+import { type AnyRouter, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { XIcon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { useRef } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
 import ReactMarkdown from 'react-markdown'
@@ -28,6 +28,46 @@ interface LinterDataGridProps {
   currentTab: LINTER_LEVELS
 }
 
+const lintCols = [
+  {
+    id: 'name',
+    name: 'Issue type',
+    description: undefined,
+    minWidth: 240,
+    value: (row: Lint) => (
+      <div className="flex items-center gap-1.5">
+        <span className="shrink-0">{lintInfoMap.find((item) => row.name === item.name)?.icon}</span>
+        {<h3 className="text-xs">{lintInfoMap.find((item) => row.name === item.name)?.title}</h3>}
+      </div>
+    ),
+  },
+  {
+    id: 'metadata.name',
+    name: 'Entity/item',
+    description: undefined,
+    minWidth: 230,
+    value: (row: Lint) => (
+      <div className="flex items-center gap-1 text-xs">
+        <span className="shrink-0">
+          <EntityTypeIcon type={row.metadata?.type} />
+        </span>
+        <LintEntity metadata={row.metadata} />
+      </div>
+    ),
+  },
+  {
+    id: 'description',
+    name: 'Description',
+    description: undefined,
+    minWidth: 400,
+    value: (row: Lint) => (
+      <div className="text-xs">
+        <ReactMarkdown>{row.description}</ReactMarkdown>
+      </div>
+    ),
+  },
+]
+
 export const LinterDataGrid = ({
   isLoading,
   filteredLints,
@@ -36,53 +76,11 @@ export const LinterDataGrid = ({
 }: LinterDataGridProps) => {
   const gridRef = useRef<DataGridHandle>(null)
   const { ref } = useParams()
-  const router = useRouter()
+  const navigate = useNavigate()
   const track = useTrack()
 
-  const lintCols = [
-    {
-      id: 'name',
-      name: 'Issue type',
-      description: undefined,
-      minWidth: 240,
-      value: (row: any) => (
-        <div className="flex items-center gap-1.5">
-          <span className="shrink-0">
-            {lintInfoMap.find((item) => row.name === item.name)?.icon}
-          </span>
-          {<h3 className="text-xs">{lintInfoMap.find((item) => row.name === item.name)?.title}</h3>}
-        </div>
-      ),
-    },
-    {
-      id: 'metadata.name',
-      name: 'Entity/item',
-      description: undefined,
-      minWidth: 230,
-      value: (row: any) => (
-        <div className="flex items-center gap-1 text-xs">
-          <span className="shrink-0">
-            <EntityTypeIcon type={row.metadata?.type} />
-          </span>
-          <LintEntity metadata={row.metadata} />
-        </div>
-      ),
-    },
-    {
-      id: 'description',
-      name: 'Description',
-      description: undefined,
-      minWidth: 400,
-      value: (row: any) => (
-        <div className="text-xs">
-          <ReactMarkdown>{row.description}</ReactMarkdown>
-        </div>
-      ),
-    },
-  ]
-
   const columns = lintCols.map((col) => {
-    const result: Column<any> = {
+    const result: Column<Lint> = {
       key: col.id,
       name: col.name,
       resizable: true,
@@ -117,8 +115,13 @@ export const LinterDataGrid = ({
   })
 
   function handleSidepanelClose() {
-    const { id, ...otherParams } = router.query
-    router.push({ query: otherParams })
+    navigate<AnyRouter, string>({
+      to: '.',
+      search: (prev: Record<string, unknown>) => {
+        const { id: _id, ...otherParams } = prev
+        return otherParams
+      },
+    })
   }
 
   return (
@@ -154,8 +157,13 @@ export const LinterDataGrid = ({
                   onClick={() => {
                     if (typeof idx === 'number' && idx >= 0) {
                       gridRef.current?.scrollToCell({ idx: 0, rowIdx: idx })
-                      const { id, ...rest } = router.query
-                      router.push({ ...router, query: { ...rest, id: props.row.cache_key } })
+                      navigate<AnyRouter, string>({
+                        to: '.',
+                        search: (prev: Record<string, unknown>) => ({
+                          ...prev,
+                          id: props.row.cache_key,
+                        }),
+                      })
 
                       track('advisor_detail_opened', {
                         origin: 'advisors_page',
@@ -179,7 +187,7 @@ export const LinterDataGrid = ({
           }}
         />
       </ResizablePanel>
-      {selectedLint !== null && (
+      {selectedLint !== null && ref !== undefined && (
         <>
           <ResizableHandle withHandle />
           <ResizablePanel
@@ -207,7 +215,7 @@ export const LinterDataGrid = ({
             <div className="p-6 flex-grow min-h-0 overflow-y-auto">
               <LintDetail
                 lint={selectedLint}
-                projectRef={ref!}
+                projectRef={ref}
                 onAfterAction={handleSidepanelClose}
               />
             </div>

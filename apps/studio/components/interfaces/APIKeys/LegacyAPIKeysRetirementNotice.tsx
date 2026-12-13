@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -22,7 +22,7 @@ export const LegacyAPIKeysRetirementNotice = () => {
       actions={
         <>
           <Button asChild variant="default">
-            <Link href={`/project/${projectRef}/settings/api-keys/legacy`}>
+            <Link to="/project/$ref/settings/api-keys/legacy" params={{ ref: projectRef ?? '_' }}>
               View legacy API keys
             </Link>
           </Button>

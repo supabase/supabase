@@ -1,5 +1,3 @@
-'use client'
-
 import { ExternalLinkIcon } from 'lucide-react'
 import { useState } from 'react'
 import { AccordionContent, AccordionItem, AccordionTrigger, Button } from 'ui'
