@@ -26,7 +26,14 @@ confirm () {
 # "down -v" leaves their named volumes behind.
 compose_files () {
     files="docker-compose.yml"
-    enabled=$(grep '^COMPOSE_FILE=' .env | head -n1 | cut -d= -f2- | tr -d "\r\"'")
+    enabled=$(grep '^COMPOSE_FILE=' .env | head -n1 | cut -d= -f2- | tr -d "\r")
+    # Read the value the way Compose does: a quoted value ends at the closing
+    # quote, an unquoted one at an inline comment.
+    case "$enabled" in
+        \"*) enabled="${enabled#\"}"; enabled="${enabled%%\"*}" ;;
+        \'*) enabled="${enabled#\'}"; enabled="${enabled%%\'*}" ;;
+        *)   enabled=$(printf '%s\n' "$enabled" | sed 's/[[:space:]]#.*$//; s/[[:space:]]*$//') ;;
+    esac
     OLD_IFS=$IFS
     IFS=:
     for f in $enabled; do

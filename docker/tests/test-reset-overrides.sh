@@ -81,6 +81,18 @@ assert_line "$DOCKER_STUB_LOG" "COMPOSE_FILE=docker-compose.yml:./dev/docker-com
     "COMPOSE_FILE not set in .env"
 
 echo ""
+echo "=== reset.sh reads COMPOSE_FILE the way Compose does ==="
+new_deployment comment "COMPOSE_FILE=docker-compose.yml:docker-compose.rustfs.yml # object storage"
+assert_line "$DOCKER_STUB_LOG" \
+    "COMPOSE_FILE=docker-compose.yml:docker-compose.rustfs.yml:./dev/docker-compose.dev.yml" \
+    "inline comment is ignored"
+
+new_deployment quoted 'COMPOSE_FILE="docker-compose.yml:docker-compose.rustfs.yml" # object storage'
+assert_line "$DOCKER_STUB_LOG" \
+    "COMPOSE_FILE=docker-compose.yml:docker-compose.rustfs.yml:./dev/docker-compose.dev.yml" \
+    "quoted value with a comment"
+
+echo ""
 echo "=== reset.sh skips override files that no longer exist ==="
 new_deployment missing "COMPOSE_FILE=docker-compose.yml:docker-compose.rustfs.yml:docker-compose.gone.yml"
 assert_line "$DOCKER_STUB_LOG" \
