@@ -44,7 +44,7 @@ Options:
   -p, --project-dir <name>  Name of the project directory (default: supabase-project)
       --skip-deps           Skip installation of system packages
       --with-aws            Install the AWS CLI v2
-      --ref <tag|branch>    Clone docker/ from this git ref instead of the
+      --ref <tag>           Clone docker/ from this tag instead of the
                             latest self-hosted tag (no HEAD fallback)
       --head                Clone docker/ from the default branch (HEAD),
                             skipping self-hosted tag detection
