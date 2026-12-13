@@ -430,7 +430,7 @@ auth:
     GOTRUE_EXTERNAL_GOOGLE_SKIP_NONCE_CHECK: 'true'
 ```
 
-The setting is per provider. For another provider, replace `GOOGLE` with the provider's name, for example `GOTRUE_EXTERNAL_APPLE_SKIP_NONCE_CHECK`.
+The setting is per provider and only applies to sign-in with an ID token. For another provider that supports ID token sign-in, replace `GOOGLE` with the provider's name, for example `GOTRUE_EXTERNAL_APPLE_SKIP_NONCE_CHECK`.
 
 ### Auth service fails to start
 
