@@ -3,11 +3,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import {
   buildSentryClientOptions,
+  getTracePropagationTargets,
   isBrowserWalletExtensionError,
   isCancellationRejection,
   isChallengeExpiredError,
   isUserAbortedOperation,
   shouldDropForSampleRate,
+  tagBrowserTranslationError,
 } from './sentry-client-options'
 
 describe('Sentry beforeSend filtering functions', () => {
@@ -41,8 +43,12 @@ describe('Sentry beforeSend filtering functions', () => {
               value: 'Regular error',
               stacktrace: {
                 frames: [
-                  { filename: 'app:///_next/static/chunks/main.js' } as StackFrame,
-                  { filename: 'app:///_next/static/chunks/pages/index.js' } as StackFrame,
+                  {
+                    filename: 'https://supabase.com/dashboard/assets/main-abc123.js',
+                  } as StackFrame,
+                  {
+                    filename: 'https://supabase.com/dashboard/assets/index-def456.js',
+                  } as StackFrame,
                 ],
               },
             },
@@ -329,7 +335,11 @@ describe('Sentry beforeSend filtering functions', () => {
               type: 'TypeError',
               value: 'Cannot read property "foo" of undefined',
               stacktrace: {
-                frames: [{ filename: 'app:///_next/static/chunks/pages/index.js' } as StackFrame],
+                frames: [
+                  {
+                    filename: 'https://supabase.com/dashboard/assets/index-def456.js',
+                  } as StackFrame,
+                ],
               },
             },
           ],
@@ -364,6 +374,76 @@ describe('shouldDropForSampleRate', () => {
   })
 })
 
+describe('tagBrowserTranslationError', () => {
+  const domError = (): SentryEvent => ({
+    exception: {
+      values: [
+        {
+          type: 'NotFoundError',
+          value: "Failed to execute 'removeChild' on 'Node': The node is not a child of this node.",
+        },
+      ],
+    },
+  })
+
+  it('tags the error and sets the sample rate', () => {
+    const event = domError()
+    tagBrowserTranslationError(event, true)
+    expect(event.tags).toEqual({
+      sample_rate: 0.05,
+      browser_translation: true,
+      page_translated: true,
+    })
+  })
+
+  it('records when the page was not translated', () => {
+    const event = domError()
+    tagBrowserTranslationError(event, false)
+    expect(event.tags?.page_translated).toBe(false)
+  })
+
+  it('looks the page up itself when no answer is passed in', () => {
+    // Node test environment: there is no document, so the page counts as untranslated
+    const event = domError()
+    tagBrowserTranslationError(event)
+    expect(event.tags?.page_translated).toBe(false)
+  })
+
+  it('detects a translated page when no answer is passed in', () => {
+    vi.stubGlobal('document', {
+      documentElement: { classList: { contains: (cls: string) => cls === 'translated-ltr' } },
+      querySelector: () => null,
+    })
+    try {
+      const event = domError()
+      tagBrowserTranslationError(event)
+      expect(event.tags?.page_translated).toBe(true)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('uses the default rate when sample_rate is explicitly undefined', () => {
+    const event = { ...domError(), tags: { sample_rate: undefined } }
+    tagBrowserTranslationError(event, false)
+    expect(event.tags.sample_rate).toBe(0.05)
+  })
+
+  it('keeps tags that are already set', () => {
+    const event = { ...domError(), tags: { globalErrorBoundary: true, sample_rate: 1 } }
+    tagBrowserTranslationError(event, false)
+    expect(event.tags).toMatchObject({ globalErrorBoundary: true, sample_rate: 1 })
+  })
+
+  it('leaves other errors alone', () => {
+    const event: SentryEvent = {
+      exception: { values: [{ type: 'Error', value: 'Application error' }] },
+    }
+    tagBrowserTranslationError(event, true)
+    expect(event.tags).toBeUndefined()
+  })
+})
+
 describe('buildSentryClientOptions', () => {
   // Representative subset of Sentry's default integrations. `integrations`
   // is the function form: Sentry.init calls it with the defaults and installs
@@ -380,64 +460,71 @@ describe('buildSentryClientOptions', () => {
   }
 
   it('preserves the default integrations passed in by Sentry.init', () => {
-    for (const includeThirdPartyErrorFilter of [true, false]) {
-      const names = getIntegrationNames(buildSentryClientOptions({ includeThirdPartyErrorFilter }))
-      // browserSessionIntegration is what sends the session envelope on every
-      // page load; globalHandlers is window.onerror / unhandledrejection.
-      expect(names).toContain('BrowserSession')
-      expect(names).toContain('GlobalHandlers')
-    }
+    const names = getIntegrationNames(buildSentryClientOptions())
+    // browserSessionIntegration is what sends the session envelope on every
+    // page load; globalHandlers is window.onerror / unhandledrejection.
+    expect(names).toContain('BrowserSession')
+    expect(names).toContain('GlobalHandlers')
   })
 
   it('sets the release only when one is provided', () => {
-    const withRelease = buildSentryClientOptions({
-      includeThirdPartyErrorFilter: false,
-      release: 'abc123',
-    })
+    const withRelease = buildSentryClientOptions({ release: 'abc123' })
     expect(withRelease.release).toBe('abc123')
 
-    // The key must be ABSENT when no release is passed: on the Next build a
-    // `release: undefined` entry would override the release injected into
-    // @sentry/nextjs's init by withSentryConfig (options are spread last).
-    const withoutRelease = buildSentryClientOptions({ includeThirdPartyErrorFilter: true })
+    // The key is absent when no release is passed.
+    const withoutRelease = buildSentryClientOptions()
     expect('release' in withoutRelease).toBe(false)
-  })
-
-  it('includes the third-party error filter only when the build annotates frames', () => {
-    // Next build: withSentryConfig injects the applicationKey metadata.
-    expect(
-      getIntegrationNames(buildSentryClientOptions({ includeThirdPartyErrorFilter: true }))
-    ).toContain('ThirdPartyErrorsFilter')
-
-    // TanStack/Vite build: no bundler metadata — including the integration
-    // would tag every event third_party_code=true and beforeSend would drop
-    // them all.
-    expect(
-      getIntegrationNames(buildSentryClientOptions({ includeThirdPartyErrorFilter: false }))
-    ).not.toContain('ThirdPartyErrorsFilter')
   })
 
   it('appends build-specific extra integrations', () => {
     const options = buildSentryClientOptions({
-      includeThirdPartyErrorFilter: false,
       extraIntegrations: [{ name: 'FakeRouterTracing' }],
     })
 
     expect(getIntegrationNames(options)).toContain('FakeRouterTracing')
   })
 
-  it('builds the same shared options for both builds (parity)', () => {
-    const nextOptions = buildSentryClientOptions({ includeThirdPartyErrorFilter: true })
-    const tanstackOptions = buildSentryClientOptions({ includeThirdPartyErrorFilter: false })
+  it('no longer ignores insert/remove node errors, so beforeSend can sample them', () => {
+    const { ignoreErrors = [] } = buildSentryClientOptions()
+    expect(ignoreErrors).not.toContain("NotFoundError: Failed to execute 'removeChild' on 'Node'")
+    expect(ignoreErrors).not.toContain('NotFoundError: The object can not be found here.')
+    expect(ignoreErrors).toContain("Cannot read properties of null (reading 'parentNode')")
+  })
+})
 
-    // Everything except the integrations array must be identical between the
-    // two runtimes.
-    const { integrations: _next, ...nextRest } = nextOptions
-    const { integrations: _tanstack, ...tanstackRest } = tanstackOptions
-    expect(Object.keys(nextRest)).toEqual(Object.keys(tanstackRest))
-    expect(nextRest.tracesSampleRate).toBe(tanstackRest.tracesSampleRate)
-    expect(nextRest.allowUrls).toEqual(tanstackRest.allowUrls)
-    expect(nextRest.ignoreErrors).toEqual(tanstackRest.ignoreErrors)
+describe('getTracePropagationTargets', () => {
+  const matches = (targets: RegExp[], url: string) => targets.some((t) => t.test(url))
+
+  it('propagates to the platform API origin and same-origin relative requests only', () => {
+    const targets = getTracePropagationTargets('https://api.supabase.com/platform', true)
+
+    expect(matches(targets, 'https://api.supabase.com/platform/projects')).toBe(true)
+    expect(matches(targets, 'https://api.supabase.com/v1/projects?x=1')).toBe(true)
+    expect(matches(targets, '/api/ai/sql')).toBe(true)
+  })
+
+  it('does not propagate to third parties or look-alike hosts', () => {
+    const targets = getTracePropagationTargets('https://api.supabase.com/platform', true)
+
+    expect(matches(targets, 'https://api.supabase.com.evil.com/platform')).toBe(false)
+    expect(matches(targets, 'https://evil.com/?u=https://api.supabase.com/')).toBe(false)
+    expect(matches(targets, 'https://apixsupabase.com/')).toBe(false)
+    expect(matches(targets, 'https://us.i.posthog.com/e')).toBe(false)
+    expect(matches(targets, '//evil.com/path')).toBe(false)
+  })
+
+  it('falls back to same-origin only when the API URL is missing or malformed', () => {
+    expect(getTracePropagationTargets('', true)).toHaveLength(1)
+    expect(getTracePropagationTargets('not a url', true)).toHaveLength(1)
+  })
+
+  it('falls back to same-origin only when self-hosted', () => {
+    expect(getTracePropagationTargets('https://api.supabase.com/platform', false)).toHaveLength(1)
+  })
+
+  it('is applied to the shared Sentry options', () => {
+    const { tracePropagationTargets } = buildSentryClientOptions()
+    expect(tracePropagationTargets).toEqual(getTracePropagationTargets())
   })
 })
 
@@ -456,7 +543,7 @@ describe('which errors Studio sends to Sentry', () => {
       consentState.hasConsented = previousConsent
     }
     const { buildSentryClientOptions } = await import('./sentry-client-options')
-    const options = buildSentryClientOptions({ includeThirdPartyErrorFilter: true })
+    const options = buildSentryClientOptions()
     if (!options.beforeSend) throw new Error('Missing Sentry beforeSend')
     beforeSend = options.beforeSend
   })
@@ -537,5 +624,55 @@ describe('which errors Studio sends to Sentry', () => {
     expect(
       await beforeSend({ type: undefined, exception: { values: [{ value: 'No stack' }] } }, {})
     ).toBeNull()
+  })
+
+  describe('browser-translation DOM errors', () => {
+    const domErrorEvent = (): Parameters<typeof beforeSend>[0] => ({
+      type: undefined,
+      exception: {
+        values: [
+          {
+            type: 'NotFoundError',
+            value:
+              "Failed to execute 'removeChild' on 'Node': The node is not a child of this node.",
+            stacktrace: { frames: [{ filename: 'app.js' }] },
+          },
+        ],
+      },
+    })
+
+    it('sends the sampled share, tagged, without the extra 1% sampling', async () => {
+      vi.mocked(Math.random).mockReturnValueOnce(0.04)
+      const event = domErrorEvent()
+
+      expect(await beforeSend(event, {})).toBe(event)
+      expect(Math.random).toHaveBeenCalledOnce()
+      expect(event.tags).toMatchObject({
+        browser_translation: true,
+        sample_rate: 0.05,
+        codeSampleRate: '1',
+      })
+    })
+
+    it('samples them even when the event has no stack frames', async () => {
+      vi.mocked(Math.random).mockReturnValueOnce(0.04)
+      const event = domErrorEvent()
+      event.exception!.values![0].stacktrace = undefined
+
+      expect(await beforeSend(event, {})).toBe(event)
+    })
+
+    it('still drops other errors that have no stack frames', async () => {
+      const event: Parameters<typeof beforeSend>[0] = {
+        type: undefined,
+        exception: { values: [{ type: 'Error', value: 'Application error' }] },
+      }
+      expect(await beforeSend(event, {})).toBeNull()
+    })
+
+    it('drops the rest of them', async () => {
+      vi.mocked(Math.random).mockReturnValueOnce(0.5)
+      expect(await beforeSend(domErrorEvent(), {})).toBeNull()
+    })
   })
 })

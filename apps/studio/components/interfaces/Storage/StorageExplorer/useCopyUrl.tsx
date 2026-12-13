@@ -14,15 +14,23 @@ export const useCopyUrl = () => {
   const isCustomDomainActive = !!customEndpoint
 
   const getFileUrl = useCallback(
-    (filePath: string, expiresIn?: URL_EXPIRY_DURATION) => {
-      return fetchFileUrl(filePath, projectRef, selectedBucket.id, selectedBucket.public, expiresIn)
+    (filePath: string, expiresIn?: URL_EXPIRY_DURATION, versionId?: string) => {
+      return fetchFileUrl(
+        filePath,
+        projectRef,
+        selectedBucket.id,
+        selectedBucket.public,
+        expiresIn,
+        versionId,
+        versionId !== undefined
+      )
     },
     [projectRef, selectedBucket]
   )
 
   const onCopyUrl = useCallback(
-    (filePath: string, expiresIn?: URL_EXPIRY_DURATION) => {
-      const formattedUrl = getFileUrl(filePath, expiresIn).then((url) => {
+    (filePath: string, expiresIn?: URL_EXPIRY_DURATION, versionId?: string) => {
+      const formattedUrl = getFileUrl(filePath, expiresIn, versionId).then((url) => {
         return isCustomDomainActive && hostEndpoint
           ? url.replace(hostEndpoint, customEndpoint)
           : url

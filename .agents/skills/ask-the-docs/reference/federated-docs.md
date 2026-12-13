@@ -34,7 +34,6 @@ flowchart TB
     PG["supabase/pg_graphql"]
     VECS["supabase/vecs"]
     WRAP["supabase/wrappers"]
-    TF["supabase/terraform-provider-supabase"]
     CI["supabase/setup-cli"]
     SPL["supabase/splinter"]
     SKILLS["supabase/agent-skills"]
@@ -93,17 +92,15 @@ flowchart TB
 
 ## Federated sources (inventory)
 
-| Local path                                  | Source repo                            | Ref / branch                   | Pattern                                           |
-| ------------------------------------------- | -------------------------------------- | ------------------------------ | ------------------------------------------------- |
-| `/guides/graphql/*`                         | `supabase/pg_graphql`                  | `master`                       | Fully federated; `pageMap` per page               |
-| `/guides/ai/python/*`                       | `supabase/vecs`                        | `main`                         | Fully federated                                   |
-| `/guides/deployment/ci/*`                   | `supabase/setup-cli`                   | `gh-pages`                     | Fully federated                                   |
-| `/guides/deployment/terraform/*`            | `supabase/terraform-provider-supabase` | branch in `terraformConstants` | Federated prose pages                             |
-| `/guides/deployment/terraform/reference`    | same                                   | same                           | Federated **JSON schema** (not MDX)               |
-| `/guides/database/extensions/wrappers/*`    | `supabase/wrappers`                    | **release tag** `docs_v*.*.*`  | **Hybrid** — local MDX + federated catalog        |
-| `/guides/monitoring-and-debugging/advisors` | `supabase/splinter`                    | `main`                         | **Dynamic listing** — all `docs/*.md` files       |
-| AI Skills index                             | `supabase/agent-skills`                | `main`                         | Lists `skills/*/SKILL.md` at runtime              |
-| `$CodeSample` directive                     | various                                | commit SHA only                | Snippets via `getGitHubFileContentsImmutableOnly` |
+| Local path                                  | Source repo             | Ref / branch                  | Pattern                                           |
+| ------------------------------------------- | ----------------------- | ----------------------------- | ------------------------------------------------- |
+| `/guides/graphql/*`                         | `supabase/pg_graphql`   | `master`                      | Fully federated; `pageMap` per page               |
+| `/guides/ai/python/*`                       | `supabase/vecs`         | `main`                        | Fully federated                                   |
+| `/guides/deployment/ci/*`                   | `supabase/setup-cli`    | `gh-pages`                    | Fully federated                                   |
+| `/guides/database/extensions/wrappers/*`    | `supabase/wrappers`     | **release tag** `docs_v*.*.*` | **Hybrid** — local MDX + federated catalog        |
+| `/guides/monitoring-and-debugging/advisors` | `supabase/splinter`     | `main`                        | **Dynamic listing** — all `docs/*.md` files       |
+| AI Skills index                             | `supabase/agent-skills` | `main`                        | Lists `skills/*/SKILL.md` at runtime              |
+| `$CodeSample` directive                     | various                 | commit SHA only               | Snippets via `getGitHubFileContentsImmutableOnly` |
 
 ### Related patterns (not quite "federated docs")
 
@@ -149,7 +146,7 @@ Each federated route defines its own **`urlTransform`** function:
 - **Relative `.md` links** → mapped via `pageMap` to `/docs/guides/...` (or
   section-relative slug).
 - **Unmapped relative links** → fall back to upstream site (e.g.
-  `https://supabase.github.io/vecs/...`) or raw GitHub blob URL (terraform).
+  `https://supabase.github.io/vecs/...`).
 - **Absolute URLs** → passed through unchanged.
 
 Wrappers additionally rewrites **`../assets/`** image paths to
@@ -165,7 +162,7 @@ Federated docs are a frequent source of **content quality issues** and
 - **`pageMap` is manual** — upstream rename/remove → broken link until
   someone updates the route file in `supabase/supabase`.
 - **`urlTransform` is per-section** — logic differs between graphql, vecs,
-  terraform, wrappers, etc.
+  wrappers, etc.
 - **Unmapped pages fall back externally** — users leave the docs site or land
   on a GitHub pages URL that may not match the embedded path structure.
 - **Absolute links in upstream** pass through untouched — may point at old

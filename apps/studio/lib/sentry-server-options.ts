@@ -1,24 +1,15 @@
-// Shared Sentry server-side configuration for every Studio server runtime:
-//
-//   - Next (Node): `sentry.server.config.ts`, loaded by `instrumentation.ts`.
-//   - Next (edge): `sentry.edge.config.ts`.
-//   - TanStack Start (Nitro): `instrument.server.mjs`, imported first by `server.ts`.
-//
-// Keep every shared option here so the runtimes can't drift. Don't import
-// anything Next-specific: the TanStack server bundle imports this module.
+// Sentry server-side configuration, used by `instrument.server.mjs` (imported
+// first by `server.ts`).
 import type { init } from '@sentry/tanstackstart-react'
 
 import { applyStudioErrorPolicy } from '@/lib/errors/sentry-event-policy'
 
-// `@sentry/core`'s `Options` isn't a direct dependency, and neither SDK re-exports it. `init`'s
-// parameter is accepted by both `@sentry/tanstackstart-react` and `@sentry/nextjs` `init`.
+// `@sentry/core`'s `Options` isn't a direct dependency, and the SDK doesn't re-export it.
 type SentryServerOptions = Parameters<typeof init>[0]
 
 export interface SentryServerOptionsOverrides {
   /**
-   * Release identifier. Leave unset on the Next build: `withSentryConfig` injects the release, and
-   * an explicit `release` key (even `undefined`) would override it. The TanStack build runs no
-   * Sentry bundler plugin, so it passes the commit SHA.
+   * Release identifier (the commit SHA). The build runs no Sentry bundler plugin to inject one.
    */
   release?: string
 }
@@ -43,17 +34,11 @@ export function buildSentryServerOptions({
     ignoreErrors: [
       'ResizeObserver',
       'Failed to load Stripe.js',
-      // Next.js internals, not actual errors (harmless on TanStack)
-      'NEXT_NOT_FOUND',
-      'NEXT_REDIRECT',
       // Network / infrastructure
       /504 Gateway Time-out/,
       'Network request failed',
       'Failed to fetch',
       'AbortError',
-      // Code-split loading failures
-      'ChunkLoadError',
-      /Loading chunk [\d]+ failed/,
       // React hydration mismatches caused by extensions modifying DOM before hydration
       /text content does not match/i,
       /There was an error while hydrating/i,
