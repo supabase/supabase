@@ -92,7 +92,11 @@ export const AIAssistantHeader = ({
   }
 
   const handleKeyDownInput = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (isImeComposing(e)) return
+    // the IME's Enter and Escape stay out of the SQL editor's window shortcuts
+    if (isImeComposing(e)) {
+      e.stopPropagation()
+      return
+    }
     if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
