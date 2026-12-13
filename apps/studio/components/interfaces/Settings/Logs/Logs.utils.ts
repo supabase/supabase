@@ -990,6 +990,8 @@ const isQueryType = (value: string): value is QueryType => value in QUERY_TYPE_L
 export function extractEdgeFunctionName(pathname: unknown): string {
   if (typeof pathname !== 'string' || !pathname) return ''
   const parts = pathname.split('/').filter(Boolean)
+  // A function can route requests below its slug, e.g. /functions/v1/tasks/42.
+  if (parts[0] === 'functions' && parts[1] === 'v1') return parts[2] ?? ''
   return parts[parts.length - 1] ?? ''
 }
 

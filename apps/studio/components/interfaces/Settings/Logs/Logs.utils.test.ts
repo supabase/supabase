@@ -225,6 +225,14 @@ describe('Logs.utils', () => {
       expect(extractEdgeFunctionName('/functions/v1/hello-world-1')).toBe('hello-world-1')
     })
 
+    test('keeps the function name when the request matches a nested route', () => {
+      expect(extractEdgeFunctionName('/functions/v1/tasks/42/notes/7')).toBe('tasks')
+    })
+
+    test('omits the function label when only the gateway prefix is present', () => {
+      expect(extractEdgeFunctionName('/functions/v1/')).toBe('')
+    })
+
     test.each([null, undefined, 42, {}])(
       'returns empty string for non-string value %o',
       (value) => {
