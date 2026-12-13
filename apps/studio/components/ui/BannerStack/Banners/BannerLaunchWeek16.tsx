@@ -115,7 +115,8 @@ export const LaunchWeek16BannerRegistration = () => {
       addBanner({
         id: BANNER_ID.LAUNCH_WEEK_16,
         isDismissed: false,
-        priority: Number.POSITIVE_INFINITY,
+        // Below the Terms of Service and DPA notice, above every other banner.
+        priority: Number.MAX_SAFE_INTEGER,
         content: <BannerLaunchWeek16 />,
       })
     } else {

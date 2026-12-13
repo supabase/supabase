@@ -58,5 +58,6 @@ export const useProjectUpdateMutation = ({
       }
     },
     ...options,
+    meta: { telemetry: 'project_update' },
   })
 }
