@@ -14,7 +14,6 @@ volumes/functions/hello/**
 test.http
 docker-compose.override.yml
 .supabase-version
-.supabase-update-pending
 backups
 !volumes/functions/main/logging.ts
 !volumes/functions/main/events/

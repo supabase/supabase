@@ -62,7 +62,7 @@ Apply the update - it targets the latest `self-hosted/v*` release:
 sh update.sh
 ```
 
-Review the output from `update.sh`, especially any conflicts, new `.env` keys, and breaking-change notices. If the update reports conflicts, follow [Resolving conflicts](#resolving-conflicts) before continuing.
+Review the output from `update.sh` - especially any conflicts, new `.env` keys, and breaking-change notices.
 
 Then pull the new images and recreate the containers:
 
@@ -113,8 +113,6 @@ Alternatively, if you kept a clone in `./supabase`:
 git -C ./supabase show self-hosted/v0.7.0:docker/run.sh > run.sh
 ```
 
-While conflicts remain, `update.sh` does not advance `.supabase-version`. After resolving the conflict markers and reviewing any files the script could not merge, run `sh update.sh --finalize` to record the target release without merging your files again.
-
 Then start the stack:
 
 ```sh
@@ -123,6 +121,8 @@ sh run.sh recreate
 ```
 
 A conflict means you edited a [self-hosted Supabase configuration](https://github.com/supabase/supabase/tree/master/docker) file and the release changed the same lines.
+
+While conflicts remain, `update.sh` does not advance `.supabase-version` - it records the new release only on a clean run. After you resolve the markers, run the command that `update.sh` printed with the conflicts, for example `sh update.sh --from self-hosted/v0.7.0 --to self-hosted/v0.7.0`. It records the new release and leaves your files as they are.
 
 ## Update to a specific release
 
@@ -192,7 +192,7 @@ If you only ever customized `.env` and never edited compose configuration or scr
 
 ## Restore from backup
 
-Configuration backups are written to `backups/pre-update-*.tgz` before each update. If something goes wrong, extract or compare against that archive. If you restore the configuration to abandon a pending update, remove `.supabase-update-pending` before starting a new update.
+Configuration backups are written to `backups/pre-update-*.tgz` before each update. If something goes wrong, extract or compare against that archive.
 
 ## Command-line options
 
@@ -202,4 +202,3 @@ Configuration backups are written to `backups/pre-update-*.tgz` before each upda
 | `--to <tag>`   | Update to a specific release                                |
 | `--from <ref>` | Supply the base version when `.supabase-version` is missing |
 | `--yes`        | Skip the breaking-change confirmation prompt                |
-| `--finalize`   | Record the target release after resolving all conflicts      |

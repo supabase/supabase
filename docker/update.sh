@@ -25,7 +25,6 @@
 #   sh update.sh --to <tag>            # update to a specific tag
 #   sh update.sh --from <ref>          # base to merge from (if no .supabase-version)
 #   sh update.sh --yes                 # don't prompt, even on breaking changes
-#   sh update.sh --finalize            # record the target after resolving conflicts
 #
 # Env:
 #   SUPABASE_REPO_URL   Override the upstream repo (default: github supabase/supabase)
@@ -66,13 +65,22 @@ cd "$(dirname "$0")"
 # .git/ is excluded here only - never listed in .gitignore.
 #
 # .env is never 3-way merged: append missing keys from .env.example only.
+#
+# Conflicts are handled without any saved state, on purpose:
+#   - A conflicted run does not advance the stamp and records nothing else. The
+#     markers in the files are the only state, so restoring a backup or
+#     abandoning an update cannot leave a stale record behind.
+#   - The cost: a plain re-run merges from the old base again, which recreates
+#     any conflict whose resolution kept a local edit. The way to finish is
+#     --from <target> --to <target>, which the script prints.
+#   - check_unresolved_conflicts matches only the labeled marker lines this
+#     script writes. A bare "=======" is a valid line in vendor files such as
+#     Markdown, so it is not treated as a leftover marker.
 
 # --- globals (set during main) -----------------------------------------------
 
 REPO_URL="${SUPABASE_REPO_URL:-https://github.com/supabase/supabase}"
 STAMP_FILE=".supabase-version"
-PENDING_FILE=".supabase-update-pending"
-FINALIZE=0
 SELF_NAME=$(basename "$0")
 DRY_RUN=0
 ASSUME_YES=0
@@ -82,6 +90,7 @@ FROM_REF=""
 TARGET_REF=""
 TARGET_SHA=""
 FETCHED_SHA=""
+STAMP_REF=""
 BASE_REF=""
 BASE_VER=""
 TARGET_VER=""
@@ -419,6 +428,32 @@ take_backup() {
 
 # --- vendor file merge -------------------------------------------------------
 
+# Conflict markers left by an earlier run (see the labels in merge_one_file)
+# must be resolved first: merging such a file again nests the markers, and
+# stamping over it records an update that is not finished.
+check_unresolved_conflicts() {
+    _unresolved=""
+    _ref=""
+    while IFS= read -r f; do
+        [ -f "$f" ] || continue
+        grep -qE '^(<<<<<<< yours \(|>>>>>>> new \()' "$f" 2>/dev/null || continue
+        is_excluded "$f" && continue
+        _unresolved="$_unresolved    $f
+"
+        [ -n "$_ref" ] || _ref=$(tr -d '\r' < "$f" | sed -n 's/^>>>>>>> new (\(.*\))$/\1/p' | head -n1)
+    done <<EOF
+$( { list_files "$BASE_DIR"; list_files "$TARGET_DIR"; } | sort -u )
+EOF
+    [ -n "$_unresolved" ] || return 0
+
+    warn "Conflict markers from an earlier update are still in:"
+    printf '%s' "$_unresolved" >&2
+    _ref="${_ref:-<release>}"
+    warn "Resolve them, then record that update with:"
+    warn "    sh $SELF_NAME --from $_ref --to $_ref"
+    die "Nothing was modified."
+}
+
 apply_file() {
     [ "$DRY_RUN" = "1" ] && return 0
     _dir=$(dirname "$1")
@@ -468,7 +503,7 @@ merge_one_file() {
     fi
 
     if git merge-file -p -q \
-        -L "yours ($f)" -L "base" -L "new ($TARGET_REF)" \
+        -L "yours ($f)" -L "base" -L "new ($STAMP_REF)" \
         "$u" "$base_for_merge" "$t" > "$merged" 2>/dev/null; then
         [ "$DRY_RUN" != "1" ] && cp -f "$merged" "$u"
         record "merged-clean" "$f"
@@ -593,11 +628,7 @@ print_summary() {
             log "$SELF_NAME differs from the version in '$TARGET_REF'; a real run would stage that version as $SELF_NAME.dist (the running script is never overwritten in place)."
         else
             log "$SELF_NAME differs from the version in '$TARGET_REF', staged as $SELF_NAME.dist (the running script was not modified)."
-            if [ "$(count_status CONFLICT)" != "0" ] || [ "$(count_status merge-failed)" != "0" ]; then
-                log "Keep the current $SELF_NAME until sh $SELF_NAME --finalize succeeds."
-            else
-                log "Review it, then swap it in if needed: mv $SELF_NAME.dist $SELF_NAME"
-            fi
+            log "Review it, then swap it in if needed: mv $SELF_NAME.dist $SELF_NAME"
         fi
     fi
     if [ -s "$ENV_ADDED" ]; then
@@ -619,90 +650,12 @@ print_summary() {
     log "For what changed in this update, see CHANGELOG.md (from $BASE_REF to $TARGET_REF)."
 }
 
-# Stamp a release tag by name and anything else by its commit. A ref that is
-# not a release tag can move, and the next update would merge from its new tip.
 write_stamp() {
-    _stamp_ref="$TARGET_REF"
-    [ -n "$TARGET_VER" ] || _stamp_ref="$TARGET_SHA"
     {
         echo "# Supabase self-hosted version stamp. Managed by setup.sh / update.sh."
         echo "# Do not commit or edit by hand. Records the ref this deployment was based on."
-        echo "ref=$_stamp_ref"
+        echo "ref=$STAMP_REF"
     } > "$STAMP_FILE"
-}
-
-# A conflicted update has already applied all other files and the .env union.
-# Re-merging from the old stamp would repeat conflicts, even after manual resolution.
-write_pending_update() {
-    _pending_tmp=$(mktemp "./$PENDING_FILE.XXXXXX")
-    if jq -Rn --arg target "$TARGET_REF" --arg stamp "$(read_stamp_ref || true)" \
-        --argjson self_staged "$(count_status self-staged)" '
-        {target: $target, stamp: $stamp, self_staged: ($self_staged > 0), files: [
-            inputs | select(startswith("CONFLICT:") or startswith("merge-failed:"))
-            | capture("^(?<status>[^:]+):(?<path>.*)$")
-        ]}
-    ' < "$REPORT" > "$_pending_tmp"; then
-        mv -f "$_pending_tmp" "$PENDING_FILE"
-    else
-        rm -f "$_pending_tmp"
-        die "Could not record the pending update."
-    fi
-}
-
-finalize_update() {
-    [ -f "$PENDING_FILE" ] || die "No pending update to finalize. Run sh update.sh first."
-    if ! jq -e '
-        type == "object" and
-        (.target | type == "string" and length > 0) and
-        (.stamp | type == "string") and
-        (.files | type == "array" and length > 0 and all(.[];
-            (.status == "CONFLICT" or .status == "merge-failed") and
-            (.path | type == "string" and length > 0)))
-    ' "$PENDING_FILE" >/dev/null 2>&1; then
-        die "Cannot read $PENDING_FILE. Restore the pre-update configuration backup before retrying."
-    fi
-
-    TARGET_REF=$(jq -r '.target' "$PENDING_FILE")
-    _stamp=$(jq -r '.stamp' "$PENDING_FILE")
-    _current_stamp=$(read_stamp_ref || true)
-    if [ "$_stamp" != "$_current_stamp" ] && [ "$TARGET_REF" != "$_current_stamp" ]; then
-        die "The version stamp changed since the pending update. Restore the pre-update configuration backup before retrying."
-    fi
-
-    _entries=$(jq -c '.files[]' "$PENDING_FILE")
-    _unresolved=0
-    while IFS= read -r _entry; do
-        _status=$(printf '%s' "$_entry" | jq -r '.status')
-        _file=$(printf '%s' "$_entry" | jq -r '.path')
-        if [ ! -f "$_file" ] || [ ! -r "$_file" ]; then
-            warn "$_file is missing or unreadable. Resolve it before finalizing."
-            _unresolved=1
-        elif [ "$_status" = "CONFLICT" ]; then
-            if grep -qE '^(<<<<<<< |[|]{7} |=======$|>>>>>>> )' "$_file"; then
-                warn "$_file still contains merge conflict markers."
-                _unresolved=1
-            elif [ "$?" != "1" ]; then
-                warn "Could not check $_file for conflict markers."
-                _unresolved=1
-            fi
-        fi
-    done <<EOF
-$_entries
-EOF
-
-    if [ "$_unresolved" = "1" ]; then
-        warn "Resolve the files listed above and run sh update.sh --finalize again."
-        exit 2
-    fi
-
-    _self_staged=$(jq -r '.self_staged // false' "$PENDING_FILE")
-    write_stamp
-    rm -f "$PENDING_FILE"
-    if [ "$_self_staged" = "true" ] && [ -f "$SELF_NAME.dist" ]; then
-        log "Review it, then swap it in if needed: mv $SELF_NAME.dist $SELF_NAME"
-    fi
-    print_next_steps
-    log "Update finalized at $TARGET_REF."
 }
 
 print_next_steps() {
@@ -718,7 +671,6 @@ print_next_steps() {
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run)  DRY_RUN=1; shift ;;
-        --finalize) FINALIZE=1; shift ;;
         --yes|-y)   ASSUME_YES=1; shift ;;
         --to)       [ $# -ge 2 ] || die "--to requires a <tag> argument."; TO_REF="$2"; shift 2 ;;
         --from)     [ $# -ge 2 ] || die "--from requires a <ref> argument."; FROM_REF="$2"; shift 2 ;;
@@ -731,18 +683,6 @@ done
 [ -f .env ] || die ".env not found in $(pwd). This does not look like a configured deployment."
 command -v git >/dev/null 2>&1 || die "git is required but was not found on PATH."
 command -v jq >/dev/null 2>&1 || die "jq is required but was not found on PATH."
-
-if [ "$FINALIZE" = "1" ]; then
-    [ "$DRY_RUN" = "0" ] && [ -z "$TO_REF" ] && [ -z "$FROM_REF" ] \
-        || die "--finalize cannot be combined with --dry-run, --to or --from."
-    finalize_update
-    exit 0
-fi
-
-if [ -f "$PENDING_FILE" ]; then
-    warn "An update is awaiting manual conflict resolution. Review the files listed in $PENDING_FILE, then run sh update.sh --finalize."
-    exit 2
-fi
 
 resolve_target_ref
 resolve_base_ref
@@ -758,6 +698,10 @@ GATE_REPORT="$TMP_ROOT/gate_report"
 trap 'rm -rf "$TMP_ROOT"' EXIT INT TERM
 
 fetch_snapshots
+# Record a release tag by name and anything else by its commit. A ref that is
+# not a release tag can move, and the next update would merge from its new tip.
+STAMP_REF="$TARGET_REF"
+[ -n "$TARGET_VER" ] || STAMP_REF="$TARGET_SHA"
 load_ignore_file
 
 if [ "$REPORT_ONLY" = "1" ]; then
@@ -772,6 +716,7 @@ if [ "$REPORT_ONLY" = "1" ]; then
     exit 0
 fi
 
+check_unresolved_conflicts
 build_gate_report
 confirm_gate
 
@@ -791,8 +736,8 @@ if [ "$(count_status CONFLICT)" != "0" ] || [ "$(count_status merge-failed)" != 
     warn "Update applied WITH CONFLICTS. Resolve the files listed above (remove the"
     warn "<<<<<<< ======= >>>>>>> markers, or fix the files git could not merge)"
     warn "before starting the stack."
-    write_pending_update
-    warn "The version stamp was NOT advanced. After resolving all listed files, run sh update.sh --finalize to record the target release."
+    warn "The version stamp was NOT advanced. After resolving, record this update with:"
+    warn "    sh $SELF_NAME --from $STAMP_REF --to $STAMP_REF"
     warn "Exiting with status 2."
     exit 2
 fi
