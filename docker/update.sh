@@ -65,6 +65,17 @@ cd "$(dirname "$0")"
 # .git/ is excluded here only - never listed in .gitignore.
 #
 # .env is never 3-way merged: append missing keys from .env.example only.
+#
+# Conflicts are handled without any saved state, on purpose:
+#   - A conflicted run does not advance the stamp and records nothing else. The
+#     markers in the files are the only state, so restoring a backup or
+#     abandoning an update cannot leave a stale record behind.
+#   - The cost: a plain re-run merges from the old base again, which recreates
+#     any conflict whose resolution kept a local edit. The way to finish is
+#     --from <target> --to <target>, which the script prints.
+#   - check_unresolved_conflicts matches only the labeled marker lines this
+#     script writes. A bare "=======" is a valid line in vendor files such as
+#     Markdown, so it is not treated as a leftover marker.
 
 # --- globals (set during main) -----------------------------------------------
 
@@ -79,6 +90,7 @@ FROM_REF=""
 TARGET_REF=""
 TARGET_SHA=""
 FETCHED_SHA=""
+STAMP_REF=""
 BASE_REF=""
 BASE_VER=""
 TARGET_VER=""
@@ -416,6 +428,32 @@ take_backup() {
 
 # --- vendor file merge -------------------------------------------------------
 
+# Conflict markers left by an earlier run (see the labels in merge_one_file)
+# must be resolved first: merging such a file again nests the markers, and
+# stamping over it records an update that is not finished.
+check_unresolved_conflicts() {
+    _unresolved=""
+    _ref=""
+    while IFS= read -r f; do
+        [ -f "$f" ] || continue
+        grep -qE '^(<<<<<<< yours \(|>>>>>>> new \()' "$f" 2>/dev/null || continue
+        is_excluded "$f" && continue
+        _unresolved="$_unresolved    $f
+"
+        [ -n "$_ref" ] || _ref=$(tr -d '\r' < "$f" | sed -n 's/^>>>>>>> new (\(.*\))$/\1/p' | head -n1)
+    done <<EOF
+$( { list_files "$BASE_DIR"; list_files "$TARGET_DIR"; } | sort -u )
+EOF
+    [ -n "$_unresolved" ] || return 0
+
+    warn "Conflict markers from an earlier update are still in:"
+    printf '%s' "$_unresolved" >&2
+    _ref="${_ref:-<release>}"
+    warn "Resolve them, then record that update with:"
+    warn "    sh $SELF_NAME --from $_ref --to $_ref"
+    die "Nothing was modified."
+}
+
 apply_file() {
     [ "$DRY_RUN" = "1" ] && return 0
     _dir=$(dirname "$1")
@@ -465,7 +503,7 @@ merge_one_file() {
     fi
 
     if git merge-file -p -q \
-        -L "yours ($f)" -L "base" -L "new ($TARGET_REF)" \
+        -L "yours ($f)" -L "base" -L "new ($STAMP_REF)" \
         "$u" "$base_for_merge" "$t" > "$merged" 2>/dev/null; then
         [ "$DRY_RUN" != "1" ] && cp -f "$merged" "$u"
         record "merged-clean" "$f"
@@ -612,15 +650,11 @@ print_summary() {
     log "For what changed in this update, see CHANGELOG.md (from $BASE_REF to $TARGET_REF)."
 }
 
-# Stamp a release tag by name and anything else by its commit. A ref that is
-# not a release tag can move, and the next update would merge from its new tip.
 write_stamp() {
-    _stamp_ref="$TARGET_REF"
-    [ -n "$TARGET_VER" ] || _stamp_ref="$TARGET_SHA"
     {
         echo "# Supabase self-hosted version stamp. Managed by setup.sh / update.sh."
         echo "# Do not commit or edit by hand. Records the ref this deployment was based on."
-        echo "ref=$_stamp_ref"
+        echo "ref=$STAMP_REF"
     } > "$STAMP_FILE"
 }
 
@@ -664,6 +698,10 @@ GATE_REPORT="$TMP_ROOT/gate_report"
 trap 'rm -rf "$TMP_ROOT"' EXIT INT TERM
 
 fetch_snapshots
+# Record a release tag by name and anything else by its commit. A ref that is
+# not a release tag can move, and the next update would merge from its new tip.
+STAMP_REF="$TARGET_REF"
+[ -n "$TARGET_VER" ] || STAMP_REF="$TARGET_SHA"
 load_ignore_file
 
 if [ "$REPORT_ONLY" = "1" ]; then
@@ -678,6 +716,7 @@ if [ "$REPORT_ONLY" = "1" ]; then
     exit 0
 fi
 
+check_unresolved_conflicts
 build_gate_report
 confirm_gate
 
@@ -697,7 +736,8 @@ if [ "$(count_status CONFLICT)" != "0" ] || [ "$(count_status merge-failed)" != 
     warn "Update applied WITH CONFLICTS. Resolve the files listed above (remove the"
     warn "<<<<<<< ======= >>>>>>> markers, or fix the files git could not merge)"
     warn "before starting the stack."
-    warn "The version stamp was NOT advanced; it will update on your next clean run."
+    warn "The version stamp was NOT advanced. After resolving, record this update with:"
+    warn "    sh $SELF_NAME --from $STAMP_REF --to $STAMP_REF"
     warn "Exiting with status 2."
     exit 2
 fi
