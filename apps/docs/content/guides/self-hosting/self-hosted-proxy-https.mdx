@@ -193,7 +193,7 @@ If Caddy or Certbot fails to obtain a certificate:
 
 - Verify that ports 80 and 443 are open on your firewall
 - Verify that your domain's DNS A record points to your server's public IP
-- Verify that `PROXY_DOMAIN` in `.env` is your domain name, not the `your-domain.example.com` placeholder
+- Verify that `PROXY_DOMAIN` in `.env` is your domain name, not the `your-domain.example.com` placeholder. If you change it, run `sh run.sh recreate`. A restart keeps the old value.
 - Check proxy logs via `docker logs supabase-caddy` or `docker logs supabase-nginx`
 - Let's Encrypt has [rate limits](https://letsencrypt.org/docs/rate-limits/) - if you hit them, wait before retrying
 
