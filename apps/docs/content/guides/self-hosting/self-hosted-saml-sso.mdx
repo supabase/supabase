@@ -56,6 +56,15 @@ The commands above:
 2. Convert the key to PKCS#1 DER format
 3. Base64-encode the key for use as the value of `GOTRUE_SAML_PRIVATE_KEY`
 
+These commands need OpenSSL 3. On macOS, where the system `openssl` is LibreSSL, or on any system where they fail, generate the key with `ssh-keygen` instead:
+
+```sh
+ssh-keygen -q -t rsa -b 2048 -m PEM -N '' -f saml_key && \
+grep -v '^-----' saml_key | tr -d '\n'; echo
+```
+
+`-m PEM` writes the key to `saml_key` in PKCS#1 format, and the body of that PEM file is the Base64 value that `GOTRUE_SAML_PRIVATE_KEY` expects. The command also creates `saml_key.pub`.
+
 Save the Base64 output - make sure to copy it as single line, ignoring the trailing newline. Remove the temporary files.
 
 <Admonition type="caution">
@@ -537,16 +546,10 @@ sh run.sh recreate
 The `GOTRUE_SAML_PRIVATE_KEY` value is malformed. Ensure it is:
 
 - Base64-encoded (single line, no line breaks)
-- In PKCS#1 format (`openssl pkey ... -traditional` output)
+- In PKCS#1 format
 - At least 2048-bit RSA
 
-Regenerate if needed:
-
-```sh
-openssl genpkey -algorithm RSA -out pk_pkcs8.pem -quiet && \
-openssl pkey -in pk_pkcs8.pem -out pk_rsa1.der -outform DER -traditional && \
-base64 -w 0 -i pk_rsa1.der
-```
+Regenerate it with one of the commands in [Step 1](#step-1-generate-an-rsa-private-key).
 
 ### IdP cannot reach the ACS endpoint
 
