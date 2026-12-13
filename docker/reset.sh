@@ -21,31 +21,6 @@ confirm () {
     esac
 }
 
-# Compose files to tear down: docker-compose.yml, the override files enabled
-# in .env (COMPOSE_FILE), and the dev override. Without the enabled overrides,
-# "down -v" leaves their named volumes behind.
-compose_files () {
-    files="docker-compose.yml"
-    enabled=$(grep '^[[:space:]]*COMPOSE_FILE[[:space:]]*=' .env | head -n1 | cut -d= -f2- | tr -d "\r" | sed 's/^[[:space:]]*//')
-    # Read the value the way Compose does: a quoted value ends at the closing
-    # quote, an unquoted one at an inline comment.
-    case "$enabled" in
-        \"*) enabled="${enabled#\"}"; enabled="${enabled%%\"*}" ;;
-        \'*) enabled="${enabled#\'}"; enabled="${enabled%%\'*}" ;;
-        *)   enabled=$(printf '%s\n' "$enabled" | sed 's/[[:space:]]#.*$//; s/[[:space:]]*$//') ;;
-    esac
-    OLD_IFS=$IFS
-    IFS=:
-    for f in $enabled; do
-        f="${f#./}"
-        if [ "$f" != "docker-compose.yml" ] && [ -f "$f" ]; then
-            files="$files:$f"
-        fi
-    done
-    IFS=$OLD_IFS
-    echo "$files:./dev/docker-compose.dev.yml"
-}
-
 if [ "$1" = "-y" ]; then
     auto_confirm=1
 fi
@@ -59,7 +34,12 @@ confirm
 echo "===> Stopping and removing all containers..."
 
 if [ -f ".env" ]; then
-    COMPOSE_FILE="$(compose_files)" docker compose down -v --remove-orphans
+    # First tear down the project as configured in .env (COMPOSE_FILE), so the
+    # named volumes of enabled override files are removed too. The command
+    # below only knows about docker-compose.yml and the dev override.
+    docker compose down -v --remove-orphans || \
+        echo "Warning: could not tear down the compose files configured in .env, continuing..."
+    docker compose -f docker-compose.yml -f ./dev/docker-compose.dev.yml down -v --remove-orphans
 elif [ -f ".env.example" ]; then
     echo "No .env found, using .env.example for docker compose down..."
     docker compose --env-file .env.example -f docker-compose.yml -f ./dev/docker-compose.dev.yml down -v --remove-orphans
