@@ -724,21 +724,12 @@ const getTimestampTruncation = (samples: Dayjs[]): 'second' | 'minute' | 'hour' 
   return mostLikelyTruncation
 }
 
-const _getTruncation = (date: Dayjs) => {
-  const values = ['second', 'minute', 'hour'].map((key) => date.get(key as dayjs.UnitType))
-  const zeroCount = values.reduce((acc, value) => {
-    if (value === 0) {
-      acc += 1
-    }
-    return acc
-  }, 0)
-  const truncation = {
-    0: 'second' as const,
-    1: 'minute' as const,
-    2: 'hour' as const,
-    3: 'day' as const,
-  }[zeroCount]!
-  return truncation
+const _getTruncation = (date: Dayjs): 'second' | 'minute' | 'hour' | 'day' => {
+  // Only trailing zeros indicate truncation. A minute bucket can fall in the midnight hour.
+  if (date.second() !== 0) return 'second'
+  if (date.minute() !== 0) return 'minute'
+  if (date.hour() !== 0) return 'hour'
+  return 'day'
 }
 
 export function checkForWithClause(query: string) {

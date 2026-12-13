@@ -29,6 +29,21 @@ describe('fillTimeseries', () => {
     expect(result[60]).toEqual({ timestamp: '2023-01-01T01:00:00.000Z', value: 0 })
   })
 
+  test.each([
+    ['00:01:00', '00:02:00', '00:03:00'],
+    ['12:00:01', '12:00:02', '12:00:03'],
+  ])('fills the gap between %s and the next sample at the inferred precision', (from, gap, to) => {
+    const data = [
+      { timestamp: `2023-01-01T${from}.000Z`, value: 10 },
+      { timestamp: `2023-01-01T${to}.000Z`, value: 30 },
+    ]
+
+    const result = fillTimeseries(data, 'timestamp', 'value', 0)
+
+    expect(result).toHaveLength(3)
+    expect(result).toContainEqual({ timestamp: `2023-01-01T${gap}.000Z`, value: 0 })
+  })
+
   test('should fill gaps in sparse data with 1-minute intervals', () => {
     const min = '2023-01-01T00:00:00.000Z'
     const max = '2023-01-01T00:04:00.000Z'
