@@ -18,6 +18,11 @@ import {
 import { Admonition } from 'ui-patterns/Admonition'
 import { CodeBlock } from 'ui-patterns/CodeBlock'
 
+import {
+  escapeForDoubleQuotedShellArg,
+  getPgDumpTablePattern,
+  quoteShellWord,
+} from './ExportDialog.utils'
 import { Filter, Sort, SupaTable } from '@/components/grid/types'
 import { getConnectionStrings } from '@/components/interfaces/Connect/DatabaseSettings.utils'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
@@ -77,11 +82,13 @@ export const ExportDialog = ({
 
   const query = queryWithSemicolon.replace(/;\s*$/, '')
 
+  const tablePattern = table ? getPgDumpTablePattern(table.schema ?? 'public', table.name) : ''
+
   const csvExportCommand = `
-${connectionStrings.direct.psql} -c "COPY (${query}) TO STDOUT WITH CSV HEADER DELIMITER ',';" > ${outputName}.csv`.trim()
+${connectionStrings.direct.psql} -c "COPY (${escapeForDoubleQuotedShellArg(query)}) TO STDOUT WITH CSV HEADER DELIMITER ',';" > ${quoteShellWord(`${outputName}.csv`)}`.trim()
 
   const sqlExportCommand = `
-pg_dump -h ${db_host} -p ${db_port} -d ${db_name} -U ${db_user} --table="${table?.schema}.${table?.name}" --data-only --column-inserts > ${outputName}.sql
+pg_dump -h ${db_host} -p ${db_port} -d ${db_name} -U ${db_user} --table="${tablePattern}" --data-only --column-inserts > ${quoteShellWord(`${outputName}.sql`)}
   `.trim()
 
   return (
