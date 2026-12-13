@@ -125,6 +125,7 @@ export const getAllTableRowsSql = ({
   filters = [],
   sorts = [],
   jsonColumnsAsText = false,
+  byteaColumnsAsText = false,
 }: {
   table: SupaTable
   filters?: Filter[]
@@ -134,6 +135,11 @@ export const getAllTableRowsSql = ({
    * `NULL`, which matters when generating SQL.
    */
   jsonColumnsAsText?: boolean
+  /**
+   * Return bytea columns as their text form (e.g. `\x0102`). Raw values arrive as serialized
+   * Buffers (`{"type":"Buffer","data":[1,2]}`), which exports would write out instead of the bytes.
+   */
+  byteaColumnsAsText?: boolean
 }): { sql: QueryFilter; cursorColumns: string[] | false } => {
   const query = new Query()
 
@@ -152,11 +158,20 @@ export const getAllTableRowsSql = ({
         .map((column) => safeSql`${ident(column.name)}::text`)
     : []
 
+  const byteaTextColumns = byteaColumnsAsText
+    ? table.columns
+        .filter((column) => column.format === 'bytea')
+        .map((column) => safeSql`${ident(column.name)}::text`)
+    : []
+
   let queryChains = query
     .from(table.name, table.schema ?? undefined)
     .select(
-      arrayBasedColumns.length > 0 || jsonTextColumns.length > 0
-        ? joinSqlFragments([safeSql`*`, ...arrayBasedColumns, ...jsonTextColumns], ',')
+      arrayBasedColumns.length > 0 || jsonTextColumns.length > 0 || byteaTextColumns.length > 0
+        ? joinSqlFragments(
+            [safeSql`*`, ...arrayBasedColumns, ...jsonTextColumns, ...byteaTextColumns],
+            ','
+          )
         : safeSql`*`
     )
 
@@ -253,6 +268,7 @@ export const fetchAllTableRows = async ({
     sorts,
     filters,
     jsonColumnsAsText,
+    byteaColumnsAsText: true,
   })
 
   const rowsPerPage = 500

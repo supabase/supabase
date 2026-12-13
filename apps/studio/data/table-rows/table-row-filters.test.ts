@@ -105,3 +105,29 @@ describe('getAllTableRowsSql jsonColumnsAsText', () => {
     expect(sql).not.toContain('::text')
   })
 })
+
+describe('getAllTableRowsSql byteaColumnsAsText', () => {
+  const byteaTable = {
+    id: 1,
+    name: 'files',
+    schema: 'public',
+    columns: [
+      { name: 'id', dataType: 'bigint', format: 'int8' },
+      { name: 'content', dataType: 'bytea', format: 'bytea' },
+    ],
+  } as unknown as SupaTable
+
+  // Raw bytea values arrive as serialized Node Buffers ({"type":"Buffer","data":[...]}),
+  // which exports would write out instead of the bytes
+  it('casts bytea columns to their hex text after the star select', () => {
+    const sql = String(
+      getAllTableRowsSql({ table: byteaTable, byteaColumnsAsText: true }).sql.toSql()
+    )
+    expect(sql).toContain('select *,content::text from')
+  })
+
+  it('leaves the select untouched by default', () => {
+    const sql = String(getAllTableRowsSql({ table: byteaTable }).sql.toSql())
+    expect(sql).not.toContain('::text')
+  })
+})
