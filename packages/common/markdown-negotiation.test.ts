@@ -58,6 +58,14 @@ describe('negotiateMarkdown', () => {
   })
 
   describe('q-value negotiation', () => {
+    it.each([
+      ['text/markdown;variant="plain,compact";q=0, text/html', 'pass'],
+      ['text/markdown;variant="a;q=0;b", text/html;q=0.5', 'markdown'],
+      ['application/json;profile="a\\",text/markdown,b"', 'not-acceptable'],
+    ])('ignores delimiters in quoted parameters of %s', (acceptHeader, decision) => {
+      expect(negotiateMarkdown({ acceptHeader }, { hasMarkdownVariant: true })).toBe(decision)
+    })
+
     it('serves HTML for browser-style Accept', () => {
       expect(
         negotiateMarkdown({ acceptHeader: BROWSER_ACCEPT }, { hasMarkdownVariant: true })
