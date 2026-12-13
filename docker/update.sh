@@ -17,12 +17,12 @@
 # .env.example are appended to your .env; existing values are kept as-is.
 #
 # By default it updates to the latest self-hosted/v* release tag (or 'master'
-# until the first tag exists). Pass --to to pin a specific tag/branch.
+# until the first tag exists). Pass --to to pin a specific tag.
 #
 # Usage:
 #   sh update.sh                       # update to the latest release tag
 #   sh update.sh --dry-run             # show what would change, write nothing
-#   sh update.sh --to <tag>            # update to a specific tag/branch
+#   sh update.sh --to <tag>            # update to a specific tag
 #   sh update.sh --from <ref>          # base to merge from (if no .supabase-version)
 #   sh update.sh --yes                 # don't prompt, even on breaking changes
 #
@@ -185,9 +185,9 @@ fetch_snapshot() {
        git -C "$_work" fetch --depth=1 --filter=blob:none -q origin "$_ref" 2>/dev/null && \
        git -C "$_work" checkout -q FETCH_HEAD 2>/dev/null && \
        [ -d "$_work/docker" ] && \
+       FETCHED_SHA=$(git -C "$_work" rev-parse HEAD) && \
        mkdir -p "$_dest" && \
        cp -rf "$_work/docker/." "$_dest/"; then
-        FETCHED_SHA=$(git -C "$_work" rev-parse HEAD)
         rm -rf "$_work"
     else
         rm -rf "$_work"
@@ -612,14 +612,11 @@ print_summary() {
     log "For what changed in this update, see CHANGELOG.md (from $BASE_REF to $TARGET_REF)."
 }
 
-# Stamp the tag name for a release tag, else the exact commit SHA (as setup.sh
-# does). A branch name would move, and the next update would use the branch's
-# new tip as its merge base.
+# Stamp a release tag by name and anything else by its commit. A ref that is
+# not a release tag can move, and the next update would merge from its new tip.
 write_stamp() {
-    case "$TARGET_REF" in
-        self-hosted/v*) _stamp_ref="$TARGET_REF" ;;
-        *)              _stamp_ref="$TARGET_SHA" ;;
-    esac
+    _stamp_ref="$TARGET_REF"
+    [ -n "$TARGET_VER" ] || _stamp_ref="$TARGET_SHA"
     {
         echo "# Supabase self-hosted version stamp. Managed by setup.sh / update.sh."
         echo "# Do not commit or edit by hand. Records the ref this deployment was based on."
