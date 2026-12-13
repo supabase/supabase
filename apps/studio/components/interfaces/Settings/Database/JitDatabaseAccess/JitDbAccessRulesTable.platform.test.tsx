@@ -1,10 +1,11 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { components } from 'api-types'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
 
 import type { JitUserRule } from './JitDbAccess.types'
+import { JitDbAccessConnectionString } from './JitDbAccessInfo'
 import { JitDbAccessRuleSheet } from './JitDbAccessRuleSheet'
 import { JitDbAccessRulesTable } from './JitDbAccessRulesTable'
 import { API_URL } from '@/lib/constants'
@@ -95,7 +96,7 @@ test('opens your read-only access sheet without exposing other members or manage
   fireEvent.click(within(table).getByRole('button', { name: 'View access' }))
   const sheet = await screen.findByRole('dialog')
   expect(await within(sheet).findByRole('textbox', { name: 'Connection string' })).toHaveValue(
-    'postgres://supabase_read_only_user:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres?sslmode=require'
+    'postgresql://supabase_read_only_user:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres?sslmode=require'
   )
   expect(screen.queryByRole('button', { name: 'Save rule' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Create rule' })).not.toBeInTheDocument()
@@ -178,17 +179,107 @@ test('shows IP restrictions and selects the active role for a single read-only c
   const field = within(sheet).getByRole('textbox', { name: 'Connection string' })
   expect(within(sheet).getAllByRole('textbox', { name: 'Connection string' })).toHaveLength(1)
   expect(field).toHaveValue(
-    'postgres://supabase_read_only_user:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres?sslmode=require'
+    'postgresql://supabase_read_only_user:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres?sslmode=require'
   )
   fireEvent.click(within(sheet).getByRole('combobox', { name: 'Connect as' }))
   const options = await screen.findByRole('listbox')
   expect(within(options).queryByRole('option', { name: 'expired_reader' })).not.toBeInTheDocument()
   fireEvent.click(within(options).getByRole('option', { name: 'reporting_reader' }))
   expect(field).toHaveValue(
-    'postgres://reporting_reader:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres?sslmode=require'
+    'postgresql://reporting_reader:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres?sslmode=require'
   )
+  expect(within(sheet).getAllByRole('button', { name: 'Copy' })).toHaveLength(1)
   expect(within(sheet).getByText('192.0.2.0/24')).toBeInTheDocument()
 })
+
+test('uses the shared pooler session endpoint with SSL and token authentication', async () => {
+  mockStatus([{ role: 'supabase_read_only_user' }])
+  addAPIMock({
+    method: 'get',
+    path: '/platform/projects/:ref/config/supavisor',
+    response: () =>
+      HttpResponse.json<components['schemas']['SupavisorConfigResponse_Output'][]>([
+        {
+          connection_string:
+            'postgresql://postgres.default:[YOUR-DATABASE-PASSWORD]@aws-1-test.pooler.supabase.com:6543/postgres',
+          connectionString:
+            'postgresql://postgres.default:[YOUR-DATABASE-PASSWORD]@aws-1-test.pooler.supabase.com:6543/postgres',
+          database_type: 'PRIMARY',
+          db_host: 'aws-1-test.pooler.supabase.com',
+          db_name: 'postgres',
+          db_port: 6543,
+          db_user: 'postgres.default',
+          default_pool_size: 15,
+          identifier: 'pooler',
+          is_using_scram_auth: true,
+          max_client_conn: 200,
+          pool_mode: 'transaction',
+        },
+      ]),
+  })
+  renderTable({ withSheet: true })
+  const table = await screen.findByRole('table')
+  fireEvent.click(within(table).getByRole('button', { name: 'View access' }))
+  const sheet = await screen.findByRole('dialog')
+  fireEvent.click(within(sheet).getByRole('combobox', { name: 'Connection method' }))
+  fireEvent.click(
+    within(await screen.findByRole('listbox')).getByRole('option', {
+      name: 'Shared pooler (session mode)',
+    })
+  )
+  const field = await within(sheet).findByRole('textbox', { name: 'Connection string' })
+  await waitFor(() =>
+    expect(field).toHaveValue(
+      'postgresql://supabase_read_only_user.default:[ACCOUNT_ACCESS_TOKEN]@aws-1-test.pooler.supabase.com:5432/postgres?sslmode=require&options=-c%20jit%3Dtrue'
+    )
+  )
+  const parsed = new URL(field.getAttribute('value') ?? '')
+  expect(decodeURIComponent(parsed.username)).toBe('supabase_read_only_user.default')
+  expect(parsed.hostname).toBe('aws-1-test.pooler.supabase.com')
+  expect(parsed.port).toBe('5432')
+  expect(parsed.searchParams.get('sslmode')).toBe('require')
+  expect(parsed.searchParams.get('options')).toBe('-c jit=true')
+  expect(within(sheet).getByRole('button', { name: 'Copy' })).toBeInTheDocument()
+})
+
+test.each(['unavailable', 'error'])(
+  'keeps direct connections usable when shared pooler configuration is %s',
+  async (state) => {
+    mockStatus([{ role: 'supabase_read_only_user' }])
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref/config/supavisor',
+      response: () =>
+        state === 'error'
+          ? HttpResponse.json<APIErrorBody>({ message: 'Forbidden' }, { status: 403 })
+          : HttpResponse.json<components['schemas']['SupavisorConfigResponse_Output'][]>([]),
+    })
+    renderTable({ withSheet: true })
+    const table = await screen.findByRole('table')
+    fireEvent.click(within(table).getByRole('button', { name: 'View access' }))
+    const sheet = await screen.findByRole('dialog')
+    fireEvent.click(within(sheet).getByRole('combobox', { name: 'Connection method' }))
+    fireEvent.click(
+      within(await screen.findByRole('listbox')).getByRole('option', {
+        name: 'Shared pooler (session mode)',
+      })
+    )
+    expect(await within(sheet).findByText('Connection string unavailable.')).toBeInTheDocument()
+    expect(
+      within(sheet).queryByRole('textbox', { name: 'Connection string' })
+    ).not.toBeInTheDocument()
+    expect(within(sheet).queryByText(/Replace.*ACCOUNT_ACCESS_TOKEN/)).not.toBeInTheDocument()
+    expect(within(sheet).queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument()
+    fireEvent.click(within(sheet).getByRole('combobox', { name: 'Connection method' }))
+    fireEvent.click(
+      within(await screen.findByRole('listbox')).getByRole('option', { name: 'Direct connection' })
+    )
+    expect(await within(sheet).findByRole('button', { name: 'Copy' })).toBeInTheDocument()
+    expect(within(sheet).getByRole('textbox', { name: 'Connection string' })).toHaveValue(
+      'postgresql://supabase_read_only_user:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres?sslmode=require'
+    )
+  }
+)
 
 test('shows the normal empty state for a manager with no saved access rules', async () => {
   mockStatus([])
@@ -210,4 +301,40 @@ test('marks your saved access rule with You for a manager', async () => {
   })
   const table = await screen.findByRole('table')
   expect(within(table).getByText('You')).toBeInTheDocument()
+})
+
+test('builds the direct token URI from the public host when the internal connection string is encrypted', async () => {
+  mockProjectGrantContext({ ref: 'default' })
+  addAPIMock({
+    method: 'get',
+    path: '/platform/projects/:ref',
+    response: () =>
+      HttpResponse.json<components['schemas']['ProjectDetailResponse_Output']>({
+        cloud_provider: 'AWS',
+        connectionString: 'encrypted-internal-value',
+        db_host: 'db.default.supabase.co',
+        dbVersion: '17.6',
+        high_availability: false,
+        id: 1,
+        inserted_at: '',
+        integration_source: null,
+        is_branch_enabled: false,
+        is_physical_backups_enabled: false,
+        name: 'Test',
+        organization_id: 1,
+        ref: 'default',
+        region: 'us-east-1',
+        restUrl: '',
+        status: 'ACTIVE_HEALTHY',
+        subscription_id: '',
+        updated_at: '',
+      }),
+  })
+  customRender(<JitDbAccessConnectionString {...{ role: 'reader' }} />, {
+    profileContext: createMockProfileContext(),
+    authContext: createMockAuthContext(),
+  })
+  expect(await screen.findByRole('textbox', { name: 'Connection string' })).toHaveValue(
+    'postgresql://reader:[ACCOUNT_ACCESS_TOKEN]@db.default.supabase.co:5432/postgres?sslmode=require'
+  )
 })

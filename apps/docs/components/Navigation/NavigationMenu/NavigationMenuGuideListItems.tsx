@@ -4,12 +4,14 @@ import {
   NavSectionList,
 } from '~/components/Navigation/NavSection'
 import { useDocsPathname } from '~/features/IaNav'
+import { OVERVIEW_SECTION_GAP_CLASS } from '@/features/IaNav/constants'
 import { listsPage } from '~/features/IaNav/navTree'
 import { useTheme } from 'next-themes'
 import Image from 'next/legacy/image'
 import Link from 'next/link'
 import { Accordion } from 'radix-ui'
 import React, { useState, type PropsWithChildren } from 'react'
+import { cn } from 'ui'
 
 import MenuIconPicker from './MenuIconPicker'
 import { SidebarGroupLabel } from './SidebarGroupLabel'
@@ -285,7 +287,12 @@ const Content = (props) => {
                   <span className="font-mono text-xs uppercase text-foreground font-medium tracking-wider layout-v2:hidden">
                     {entry.name}
                   </span>
-                  <SidebarGroupLabel className="hidden layout-v2:flex pt-6 pb-1.5 group-first/entry:pt-2">
+                  <SidebarGroupLabel
+                    className={cn(
+                      'hidden layout-v2:flex pt-6 pb-1.5 group-first/entry:pt-2',
+                      OVERVIEW_SECTION_GAP_CLASS
+                    )}
+                  >
                     {entry.shortName ?? entry.name}
                   </SidebarGroupLabel>
                   <ul className="flex flex-col gap-2.5 layout-v2:gap-0">
@@ -307,4 +314,4 @@ const Content = (props) => {
   )
 }
 
-export default React.memo(Content)
+export const NavigationMenuGuideListItems = React.memo(Content)

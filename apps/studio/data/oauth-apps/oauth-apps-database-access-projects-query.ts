@@ -5,6 +5,7 @@ import {
   getOrganizationProjects,
   type OrgProject,
 } from '@/data/projects/org-projects-infinite-query'
+import { PROJECT_STATUS } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type OAuthDatabaseAccessProjectsVariables = { slug?: string }
@@ -22,7 +23,11 @@ async function getOAuthDatabaseAccessProjects(
 
   while (true) {
     const result = await getOrganizationProjects({ slug, page }, signal)
-    projects.push(...result.projects)
+    // Paused projects are skipped: they can't be checked for readiness, and ineligible projects
+    // are refused by the partner's setup step anyway
+    projects.push(
+      ...result.projects.filter((project) => project.status !== PROJECT_STATUS.INACTIVE)
+    )
     const pagination = result.pagination
     if (!pagination || pagination.offset + pagination.limit >= pagination.count) return projects
     page += 1

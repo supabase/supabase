@@ -1,4 +1,5 @@
 import type { WebhookScopeParams } from './platform-webhooks-fetchers'
+import type { DeliveryFilters } from '@/components/interfaces/Platform/Webhooks/PlatformWebhooksDeliveryFilters.utils'
 
 const scopeId = (scope: WebhookScopeParams) =>
   scope.scope === 'organization' ? scope.orgSlug : scope.projectRef
@@ -24,8 +25,13 @@ export const platformWebhooksKeys = {
     endpointId: string | undefined,
     size?: number,
     after?: string,
-    before?: string
-  ) => [...platformWebhooksKeys.deliveriesAll(scope, endpointId), { size, after, before }] as const,
+    before?: string,
+    filters?: DeliveryFilters
+  ) =>
+    [
+      ...platformWebhooksKeys.deliveriesAll(scope, endpointId),
+      { size, after, before, filters },
+    ] as const,
   delivery: (scope: WebhookScopeParams, endpointId: string | undefined, id: string | undefined) =>
     [
       'platform-webhooks',

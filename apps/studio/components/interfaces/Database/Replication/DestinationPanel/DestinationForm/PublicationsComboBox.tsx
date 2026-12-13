@@ -29,12 +29,14 @@ import { useReplicationPublicationNamesQuery } from '@/data/replication/publicat
 
 interface PublicationsComboBoxProps {
   sourceId?: number
+  clusterId?: string
   field: ControllerRenderProps<DestinationPanelSchemaType, 'publicationName'>
   onNewPublicationClick: () => void
 }
 
 export const PublicationsComboBox = ({
   sourceId,
+  clusterId,
   field,
   onNewPublicationClick,
 }: PublicationsComboBoxProps) => {
@@ -50,7 +52,7 @@ export const PublicationsComboBox = ({
     isFetching,
     isError,
     refetch: refetchPublications,
-  } = useReplicationPublicationNamesQuery({ projectRef, sourceId })
+  } = useReplicationPublicationNamesQuery({ projectRef, clusterId, sourceId })
   const isLoadingStateVisible = isMetadataListLoading(isPending || isFetching, publications.length)
   const isErrorStateVisible = isMetadataListErrorVisible(isError, publications.length)
   const { handleOpenChange: handleRefreshPublicationsOnOpen } = useRefreshOnOpen({

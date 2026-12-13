@@ -23,6 +23,9 @@ export const IA_NAV_CACHE_SCRIPT = `try{var V=${JSON.stringify(VARIANTS)};var o=
 
 export const IA_NAV_PENDING_CLASS = 'in-data-[ia-nav=option-1]:invisible'
 
+// the docs sidebar nav sets data-has-overview when the getting started row is above the first section label
+export const OVERVIEW_SECTION_GAP_CLASS = 'lg:in-data-has-overview:group-first/entry:pt-6'
+
 // Requests that force a variant are rewritten under this segment so the server HTML has its nav.
 export const IA_NAV_ROUTE_SEGMENT = 'ia'
 

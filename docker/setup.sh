@@ -436,13 +436,13 @@ sed -i.old \
     -e "s|^PROXY_DOMAIN=.*$|PROXY_DOMAIN=${proxy_domain}|" \
     -e "s|^CERTBOT_EMAIL=.*$|CERTBOT_EMAIL=${certbot_email}|" \
     .env
-rm -f .env.old
 
 log "Generating secrets and legacy API keys"
 sh utils/generate-keys.sh --update-env
 
 log "Generating asymmetric key pair and opaque API keys"
 sh utils/add-new-auth-keys.sh --update-env
+rm -f .env.old
 
 write_version_stamp "$RESOLVED_REF"
 
