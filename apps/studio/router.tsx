@@ -6,7 +6,6 @@ import { routeTree } from './routeTree.gen'
 import { initSentryTanStackClient } from './sentry.tanstack'
 import { getQueryClient } from '@/data/query-client'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
-import { installTranslationDomGuard } from '@/lib/translation-dom-guard'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -43,9 +42,6 @@ export function getRouter() {
   // instance, which the tracing integration needs.
   // No-op on the server and when no DSN is configured (see module).
   initSentryTanStackClient(router)
-
-  // Keeps Google Translate's DOM rewrites from crashing the page (no-op on the server)
-  installTranslationDomGuard()
 
   setupRouterSsrQueryIntegration({ router, queryClient: context.queryClient })
 

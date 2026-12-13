@@ -9284,6 +9284,100 @@ export interface operations {
   'v2-organizations-slug-webhooks-endpoints-id-deliveries-get': {
     parameters: {
       query?: {
+        filter?: {
+          /**
+           * @description Filter deliveries by attempt timestamp.
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `lt` - Less than: `lt(value)`.
+           *     - `lte` - Less than or equal: `lte(value)`.
+           *     - `gt` - Greater than: `gt(value)`.
+           *     - `gte` - Greater than or equal: `gte(value)`.
+           *     - `and` - Logical AND of multiple conditions: `and(gt(v1),lt(v2))`. Supports 1 level of nesting.
+           *     - `or` - Logical OR of multiple conditions: `or(v1,gt(v2))`. Supports 1 level of nesting.
+           * @example and(gte(2026-01-01T00:00:00.000Z),lte(2026-03-31T23:59:59.999Z)
+           */
+          attempt_timestamp?: string
+          /**
+           * @description Filter deliveries by their event's type:
+           *
+           *
+           *       - `v1.project.paused`
+           *     - `v1.project.created`
+           *     - `v1.project.restored`
+           *     - `v1.project.transferred`
+           *     - `v1.project.removed`
+           *     - `v1.project.restarted`
+           *     - `v1.project.status.changed`
+           *     - `v1.project.backup.started`
+           *     - `v1.project.branch.created`
+           *     - `v1.project.branch.updated`
+           *     - `v1.project.branch.removed`
+           *     - `v1.project.secrets.leaked`
+           *     - `v1.organization.member.invitation.created`
+           *     - `v1.organization.member.invitation.canceled`
+           *     - `v1.organization.member.added`
+           *     - `v1.organization.member.removed`
+           *     - `v1.organization.member.role.assigned`
+           *     - `v1.organization.member.role.removed`
+           *     - `v1.organization.member.role.updated`
+           *     - `v1.organization.billing.plan.upgraded`
+           *     - `v1.organization.billing.plan.downgraded`
+           *     - `v1.organization.secrets.leaked`
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `neq` - Not equal: `neq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           * @example in(v1.project.paused,v1.project.restarted)
+           */
+          'event.type'?: string
+          /**
+           * @description Filter deliveries by response's HTTP status code.
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `neq` - Not equal: `neq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           *     - `lt` - Less than: `lt(value)`.
+           *     - `lte` - Less than or equal: `lte(value)`.
+           *     - `gt` - Greater than: `gt(value)`.
+           *     - `gte` - Greater than or equal: `gte(value)`.
+           *     - `and` - Logical AND of multiple conditions: `and(gt(v1),lt(v2))`. Supports 1 level of nesting.
+           *     - `or` - Logical OR of multiple conditions: `or(v1,gt(v2))`. Supports 1 level of nesting.
+           * @example 204
+           */
+          response_code?: string
+          /**
+           * @description Filter deliveries by status:
+           *
+           *       - `pending`
+           *     - `success`
+           *     - `failure`
+           *     - `skipped`
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `neq` - Not equal: `neq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           *     - `and` - Logical AND of multiple conditions: `and(gt(v1),lt(v2))`. Supports 1 level of nesting.
+           *     - `or` - Logical OR of multiple conditions: `or(v1,gt(v2))`. Supports 1 level of nesting.
+           * @example pending
+           */
+          status?: string
+        }
         page?: {
           /**
            * Format: uuid
@@ -9296,7 +9390,7 @@ export interface operations {
            */
           before?: string
           /**
-           * @description Up to how many records to return.
+           * @description String-encoded number specifying up to how many records to return. Default: 20.
            *
            *     Minimum: 1. Maximum: 100.
            * @default 20
@@ -16793,6 +16887,100 @@ export interface operations {
   'v2-projects-ref-webhooks-endpoints-id-deliveries-get': {
     parameters: {
       query?: {
+        filter?: {
+          /**
+           * @description Filter deliveries by attempt timestamp.
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `lt` - Less than: `lt(value)`.
+           *     - `lte` - Less than or equal: `lte(value)`.
+           *     - `gt` - Greater than: `gt(value)`.
+           *     - `gte` - Greater than or equal: `gte(value)`.
+           *     - `and` - Logical AND of multiple conditions: `and(gt(v1),lt(v2))`. Supports 1 level of nesting.
+           *     - `or` - Logical OR of multiple conditions: `or(v1,gt(v2))`. Supports 1 level of nesting.
+           * @example and(gte(2026-01-01T00:00:00.000Z),lte(2026-03-31T23:59:59.999Z)
+           */
+          attempt_timestamp?: string
+          /**
+           * @description Filter deliveries by their event's type:
+           *
+           *
+           *       - `v1.project.paused`
+           *     - `v1.project.created`
+           *     - `v1.project.restored`
+           *     - `v1.project.transferred`
+           *     - `v1.project.removed`
+           *     - `v1.project.restarted`
+           *     - `v1.project.status.changed`
+           *     - `v1.project.backup.started`
+           *     - `v1.project.branch.created`
+           *     - `v1.project.branch.updated`
+           *     - `v1.project.branch.removed`
+           *     - `v1.project.secrets.leaked`
+           *     - `v1.organization.member.invitation.created`
+           *     - `v1.organization.member.invitation.canceled`
+           *     - `v1.organization.member.added`
+           *     - `v1.organization.member.removed`
+           *     - `v1.organization.member.role.assigned`
+           *     - `v1.organization.member.role.removed`
+           *     - `v1.organization.member.role.updated`
+           *     - `v1.organization.billing.plan.upgraded`
+           *     - `v1.organization.billing.plan.downgraded`
+           *     - `v1.organization.secrets.leaked`
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `neq` - Not equal: `neq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           * @example in(v1.project.paused,v1.project.restarted)
+           */
+          'event.type'?: string
+          /**
+           * @description Filter deliveries by response's HTTP status code.
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `neq` - Not equal: `neq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           *     - `lt` - Less than: `lt(value)`.
+           *     - `lte` - Less than or equal: `lte(value)`.
+           *     - `gt` - Greater than: `gt(value)`.
+           *     - `gte` - Greater than or equal: `gte(value)`.
+           *     - `and` - Logical AND of multiple conditions: `and(gt(v1),lt(v2))`. Supports 1 level of nesting.
+           *     - `or` - Logical OR of multiple conditions: `or(v1,gt(v2))`. Supports 1 level of nesting.
+           * @example 204
+           */
+          response_code?: string
+          /**
+           * @description Filter deliveries by status:
+           *
+           *       - `pending`
+           *     - `success`
+           *     - `failure`
+           *     - `skipped`
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `neq` - Not equal: `neq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           *     - `and` - Logical AND of multiple conditions: `and(gt(v1),lt(v2))`. Supports 1 level of nesting.
+           *     - `or` - Logical OR of multiple conditions: `or(v1,gt(v2))`. Supports 1 level of nesting.
+           * @example pending
+           */
+          status?: string
+        }
         page?: {
           /**
            * Format: uuid
@@ -16805,7 +16993,7 @@ export interface operations {
            */
           before?: string
           /**
-           * @description Up to how many records to return.
+           * @description String-encoded number specifying up to how many records to return. Default: 20.
            *
            *     Minimum: 1. Maximum: 100.
            * @default 20

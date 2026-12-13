@@ -26,6 +26,8 @@ import {
 
 interface BatchRestartDialogProps {
   pipelineStatusName?: PipelineStatusName
+  /** The cluster this pipeline belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
   open: boolean
   onOpenChange: (open: boolean) => void
   mode: 'all' | 'errored'
@@ -38,6 +40,7 @@ interface BatchRestartDialogProps {
 }
 
 export const BatchRestartDialog = ({
+  clusterId,
   open,
   onOpenChange,
   mode,
@@ -50,7 +53,7 @@ export const BatchRestartDialog = ({
   onResetComplete,
 }: BatchRestartDialogProps) => {
   const { ref: projectRef, pipelineId } = useParams()
-  const { runWithRequestStatus } = usePipelineRequestStatus()
+  const { runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
   const restartRequestStatus = getRestartRequestStatus(pipelineStatusName)
   const affectedTables = useMemo(() => {
     if (mode === 'all') {
@@ -83,6 +86,7 @@ export const BatchRestartDialog = ({
       await runWithRequestStatus(pipelineId, restartRequestStatus, () =>
         rollbackTables({
           projectRef,
+          clusterId,
           pipelineId,
           target: mode === 'all' ? { type: 'all_tables' } : { type: 'all_errored_tables' },
         })
