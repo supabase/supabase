@@ -143,6 +143,36 @@ export function resolveEditCellConflicts(
   return { action: 'add' }
 }
 
+/**
+ * Checks whether a cell edit effectively reverts the value back to its original DB value.
+ * Preserves the distinction between falsy numbers (0, 1) and null/empty/boolean values,
+ * as well as between the literal string `'null'` and SQL `null`.
+ */
+function isCellValueUnchanged(oldValue: unknown, newValue: unknown): boolean {
+  if (oldValue === newValue) return true
+
+  // Cell editors emit stringified numbers for numeric columns, whereas null/empty/boolean
+  // must never coerce to 0 or 1 via Number(newValue).
+  if (typeof oldValue === 'number') {
+    const isNumericCandidate =
+      typeof newValue === 'number' || (typeof newValue === 'string' && newValue.trim() !== '')
+    if (isNumericCandidate && Number(oldValue) === Number(newValue)) {
+      return true
+    }
+  }
+
+  // Guard `newValue !== null` because `typeof null === 'object'` in JS, which would
+  // otherwise parse a text literal `'null'` into `null` and drop edits setting SQL NULL.
+  if (newValue !== null && typeof newValue === 'object') {
+    const parsedOldValue = typeof oldValue === 'string' ? tryParseJson(oldValue) : oldValue
+    if (isEqual(parsedOldValue, newValue)) {
+      return true
+    }
+  }
+
+  return false
+}
+
 export function upsertOperation(
   operations: readonly QueuedOperation[],
   newOperation: NewQueuedOperation
@@ -171,11 +201,7 @@ export function upsertOperation(
 
       const { oldValue, newValue } = queuedOperation.payload
       // [Joshen] These comparisons by data type are because of how the table editor renders the values
-      if (
-        (typeof oldValue === 'number' && Number(oldValue) === Number(newValue)) ||
-        (typeof newValue === 'object' && isEqual(tryParseJson(oldValue), newValue)) ||
-        oldValue === newValue
-      ) {
+      if (isCellValueUnchanged(oldValue, newValue)) {
         updatedOperations.splice(existingOpIndex, 1)
         return { operations: updatedOperations }
       }

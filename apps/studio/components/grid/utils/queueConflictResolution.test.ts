@@ -638,6 +638,164 @@ describe('upsertOperation', () => {
     expect(result.operations).toHaveLength(0)
   })
 
+  test('should preserve operation when numeric 0 oldValue is updated to null, empty string, whitespace, or boolean', () => {
+    const createExistingOp = (): QueuedOperation => ({
+      id: 'edit_cell_content:1:count:id:1',
+      type: QueuedOperationType.EDIT_CELL_CONTENT,
+      tableId: 1,
+      timestamp: Date.now() - 1000,
+      payload: {
+        rowIdentifiers: { id: 1 },
+        columnName: 'count',
+        oldValue: 0,
+        newValue: 5,
+        table: mockTable,
+      },
+    })
+
+    for (const newValue of [null, '', '   ', false]) {
+      const result = upsertOperation([createExistingOp()], {
+        type: QueuedOperationType.EDIT_CELL_CONTENT,
+        tableId: 1,
+        payload: {
+          rowIdentifiers: { id: 1 },
+          columnName: 'count',
+          oldValue: 5,
+          newValue,
+          table: mockTable,
+        },
+      })
+
+      expect(result.operations).toHaveLength(1)
+      expect((result.operations[0].payload as any).oldValue).toBe(0)
+      expect((result.operations[0].payload as any).newValue).toBe(newValue)
+    }
+  })
+
+  test('should preserve operation when numeric 1 oldValue is updated to boolean true', () => {
+    const existingOp: QueuedOperation = {
+      id: 'edit_cell_content:1:flag:id:1',
+      type: QueuedOperationType.EDIT_CELL_CONTENT,
+      tableId: 1,
+      timestamp: Date.now() - 1000,
+      payload: {
+        rowIdentifiers: { id: 1 },
+        columnName: 'flag',
+        oldValue: 1,
+        newValue: 5,
+        table: mockTable,
+      },
+    }
+
+    const result = upsertOperation([existingOp], {
+      type: QueuedOperationType.EDIT_CELL_CONTENT,
+      tableId: 1,
+      payload: {
+        rowIdentifiers: { id: 1 },
+        columnName: 'flag',
+        oldValue: 5,
+        newValue: true,
+        table: mockTable,
+      },
+    })
+
+    expect(result.operations).toHaveLength(1)
+    expect((result.operations[0].payload as any).oldValue).toBe(1)
+    expect((result.operations[0].payload as any).newValue).toBe(true)
+  })
+
+  test('should preserve operation when text "null" oldValue is updated to SQL null', () => {
+    const existingOp: QueuedOperation = {
+      id: 'edit_cell_content:1:label:id:1',
+      type: QueuedOperationType.EDIT_CELL_CONTENT,
+      tableId: 1,
+      timestamp: Date.now() - 1000,
+      payload: {
+        rowIdentifiers: { id: 1 },
+        columnName: 'label',
+        oldValue: 'null',
+        newValue: 'temporary',
+        table: mockTable,
+      },
+    }
+
+    const result = upsertOperation([existingOp], {
+      type: QueuedOperationType.EDIT_CELL_CONTENT,
+      tableId: 1,
+      payload: {
+        rowIdentifiers: { id: 1 },
+        columnName: 'label',
+        oldValue: 'temporary',
+        newValue: null,
+        table: mockTable,
+      },
+    })
+
+    expect(result.operations).toHaveLength(1)
+    expect((result.operations[0].payload as any).oldValue).toBe('null')
+    expect((result.operations[0].payload as any).newValue).toBeNull()
+  })
+
+  test('should remove operation when numeric 0 oldValue is reverted to "0" or 0, and null is reverted to null', () => {
+    const createNumericOp = (): QueuedOperation => ({
+      id: 'edit_cell_content:1:count:id:1',
+      type: QueuedOperationType.EDIT_CELL_CONTENT,
+      tableId: 1,
+      timestamp: Date.now() - 1000,
+      payload: {
+        rowIdentifiers: { id: 1 },
+        columnName: 'count',
+        oldValue: 0,
+        newValue: 5,
+        table: mockTable,
+      },
+    })
+
+    for (const revertedValue of ['0', '0.0', 0]) {
+      const result = upsertOperation([createNumericOp()], {
+        type: QueuedOperationType.EDIT_CELL_CONTENT,
+        tableId: 1,
+        payload: {
+          rowIdentifiers: { id: 1 },
+          columnName: 'count',
+          oldValue: 5,
+          newValue: revertedValue,
+          table: mockTable,
+        },
+      })
+
+      expect(result.operations).toHaveLength(0)
+    }
+
+    const nullOp: QueuedOperation = {
+      id: 'edit_cell_content:1:label:id:1',
+      type: QueuedOperationType.EDIT_CELL_CONTENT,
+      tableId: 1,
+      timestamp: Date.now() - 1000,
+      payload: {
+        rowIdentifiers: { id: 1 },
+        columnName: 'label',
+        oldValue: null,
+        newValue: 'temporary',
+        table: mockTable,
+      },
+    }
+
+    const nullRevertResult = upsertOperation([nullOp], {
+      type: QueuedOperationType.EDIT_CELL_CONTENT,
+      tableId: 1,
+      payload: {
+        rowIdentifiers: { id: 1 },
+        columnName: 'label',
+        oldValue: 'temporary',
+        newValue: null,
+        table: mockTable,
+      },
+    })
+
+    expect(nullRevertResult.operations).toHaveLength(0)
+  })
+
   test('should update existing DELETE_ROW operation', () => {
     const existingOp: QueuedOperation = {
       id: 'delete_row:1:id:1',
