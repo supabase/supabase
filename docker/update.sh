@@ -15,8 +15,8 @@
 # What it never touches: .env values you set, docker-compose.override.yml, and
 # the data directories (volumes/db/data, volumes/storage, etc.). New keys from
 # .env.example are appended to your .env; existing values are kept as-is.
-# Use KEY=value assignments, as in .env.example. The updater stops if it sees
-# a spaced or colon-delimited assignment.
+# Write .env assignments as KEY=value at the start of a line, as in
+# .env.example. The updater stops if it finds any other form.
 #
 # By default it updates to the latest self-hosted/v* release tag (or 'master'
 # until the first tag exists). Pass --to to pin a specific tag/branch.
@@ -148,51 +148,22 @@ read_stamp_ref() {
     [ -n "$val" ] && printf '%s' "$val"
 }
 
-# env_has_key <key> <file> - recognize canonical assignments, even commented
-# (e.g. "#GOOGLE_ENABLED="), so intentionally disabled keys are not re-added.
+# env_has_key <key> <file> - true if the key appears as KEY=, even commented
+# (e.g. "#GOOGLE_ENABLED="), so we never re-add a key the user disabled on purpose.
 env_has_key() {
     grep -qE "^[[:space:]]*#?[[:space:]]*$1=" "$2" 2>/dev/null
 }
 
+# Compose also reads "KEY = value", "KEY: value", "export KEY=value" and
+# indented keys. The self-hosted scripts match "^KEY=" only, so they would add
+# a second assignment for such a key, and Compose uses the last one.
 check_env_assignment_format() {
-    # Report key names and line numbers only. Values can contain secrets.
-    unsupported=$(awk -v single_quote="'" '
-        function ends_quoted_value(value, quote,    i, char) {
-            for (i = 1; i <= length(value); i++) {
-                char = substr(value, i, 1)
-                if (char == "\\") i++
-                else if (char == quote) return 1
-            }
-            return 0
-        }
-
-        # Quoted values can span lines. Their contents are not assignments.
-        open_quote != "" {
-            if (ends_quoted_value($0, open_quote)) open_quote = ""
-            next
-        }
-
-        /^[A-Za-z_][A-Za-z0-9_.-]*=/ {
-            value = $0
-            sub(/^[^=]*=[[:blank:]]*/, "", value)
-            quote = substr(value, 1, 1)
-            if ((quote == single_quote || quote == "\"") &&
-                !ends_quoted_value(substr(value, 2), quote)) open_quote = quote
-            next
-        }
-
-        /^[[:blank:]]*[A-Za-z_][A-Za-z0-9_]*[[:blank:]]*[:=]/ {
-            key = $0
-            sub(/^[[:blank:]]*/, "", key)
-            sub(/[[:blank:]]*[:=].*$/, "", key)
-            printf "  .env:%d: %s\n", NR, key
-        }
-    ' .env) || die "Could not read .env."
-    if [ -n "$unsupported" ]; then
-        warn "Unsupported .env assignment format:"
-        printf '%s\n' "$unsupported" >&2
-        die "Use KEY=value with no leading whitespace or spaces before =, then rerun the updater."
-    fi
+    # -o prints the key only: values can contain secrets.
+    _bad=$(grep -noE '^[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*[[:space:]]*[=:]' .env | \
+        grep -vE '^[0-9]+:[A-Za-z_][A-Za-z0-9_]*=$') || return 0
+    warn "Unsupported .env assignment format (line:key):"
+    printf '%s\n' "$_bad" | sed 's/^/    /' >&2
+    die "Write each of these as KEY=value at the start of the line, then re-run the updater."
 }
 
 record() { printf '%s:%s\n' "$1" "$2" >> "$REPORT"; }
