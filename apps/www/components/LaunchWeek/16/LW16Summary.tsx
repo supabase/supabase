@@ -91,6 +91,8 @@ export const LW16Summary = ({ currentPath }: { currentPath: string }) => {
           const isNext = day.id === nextDayId
           const isCurrent = day.id === currentDayId
           const hasBand = isCurrent || day.id === latestDayId
+          // the link of a single post covers the whole row. two covers would stack, so each link keeps its text
+          const rowCover = day.posts.length === 1 && 'after:absolute after:inset-0'
 
           if (!day.shipped && !isNext) {
             return (
@@ -137,7 +139,10 @@ export const LW16Summary = ({ currentPath }: { currentPath: string }) => {
                           <a
                             href="#"
                             aria-current="page"
-                            className="inline-flex items-center gap-2 text-foreground decoration-1 underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline"
+                            className={cn(
+                              'inline-flex items-center gap-2 text-foreground decoration-1 underline-offset-4 hover:underline focus-visible:underline',
+                              rowCover
+                            )}
                           >
                             {post.title}
                             <ArrowUp
@@ -149,7 +154,10 @@ export const LW16Summary = ({ currentPath }: { currentPath: string }) => {
                         ) : (
                           <Link
                             href={post.blog}
-                            className="text-foreground decoration-1 underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline"
+                            className={cn(
+                              'text-foreground decoration-1 underline-offset-4 hover:underline focus-visible:underline',
+                              rowCover
+                            )}
                           >
                             {post.title}
                           </Link>
@@ -304,7 +312,7 @@ const Stickers = ({
               'absolute inset-0 bg-linear-to-r',
               layout === 'sealed'
                 ? 'from-alternative/90 to-alternative/50'
-                : 'from-alternative/60 to-alternative/0 transition-opacity duration-300 group-hover:opacity-0 group-focus-within:opacity-0 motion-reduce:transition-none'
+                : 'from-alternative/60 to-alternative/0 transition-opacity duration-300 group-hover:from-surface-75/60 group-hover:opacity-0 group-focus-within:from-surface-75/60 group-focus-within:opacity-0 motion-reduce:transition-none'
             )}
           />
         )}

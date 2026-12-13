@@ -18,6 +18,57 @@ export type TelemetryGroups = {
 }
 
 /**
+ * Category of a failed data-changing action, sent as `errorType` next to `result: 'error'`. A fixed
+ * list so the event never carries an error message, which can quote the customer's data.
+ */
+export type MutationErrorType =
+  | 'validation'
+  | 'permission'
+  | 'not_found'
+  | 'rate_limited'
+  | 'timeout'
+  | 'network'
+  | 'server'
+  | 'unknown'
+
+/**
+ * The user actions tracked by `resource_action_completed`, in `resource_action` form. A mutation
+ * hook opts in with `meta: { telemetry: '<name>' }`. Only add user-initiated actions that create,
+ * edit or delete data: never a mutation that only reads data or runs in the background.
+ */
+export type MutationTelemetryName =
+  | 'api_key_create'
+  | 'api_key_delete'
+  | 'project_update'
+  | 'project_pause'
+  | 'project_resume'
+  | 'project_restart'
+  | 'project_restart_services'
+  | 'project_transfer'
+  | 'replica_restart'
+
+/**
+ * Triggered once when the request of a mutation that opted in with `meta: { telemetry }` settles,
+ * after any retries and before the mutation hook's own callbacks run. Fires on success and on error.
+ *
+ * @group Events
+ * @source studio
+ * @page any
+ */
+export interface ResourceActionCompletedEvent {
+  action: 'resource_action_completed'
+  properties: {
+    /** The user action, in `resource_action` form */
+    resourceAction: MutationTelemetryName
+    /** Whether the request succeeded or failed */
+    result: 'success' | 'error'
+    /** Category of the error. Only on error. Never the error message. */
+    errorType?: MutationErrorType
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * Product area attached automatically to Studio telemetry events from the active route.
  */
 export const TELEMETRY_FEATURE_AREAS = [
@@ -2350,6 +2401,46 @@ export interface SqlEditorSettingUpdatedEvent {
 }
 
 /**
+ * A query run from the SQL editor returned, with a result or an error. Fires once for each run
+ * that `sql_editor_query_run_button_clicked` counts, after the response arrives.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorQueryCompletedEvent {
+  action: 'sql_editor_query_completed'
+  properties: {
+    /** Which backend the query ran against. */
+    source: 'database' | 'logs'
+    /** Whether the query returned rows or an error. */
+    result: 'success' | 'error'
+    /**
+     * Size of the result, only on success. `zero`: no rows. `inRowLimit`: one or more rows, and the
+     * SQL editor's row limit didn't cut them off. `aboveRowLimit`: the SQL editor added its row
+     * limit to the query and the result reached it, so more rows may exist. Logs queries have no
+     * row limit, so they never send `aboveRowLimit`.
+     */
+    resultSize?: 'zero' | 'inRowLimit' | 'aboveRowLimit'
+    /** Category of the error. Only on error. Never the error message. */
+    errorType?:
+      | 'sql_error'
+      | 'connection_timeout'
+      | 'session_pool_limit'
+      | 'network_unreachable'
+      | 'request_aborted'
+      | 'platform_error'
+      | 'api_error'
+      | 'malformed_response'
+      | 'logs_query_error'
+      | 'unexpected'
+    /** Postgres SQLSTATE code (e.g. `42601`) when Postgres rejected the SQL. Only on error. */
+    sqlState?: string
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User clicked on the "Cancel subscription" Button on the billing settings page.
  *
  * @group Events
@@ -3127,6 +3218,60 @@ export interface OrgListSearchSubmittedEvent {
   properties: {
     /** Number of organizations matching the search. The search text is never sent. */
     orgCount: number
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when accepting an organization invite succeeds on the invite page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteCompletedEvent {
+  action: 'organization_invite_completed'
+  properties: {
+    /**
+     * Whether the joined organization was in the organizations list refetched after the accept.
+     * Omitted when that list has not loaded.
+     */
+    orgInListAfterAccept?: boolean
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when the Decline link is clicked on the organization invite page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteDeclineButtonClickedEvent {
+  action: 'organization_invite_decline_button_clicked'
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered once when the invite lookup on the organization invite page resolves to a screen
+ * where the invite cannot be accepted.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteFailedEvent {
+  action: 'organization_invite_failed'
+  properties: {
+    /** Why the invite cannot be accepted. `no_longer_valid` means already accepted or declined. */
+    failureReason:
+      | 'expired'
+      | 'wrong_account'
+      | 'invalid'
+      | 'no_longer_valid'
+      | 'mfa_required'
+      | 'error'
   }
   groups: Omit<TelemetryGroups, 'project'>
 }
@@ -4167,6 +4312,29 @@ export interface ApiDocsCodeCopyButtonClickedEvent {
     selectedLanguage?: string
   }
   groups: Partial<TelemetryGroups>
+}
+
+/**
+ * User added an auth user from the Auth Users page, either by creating the user
+ * directly or by sending an invitation email. Fires after the request succeeds.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/auth/users
+ */
+export interface AuthUserCreatedEvent {
+  action: 'auth_user_created'
+  properties: {
+    /**
+     * How the user was added: created with a password, or invited by email
+     */
+    method: 'create' | 'invite'
+    /**
+     * Whether "Auto confirm user" was checked. Only sent when method is create
+     */
+    autoConfirm?: boolean
+  }
+  groups: TelemetryGroups
 }
 
 /**
@@ -5874,6 +6042,7 @@ export interface LegacyApiKeysUpdatedEvent {
  * @hidden
  */
 export type TelemetryEvent =
+  | ResourceActionCompletedEvent
   | AccountRecoveryReminderExposedEvent
   | StudioDocsLinkClickedEvent
   | AccountRecoveryActionClickedEvent
@@ -6007,6 +6176,7 @@ export type TelemetryEvent =
   | ImportDataAddedEvent
   | SendFeedbackButtonClickedEvent
   | SqlEditorQueryRunButtonClickedEvent
+  | SqlEditorQueryCompletedEvent
   | SqlEditorPrettifyClickedEvent
   | SqlEditorSnippetFavoriteUpdatedEvent
   | SqlEditorSaveClickedEvent
@@ -6067,6 +6237,9 @@ export type TelemetryEvent =
   | OrgProjectsViewModeUpdatedEvent
   | OrgProjectCardActionClickedEvent
   | OrgListSearchSubmittedEvent
+  | OrganizationInviteCompletedEvent
+  | OrganizationInviteDeclineButtonClickedEvent
+  | OrganizationInviteFailedEvent
   | ForeignDataWrapperCreatedEvent
   | StorageBucketCreatedEvent
   | StorageBucketVersioningEnabledEvent
@@ -6120,6 +6293,7 @@ export type TelemetryEvent =
   | TableEditorRowUpdatedEvent
   | TableEditorCellEditorOpenedEvent
   | AuthUsersSearchSubmittedEvent
+  | AuthUserCreatedEvent
   | CommandMenuOpenedEvent
   | CommandMenuClosedEvent
   | CommandMenuSearchSubmittedEvent

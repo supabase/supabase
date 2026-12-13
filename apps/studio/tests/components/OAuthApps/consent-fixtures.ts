@@ -3,12 +3,12 @@ import { http, HttpResponse } from 'msw'
 import type { OAuthAppsAuthorizeRequestData } from '@/data/oauth-apps/oauth-apps-authorize-request-query'
 import type { OAuthDatabaseAccessReadiness } from '@/data/oauth-apps/oauth-apps-database-access-readiness-query'
 import type { OAuthAppsPreflightValidationData } from '@/data/oauth-apps/oauth-apps-preflight-validation-query'
+import type { Organization } from '@/data/organizations/organizations-query'
 import type { OrgProjectsResponse } from '@/data/projects/org-projects-infinite-query'
 import type { ProjectDetail } from '@/data/projects/project-detail-query'
 import { API_URL } from '@/lib/constants'
 import { createMockOrganization } from '@/tests/helpers'
 import { addAPIMock, mswServer } from '@/tests/lib/msw'
-import type { Organization } from '@/types'
 
 type ReadinessCheck = (
   ref: string
