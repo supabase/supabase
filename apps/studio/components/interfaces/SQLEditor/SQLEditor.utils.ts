@@ -413,7 +413,10 @@ export function computeErrorHighlightLine(
 ): number {
   const formattedError = error.formattedError ?? ''
   const lineError = formattedError.slice(formattedError.indexOf('LINE'))
-  return startLineNumber + Number(lineError.slice(0, lineError.indexOf(':')).split(' ')[1])
+  const errorLine = Number(lineError.slice(0, lineError.indexOf(':')).split(' ')[1])
+  // `LINE` is 1-based within the SQL that ran, which starts on the selection's
+  // first line, so `LINE 1` is that line itself rather than the one below it.
+  return Math.max(startLineNumber - 1, 0) + errorLine
 }
 
 /**

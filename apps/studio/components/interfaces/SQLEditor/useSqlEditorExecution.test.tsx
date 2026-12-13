@@ -184,6 +184,42 @@ describe('useSqlEditorExecution', () => {
     expect(inMemoryEditor.getRevealedLine()).toBe(3)
   })
 
+  it('highlights the failing line inside a selection, not the line below it', async () => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/pg-meta/:ref/query',
+      response: async ({ request }) => {
+        const body = (await request.json()) as { query: string }
+        if (/slect 2/i.test(body.query)) {
+          return HttpResponse.json(
+            {
+              message: 'syntax error',
+              position: '1',
+              formattedError:
+                'ERROR:  syntax error at or near "slect"\nLINE 1: slect 2;\n        ^',
+            },
+            { status: 400 }
+          )
+        }
+        return HttpResponse.json([])
+      },
+    })
+
+    const { result, inMemoryEditor } = renderExecution({ hasSelection: true })
+    inMemoryEditor.setValue('select 1;\n\nslect 2;\nselect 3;')
+    inMemoryEditor.setSelection('slect 2;', 3)
+    await waitFor(() => expect(result.current.isReady).toBe(true))
+
+    await act(async () => {
+      await result.current.execution.executeQuery(sql('slect 2;'))
+    })
+
+    await waitFor(() => expect(sqlEditorSessionState.results[SNIPPET_ID]?.[0].error).toBeDefined())
+    // Only the selection ran, so Postgres reports `LINE 1`, which is editor line 3.
+    expect(inMemoryEditor.getHighlightedLine()).toBe(3)
+    expect(inMemoryEditor.getRevealedLine()).toBe(3)
+  })
+
   it("sends the selected database's connection string as the connection header", async () => {
     const connectionString = 'postgresql://postgres@replica.example:5432/postgres'
     const connectionHeaders: (string | null)[] = []
