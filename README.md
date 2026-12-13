@@ -28,9 +28,9 @@ Watch "releases" of this repo to get notified of major updates.
 
 ## Documentation
 
-For full documentation, visit [supabase.com/docs](https://supabase.com/docs)
+For full documentation, visit [supabase.com/docs](https://supabase.com/docs).
 
-To see how to Contribute, visit [Getting Started](./DEVELOPERS.md)
+To see how to contribute, visit [Getting Started](./DEVELOPERS.md).
 
 ## Community & Support
 
@@ -55,7 +55,7 @@ You can also [self-host](https://supabase.com/docs/guides/self-hosting) and [dev
 - [PostgREST](http://postgrest.org/) is a web server that turns your PostgreSQL database directly into a RESTful API.
 - [GoTrue](https://github.com/supabase/auth) is a JWT-based authentication API that simplifies user sign-ups, logins, and session management in your applications.
 - [Storage](https://github.com/supabase/storage) is a RESTful API for managing files in S3, with Postgres handling permissions.
-- [pg_graphql](http://github.com/supabase/pg_graphql/) is a PostgreSQL extension that exposes a GraphQL API.
+- [pg_graphql](https://github.com) is a PostgreSQL extension that exposes a GraphQL API.
 - [postgres-meta](https://github.com/supabase/postgres-meta) is a RESTful API for managing your Postgres, allowing you to fetch tables, add roles, and run queries, etc.
 - [Envoy](https://github.com/envoyproxy/envoy) is a cloud-native, high-performance edge and service proxy.
 
