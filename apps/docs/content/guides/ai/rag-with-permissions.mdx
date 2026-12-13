@@ -149,7 +149,7 @@ In your Supabase DB, create foreign tables that link to the above tables:
 create schema external;
 create extension postgres_fdw with schema extensions;
 
--- Setup the foreign server
+-- Set up the foreign server
 create server foreign_server
   foreign data wrapper postgres_fdw
   options (host '<db-host>', port '<db-port>', dbname '<db-name>');
