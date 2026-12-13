@@ -59,6 +59,11 @@ const MDX_SECTIONS = [
       'supabase_products',
       'date',
     ],
+    index: {
+      title: 'Supabase Customer Stories',
+      label: (data) => data.name,
+      note: (data) => data.title,
+    },
   },
   {
     dir: '_events',
@@ -168,13 +173,14 @@ for (const section of MDX_SECTIONS) {
   const sectionEntries = await ingestMdxSection(section)
   console.log(`   ${sectionEntries.length} entries`)
   mdxEntries.push(...sectionEntries.map(({ slug, content }) => ({ slug, content })))
-  if (section.urlPrefix === 'customers') {
+  if (section.index) {
+    const { title, label, note } = section.index
     const links = sectionEntries
       .sort((a, b) => String(b.data.date).localeCompare(String(a.data.date)))
-      .map((e) => `- [${e.data.name}](https://supabase.com/${e.slug}.md): ${e.data.title}`)
+      .map((e) => `- [${label(e.data)}](https://supabase.com/${e.slug}.md): ${note(e.data)}`)
     mdxEntries.push({
-      slug: 'customers',
-      content: `# Supabase Customer Stories\n\n${links.join('\n')}\n`,
+      slug: section.urlPrefix,
+      content: `# ${title}\n\n${links.join('\n')}\n`,
     })
   }
 }
