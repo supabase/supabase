@@ -11,6 +11,11 @@ export const ISO_SHAPES = {
     { x: 0.3, y: 1.3, z: SHACKLE_LIFT, w: 0.2, d: 0.2, h: 0.8 },
     { x: 0.3, y: 0.3, z: SHACKLE_LIFT + 0.8, w: 0.2, d: 1.2, h: 0.2 },
   ],
+  // a safe: the door is the recess, and the handle sits on it
+  Security: [
+    { ...cube(0, 0, 0, 2), h: 1.8, inset: 'front' },
+    { x: 2, y: 0.8, z: 0.7, w: 0.3, d: 0.4, h: 0.4 },
+  ],
   Database: [0, 0.9, 1.8].map((z) => ({ x: 0, y: 0, z, w: 2, d: 2, h: 0.38, shape: 'cylinder' })),
   Realtime: [{ ...cube(0, 0, 0, 2), inset: 'front' }, cube(2.9, -0.9, 1.5, 0.7)],
   Storage: [{ ...cube(0, 0, 0, 1.1), h: 0.8, inset: 'top' }],

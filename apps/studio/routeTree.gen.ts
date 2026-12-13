@@ -189,7 +189,6 @@ import { Route as ProjectRefObservabilityConnectionsRouteImport } from './routes
 import { Route as ProjectRefObservabilityDatabaseRouteImport } from './routes/project/$ref/observability/database'
 import { Route as ProjectRefObservabilityEdgeFunctionsRouteImport } from './routes/project/$ref/observability/edge-functions'
 import { Route as ProjectRefObservabilityPostgrestRouteImport } from './routes/project/$ref/observability/postgrest'
-import { Route as ProjectRefObservabilityQueryInsightsRouteImport } from './routes/project/$ref/observability/query-insights'
 import { Route as ProjectRefObservabilityQueryPerformanceRouteImport } from './routes/project/$ref/observability/query-performance'
 import { Route as ProjectRefObservabilityRealtimeRouteImport } from './routes/project/$ref/observability/realtime'
 import { Route as ProjectRefObservabilityStorageRouteImport } from './routes/project/$ref/observability/storage'
@@ -1275,12 +1274,6 @@ const ProjectRefObservabilityPostgrestRoute =
     path: '/postgrest',
     getParentRoute: () => ProjectRefObservabilityRoute,
   } as any)
-const ProjectRefObservabilityQueryInsightsRoute =
-  ProjectRefObservabilityQueryInsightsRouteImport.update({
-    id: '/query-insights',
-    path: '/query-insights',
-    getParentRoute: () => ProjectRefObservabilityRoute,
-  } as any)
 const ProjectRefObservabilityQueryPerformanceRoute =
   ProjectRefObservabilityQueryPerformanceRouteImport.update({
     id: '/query-performance',
@@ -2199,7 +2192,6 @@ export interface FileRoutesByFullPath {
   '/project/$ref/observability/database': typeof ProjectRefObservabilityDatabaseRoute
   '/project/$ref/observability/edge-functions': typeof ProjectRefObservabilityEdgeFunctionsRoute
   '/project/$ref/observability/postgrest': typeof ProjectRefObservabilityPostgrestRoute
-  '/project/$ref/observability/query-insights': typeof ProjectRefObservabilityQueryInsightsRoute
   '/project/$ref/observability/query-performance': typeof ProjectRefObservabilityQueryPerformanceRoute
   '/project/$ref/observability/realtime': typeof ProjectRefObservabilityRealtimeRoute
   '/project/$ref/observability/storage': typeof ProjectRefObservabilityStorageRoute
@@ -2492,7 +2484,6 @@ export interface FileRoutesByTo {
   '/project/$ref/observability/database': typeof ProjectRefObservabilityDatabaseRoute
   '/project/$ref/observability/edge-functions': typeof ProjectRefObservabilityEdgeFunctionsRoute
   '/project/$ref/observability/postgrest': typeof ProjectRefObservabilityPostgrestRoute
-  '/project/$ref/observability/query-insights': typeof ProjectRefObservabilityQueryInsightsRoute
   '/project/$ref/observability/query-performance': typeof ProjectRefObservabilityQueryPerformanceRoute
   '/project/$ref/observability/realtime': typeof ProjectRefObservabilityRealtimeRoute
   '/project/$ref/observability/storage': typeof ProjectRefObservabilityStorageRoute
@@ -2802,7 +2793,6 @@ export interface FileRoutesById {
   '/project/$ref/observability/database': typeof ProjectRefObservabilityDatabaseRoute
   '/project/$ref/observability/edge-functions': typeof ProjectRefObservabilityEdgeFunctionsRoute
   '/project/$ref/observability/postgrest': typeof ProjectRefObservabilityPostgrestRoute
-  '/project/$ref/observability/query-insights': typeof ProjectRefObservabilityQueryInsightsRoute
   '/project/$ref/observability/query-performance': typeof ProjectRefObservabilityQueryPerformanceRoute
   '/project/$ref/observability/realtime': typeof ProjectRefObservabilityRealtimeRoute
   '/project/$ref/observability/storage': typeof ProjectRefObservabilityStorageRoute
@@ -3112,7 +3102,6 @@ export interface FileRouteTypes {
     | '/project/$ref/observability/database'
     | '/project/$ref/observability/edge-functions'
     | '/project/$ref/observability/postgrest'
-    | '/project/$ref/observability/query-insights'
     | '/project/$ref/observability/query-performance'
     | '/project/$ref/observability/realtime'
     | '/project/$ref/observability/storage'
@@ -3405,7 +3394,6 @@ export interface FileRouteTypes {
     | '/project/$ref/observability/database'
     | '/project/$ref/observability/edge-functions'
     | '/project/$ref/observability/postgrest'
-    | '/project/$ref/observability/query-insights'
     | '/project/$ref/observability/query-performance'
     | '/project/$ref/observability/realtime'
     | '/project/$ref/observability/storage'
@@ -3714,7 +3702,6 @@ export interface FileRouteTypes {
     | '/project/$ref/observability/database'
     | '/project/$ref/observability/edge-functions'
     | '/project/$ref/observability/postgrest'
-    | '/project/$ref/observability/query-insights'
     | '/project/$ref/observability/query-performance'
     | '/project/$ref/observability/realtime'
     | '/project/$ref/observability/storage'
@@ -5226,13 +5213,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectRefObservabilityPostgrestRouteImport
       parentRoute: typeof ProjectRefObservabilityRoute
     }
-    '/project/$ref/observability/query-insights': {
-      id: '/project/$ref/observability/query-insights'
-      path: '/query-insights'
-      fullPath: '/project/$ref/observability/query-insights'
-      preLoaderRoute: typeof ProjectRefObservabilityQueryInsightsRouteImport
-      parentRoute: typeof ProjectRefObservabilityRoute
-    }
     '/project/$ref/observability/query-performance': {
       id: '/project/$ref/observability/query-performance'
       path: '/query-performance'
@@ -6632,7 +6612,6 @@ interface ProjectRefObservabilityRouteChildren {
   ProjectRefObservabilityDatabaseRoute: typeof ProjectRefObservabilityDatabaseRoute
   ProjectRefObservabilityEdgeFunctionsRoute: typeof ProjectRefObservabilityEdgeFunctionsRoute
   ProjectRefObservabilityPostgrestRoute: typeof ProjectRefObservabilityPostgrestRoute
-  ProjectRefObservabilityQueryInsightsRoute: typeof ProjectRefObservabilityQueryInsightsRoute
   ProjectRefObservabilityQueryPerformanceRoute: typeof ProjectRefObservabilityQueryPerformanceRoute
   ProjectRefObservabilityRealtimeRoute: typeof ProjectRefObservabilityRealtimeRoute
   ProjectRefObservabilityStorageRoute: typeof ProjectRefObservabilityStorageRoute
@@ -6653,8 +6632,6 @@ const ProjectRefObservabilityRouteChildren: ProjectRefObservabilityRouteChildren
       ProjectRefObservabilityEdgeFunctionsRoute,
     ProjectRefObservabilityPostgrestRoute:
       ProjectRefObservabilityPostgrestRoute,
-    ProjectRefObservabilityQueryInsightsRoute:
-      ProjectRefObservabilityQueryInsightsRoute,
     ProjectRefObservabilityQueryPerformanceRoute:
       ProjectRefObservabilityQueryPerformanceRoute,
     ProjectRefObservabilityRealtimeRoute: ProjectRefObservabilityRealtimeRoute,

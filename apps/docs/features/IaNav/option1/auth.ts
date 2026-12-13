@@ -121,7 +121,17 @@ export const auth: NavMenuConstant = {
             },
           ],
         },
-        { name: 'Anonymous sign-ins', url: '/guides/auth/auth-anonymous' },
+        {
+          name: 'Anonymous sign-ins',
+          items: [
+            { name: 'Overview', url: '/guides/auth/auth-anonymous' },
+            { name: 'Convert an anonymous user', url: '/guides/auth/auth-anonymous/convert' },
+            {
+              name: 'Restrict anonymous user access',
+              url: '/guides/auth/auth-anonymous/access-control',
+            },
+          ],
+        },
         { name: 'Web3 (Ethereum or Solana)', url: '/guides/auth/auth-web3' },
       ],
     },
@@ -198,7 +208,15 @@ export const auth: NavMenuConstant = {
           url: '/guides/auth/password-security',
           enabled: authFullSecurityEnabled,
         },
-        { name: 'Rate limits', url: '/guides/auth/rate-limits', enabled: authFullSecurityEnabled },
+        {
+          name: 'Rate limits',
+          enabled: authFullSecurityEnabled,
+          items: [
+            { name: 'Limits', url: '/guides/auth/rate-limits' },
+            { name: 'Change limits', url: '/guides/auth/rate-limits/change' },
+            { name: 'Forward end-user IPs', url: '/guides/auth/rate-limits/ip-forwarding' },
+          ],
+        },
         {
           name: 'Bot detection (CAPTCHA)',
           url: '/guides/auth/auth-captcha',

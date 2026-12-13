@@ -16,6 +16,7 @@ import { genFaviconData } from 'common/MetaFavicons/app-router'
 import type { Metadata, Viewport } from 'next'
 import { SkipToContent } from 'ui-patterns/SkipToContent'
 
+import { PageviewMetric } from '@/features/telemetry/PageviewMetric.client'
 import { inter, manrope } from '@/fonts'
 
 const { metadataApplicationName, metadataTitle } = getCustomContent([
@@ -79,6 +80,7 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
         <SkipToContent href={`#${DOCS_CONTENT_CONTAINER_ID}`} />
         <TelemetryTagManager />
         <GlobalProviders>
+          <PageviewMetric />
           <IaNavRouteProvider>
             <TopNavSkeleton>{children}</TopNavSkeleton>
           </IaNavRouteProvider>

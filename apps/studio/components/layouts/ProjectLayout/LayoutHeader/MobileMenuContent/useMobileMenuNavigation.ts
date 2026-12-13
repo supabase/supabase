@@ -1,5 +1,3 @@
-'use client'
-
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 

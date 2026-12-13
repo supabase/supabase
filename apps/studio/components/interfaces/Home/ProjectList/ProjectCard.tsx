@@ -19,12 +19,13 @@ import { ComputeBadgeWrapper } from '@/components/ui/ComputeBadgeWrapper'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import type { IntegrationProjectConnection } from '@/data/integrations/integrations.types'
 import { getManagedByFromOrganizationPartner } from '@/data/organizations/managed-by-utils'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { ProjectIndexPageLink } from '@/data/prefetchers/project.$ref'
 import { getComputeSize, OrgProject } from '@/data/projects/org-projects-infinite-query'
 import type { ResourceWarning } from '@/data/usage/resource-warnings-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { BASE_PATH } from '@/lib/constants'
-import type { Organization } from '@/types'
+import { useTrack } from '@/lib/telemetry/track'
 
 export interface ProjectCardProps {
   slug?: string
@@ -45,6 +46,7 @@ export const ProjectCard = ({
   resourceWarnings,
 }: ProjectCardProps) => {
   const navigate = useNavigate()
+  const track = useTrack()
   const { name, ref: projectRef } = project
 
   const { projectHomepageShowInstanceSize } = useIsFeatureEnabled([
@@ -95,6 +97,10 @@ export const ProjectCard = ({
                             e.stopPropagation()
                             copyToClipboard(projectRef)
                             toast.success('Copied project ID to clipboard')
+                            track('org_project_card_action_clicked', {
+                              action: 'copy_id',
+                              viewMode: 'grid',
+                            })
                           }}
                         >
                           <CopyIcon size={14} />
@@ -104,6 +110,10 @@ export const ProjectCard = ({
                           className="gap-x-2"
                           onClick={(e) => {
                             e.stopPropagation()
+                            track('org_project_card_action_clicked', {
+                              action: 'settings',
+                              viewMode: 'grid',
+                            })
                             navigate({
                               to: '/project/$ref/settings/general',
                               params: { ref: projectRef },

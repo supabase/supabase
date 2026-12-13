@@ -1,6 +1,7 @@
 import { useFlag, useParams } from 'common'
 import { useCallback } from 'react'
 
+import { getResultSize } from './SQLEditor.utils'
 import { resolveLogTimeRange } from '@/components/interfaces/QuerySources/LogTimeRange.utils'
 import { useExecuteLogsSqlMutation } from '@/data/logs/execute-logs-sql-mutation'
 import { type SafeLogSqlFragment } from '@/data/logs/safe-analytics-sql'
@@ -14,24 +15,35 @@ import {
   useSqlEditorSessionSnapshot,
 } from '@/state/sql-editor/sql-editor-session-state'
 
-type UseLogsSqlExecutionArgs = { id: string }
+type UseLogsSqlExecutionArgs = { id: string; hasSelection: boolean }
 
 /**
  * Logs counterpart to `useSqlEditorExecution`. Runs a promoted
  * `SafeLogSqlFragment` against the analytics OTEL endpoint with the snippet's
  * active time range attached as request params.
  */
-export function useLogsSqlExecution({ id }: UseLogsSqlExecutionArgs) {
+export function useLogsSqlExecution({ id, hasSelection }: UseLogsSqlExecutionArgs) {
   const { ref: projectRef } = useParams()
   const isOtelLogsEnabled = useFlag('otelLegacyLogs')
   const track = useTrack()
   const sessionSnap = useSqlEditorSessionSnapshot()
 
   const { mutate, isPending: isExecuting } = useExecuteLogsSqlMutation({
-    onSuccess: (data) => {
+    onSuccess: (data, vars) => {
+      track(
+        'sql_editor_query_completed',
+        { source: 'logs', result: 'success', resultSize: getResultSize(data.rows.length) },
+        { project: vars.projectRef }
+      )
       sessionSnap.addResult(id, data.rows)
     },
-    onError: (error) => {
+    onError: (error, vars) => {
+      // The logs mutation normalizes every failure to a message, so there is no finer category.
+      track(
+        'sql_editor_query_completed',
+        { source: 'logs', result: 'error', errorType: 'logs_query_error' },
+        { project: vars.projectRef }
+      )
       sessionSnap.addResultError(id, error)
     },
   })
@@ -55,9 +67,9 @@ export function useLogsSqlExecution({ id }: UseLogsSqlExecutionArgs) {
 
       mutate({ projectRef, sql, range, endpoint: QUERY_SOURCE_REGISTRY.logs.endpoint })
 
-      track('sql_editor_query_run_button_clicked', { source: 'logs' })
+      track('sql_editor_query_run_button_clicked', { source: 'logs', hasSelection })
     },
-    [id, isExecuting, isOtelLogsEnabled, mutate, projectRef, track]
+    [id, hasSelection, isExecuting, isOtelLogsEnabled, mutate, projectRef, track]
   )
 
   return { executeLogsQuery, isExecuting }

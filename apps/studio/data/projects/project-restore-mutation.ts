@@ -55,5 +55,6 @@ export const useProjectRestoreMutation = ({
       }
     },
     ...options,
+    meta: { telemetry: 'project_resume' },
   })
 }

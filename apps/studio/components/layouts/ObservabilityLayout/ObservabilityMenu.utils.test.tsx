@@ -5,7 +5,6 @@ import {
   useGenerateCustomReportsMenu,
   useGenerateObservabilityMenu,
 } from './ObservabilityMenu.utils'
-import { useSupamonitorStatus } from '@/components/interfaces/QueryPerformance/hooks/useSupamonitorStatus'
 import { useContentQuery } from '@/data/content/content-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsWarehouseEnabled } from '@/hooks/misc/useIsWarehouseEnabled'
@@ -35,10 +34,6 @@ vi.mock('common', async (importOriginal) => {
   }
 })
 
-vi.mock('@/components/interfaces/QueryPerformance/hooks/useSupamonitorStatus', () => ({
-  useSupamonitorStatus: vi.fn(),
-}))
-
 vi.mock('@/hooks/misc/useIsFeatureEnabled', () => ({
   useIsFeatureEnabled: vi.fn(),
 }))
@@ -65,10 +60,6 @@ describe('useGenerateObservabilityMenu', () => {
     mockIsPlatform.value = true
     vi.mocked(useFlag).mockReturnValue(false)
     vi.mocked(useParams).mockReturnValue({ ref: REF })
-    vi.mocked(useSupamonitorStatus).mockReturnValue({
-      isSupamonitorEnabled: false,
-      isLoading: false,
-    })
     vi.mocked(useIsFeatureEnabled).mockReturnValue(true)
   })
 
@@ -87,20 +78,8 @@ describe('useGenerateObservabilityMenu', () => {
     expect(getGeneralKeys()).toContain('observability')
   })
 
-  it('shows Query Performance or Query Insights depending on supamonitor', () => {
-    vi.mocked(useSupamonitorStatus).mockReturnValue({
-      isSupamonitorEnabled: false,
-      isLoading: false,
-    })
+  it('shows Query Performance', () => {
     expect(getGeneralKeys()).toContain('query-performance')
-    expect(getGeneralKeys()).not.toContain('query-insights')
-
-    vi.mocked(useSupamonitorStatus).mockReturnValue({
-      isSupamonitorEnabled: true,
-      isLoading: false,
-    })
-    expect(getGeneralKeys()).toContain('query-insights')
-    expect(getGeneralKeys()).not.toContain('query-performance')
   })
 
   it('includes API Gateway and the PRODUCT section on platform', () => {

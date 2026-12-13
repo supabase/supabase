@@ -738,7 +738,7 @@ parameters:
       Allow testing manual linking of accounts
     links:
       - name: 'Anonymous Sign Ins (Manual Linking)'
-        link: 'https://supabase.com/docs/guides/auth/auth-anonymous?queryGroups=language&language=python#convert-an-anonymous-user-to-a-permanent-user'
+        link: 'https://supabase.com/docs/guides/auth/auth-anonymous/convert'
 
   - id: 'auth.enable_refresh_token_rotation'
     title: 'auth.enable_refresh_token_rotation'

@@ -4,10 +4,8 @@ import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
 import { FeatureFlagContext, LOCAL_STORAGE_KEYS } from 'common'
 import { HttpResponse } from 'msw'
-import routerMock from 'next-router-mock'
-import { createDynamicRouteParser } from 'next-router-mock/dynamic-routes'
 import { ResizablePanelGroup } from 'ui'
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { UserPanel } from './UserPanel'
 import { FeaturePreviewContextProvider } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -27,12 +25,6 @@ const mockUser: User = {
   raw_user_meta_data: { locale: 'en', preferences: { theme: 'dark' } },
   raw_app_meta_data: { providers: ['email'] },
 }
-
-vi.unmock('common')
-const removeRouteParser = routerMock.useParser(
-  createDynamicRouteParser(['/project/[ref]/auth/users'])
-)
-afterAll(removeRouteParser)
 
 vi.mock('./UserLogs', () => ({
   UserLogs: () => <div data-testid="user-logs" />,
@@ -97,6 +89,7 @@ const renderPanel = (
   )
   const rendered = customRender(content(), {
     queryClient,
+    initialUrl: '/project/default/auth/users',
     nuqs: { searchParams: `?show=${mockUser.id}` },
     profileContext: createMockProfileContext({
       profile: createMockProfile({ disabled_features: disabledFeatures }),
@@ -123,7 +116,6 @@ function setIsHoverDevice(isHoverDevice: boolean) {
 }
 
 describe('UserPanel', () => {
-  beforeEach(() => routerMock.setCurrentUrl('/project/default/auth/users'))
   afterEach(() => {
     localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS)
     setIsHoverDevice(false)

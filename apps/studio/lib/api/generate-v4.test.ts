@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 import { ASSISTANT_TIMEOUT_MS } from '@/lib/ai/assistant-timeout'
+import { getModel } from '@/lib/ai/model'
 import { getTools } from '@/lib/ai/tools'
 import { sanitizeMessagePart } from '@/lib/ai/tools/tool-sanitizer'
 import { Route } from '@/routes/api/ai/sql/generate-v4'
@@ -18,7 +19,6 @@ vi.mock('@/lib/ai/tools/tool-sanitizer', () => ({
 vi.mock('@/lib/ai/ai-details', () => ({
   getAIDetails: vi.fn().mockResolvedValue({
     aiOptInLevel: 'schema_and_log_and_data',
-    hasAccessToAdvanceModel: true,
     orgId: 1,
   }),
 }))
@@ -126,6 +126,7 @@ function createRequest(authorization = 'Bearer test-token') {
       connectionString: 'test-connection',
       orgSlug: 'test-org',
       supportMode: true,
+      model: 'gpt-5.4-nano',
     }),
     signal: clientConnection.signal,
   })
@@ -137,7 +138,7 @@ function createRequest(authorization = 'Bearer test-token') {
   }
 }
 
-test('generateV4 calls the tool sanitizer and aborts MCP tools on client disconnect', async () => {
+test('generateV4 handles legacy requests on Luna and aborts tools on disconnect', async () => {
   // Keep the stream open so only the client disconnect can release the request.
   mockOpenStream()
   const { disconnectClient, callGenerateV4 } = createRequest()
@@ -146,6 +147,10 @@ test('generateV4 calls the tool sanitizer and aborts MCP tools on client disconn
   expect(response.status).toBe(200)
   expect(response.headers.get('content-encoding')).toBe('none')
 
+  expect(getModel).toHaveBeenCalledWith({
+    provider: 'openai',
+    modelEntry: { id: 'gpt-6-luna', reasoningEffort: 'medium' },
+  })
   expect(sanitizeMessagePart).toHaveBeenCalled()
   expect(getTools).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -201,7 +206,10 @@ test('generateV4 streams a tool result that continues the previous assistant mes
   const chunks = await readSseChunks(response)
 
   expect(chunks).toContainEqual(
-    expect.objectContaining({ type: 'tool-output-available', toolCallId: 'test-tool-call-id' })
+    expect.objectContaining({
+      type: 'tool-output-available',
+      toolCallId: 'test-tool-call-id',
+    })
   )
 })
 
@@ -223,7 +231,10 @@ test('generateV4 flags a response the deadline stopped and releases the request'
   const response = await callGenerateV4()
   const chunks = await readSseChunks(response)
 
-  expect(chunks).toContainEqual({ type: 'message-metadata', messageMetadata: { timedOut: true } })
+  expect(chunks).toContainEqual({
+    type: 'message-metadata',
+    messageMetadata: { timedOut: true },
+  })
   const params = vi.mocked(streamText).mock.calls[0][0]
   expect(params.timeout).toEqual({ totalMs: expect.any(Number) })
   const { totalMs } = params.timeout as { totalMs: number }

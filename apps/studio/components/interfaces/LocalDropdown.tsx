@@ -19,7 +19,6 @@ import { ButtonTooltip } from '../ui/ButtonTooltip'
 import { useFeaturePreviewModal } from './App/FeaturePreview/FeaturePreviewContext'
 import { DevToolbarMenuGroup } from './DevToolbarMenuGroup'
 import { ProfileImage } from '@/components/ui/ProfileImage'
-import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 export const LocalDropdown = ({
@@ -34,14 +33,9 @@ export const LocalDropdown = ({
   const { theme, setTheme } = useTheme()
   const appStateSnapshot = useAppStateSnapshot()
   const { toggleFeaturePreviewModal } = useFeaturePreviewModal()
-  const track = useTrack()
 
   return (
-    <DropdownMenu
-      onOpenChange={(open) => {
-        if (open) track('header_local_dropdown_opened')
-      }}
-    >
+    <DropdownMenu>
       <DropdownMenuTrigger className={cn('border shrink-0 px-3', triggerClassName)} asChild>
         <ButtonTooltip
           className="[&>span]:flex px-0 py-0 rounded-full overflow-hidden h-8 w-8"

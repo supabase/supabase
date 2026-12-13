@@ -1,6 +1,7 @@
 import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useIntersectionObserver } from '@uidotdev/usehooks'
 import { useParams } from 'common'
+import { useQueryState } from 'nuqs'
 import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { Card, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 import {
@@ -21,6 +22,8 @@ import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 
 export const OAuthAppsAuthorizedList = () => {
   const { slug } = useParams()
+  const [accessApp, setAccessApp] = useQueryState('access_app')
+  const handleCloseLinkedAccess = () => void setAccessApp(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const handleFocusFallback = () => headingRef.current?.focus()
 
@@ -51,11 +54,28 @@ export const OAuthAppsAuthorizedList = () => {
     rootMargin: '0px',
   })
 
+  const needsLinkedApp = Boolean(
+    accessApp &&
+    !data?.pages.some((page) => page.data.some((approval) => approval.id === accessApp))
+  )
+
   useEffect(() => {
-    if (hasNextPage && entry?.isIntersecting && !isFetchingNextPage && !isError) {
+    if (
+      hasNextPage &&
+      (entry?.isIntersecting || needsLinkedApp) &&
+      !isFetchingNextPage &&
+      !isError
+    ) {
       fetchNextPage()
     }
-  }, [hasNextPage, entry?.isIntersecting, fetchNextPage, isFetchingNextPage, isError])
+  }, [
+    hasNextPage,
+    entry?.isIntersecting,
+    needsLinkedApp,
+    fetchNextPage,
+    isFetchingNextPage,
+    isError,
+  ])
 
   const statusText = useMemo(() => {
     if (isFetchingNextPage) return 'Loading more authorized apps...'
@@ -144,6 +164,9 @@ export const OAuthAppsAuthorizedList = () => {
                           <OAuthAppsAuthorizedRow
                             key={approval.id}
                             approval={approval}
+                            onCloseLinkedAccess={
+                              approval.id === accessApp ? handleCloseLinkedAccess : undefined
+                            }
                             className={cn(
                               // Avoid a double bottom border when next page isn't loading
                               pageIndex === data.pages.length - 1 &&

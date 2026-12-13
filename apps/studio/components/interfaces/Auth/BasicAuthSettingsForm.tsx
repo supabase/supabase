@@ -278,7 +278,7 @@ export const BasicAuthSettingsForm = () => {
                           </p>
                           <Button asChild className="w-min" icon={<ExternalLinkIcon />}>
                             <a
-                              href={`${DOCS_URL}/guides/auth/auth-anonymous#access-control`}
+                              href={`${DOCS_URL}/guides/auth/auth-anonymous/access-control`}
                               target="_blank"
                               rel="noreferrer noopener"
                             >

@@ -25,12 +25,13 @@ import { ComputeBadgeWrapper } from '@/components/ui/ComputeBadgeWrapper'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import type { IntegrationProjectConnection } from '@/data/integrations/integrations.types'
 import { getManagedByFromOrganizationPartner } from '@/data/organizations/managed-by-utils'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { getComputeSize, OrgProject } from '@/data/projects/org-projects-infinite-query'
 import type { ResourceWarning } from '@/data/usage/resource-warnings-query'
 import { BASE_PATH } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { createNavigationHandler } from '@/lib/navigation'
-import type { Organization } from '@/types'
+import { useTrack } from '@/lib/telemetry/track'
 
 export interface ProjectTableRowProps {
   project: OrgProject
@@ -50,6 +51,7 @@ export const ProjectTableRow = ({
   resourceWarnings,
 }: ProjectTableRowProps) => {
   const navigate = useNavigate()
+  const track = useTrack()
   const { name, ref: projectRef } = project
   const projectStatus = inferProjectStatus(project.status)
   const [isCopied, setIsCopied] = useState(false)
@@ -70,6 +72,7 @@ export const ProjectTableRow = ({
     copyToClipboard(projectRef)
     setIsCopied(true)
     toast.success('Copied project ID to clipboard')
+    track('org_project_card_action_clicked', { action: 'copy_id', viewMode: 'table' })
     setTimeout(() => setIsCopied(false), 2000)
   }
 
@@ -190,6 +193,10 @@ export const ProjectTableRow = ({
                   className="gap-x-2"
                   onClick={(e) => {
                     e.stopPropagation()
+                    track('org_project_card_action_clicked', {
+                      action: 'settings',
+                      viewMode: 'table',
+                    })
                     navigate({
                       to: '/project/$ref/settings/general',
                       params: { ref: projectRef },
