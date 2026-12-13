@@ -34,12 +34,14 @@ confirm
 echo "===> Stopping and removing all containers..."
 
 if [ -f ".env" ]; then
-    # First tear down the project as configured in .env (COMPOSE_FILE), so the
-    # named volumes of enabled override files are removed too. The command
-    # below only knows about docker-compose.yml and the dev override.
-    docker compose down -v --remove-orphans || \
-        echo "Warning: could not tear down the compose files configured in .env, continuing..."
-    docker compose -f docker-compose.yml -f ./dev/docker-compose.dev.yml down -v --remove-orphans
+    # Explicit -f flags replace COMPOSE_FILE from .env, and "down -v" only
+    # removes the named volumes declared in the files it loads. Let Compose
+    # resolve the configured files itself, so the volumes of enabled override
+    # files are removed too.
+    if ! docker compose down -v --remove-orphans; then
+        echo "Warning: could not load the compose files configured in .env, falling back to the default file list..."
+        docker compose -f docker-compose.yml -f ./dev/docker-compose.dev.yml down -v --remove-orphans
+    fi
 elif [ -f ".env.example" ]; then
     echo "No .env found, using .env.example for docker compose down..."
     docker compose --env-file .env.example -f docker-compose.yml -f ./dev/docker-compose.dev.yml down -v --remove-orphans
