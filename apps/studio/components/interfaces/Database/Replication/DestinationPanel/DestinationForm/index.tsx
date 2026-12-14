@@ -114,9 +114,9 @@ export const DestinationForm = ({
 
   const validationSectionRef = useRef<HTMLDivElement>(null)
 
-  const editMode = !!existingDestination
+  const isEditing = !!existingDestination
   const { isEnabled: isCreationPreviewEnabled } = usePipelineCreationPreview()
-  const shouldShowConnectionSection = isCreationPreviewEnabled && !editMode
+  const shouldShowConnectionSection = isCreationPreviewEnabled && !isEditing
 
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
@@ -142,8 +142,8 @@ export const DestinationForm = ({
     clusterId,
     pipelineId: existingDestination?.pipelineId,
   })
-  const isErrorExistingConfig = editMode && (isErrorDestination || isErrorPipeline)
-  const isExistingConfigReady = !editMode || (isSuccessDestination && isSuccessPipeline)
+  const isErrorExistingConfig = isEditing && (isErrorDestination || isErrorPipeline)
+  const isExistingConfigReady = !isEditing || (isSuccessDestination && isSuccessPipeline)
 
   const {
     isValidating,
@@ -161,9 +161,9 @@ export const DestinationForm = ({
       generateDefaultValues({
         destinationData,
         pipelineData,
-        editMode,
+        editMode: isEditing,
       }),
-    [destinationData, pipelineData, editMode]
+    [destinationData, pipelineData, isEditing]
   )
   const form = useForm<z.infer<typeof FormSchema>>({
     mode: 'onSubmit',
@@ -188,20 +188,20 @@ export const DestinationForm = ({
 
         if (selectedType === 'BigQuery') {
           getBigQueryValidationIssues(data, {
-            secretsOptional: editMode,
+            secretsOptional: isEditing,
             validateJson: false,
           }).forEach(({ path, message }) => {
             addRequiredFieldError(path, message)
           })
         } else if (selectedType === 'DuckLake') {
-          getDucklakeValidationIssues(data, { secretsOptional: editMode, isOrioleDb }).forEach(
+          getDucklakeValidationIssues(data, { secretsOptional: isEditing, isOrioleDb }).forEach(
             ({ path, message }) => {
               addRequiredFieldError(path, message)
             }
           )
         } else if (selectedType === 'Snowflake') {
           getSnowflakeValidationIssues(data, {
-            secretsOptional: editMode,
+            secretsOptional: isEditing,
             validatePrivateKeyFormat: false,
           }).forEach(({ path, message }) => {
             addRequiredFieldError(path, message)
@@ -259,7 +259,7 @@ export const DestinationForm = ({
     isSelectedPublicationMissing
 
   const getSubmitButtonText = () => {
-    if (editMode) {
+    if (isEditing) {
       return existingDestination?.enabled ? 'Apply and restart pipeline' : 'Apply changes'
     } else {
       if (hasRunValidation && validationWarnings.length > 0 && !hasValidationFailures) {
@@ -272,7 +272,7 @@ export const DestinationForm = ({
 
   const getSavingMessage = () => {
     if (isValidating) return 'Validating destination configuration...'
-    if (!editMode) return 'Creating pipeline...'
+    if (!isEditing) return 'Creating pipeline...'
     if (existingDestination?.enabled) return 'Updating destination and restarting pipeline...'
     return 'Updating destination...'
   }
@@ -318,7 +318,7 @@ export const DestinationForm = ({
     }
 
     if (selectedType === 'BigQuery') {
-      const jsonIssue = getBigQueryValidationIssues(data, { secretsOptional: editMode }).find(
+      const jsonIssue = getBigQueryValidationIssues(data, { secretsOptional: isEditing }).find(
         (issue) => issue.message === BIGQUERY_SERVICE_ACCOUNT_JSON_MESSAGE
       )
       if (jsonIssue) {
@@ -329,7 +329,7 @@ export const DestinationForm = ({
 
     if (selectedType === 'Snowflake') {
       const privateKeyIssue = getSnowflakeValidationIssues(data, {
-        secretsOptional: editMode,
+        secretsOptional: isEditing,
       }).find((issue) => issue.message === SNOWFLAKE_PRIVATE_KEY_FORMAT_MESSAGE)
       if (privateKeyIssue) {
         form.setError(privateKeyIssue.path, { message: privateKeyIssue.message })
@@ -340,7 +340,7 @@ export const DestinationForm = ({
     // Pipeline prerequisite validation models a new pipeline and cannot
     // account for resources already owned by an existing pipeline. Edits keep
     // the established direct-update flow after pruning stale table ids.
-    if (editMode) {
+    if (isEditing) {
       await submitPipeline({
         data,
         existingDestination,
@@ -436,7 +436,7 @@ export const DestinationForm = ({
   const destinationFields = (
     <>
       {selectedType === 'BigQuery' && isBigQueryEnabled && (
-        <BigQueryFields form={form} editMode={editMode} />
+        <BigQueryFields form={form} editMode={isEditing} />
       )}
       {selectedType === 'DuckLake' && isDuckLakeEnabled && (
         <>
@@ -465,14 +465,14 @@ export const DestinationForm = ({
                 }
               />
             )}
-          <DuckLakeFields form={form} editMode={editMode} />
+          <DuckLakeFields form={form} editMode={isEditing} />
         </>
       )}
       {selectedType === 'Snowflake' && isSnowflakeEnabled && (
-        <SnowflakeFields form={form} editMode={editMode} />
+        <SnowflakeFields form={form} editMode={isEditing} />
       )}
       {selectedType === 'ClickHouse' && isClickHouseEnabled && (
-        <ClickHouseFields form={form} editMode={editMode} />
+        <ClickHouseFields form={form} editMode={isEditing} />
       )}
     </>
   )
@@ -519,11 +519,11 @@ export const DestinationForm = ({
                         clusterId={clusterId}
                         onSelectNewPublication={() => setPublicationPanelVisible(true)}
                       />
-                      <TableCopySelection form={form} editMode={editMode} clusterId={clusterId} />
+                      <TableCopySelection form={form} isEditing={isEditing} clusterId={clusterId} />
                       <PipelineRegionField
                         destinationType={selectedType}
                         clusterId={clusterId}
-                        isEditing={editMode}
+                        isEditing={isEditing}
                       />
                     </div>
                   </div>
@@ -565,7 +565,7 @@ export const DestinationForm = ({
                 </>
               )}
 
-              {!editMode && hasRunValidation && !isValidating && (
+              {!isEditing && hasRunValidation && !isValidating && (
                 <>
                   <DialogSectionSeparator />
 

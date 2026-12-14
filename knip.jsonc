@@ -60,7 +60,7 @@
         "data/database/constraints-query.ts": ["enumMembers"],
         "hooks/misc/useTrackExperimentExposure.ts": ["files"],
         // Creation-region helpers are used from #54102 and #52481.
-        "components/interfaces/Database/Replication/CreatePipeline/useEnsurePipelineRegionSource.ts": [
+        "components/interfaces/Database/Replication/CreatePipeline/useSetUpPipelineRegionSource.ts": [
           "files",
         ],
         "components/interfaces/Database/Replication/CreatePipeline/usePipelineCreationSourceAvailability.ts": [
