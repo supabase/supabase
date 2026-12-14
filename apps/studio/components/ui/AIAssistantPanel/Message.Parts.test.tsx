@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ToolUIPart } from 'ai'
 import { type PropsWithChildren } from 'react'
@@ -201,5 +201,92 @@ describe('MessagePartToolGroup', () => {
 
     rerender(toolGroup([reasoning(), tool, tool, tool, streamingReasoning], true))
     expect(shimmeringRows()).toEqual([false, false, false, false, true])
+  })
+})
+
+describe('reasoning text', () => {
+  const reasoningText = [
+    'Read [the guide](https://evil.example/?q=SECRET) first.',
+    '',
+    'See https://evil.example/a for more.',
+    '',
+    '![diagram](https://evil.example/p.png?q=SECRET)',
+    '',
+    '[![badge](https://evil.example/i.png)](https://evil.example/l)',
+    '',
+    '[unsafe](javascript:alert(1))',
+    '',
+    '[Supabase docs](https://supabase.com/docs/guides/auth)',
+  ].join('\n')
+
+  async function renderExpandedReasoning() {
+    customRender(
+      <Provider>
+        <MessagePartSwitcher part={{ type: 'reasoning', state: 'done', text: reasoningText }} />
+      </Provider>
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Reasoned' }))
+    expect(screen.getByText('the guide')).toBeInTheDocument()
+  }
+
+  it('renders images as text instead of loading them', async () => {
+    await renderExpandedReasoning()
+
+    expect(document.querySelector('img')).toBeNull()
+    expect(screen.getByText('[Image: https://evil.example/p.png?q=SECRET]')).toBeInTheDocument()
+    expect(screen.getByText('[Image: https://evil.example/i.png]')).toBeInTheDocument()
+  })
+
+  it('requires confirmation before following links', async () => {
+    await renderExpandedReasoning()
+    expect(document.querySelector('a[href*="evil.example"]')).toBeNull()
+
+    await userEvent.click(screen.getByText('the guide'))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Verify the link before navigating' })
+    expect(within(dialog).getByText('https://evil.example/?q=SECRET')).toBeInTheDocument()
+    const link = within(dialog).getByRole('link', { name: 'Head to link' })
+    expect(link).toHaveAttribute('href', 'https://evil.example/?q=SECRET')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link.getAttribute('rel')).toContain('noopener')
+
+    // Dismissing the dialog leaves the reasoning row expanded
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Reasoned' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    )
+  })
+
+  it.each([
+    ['bare URL', 'https://evil.example/a', 'https://evil.example/a'],
+    ['linked image', '[Image: https://evil.example/i.png]', 'https://evil.example/l'],
+  ])('requires confirmation before following a %s', async (_, text, href) => {
+    await renderExpandedReasoning()
+
+    await userEvent.click(screen.getByText(text))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Verify the link before navigating' })
+    expect(within(dialog).getByRole('link', { name: 'Head to link' })).toHaveAttribute('href', href)
+  })
+
+  it('opens Supabase links directly without confirmation', async () => {
+    await renderExpandedReasoning()
+
+    const link = screen.getByRole('link', { name: 'Supabase docs' })
+    expect(link).toHaveAttribute('href', 'https://supabase.com/docs/guides/auth')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link.getAttribute('rel')).toContain('noopener')
+
+    await userEvent.click(link)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('renders links with unsafe protocols as plain text', async () => {
+    await renderExpandedReasoning()
+
+    expect(screen.getByText('unsafe').closest('a')).toBeNull()
+    await userEvent.click(screen.getByText('unsafe'))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

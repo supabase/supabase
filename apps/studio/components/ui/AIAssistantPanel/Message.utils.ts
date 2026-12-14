@@ -53,6 +53,30 @@ export function defaultUrlTransform(value: string) {
   return ''
 }
 
+const SUPABASE_ORIGIN = 'https://supabase.com'
+
+export type FirstPartyLink = { kind: 'dashboard' | 'supabase'; href: string }
+
+/**
+ * Classifies a model-authored URL. Returns null unless it resolves to exactly
+ * https://supabase.com; `href` is the normalized URL that was validated.
+ */
+export function getFirstPartyLink(url: string): FirstPartyLink | null {
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return null
+  }
+
+  if (parsed.origin !== SUPABASE_ORIGIN || parsed.username !== '' || parsed.password !== '') {
+    return null
+  }
+
+  const isDashboard = parsed.pathname === '/dashboard' || parsed.pathname.startsWith('/dashboard/')
+  return { kind: isDashboard ? 'dashboard' : 'supabase', href: parsed.href }
+}
+
 const chartArgsSchema = z
   .object({
     view: z.enum(['table', 'chart']).optional(),

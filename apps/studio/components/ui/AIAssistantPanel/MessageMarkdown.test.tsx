@@ -1,8 +1,10 @@
-import { render } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, test } from 'vitest'
 
 import { wrapPlaceholderUrls } from './Message.utils'
-import { OrderedList } from './MessageMarkdown'
+import { MessageMarkdown, OrderedList } from './MessageMarkdown'
+import { customRender } from '@/tests/lib/custom-render'
 
 describe('wrapPlaceholderUrls', () => {
   test('wraps a bare URL containing a placeholder in backticks', () => {
@@ -80,5 +82,64 @@ describe('OrderedList', () => {
     expect(ol).toBeInTheDocument()
     expect(ol).toHaveAttribute('start', '3')
     expect(ol).toHaveStyle({ counterReset: 'item 2' })
+  })
+})
+
+describe('MessageMarkdown links and images', () => {
+  async function renderMessage(source: string) {
+    const { container } = customRender(
+      <MessageMarkdown id="message-1" isLoading={false} readOnly>
+        {source}
+      </MessageMarkdown>
+    )
+    // Streamdown is lazy-loaded behind Suspense with a null fallback
+    await waitFor(() => expect(container).not.toBeEmptyDOMElement())
+    return container
+  }
+
+  test('renders images as text instead of loading them', async () => {
+    const container = await renderMessage('![x](https://example.com/a.png)')
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByText('[Image: https://example.com/a.png]')).toBeInTheDocument()
+  })
+
+  test('requires confirmation before following links', async () => {
+    await renderMessage('[docs](https://example.com/docs?q=1)')
+    expect(document.querySelector('a[href*="example.com"]')).toBeNull()
+
+    await userEvent.click(screen.getByText('docs'))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Verify the link before navigating' })
+    expect(within(dialog).getByText('https://example.com/docs?q=1')).toBeInTheDocument()
+    const link = within(dialog).getByRole('link', { name: 'Head to link' })
+    expect(link).toHaveAttribute('href', 'https://example.com/docs?q=1')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link.getAttribute('rel')).toContain('noopener')
+  })
+
+  test('opens Supabase links directly without confirmation', async () => {
+    await renderMessage('[guide](https://supabase.com/docs/guides/auth)')
+
+    const link = screen.getByRole('link', { name: 'guide' })
+    expect(link).toHaveAttribute('href', 'https://supabase.com/docs/guides/auth')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link.getAttribute('rel')).toContain('noopener')
+
+    await userEvent.click(link)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test('requires confirmation for look-alike Supabase hosts', async () => {
+    await renderMessage('[docs](https://supabase.com.evil.example/x)')
+    expect(screen.queryByRole('link', { name: 'docs' })).toBeNull()
+
+    await userEvent.click(screen.getByText('docs'))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Verify the link before navigating' })
+    expect(within(dialog).getByRole('link', { name: 'Head to link' })).toHaveAttribute(
+      'href',
+      'https://supabase.com.evil.example/x'
+    )
   })
 })

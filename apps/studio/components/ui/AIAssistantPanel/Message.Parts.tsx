@@ -11,6 +11,7 @@ import { getManualToolApprovalHandlers } from './Confirm.utils'
 import { EdgeFunctionRenderer } from './EdgeFunctionRenderer'
 import { Tool } from './elements/Tool'
 import { ToolGroup } from './elements/ToolGroup'
+import { Hyperlink, MarkdownImagePlaceholder } from './MarkdownSafeComponents'
 import { useMessageActionsContext, useMessageInfoContext } from './Message.Context'
 import {
   areMessagePartsEqual,
@@ -58,6 +59,12 @@ function MessagePartText({ textPart }: { textPart: TextUIPart }) {
   )
 }
 
+// Reasoning text is model-authored: links must be confirmed before navigating and images never load.
+const reasoningMarkdownComponents = {
+  a: Hyperlink,
+  img: MarkdownImagePlaceholder,
+}
+
 const COMPACT_STATUS_ICONS: Record<CompactPartStatus, ReactNode> = {
   running: <Loader2Icon strokeWidth={1.5} size={12} className="animate-spin" />,
   done: <CheckIcon strokeWidth={1.5} size={12} className="text-foreground-muted" />,
@@ -81,7 +88,10 @@ function MessagePartCompact({ part, isActive }: { part: CompactPart; isActive?: 
       label={getCompactPartLabel(part)}
     >
       {isReasoning ? (
-        <Markdown className="text-xs text-foreground-lighter [&>p]:m-0 flex flex-col gap-y-1">
+        <Markdown
+          className="text-xs text-foreground-lighter [&>p]:m-0 flex flex-col gap-y-1"
+          components={reasoningMarkdownComponents}
+        >
           {part.text}
         </Markdown>
       ) : undefined}
