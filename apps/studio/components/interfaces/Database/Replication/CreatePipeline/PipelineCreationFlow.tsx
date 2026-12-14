@@ -31,12 +31,12 @@ import {
   PipelineValidationAdmonition,
   SANDWICHED_ADMONITION_CLASS,
 } from './PipelineValidationAdmonition'
-import { useEnsurePipelineRegionSource } from './useEnsurePipelineRegionSource'
 import { usePipelineConnectionValidation } from './usePipelineConnectionValidation'
 import { usePipelineCreationSubmission } from './usePipelineCreationSubmission'
 import { usePipelineDataValidation } from './usePipelineDataValidation'
 import { usePipelineNavigationGuard } from './usePipelineNavigationGuard'
 import { usePipelineReviewCosts } from './usePipelineReviewCosts'
+import { useSetUpPipelineRegionSource } from './useSetUpPipelineRegionSource'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
@@ -103,10 +103,10 @@ export const PipelineCreationFlow = ({
     clusterId,
   })
   const {
-    ensureRegionSource,
+    setUpRegionSource,
     isCreatingSource,
     error: regionError,
-  } = useEnsurePipelineRegionSource(projectRef)
+  } = useSetUpPipelineRegionSource(projectRef)
   const {
     validateData,
     isValidatingData,
@@ -157,7 +157,7 @@ export const PipelineCreationFlow = ({
     if (!canUseRegion()) return
     if (accessibleStep === 'connection') {
       if (!placement) setPlacement({ clusterId, databaseRegion })
-      if (!(await ensureRegionSource(clusterId)) || !canUseRegion()) return
+      if (!(await setUpRegionSource(clusterId)) || !canUseRegion()) return
       if (!isConnectionVerified && !(await validateConnection())) return
     }
     if (accessibleStep === 'data' && !(await validateData())) return
