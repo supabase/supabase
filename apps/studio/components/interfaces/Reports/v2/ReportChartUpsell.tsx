@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { Button, Card, cn } from 'ui'
 
@@ -53,7 +53,11 @@ export const ReportChartUpsell = ({ report, orgSlug }: ReportsChartUpsellProps) 
           onMouseLeave={() => setIsHoveringUpgrade(false)}
           className="mt-4"
         >
-          <Link href={`/org/${orgSlug || '_'}/billing?panel=subscriptionPlan&source=reports`}>
+          <Link
+            to="/org/$slug/billing"
+            params={{ slug: orgSlug || '_' }}
+            search={{ panel: 'subscriptionPlan', source: 'reports' }}
+          >
             {report.requiredPlan ? `Upgrade to ${report.requiredPlan}` : 'Upgrade'}
           </Link>
         </Button>

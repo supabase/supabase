@@ -5,13 +5,14 @@ import type {
   DocsSearchV2AskAiOpenedEvent,
 } from 'common/telemetry-constants'
 import { SearchDialog, useSearchShortcut } from 'docs-search/components'
+import { morphSearchDialog } from 'docs-search/dialog-morph'
 import { useRouter } from 'next/navigation'
 import { createContext, use, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 
 import { ASK_AI_DIALOG_LABELS, AskAiPanel } from './AskAiPanel'
 import { SearchV2Panel } from './SearchV2Dialog'
-import { ASK_AI_QUESTION_TELEMETRY_LENGTH } from './constants'
+import { ASK_AI_SHORTCUT_KEY, SEARCH_SHORTCUT_KEY } from './constants'
 import { useSearchV2Dialog, type SearchV2CloseReason } from './useSearchV2Dialog'
 import { useSendTelemetryEvent } from '@/lib/telemetry'
 
@@ -53,21 +54,14 @@ export function SearchV2Provider({ children }: SearchV2ProviderProps) {
   const isOpen = isSearchOpen || isAskAiOpen
 
   const showPanel = ({ next, update }: { next: DialogPanel; update: () => void }) => {
-    const canMorph =
-      isOpen &&
-      panel !== next &&
-      typeof document.startViewTransition === 'function' &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!canMorph) {
+    if (!isOpen || panel === next) {
       update()
       return
     }
     // dialog-morph.css in docs-search reads this to pick the roll direction
     const root = document.documentElement
     root.dataset.searchDialogMorph = next
-    document
-      .startViewTransition(() => flushSync(update))
-      .finished.finally(() => delete root.dataset.searchDialogMorph)
+    morphSearchDialog(() => flushSync(update)).finally(() => delete root.dataset.searchDialogMorph)
   }
 
   const closeAskAi = (closeReason: DocsSearchV2AskAiClosedEvent['properties']['closeReason']) => {
@@ -94,7 +88,6 @@ export function SearchV2Provider({ children }: SearchV2ProviderProps) {
       sendTelemetryEvent({
         action: 'docs_search_v2_ask_ai_question_submitted',
         properties: {
-          question: question.slice(0, ASK_AI_QUESTION_TELEMETRY_LENGTH),
           questionLength: question.length,
           questionSource: 'search',
         },
@@ -127,8 +120,8 @@ export function SearchV2Provider({ children }: SearchV2ProviderProps) {
     closeDialog('result_navigated')
   }
 
-  useSearchShortcut(() => showSearch('keyboard_shortcut'))
-  useSearchShortcut(() => showAskAi({ triggerType: 'keyboard_shortcut' }), 'i')
+  useSearchShortcut(() => showSearch('keyboard_shortcut'), SEARCH_SHORTCUT_KEY)
+  useSearchShortcut(() => showAskAi({ triggerType: 'keyboard_shortcut' }), ASK_AI_SHORTCUT_KEY)
 
   return (
     <SearchV2Context value={{ isSearchOpen, isAskAiOpen, showSearch, showAskAi }}>

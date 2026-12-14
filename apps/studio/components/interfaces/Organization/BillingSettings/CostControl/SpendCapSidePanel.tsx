@@ -1,8 +1,6 @@
 import { useParams } from 'common'
 import { ChevronRightIcon, ExternalLinkIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Image from 'next/image'
-import Link from 'next/link'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { pricing } from 'shared-data/pricing'
 import { toast } from 'sonner'
@@ -29,14 +27,15 @@ import {
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
+import { useOrgSettingsPanel } from '../useOrgSettingsPanel'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
 import { useOrgSubscriptionUpdateMutation } from '@/data/subscriptions/org-subscription-update-mutation'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { BASE_PATH, DOCS_URL, PRICING_TIER_PRODUCT_IDS } from '@/lib/constants'
 import { PROJECT_STATUS } from '@/lib/constants/infrastructure'
-import { useOrgSettingsPageStateSnapshot } from '@/state/organization-settings'
 
 const BILLING_METRIC_CATEGORIES: (keyof typeof pricing)[] = [
   'database',
@@ -77,9 +76,9 @@ export const SpendCapSidePanel = () => {
     FGA_PERMISSIONS.ORGANIZATION.BILLING_WRITE
   )
 
-  const snap = useOrgSettingsPageStateSnapshot()
-  const visible = snap.panelKey === 'costControl'
-  const onClose = () => snap.setPanelKey(undefined)
+  const { panel, setPanel } = useOrgSettingsPanel()
+  const visible = panel === 'costControl'
+  const onClose = () => setPanel(null)
 
   const { data } = useOrgProjectsInfiniteQuery({ slug })
   const projects = useMemo(() => data?.pages.flatMap((page) => page.projects) || [], [data?.pages])
@@ -111,6 +110,9 @@ export const SpendCapSidePanel = () => {
   const isSpendCapOn = !subscription?.usage_billing_enabled
   const isTurningOnCap = !isSpendCapOn && selectedOption === 'on'
   const hasChanges = selectedOption !== (isSpendCapOn ? 'on' : 'off')
+
+  const { data: org } = useSelectedOrganizationQuery()
+  const losesGracePeriod = !isFreePlan && isSpendCapOn && !!org?.restriction_status
   const isBlockedByReplicas = isTurningOnCap && hasReplicas
 
   const disabled =
@@ -149,13 +151,13 @@ export const SpendCapSidePanel = () => {
         <SheetHeader className="flex items-center justify-between w-full">
           <SheetTitle>Spend cap</SheetTitle>
           <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
-            <Link
+            <a
               href={`${DOCS_URL}/guides/platform/cost-control#spend-cap`}
               target="_blank"
-              rel="noreferrer"
+              rel="noreferrer noopener"
             >
               About spend cap
-            </Link>
+            </a>
           </Button>
         </SheetHeader>
 
@@ -232,9 +234,7 @@ export const SpendCapSidePanel = () => {
                 title="Toggling of the spend cap is only available on the Pro Plan"
                 description="Upgrade your plan to disable the spend cap"
                 actions={
-                  <Button onClick={() => snap.setPanelKey('subscriptionPlan')}>
-                    View available plans
-                  </Button>
+                  <Button onClick={() => setPanel('subscriptionPlan')}>View available plans</Button>
                 }
               />
             )}
@@ -258,8 +258,9 @@ export const SpendCapSidePanel = () => {
                       )}
                       onClick={() => !isFreePlan && setSelectedOption(option.value)}
                     >
-                      <Image
-                        alt="Spend Cap"
+                      <img
+                        alt=""
+                        aria-hidden="true"
                         className={cn(
                           'relative rounded-xl transition border bg-no-repeat bg-center bg-cover w-[160px] h-[96px]',
                           isSelected
@@ -289,6 +290,14 @@ export const SpendCapSidePanel = () => {
                 })}
               </div>
             </div>
+
+            {losesGracePeriod && (
+              <Admonition
+                type="default"
+                title="Disabling spend cap lifts your restrictions"
+                description="Disabling the spend cap lifts your organization's grace period and any restrictions. If you re-enable it within 30 days, you won't get a new grace period so projects are restricted immediately if you exceed your quota."
+              />
+            )}
 
             {isBlockedByReplicas ? (
               <Admonition

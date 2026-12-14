@@ -119,10 +119,9 @@ export const ConnectSheet = () => {
   const { data: endpoint = '' } = useProjectApiUrl({ projectRef }, { enabled: showConnect })
 
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
-  const { data: apiKeysData } = useQuery({
-    ...apiKeysQueryOptions({ projectRef, grant: apiKeysGrant.grant }),
-    select: getKeys,
-  })
+  const { data: apiKeysData } = useQuery(
+    apiKeysQueryOptions({ projectRef, grant: apiKeysGrant.grant }, { select: getKeys })
+  )
 
   const projectKeys: ProjectKeys = useMemo(() => {
     const { anonKey, publishableKey } = apiKeysData ?? {}
@@ -181,7 +180,7 @@ export const ConnectSheet = () => {
         </SheetHeader>
 
         <ScrollRoot className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <ScrollViewport className="[&>div]:block!">
+          <ScrollViewport className="*:data-[slot=scroll-area-content]:min-w-0!">
             <div className="flex min-w-0 flex-col divide-y">
               <div className="p-8">
                 <ModeSelector

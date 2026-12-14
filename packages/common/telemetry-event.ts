@@ -2,8 +2,9 @@ import type { components } from 'api-types'
 
 import { hasConsented } from './consent-state'
 import { ensurePlatformSuffix } from './helpers'
-import type { TelemetryEvent } from './telemetry-constants'
-import { getSharedTelemetryData } from './telemetry-utils'
+import { posthogClient } from './posthog-client'
+import type { TelemetryEvent, TelemetrySharedProperties } from './telemetry-constants'
+import { getSharedTelemetryData, getTelemetryPlatform } from './telemetry-utils'
 
 type EventBody = components['schemas']['TelemetryEventBodyV2']
 
@@ -14,20 +15,43 @@ const KEEPALIVE_ACTIONS = new Set<TelemetryEvent['action']>([
   'www_pricing_plan_cta_clicked',
   'example_link_clicked',
   'kb_search_result_clicked',
+  'kb_search_closed',
+  'agent_setup_clicked',
+  'view_as_markdown_clicked',
+  'docs_layout_updated',
+  'homepage_framework_quickstart_clicked',
+  'see_documentation_button_clicked',
 ])
+
+let featureFlagProperties: Record<string, unknown> = {}
+
+export function setTelemetryFeatureFlags(flags: Record<string, unknown>) {
+  featureFlagProperties = Object.fromEntries(
+    Object.entries(flags).map(([key, value]) => [`$feature/${key}`, value])
+  )
+}
 
 // no auth imports here: apps without a dashboard session (kb) send events through this
 export function buildTelemetryEventRequest(
   API_URL: string,
   event: TelemetryEvent,
-  pathname?: string
+  pathname?: string,
+  sharedProperties?: Partial<TelemetrySharedProperties>
 ) {
   if (!hasConsented()) return null
 
+  const platform = getTelemetryPlatform()
+  const liveSessionId = posthogClient.refreshSessionId()
   const body: EventBody = {
     ...getSharedTelemetryData(pathname),
+    ...(liveSessionId && { session_id: liveSessionId }),
     action: event.action,
-    custom_properties: 'properties' in event ? event.properties : {},
+    custom_properties: {
+      ...featureFlagProperties,
+      ...sharedProperties,
+      ...('properties' in event ? event.properties : {}),
+      ...(platform && { platform }),
+    },
     groups: 'groups' in event ? { ...event.groups } : {},
   }
 

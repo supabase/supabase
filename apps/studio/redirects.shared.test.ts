@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import type { VercelConfig } from '@vercel/config/v1'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -10,13 +11,14 @@ import {
   preserveQueryAndHash,
 } from './redirects.shared'
 
-// Next's own redirect matcher, so the declarative rule is tested as Next runs it.
+// Vercel's redirect compiler, so the declarative rule is tested as Vercel runs it.
 const require = createRequire(import.meta.url)
-const { getPathMatch } = require('next/dist/shared/lib/router/utils/path-match') as {
-  getPathMatch: (
-    path: string,
-    options: { strict: boolean; removeUnnamedParams: boolean }
-  ) => (pathname: string) => false | Record<string, string>
+const vercelRequire = createRequire(require.resolve('@vercel/config/v1'))
+const { getTransformedRoutes } = vercelRequire('@vercel/routing-utils') as {
+  getTransformedRoutes: (config: Pick<VercelConfig, 'redirects'>) => {
+    error: unknown
+    routes: { src?: string; headers?: Record<string, string>; status?: number }[] | null
+  }
 }
 
 describe('preserveQueryAndHash', () => {
@@ -86,6 +88,61 @@ describe('matchRedirect moved Studio routes', () => {
       destination,
       permanent: true,
     })
+  })
+
+  it.each(['security', 'performance', 'health'])(
+    'leaves %s advisors to the flag-aware page',
+    (category) => {
+      for (const isPlatform of [true, false]) {
+        expect(
+          matchRedirect({
+            pathname: `/project/${ref}/advisors/${category}`,
+            search: { severity: 'critical' },
+            isPlatform,
+          })
+        ).toBeNull()
+      }
+    }
+  )
+
+  it.each([
+    ['database/security-advisor', 'security'],
+    ['database/performance-advisor', 'performance'],
+    ['database/linter', 'security'],
+  ])('preserves legacy finding links from %s', (path, category) => {
+    for (const isPlatform of [true, false]) {
+      expect(
+        matchRedirect({
+          pathname: `/project/${ref}/${path}`,
+          search: { id: 'opaque-key', preset: 'WARN' },
+          hash: 'finding',
+          isPlatform,
+        })
+      ).toEqual({
+        destination: `/project/${ref}/advisors/${category}?id=opaque-key&preset=WARN#finding`,
+        permanent: true,
+      })
+    }
+  })
+
+  it('redirects the advisor root while leaving check settings and Issues alone', () => {
+    expect(
+      matchRedirect({ pathname: `/project/${ref}/advisors`, search: {}, isPlatform: true })
+    ).toEqual({ destination: `/project/${ref}/advisors/security`, permanent: true })
+    expect(
+      matchRedirect({
+        pathname: `/project/${ref}/advisors/rules/security`,
+        search: {},
+        isPlatform: true,
+      })
+    ).toBeNull()
+    expect(
+      matchRedirect({
+        pathname: `/project/${ref}/issues`,
+        search: { category: 'security' },
+        isPlatform: true,
+      })
+    ).toBeNull()
   })
 
   it('preserves the incoming query and hash', () => {
@@ -295,7 +352,6 @@ describe('matchRedirect maintenance mode', () => {
     '/assets/main-abc123.js',
     '/_vercel/immutable/salt/nitro/main-abc123.js',
     '/_vercel/immutable/salt/nitro/styles-abc123.css',
-    '/_next/static/chunks/main-abc123.js',
     '/monaco-editor/vs/loader.js',
     '/supabase-logo.svg',
   ]
@@ -324,22 +380,36 @@ describe('matchRedirect maintenance mode', () => {
   })
 
   it.each(['', '/dashboard'])(
-    'declarative rule agrees with the runtime matcher under Next with base path "%s"',
+    'declarative rule agrees with the runtime matcher under Vercel with base path "%s"',
     (basePath) => {
       const [rule] = getMaintenanceRedirects(true)
-      // Next prepends basePath to redirect sources.
-      const match = getPathMatch(`${basePath}${rule.source}`, {
-        strict: true,
-        removeUnnamedParams: true,
+      const compiled = getTransformedRoutes({
+        redirects: [
+          {
+            ...rule,
+            source: `${basePath}${rule.source}`,
+            destination: `${basePath}${rule.destination}`,
+          },
+        ],
       })
+      expect(compiled.error).toBeNull()
+      expect(compiled.routes).not.toBeNull()
+      const redirectFor = (pathname: string) =>
+        compiled.routes!.find(({ src }) => src && new RegExp(src).test(pathname))?.headers?.Location
       for (const pathname of assetPaths) {
-        expect(match(`${basePath}${pathname}`), pathname).toBe(false)
+        expect(redirectFor(`${basePath}${pathname}`), pathname).toBeUndefined()
       }
       for (const pathname of pagePaths) {
-        expect(match(`${basePath}${pathname}`), pathname).not.toBe(false)
+        expect(redirectFor(`${basePath}${pathname}`), pathname).toBe(`${basePath}/maintenance`)
       }
     }
   )
+
+  it('returns the reverse redirect rule when maintenance mode is disabled', () => {
+    expect(getMaintenanceRedirects(false)).toEqual([
+      { source: '/maintenance', destination: '/', permanent: false },
+    ])
+  })
 
   it('keeps every top-level public/ entry reachable', () => {
     const publicDir = fileURLToPath(new URL('./public', import.meta.url))

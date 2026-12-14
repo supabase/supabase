@@ -1,11 +1,9 @@
-import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { useRouter as useTanStackRouter } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, linkOptions, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags, useParams } from 'common'
 import { MoreVerticalIcon, PlusIcon, SearchIcon, WorkflowIcon, XIcon } from 'lucide-react'
-import { useRouter as useNextRouter } from 'next/compat/router'
-import Link from 'next/link'
-import { parseAsStringEnum, useQueryState } from 'nuqs'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
+import { useRef, useState } from 'react'
 import {
   Button,
   Card,
@@ -17,6 +15,7 @@ import {
   DropdownMenuTrigger,
   Table,
   TableBody,
+  TableCell,
   TableHead,
   TableHeader,
   TableHeadSort,
@@ -24,39 +23,35 @@ import {
 } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
-import { GenericTableLoader } from 'ui-patterns/ShimmeringLoader'
+import { GenericTableLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { DestinationPanel } from './DestinationPanel/DestinationPanel'
 import { DestinationType } from './DestinationPanel/DestinationPanel.types'
 import { DestinationRow } from './DestinationRow'
+import { getWarningMessage } from './Destinations.utils'
 import { DisablePipelinesDialog } from './DisablePipelinesDialog'
 import { EnablePipelinesModal } from './EnablePipelinesCallout'
-import { getStatusName } from './Pipeline.utils'
-import { PipelineStatusName } from './Replication.constants'
+import { useUrlReplicationClusterId } from './PipelineClusterScope'
 import {
   useIsPipelinesBigQueryEnabled,
   useIsPipelinesClickHouseEnabled,
   useIsPipelinesDuckLakeEnabled,
   useIsPipelinesSnowflakeEnabled,
 } from './useIsPipelinesEnabled'
+import { usePipelineList } from './usePipelineList'
 import { useRedirectLegacyReadReplicaDestination } from './useRedirectLegacyReadReplicaDestination'
+import { useReplicationClusters } from './useReplicationClusters'
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
-import { useReplicationDestinationsQuery } from '@/data/replication/destinations-query'
+import { replicationClustersQueryOptions } from '@/data/replication/clusters-query'
 import { replicationKeys } from '@/data/replication/keys'
-import {
-  replicationPipelineStatusQueryOptions,
-  type ReplicationPipelineStatusData,
-} from '@/data/replication/pipeline-status-query'
-import { fetchReplicationPipelineVersion } from '@/data/replication/pipeline-version-query'
-import { useReplicationPipelinesQuery } from '@/data/replication/pipelines-query'
-import { useReplicationSourcesQuery } from '@/data/replication/sources-query'
 import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
+import { getErrorMessage } from '@/lib/get-error-message'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -64,68 +59,46 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 type DestinationSortColumn = 'name' | 'status'
 type DestinationSort = `${DestinationSortColumn}:${'asc' | 'desc'}`
 
-// Worst first, so sorting ascending by status surfaces the pipelines that need attention.
-const STATUS_SORT_ORDER: PipelineStatusName[] = [
-  PipelineStatusName.FAILED,
-  PipelineStatusName.STOPPED,
-  PipelineStatusName.STOPPING,
-  PipelineStatusName.STARTING,
-  PipelineStatusName.STARTED,
-  PipelineStatusName.UNKNOWN,
-]
-
-// Keyed by pipeline id from the responses themselves, so this never closes over component state.
-const combinePipelineStatuses = (
-  results: { data?: ReplicationPipelineStatusData }[]
-): Map<string, PipelineStatusName | undefined> =>
-  new Map(
-    results
-      .map((result) => result.data)
-      .filter((data): data is ReplicationPipelineStatusData => data !== undefined)
-      .map((data) => [data.pipeline_id, getStatusName(data.status)])
-  )
-
-const compareStatusNames = (
-  a: PipelineStatusName | undefined,
-  b: PipelineStatusName | undefined,
-  direction: 'asc' | 'desc'
-) => {
-  if (a === undefined) return b === undefined ? 0 : 1
-  if (b === undefined) return -1
-
-  const comparison = STATUS_SORT_ORDER.indexOf(a) - STATUS_SORT_ORDER.indexOf(b)
-  return direction === 'asc' ? comparison : -comparison
-}
-
 export const Destinations = () => {
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const router = useTanStackRouter({ warn: false })
-  const nextRouter = useNextRouter()
+  const { ref: projectRef } = useParams()
+  const { data: organization } = useSelectedOrganizationQuery()
   const { isEnabled: isWizardEnabled, isLoading: isPreviewLoading } = usePipelineCreationPreview()
+
   const bigQuery = useIsPipelinesBigQueryEnabled()
   const duckLake = useIsPipelinesDuckLakeEnabled()
   const snowflake = useIsPipelinesSnowflakeEnabled()
   const clickHouse = useIsPipelinesClickHouseEnabled()
   const hasWizardDestination = bigQuery || duckLake || snowflake || clickHouse
+
   const { hasLoaded: hasFlagsLoaded } = useFeatureFlags()
   const isCreationGateLoading = isPreviewLoading || (IS_PLATFORM && !hasFlagsLoaded)
-  const { ref: projectRef } = useParams()
-  const { data: organization } = useSelectedOrganizationQuery()
 
   useRedirectLegacyReadReplicaDestination()
 
-  const prefetchedRef = useRef(false)
+  useShortcut(
+    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+    () => {
+      searchInputRef.current?.focus()
+      searchInputRef.current?.select()
+    },
+    { label: 'Search pipelines' }
+  )
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setFilterString(''))
+
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [filterString, setFilterString] = useState<string>('')
   const [showEnablePipelinesDialog, setShowEnablePipelinesDialog] = useState(false)
   const pendingCreationTypeRef = useRef<DestinationType | null>(null)
   const [showDisablePipelinesDialog, setShowDisablePipelinesDialog] = useState(false)
 
+  const [edit] = useQueryState('edit', parseAsInteger)
+  const editClusterId = useUrlReplicationClusterId()
   const [, setDestinationType] = useQueryState(
     'destinationType',
     parseAsStringEnum<DestinationType>([
       'BigQuery',
-      'Analytics Bucket',
       'DuckLake',
       'Snowflake',
       'ClickHouse',
@@ -135,49 +108,15 @@ export const Destinations = () => {
     })
   )
 
+  const { clusters } = useReplicationClusters()
   const {
-    data: destinationsData,
-    error: destinationsError,
-    isPending: isDestinationsLoading,
-    isError: isDestinationsError,
-    isSuccess: isDestinationsSuccess,
-  } = useReplicationDestinationsQuery({
-    projectRef,
-  })
-  const destinations = useMemo(
-    () => destinationsData?.destinations ?? [],
-    [destinationsData?.destinations]
-  )
-  const hasDestinations = isDestinationsSuccess && destinationsData?.destinations.length > 0
-  const filteredDestinations = useMemo(
-    () =>
-      filterString.length === 0
-        ? destinations
-        : destinations.filter((destination) =>
-            destination.name.toLowerCase().includes(filterString.toLowerCase())
-          ),
-    [destinations, filterString]
-  )
-
-  const { data: pipelinesData, isSuccess: isPipelinesSuccess } = useReplicationPipelinesQuery({
-    projectRef,
-  })
-  const pipelines = useMemo(() => pipelinesData?.pipelines ?? [], [pipelinesData?.pipelines])
-
-  // Sorting by status needs every pipeline's status up here, not just inside each row. These share
-  // the rows' query keys, so each status is still only fetched once.
-  const statusByPipelineId = useQueries({
-    queries: pipelines.map((pipeline) =>
-      replicationPipelineStatusQueryOptions({ projectRef, pipelineId: pipeline.id })
-    ),
-    combine: combinePipelineStatuses,
-  })
-
-  const getDestinationStatus = (destinationId: number) => {
-    const pipeline = pipelines.find((p) => p.destination_id === destinationId)
-    return pipeline === undefined ? undefined : statusByPipelineId.get(pipeline.id)
-  }
-
+    isLoading: isDiscoveringRegions,
+    isSuccess: isRegionsSuccess,
+    isError: isRegionsError,
+    error: regionsError,
+    isFetching: isRetryingDiscovery,
+    refetch: refetchRegions,
+  } = useQuery(replicationClustersQueryOptions())
   const [sort, setSort] = useState<DestinationSort>('name:asc')
   const [sortColumn, sortDirection] = sort.split(':') as [DestinationSortColumn, 'asc' | 'desc']
 
@@ -191,66 +130,126 @@ export const Destinations = () => {
     setSort(`${column}:${sortDirection === 'asc' ? 'desc' : 'asc'}`)
   }
 
-  // Not memoized: the status map is rebuilt whenever a pipeline status refetches, so a useMemo
-  // here would never hit. Sorting a handful of destinations per render costs nothing.
-  const sortedDestinations = [...filteredDestinations].sort((a, b) => {
-    if (sortColumn === 'status') {
-      const nameComparison = a.name.localeCompare(b.name)
-
-      return (
-        compareStatusNames(getDestinationStatus(a.id), getDestinationStatus(b.id), sortDirection) ||
-        (sortDirection === 'asc' ? nameComparison : -nameComparison)
-      )
-    }
-
-    const comparison = a.name.localeCompare(b.name)
-    return sortDirection === 'asc' ? comparison : -comparison
+  const { clusterResults, sortedDestinations } = usePipelineList({
+    projectRef,
+    clusters,
+    filterString,
+    sortColumn,
+    sortDirection,
   })
+  const isDestinationsLoading =
+    isDiscoveringRegions || clusterResults.some(({ isPending }) => isPending)
+  const hasDestinations = clusterResults.some(
+    ({ visibleDestinations }) => visibleDestinations.length > 0
+  )
+  const failedRegions = clusterResults.filter(({ destinationsResult, pipelinesResult }) => {
+    const error = destinationsResult.error ?? pipelinesResult.error
+    return error !== null && !checkLocalPipelinesNotSetUp(error)
+  })
+  const hasClusterErrors = failedRegions.length > 0
+  const failedSourceRegions = clusterResults.filter(({ sourcesResult }) => sourcesResult.isError)
+  const hasSourceErrors = failedSourceRegions.length > 0
+  const failedRequestRegions = clusterResults.filter(
+    (region) => failedRegions.includes(region) || failedSourceRegions.includes(region)
+  )
+  const shouldShowTable = hasDestinations
+  const tableColumnCount = 6
+
+  const retryRegion = ({
+    destinationsResult,
+    pipelinesResult,
+    sourcesResult,
+  }: (typeof clusterResults)[number]) => {
+    if (destinationsResult.isError) void destinationsResult.refetch()
+    if (pipelinesResult.isError) void pipelinesResult.refetch()
+    if (sourcesResult.isError) void sourcesResult.refetch()
+  }
+  const isRetryingRegion = ({
+    destinationsResult,
+    pipelinesResult,
+    sourcesResult,
+  }: (typeof clusterResults)[number]) =>
+    destinationsResult.isFetching || pipelinesResult.isFetching || sourcesResult.isFetching
+
+  const pendingRegions = clusterResults.filter(
+    (region) => region.isPending && !failedRegions.includes(region)
+  )
+  const loadingStatus = isDestinationsLoading ? 'Loading pipelines' : ''
 
   const {
-    data: sourcesData,
+    data: defaultSources,
     isSuccess: isSourcesSuccess,
     isError: isSourcesError,
     error: sourcesError,
-    refetch: refetchSources,
-  } = useReplicationSourcesQuery({
-    projectRef,
-  })
-  const externalReplicationSource = useMemo(
-    () => sourcesData?.sources.find((source) => source.name === projectRef),
-    [projectRef, sourcesData?.sources]
+  } = clusterResults[0].sourcesResult
+  const clustersWithProjectSource = clusterResults
+    .filter(({ sourcesResult }) =>
+      sourcesResult.data?.sources.some(({ name }) => name === projectRef)
+    )
+    .map(({ cluster }) => cluster)
+  const hasExternalReplicationSource = clustersWithProjectSource.length > 0
+  const replicationNotEnabled = isSourcesSuccess && !hasExternalReplicationSource
+
+  const hasRegionalPipelines = clusterResults.some(
+    ({ destinations, pipelines }) => destinations.length > 0 || pipelines.length > 0
   )
-  const replicationNotEnabled = isSourcesSuccess && !externalReplicationSource
+  const canConfirmDisable =
+    (!IS_PLATFORM || isRegionsSuccess) &&
+    !hasRegionalPipelines &&
+    clusterResults.every(
+      ({ destinationsResult, pipelinesResult, sourcesResult }) =>
+        destinationsResult.isSuccess && pipelinesResult.isSuccess && sourcesResult.isSuccess
+    )
+  const canDisablePipelines = canConfirmDisable && hasExternalReplicationSource
 
-  const canDisablePipelines =
-    isSourcesSuccess &&
-    isDestinationsSuccess &&
-    isPipelinesSuccess &&
-    !!externalReplicationSource &&
-    destinations.length === 0 &&
-    pipelines.length === 0
-
-  const isLocalPipelinesNotSetUp = checkLocalPipelinesNotSetUp(destinationsError)
-  const hasErrorsFetchingData = !isLocalPipelinesNotSetUp && isDestinationsError
-
+  const isDefaultRegionEnabled = defaultSources?.sources.some(({ name }) => name === projectRef)
   const canCreate = isSourcesSuccess && !isCreationGateLoading
   const isCheckingPipelineStatus = isCreationGateLoading || (!isSourcesSuccess && !isSourcesError)
+  const hasListErrors = isRegionsError || hasSourceErrors || hasClusterErrors
+  const isRetryingList = isRetryingDiscovery || failedRequestRegions.some(isRetryingRegion)
+  const retryList = () => {
+    if (isRegionsError) void refetchRegions()
+    failedRequestRegions.forEach(retryRegion)
+  }
   const sourceErrorTitle = checkLocalPipelinesNotSetUp(sourcesError)
     ? 'Replication unavailable locally'
     : 'Failed to retrieve pipeline enablement status'
 
+  const hasVisibleOtherRegions =
+    hasClusterErrors &&
+    sortedDestinations.some(
+      ({ cluster }) =>
+        !failedRegions.some((failed) => failed.cluster.clusterId === cluster.clusterId)
+    )
+  const { title: warningTitle, description: warningDescription } = getWarningMessage({
+    isRegionsError,
+    sourceErrorRegions: failedSourceRegions.map(({ cluster }) => cluster),
+    failedRegions: failedRegions.map(({ cluster }) => cluster),
+    hasVisibleOtherRegions,
+  })
+  const getClusterError = ({
+    destinationsResult,
+    pipelinesResult,
+  }: (typeof failedRegions)[number]) => destinationsResult.error ?? pipelinesResult.error
+  // Discovery and setup failures take priority over regional result failures.
+  const primaryError =
+    (isRegionsError ? regionsError : undefined) ??
+    failedSourceRegions[0]?.sourcesResult.error ??
+    (failedRegions[0] ? getClusterError(failedRegions[0]) : undefined)
+  const isPrimaryErrorListed =
+    failedRegions.length > 1 && primaryError === getClusterError(failedRegions[0])
+  const pipelineListStatus = hasListErrors ? `Warning: ${warningTitle}` : ''
+
   const canLinkToWizard =
-    isWizardEnabled && hasWizardDestination && !!projectRef && !replicationNotEnabled && canCreate
-  const wizardHref = `/project/${projectRef}/database/pipelines/new`
+    isWizardEnabled && hasWizardDestination && !!projectRef && isDefaultRegionEnabled && canCreate
+  const wizardLink = linkOptions({
+    to: '/project/$ref/database/pipelines/new',
+    params: { ref: projectRef ?? '_' },
+  })
 
   const openCreation = (type: DestinationType) => {
     if (isWizardEnabled && hasWizardDestination && projectRef) {
-      if (router)
-        void router.navigate({
-          to: '/project/$ref/database/pipelines/new',
-          params: { ref: projectRef },
-        })
-      else void nextRouter?.push(`/project/${projectRef}/database/pipelines/new`)
+      void navigate(wizardLink)
     } else {
       setDestinationType(type)
     }
@@ -258,7 +257,7 @@ export const Destinations = () => {
 
   const handleAddPipeline = () => {
     if (!canCreate) return
-    if (replicationNotEnabled) {
+    if (!isDefaultRegionEnabled) {
       pendingCreationTypeRef.current = 'BigQuery'
       setShowEnablePipelinesDialog(true)
       return
@@ -281,38 +280,6 @@ export const Destinations = () => {
       openCreation(type)
     }
   }
-
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
-    () => {
-      searchInputRef.current?.focus()
-      searchInputRef.current?.select()
-    },
-    { label: 'Search pipelines' }
-  )
-
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setFilterString(''))
-
-  useEffect(() => {
-    if (
-      projectRef &&
-      !prefetchedRef.current &&
-      pipelinesData?.pipelines &&
-      pipelinesData.pipelines.length > 0 &&
-      isPipelinesSuccess
-    ) {
-      prefetchedRef.current = true
-      pipelinesData.pipelines.forEach((p) => {
-        if (!p?.id) return
-        queryClient.prefetchQuery({
-          queryKey: replicationKeys.pipelinesVersion(projectRef, p.id),
-          queryFn: ({ signal }) =>
-            fetchReplicationPipelineVersion({ projectRef, pipelineId: p.id }, signal),
-          staleTime: Infinity,
-        })
-      })
-    }
-  }, [projectRef, pipelinesData?.pipelines, isPipelinesSuccess, queryClient])
 
   return (
     <div className="w-full space-y-4">
@@ -352,7 +319,11 @@ export const Destinations = () => {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuItem asChild>
-                <Link href={`/org/${organization?.slug}/usage#pipeline-initial-sync-data`}>
+                <Link
+                  to="/org/$slug/usage"
+                  params={{ slug: organization?.slug ?? '_' }}
+                  hash="pipeline-initial-sync-data"
+                >
                   View Pipelines usage
                 </Link>
               </DropdownMenuItem>
@@ -378,7 +349,11 @@ export const Destinations = () => {
                   <div className="flex flex-col gap-y-0.5">
                     <p>Disable Pipelines</p>
                     {!canDisablePipelines && (
-                      <p className="text-foreground-lighter">Delete all pipelines first</p>
+                      <p className="text-foreground-lighter">
+                        {hasRegionalPipelines
+                          ? 'Delete all pipelines first'
+                          : 'Check every region first'}
+                      </p>
                     )}
                   </div>
                 </DropdownMenuItem>
@@ -396,7 +371,9 @@ export const Destinations = () => {
           >
             <ButtonTooltip
               tooltip={{
-                content: { text: isSourcesError && !canCreate ? sourceErrorTitle : undefined },
+                content: {
+                  text: isSourcesError && !canCreate ? sourceErrorTitle : undefined,
+                },
               }}
               variant="primary"
               icon={<PlusIcon />}
@@ -405,7 +382,7 @@ export const Destinations = () => {
               asChild={canLinkToWizard}
               onClick={canLinkToWizard ? undefined : handleAddPipeline}
             >
-              {canLinkToWizard ? <Link href={wizardHref}>Add pipeline</Link> : 'Add pipeline'}
+              {canLinkToWizard ? <Link {...wizardLink}>Add pipeline</Link> : 'Add pipeline'}
             </ButtonTooltip>
           </Shortcut>
         </div>
@@ -414,34 +391,51 @@ export const Destinations = () => {
       <div className="w-full overflow-hidden overflow-x-auto flex flex-col gap-y-4">
         {/* Mounted whether or not it has anything to say, so the update is announced */}
         <p role="status" aria-live="polite" className="sr-only">
-          {isDestinationsLoading ? 'Loading pipelines' : ''}
+          {pipelineListStatus || loadingStatus}
         </p>
 
-        {isSourcesError && (
+        {hasListErrors && (
           <AlertError
             layout="responsive"
             projectRef={projectRef}
-            error={sourcesError}
-            subject={sourceErrorTitle}
-            hideContactSupport={checkLocalPipelinesNotSetUp(sourcesError)}
-            description={
-              checkLocalPipelinesNotSetUp(sourcesError)
-                ? 'Configure the replication API to manage pipelines in local development.'
-                : undefined
+            subject={warningTitle}
+            description={warningDescription}
+            error={isPrimaryErrorListed ? undefined : primaryError}
+            hideContactSupport
+            additionalActions={
+              <Button loading={isRetryingList} onClick={retryList}>
+                Retry
+              </Button>
             }
-            additionalActions={<Button onClick={() => refetchSources()}>Retry</Button>}
-          />
+          >
+            {failedRegions.length > 1 && (
+              <ul className="list-disc pl-5 space-y-1">
+                {failedRegions.map((region) => {
+                  const { cluster } = region
+                  const message = getErrorMessage(getClusterError(region))
+                  return (
+                    <li key={cluster.clusterId ?? 'default'}>
+                      <span>{cluster.regionName ?? 'Default region'}</span>
+                      {message && <span>: {message}</span>}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            {hasVisibleOtherRegions && failedRegions.length > 1 && (
+              <p>Pipelines from other regions are still shown.</p>
+            )}
+            {isSourcesError && checkLocalPipelinesNotSetUp(sourcesError) && (
+              <p>Configure the replication API to manage pipelines in local development.</p>
+            )}
+          </AlertError>
         )}
 
-        {hasErrorsFetchingData && (
-          <AlertError error={destinationsError} subject="Failed to retrieve pipelines" />
+        {isDestinationsLoading && !shouldShowTable && (
+          <GenericTableLoader headers={[null, 'Name', 'Status', 'Region', 'Lag', null]} />
         )}
 
-        {isDestinationsLoading && (
-          <GenericTableLoader headers={[null, 'Name', 'Status', 'Lag', 'Publication', null]} />
-        )}
-
-        {!isDestinationsLoading && hasDestinations && (
+        {shouldShowTable && (
           <Card>
             <CardContent className="p-0">
               <Table>
@@ -466,28 +460,45 @@ export const Destinations = () => {
                         Status
                       </TableHeadSort>
                     </TableHead>
+                    <TableHead key="region">Region</TableHead>
                     <TableHead key="lag" className="w-[150px]">
                       Lag
                     </TableHead>
-                    <TableHead key="publication">Publication</TableHead>
                     <TableHead key="actions" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {sortedDestinations.map((destination) => (
-                    <DestinationRow key={destination.id} destinationId={destination.id} />
+                  {sortedDestinations.map(({ cluster, destination }) => (
+                    <DestinationRow
+                      key={`${cluster.clusterId ?? 'default'}:${destination.id}`}
+                      destinationId={destination.id}
+                      clusterId={cluster.clusterId}
+                      pipelineRegion={cluster.regionName}
+                      pipelineRegionCode={cluster.regionCode}
+                    />
                   ))}
+                  {pendingRegions.length > 0 && (
+                    <TableRow>
+                      <TableCell colSpan={tableColumnCount}>
+                        <span className="sr-only">Loading pipelines from remaining regions</span>
+                        <ShimmeringLoader />
+                      </TableCell>
+                    </TableRow>
+                  )}
 
                   {!isDestinationsLoading &&
-                    filteredDestinations.length === 0 &&
-                    hasDestinations && <TableRowNoResults colSpan={6} search={filterString} />}
+                    !hasClusterErrors &&
+                    sortedDestinations.length === 0 &&
+                    hasDestinations && (
+                      <TableRowNoResults colSpan={tableColumnCount} search={filterString} />
+                    )}
                 </TableBody>
               </Table>
             </CardContent>
           </Card>
         )}
 
-        {!isDestinationsLoading && !hasDestinations && !hasErrorsFetchingData && (
+        {!isDestinationsLoading && !hasDestinations && !hasListErrors && (
           <EmptyStatePresentational
             icon={WorkflowIcon}
             title="Add a pipeline"
@@ -495,7 +506,9 @@ export const Destinations = () => {
           >
             <ButtonTooltip
               tooltip={{
-                content: { text: isSourcesError && !canCreate ? sourceErrorTitle : undefined },
+                content: {
+                  text: isSourcesError && !canCreate ? sourceErrorTitle : undefined,
+                },
               }}
               variant="default"
               icon={<PlusIcon />}
@@ -504,13 +517,13 @@ export const Destinations = () => {
               asChild={canLinkToWizard}
               onClick={canLinkToWizard ? undefined : handleAddPipeline}
             >
-              {canLinkToWizard ? <Link href={wizardHref}>Add pipeline</Link> : 'Add pipeline'}
+              {canLinkToWizard ? <Link {...wizardLink}>Add pipeline</Link> : 'Add pipeline'}
             </ButtonTooltip>
           </EmptyStatePresentational>
         )}
       </div>
 
-      <DestinationPanel />
+      <DestinationPanel clusterId={edit === null ? undefined : editClusterId} />
 
       <EnablePipelinesModal
         open={showEnablePipelinesDialog}
@@ -519,6 +532,9 @@ export const Destinations = () => {
       />
 
       <DisablePipelinesDialog
+        canConfirm={canConfirmDisable}
+        hasPipelines={hasRegionalPipelines}
+        clusters={clustersWithProjectSource}
         open={showDisablePipelinesDialog}
         setOpen={setShowDisablePipelinesDialog}
       />

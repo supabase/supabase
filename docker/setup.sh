@@ -44,7 +44,7 @@ Options:
   -p, --project-dir <name>  Name of the project directory (default: supabase-project)
       --skip-deps           Skip installation of system packages
       --with-aws            Install the AWS CLI v2
-      --ref <tag|branch>    Clone docker/ from this git ref instead of the
+      --ref <tag>           Clone docker/ from this tag instead of the
                             latest self-hosted tag (no HEAD fallback)
       --head                Clone docker/ from the default branch (HEAD),
                             skipping self-hosted tag detection
@@ -436,13 +436,13 @@ sed -i.old \
     -e "s|^PROXY_DOMAIN=.*$|PROXY_DOMAIN=${proxy_domain}|" \
     -e "s|^CERTBOT_EMAIL=.*$|CERTBOT_EMAIL=${certbot_email}|" \
     .env
-rm -f .env.old
 
 log "Generating secrets and legacy API keys"
 sh utils/generate-keys.sh --update-env
 
 log "Generating asymmetric key pair and opaque API keys"
 sh utils/add-new-auth-keys.sh --update-env
+rm -f .env.old
 
 write_version_stamp "$RESOLVED_REF"
 

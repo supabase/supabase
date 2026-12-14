@@ -4,7 +4,6 @@ import { useTheme } from 'next-themes'
 import { useQueryState } from 'nuqs'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import ReactMarkdown from 'react-markdown'
 import { toast } from 'sonner'
 import {
   Badge,
@@ -24,7 +23,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { NO_REQUIRED_CHARACTERS } from '../Auth.constants'
 import { AuthAlert } from './AuthAlert'
 import type { Provider } from './AuthProvidersForm.types'
-import FormField from './FormField'
+import { FormField } from './FormField'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
@@ -43,7 +42,14 @@ interface ProviderFormProps {
   isActive: boolean
 }
 
-const doubleNegativeKeys = ['SMS_AUTOCONFIRM']
+const doubleNegativeKeys = ['SMS_AUTOCONFIRM', 'EXTERNAL_EMAIL_MAGIC_LINK_DISABLED']
+
+// Keys the backend may not return yet. Without a stored value we can't know the current
+// setting, so the field is hidden and never sent, to avoid changing it unintentionally.
+const optionalConfigKeys = ['EXTERNAL_EMAIL_MAGIC_LINK_DISABLED']
+
+const isMissingOptionalKey = (config: object, key: string) =>
+  optionalConfigKeys.includes(key) && (config as Record<string, unknown>)[key] === undefined
 
 export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) => {
   const { resolvedTheme } = useTheme()
@@ -126,6 +132,7 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
     Object.keys(values).map((x: string) => {
       if (doubleNegativeKeys.includes(x)) payload[x] = !values[x]
       if (payload[x] === '') payload[x] = null
+      if (isMissingOptionalKey(config, x)) delete payload[x]
     })
 
     // The backend uses empty string to represent no required characters in the password
@@ -218,6 +225,7 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
               />
 
               {Object.keys(provider.properties).map((x: string) => {
+                if (isMissingOptionalKey(config, x)) return null
                 const { entitlementKey } = provider.properties[x]
                 const hasAccess = entitlementKey == null || hasEntitlementAccess(entitlementKey)
 
@@ -240,7 +248,7 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
                   <Admonition
                     type="warning"
                     title={provider.misc.alert.title}
-                    description={<ReactMarkdown>{provider.misc.alert.description}</ReactMarkdown>}
+                    description={<Markdown>{provider.misc.alert.description}</Markdown>}
                   />
                 </SheetSection>
               )}
@@ -251,10 +259,9 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
                     layout="horizontal"
                     label="Callback URL (for OAuth)"
                     description={
-                      <Markdown
-                        content={provider.misc.helper}
-                        className="text-foreground-lighter"
-                      />
+                      <Markdown className="text-foreground-lighter">
+                        {provider.misc.helper}
+                      </Markdown>
                     }
                   >
                     <Input copy readOnly value={endpoint ? `${endpoint}/auth/v1/callback` : ''} />

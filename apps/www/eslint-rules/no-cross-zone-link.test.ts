@@ -17,6 +17,8 @@ ruleTester.run('no-cross-zone-link', noCrossZoneLink, {
     "import Link from 'next/link'; <Link href={href} />",
     '<a href="/dashboard/sign-up" />',
     'import Link from \'somewhere-else\'; <Link href="/dashboard" />',
+    'import Link from \'next/link\'; <Link href="/launch-week/ticket" />',
+    'import Link from \'next/link\'; <Link href="/launch-week/x" />',
   ],
   invalid: [
     {
@@ -33,6 +35,14 @@ ruleTester.run('no-cross-zone-link', noCrossZoneLink, {
     },
     {
       code: 'import NextLink from \'next/link\'; <NextLink href="/humans.txt" />',
+      errors: [{ messageId: 'crossZone' }],
+    },
+    {
+      code: 'import Link from \'next/link\'; <Link href="/launch-week#meetups" />',
+      errors: [{ messageId: 'crossZone' }],
+    },
+    {
+      code: 'import Link from \'next/link\'; <Link href="/launch-week/sign-in" />',
       errors: [{ messageId: 'crossZone' }],
     },
   ],

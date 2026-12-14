@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { SqlEditor } from 'icons'
 import { ChevronDownIcon, ListPlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import {
@@ -140,11 +140,15 @@ function VectorBucketIndexExamples({
   const { ref: projectRef, bucketId } = useParams()
 
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
-  const { data: apiKeysData } = useQuery({
-    ...apiKeysQueryOptions({ projectRef, grant: apiKeysGrant.grant }),
-    // A skipped query still returns cached data, so ignore it unless the grant is granted
-    select: (data) => getKeys(apiKeysGrant.status === 'granted' ? data : []),
-  })
+  const { data: apiKeysData } = useQuery(
+    apiKeysQueryOptions(
+      { projectRef, grant: apiKeysGrant.grant },
+      {
+        // A skipped query still returns cached data, so ignore it unless the grant is granted
+        select: (data) => getKeys(apiKeysGrant.status === 'granted' ? data : []),
+      }
+    )
+  )
   const { secretKey } = apiKeysData ?? {}
 
   const { data: wrapperInstance } = useS3VectorsWrapperInstance({ bucketId })
@@ -289,7 +293,9 @@ const result = await index.putVectors({
                 <Link
                   target="_blank"
                   rel="noreferrer"
-                  href={`/project/${projectRef}/sql/new?content=${encodeURIComponent(sqlCode)}`}
+                  to="/project/$ref/sql/$id"
+                  params={{ ref: projectRef ?? '_', id: 'new' }}
+                  search={{ content: sqlCode }}
                 >
                   Query in SQL Editor
                 </Link>

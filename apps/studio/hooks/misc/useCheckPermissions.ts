@@ -4,9 +4,8 @@ import { useMemo } from 'react'
 
 import { useSelectedOrganizationQuery } from './useSelectedOrganization'
 import { useSelectedProjectQuery } from './useSelectedProject'
-import { usePermissionsQuery } from '@/data/permissions/permissions-query'
+import { usePermissionsQuery, type Permission } from '@/data/permissions/permissions-query'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { Permission } from '@/types'
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
