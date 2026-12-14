@@ -18,7 +18,7 @@ export const SERVER_ENV_VARS = {
   jwksUrl: 'SUPABASE_JWKS_URL',
 } as const
 
-const JWKS_DISCOVERY_PATH = '/auth/v1/.well-known/jwks.json'
+export const JWKS_DISCOVERY_PATH = '/auth/v1/.well-known/jwks.json'
 
 export interface ConnectServerEnvSecret {
   exists: boolean
@@ -65,10 +65,9 @@ export function useConnectServerEnv(): UseConnectServerEnvResult {
     ? new URL(JWKS_DISCOVERY_PATH, apiUrl).href
     : `your-project-url${JWKS_DISCOVERY_PATH}`
 
-  const { data: keys, isLoading: isLoadingKeys } = useQuery({
-    ...apiKeysQueryOptions({ projectRef, grant: apiKeysGrant.grant }),
-    select: getKeys,
-  })
+  const { data: keys, isLoading: isLoadingKeys } = useQuery(
+    apiKeysQueryOptions({ projectRef, grant: apiKeysGrant.grant }, { select: getKeys })
+  )
   const publishableKey = keys?.publishableKey?.api_key ?? keys?.anonKey?.api_key ?? ''
   const secretKey = keys?.secretKey ?? keys?.serviceKey
   const maskedValue = secretKey?.api_key
@@ -80,6 +79,7 @@ export function useConnectServerEnv(): UseConnectServerEnvResult {
     isLoading: isRevealing,
     reveal,
     clear,
+    revealGrant,
   } = useRevealedSecret({ projectRef, id: secretKey?.id ?? undefined })
 
   // toggle() and getSecretValue() can both decide to reveal before either
@@ -156,7 +156,7 @@ export function useConnectServerEnv(): UseConnectServerEnvResult {
     jwksUrl,
     secret: {
       exists: !!secretKey,
-      canReveal: canReadAPIKeys,
+      canReveal: canReadAPIKeys && revealGrant.status === 'granted',
       isRevealed,
       isRevealing,
       maskedValue,

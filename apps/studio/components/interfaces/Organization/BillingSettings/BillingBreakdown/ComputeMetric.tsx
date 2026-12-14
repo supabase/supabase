@@ -1,10 +1,11 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from 'ui'
 
 import { formatUsage } from '../helpers'
 import { Metric } from './BillingBreakdown.constants'
+import { UsageProjectName } from '@/components/interfaces/Organization/Usage/UsageProjectName'
 import { ComputeUsageMetric, PricingMetric } from '@/data/analytics/org-daily-stats-query'
 import type { OrgUsageResponse } from '@/data/usage/org-usage-query'
 import { DOCS_URL } from '@/lib/constants'
@@ -16,6 +17,7 @@ export interface ComputeMetricProps {
   usage: OrgUsageResponse
   relativeToSubscription: boolean
   className?: string
+  projectRef?: string | null
 }
 
 export const ComputeMetric = ({
@@ -24,6 +26,7 @@ export const ComputeMetric = ({
   usage,
   relativeToSubscription,
   className,
+  projectRef,
 }: ComputeMetricProps) => {
   const usageMeta = usage.usages.find((x) => x.metric === metric.key)
 
@@ -47,7 +50,7 @@ export const ComputeMetric = ({
     <HoverCard openDelay={50} closeDelay={200}>
       <HoverCardTrigger asChild>
         <div className={className}>
-          <Link href={`/org/${slug}/usage#${metric.anchor}`}>
+          <Link to="/org/$slug/usage" params={{ slug: slug ?? '_' }} hash={metric.anchor}>
             <div className="group flex items-center space-x-2">
               <p className="text-sm text-foreground-light group-hover:text-foreground transition cursor-pointer">
                 {metric.name}
@@ -74,26 +77,28 @@ export const ComputeMetric = ({
               <p className="text-sm">
                 Each Preview branch is a separate environment with all Supabase services (Database,
                 Auth, Storage, etc.).{' '}
-                <Link
+                <a
                   href={`${DOCS_URL}/guides/platform/manage-your-usage/branching`}
                   target="_blank"
+                  rel="noreferrer noopener"
                   className="transition text-primary hover:text-primary-hover underline"
                 >
                   Read more
-                </Link>
+                </a>
               </p>
             ) : (
               <p className="text-sm">
                 Every project is a dedicated server and database. For every hour your project is
                 active, it incurs compute costs based on the compute size of your project. Paused
                 projects do not incur compute costs.{' '}
-                <Link
+                <a
                   href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}
                   target="_blank"
+                  rel="noreferrer noopener"
                   className="transition text-primary hover:text-primary-hover underline"
                 >
                   Read more
-                </Link>
+                </a>
               </p>
             )}
           </div>
@@ -109,7 +114,13 @@ export const ComputeMetric = ({
               <tbody>
                 {sortedProjectAllocations.map((allocation) => (
                   <tr key={`${usageMeta.metric}_${allocation.ref}`}>
-                    <td>{allocation.name}</td>
+                    <td>
+                      <UsageProjectName
+                        name={allocation.name}
+                        projectRef={allocation.ref}
+                        selectedProjectRef={projectRef}
+                      />
+                    </td>
                     <td className="text-right">
                       {formatUsage(usageMeta.metric as PricingMetric, allocation)}
                     </td>

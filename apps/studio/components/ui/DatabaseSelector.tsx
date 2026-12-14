@@ -179,10 +179,7 @@ export const DatabaseSelector = ({
                           </div>
                         </TooltipTrigger>
                         <TooltipContent side="right" className="w-80">
-                          <Markdown
-                            className="text-xs text-foreground"
-                            content={`Replica unable to accept requests as its ${status}. [View infrastructure settings](${getInfrastructurePath(projectRef)}) for more information.`}
-                          />
+                          <Markdown className="text-xs text-foreground">{`Replica unable to accept requests as its ${status}. [View infrastructure settings](${getInfrastructurePath(projectRef)}) for more information.`}</Markdown>
                         </TooltipContent>
                       </Tooltip>
                     )
