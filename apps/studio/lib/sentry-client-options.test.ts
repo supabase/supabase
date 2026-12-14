@@ -493,9 +493,7 @@ describe('buildSentryClientOptions', () => {
 
 describe('which errors Studio sends to Sentry', () => {
   let beforeSend: NonNullable<ReturnType<typeof buildSentryClientOptions>['beforeSend']>
-  let beforeSendMetric: NonNullable<
-    ReturnType<typeof buildSentryClientOptions>['beforeSendMetric']
-  >
+  let beforeSendMetric: NonNullable<ReturnType<typeof buildSentryClientOptions>['beforeSendMetric']>
   let consentState: { hasConsented: boolean }
   let restoreConsent: () => void
 
