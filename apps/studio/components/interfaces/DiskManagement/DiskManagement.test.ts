@@ -8,7 +8,6 @@ import { describe, expect, test } from 'vitest'
 
 import { CreateDiskStorageSchema } from './DiskManagement.schema'
 import {
-  calculateBaselineIopsForComputeSize,
   calculateComputeSizeRequiredForIops,
   calculateDiskSizePrice,
   calculateIOPSPrice,
@@ -61,14 +60,12 @@ describe('DiskManagement utils', () => {
     })
   })
 
-  describe('calculateBaselineIopsForComputeSize / calculateMaxIopsForComputeSize', () => {
+  describe('calculateMaxIopsForComputeSize', () => {
     test('returns 0 for invalid compute ids', () => {
-      expect(calculateBaselineIopsForComputeSize('invalid')).toBe(0)
       expect(calculateMaxIopsForComputeSize('invalid')).toBe(0)
     })
 
-    test('returns baseline and max for valid compute ids', () => {
-      expect(calculateBaselineIopsForComputeSize('ci_2xlarge')).toBe(12000)
+    test('returns max for valid compute ids', () => {
       expect(calculateMaxIopsForComputeSize('ci_2xlarge')).toBe(20000)
     })
   })

@@ -10,7 +10,7 @@ import { UpdateVersionModal } from './UpdateVersionModal'
 import { replicationKeys } from '@/data/replication/keys'
 import {
   useReplicationPipelineStatusQuery,
-  type ReplicationPipelineStatusResponse,
+  type ReplicationPipelineStatusData,
 } from '@/data/replication/pipeline-status-query'
 import type { Pipeline } from '@/data/replication/pipelines-query'
 import {
@@ -87,7 +87,7 @@ describe('pipeline version updates', () => {
         method: 'get',
         path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
         response: () =>
-          HttpResponse.json<ReplicationPipelineStatusResponse>({
+          HttpResponse.json<ReplicationPipelineStatusData>({
             pipeline_id: '9',
             status: { name: status },
           }),

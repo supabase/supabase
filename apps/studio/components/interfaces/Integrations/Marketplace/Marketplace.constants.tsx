@@ -15,7 +15,7 @@ import type {
   MarketplaceSource,
 } from '@/components/interfaces/Integrations/Landing/Integrations.constants'
 
-export { getCategoryIcon, CATEGORY_ICONS } from 'common/marketplace-categories'
+export { getCategoryIcon } from 'common/marketplace-categories'
 
 export type { MarketplaceSource } from '@/components/interfaces/Integrations/Landing/Integrations.constants'
 

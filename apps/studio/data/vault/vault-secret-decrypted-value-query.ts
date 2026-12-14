@@ -56,7 +56,6 @@ export const getDecryptedValue = async (
 }
 
 type getDecryptedValueResult = Awaited<ReturnType<typeof getDecryptedValue>>
-export type VaultSecretsDecryptedValueData = string
 export type VaultSecretsDecryptedValueError = unknown
 
 export const useVaultSecretDecryptedValueQuery = <TData = string>(

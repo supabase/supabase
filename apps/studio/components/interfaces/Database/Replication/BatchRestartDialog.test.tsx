@@ -13,7 +13,7 @@ import { replicationKeys } from '@/data/replication/keys'
 import type { ReplicationPipelineTableStatus } from '@/data/replication/pipeline-replication-status-query'
 import {
   useReplicationPipelineStatusQuery,
-  type ReplicationPipelineStatusResponse,
+  type ReplicationPipelineStatusData,
 } from '@/data/replication/pipeline-status-query'
 import {
   PipelineRequestStatusProvider,
@@ -63,7 +63,7 @@ describe('BatchRestartDialog', () => {
       method: 'get',
       path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
       response: () =>
-        HttpResponse.json<ReplicationPipelineStatusResponse>({
+        HttpResponse.json<ReplicationPipelineStatusData>({
           pipeline_id: '9',
           status: { name: 'stopped' },
         }),
@@ -189,7 +189,7 @@ describe('BatchRestartDialog', () => {
       const onResetComplete = vi.fn()
       const requests: unknown[] = []
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      let backendStatus: ReplicationPipelineStatusResponse['status']['name'] = initialStatus
+      let backendStatus: ReplicationPipelineStatusData['status']['name'] = initialStatus
       let complete = () => {}
       const response = new Promise<void>((resolve) => {
         complete = resolve
@@ -198,7 +198,7 @@ describe('BatchRestartDialog', () => {
         method: 'get',
         path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
         response: () =>
-          HttpResponse.json<ReplicationPipelineStatusResponse>({
+          HttpResponse.json<ReplicationPipelineStatusData>({
             pipeline_id: '9',
             status: { name: backendStatus },
           }),
@@ -279,7 +279,7 @@ describe('BatchRestartDialog', () => {
         method: 'get',
         path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
         response: () =>
-          HttpResponse.json<ReplicationPipelineStatusResponse>({
+          HttpResponse.json<ReplicationPipelineStatusData>({
             pipeline_id: '9',
             status: { name: 'started' },
           }),

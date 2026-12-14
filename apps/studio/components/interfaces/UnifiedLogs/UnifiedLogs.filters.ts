@@ -112,13 +112,6 @@ export const LOGS_FILTER_OPERATOR_LABELS: Record<LogsFilterOperator, string> = {
   '!~~*': 'Filter: does not contain',
 }
 
-export const LOGS_FILTER_OPERATOR_VERBS: Record<LogsFilterOperator, string> = {
-  '=': 'equals',
-  '<>': 'does not equal',
-  '~~*': 'contains',
-  '!~~*': 'does not contain',
-}
-
 export const addLogsColumnFilter = (
   columnFilters: { id: string; value: unknown }[],
   { field, operator, value }: LogsFilterInput

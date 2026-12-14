@@ -1,6 +1,5 @@
 import type { StorageItem, StorageItemWithColumn } from '../Storage.types'
 import type { StorageFolder } from '@/data/storage/bucket-folders-query'
-import type { StorageObject } from '@/data/storage/bucket-objects-list-mutation'
 
 /** Maximum number of folders rendered in the search results list */
 export const MAX_FOLDER_SEARCH_RESULTS = 100
@@ -63,18 +62,6 @@ export function filterFoldersBySearch(
     .sort((a, b) => a.score - b.score || a.folder.path.localeCompare(b.folder.path))
     .slice(0, MAX_FOLDER_SEARCH_RESULTS)
     .map((match) => match.folder)
-}
-
-/**
- * Narrows a listing to the folders in it. The picker only offers folders, so files are dropped.
- */
-export function toFolders(objects: StorageObject[], parentPath: string): StorageFolder[] {
-  return objects
-    .filter((object) => !object.id)
-    .map((object) => ({
-      name: object.name,
-      path: parentPath.length > 0 ? `${parentPath}/${object.name}` : object.name,
-    }))
 }
 
 export function getParentPathLabel(folderPath: string, bucketName: string): string {

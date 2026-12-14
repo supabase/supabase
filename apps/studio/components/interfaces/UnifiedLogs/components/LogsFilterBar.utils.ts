@@ -45,22 +45,6 @@ export type FilterableField = {
   options?: Option[]
 }
 
-const filterOperatorSchema = z.object({
-  label: z.string(),
-  value: z.string(),
-  group: z.string().optional(),
-})
-
-export const filterPropertySchema = z.object({
-  label: z.string(),
-  name: z.string(),
-  type: z.enum(['string', 'number', 'date', 'boolean']),
-  options: z
-    .union([z.array(z.any()), z.function(), z.object({ component: z.function() })])
-    .optional(),
-  operators: z.array(filterOperatorSchema).optional(),
-})
-
 const COMPARISON_OPERATORS: FilterProperty['operators'] = [
   { label: 'Equals', value: '=', group: 'comparison' },
   { label: 'Not equal', value: '<>', group: 'comparison' },

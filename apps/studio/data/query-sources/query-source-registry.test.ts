@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   createDefaultSourceBinding,
-  getQuerySource,
   getQuerySourceBinding,
+  QUERY_SOURCE_REGISTRY,
   QUERY_SOURCES,
   querySourceBindingSchema,
   toQuerySourceBinding,
@@ -13,8 +13,8 @@ import { timeRangeSchema } from '@/data/content/notebooks/notebook-schema'
 describe('query source registry', () => {
   it('registers database and logs sources with their execution endpoints', () => {
     expect(QUERY_SOURCES.map(({ _tag }) => _tag)).toEqual(['database', 'logs'])
-    expect(getQuerySource('database').endpoint).toBe('/platform/pg-meta/{ref}/query')
-    expect(getQuerySource('logs').endpoint).toBe(
+    expect(QUERY_SOURCE_REGISTRY.database.endpoint).toBe('/platform/pg-meta/{ref}/query')
+    expect(QUERY_SOURCE_REGISTRY.logs.endpoint).toBe(
       '/platform/projects/{ref}/analytics/endpoints/logs.all.otel'
     )
   })
