@@ -208,13 +208,13 @@ While we provided example placeholder passwords and keys in the `.env.example` f
    sh utils/add-new-auth-keys.sh --update-env
    ```
 
-To review the values and confirm before each script writes them, omit `--update-env`. If standard input is not a terminal, a script run without the flag prints the values and writes nothing.
+With `--update-env`, each script overwrites the secrets and keys in `.env` without asking. To review the values and confirm first, omit the flag. Confirming needs a terminal: when standard input is not a terminal, a script run without the flag writes nothing to `.env`.
 
 Review the output of both scripts and check the `.env` file **before proceeding** to configure [Supabase URLs](#configure-supabase-urls).
 
 <Admonition type="caution">
 
-After both scripts run, the `.env.old` backup contains your new secrets and Git doesn't ignore it. Delete `.env.old` after you check `.env`.
+The scripts keep the previous `.env` as `.env.old`. Review `.env.old` and delete it when you no longer need it.
 
 </Admonition>
 
