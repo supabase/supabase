@@ -130,6 +130,58 @@ describe('MessageMarkdown links and images', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  test('opens relative Studio links in-app without confirmation', async () => {
+    await renderMessage('[editor](/project/default/editor)')
+
+    expect(screen.queryByText(/\[blocked\]/)).toBeNull()
+    const link = screen.getByRole('link', { name: 'editor' })
+    expect(link).toHaveAttribute('href', '/project/default/editor')
+    expect(link).not.toHaveAttribute('target')
+
+    await userEvent.click(link)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test('opens absolute links to this Studio in-app', async () => {
+    await renderMessage(`[editor](${window.location.origin}/project/default/editor?schema=public)`)
+
+    const link = screen.getByRole('link', { name: 'editor' })
+    expect(link).toHaveAttribute('href', '/project/default/editor?schema=public')
+    expect(link).not.toHaveAttribute('target')
+  })
+
+  test('opens hosted dashboard links in a new tab from another deployment', async () => {
+    await renderMessage('[new query](https://supabase.com/dashboard/project/_/sql/new)')
+
+    const link = screen.getByRole('link', { name: 'new query' })
+    expect(link).toHaveAttribute('href', 'https://supabase.com/dashboard/project/_/sql/new')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link.getAttribute('rel')).toContain('noopener')
+
+    await userEvent.click(link)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test.each([
+    ['/logout', '/logout'],
+    // Streamdown resolves a hash-only link against this Studio's base URL
+    ['#h', '/#h'],
+  ])('opens %s in-app as %s', async (source, href) => {
+    await renderMessage(`[target](${source})`)
+
+    const link = screen.getByRole('link', { name: 'target' })
+    expect(link).toHaveAttribute('href', href)
+    expect(link).not.toHaveAttribute('target')
+  })
+
+  test('keeps protocol-relative links on this Studio', async () => {
+    await renderMessage('[path](//evil.example/x)')
+
+    expect(document.querySelector('a[href*="evil.example"]')).toBeNull()
+    const link = screen.getByRole('link', { name: 'path' })
+    expect(link).toHaveAttribute('href', '/x')
+  })
+
   test('requires confirmation for look-alike Supabase hosts', async () => {
     await renderMessage('[docs](https://supabase.com.evil.example/x)')
     expect(screen.queryByRole('link', { name: 'docs' })).toBeNull()

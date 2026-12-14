@@ -1,3 +1,4 @@
+import { useHydrated } from '@tanstack/react-router'
 import { memo, type JSX, type ReactNode } from 'react'
 import {
   Button,
@@ -12,15 +13,32 @@ import {
   DialogTrigger,
 } from 'ui'
 
-import { defaultUrlTransform, getFirstPartyLink } from './Message.utils'
+import { classifyAssistantLink, defaultUrlTransform, type AssistantLink } from './Message.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import { BASE_PATH } from '@/lib/constants'
 
 const LINK_CLASSNAME = cn(
   'm-0! text-foreground cursor-pointer transition',
   'underline underline-offset-2 decoration-foreground-muted hover:decoration-foreground-lighter'
 )
 
+// `window` is unavailable on the server, so the origin is only read once hydrated.
+function useStudioOrigin(): string | undefined {
+  const isHydrated = useHydrated()
+  return isHydrated ? window.location.origin : undefined
+}
+
+/**
+ * This Studio's base URL with a trailing slash, so relative links resolve under the base path.
+ * Undefined until hydrated.
+ */
+export function useStudioBaseUrl(): string | undefined {
+  const origin = useStudioOrigin()
+  return origin === undefined ? undefined : `${origin}${BASE_PATH}/`
+}
+
 export const Hyperlink = memo(({ href, children }: { href?: string; children?: ReactNode }) => {
+  const origin = useStudioOrigin()
   const safeUrl = defaultUrlTransform(href ?? '')
   const isSafeUrl = safeUrl.length > 0
 
@@ -28,25 +46,22 @@ export const Hyperlink = memo(({ href, children }: { href?: string; children?: R
     return <span className="text-foreground">{children}</span>
   }
 
-  // Links to Supabase's own site are trusted, so they skip the confirmation dialog.
-  const firstPartyLink = getFirstPartyLink(safeUrl)
+  const link: AssistantLink =
+    origin === undefined
+      ? { kind: 'external' }
+      : classifyAssistantLink(safeUrl, { origin, basePath: BASE_PATH })
 
-  if (firstPartyLink?.kind === 'dashboard') {
+  if (link.kind === 'in-app') {
     return (
-      <DynamicLink href={firstPartyLink.href} className={LINK_CLASSNAME}>
+      <DynamicLink href={link.href} className={LINK_CLASSNAME}>
         {children}
       </DynamicLink>
     )
   }
 
-  if (firstPartyLink) {
+  if (link.kind === 'trusted') {
     return (
-      <a
-        href={firstPartyLink.href}
-        target="_blank"
-        rel="noreferrer noopener"
-        className={LINK_CLASSNAME}
-      >
+      <a href={link.href} target="_blank" rel="noreferrer noopener" className={LINK_CLASSNAME}>
         {children}
       </a>
     )

@@ -15,7 +15,7 @@ import { EdgeFunctionBlock } from '../EdgeFunctionBlock/EdgeFunctionBlock'
 import { AssistantSnippetProps } from './AIAssistant.types'
 import { AssistantQueryCell } from './AssistantQueryCell'
 import { CollapsibleCodeBlock } from './CollapsibleCodeBlock'
-import { Hyperlink, MarkdownImagePlaceholder } from './MarkdownSafeComponents'
+import { Hyperlink, MarkdownImagePlaceholder, useStudioBaseUrl } from './MarkdownSafeComponents'
 import { wrapPlaceholderUrls } from './Message.utils'
 import { blockedHtmlComponents, remarkEscapeRawHtml } from './remarkEscapeRawHtml'
 
@@ -78,6 +78,7 @@ export const MessageMarkdown = memo(function MessageMarkdown({
   className?: string
   children: ReactNode
 }) {
+  const studioBaseUrl = useStudioBaseUrl()
   const markdownSource = useMemo(() => {
     if (typeof children === 'string') {
       return wrapPlaceholderUrls(children)
@@ -110,6 +111,8 @@ export const MessageMarkdown = memo(function MessageMarkdown({
         className={className}
         components={allMarkdownComponents}
         remarkPlugins={remarkPlugins}
+        // Without an origin, Streamdown replaces relative links with blocked text.
+        defaultOrigin={studioBaseUrl}
       >
         {markdownSource}
       </Streamdown>

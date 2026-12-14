@@ -217,6 +217,8 @@ describe('reasoning text', () => {
     '[unsafe](javascript:alert(1))',
     '',
     '[Supabase docs](https://supabase.com/docs/guides/auth)',
+    '',
+    '[Studio editor](/project/default/editor)',
   ].join('\n')
 
   async function renderExpandedReasoning() {
@@ -277,6 +279,17 @@ describe('reasoning text', () => {
     expect(link).toHaveAttribute('href', 'https://supabase.com/docs/guides/auth')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link.getAttribute('rel')).toContain('noopener')
+
+    await userEvent.click(link)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens Studio links in-app without confirmation', async () => {
+    await renderExpandedReasoning()
+
+    const link = screen.getByRole('link', { name: 'Studio editor' })
+    expect(link).toHaveAttribute('href', '/project/default/editor')
+    expect(link).not.toHaveAttribute('target')
 
     await userEvent.click(link)
     expect(screen.queryByRole('dialog')).toBeNull()

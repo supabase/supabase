@@ -27,7 +27,7 @@ import {
 } from 'ui'
 import { CodeBlock, type CodeBlockLang } from 'ui-patterns/CodeBlock'
 
-import { Hyperlink } from './MarkdownSafeComponents'
+import { Hyperlink, useStudioBaseUrl } from './MarkdownSafeComponents'
 import { blockedHtmlComponents, remarkEscapeRawHtml } from './remarkEscapeRawHtml'
 import {
   ASSISTANT_HANDOFF_QUERY_PARAM,
@@ -284,12 +284,16 @@ function SupportAssistantResponsePreview({ chat }: { chat: SupportAssistantPrevi
 }
 
 function SupportAssistantPreviewMarkdown({ children }: { children: string }) {
+  const studioBaseUrl = useStudioBaseUrl()
+
   return (
     <Suspense fallback={null}>
       <Streamdown
         className="prose prose-sm dark:prose-dark max-w-none space-y-3 text-sm text-foreground-light prose-p:my-0 prose-strong:font-medium prose-strong:text-foreground prose-code:text-xs prose-li:my-0 prose-ul:my-0 prose-ol:my-0"
         components={supportAssistantPreviewMarkdownComponents}
         remarkPlugins={supportAssistantPreviewRemarkPlugins}
+        // Without an origin, Streamdown replaces relative links with blocked text.
+        defaultOrigin={studioBaseUrl}
       >
         {children}
       </Streamdown>

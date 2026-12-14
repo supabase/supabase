@@ -126,6 +126,19 @@ describe('SupportAssistantSuccessCardContent preview', () => {
     expect(mockOpenSidebar).not.toHaveBeenCalled()
   })
 
+  it('opens relative Studio links in-app without opening the Assistant', async () => {
+    mockAssistantReply('Open [the editor](/project/project-1/editor) first.')
+    customRender(<SupportAssistantSuccessCardContent request={supportRequest} />)
+
+    const link = await screen.findByRole('link', { name: 'the editor' })
+    expect(link).toHaveAttribute('href', '/project/project-1/editor')
+    expect(link).not.toHaveAttribute('target')
+
+    await userEvent.click(link)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(mockOpenSidebar).not.toHaveBeenCalled()
+  })
+
   it('renders fenced code as highlighted text without diagrams or controls', async () => {
     mockAssistantReply(
       [

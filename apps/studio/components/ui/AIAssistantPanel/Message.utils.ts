@@ -55,26 +55,93 @@ export function defaultUrlTransform(value: string) {
 
 const SUPABASE_ORIGIN = 'https://supabase.com'
 
-export type FirstPartyLink = { kind: 'dashboard' | 'supabase'; href: string }
+/** Where this Studio is served: `basePath` has no trailing slash and is empty when unset. */
+export type StudioLocation = { origin: string; basePath: string }
 
 /**
- * Classifies a model-authored URL. Returns null unless it resolves to exactly
- * https://supabase.com; `href` is the normalized URL that was validated.
+ * - `in-app`: a route of this Studio, navigated client-side in the same tab.
+ * - `trusted`: a Supabase page outside this Studio, opened in a new tab.
+ * - `external`: anything else, which needs confirmation before navigating.
+ *
+ * `href` is the normalized URL that was validated, so it is what gets rendered.
  */
-export function getFirstPartyLink(url: string): FirstPartyLink | null {
-  let parsed: URL
+export type AssistantLink =
+  | { kind: 'in-app'; href: string }
+  | { kind: 'trusted'; href: string }
+  | { kind: 'external' }
+
+const EXTERNAL_LINK: AssistantLink = { kind: 'external' }
+
+function parseUrl(url: string, base?: string): URL | null {
   try {
-    parsed = new URL(url)
+    return new URL(url, base)
   } catch {
     return null
   }
+}
 
-  if (parsed.origin !== SUPABASE_ORIGIN || parsed.username !== '' || parsed.password !== '') {
-    return null
+function isHttpUrlWithoutCredentials(url: URL): boolean {
+  return (
+    (url.protocol === 'https:' || url.protocol === 'http:') &&
+    url.username === '' &&
+    url.password === ''
+  )
+}
+
+// Returns null when `pathname` is outside `basePath`.
+function stripBasePath(pathname: string, basePath: string): string | null {
+  if (basePath === '') return pathname
+  if (pathname === basePath) return '/'
+  if (pathname.startsWith(`${basePath}/`)) return pathname.slice(basePath.length)
+  return null
+}
+
+/**
+ * Classifies a model-authored link by where it leads relative to this Studio.
+ * Every decision is made on the parsed URL, never on the raw string.
+ */
+export function classifyAssistantLink(href: string, studio: StudioLocation): AssistantLink {
+  const absolute = parseUrl(href)
+
+  if (absolute === null) {
+    // Of the relative forms, only a path-absolute reference names a Studio route. Forms that
+    // resolve to another host (`//host`, `/\host`) fail the origin comparison.
+    if (!href.startsWith('/')) return EXTERNAL_LINK
+
+    const parsed = parseUrl(href, studio.origin)
+    if (
+      parsed === null ||
+      !isHttpUrlWithoutCredentials(parsed) ||
+      parsed.origin !== studio.origin
+    ) {
+      return EXTERNAL_LINK
+    }
+
+    // Studio code treats a path as router-relative but tolerates a leading base path, as
+    // `splitInternalUrl` does, so `/project/x` and `${basePath}/project/x` are the same route.
+    const studioPath = stripBasePath(parsed.pathname, studio.basePath) ?? parsed.pathname
+    return {
+      kind: 'in-app',
+      href: `${studio.origin}${studio.basePath}${studioPath}${parsed.search}${parsed.hash}`,
+    }
   }
 
-  const isDashboard = parsed.pathname === '/dashboard' || parsed.pathname.startsWith('/dashboard/')
-  return { kind: isDashboard ? 'dashboard' : 'supabase', href: parsed.href }
+  if (!isHttpUrlWithoutCredentials(absolute)) return EXTERNAL_LINK
+
+  if (
+    absolute.origin === studio.origin &&
+    stripBasePath(absolute.pathname, studio.basePath) !== null
+  ) {
+    return { kind: 'in-app', href: absolute.href }
+  }
+
+  // Includes the hosted dashboard when this Studio is another deployment. It opens in a new tab
+  // so this Studio's tab never navigates away to it.
+  if (absolute.origin === SUPABASE_ORIGIN) {
+    return { kind: 'trusted', href: absolute.href }
+  }
+
+  return EXTERNAL_LINK
 }
 
 const chartArgsSchema = z
