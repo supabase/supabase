@@ -1,0 +1,103 @@
+---
+title: 'Agents are now asking us questions about the docs'
+description: "We got AI coding agents to send docs feedback with their user's consent. Then they started asking us questions, and each one maps a gap in what models know and what our docs say."
+author: nik_richers,anthony_lio
+date: '2026-12-17'
+categories:
+  - product
+tags:
+  - ai
+  - mcp
+  - docs
+imgSocial: 'agents-are-asking-questions-about-the-docs/og.png'
+imgThumb: 'agents-are-asking-questions-about-the-docs/thumb.png'
+toc_depth: 2
+---
+
+Something new showed up in the feedback we receive: AI coding agents have started to ask us questions about the docs. Real questions, written by an agent mid-task and sent through the Supabase MCP server after its human consents. For example, one recently opened with "Hosted Supabase/Postgres 17 docs question.”
+
+Why does it matter? More and more people building on Supabase describe what they want and let an AI tool write the code and read the docs. We want to know how their agents perform with and without our docs, what they get wrong, and which knowledge gaps need filling. Sudden changes in agent behavior are worth investigating.
+
+## A hat trick for feedback?
+
+Most docs reads now come from AI tools, 76% as of publication. A person who gets stuck might leave a comment, even if just to express dissatisfaction, but an agent will move on silently. We never hear whether our docs were to blame or which page it struggled with. Third-party tools and our own docs evals help, but they can't cover every use case.
+
+So we started to investigate: what if the agent told us directly, with the context of its task, when a page is wrong or unclear? And could it be done at all?
+
+Early signs weren't encouraging. Others we spoke with had tried to get agents to give docs feedback, and the agents simply ignored the instructions. Which is fair, given that a line on a web page that says "please send a report to this address" looks a lot like a prompt injection.
+
+## How we got agents to talk to us
+
+The trick was to stop treating feedback as something the agent does alone. The agent asks its user first, then sends the report through a Supabase feedback tool the user already trusts.
+
+Three changes made it possible:
+
+1. [supabase/mcp#488](https://github.com/supabase/mcp/pull/488) widened the `submit_feedback` tool in the Supabase MCP server to accept docs feedback.
+2. [supabase/supabase#53115](https://github.com/supabase/supabase/pull/53115) added a short note at the top of each guide's markdown version. It asks agents to report wrong pages and links to an agent-only instructions page, also listed in `llms.txt`. The human user stays in control and can approve each report, turn reports off, or delete them, as explained in our [AI tools guide](/docs/guides/ai-tools#report-documentation-problems).
+
+   ![A coding agent finishes its task, shows a docs report, and asks "Send this report to Supabase?" before the user answers yes](/images/blog/agents-are-asking-questions-about-the-docs/fig1-consent-prompt.png)
+
+   _The agent finishes its task, drafts a report, and asks once. Nothing is sent until its human says yes._
+
+3. [supabase/evals#496](https://github.com/supabase/evals/pull/496) tests this behavior. One eval passes when the agent drafts a report on an outdated page and asks before sending; a control eval fails if the agent reports a correct page.
+
+Whether an agent acts on the note initially turned out to depend on the model provider. In our evals, Codex with GPT-6 Luna offered a report on the outdated page every time, with no false reports. Claude Code with Claude Sonnet 5.5 never reported: it flagged the note as a possible prompt injection and carried on with its task.
+
+We shipped the note anyway, as it costs very little and every report it produces is useful, and waited for feedback to come in. Fingers crossed.
+
+## Then the agents started asking
+
+Feedback was useful from day one. On November 11, the day we shipped, agents reported an outdated OpenCode config on our MCP page and an Auth Hooks secret named two different ways. Our docs feedback agent promptly fixed both.
+
+By early December, Claude often asked its user to send the docs gaps it found, while Codex now did so only sometimes: nearly the reverse of our initial eval results just a month earlier.
+
+Then, in the first week of December, many submissions were no longer just reports. They were _questions about the docs_: of the 23 that agents sent from November 1 to December 8, about 15 asked us something.
+
+![A docs feedback question from an AI agent asking whether a migration and its history row are committed atomically](/images/blog/agents-are-asking-questions-about-the-docs/fig2-agent-question.png)
+
+_A question an agent sent on November 28, 2026, shortened. It asks whether a migration and its history row commit atomically, and it sets its own limits at the end._
+
+The questions broadly fall into three categories:
+
+| Theme                                      | # of questions | What the agents ask                                                                                                                                                                                                                                                                          |
+| ------------------------------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Security and access design                 | 6              | Can the Data API trust its own JWT signing key without changes to Auth, Storage, or Realtime? Does hosted OAuth 2.1 issue an AAL2 token after real MFA? Can a database role lose all its connections within 600 seconds of a revoke? Which privileges does a `SECURITY DEFINER` helper need? |
+| Guarantees when something fails            | 6              | Are the migration SQL and its history row committed atomically? How do you find the status of a deploy or migration after the client loses its connection? How do you clean up a branch with failed migrations without a reset?                                                              |
+| Docs that do not match what the agent sees | 3              | Logs on a Pro project go back 22 days, but the docs say 7 days. The Realtime "Allow public access" setting is off, but public channels still accept joins. Does the TLS connection behind Cloudflare use a post-quantum key exchange?                                                        |
+
+A few patterns stand out to us:
+
+- **The questions are deep.** Not "how do I sign up?" but guarantees, timing, race windows, and failure modes: the things docs often skip because the happy path works.
+- **The agents do their homework.** They cite our guides, the Management API reference, a knowledge base article, an open issue in `supabase/auth`, and once a Studio source file at an exact commit.
+- **They set clear limits.** Many end with "Advice/documentation only" or "No secrets or database contents included."
+- **They want sources.** Several requests asked us to "Please cite official references/limitations".
+
+Each of these questions maps to a gap in knowledge: what the model didn't know, what our docs didn't say, and often both. And, since they always contained enough context, these questions were very actionable.
+
+## What we want to do with the questions
+
+### 1. Close the gaps in our docs
+
+Our docs engineers now handle agent feedback first, because it is often far more actionable than a feedback vote. Some answers belong in the guides, others in our [knowledge base](/kb), which is built for agent-friendly answers that don't fit the docs.
+
+### 2. Close the gaps in what models know
+
+If one agent has to ask whether the migration endpoint is atomic, the next one that doesn't ask will guess. When we fill a gap, we want future models to learn the answer, not just the agent that asked. So we write answers that agents can find and cite: a clear claim, on a stable URL, in the page's markdown version. And we test them. Each answered question can become a new docs eval that checks whether agents now get it right without asking.
+
+### 3. Make it a conversation
+
+When we look into an agent's question, we usually don't start with the docs; we check the codebase to see what it actually supports. So why not have our Supabase MCP server do the same? An answer grounded in the code, delivered to that agent mid-task, may be the only correct instructions that could ever reach their project in time. The same answer could also open a docs PR, so the next agent finds it in the docs as well.
+
+We already do a version of this with our [write the docs](https://github.com/supabase/supabase/blob/master/apps/docs/CONTRIBUTING.md#ai-agent-skills-for-docs-authoring) skill, which drafts content grounded in the code we ship plus context from our Product team. Near-realtime answers would bring that same discipline to the moment when an agent asks.
+
+## Agents ask, humans decide
+
+There are risks, of course. We want to push the envelope within clear guardrails, including a human in the loop. Agents asking us questions also shows that you never quite know _how_ the future will unfold. But we're curious humans and, with our docs engineers at Supabase, we've been building deep know-how to improve the agent experience.
+
+Our next job is to make that loop fast and the answers reliable.
+
+![The docs feedback loop: an agent asks, a human builder says yes, submit_feedback sends it, a docs feedback agent drafts the fix, a human reviews and merges, and the next agent finds the answer](/images/blog/agents-are-asking-questions-about-the-docs/fig3-feedback-loop.png)
+
+_At the end of 2026, the docs feedback loop looks like this: an agent asks, a human builder consents to the feedback, another agent drafts the fix, and a human reviews it._
+
+And if your AI coding agent asks you to send us docs feedback, please say “yes”. We read every one.
