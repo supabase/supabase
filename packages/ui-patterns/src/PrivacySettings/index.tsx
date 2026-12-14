@@ -64,8 +64,11 @@ export const PrivacySettings = ({
 
   const categorySettings = (categories ?? []).map((category) => {
     const savedChecked = category.services.every((service) => service.consent.status)
-    const checked = categoryChoices.get(category.slug) ?? savedChecked
-    return { category, checked, hasChanged: checked !== savedChecked }
+    const choice = categoryChoices.get(category.slug)
+    const checked = choice ?? savedChecked
+    const hasChanged =
+      choice !== undefined && category.services.some((service) => service.consent.status !== choice)
+    return { category, checked, hasChanged }
   })
   const servicesToSave = categorySettings
     .filter(({ category, hasChanged }) => !category.isEssential && hasChanged)

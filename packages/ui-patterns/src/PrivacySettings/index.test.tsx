@@ -124,6 +124,31 @@ describe('PrivacySettings', () => {
     ])
   })
 
+  it('saves an explicit off for a partly accepted category', async () => {
+    document.cookie = '_sb_country=DE'
+    consent.categories = [
+      {
+        slug: 'analytics',
+        label: 'Analytics',
+        description: '',
+        isEssential: false,
+        services: [service('a1', true), service('a2', false)],
+      },
+    ]
+    const user = await openModal()
+    const analytics = screen.getByRole('switch', { name: 'Analytics' })
+    const save = screen.getByRole('button', { name: 'Save' })
+
+    expect(save).toBeDisabled()
+    await user.click(analytics)
+    await user.click(analytics)
+    await user.click(save)
+    expect(consent.updateServices).toHaveBeenCalledExactlyOnceWith([
+      { serviceId: 'a1', status: false },
+      { serviceId: 'a2', status: false },
+    ])
+  })
+
   it.each(['Cancel', 'Escape', 'Close'])('discards per-category changes on %s', async (dismiss) => {
     document.cookie = '_sb_country=DE'
     const user = await openModal()
