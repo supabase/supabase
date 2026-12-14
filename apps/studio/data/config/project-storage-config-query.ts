@@ -1,17 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { parseResponseErrorBody } from '../error-classification'
 import { configKeys } from './keys'
 import { components } from '@/data/api'
 import { get, handleError } from '@/data/fetchers'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { ResponseError, UseCustomQueryOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomQueryOptions } from '@/types'
 
 export type ProjectStorageConfigVariables = {
   projectRef?: string
 }
 
-export type ProjectStorageConfigResponse = components['schemas']['StorageConfigResponse']
+export type ProjectStorageConfigResponse = components['schemas']['StorageConfigResponse_Output']
 
 export async function getProjectStorageConfig(
   { projectRef }: ProjectStorageConfigVariables,
@@ -25,10 +27,11 @@ export async function getProjectStorageConfig(
   })
 
   if (error) {
+    const rawError = parseResponseErrorBody(error)
     // [Joshen] This is due to API not returning an error message on this endpoint if a 404 is returned
     // Should only be a temporary patch, needs to be addressed on the API end
-    if ((error as any).code === 404) {
-      handleError({ ...(error as any), message: 'Storage configuration not found.' })
+    if (rawError?.code === 404) {
+      handleError({ ...rawError, message: 'Storage configuration not found.' })
     } else {
       handleError(error)
     }
@@ -37,7 +40,7 @@ export async function getProjectStorageConfig(
 }
 
 export type ProjectStorageConfigData = Awaited<ReturnType<typeof getProjectStorageConfig>>
-export type ProjectStorageConfigError = ResponseError
+export type ProjectStorageConfigError = StudioError
 
 export const useProjectStorageConfigQuery = <TData = ProjectStorageConfigData>(
   { projectRef }: ProjectStorageConfigVariables,
@@ -60,9 +63,12 @@ export const useIsAnalyticsBucketsEnabled = ({ projectRef }: { projectRef?: stri
 }
 
 export const useIsVectorBucketsEnabled = ({ projectRef }: { projectRef?: string }) => {
-  const { data } = useProjectStorageConfigQuery({ projectRef })
+  const { data: isVectorBucketsEnabledData } = useProjectStorageConfigQuery(
+    { projectRef },
+    { select: (data) => data?.features.vectorBuckets?.enabled }
+  )
   const { isCli, isPlatform } = useDeploymentMode()
 
-  const isVectorBucketsEnabled = isCli || (isPlatform && !!data?.features.vectorBuckets?.enabled)
+  const isVectorBucketsEnabled = isCli || (isPlatform && !!isVectorBucketsEnabledData)
   return isVectorBucketsEnabled
 }

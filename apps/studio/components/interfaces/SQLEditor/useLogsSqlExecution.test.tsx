@@ -42,7 +42,9 @@ function mockLogsAllOtel(rows: unknown[] = []) {
 /** Renders the hook with ClickHouse logs enabled by default; pass
  *  `{ otelLegacyLogs: false }` to exercise the not-available-yet guard. */
 function renderLogsExecution(flags: Record<string, boolean> = { otelLegacyLogs: true }) {
-  return renderSqlEditorHook(() => useLogsSqlExecution({ id: SNIPPET_ID }), { flags })
+  return renderSqlEditorHook(() => useLogsSqlExecution({ id: SNIPPET_ID, hasSelection: false }), {
+    flags,
+  })
 }
 
 beforeEach(() => {
@@ -99,8 +101,9 @@ describe('useLogsSqlExecution', () => {
   it('resolves a relative session range to a from/to window around now', async () => {
     const captured = mockLogsAllOtel([])
     sqlEditorSessionState.setLogRange(SNIPPET_ID, {
-      kind: 'relative',
-      last: { amount: 2, unit: 'hour' },
+      _tag: 'relative_time_range',
+      amount: 2,
+      unit: 'hour',
     })
 
     const { result } = renderLogsExecution()

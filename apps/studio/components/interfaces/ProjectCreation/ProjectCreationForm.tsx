@@ -1,9 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { acceptUntrustedSql, joinSqlFragments, untrustedSql } from '@supabase/pg-meta'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags, useFlag, useParams } from 'common'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useFormState } from 'react-hook-form'
 import { type CloudProvider } from 'shared-data'
@@ -22,28 +20,37 @@ import { FreeProjectLimitWarning } from './FreeProjectLimitWarning'
 import { HighAvailabilityInput } from './HighAvailabilityInput'
 import { InternalOnlyConfiguration } from './InternalOnlyConfiguration'
 import { OrganizationSelector } from './OrganizationSelector'
-import { extractPostgresVersionDetails } from './PostgresVersionSelector'
 import {
   HIGH_AVAILABILITY_POSTGRES_ENGINE,
   HIGH_AVAILABILITY_RELEASE_CHANNEL,
   sizes,
 } from './ProjectCreation.constants'
-import { FormSchema } from './ProjectCreation.schema'
+import { FormSchema, ORIOLE_NOT_SUPPORTED_ON_V3_MESSAGE } from './ProjectCreation.schema'
 import {
+  AUTO_REGION_VALUE,
+  canOverrideKubernetesCluster,
+  getAvailableRegions,
+  getFreeTierGeneralRegionExperimentVariant,
   getHighAvailabilityRegionCode,
+  getRegionSelectionType,
   instanceLabel,
   monthlyInstancePrice,
+  resolveDefaultDbRegion,
+  resolvePostgresVersion,
   smartRegionToExactRegion,
 } from './ProjectCreation.utils'
 import { ProjectCreationFooter } from './ProjectCreationFooter'
 import { ProjectNameInput } from './ProjectNameInput'
 import { RegionSelector } from './RegionSelector'
+import { getRegionRestrictionMessage } from './RegionSelector.utils'
 import { SecurityOptions } from './SecurityOptions'
+import { useRegionRestriction } from './useRegionRestriction'
 import { AUTO_ENABLE_RLS_EVENT_TRIGGER_SQL } from '@/components/interfaces/Database/Triggers/EventTriggersList/EventTriggers.constants'
 import {
   GitHubRepositoryField,
   useGitHubRepositoryOptions,
 } from '@/components/interfaces/Settings/Integrations/GithubIntegration/GitHubRepositoryField'
+import { InlineLink } from '@/components/ui/InlineLink'
 import Panel from '@/components/ui/Panel'
 import { useAvailableOrioleImageVersion } from '@/data/config/project-creation-postgres-versions-query'
 import { useOverdueInvoicesQuery } from '@/data/invoices/invoices-overdue-query'
@@ -61,15 +68,18 @@ import {
   ProjectCreateVariables,
   useProjectCreateMutation,
 } from '@/data/projects/project-create-mutation'
+import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import {
   isInDataApiRevokeTreatment,
   useDataApiRevokeOnCreateDefaultEnabled,
 } from '@/hooks/misc/useDataApiRevokeOnCreateDefault'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useIsV3AdvancedDeploymentEnabled } from '@/hooks/misc/useIsV3AdvancedDeploymentEnabled'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useSelectedOrganizationCreatedAtQuery } from '@/hooks/misc/useSelectedOrganizationCreatedAt'
 import { usePHFlag } from '@/hooks/ui/useFlag'
 import { DOCS_URL, PROJECT_STATUS, PROVIDERS, useDefaultProvider } from '@/lib/constants'
 import { getInitialMigrationSQLFromGitHubRepo } from '@/lib/integration-utils'
@@ -108,33 +118,45 @@ export const ProjectCreationForm = ({
   onCreateSuccess,
 }: ProjectCreationFormProps) => {
   const track = useTrack()
-  const router = useRouter()
+  const navigate = useNavigate()
   const { profile } = useProfile()
   const { slug, projectName, externalId } = useParams()
   const trackFunnelError = useTrackFunnelError()
-  const defaultProvider = useDefaultProvider()
+  const defaultProviderFromHook = useDefaultProvider()
+  const { infraCloudProviders: validCloudProviders } = useCustomContent(['infra:cloud_providers'])
+  // On staging, ~50% of new projects default to v3 (AWS_K8S). Rolled once per mount; the
+  // internal-only "Cloud provider" selector can still override it.
+  const [defaultProvider] = useState<CloudProvider>(() => {
+    const canDefaultToV3 =
+      process.env.NEXT_PUBLIC_ENVIRONMENT === 'staging' &&
+      (validCloudProviders?.includes('AWS_K8S') ?? true)
+    return canDefaultToV3 && Math.random() < 0.5 ? 'AWS_K8S' : PROVIDERS[defaultProviderFromHook].id
+  })
 
   const surface = isVercelIntegrationFlow ? 'vercel' : 'main'
 
   const { data: currentOrg } = useSelectedOrganizationQuery()
+  const hasSelectedOrganization = currentOrg !== undefined
   const isFreePlan = currentOrg?.plan?.id === 'free'
   const canChooseInstanceSize = !isFreePlan
 
   const { lastVisitedOrganization } = useLastVisitedOrganization()
-  const { can: isAdmin } = useAsyncCheckPermissions(PermissionAction.CREATE, 'projects')
-  const { can: canCreateGitHubConnection } = useAsyncCheckPermissions(
-    PermissionAction.CREATE,
-    'integrations.github_connections'
+  const { can: isAdmin } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.ORGANIZATION.PROJECTS_CREATE)
+  const { can: canCreateGitHubConnection } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.CONFIG_WRITE
   )
   const showAdvancedConfig = useIsFeatureEnabled('project_creation:show_advanced_config')
   const { hasAccess: hasAccessToGitHubIntegration } = useCheckEntitlements(
     'integrations.github_connections'
   )
 
-  const { hasLoaded: flagsLoaded } = useFeatureFlags()
+  const { hasLoaded: flagsLoaded, isConfigCatStale } = useFeatureFlags()
   const projectCreationDisabled = useFlag('disableProjectCreationAndUpdate')
+  const internalOnlyConfigurationEnabled = useFlag('newProjectInternalOnlyConfiguration')
+  const isV3AdvancedDeploymentEnabled = useIsV3AdvancedDeploymentEnabled(slug)
   const showInternalOnlyConfiguration =
-    useFlag('newProjectInternalOnlyConfiguration') && !isVercelIntegrationFlow
+    (internalOnlyConfigurationEnabled || isV3AdvancedDeploymentEnabled) && !isVercelIntegrationFlow
+  const { getRegionRestriction } = useRegionRestriction()
 
   // Read the raw flag for telemetry — coerce-undefined-to-false would record false for
   // users whose flags haven't loaded yet. The raw value preserves undefined (omitted from
@@ -161,11 +183,13 @@ export const ProjectCreationForm = ({
       highAvailability: false,
       postgresVersion: '',
       instanceType: '',
-      cloudProvider: PROVIDERS[defaultProvider].id,
+      kubernetesClusterId: '',
+      kubernetesClusterForce: false,
+      cloudProvider: defaultProvider,
       dbPass: '',
       dbPassStrength: 0,
       dbPassStrengthMessage: '',
-      dbRegion: undefined,
+      dbRegion: '',
       githubRepositoryId: '',
       githubInstallationId: undefined,
       githubRepositoryName: '',
@@ -178,7 +202,7 @@ export const ProjectCreationForm = ({
       shouldRunMigrations: true,
     },
   })
-  const { getFieldState, resetField, setValue } = form
+  const { getFieldState, resetField, setError, setValue } = form
   const {
     instanceSize: watchedInstanceSize,
     cloudProvider,
@@ -187,11 +211,27 @@ export const ProjectCreationForm = ({
     organization,
     projectName: watchedProjectName,
     highAvailability,
+    kubernetesClusterId: watchedKubernetesClusterId,
+    kubernetesClusterForce: watchedKubernetesClusterForce,
   } = useWatch({ control: form.control })
   const { dirtyFields } = useFormState(form)
   const isDbRegionDirty = dirtyFields.dbRegion
   const smartRegionEnabled = cloudProvider !== 'AWS_NIMBUS'
   const highAvailabilityRegionCode = getHighAvailabilityRegionCode()
+
+  const { isPending: isPendingOrganizationCreatedAt } = useSelectedOrganizationCreatedAtQuery()
+  const isResolvingFreeTierGeneralRegionExperiment =
+    isFreePlan &&
+    smartRegionEnabled &&
+    (!flagsLoaded || isPendingOrganizationCreatedAt || isConfigCatStale === true)
+  const freeTierGeneralRegionEnrollment = useFlag('freeTierGeneralRegionEnrollment')
+  const freeTierGeneralRegionSelection = useFlag('freeTierGeneralRegionSelection')
+  const freeTierGeneralRegionExperimentVariant = getFreeTierGeneralRegionExperimentVariant({
+    isFreePlan,
+    smartRegionEnabled,
+    enrollmentFlag: freeTierGeneralRegionEnrollment,
+    selectionFlag: freeTierGeneralRegionSelection,
+  })
 
   // Read dirty state during render rather than depending on form.formState in the
   // effect — form.formState is a Proxy that gets a new reference every render, which
@@ -207,10 +247,8 @@ export const ProjectCreationForm = ({
   // form state carried over from the free plan. To avoid this, we set a
   // default instance size in this case.
   const instanceSize = canChooseInstanceSize ? (watchedInstanceSize ?? sizes[0]) : undefined
-  const { data: membersExceededLimit = [] } = useFreeProjectLimitCheckQuery(
-    { slug },
-    { enabled: isFreePlan }
-  )
+  const { data: membersExceededLimit = [], isLoading: isLoadingFreeProjectLimit } =
+    useFreeProjectLimitCheckQuery({ slug }, { enabled: isFreePlan })
   const hasMembersExceedingFreeTierLimit = membersExceededLimit.length > 0
   const freePlanWithExceedingLimits = isFreePlan && hasMembersExceedingFreeTierLimit
 
@@ -256,21 +294,25 @@ export const ProjectCreationForm = ({
     }
   )
 
-  const { data: availableRegionsData, error: availableRegionsError } =
-    useOrganizationAvailableRegionsQuery(
-      {
-        slug: slug,
-        cloudProvider: PROVIDERS[cloudProvider as CloudProvider].id,
-        desiredInstanceSize: instanceSize as DesiredInstanceSize,
-      },
-      {
-        enabled: flagsLoaded && smartRegionEnabled,
-        refetchOnMount: false,
-        refetchOnWindowFocus: false,
-        refetchInterval: false,
-        refetchOnReconnect: false,
-      }
-    )
+  const {
+    data: availableRegionsData,
+    error: availableRegionsError,
+    isFetching: isFetchingAvailableRegions,
+  } = useOrganizationAvailableRegionsQuery(
+    {
+      slug: slug,
+      cloudProvider: PROVIDERS[cloudProvider as CloudProvider].id,
+      desiredInstanceSize: instanceSize as DesiredInstanceSize,
+      highAvailability,
+    },
+    {
+      enabled: flagsLoaded && smartRegionEnabled && hasSelectedOrganization,
+      refetchOnMount: false,
+      refetchOnWindowFocus: false,
+      refetchInterval: false,
+      refetchOnReconnect: false,
+    }
+  )
 
   const highAvailabilityRegion =
     highAvailability && highAvailabilityRegionCode !== undefined
@@ -279,19 +321,34 @@ export const ProjectCreationForm = ({
         )
       : undefined
   const recommendedSmartRegion = smartRegionEnabled
-    ? availableRegionsData?.recommendations.smartGroup.name
+    ? availableRegionsData?.recommendations.smartGroup?.name
     : ''
+
+  const firstAvailableSmartRegion = highAvailability
+    ? undefined
+    : availableRegionsData?.all.smartGroup[0]?.name
+  const isAutoRegionAvailable =
+    smartRegionEnabled && !highAvailability && availableRegionsData?.all.auto !== undefined
 
   const fixedDefaultRegion = PROVIDERS[selectedCloudProvider].default_region.displayName
   const regionError = smartRegionEnabled ? availableRegionsError : defaultRegionError
-  const defaultRegion =
-    highAvailability && highAvailabilityRegionCode !== undefined
-      ? highAvailabilityRegion?.name
-      : smartRegionEnabled
-        ? recommendedSmartRegion
-        : (autoDefaultRegion ?? fixedDefaultRegion)
+  const defaultRegion = resolveDefaultDbRegion({
+    cloudProvider: selectedCloudProvider,
+    isHighAvailabilityRestricted:
+      highAvailability === true && highAvailabilityRegionCode !== undefined,
+    highAvailabilityRegionName: highAvailabilityRegion?.name,
+    isSmartRegionEnabled: smartRegionEnabled,
+    isAutoRegionAvailable,
+    recommendedSmartRegion,
+    firstAvailableSmartRegion,
+    autoDefaultRegion,
+    fixedDefaultRegion,
+  })
 
   const canCreateProject = isAdmin && !freePlanWithExceedingLimits && !hasOutstandingInvoices
+  const hasAvailableRegions =
+    !smartRegionEnabled || (availableRegionsData !== undefined && !availableRegionsError)
+  const canSubmitProject = canCreateProject && hasAvailableRegions
   const canConfigureGitHubOnCreate =
     canCreateProject && hasAccessToGitHubIntegration && canCreateGitHubConnection
 
@@ -302,6 +359,7 @@ export const ProjectCreationForm = ({
       cloudProvider: cloudProvider as CloudProvider,
       dbRegion: smartRegionEnabled ? dbRegionExact : (dbRegion ?? ''),
       organizationSlug: organization,
+      highAvailability,
     },
     { enabled: currentOrg !== null }
   )
@@ -316,6 +374,9 @@ export const ProjectCreationForm = ({
     !!currentOrg && !isFreePlan && !isUserAtFreeProjectLimit && !isVercelIntegrationFlow
   const {
     gitHubAuthorization,
+    gitHubAuthorizationError,
+    retryGitHubAuthorization,
+    isRetryingGitHubAuthorization,
     githubRepos,
     hasPartialResponseDueToSSO,
     isLoading: isLoadingRepositoryOptions,
@@ -329,6 +390,12 @@ export const ProjectCreationForm = ({
   } = useProjectCreateMutation({
     onSuccess: (res) => {
       setProjectCreationError(undefined)
+      const regionSelectionType = smartRegionEnabled
+        ? getRegionSelectionType({
+            dbRegion: form.getValues('dbRegion'),
+            availableRegions: availableRegionsData?.all,
+          })
+        : undefined
       track(
         'project_creation_simple_version_submitted',
         {
@@ -341,6 +408,11 @@ export const ProjectCreationForm = ({
           ...(dataApiRevokeOnCreateDefaultFlag !== undefined && {
             dataApiRevokeOnCreateDefaultEnabled: dataApiRevokeOnCreateDefaultFlag,
           }),
+          ...(freeTierGeneralRegionExperimentVariant !== undefined && {
+            freeTierGeneralRegionExperiment: freeTierGeneralRegionExperimentVariant,
+          }),
+          ...(regionSelectionType !== undefined && { regionSelectionType }),
+          regionCode: res.region,
         },
         {
           project: res.ref,
@@ -348,7 +420,7 @@ export const ProjectCreationForm = ({
         }
       )
       onCreateSuccess?.(res.ref)
-      if (surface === 'main') router.push(`/project/${res.ref}`)
+      if (surface === 'main') navigate({ to: '/project/$ref', params: { ref: res.ref } })
     },
     onError: (error) => {
       if (isVercelIntegrationFlow) {
@@ -371,7 +443,14 @@ export const ProjectCreationForm = ({
       values.instanceSize &&
       !sizesWithNoCostConfirmationRequired.includes(values.instanceSize as DesiredInstanceSize)
 
-    if (additionalMonthlySpend > 0 && (hasOAuthApps || launchingLargerInstance)) {
+    // High availability projects are free during Alpha, so the forced large compute
+    // doesn't incur the usual compute costs.
+    const requiresCostConfirmation =
+      !values.highAvailability &&
+      additionalMonthlySpend > 0 &&
+      (hasOAuthApps || launchingLargerInstance)
+
+    if (requiresCostConfirmation) {
       track('project_creation_simple_version_confirm_modal_opened', {
         instanceSize: values.instanceSize,
       })
@@ -393,6 +472,8 @@ export const ProjectCreationForm = ({
       dbRegion,
       postgresVersion,
       instanceType,
+      kubernetesClusterId,
+      kubernetesClusterForce,
       instanceSize,
       dataApi,
       dataApiDefaultPrivileges,
@@ -439,22 +520,57 @@ export const ProjectCreationForm = ({
       return
     }
 
-    const { postgresEngine, releaseChannel } =
-      extractPostgresVersionDetails(postgresVersionSelection)
+    const { postgresEngine, releaseChannel } = resolvePostgresVersion({
+      postgresVersionSelection,
+      useOrioleDb,
+      availableOrioleVersion,
+    })
 
-    const { smartGroup = [], specific = [] } = availableRegionsData?.all ?? {}
-    const selectedRegion =
-      highAvailability && highAvailabilityRegionCode !== undefined
-        ? specific.find((region) => region.code === highAvailabilityRegionCode)
-        : smartRegionEnabled
-          ? (smartGroup.find((x) => x.name === dbRegion) ??
-            specific.find((x) => x.name === dbRegion))
-          : undefined
+    const { auto, smartGroup = [], specific = [] } = availableRegionsData?.all ?? {}
+    const selectedExplicitRegion =
+      smartGroup.find((x) => x.name === dbRegion) ?? specific.find((x) => x.name === dbRegion)
+    const selectedSmartRegion = dbRegion === AUTO_REGION_VALUE ? auto : selectedExplicitRegion
+    const selectedRegion = smartRegionEnabled ? selectedSmartRegion : undefined
 
     if (highAvailability && highAvailabilityRegionCode !== undefined && !selectedRegion) {
       return toast.error(
         `High Availability projects are not available in the required region (${highAvailabilityRegionCode})`
       )
+    }
+
+    const isRegionSelectionUnavailable =
+      smartRegionEnabled &&
+      (!selectedRegion || !!availableRegionsError || isFetchingAvailableRegions)
+    if (isRegionSelectionUnavailable) {
+      setError(
+        'dbRegion',
+        { type: 'manual', message: 'Please select an available region.' },
+        { shouldFocus: true }
+      )
+      return
+    }
+
+    const selectedSpecificRegion = specific.find((x) => x.name === dbRegion)
+    const selectedStaticRegion = smartRegionEnabled
+      ? undefined
+      : Object.values(getAvailableRegions(cloudProvider as CloudProvider)).find(
+          (region) => region.displayName === dbRegion
+        )
+    const selectedRegionRestriction = getRegionRestriction(
+      selectedSpecificRegion ?? selectedStaticRegion
+    )
+    if (selectedRegionRestriction !== undefined) {
+      setError(
+        'dbRegion',
+        { type: 'manual', message: getRegionRestrictionMessage(selectedRegionRestriction) },
+        { shouldFocus: true }
+      )
+      trackFunnelError(
+        'project_creation',
+        { errorCategory: 'validation', errorReason: 'region_unavailable' },
+        'form'
+      )
+      return
     }
     const parsedGitHubRepositoryId =
       githubRepositoryId.length > 0 ? Number(githubRepositoryId) : undefined
@@ -500,16 +616,8 @@ export const ProjectCreationForm = ({
       dataApiExposedSchemas: !dataApi ? [] : undefined,
       dataApiUseApiSchema: false,
       dataApiRevokeDefaultPrivileges: dataApi && !dataApiDefaultPrivileges,
-      postgresEngine: highAvailability
-        ? HIGH_AVAILABILITY_POSTGRES_ENGINE
-        : useOrioleDb
-          ? availableOrioleVersion?.postgres_engine
-          : postgresEngine,
-      releaseChannel: highAvailability
-        ? HIGH_AVAILABILITY_RELEASE_CHANNEL
-        : useOrioleDb
-          ? availableOrioleVersion?.release_channel
-          : releaseChannel,
+      postgresEngine: highAvailability ? HIGH_AVAILABILITY_POSTGRES_ENGINE : postgresEngine,
+      releaseChannel: highAvailability ? HIGH_AVAILABILITY_RELEASE_CHANNEL : releaseChannel,
       ...(smartRegionEnabled ? { regionSelection: selectedRegion } : { dbRegion }),
       ...(shouldIncludeGitHubFields
         ? {
@@ -519,14 +627,24 @@ export const ProjectCreationForm = ({
         : {}),
     }
 
-    if (customPostgresVersion || instanceType) {
+    const canOverrideCluster =
+      showInternalOnlyConfiguration &&
+      canOverrideKubernetesCluster(cloudProvider, isV3AdvancedDeploymentEnabled)
+    const allowedClusterId = canOverrideCluster ? kubernetesClusterId : undefined
+
+    if (customPostgresVersion || instanceType || allowedClusterId) {
       data['customSupabaseRequest'] = {
-        ami: {
-          ...(customPostgresVersion && {
-            search_tags: { 'tag:postgresVersion': customPostgresVersion },
-          }),
-          ...(instanceType && { instance_type: instanceType }),
-        },
+        ...((customPostgresVersion || instanceType) && {
+          ami: {
+            ...(customPostgresVersion && {
+              search_tags: { 'tag:postgresVersion': customPostgresVersion },
+            }),
+            ...(instanceType && { instance_type: instanceType }),
+          },
+        }),
+        ...(allowedClusterId && { kubernetes_cluster_id: allowedClusterId }),
+        ...(allowedClusterId &&
+          kubernetesClusterForce && { kubernetes_cluster_force: kubernetesClusterForce }),
       }
     }
 
@@ -542,6 +660,32 @@ export const ProjectCreationForm = ({
     track('project_creation_form_exposed', { surface })
   }, [isOrganizationsSuccess, canCreateProject, currentOrg, track, surface])
 
+  const freeTierGeneralRegionExposedSlug = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (!slug || freeTierGeneralRegionExposedSlug.current === slug) return
+    if (isResolvingFreeTierGeneralRegionExperiment) return
+    if (freeTierGeneralRegionExperimentVariant === undefined) return
+    if (!canCreateProject || projectCreationDisabled || isLoadingFreeProjectLimit) return
+    freeTierGeneralRegionExposedSlug.current = slug
+    track(
+      'free_tier_general_region_experiment_exposed',
+      {
+        variant: freeTierGeneralRegionExperimentVariant,
+      },
+      {
+        organization: slug,
+      }
+    )
+  }, [
+    slug,
+    isResolvingFreeTierGeneralRegionExperiment,
+    freeTierGeneralRegionExperimentVariant,
+    canCreateProject,
+    projectCreationDisabled,
+    isLoadingFreeProjectLimit,
+    track,
+  ])
+
   useEffect(() => {
     // Only set once to ensure compute credits dont change while project is being created
     if (allOrgProjects && allOrgProjects.length > 0 && !allProjects) {
@@ -552,9 +696,9 @@ export const ProjectCreationForm = ({
   useEffect(() => {
     // Handle no org: redirect to new org route
     if (isEmptyOrganizations && !isVercelIntegrationFlow) {
-      router.push(`/new`)
+      navigate({ to: '/new' })
     }
-  }, [isEmptyOrganizations, isVercelIntegrationFlow, router])
+  }, [isEmptyOrganizations, isVercelIntegrationFlow, navigate])
 
   useEffect(() => {
     // [Joshen] Cause slug depends on router which doesnt load immediately on render
@@ -570,10 +714,10 @@ export const ProjectCreationForm = ({
   }, [defaultRegion, isDbRegionDirty, setValue])
 
   useEffect(() => {
-    if (regionError && fixedDefaultRegion) {
+    if (!smartRegionEnabled && regionError && fixedDefaultRegion) {
       resetField('dbRegion', { defaultValue: fixedDefaultRegion })
     }
-  }, [regionError, resetField, fixedDefaultRegion])
+  }, [smartRegionEnabled, regionError, resetField, fixedDefaultRegion])
 
   useEffect(() => {
     if (watchedInstanceSize !== instanceSize) {
@@ -584,6 +728,16 @@ export const ProjectCreationForm = ({
       })
     }
   }, [instanceSize, watchedInstanceSize, setValue])
+
+  useEffect(() => {
+    const isK8sProvider = cloudProvider === 'AWS_K8S' || cloudProvider === 'AWS_NIMBUS'
+    if (!isK8sProvider && watchedKubernetesClusterId) {
+      setValue('kubernetesClusterId', '', { shouldDirty: false, shouldValidate: false })
+    }
+    if ((!isK8sProvider || !watchedKubernetesClusterId) && watchedKubernetesClusterForce) {
+      setValue('kubernetesClusterForce', false, { shouldDirty: false, shouldValidate: false })
+    }
+  }, [cloudProvider, watchedKubernetesClusterId, watchedKubernetesClusterForce, setValue])
 
   useEffect(() => {
     if (!githubRepositoryName) return
@@ -611,23 +765,28 @@ export const ProjectCreationForm = ({
     // This is to make the database.new redirect work correctly. The database.new redirect should be set to supabase.com/dashboard/new/last-visited-org
     if (slug === 'last-visited-org') {
       if (lastVisitedOrganization) {
-        router.replace(`/new/${lastVisitedOrganization}`, undefined, { shallow: true })
+        navigate({ to: '/new/$slug', params: { slug: lastVisitedOrganization }, replace: true })
       } else {
-        router.replace(`/new/_`, undefined, { shallow: true })
+        navigate({ to: '/new/$slug', params: { slug: '_' }, replace: true })
       }
     }
-  }, [slug, lastVisitedOrganization, router])
+  }, [slug, lastVisitedOrganization, navigate])
 
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(onSubmitWithComputeCostsConfirmation, (errors) =>
+        onSubmit={form.handleSubmit(onSubmitWithComputeCostsConfirmation, (errors) => {
+          // The OrioleDB field can sit in a collapsed section, where its inline error is not
+          // rendered, so surface this error as a toast as well.
+          if (errors.useOrioleDb?.message === ORIOLE_NOT_SUPPORTED_ON_V3_MESSAGE) {
+            toast.error(ORIOLE_NOT_SUPPORTED_ON_V3_MESSAGE)
+          }
           trackFunnelError(
             'project_creation',
             classifyValidationError('project_creation', errors),
             'form'
           )
-        )}
+        })}
       >
         <Panel
           loading={!isOrganizationsSuccess}
@@ -638,7 +797,7 @@ export const ProjectCreationForm = ({
           title={
             !isVercelIntegrationFlow && (
               <div key="panel-title">
-                <h3>Create a new project</h3>
+                <h1 className="text-base font-semibold">Create a new project</h1>
                 <p className="text-sm text-foreground-lighter text-balance">
                   Your project will have its own dedicated instance and full Postgres database. An
                   API will be set up so you can easily interact with your new database.
@@ -649,11 +808,13 @@ export const ProjectCreationForm = ({
           footer={
             <ProjectCreationFooter
               form={form}
-              canCreateProject={canCreateProject}
+              canCreateProject={canSubmitProject}
               instanceSize={instanceSize}
+              highAvailability={highAvailability}
               organizationProjects={organizationProjects}
               isCreatingNewProject={isCreatingNewProject}
               isSuccessNewProject={isSuccessNewProject}
+              isLoadingAvailableRegions={isFetchingAvailableRegions}
               cancelAction={isVercelIntegrationFlow ? 'close' : 'studio'}
             />
           }
@@ -662,7 +823,7 @@ export const ProjectCreationForm = ({
             {projectCreationDisabled ? (
               <DisabledWarningDueToIncident title="Project creation is currently disabled" />
             ) : (
-              <div className="divide-y divide-border-border">
+              <div className="divide-y">
                 <OrganizationSelector
                   form={form}
                   disableOrganizationSelection={isVercelIntegrationFlow}
@@ -680,8 +841,8 @@ export const ProjectCreationForm = ({
                           label="GitHub (optional)"
                           description={
                             <>
-                              Ideal for agent-first workflows: update your schema in code, push it
-                              to GitHub, and Supabase deploys the changes automatically.{' '}
+                              Ideal for agent-first workflows. Update your schema in code and push
+                              it to GitHub. Supabase deploys the changes.{' '}
                               <a
                                 href="https://supabase.com/docs/guides/deployment/branching/github-integration"
                                 target="_blank"
@@ -695,6 +856,9 @@ export const ProjectCreationForm = ({
                           disabled={isCreatingNewProject}
                           repositories={githubRepos}
                           gitHubAuthorization={gitHubAuthorization}
+                          gitHubAuthorizationError={gitHubAuthorizationError}
+                          onRetryGitHubAuthorization={retryGitHubAuthorization}
+                          isRetryingGitHubAuthorization={isRetryingGitHubAuthorization}
                           hasPartialResponseDueToSSO={hasPartialResponseDueToSSO}
                           isLoading={isLoadingRepositoryOptions}
                           refetch={refetchRepositoryOptions}
@@ -715,18 +879,27 @@ export const ProjectCreationForm = ({
 
                     <RegionSelector
                       form={form}
+                      hasSelectedOrganization={hasSelectedOrganization}
                       instanceSize={instanceSize as DesiredInstanceSize}
+                      showGeneralRegionsOnly={freeTierGeneralRegionExperimentVariant === 'test'}
+                      isLoading={isResolvingFreeTierGeneralRegionExperiment}
+                      isFreePlan={isFreePlan}
                     />
 
                     {isVercelIntegrationFlow && !!externalId && <DataSeeding form={form} />}
 
                     <SecurityOptions form={form} surface={surface} />
 
-                    {showInternalOnlyConfiguration && <InternalOnlyConfiguration form={form} />}
-
                     {showAdvancedConfig &&
                       !!availableOrioleVersion &&
                       highAvailability !== true && <AdvancedConfiguration form={form} />}
+
+                    {showInternalOnlyConfiguration && (
+                      <InternalOnlyConfiguration
+                        form={form}
+                        isV3AdvancedDeploymentEnabled={isV3AdvancedDeploymentEnabled}
+                      />
+                    )}
 
                     {shouldShowFreeProjectInfo ? (
                       <Admonition
@@ -736,7 +909,7 @@ export const ProjectCreationForm = ({
                         description={
                           <p>
                             You can have up to 2 free projects across all organizations.{' '}
-                            <Link className="underline text-foreground" href="/new">
+                            <Link className="underline text-foreground" to="/new">
                               Create a free organization
                             </Link>{' '}
                             to use them.
@@ -765,8 +938,14 @@ export const ProjectCreationForm = ({
                           </p>
 
                           <div>
-                            <Button asChild variant="default">
-                              <Link href={`/org/${slug}/billing#invoices`}>View invoices</Link>
+                            <Button asChild>
+                              <Link
+                                to="/org/$slug/billing"
+                                params={{ slug: slug ?? '_' }}
+                                hash="invoices"
+                              >
+                                View invoices
+                              </Link>
                             </Button>
                           </div>
                         </div>
@@ -805,13 +984,9 @@ export const ProjectCreationForm = ({
               Launching a project on compute size "{instanceLabel(instanceSize)}" increases your
               monthly costs by ${additionalMonthlySpend}, independent of how actively you use it. By
               clicking "I understand", you agree to the additional costs.{' '}
-              <Link
-                href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}
-                target="_blank"
-                className="underline"
-              >
+              <InlineLink href={`${DOCS_URL}/guides/platform/manage-your-usage/compute`}>
                 Compute Costs
-              </Link>{' '}
+              </InlineLink>{' '}
               are non-refundable.
             </p>
           </div>

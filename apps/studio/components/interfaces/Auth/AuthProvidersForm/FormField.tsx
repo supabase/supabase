@@ -1,8 +1,7 @@
 import { format } from 'date-fns'
-import { CalendarIcon, ExternalLink } from 'lucide-react'
+import { CalendarIcon, ExternalLinkIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useFormContext, type Control } from 'react-hook-form'
-import ReactMarkdown from 'react-markdown'
 import {
   Button,
   Calendar,
@@ -30,6 +29,7 @@ import { Input as DataInput } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import type { Enum } from './AuthProvidersForm.types'
+import { CommaSeparatedListInput } from './CommaSeparatedListInput'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { BASE_PATH } from '@/lib/constants'
 
@@ -44,7 +44,7 @@ interface FormFieldProps {
   readOnly?: boolean
 }
 
-const FormField = ({
+export const FormField = ({
   projectRef,
   name,
   properties,
@@ -112,14 +112,18 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
+                      <Markdown
+                        unwrapDisallowed
+                        disallowedElements={['p']}
+                        className="text-foreground-lighter"
+                      >
                         {description}
-                      </ReactMarkdown>
+                      </Markdown>
                     ) : null
                   }
                 >
-                  <FormControl>
-                    <Popover>
+                  <Popover>
+                    <FormControl>
                       <PopoverTrigger asChild>
                         <Button
                           variant="outline"
@@ -130,18 +134,18 @@ const FormField = ({
                           {field.value ? format(new Date(field.value), 'PPP') : 'Pick a date'}
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value}
-                          onSelect={(date) => {
-                            field.onChange(date?.toISOString())
-                          }}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </FormControl>
+                    </FormControl>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={(date) => {
+                          field.onChange(date?.toISOString())
+                        }}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </FormItemLayout>
               )}
             />
@@ -164,23 +168,49 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
                   <FormControl className="col-span-6">
                     {properties.isSecret ? (
-                      <DataInput
-                        {...field}
-                        id={name}
-                        size="small"
-                        copy
-                        reveal
-                        readOnly={readOnly}
-                      />
+                      <DataInput {...field} size="small" copy reveal readOnly={readOnly} />
                     ) : (
-                      <Input {...field} id={name} readOnly={readOnly} />
+                      <Input {...field} readOnly={readOnly} />
                     )}
+                  </FormControl>
+                </FormItemLayout>
+              )}
+            />
+          </SheetSection>
+          <Separator className="w-full" />
+        </>
+      )
+
+    case 'comma-separated-list':
+      return (
+        <>
+          <SheetSection>
+            <UIFormField
+              control={control}
+              name={name}
+              disabled={disabled}
+              render={({ field }) => (
+                <FormItemLayout
+                  layout="horizontal"
+                  label={properties.title}
+                  description={
+                    description ? (
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
+                    ) : null
+                  }
+                >
+                  <FormControl className="col-span-6">
+                    <CommaSeparatedListInput
+                      {...field}
+                      value={field.value ?? ''}
+                      readOnly={readOnly}
+                    />
                   </FormControl>
                 </FormItemLayout>
               )}
@@ -204,14 +234,13 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
                   <FormControl className="col-span-6">
                     <Textarea
                       {...field}
-                      id={name}
                       rows={4}
                       placeholder="Enter multi-line text"
                       className="resize-none"
@@ -240,16 +269,15 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
-                  <FormControl className="col-span-6">
-                    {properties.units ? (
+                  {properties.units ? (
+                    <FormControl className="col-span-6">
                       <InputGroup>
                         <FormInputGroupInput
                           {...field}
-                          id={name}
                           type="number"
                           onChange={(e) =>
                             field.onChange(e.target.value === '' ? '' : Number(e.target.value))
@@ -257,23 +285,28 @@ const FormField = ({
                           readOnly={readOnly}
                         />
                         <InputGroupAddon align="inline-end">
-                          <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
+                          <Markdown
+                            className="text-foreground-lighter"
+                            unwrapDisallowed
+                            disallowedElements={['p']}
+                          >
                             {properties.units}
-                          </ReactMarkdown>
+                          </Markdown>
                         </InputGroupAddon>
                       </InputGroup>
-                    ) : (
+                    </FormControl>
+                  ) : (
+                    <FormControl className="col-span-6">
                       <Input
                         {...field}
-                        id={name}
                         type="number"
                         onChange={(e) =>
                           field.onChange(e.target.value === '' ? '' : Number(e.target.value))
                         }
                         readOnly={readOnly}
                       />
-                    )}
-                  </FormControl>
+                    </FormControl>
+                  )}
                 </FormItemLayout>
               )}
             />
@@ -296,10 +329,12 @@ const FormField = ({
                   label={properties.title}
                   description={
                     <div className="flex flex-col gap-1">
-                      {description ? <Markdown content={description} /> : null}
+                      {description ? (
+                        <Markdown className="text-foreground-lighter">{description}</Markdown>
+                      ) : null}
                       {properties.link && (
                         <span>
-                          <Button asChild variant="default" size="tiny" icon={<ExternalLink />}>
+                          <Button asChild size="tiny" icon={<ExternalLinkIcon />}>
                             <a href={properties.link} target="_blank" rel="noreferrer noopener">
                               Documentation
                             </a>
@@ -310,12 +345,7 @@ const FormField = ({
                   }
                 >
                   <FormControl className="col-span-6">
-                    <Switch
-                      id={name}
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                      size="small"
-                    />
+                    <Switch checked={field.value} onCheckedChange={field.onChange} size="small" />
                   </FormControl>
                 </FormItemLayout>
               )}
@@ -339,41 +369,43 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <div className="form-field-markdown">
-                        <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
-                          {description}
-                        </ReactMarkdown>
-                      </div>
+                      <Markdown
+                        unwrapDisallowed
+                        disallowedElements={['p']}
+                        className="text-foreground-lighter"
+                      >
+                        {description}
+                      </Markdown>
                     ) : null
                   }
                 >
-                  <FormControl className="col-span-6">
-                    <Select
-                      defaultValue={properties.enum[0]?.value}
-                      value={field.value}
-                      onValueChange={field.onChange}
-                    >
+                  <Select
+                    defaultValue={properties.enum[0]?.value}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  >
+                    <FormControl className="col-span-6">
                       <SelectTrigger>
                         <SelectValue placeholder="Select an option" />
                       </SelectTrigger>
-                      <SelectContent>
-                        {properties.enum.map((option: Enum) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            <span className="flex gap-2 items-center">
-                              {option.icon ? (
-                                <img
-                                  alt={`${option.label} icon`}
-                                  className="h-6 w-6"
-                                  src={`${BASE_PATH}/img/icons/${option.icon}`}
-                                />
-                              ) : null}
-                              {option.label}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
+                    </FormControl>
+                    <SelectContent>
+                      {properties.enum.map((option: Enum) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          <span className="flex gap-2 items-center">
+                            {option.icon ? (
+                              <img
+                                alt={`${option.label} icon`}
+                                className="h-6 w-6"
+                                src={`${BASE_PATH}/img/icons/${option.icon}`}
+                              />
+                            ) : null}
+                            {option.label}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </FormItemLayout>
               )}
             />
@@ -386,5 +418,3 @@ const FormField = ({
       return null
   }
 }
-
-export default FormField

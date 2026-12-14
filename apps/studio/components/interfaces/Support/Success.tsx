@@ -1,5 +1,5 @@
-import { Check } from 'lucide-react'
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
+import { CheckIcon } from 'lucide-react'
 import { Button, IconDiscord } from 'ui'
 
 import { NO_PROJECT_MARKER } from './SupportForm.utils'
@@ -32,19 +32,17 @@ export const Success = ({
 
   const finishAction = showFinishAction ? (
     onFinish ? (
-      <Button variant="default" onClick={onFinish}>
-        {finishLabel}
-      </Button>
+      <Button onClick={onFinish}>{finishLabel}</Button>
     ) : (
-      <Button asChild variant="default">
-        <Link href="/">{finishLabel}</Link>
+      <Button asChild>
+        <Link to="/">{finishLabel}</Link>
       </Button>
     )
   ) : null
 
   return (
     <div className="flex w-full flex-col items-center gap-4 px-4 py-4 text-center">
-      <Check strokeWidth={1.5} size={24} className="text-brand" />
+      <CheckIcon strokeWidth={1.5} size={24} className="text-primary" />
 
       <div className="flex max-w-[620px] flex-col items-center gap-2">
         <h3 className="text-xl">Support request sent</h3>
@@ -55,21 +53,18 @@ export const Success = ({
               <span className="font-medium text-foreground">{projectName}</span>.{' '}
             </>
           )}
-          We&apos;ll reach out at{' '}
-          <span className="font-medium text-foreground">{respondToEmail}</span>.
+          <span>We&apos;ll reach out at</span>{' '}
+          <span className="font-medium text-foreground">{respondToEmail}</span>
+          <span>.</span>
         </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-3">
         {finishAction}
-        <Button
-          asChild
-          variant="default"
-          icon={<IconDiscord size={16} fill="var(--background-default)" />}
-        >
-          <Link href="https://discord.supabase.com/" target="_blank">
+        <Button asChild icon={<IconDiscord size={16} fill="var(--background-default)" />}>
+          <a href="https://discord.supabase.com/" target="_blank" rel="noreferrer noopener">
             Join Discord
-          </Link>
+          </a>
         </Button>
       </div>
     </div>

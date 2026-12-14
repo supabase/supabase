@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ChevronUp, Search, X } from 'lucide-react'
+import { ChevronUpIcon, SearchIcon, XIcon } from 'lucide-react'
 import {
   forwardRef,
   useEffect,
@@ -8,7 +8,16 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from 'react'
-import { Button, cn, Collapsible, CollapsibleContent, CollapsibleTrigger } from 'ui'
+import {
+  Button,
+  cn,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import {
   PageSection,
@@ -75,7 +84,7 @@ export const BucketsPolicies = ({
               'focus-ring'
             )}
           >
-            <ChevronUp size={14} className={cn(!expanded && 'rotate-180', 'transition')} />
+            <ChevronUpIcon size={14} className={cn(!expanded && 'rotate-180', 'transition')} />
           </CollapsibleTrigger>
         </PageSectionMeta>
         <CollapsibleContent>
@@ -94,16 +103,24 @@ export const BucketsPolicies = ({
                     const str = e.target.value
                     setSearch(str)
                   }}
-                  icon={<Search />}
+                  icon={<SearchIcon />}
                   actions={
                     search ? (
-                      <Button
-                        size="tiny"
-                        variant="text"
-                        className="p-0 h-5 w-5"
-                        icon={<X />}
-                        onClick={() => setSearch('')}
-                      />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="tiny"
+                            variant="text"
+                            className="p-0 h-5 w-5"
+                            icon={<XIcon />}
+                            onClick={() => setSearch('')}
+                            aria-label="Clear search"
+                            // Tooltip repeats the label; screen readers would read it twice
+                            aria-describedby={undefined}
+                          />
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">Clear search</TooltipContent>
+                      </Tooltip>
                     ) : null
                   }
                 />

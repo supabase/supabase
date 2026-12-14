@@ -1,5 +1,4 @@
-import { Edit } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { EditIcon } from 'lucide-react'
 import { ComponentProps } from 'react'
 import {
   cn,
@@ -15,6 +14,7 @@ import { useIsInlineEditorEnabled } from '@/components/interfaces/Account/Prefer
 import { useNewQuery } from '@/components/interfaces/SQLEditor/hooks'
 import { DiffType } from '@/components/interfaces/SQLEditor/SQLEditor.types'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useTrack } from '@/lib/telemetry/track'
 import { editorPanelState } from '@/state/editor-panel-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -35,14 +35,14 @@ export const EditQueryButton = ({
   className,
   variant = 'text',
 }: EditQueryButtonProps) => {
-  const router = useRouter()
+  const routePattern = useRoutePattern()
   const { newQuery } = useNewQuery()
 
   const diffRequest = useSqlEditorDiffRequestSnapshot()
   const { closeSidebar, openSidebar } = useSidebarManagerSnapshot()
 
-  const isInSQLEditor = router.pathname.includes('/sql')
-  const isInNewSnippet = router.pathname.endsWith('/sql')
+  const isInSQLEditor = routePattern.includes('/sql')
+  const isInNewSnippet = routePattern.endsWith('/sql')
   const isInlineEditorEnabled = useIsInlineEditorEnabled()
   const tooltip: { content: ComponentProps<typeof TooltipContent> & { text: string } } = {
     content: { side: 'bottom', text: 'Edit in SQL Editor' },
@@ -56,7 +56,7 @@ export const EditQueryButton = ({
         variant={variant}
         size="tiny"
         className={cn('w-7 h-7', className)}
-        icon={<Edit size={14} strokeWidth={1.5} />}
+        icon={<EditIcon size={14} strokeWidth={1.5} />}
         tooltip={tooltip}
         onClick={() => {
           editorPanelState.setActiveSnippetId(id)
@@ -71,7 +71,7 @@ export const EditQueryButton = ({
       variant={variant}
       size="tiny"
       className={cn('w-7 h-7', className)}
-      icon={<Edit size={14} strokeWidth={1.5} />}
+      icon={<EditIcon size={14} strokeWidth={1.5} />}
       onClick={() => {
         if (isInlineEditorEnabled) {
           // This component needs to be updated to work with local EditorPanel state
@@ -96,7 +96,7 @@ export const EditQueryButton = ({
           size="tiny"
           disabled={!sql}
           className={cn('w-7 h-7', className)}
-          icon={<Edit size={14} strokeWidth={1.5} />}
+          icon={<EditIcon size={14} strokeWidth={1.5} />}
           tooltip={!!sql ? tooltip : { content: { side: 'bottom', text: undefined } }}
         />
       </DropdownMenuTrigger>

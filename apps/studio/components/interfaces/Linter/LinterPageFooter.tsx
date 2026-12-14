@@ -1,5 +1,5 @@
 import { LOCAL_STORAGE_KEYS } from 'common'
-import { X } from 'lucide-react'
+import { XIcon } from 'lucide-react'
 import { Button, cn } from 'ui'
 
 import { Markdown } from '../Markdown'
@@ -38,7 +38,7 @@ export const LinterPageFooter = ({
         size="tiny"
         onClick={() => setShowBottomSection(false)}
       >
-        <X size="14" />
+        <XIcon size="14" />
       </Button>
       <div
         className={cn(hideDbInspectCTA ? 'w-[35%]' : 'w-[33%]', 'flex flex-col gap-y-1 text-sm')}
@@ -55,7 +55,6 @@ export const LinterPageFooter = ({
           align="start"
         >
           <Button
-            variant="default"
             className="mt-3! w-min"
             disabled={isLoading || isRefetching}
             loading={isLoading || isRefetching}
@@ -84,11 +83,8 @@ export const LinterPageFooter = ({
       {!hideDbInspectCTA && (
         <div className="w-[33%] flex flex-col gap-y-1 text-sm">
           <p>Inspect your database for potential issues</p>
-          <Markdown
-            className="text-xs"
-            content={`The Supabase CLI comes with a range of tools to help inspect your Postgres instances for
-            potential issues. [Learn more here](${DOCS_URL}/guides/database/inspect).`}
-          />
+          <Markdown className="text-xs">{`The Supabase CLI comes with a range of tools to help inspect your Postgres instances for
+            potential issues. [Learn more here](${DOCS_URL}/guides/observability/inspect).`}</Markdown>
         </div>
       )}
     </div>

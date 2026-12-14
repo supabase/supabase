@@ -5,31 +5,55 @@ import curl from 'highlightjs-curl'
 import { noop } from 'lodash'
 import { Check, Copy } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { Children, ReactNode, useState } from 'react'
+import { Children, memo, ReactNode, useState } from 'react'
 import { Light as SyntaxHighlighter, SyntaxHighlighterProps } from 'react-syntax-highlighter'
-import bash from 'react-syntax-highlighter/dist/cjs/languages/hljs/bash'
-import csharp from 'react-syntax-highlighter/dist/cjs/languages/hljs/csharp'
-import dart from 'react-syntax-highlighter/dist/cjs/languages/hljs/dart'
-import go from 'react-syntax-highlighter/dist/cjs/languages/hljs/go'
-import http from 'react-syntax-highlighter/dist/cjs/languages/hljs/http'
-import ini from 'react-syntax-highlighter/dist/cjs/languages/hljs/ini'
-import js from 'react-syntax-highlighter/dist/cjs/languages/hljs/javascript'
-import json from 'react-syntax-highlighter/dist/cjs/languages/hljs/json'
-import kotlin from 'react-syntax-highlighter/dist/cjs/languages/hljs/kotlin'
-import pgsql from 'react-syntax-highlighter/dist/cjs/languages/hljs/pgsql'
-import php from 'react-syntax-highlighter/dist/cjs/languages/hljs/php'
+// Use the ESM language builds: the CJS ones `require('@babel/runtime/helpers/interopRequireDefault')`,
+// which the bundler can resolve to Babel's ESM helper, so the call throws "n is not a function" at load.
+import bash from 'react-syntax-highlighter/dist/esm/languages/hljs/bash'
+import csharp from 'react-syntax-highlighter/dist/esm/languages/hljs/csharp'
+import dart from 'react-syntax-highlighter/dist/esm/languages/hljs/dart'
+import go from 'react-syntax-highlighter/dist/esm/languages/hljs/go'
+import http from 'react-syntax-highlighter/dist/esm/languages/hljs/http'
+import ini from 'react-syntax-highlighter/dist/esm/languages/hljs/ini'
+import js from 'react-syntax-highlighter/dist/esm/languages/hljs/javascript'
+import json from 'react-syntax-highlighter/dist/esm/languages/hljs/json'
+import kotlin from 'react-syntax-highlighter/dist/esm/languages/hljs/kotlin'
+import markdown from 'react-syntax-highlighter/dist/esm/languages/hljs/markdown'
+import pgsql from 'react-syntax-highlighter/dist/esm/languages/hljs/pgsql'
+import php from 'react-syntax-highlighter/dist/esm/languages/hljs/php'
 import {
   default as py,
   default as python,
-} from 'react-syntax-highlighter/dist/cjs/languages/hljs/python'
-import sql from 'react-syntax-highlighter/dist/cjs/languages/hljs/sql'
-import swift from 'react-syntax-highlighter/dist/cjs/languages/hljs/swift'
-import ts from 'react-syntax-highlighter/dist/cjs/languages/hljs/typescript'
-import xml from 'react-syntax-highlighter/dist/cjs/languages/hljs/xml'
-import yaml from 'react-syntax-highlighter/dist/cjs/languages/hljs/yaml'
-import { Button, cn, copyToClipboard } from 'ui'
+} from 'react-syntax-highlighter/dist/esm/languages/hljs/python'
+import sql from 'react-syntax-highlighter/dist/esm/languages/hljs/sql'
+import swift from 'react-syntax-highlighter/dist/esm/languages/hljs/swift'
+import ts from 'react-syntax-highlighter/dist/esm/languages/hljs/typescript'
+import xml from 'react-syntax-highlighter/dist/esm/languages/hljs/xml'
+import yaml from 'react-syntax-highlighter/dist/esm/languages/hljs/yaml'
+import { Button, cn, copyToClipboard, FloatingPlate } from 'ui'
 
 import { monokaiCustomTheme } from './CodeBlock.utils'
+
+SyntaxHighlighter.registerLanguage('js', js)
+SyntaxHighlighter.registerLanguage('ts', ts)
+SyntaxHighlighter.registerLanguage('py', py)
+SyntaxHighlighter.registerLanguage('sql', sql)
+SyntaxHighlighter.registerLanguage('bash', bash)
+SyntaxHighlighter.registerLanguage('dart', dart)
+SyntaxHighlighter.registerLanguage('csharp', csharp)
+SyntaxHighlighter.registerLanguage('json', json)
+SyntaxHighlighter.registerLanguage('kotlin', kotlin)
+SyntaxHighlighter.registerLanguage('curl', curl)
+SyntaxHighlighter.registerLanguage('http', http)
+SyntaxHighlighter.registerLanguage('php', php)
+SyntaxHighlighter.registerLanguage('python', python)
+SyntaxHighlighter.registerLanguage('go', go)
+SyntaxHighlighter.registerLanguage('pgsql', pgsql)
+SyntaxHighlighter.registerLanguage('swift', swift)
+SyntaxHighlighter.registerLanguage('html', xml)
+SyntaxHighlighter.registerLanguage('toml', ini)
+SyntaxHighlighter.registerLanguage('yaml', yaml)
+SyntaxHighlighter.registerLanguage('markdown', markdown)
 
 const codeBlockLangs = [
   'js',
@@ -52,6 +76,7 @@ const codeBlockLangs = [
   'yaml',
   'toml',
   'html',
+  'markdown',
 ] as const
 
 export type CodeBlockLang = (typeof codeBlockLangs)[number]
@@ -78,6 +103,7 @@ export interface CodeBlockProps {
   theme?: any
   children?: string
   wrapLines?: boolean
+  wrapLongLines?: boolean
   focusable?: boolean
   renderer?: SyntaxHighlighterProps['renderer']
   handleCopy?: (value?: string) => void
@@ -98,11 +124,12 @@ export interface CodeBlockProps {
  * @param {string} [props.children] - The code content as children.
  * @param {boolean} [props.hideCopy=false] - Whether to hide the copy button.
  * @param {boolean} [props.hideLineNumbers=false] - Whether to hide line numbers.
+ * @param {boolean} [props.wrapLongLines=false] - Whether long lines soft-wrap instead of scrolling horizontally.
  * @param {SyntaxHighlighterProps['renderer']} [props.renderer] - Custom renderer for syntax highlighting.
  * @param {boolean} [props.focusable=true] - Whether the code block is focusable. When true, users can focus the code block to select text or use ⌘A (Cmd+A) to select all. This is so we don't need to load Monaco Editor.
  * @param {function} [props.handleCopy] - Optional override behaviour for copying value. For e.g if the code block contains obfuscated values, but the copy behaviour should reveal those values instead.
  */
-export const CodeBlock = ({
+export const CodeBlock = memo(function CodeBlock({
   title,
   language,
   linesToHighlight = [],
@@ -116,11 +143,12 @@ export const CodeBlock = ({
   hideCopy = false,
   hideLineNumbers = false,
   wrapLines = true,
+  wrapLongLines = false,
   renderer,
   focusable = true,
   onCopyCallback = noop,
   handleCopy,
-}: CodeBlockProps) => {
+}: CodeBlockProps) {
   const { resolvedTheme } = useTheme()
   const isDarkTheme = resolvedTheme?.includes('dark')!
   const monokaiTheme = theme ?? monokaiCustomTheme(isDarkTheme)
@@ -156,25 +184,6 @@ export const CodeBlock = ({
   let lang = language ? language : className ? className.replace('language-', '') : 'js'
   // force jsx to be js highlighted
   if (lang === 'jsx') lang = 'js'
-  SyntaxHighlighter.registerLanguage('js', js)
-  SyntaxHighlighter.registerLanguage('ts', ts)
-  SyntaxHighlighter.registerLanguage('py', py)
-  SyntaxHighlighter.registerLanguage('sql', sql)
-  SyntaxHighlighter.registerLanguage('bash', bash)
-  SyntaxHighlighter.registerLanguage('dart', dart)
-  SyntaxHighlighter.registerLanguage('csharp', csharp)
-  SyntaxHighlighter.registerLanguage('json', json)
-  SyntaxHighlighter.registerLanguage('kotlin', kotlin)
-  SyntaxHighlighter.registerLanguage('curl', curl)
-  SyntaxHighlighter.registerLanguage('http', http)
-  SyntaxHighlighter.registerLanguage('php', php)
-  SyntaxHighlighter.registerLanguage('python', python)
-  SyntaxHighlighter.registerLanguage('go', go)
-  SyntaxHighlighter.registerLanguage('pgsql', pgsql)
-  SyntaxHighlighter.registerLanguage('swift', swift)
-  SyntaxHighlighter.registerLanguage('html', xml)
-  SyntaxHighlighter.registerLanguage('toml', ini)
-  SyntaxHighlighter.registerLanguage('yaml', yaml)
 
   const large = false
   // don't show line numbers if bash == lang
@@ -200,6 +209,7 @@ export const CodeBlock = ({
             suppressContentEditableWarning
             language={lang}
             wrapLines={wrapLines}
+            wrapLongLines={wrapLongLines}
             style={monokaiTheme}
             className={cn(
               'code-block border border-surface p-4 w-full my-0! !bg-surface-100 outline-hidden focus:border-foreground-lighter/50',
@@ -259,22 +269,22 @@ export const CodeBlock = ({
             {codeValue}
           </SyntaxHighlighter>
           {!hideCopy && (value || children) && className ? (
-            <div
-              className={[
-                'absolute right-2 top-2',
-                'opacity-0 group-hover:opacity-100 transition',
-                `${isDarkTheme ? 'dark' : ''}`,
-              ].join(' ')}
+            <FloatingPlate
+              className={cn(
+                'absolute right-2 top-2 bg-surface-100 dark:bg-200',
+                'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition',
+                isDarkTheme && 'dark'
+              )}
             >
               <Button
-                variant="default"
                 className="px-1.5 dark:bg-200! dark:hover:bg-button! hover:bg-alternative!"
                 icon={copied ? <Check /> : <Copy />}
                 onClick={() => onSelectCopy(value || children)}
+                aria-label={copied ? 'Copied' : 'Copy'}
               >
                 {copied ? 'Copied' : ''}
               </Button>
-            </div>
+            </FloatingPlate>
           ) : null}
         </div>
       ) : (
@@ -282,4 +292,4 @@ export const CodeBlock = ({
       )}
     </>
   )
-}
+})

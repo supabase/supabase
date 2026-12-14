@@ -27,9 +27,7 @@ export default async function AiPromptsPage(props: { params: Promise<{ slug: str
   content = source`
     ## How to use
 
-    Copy the prompt to a file in your repo.
-
-    Use the "include file" feature from your AI tool to include the prompt when chatting with your AI assistant. For example, with GitHub Copilot, use \`#<filename>\`, in Cursor, use \`@Files\`, and in Zed, use \`/file\`.
+    Paste the prompt into your agent's chat, or save it to your project's instructions file (such as \`AGENTS.md\`) so your agent follows it every time.
 
     ${
       cursorUrl
