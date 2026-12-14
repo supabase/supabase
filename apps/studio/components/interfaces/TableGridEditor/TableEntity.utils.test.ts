@@ -176,7 +176,24 @@ describe('TableEntity.utils: formatTableRowsToSQL', () => {
       },
     ]
     expect(formatTableRowsToSQL(table, rows)).toBe(
-      `INSERT INTO public.demo (scores, emails, grid, tags) VALUES ('{"1",NULL}', '{"o''neil","a\\"b\\\\c"}', '{{"1","2"},{"3","4"}}', ARRAY['a']);`
+      `INSERT INTO public.demo (scores, emails, grid, tags) VALUES ('{"1",NULL}', E'{"o''neil","a\\\\"b\\\\\\\\c"}', '{{"1","2"},{"3","4"}}', ARRAY['a']);`
+    )
+  })
+
+  it('should write array literals with backslashes as escape strings', () => {
+    const table: SupaTable = {
+      id: 1,
+      type: ENTITY_TYPE.TABLE,
+      columns: [{ name: 'paths', dataType: 'ARRAY', format: '_email', position: 0 }],
+      name: 'demo',
+      schema: 'public',
+      comment: undefined,
+      estimateRowCount: 1,
+    }
+    // A plain string would lose the backslashes with `standard_conforming_strings = off`
+    const rows = [{ paths: ['C:\\dir "x"', "o'neil"] }, { paths: ['plain'] }]
+    expect(formatTableRowsToSQL(table, rows)).toBe(
+      String.raw`INSERT INTO public.demo (paths) VALUES (E'{"C:\\\\dir \\"x\\"","o''neil"}'), ('{"plain"}');`
     )
   })
 
@@ -397,7 +414,7 @@ describe('TableEntity.utils: wrapGridJsonText', () => {
     expect(wrapped[0].tags).toEqual(['{"x":1}'])
     expect(formatTableRowsToSQL(table, wrapped)).toBe(
       `INSERT INTO public.demo (note, meta, tags) VALUES ` +
-        `('{"a":1}', '{"text":"say \\"hi\\""}', '{"{\\"x\\":1}"}'), ('n', '"hello"', '{}');`
+        `('{"a":1}', '{"text":"say \\"hi\\""}', E'{"{\\\\"x\\\\":1}"}'), ('n', '"hello"', '{}');`
     )
   })
 

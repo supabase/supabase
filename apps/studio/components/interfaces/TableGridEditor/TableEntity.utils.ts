@@ -1,4 +1,4 @@
-import { ident } from '@supabase/pg-meta'
+import { ident, literal } from '@supabase/pg-meta'
 
 import { SupaTable } from '@/components/grid/types'
 import { Lint } from '@/data/lint/lint-query'
@@ -178,7 +178,9 @@ const formatArrayLiteralForSql = (arr: unknown[]): string => {
     const text = typeof item === 'object' ? JSON.stringify(item) : String(item)
     return `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`
   }
-  return `'${formatElement(arr).replaceAll("'", "''")}'`
+  // `literal` writes an `E'...'` string when there are backslashes, so the array escapes survive
+  // `standard_conforming_strings = off`
+  return literal(formatElement(arr))
 }
 
 const formatArrayForSql = (arr: unknown[]): string => {
