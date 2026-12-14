@@ -10,7 +10,7 @@ const { maxFiles, maxFileSize, inputRef, isSuccess } = useDropzoneContext()
 
 <template>
   <div v-if="!isSuccess" :class="cn('flex flex-col items-center gap-y-2', props.className)">
-    <Upload size="20" class="text-muted-foreground" aria-hidden="true"/>
+    <Upload size="20" class="text-muted-foreground" aria-hidden="true" />
 
     <p class="text-sm">
       Upload{{ maxFiles > 1 ? ` ${maxFiles}` : '' }} file{{ maxFiles !== 1 ? 's' : '' }}

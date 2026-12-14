@@ -65,31 +65,28 @@ function fixture(data: unknown = [], status = 200) {
   }
 }
 
-Deno.test(
-  'assembled server exposes identity and all four task tools with side-effect hints',
-  async () => {
-    const app = fixture()
-    try {
-      const { tools } = await app.rpc('tools/list', {})
-      assert.deepEqual(tools.map((tool: { name: string }) => tool.name).sort(), [
-        'create_task',
-        'delete_task',
-        'list_tasks',
-        'update_task',
-        'whoami',
-      ])
-      const byName = Object.fromEntries(tools.map((tool: { name: string }) => [tool.name, tool]))
-      assert.equal(byName.list_tasks.annotations.readOnlyHint, true)
-      assert.equal(byName.create_task.annotations.idempotentHint, false)
-      assert.equal(byName.delete_task.annotations.destructiveHint, true)
-      const identity = await app.call('whoami')
-      assert.equal(identity.structuredContent.client_id, 'agent-client')
-      assert.equal(app.requests.length, 0)
-    } finally {
-      await app.close()
-    }
+Deno.test('assembled server exposes identity and all four task tools with side-effect hints', async () => {
+  const app = fixture()
+  try {
+    const { tools } = await app.rpc('tools/list', {})
+    assert.deepEqual(tools.map((tool: { name: string }) => tool.name).sort(), [
+      'create_task',
+      'delete_task',
+      'list_tasks',
+      'update_task',
+      'whoami',
+    ])
+    const byName = Object.fromEntries(tools.map((tool: { name: string }) => [tool.name, tool]))
+    assert.equal(byName.list_tasks.annotations.readOnlyHint, true)
+    assert.equal(byName.create_task.annotations.idempotentHint, false)
+    assert.equal(byName.delete_task.annotations.destructiveHint, true)
+    const identity = await app.call('whoami')
+    assert.equal(identity.structuredContent.client_id, 'agent-client')
+    assert.equal(app.requests.length, 0)
+  } finally {
+    await app.close()
   }
-)
+})
 
 Deno.test('create trims the title and sends only it through the caller-scoped client', async () => {
   const app = fixture(task)
@@ -129,24 +126,21 @@ Deno.test('invalid inputs fail MCP validation before any database request', asyn
   }
 })
 
-Deno.test(
-  'list filters open tasks and returns a bounded page with a continuation offset',
-  async () => {
-    const app = fixture([task, { ...task, id: 'extra-row' }])
-    try {
-      const result = await app.call('list_tasks', { closed: false, limit: 1, offset: 3 })
-      assert.deepEqual(result.structuredContent, { tasks: [task], next_offset: 4 })
-      const url = new URL(app.requests[0].url)
-      assert.equal(url.pathname, '/rest/v1/tasks')
-      assert.equal(url.searchParams.get('closed'), 'eq.false')
-      assert.equal(url.searchParams.get('order'), 'created_at.desc,id.desc')
-      assert.equal(url.searchParams.get('offset'), '3')
-      assert.equal(url.searchParams.get('limit'), '2')
-    } finally {
-      await app.close()
-    }
+Deno.test('list filters open tasks and returns a bounded page with a continuation offset', async () => {
+  const app = fixture([task, { ...task, id: 'extra-row' }])
+  try {
+    const result = await app.call('list_tasks', { closed: false, limit: 1, offset: 3 })
+    assert.deepEqual(result.structuredContent, { tasks: [task], next_offset: 4 })
+    const url = new URL(app.requests[0].url)
+    assert.equal(url.pathname, '/rest/v1/tasks')
+    assert.equal(url.searchParams.get('closed'), 'eq.false')
+    assert.equal(url.searchParams.get('order'), 'created_at.desc,id.desc')
+    assert.equal(url.searchParams.get('offset'), '3')
+    assert.equal(url.searchParams.get('limit'), '2')
+  } finally {
+    await app.close()
   }
-)
+})
 
 Deno.test('list supplies defaults and an empty final page', async () => {
   const app = fixture([])

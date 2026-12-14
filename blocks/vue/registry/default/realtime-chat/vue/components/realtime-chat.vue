@@ -4,13 +4,10 @@ import { Send } from 'lucide-vue-next'
 
 import ChatMessageItem from './chat-message-item.vue'
 import { useChatScroll } from '../composables/useChatScroll'
-import {
-  useRealtimeChat,
-  type ChatMessage,
-} from '../composables/useRealtimeChat'
-  // @ts-ignore
+import { useRealtimeChat, type ChatMessage } from '../composables/useRealtimeChat'
+// @ts-ignore
 import Button from '@/components/ui/Button.vue'
-  // @ts-ignore
+// @ts-ignore
 import Input from '@/components/ui/Input.vue'
 
 interface RealtimeChatProps {
@@ -26,11 +23,14 @@ const initialMessages = computed(() => props.messages ?? [])
 
 const { containerRef, scrollToBottom } = useChatScroll()
 
-const { messages: realtimeMessages, sendMessage, isConnected } =
-  useRealtimeChat({
-    roomName: props.roomName,
-    username: props.username,
-  })
+const {
+  messages: realtimeMessages,
+  sendMessage,
+  isConnected,
+} = useRealtimeChat({
+  roomName: props.roomName,
+  username: props.username,
+})
 
 const newMessage = ref('')
 
@@ -41,25 +41,26 @@ const allMessages = computed<ChatMessage[]>(() => {
   const merged = [...initialMessages.value, ...realtimeMessages.value]
 
   const unique = merged.filter(
-    (message, index, self) =>
-      index === self.findIndex((m) => m.id === message.id)
+    (message, index, self) => index === self.findIndex((m) => m.id === message.id)
   )
 
-  return unique.sort((a, b) =>
-    a.createdAt.localeCompare(b.createdAt)
-  )
+  return unique.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 })
 
 /**
  * Emit messages to parent if callback provided
  */
-watch(allMessages, (messages) => {
-  if (props.onMessage) {
-    props.onMessage(messages)
-  }
+watch(
+  allMessages,
+  (messages) => {
+    if (props.onMessage) {
+      props.onMessage(messages)
+    }
 
-  scrollToBottom()
-}, { flush: 'post' })
+    scrollToBottom()
+  },
+  { flush: 'post' }
+)
 
 function handleSendMessage() {
   if (!newMessage.value.trim() || !isConnected.value) return
@@ -72,14 +73,8 @@ function handleSendMessage() {
 <template>
   <div class="flex flex-col h-full w-full bg-background text-foreground antialiased">
     <!-- Messages -->
-    <div
-      ref="containerRef"
-      class="flex-1 overflow-y-auto p-4 space-y-4"
-    >
-      <div
-        v-if="allMessages.length === 0"
-        class="text-center text-sm text-muted-foreground"
-      >
+    <div ref="containerRef" class="flex-1 overflow-y-auto p-4 space-y-4">
+      <div v-if="allMessages.length === 0" class="text-center text-sm text-muted-foreground">
         No messages yet. Start the conversation!
       </div>
 
@@ -93,8 +88,7 @@ function handleSendMessage() {
             :message="message"
             :isOwnMessage="message.user.name === props.username"
             :showHeader="
-              !allMessages[index - 1] ||
-              allMessages[index - 1].user.name !== message.user.name
+              !allMessages[index - 1] || allMessages[index - 1].user.name !== message.user.name
             "
           />
         </div>
@@ -102,10 +96,7 @@ function handleSendMessage() {
     </div>
 
     <!-- Input -->
-    <form
-      @submit.prevent="handleSendMessage"
-      class="flex w-full gap-2 border-t border-border p-4"
-    >
+    <form @submit.prevent="handleSendMessage" class="flex w-full gap-2 border-t border-border p-4">
       <Input
         v-model="newMessage"
         :disabled="!isConnected"
@@ -113,9 +104,7 @@ function handleSendMessage() {
         placeholder="Type a message..."
         :class="[
           'rounded-full bg-background text-sm transition-all duration-300',
-          isConnected && newMessage.trim()
-            ? 'w-[calc(100%-36px)]'
-            : 'w-full',
+          isConnected && newMessage.trim() ? 'w-[calc(100%-36px)]' : 'w-full',
         ]"
       />
 

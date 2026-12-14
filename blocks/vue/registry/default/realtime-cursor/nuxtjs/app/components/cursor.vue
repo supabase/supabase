@@ -13,15 +13,8 @@ defineProps<{
 </script>
 
 <template>
-  <div
-    :class="cn('pointer-events-none', className)"
-    :style="style"
-  >
-    <MousePointer2
-      :color="color"
-      :fill="color"
-      :size="30"
-    />
+  <div :class="cn('pointer-events-none', className)" :style="style">
+    <MousePointer2 :color="color" :fill="color" :size="30" />
 
     <div
       class="mt-1 px-2 py-1 rounded text-xs font-bold text-white text-center"
