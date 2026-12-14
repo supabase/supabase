@@ -1,4 +1,4 @@
-import { ident } from '@supabase/pg-meta'
+import { ident, literal } from '@supabase/pg-meta'
 
 import { SupaTable } from '@/components/grid/types'
 import { Lint } from '@/data/lint/lint-query'
@@ -117,6 +117,10 @@ export const formatTableRowsToSQL = (table: SupaTable, rows: any[]) => {
           return `'${val.replaceAll("'", "''")}'`
         } else if (typeof val === 'number' || typeof val === 'boolean') {
           return `${val}`
+        } else if (format === 'bytea' && typeof val === 'string') {
+          // Bytea arrives as hex text (`\x4142`). `literal` writes `E'\\x4142'`, which keeps the
+          // backslash with `standard_conforming_strings = off`
+          return literal(val)
         } else if (typeof val === 'string') {
           return `'${val.replaceAll("'", "''")}'`
         } else {
