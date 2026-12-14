@@ -18,9 +18,9 @@
 
 set -e
 
-# --update-env: write to .env without asking.
-# Terminal: ask before writing.
-# Neither: stop here, before generating keys that would not be saved.
+#   --update-env           write .env without asking
+#   no flag, terminal      ask first, write on "y"
+#   no flag, no terminal   exit 1
 if [ "$1" = "--update-env" ]; then
     ask_before_write="no"
 elif test -t 0; then
