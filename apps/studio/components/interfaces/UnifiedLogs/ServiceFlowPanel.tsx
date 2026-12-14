@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   ResizableHandle,
   ResizablePanel,
@@ -13,6 +13,7 @@ import { LogDetail } from './components/LogDetail'
 import { LogStepSummary } from './components/LogTimeline'
 import { LogUser } from './components/LogUser'
 import { LogTimestampHeader, RequestTimeline } from './components/RequestTimeline'
+import { RequestTrace } from './components/RequestTrace'
 import { useLogEnrichment } from './components/useLogEnrichment'
 import { LogSelectionActions } from './LogSelectionActions'
 import {
@@ -23,6 +24,7 @@ import { getLogDataForMetadataVisibility } from './ServiceFlowPanel.utils'
 import { ColumnSchema } from './UnifiedLogs.schema'
 import { QuerySearchParamsType } from './UnifiedLogs.types'
 import { getEventMessageDisplay, getRawLogData } from './UnifiedLogs.utils'
+import { useIsTracesEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { JsonCodeBlock } from '@/components/ui/JsonCodeBlock'
 import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
@@ -45,20 +47,27 @@ export function ServiceFlowPanel({
   searchParameters,
 }: ServiceFlowPanelProps) {
   const [activeTab, setActiveTab] = useState('overview')
+  const overviewTabRef = useRef<HTMLButtonElement>(null)
 
   const [openedLog, setOpenedLog] = useState<{ fromId: string; log: ColumnSchema } | null>(null)
   const isRequestTimelineEnabled = useUnifiedLogsBackend(searchParameters)
+  const isTracesEnabled = useIsTracesEnabled()
   const hasMultiple = selectedRows.length > 1
   const selectedRow = selectedRows[0]
   const activeLog =
     (openedLog && openedLog.fromId === selectedRow?.id ? openedLog.log : undefined) ?? selectedRow
   const isProcessLog = selectedRow?.log_type === 'compute' || selectedRow?.log_type === 'pipelines'
   const showTimeline = isRequestTimelineEnabled && !isProcessLog
+  // Always present when the Timeline is: a request with no trace shows an empty state rather
+  // than a tab that appears and disappears as the trace resolves.
+  const showTrace = showTimeline && isTracesEnabled
   const showUser = !isProcessLog
+
   const tabs = [
     'overview',
     'raw-json',
     ...(showTimeline ? ['timeline'] : []),
+    ...(showTrace ? ['trace'] : []),
     ...(showUser ? ['user'] : []),
   ]
   const currentTab = tabs.includes(activeTab) ? activeTab : 'overview'
@@ -67,10 +76,11 @@ export function ServiceFlowPanel({
     : getEventMessageDisplay(activeLog?.log_type ?? '', activeLog?.event_message).message ||
       activeLog?.id
 
-  // Stays on the timeline so the user can step through the request one log at a time
   const handleSelectTimelineLog = (log: ColumnSchema) => {
     if (!selectedRow) return
     setOpenedLog(log.id === selectedRow.id ? null : { fromId: selectedRow.id, log })
+    setActiveTab('overview')
+    overviewTabRef.current?.focus()
   }
   const { logsMetadata } = useIsFeatureEnabled(['logs:metadata'])
   const selectedJson = selectedRows.map((row) =>
@@ -118,7 +128,11 @@ export function ServiceFlowPanel({
               className="flex min-h-0 flex-1 flex-col"
             >
               <TabsList className="shrink-0 gap-x-5 px-4">
-                <TabsTrigger value="overview" className={TAB_TRIGGER_CLASS_NAME}>
+                <TabsTrigger
+                  ref={overviewTabRef}
+                  value="overview"
+                  className={TAB_TRIGGER_CLASS_NAME}
+                >
                   Overview
                 </TabsTrigger>
                 <TabsTrigger value="raw-json" className={TAB_TRIGGER_CLASS_NAME}>
@@ -127,6 +141,11 @@ export function ServiceFlowPanel({
                 {showTimeline && (
                   <TabsTrigger value="timeline" className={TAB_TRIGGER_CLASS_NAME}>
                     Timeline
+                  </TabsTrigger>
+                )}
+                {showTrace && (
+                  <TabsTrigger value="trace" className={TAB_TRIGGER_CLASS_NAME}>
+                    Trace
                   </TabsTrigger>
                 )}
                 {showUser && (
@@ -149,6 +168,7 @@ export function ServiceFlowPanel({
                       onSelectLog={handleSelectTimelineLog}
                     />
                   )}
+                  {tab === 'trace' && selectedRow && <RequestTrace row={selectedRow} />}
                   {tab === 'user' && activeLog && (
                     <LogUser row={activeLog} searchParameters={searchParameters} />
                   )}

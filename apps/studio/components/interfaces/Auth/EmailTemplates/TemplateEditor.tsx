@@ -3,7 +3,6 @@ import { useParams } from 'common'
 import type { editor } from 'monaco-editor'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import ReactMarkdown from 'react-markdown'
 import { toast } from 'sonner'
 import {
   Button,
@@ -13,7 +12,6 @@ import {
   FormControl,
   FormField,
   Input,
-  Label,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -30,6 +28,7 @@ import type { AuthTemplate } from './EmailTemplates.types'
 import { hasCustomEmailSender } from './EmailTemplates.utils'
 import { ResetTemplateDialog } from './ResetTemplateDialog'
 import { SpamValidation } from './SpamValidation'
+import { Markdown } from '@/components/interfaces/Markdown'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { CodeEditor } from '@/components/ui/CodeEditor/CodeEditor'
@@ -297,16 +296,16 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
                       label={property.title}
                       description={
                         property.description ? (
-                          <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
+                          <Markdown unwrapDisallowed disallowedElements={['p']}>
                             {property.description}
-                          </ReactMarkdown>
+                          </Markdown>
                         ) : null
                       }
                       labelOptional={
                         property.descriptionOptional ? (
-                          <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
+                          <Markdown className="inline" unwrapDisallowed disallowedElements={['p']}>
                             {property.descriptionOptional}
-                          </ReactMarkdown>
+                          </Markdown>
                         ) : null
                       }
                     >
@@ -326,7 +325,7 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
           <>
             <CardContent className="flex flex-col gap-4">
               <div className="flex items-center justify-between gap-2">
-                <Label>Body</Label>
+                <p className="text-sm leading-none">Body</p>
                 <TwoOptionToggle
                   width={60}
                   options={['preview', 'source']}
@@ -351,7 +350,7 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
                       id="code-id"
                       language="html"
                       isReadOnly={!canEdit}
-                      className="mb-0! relative h-96 outline-hidden outline-offset-0 outline-width-0 outline-0"
+                      className="mb-0! relative h-96 outline-hidden outline-offset-0 outline-0"
                       onInputChange={(e: string | undefined) => {
                         setBodyValue(e ?? '')
                         if (bodyValue !== e) setHasUnsavedChanges(true)

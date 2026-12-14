@@ -6,7 +6,7 @@ import { IS_PLATFORM } from '@/lib/constants'
 // (or `/new/new-project` when deep-linked with `?next=new-project`),
 // self-hosted sends them straight to `/project/default`.
 export const Route = createFileRoute('/')({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { next?: string } => ({
     next: typeof search.next === 'string' ? search.next : undefined,
   }),
   beforeLoad: ({ search, location }) => {

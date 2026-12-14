@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ExternalLinkIcon, InfoIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle, Button, InfoIcon as StatusInfoIcon } from 'ui'
@@ -136,7 +136,9 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
                             <div className="col-span-2 mt-4">
                               <Button asChild iconRight={<ExternalLinkIcon size={14} />}>
                                 <Link
-                                  href={`/project/${projectRef}/reports/database#database-size-report`}
+                                  to="/project/$ref/observability/database"
+                                  params={{ ref: projectRef ?? '_' }}
+                                  hash="database-size-report"
                                 >
                                   View detailed summary
                                 </Link>
@@ -150,17 +152,14 @@ export const DiskSizeConfiguration = ({ disabled = false }: DiskSizeConfiguratio
                             <InfoIcon size={16} />
                             <AlertTitle>Importing a lot of data?</AlertTitle>
                             <AlertDescription>
-                              <Markdown
-                                className="max-w-full"
-                                content={`
+                              <Markdown className="max-w-full">{`
 We auto-scale your disk as you need more storage, up to 4 modifications within a rolling 24-hour window.
 If you upload more than 1.5x the current size of your storage, your database will go
 into read-only mode. If you know how big your database is going to be, you can
 manually increase the size here.
 
 Read more about [disk management](${DOCS_URL}/guides/platform/database-size#disk-management) and how to [free up storage space](${DOCS_URL}/guides/platform/database-size#vacuum-operations).
-`}
-                              />
+`}</Markdown>
                             </AlertDescription>
                           </Alert>
                         </div>
@@ -192,9 +191,12 @@ Read more about [disk management](${DOCS_URL}/guides/platform/database-size#disk
                 )}
                 <Button asChild className="mt-3">
                   <Link
-                    href={`/org/${organization?.slug}/billing?panel=${
-                      hasAccessToDiskSizeConfig === false ? 'subscriptionPlan' : 'costControl'
-                    }`}
+                    to="/org/$slug/billing"
+                    params={{ slug: organization?.slug ?? '_' }}
+                    search={{
+                      panel:
+                        hasAccessToDiskSizeConfig === false ? 'subscriptionPlan' : 'costControl',
+                    }}
                     target="_blank"
                   >
                     {hasAccessToDiskSizeConfig === false

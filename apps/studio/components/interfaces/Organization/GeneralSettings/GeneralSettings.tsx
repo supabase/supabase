@@ -30,7 +30,7 @@ export const GeneralSettings = () => {
         </PageSectionContent>
       </PageSection>
 
-      <PageSection>
+      <PageSection id="data-privacy">
         <PageSectionMeta>
           <PageSectionSummary>
             <PageSectionTitle>Data privacy</PageSectionTitle>

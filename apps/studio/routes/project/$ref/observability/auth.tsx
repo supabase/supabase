@@ -1,6 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useFlag } from 'common'
-import dayjs from 'dayjs'
 import { ArrowRightIcon, LogsIcon, RefreshCwIcon } from 'lucide-react'
 import { parseAsJson, useQueryState } from 'nuqs'
 import { useState } from 'react'
@@ -8,7 +8,7 @@ import { Button } from 'ui'
 
 import { OBSERVABILITY_DOCS_HREFS } from '@/components/interfaces/Observability/Observability.constants'
 import ReportFilterBar from '@/components/interfaces/Reports/ReportFilterBar'
-import ReportHeader from '@/components/interfaces/Reports/ReportHeader'
+import { ReportHeader } from '@/components/interfaces/Reports/ReportHeader'
 import { ReportPadding } from '@/components/interfaces/Reports/ReportPadding'
 import { REPORT_DATERANGE_HELPER_LABELS } from '@/components/interfaces/Reports/Reports.constants'
 import ReportStickyNav from '@/components/interfaces/Reports/ReportStickyNav'
@@ -31,12 +31,14 @@ import { ReportSettings } from '@/components/ui/Charts/ReportSettings'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ObservabilityLink } from '@/components/ui/ObservabilityLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import { reportKeys } from '@/data/reports/keys'
 import {
   createErrorsReportConfig,
   createLatencyReportConfig,
   createUsageReportConfig,
 } from '@/data/reports/v2/auth.config'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
+import { useFormatDateTime } from '@/lib/datetime'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
@@ -59,6 +61,7 @@ const REPORT_TITLE = 'Auth'
 
 const AuthUsage = () => {
   const { ref } = Route.useParams()
+  const queryClient = useQueryClient()
   const useOtel = useFlag('otelReports')
   const chartSyncId = `auth-report`
   const queryGroup = useOtel ? 'auth-otel' : 'auth-bigquery'
@@ -72,6 +75,7 @@ const AuthUsage = () => {
     setShowUpgradePrompt,
     handleDatePickerChange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
+  const formatDateTime = useFormatDateTime()
 
   const {
     data,
@@ -169,8 +173,14 @@ const AuthUsage = () => {
       if (!selectedDateRange) return
 
       setIsRefreshing(true)
-      refetch()
-      setTimeout(() => setIsRefreshing(false), 1000)
+      try {
+        await Promise.all([
+          refetch(),
+          queryClient.invalidateQueries({ queryKey: reportKeys.charts(ref) }),
+        ])
+      } finally {
+        setIsRefreshing(false)
+      }
     }
   )
 
@@ -252,13 +262,13 @@ const AuthUsage = () => {
               {selectedDateRange && (
                 <div className="order-last flex w-full flex-wrap items-center gap-x-2 text-xs xl:order-none xl:w-auto">
                   <p className="text-foreground-light">
-                    {dayjs(selectedDateRange.period_start.date).format('MMM D, h:mma')}
+                    {formatDateTime(selectedDateRange.period_start.date, 'MMM D, h:mma')}
                   </p>
                   <p className="text-foreground-light">
                     <ArrowRightIcon size={12} />
                   </p>
                   <p className="text-foreground-light">
-                    {dayjs(selectedDateRange.period_end.date).format('MMM D, h:mma')}
+                    {formatDateTime(selectedDateRange.period_end.date, 'MMM D, h:mma')}
                   </p>
                 </div>
               )}
@@ -288,7 +298,7 @@ const AuthUsage = () => {
                 showSearch={true}
               />
             </div>
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid @4xl:grid-cols-2 gap-4">
               {usageReportConfig.map((metric) => (
                 <ReportChartV2
                   key={`${metric.id}`}
@@ -323,7 +333,7 @@ const AuthUsage = () => {
                 isLoading={isRefreshing}
               />
             </div>
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid @4xl:grid-cols-2 gap-4">
               {errorsReportConfig.map((metric) => (
                 <ReportChartV2
                   key={`${metric.id}`}
@@ -348,7 +358,7 @@ const AuthUsage = () => {
               title="Performance"
               description="Monitor sign-in and sign-up performance metrics including average, percentiles, and request counts to ensure optimal authentication speed."
             />
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid @4xl:grid-cols-2 gap-4">
               {latencyReportConfig.map((metric) => (
                 <ReportChartV2
                   key={`${metric.id}`}

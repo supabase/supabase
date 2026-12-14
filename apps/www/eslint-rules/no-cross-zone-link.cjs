@@ -2,6 +2,8 @@ const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 const vm = require('node:vm')
 
+const { getProxiedPathPatterns } = require('../lib/security-headers.js')
+
 const SUPABASE_ORIGIN = 'https://supabase.com'
 
 // Evaluated as production: the /docs rewrite only exists there, and /docs links must be flagged in every environment.
@@ -15,9 +17,10 @@ function loadProductionRewrites() {
   return rewritesModule.exports
 }
 
-const crossZonePrefixes = loadProductionRewrites()
-  .filter(({ destination }) => !destination.startsWith('/'))
-  .map(({ source }) => source.replace(/\/(:path\*)?$/, ''))
+// next.js path matching, so a regex source flags only the paths that it proxies
+const crossZonePatterns = getProxiedPathPatterns(loadProductionRewrites()).map(
+  (pattern) => new RegExp(`^(?:${pattern})$`, 'i')
+)
 
 function parseHref(href) {
   try {
@@ -31,9 +34,7 @@ function isCrossZonePath(href) {
   const url = parseHref(href)
   if (url?.origin !== SUPABASE_ORIGIN) return false
 
-  return crossZonePrefixes.some(
-    (prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`)
-  )
+  return crossZonePatterns.some((pattern) => pattern.test(url.pathname.slice(1)))
 }
 
 function staticHrefPrefix(value) {

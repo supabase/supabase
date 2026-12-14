@@ -11,6 +11,7 @@ import { WarehouseOverviewTab } from './OverviewTab'
 import type { SchemasData } from '@/data/database/schemas-query'
 import type { ProjectDetail } from '@/data/projects/project-detail-query'
 import type { TablesData } from '@/data/tables/tables-query'
+import type { WarehouseMetricsResponse } from '@/data/warehouse/warehouse-metrics-api-types'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
@@ -53,17 +54,16 @@ vi.mock('./WarehouseSchemaTablePicker', () => ({
   ),
 }))
 
+beforeEach(() =>
+  addAPIMock({
+    method: 'get',
+    path: '/platform/warehouse/:ref/metrics',
+    response: () => HttpResponse.json<WarehouseMetricsResponse>({ metrics: [] }),
+  })
+)
+
 mockAnimationsApi()
 dayjs.extend(duration)
-
-const FDW_STATUS: WarehouseSetupStatusResponse['fdw_status'] = {
-  extension_available: true,
-  extension_installed: true,
-  foreign_schema_imported: true,
-  schema_created: true,
-  server_configured: true,
-  wrapper_installed: true,
-}
 
 const mockSetupStatus = (status: Partial<WarehouseSetupStatusResponse>) =>
   addAPIMock({
@@ -71,7 +71,6 @@ const mockSetupStatus = (status: Partial<WarehouseSetupStatusResponse>) =>
     path: '/platform/warehouse/:ref/setup-status',
     response: () =>
       HttpResponse.json<WarehouseSetupStatusResponse>({
-        fdw_status: FDW_STATUS,
         setup_status: 'not_started',
         steps: [],
         tables: [],
@@ -399,7 +398,6 @@ describe('WarehouseOverviewTab', () => {
       response: () =>
         HttpResponse.json<WarehouseSetupStatusResponse>({
           setup_status: status,
-          fdw_status: null,
           tables: [],
           steps: [],
         }),

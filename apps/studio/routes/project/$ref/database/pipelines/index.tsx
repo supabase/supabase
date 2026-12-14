@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useParams } from 'common'
+import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -14,6 +15,7 @@ import { GenericTableLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoad
 
 import { Destinations } from '@/components/interfaces/Database/Replication/Destinations'
 import { ReplicationDiagram } from '@/components/interfaces/Database/Replication/ReplicationDiagram'
+import { useReplicationClusters } from '@/components/interfaces/Database/Replication/useReplicationClusters'
 import { InstanceConfiguration } from '@/components/interfaces/Settings/Infrastructure/InfrastructureConfiguration/InstanceConfiguration'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { UnknownInterface } from '@/components/ui/UnknownInterface'
@@ -27,10 +29,11 @@ export const Route = createFileRoute('/project/$ref/database/pipelines/')({
 
 function DatabasePipelinesPage() {
   const { ref: projectRef } = useParams()
+  const { hasMultipleRegions } = useReplicationClusters()
   const { isHighAvailability, isPending } = useHighAvailability()
-  const showPgReplicate = useIsFeatureEnabled('database:replication')
+  const showPipelines = useIsFeatureEnabled('database:replication')
 
-  if (!showPgReplicate) {
+  if (!showPipelines) {
     return <UnknownInterface urlBack={`/project/${projectRef}/database/schemas`} />
   }
 
@@ -48,7 +51,11 @@ function DatabasePipelinesPage() {
 
         <PageContainer size="large">
           <PageSection>
-            <PageSectionContent>
+            <PageSectionContent className="space-y-4">
+              <Admonition
+                type="note"
+                title="Pipeline creation is unavailable for High Availability projects"
+              />
               <div className="relative h-[500px] w-full overflow-hidden rounded-md border border-muted">
                 <InstanceConfiguration />
               </div>
@@ -97,14 +104,20 @@ function DatabasePipelinesPage() {
                       <ShimmeringLoader className="h-8 w-32 py-0" />
                     </div>
                   </div>
-                  <GenericTableLoader
-                    headers={[null, 'Name', 'Status', 'Lag', 'Publication', null]}
-                  />
+                  <GenericTableLoader headers={[null, 'Name', 'Status', 'Region', 'Lag', null]} />
                 </div>
               </>
             ) : (
               <>
-                <ReplicationDiagram />
+                <div className="space-y-2">
+                  {hasMultipleRegions && (
+                    <p className="text-xs text-foreground-light">
+                      The diagram shows pipelines in the default region. The list includes all
+                      regions.
+                    </p>
+                  )}
+                  <ReplicationDiagram />
+                </div>
                 <Destinations />
               </>
             )}
