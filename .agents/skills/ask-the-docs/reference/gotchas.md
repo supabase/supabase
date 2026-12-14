@@ -78,6 +78,7 @@ Specific traps to watch for. One-liner per item.
   URLs are passed through. Use it consistently in markdown output to avoid
   broken links.
 
+
 ## Build / CI
 
 - `pnpm build --filter=docs` runs markdown generation. A failure in

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { createClient } from '@/lib/supabase/client'
+import { onMounted, ref } from "vue"
+import { useRouter } from "vue-router"
+import { createClient } from "@/lib/supabase/client"
 
 const router = useRouter()
 const supabase = createClient()
@@ -12,7 +12,7 @@ onMounted(async () => {
   const { data, error } = await supabase.auth.getUser()
 
   if (error || !data?.user) {
-    router.replace('/auth/login')
+    router.replace("/auth/login")
     return
   }
 
@@ -22,7 +22,7 @@ onMounted(async () => {
 
 const handleLogout = async () => {
   await supabase.auth.signOut()
-  router.replace('/auth/login')
+  router.replace("/auth/login")
 }
 </script>
 
@@ -31,7 +31,9 @@ const handleLogout = async () => {
     <div v-if="loading" class="text-muted-foreground">Checking authentication...</div>
 
     <div v-else class="flex items-center gap-2">
-      <p>Hello <span class="font-semibold">{{ email }}</span></p>
+      <p>
+        Hello <span class="font-semibold">{{ email }}</span>
+      </p>
       <button
         class="rounded-md bg-primary text-primary-foreground px-3 py-2 text-sm font-medium hover:bg-primary/90"
         @click="handleLogout"
