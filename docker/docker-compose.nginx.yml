@@ -31,7 +31,8 @@ services:
       - -c
       - |
         printf '%s:%s\n' "$${PROXY_AUTH_USERNAME}" "$$(openssl passwd -apr1 "$${PROXY_AUTH_PASSWORD}")" > /etc/nginx/user_conf.d/dashboard-passwd && \
-        envsubst '$${PROXY_DOMAIN}' < /etc/nginx/supabase-nginx.conf.tpl > /etc/nginx/user_conf.d/nginx.conf && \
+        export PROXY_RESOLVER="$$(awk '$$1 == "nameserver" { printf "%s%s", sep, ($$2 ~ /:/ ? "[" $$2 "]" : $$2); sep = " " }' /etc/resolv.conf)" && \
+        envsubst '$${PROXY_DOMAIN} $${PROXY_RESOLVER}' < /etc/nginx/supabase-nginx.conf.tpl > /etc/nginx/user_conf.d/nginx.conf && \
         /scripts/start_nginx_certbot.sh
     volumes:
       - ./volumes/proxy/nginx/supabase-nginx.conf.tpl:/etc/nginx/supabase-nginx.conf.tpl:ro

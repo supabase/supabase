@@ -1,5 +1,19 @@
+# Look up the upstream names again while nginx runs. Without "resolve", nginx
+# keeps the addresses it found at startup: when a container comes back with a
+# different address (after "sh run.sh restart", for example), requests get 502
+# until nginx is restarted. nginx also doesn't start while a name can't be
+# resolved.
+# PROXY_RESOLVER is the container's DNS server, set in docker-compose.nginx.yml.
+resolver ${PROXY_RESOLVER} valid=10s;
+
 upstream api_gw_upstream {
-    server api-gw:8000;
+    zone api_gw_upstream 64k;
+    server api-gw:8000 resolve;
+}
+
+upstream studio_upstream {
+    zone studio_upstream 64k;
+    server studio:3000 resolve;
 }
 
 server {
@@ -41,7 +55,7 @@ server {
         auth_basic "supabase";
         auth_basic_user_file /etc/nginx/user_conf.d/dashboard-passwd;
 
-        proxy_pass http://studio:3000;
+        proxy_pass http://studio_upstream;
     }
 
     location /auth {
