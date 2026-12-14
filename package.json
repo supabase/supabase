@@ -64,6 +64,7 @@
     "jsdom": "^28.1.0",
     "knip": "6.32.3",
     "oxfmt": "catalog:",
+    "oxlint": "catalog:",
     "rimraf": "^6.0.0",
     "supabase": "^2.114.0",
     "supports-color": "^8.0.0",
