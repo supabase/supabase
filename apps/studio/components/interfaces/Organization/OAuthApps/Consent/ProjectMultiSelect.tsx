@@ -12,6 +12,7 @@ import {
 } from 'ui-patterns/multi-select'
 
 import type { OAuthDatabaseAccessReadiness } from '@/data/oauth-apps/oauth-apps-database-access-readiness-query'
+import { PROJECT_STATUS } from '@/lib/constants'
 
 export const MAX_SELECTED_PROJECTS = 10
 
@@ -26,6 +27,8 @@ export interface ProjectMultiSelectProps {
   unavailableRefs?: string[]
   readinessIssues?: Partial<Record<string, OAuthDatabaseAccessReadiness>>
   allProjectsSelected?: boolean
+  /** Paused projects can't be set up for database token access, so they can't be newly selected */
+  disablePausedSelection?: boolean
   onAllProjectsChange?: (selected: boolean) => void
   onSearchChange: (query: string) => void
   onLoadMore: () => void
@@ -42,6 +45,7 @@ export const ProjectMultiSelect = ({
   unavailableRefs = [],
   readinessIssues = {},
   allProjectsSelected = false,
+  disablePausedSelection = false,
   onAllProjectsChange,
   onSearchChange,
   onLoadMore,
@@ -73,7 +77,7 @@ export const ProjectMultiSelect = ({
           <span
             className={cn(
               'mr-1.5 inline-block size-1.5 rounded-full group-data-[state=open]:hidden',
-              Boolean(readinessIssues[ref]?.issues.length) ? 'bg-warning' : 'bg-foreground-muted/75'
+              readinessIssues[ref]?.issues.length ? 'bg-warning' : 'bg-foreground-muted/75'
             )}
             aria-hidden
           />
@@ -152,15 +156,20 @@ export const ProjectMultiSelect = ({
               <MultiSelectorList emptyLabel="No projects found">
                 {projects.map((project) => {
                   const isSelected = selectedProjectRefs.some((ref) => ref === project.ref)
+                  const isPausedBlocked =
+                    disablePausedSelection && project.status === PROJECT_STATUS.INACTIVE
                   return (
                     <MultiSelectorItem
                       key={project.ref}
                       value={project.ref}
-                      disabled={atCap && !isSelected}
+                      disabled={(atCap || isPausedBlocked) && !isSelected}
                     >
                       <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                         <span>
                           {project.name}
+                          {isPausedBlocked && (
+                            <span className="text-foreground-lighter"> - Paused</span>
+                          )}
                           {unavailableRefs.includes(project.ref) && (
                             <span className="text-foreground-lighter"> - Permission issues</span>
                           )}
