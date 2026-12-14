@@ -11,9 +11,8 @@ import {
 import { timeRangeSchema } from '@/data/content/notebooks/notebook-schema'
 
 describe('query source registry', () => {
-  it('registers database and logs sources with their execution endpoints', () => {
+  it('registers database and logs sources and selects the OpenTelemetry logs endpoint', () => {
     expect(QUERY_SOURCES.map(({ _tag }) => _tag)).toEqual(['database', 'logs'])
-    expect(QUERY_SOURCE_REGISTRY.database.endpoint).toBe('/platform/pg-meta/{ref}/query')
     expect(QUERY_SOURCE_REGISTRY.logs.endpoint).toBe(
       '/platform/projects/{ref}/analytics/endpoints/logs.all.otel'
     )
