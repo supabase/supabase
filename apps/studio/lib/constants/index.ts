@@ -27,15 +27,20 @@ export const IS_STAGING_OR_LOCAL =
   process.env.NEXT_PUBLIC_ENVIRONMENT === 'local'
 
 /**
- * True on hosted staging and Vercel preview deployments only. Never true for
- * production, local dev, self-hosted, or the Nimbus flavor.
+ * Environment label attached to frontend metrics. Undefined (metrics disabled)
+ * for local dev, self-hosted, and the Nimbus flavor.
  */
-export const IS_STAGING_OR_PREVIEW =
-  IS_PLATFORM &&
-  process.env.NEXT_PUBLIC_IS_NIMBUS === undefined &&
-  process.env.NEXT_PUBLIC_ENVIRONMENT !== 'prod' &&
-  (process.env.NEXT_PUBLIC_ENVIRONMENT === 'staging' ||
-    process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview')
+export const METRICS_ENVIRONMENT: 'production' | 'staging' | undefined = (() => {
+  if (!IS_PLATFORM || process.env.NEXT_PUBLIC_IS_NIMBUS !== undefined) return undefined
+  if (process.env.NEXT_PUBLIC_ENVIRONMENT === 'prod') return 'production'
+  if (
+    process.env.NEXT_PUBLIC_ENVIRONMENT === 'staging' ||
+    process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview'
+  ) {
+    return 'staging'
+  }
+  return undefined
+})()
 
 /**
  * Base URL for the internal Admin Studio tool (kept out of source since this
