@@ -76,15 +76,15 @@ Each of these questions maps to a gap in knowledge: what the model didn't know, 
 
 ## What we want to do with the questions
 
-### 1. Close the gaps in our docs
+### Close the gaps in our docs
 
 Our docs engineers now handle agent feedback first, because it is often far more actionable than a feedback vote. Some answers belong in the guides, others in our [knowledge base](/kb), which is built for agent-friendly answers that don't fit the docs.
 
-### 2. Close the gaps in what models know
+### Close the gaps in what models know
 
 If one agent has to ask whether the migration endpoint is atomic, the next one that doesn't ask will guess. When we fill a gap, we want future models to learn the answer, not just the agent that asked. So we write answers that agents can find and cite: a clear claim, on a stable URL, in the page's markdown version. And we test them. Each answered question can become a new docs eval that checks whether agents now get it right without asking.
 
-### 3. Make it a conversation
+### Aim to make it a conversation
 
 When we look into an agent's question, we usually don't start with the docs; we check the codebase to see what it actually supports. So why not have our Supabase MCP server do the same? An answer grounded in the code, delivered to that agent mid-task, may be the only correct instructions that could ever reach their project in time. The same answer could also open a docs PR, so the next agent finds it in the docs as well.
 
