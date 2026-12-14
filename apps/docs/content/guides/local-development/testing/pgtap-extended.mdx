@@ -535,7 +535,7 @@ with new_org as (
     ('Free Org', 'free-org', 'free', 2)
   returning id, slug
 ),
--- Setup members and posts
+-- Set up members and posts
 member_setup as (
   insert into org_members (org_id, user_id, role)
   select
@@ -556,7 +556,7 @@ member_setup as (
      or (org.slug = 'schedule-org' and role = 'editor')
      or (org.slug = 'free-org' and role = 'editor')
 )
--- Setup initial posts
+-- Set up initial posts
 insert into posts (title, content, org_id, author_id, status, is_premium, scheduled_for)
 select
   title,
