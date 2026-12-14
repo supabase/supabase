@@ -3,6 +3,11 @@ export const DEFAULT_META_DESCRIPTION =
   'Build production-grade applications with a Postgres database, Authentication, instant APIs, Realtime, Functions, Storage and Vector embeddings. Start for free.'
 export const IS_PROD = process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
 export const IS_PREVIEW = process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview'
+export const METRICS_ENVIRONMENT: 'production' | 'staging' | undefined = IS_PROD
+  ? 'production'
+  : IS_PREVIEW
+    ? 'staging'
+    : undefined
 export const API_URL = process.env.NEXT_PUBLIC_API_URL!
 
 // Products

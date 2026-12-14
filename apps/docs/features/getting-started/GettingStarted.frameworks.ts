@@ -17,7 +17,7 @@ interface FrameworkGroup {
   frameworks: Framework[]
 }
 
-type SdkId = 'js' | 'dart' | 'swift' | 'kotlin' | 'python' | 'postgres'
+type SdkId = 'js' | 'dart' | 'swift' | 'kotlin' | 'python' | 'csharp' | 'postgres'
 
 // SDKs without an install command defer to the framework quickstart
 const SDKS: Record<SdkId, { install?: string }> = {
@@ -26,6 +26,7 @@ const SDKS: Record<SdkId, { install?: string }> = {
   swift: {},
   kotlin: {},
   python: { install: 'pip install supabase' },
+  csharp: {},
   postgres: {},
 }
 
@@ -36,6 +37,10 @@ const FRAMEWORK_SDKS: Record<string, SdkId> = {
   flutter: 'dart',
   flask: 'python',
   reflex: 'python',
+  'aspnet-core': 'csharp',
+  unity: 'csharp',
+  'blazor-webassembly': 'csharp',
+  'dotnet-maui': 'csharp',
   laravel: 'postgres',
   redwoodjs: 'postgres',
   'ruby-on-rails': 'postgres',
