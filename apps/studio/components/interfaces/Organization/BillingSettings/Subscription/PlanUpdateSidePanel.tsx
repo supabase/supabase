@@ -263,8 +263,8 @@ export const PlanUpdateSidePanel = () => {
     />
   )
 
-  // Fail closed until subscription succeeds: unresolved plan ids look eligible. Also require
-  // billing-read: disabled queries can keep a cached isSuccess.
+  // Fail closed until the subscription has loaded: unresolved plan ids look eligible. Also require
+  // billing read access, since a disabled query can keep a cached isSuccess.
   const showAwsMarketplacePurchase =
     isSuccessSubscription &&
     canReadSubscription &&
