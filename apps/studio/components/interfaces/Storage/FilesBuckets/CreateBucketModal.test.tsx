@@ -6,7 +6,6 @@ import { CreateBucketModal } from './CreateBucketModal'
 import { ProjectContextProvider } from '@/components/layouts/ProjectLayout/ProjectContext'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
-import { routerMock } from '@/tests/lib/route-mock'
 
 vi.mock('@/hooks/misc/useCheckPermissionsV2', () => ({
   useAsyncCheckPermissionsV2: () => ({ can: true }),
@@ -30,8 +29,6 @@ vi.mock(
 describe(`CreateBucketModal`, () => {
   beforeEach(() => {
     versioningEnabled.current = false
-    // useParams
-    routerMock.setCurrentUrl(`/project/default/storage/buckets`)
     // useSelectedProject -> Project
     addAPIMock({
       method: `get`,
@@ -125,6 +122,7 @@ describe(`CreateBucketModal`, () => {
     // Submitted off the form itself: jsdom doesn't associate a button with a form by
     // attribute, so clicking the footer's Create submits nothing.
     fireEvent.submit(document.getElementById('create-storage-bucket-form')!)
+    await userEvent.click(await screen.findByRole('button', { name: 'Enable versioning' }))
 
     // The bucket exists, so the modal closes rather than inviting a retry that would
     // only collide on the name.

@@ -1,3 +1,4 @@
+import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { platformComponents as components } from 'api-types'
@@ -9,12 +10,11 @@ import { Usage } from './Usage'
 import type { Branch } from '@/data/branches/branches-query'
 import { createMockOrganizationResponse, createMockProject } from '@/tests/helpers'
 import { createTestBranch } from '@/tests/lib/branch-test-utils'
-import { customRender } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { mockPermissions } from '@/tests/lib/msw-permissions'
 import { ALL_FGA_PERMISSIONS, allPermissionsFor } from '@/tests/lib/permissions-fixtures'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
-import { routerMock } from '@/tests/lib/route-mock'
 
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
@@ -24,11 +24,6 @@ vi.mock('common', async (importOriginal) => ({
 vi.mock('@/lib/constants', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/constants')>()),
   IS_PLATFORM: true,
-}))
-
-vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => routerMock.pathname,
 }))
 
 const parent = createMockProject({ ref: 'parent-ref', name: 'Parent project' })
@@ -58,11 +53,18 @@ function renderUsage(branchRef: string | null = branch.project_ref, projectRef =
   const onUrlUpdate = vi.fn<(event: UrlUpdateEvent) => void>()
   const searchParams: Record<string, string> = { projectRef }
   if (branchRef !== null) searchParams.branchRef = branchRef
-  routerMock.setCurrentUrl({
-    pathname: '/org/test-org/usage',
-    query: { slug: 'test-org', ...searchParams },
+  const rootRoute = createRootRoute()
+  const usageRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/org/$slug/usage',
   })
+  const query = new URLSearchParams(searchParams).toString()
+  const router = createTestRouter(
+    `/org/test-org/usage${query ? `?${query}` : ''}`,
+    rootRoute.addChildren([usageRoute])
+  )
   customRender(<Usage />, {
+    router,
     profileContext: createMockProfileContext(),
     nuqs: { searchParams, hasMemory: true, onUrlUpdate },
   })

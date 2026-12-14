@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { guideSlug } from './markdown-sources'
+import { guideSlug, promptSlug } from './markdown-sources'
+
+describe('promptSlug', () => {
+  it('places a prompt under ai-tools/ai-prompts by its file name', () => {
+    expect(promptSlug('../../examples/prompts/use-realtime.md')).toBe(
+      'ai-tools/ai-prompts/use-realtime'
+    )
+  })
+})
 
 describe('guideSlug', () => {
   it('strips the content/guides prefix and .mdx extension, keeping nested path', () => {

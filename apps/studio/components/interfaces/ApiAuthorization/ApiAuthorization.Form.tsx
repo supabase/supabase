@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import dayjs from 'dayjs'
-import Link from 'next/link'
 import { type ReactNode } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import {
@@ -24,14 +24,17 @@ import {
   AuthorizeImpersonationWarning,
   AuthorizeRequesterDetails,
 } from '@/components/interfaces/Organization/OAuthApps/AuthorizeRequesterDetails'
-import { getOAuthImpersonationWarning } from '@/components/interfaces/Organization/OAuthApps/OAuthApps.utils'
+import {
+  getOAuthImpersonationWarning,
+  getRedirectDisplayOrigin,
+} from '@/components/interfaces/Organization/OAuthApps/OAuthApps.utils'
 import {
   InterstitialActionError,
   InterstitialLayout,
 } from '@/components/layouts/InterstitialLayout'
 import type { ApiAuthorizationResponse } from '@/data/api-authorization/api-authorization-query'
+import type { Organization } from '@/data/organizations/organizations-query'
 import type { StudioError } from '@/lib/errors/studio-errors'
-import type { Organization } from '@/types'
 
 type OrganizationsState_Loading = {
   _tag: 'loading'
@@ -99,7 +102,9 @@ export function ApiAuthorizationMainView({
   const isExpired = dayjs().isAfter(dayjs(requester.expires_at))
   const showReadyContent = !isExpired && organizations._tag === 'success'
   const redirectUrl = requester.redirect_uri ?? requester.website
-  const externalRedirectUrl = isExternalRedirectUrl(redirectUrl) ? redirectUrl : undefined
+  const externalRedirectUrl = isExternalRedirectUrl(redirectUrl)
+    ? (getRedirectDisplayOrigin(redirectUrl) ?? undefined)
+    : undefined
 
   return (
     <InterstitialLayout
@@ -221,7 +226,9 @@ function OrganizationsEmptyState({ authId }: OrganizationsEmptyStateProps): Reac
       description="Create an organization before authorizing this request."
       actions={[
         <Button asChild key="new-org">
-          <Link href={`/new?returnTo=${encodeURIComponent(returnTo)}`}>Create an organization</Link>
+          <Link to="/new" search={{ returnTo }}>
+            Create an organization
+          </Link>
         </Button>,
       ]}
     />

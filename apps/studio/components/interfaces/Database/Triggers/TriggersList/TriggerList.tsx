@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { includes, sortBy } from 'lodash'
 import {
@@ -10,7 +11,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsJson, parseAsString, useQueryState } from 'nuqs'
 import {
   Badge,
@@ -35,6 +35,7 @@ import {
 import { selectFilterSchema } from '@/components/interfaces/Reports/v2/ReportsSelectFilter'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { databaseTriggersQueryOptions } from '@/data/database-triggers/database-triggers-query'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
@@ -133,7 +134,8 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
           <TableCell className="break-all">
             {x.table_id ? (
               <Link
-                href={`/project/${projectRef}/editor/${x.table_id}`}
+                to="/project/$ref/editor/$id"
+                params={{ ref: projectRef ?? '_', id: String(x.table_id) }}
                 className="text-link-table-cell block max-w-40 text-foreground-light"
               >
                 {x.table}
@@ -147,12 +149,12 @@ export const TriggerList = ({ editTrigger, duplicateTrigger, deleteTrigger }: Tr
 
           <TableCell className="space-x-2">
             {x.function_name ? (
-              <Link
+              <DynamicLink
                 href={getDatabaseFunctionsHref(projectRef, x.function_schema, x.function_name)}
                 className="text-link-table-cell block max-w-40 text-foreground-light"
               >
                 {x.function_name}
-              </Link>
+              </DynamicLink>
             ) : (
               <p className="truncate text-foreground-light">-</p>
             )}

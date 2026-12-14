@@ -55,7 +55,7 @@ export const MembersView = ({
   const { data: permissionsV2 } = usePermissionsQueryV2()
   const organizationMembersDeletionEnabled = useIsFeatureEnabled('organization_members:delete')
 
-  const [memberForRoleUpdate, setMemberForRoleUpdate] = useState<OrganizationMember>()
+  const [memberIdForRoleUpdate, setMemberIdForRoleUpdate] = useState<string>()
   const [showRoleUpdatePanel, setShowRoleUpdatePanel] = useState(false)
 
   const {
@@ -99,8 +99,13 @@ export const MembersView = ({
     )
   }, [members, searchString, mfaFilter, roleNames, roles?.org_scoped_roles])
 
+  const memberForRoleUpdate =
+    memberIdForRoleUpdate !== undefined
+      ? members.find((m) => m.gotrue_id === memberIdForRoleUpdate)
+      : undefined
+
   const handleManageAccess = useCallback((member: OrganizationMember) => {
-    setMemberForRoleUpdate(member)
+    setMemberIdForRoleUpdate(member.gotrue_id)
     setShowRoleUpdatePanel(true)
   }, [])
 
@@ -231,6 +236,7 @@ export const MembersView = ({
 
       {memberForRoleUpdate && (
         <UpdateRolesPanel
+          key={memberForRoleUpdate.gotrue_id}
           visible={showRoleUpdatePanel}
           member={memberForRoleUpdate}
           onClose={() => setShowRoleUpdatePanel(false)}
