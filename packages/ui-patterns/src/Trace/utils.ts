@@ -153,12 +153,20 @@ function computeTicks(
   if (!(durationMs > 0) || !(width > 0)) return { ticks: [], minorTicks: [] }
 
   const stepMs = niceTickStep(durationMs, Math.max(1, Math.floor(width / TARGET_TICK_SPACING)))
+  // The compact duration format loses sub-second detail after a minute and
+  // sub-minute detail after an hour. Choose one unit for the whole visible ruler.
+  const endOffset = end - origin
+  const needsSeconds =
+    (endOffset >= MINUTE && stepMs < SECOND) || (endOffset >= HOUR && stepMs < MINUTE)
   const ticks: TimeTick[] = []
   for (let i = Math.ceil((start - origin) / stepMs - 1e-9); ; i++) {
     const offset = i * stepMs
     const ms = origin + offset
     if (ms > end + 1e-9) break
-    ticks.push({ ms, fraction: (ms - start) / durationMs, label: formatMs(offset, stepMs) })
+    const label = needsSeconds
+      ? formatScaled(offset, SECOND, 's', stepMs)
+      : formatMs(offset, stepMs)
+    ticks.push({ ms, fraction: (ms - start) / durationMs, label })
   }
 
   const minorStep = stepMs / (MINOR_TICKS_PER_MAJOR + 1)
