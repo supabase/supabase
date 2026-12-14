@@ -4,7 +4,7 @@ import RefVersionDropdown from '~/components/RefVersionDropdown'
 import { getCrumbName, resolveBreadcrumbs, type BreadcrumbItem as Crumb } from '~/lib/breadcrumbs'
 import Link from 'next/link'
 import { useDocsPathname } from '~/features/IaNav/IaNavRouteProvider'
-import { useNavItems } from '~/features/IaNav/useNavItems'
+import * as option1NavItems from '~/features/IaNav/option1.constants'
 import { Fragment, type Ref } from 'react'
 import {
   Breadcrumb,
@@ -31,8 +31,9 @@ interface BreadcrumbCrumbProps {
 
 export const HeaderBreadcrumbs = ({ headingSlotRef, className }: HeaderBreadcrumbsProps) => {
   const pathname = useDocsPathname()
+  // the v2 bar shows only for option-1, so the server html gets the option-1 crumbs too
   // a group with an overview page links to it, so on that page the group is the current crumb
-  const linkedCrumbs = resolveBreadcrumbs(pathname, useNavItems()).reduce<Crumb[]>(
+  const linkedCrumbs = resolveBreadcrumbs(pathname, option1NavItems).reduce<Crumb[]>(
     (chain, crumb) => {
       const firstItem = crumb.items?.[0]
       const url =

@@ -15,10 +15,9 @@ import {
 import { useApiAuthorizationApproveMutation } from '@/data/api-authorization/api-authorization-approve-mutation'
 import { useApiAuthorizationDeclineMutation } from '@/data/api-authorization/api-authorization-decline-mutation'
 import { useApiAuthorizationQuery } from '@/data/api-authorization/api-authorization-query'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { buildStudioPageTitle } from '@/lib/page-title'
 import { isSafeRedirectUri } from '@/lib/redirect-safety'
-import type { Organization } from '@/types'
 
 function getMatchingOrganization(
   organization_slug: string | undefined,
