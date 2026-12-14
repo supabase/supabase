@@ -76,7 +76,7 @@ The following notes describe the calls:
 The flow starts with a call from End users of apps built with supabase-js and other client libraries to `api-gw` over HTTP on port 8000.
 
 An app user signs in with a password and receives a JWT.
-The JWT carries the role `authenticated`, and `/rest/v1`, `/storage/v1`, and `/realtime/v1` use it to evaluate RLS policies.
+The JWT carries the role `authenticated`, and `/rest/v1`, `/storage/v1`, and `/realtime/v1` use it to evaluate Row Level Security (RLS) policies.
 With the `.env.example` values, Auth signs it with HS256 using `JWT_SECRET`.
 Quick start, or `sh utils/add-new-auth-keys.sh --update-env`, switches Auth to an asymmetric ES256 key.
 The script also turns on the matching settings of the other services, such as Realtime's `API_JWT_JWKS`.
@@ -151,7 +151,7 @@ The following notes describe the calls:
 - **T.** The app uploads a file.
 - **1.** Strips `/storage/v1` and forwards the request to Storage on port 5000 without checking the `apikey`. A large upload isn't cut off by a total timeout, but it closes after 5 minutes without data. Storage verifies the JWT in `Authorization`. With only the anon key, the request arrives as `anon`. An upload with an invalid JWT is refused. The file is written to the volume (`./volumes/storage` by default).
 - **2.** On a connection made as `supabase_storage_admin`, sets the role and JWT claims, tests whether RLS allows the write to `storage.objects`, and rolls back.
-- **3.** After writing the file, Storage checks RLS again and records the object in `storage.objects`. If the upload fails or is cancelled after the file is written, Storage deletes the file before it responds.
+- **3.** After writing the file, Storage checks RLS again and records the object in `storage.objects`. If the upload fails or is cancelled after the file is written, Storage deletes the file before it responds, unless the object was already recorded. If Storage can't check whether it was recorded, it keeps the file.
 
 ### Showing a transformed image (Storage and imgproxy)
 
@@ -219,7 +219,7 @@ When the publication has tables and anyone is subscribed, it reads at intervals 
 Each read decodes the write-ahead log (WAL) for the whole database before wal2json filters by table.
 Its cost therefore grows with the write volume of the whole database, not only of the subscribed tables.
 Realtime connects as `supabase_admin` and uses at least six connections while there are subscriptions.
-Nothing runs while there are no subscribers.
+Reads continue for 10 minutes after the last subscriber leaves, then stop.
 `db` runs with `log_min_messages=fatal`, which keeps these read queries out of the logs for the whole server.
 
 ![Diagram of the calls in Reading and delivering table changes (Realtime, Postgres Changes): realtime to db over PostgreSQL on port 5432; db to realtime on port 5432; realtime to api-gw on port 4000; api-gw to End users of apps built with supabase-js and other client libraries on port 8000.](/docs/img/self-hosting/service-architecture-realtime-poll.svg)
