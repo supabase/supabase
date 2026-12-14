@@ -197,6 +197,23 @@ describe('TableEntity.utils: formatTableRowsToSQL', () => {
     )
   })
 
+  it('should separate box array elements with semicolons', () => {
+    const table: SupaTable = {
+      id: 1,
+      type: ENTITY_TYPE.TABLE,
+      columns: [{ name: 'areas', dataType: 'ARRAY', format: '_box', position: 0 }],
+      name: 'demo',
+      schema: 'public',
+      comment: undefined,
+      estimateRowCount: 1,
+    }
+    // Box values hold commas, so box arrays use `;` between elements
+    const rows = [{ areas: ['(2,2),(1,1)', '(4,4),(3,3)'] }]
+    expect(formatTableRowsToSQL(table, rows)).toBe(
+      `INSERT INTO public.demo (areas) VALUES ('{"(2,2),(1,1)";"(4,4),(3,3)"}');`
+    )
+  })
+
   it('should escape quotes and backslashes in json and jsonb values', () => {
     const table: SupaTable = {
       id: 1,

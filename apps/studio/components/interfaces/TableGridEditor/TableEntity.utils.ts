@@ -103,7 +103,10 @@ export const formatTableRowsToSQL = (table: SupaTable, rows: any[]) => {
           if (array.length === 0) return `'{}'`
           // `ARRAY['1']` is typed text[], which Postgres won't assign to other array types. An untyped
           // array literal takes the column's type, wherever the element type is defined
-          if (format !== '_text') return formatArrayLiteralForSql(array as unknown[])
+          // box is the only built-in type whose array delimiter is `;`, because box values hold commas
+          if (format !== '_text') {
+            return formatArrayLiteralForSql(array as unknown[], format === '_box' ? ';' : ',')
+          }
           return `${formatArrayForSql(array as unknown[])}`
         } else if (val instanceof JsonText) {
           return `'${val.text.replaceAll("'", "''")}'`
@@ -171,9 +174,9 @@ const safeDollarQuote = (str: string): string => {
  * Format an array as an untyped array literal, e.g. `'{"1",NULL}'`, which Postgres casts to the
  * column's array type
  */
-const formatArrayLiteralForSql = (arr: unknown[]): string => {
+const formatArrayLiteralForSql = (arr: unknown[], delimiter: string): string => {
   const formatElement = (item: unknown): string => {
-    if (Array.isArray(item)) return `{${item.map(formatElement).join(',')}}`
+    if (Array.isArray(item)) return `{${item.map(formatElement).join(delimiter)}}`
     if (item === null || item === undefined) return 'NULL'
     const text = typeof item === 'object' ? JSON.stringify(item) : String(item)
     return `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`
