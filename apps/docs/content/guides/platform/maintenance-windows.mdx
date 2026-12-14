@@ -7,7 +7,7 @@ Use maintenance windows to plan for project updates that may interrupt connectio
 
 ## How maintenance windows work
 
-A maintenance window is a weekly period when Supabase schedules routine work that may disrupt your project. It has a day of the week, a start time, and a duration. The dashboard displays the schedule in UTC.
+A maintenance window is a weekly period when Supabase schedules routine work that may disrupt your project. It has a day of the week, a start time, and a three-hour duration in the prototype. The dashboard displays the schedule in UTC.
 
 Work can continue after the window ends. Maintenance can include Postgres minor updates, extension updates, infrastructure work, and operating system patches. Connections can drop during an update, and your project may be briefly unavailable. When urgent work is needed to protect your project, Supabase may apply an update outside your window.
 
@@ -20,7 +20,7 @@ The dashboard pages and actions in this guide describe the Studio prototype. The
 | **Project Settings > Updates**                | When the next update is scheduled, its status, and its expected impact.                                                                                        |
 | **Project Settings > Updates > Installed**    | Current service versions and available Postgres upgrades. You choose when to start a major upgrade.                                                            |
 | **Project Settings > Updates**, history table | Past maintenance runs and their outcomes. Select a row to see its scheduled window, actual start and end times, measured downtime, and changes when available. |
-| **Organization Settings > Project Updates**   | Scheduled updates across the organization. Select a row to open that project's Updates page.                                                                   |
+| **Organization Settings > Project Updates**   | Weekly windows and scheduled updates across the organization. Select a row to open that project's Updates page.                                                |
 
 While maintenance runs, the project shows its start time. Manual Postgres upgrades are disabled until the run ends. If maintenance fails, check the update status to see whether a retry is scheduled.
 
@@ -28,7 +28,9 @@ While maintenance runs, the project shows its start time. Manual Postgres upgrad
 
 In the Studio prototype, projects with editing access can change their weekly window in **Project Settings > Updates**. An update that already has a scheduled time keeps that time when you save the weekly schedule.
 
-When available, use **Defer update** to move the scheduled update to the next window or **Apply now** to start it immediately. Before confirming, check the proposed time or the interruption described in the dialog.
+To move only the upcoming update, select **Defer update** and choose a date and time. This leaves your weekly window unchanged. To start the update immediately, select **Apply now**.
+
+The prototype uses an example daily backup reservation of 02:00 to 02:30 UTC. Conflicting start times are disabled. Drag the three-hour window along the timeline or use the day and time menus. The red band marks the backup reservation, including for windows that cross midnight. The backup time stays fixed.
 
 ## Related resources
 

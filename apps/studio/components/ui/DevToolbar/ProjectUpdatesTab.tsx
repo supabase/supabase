@@ -117,14 +117,6 @@ function ProjectUpdateControls({ projectRef }: { projectRef: string }) {
       </div>
       <div className="flex items-center gap-2">
         <Checkbox
-          id="update-preview-backup-overlap"
-          checked={!!preview.backupOverlap}
-          onCheckedChange={(checked) => preview.patch({ backupOverlap: checked === true })}
-        />
-        <Label htmlFor="update-preview-backup-overlap">Backup overlap</Label>
-      </div>
-      <div className="flex items-center gap-2">
-        <Checkbox
           id="update-preview-postgres-upgrade"
           checked={!!preview.postgresUpgradeAvailable}
           onCheckedChange={(checked) =>

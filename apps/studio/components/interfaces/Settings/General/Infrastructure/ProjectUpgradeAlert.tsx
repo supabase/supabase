@@ -338,7 +338,9 @@ function UpgradeNotice({
         type="note"
         layout="responsive"
         description={
-          latestPgVersion ? `Version ${latestPgVersion} is available.` : 'An upgrade is available.'
+          latestPgVersion
+            ? `Postgres ${latestPgVersion} is now available.`
+            : 'A Postgres upgrade is available.'
         }
         actions={children}
       />

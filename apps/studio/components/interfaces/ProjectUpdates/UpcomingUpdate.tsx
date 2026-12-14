@@ -1,6 +1,5 @@
 import { Postgres } from 'icons'
 import { ArrowRightIcon, CalendarClockIcon, LoaderCircleIcon, ShieldCheckIcon } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,6 +25,7 @@ import {
 } from 'ui-patterns/PageSection'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
+import { DeferUpdateDialog } from './DeferUpdateDialog'
 import {
   isUpdateInProgress,
   formatUpdateTime,
@@ -49,7 +49,6 @@ export function UpcomingUpdate({
 }) {
   const UpdateHeading = combined ? 'h2' : 'h3'
   const canManage = preview.access === 'editable' && preview.scenario === 'scheduled'
-  const nextAttempt = update && nextWindow(preview.schedule, update.time)
   const isRunning = isUpdateInProgress(preview.scenario)
   const nextWeeklyWindow = !update ? nextWindow(preview.schedule, new Date().toISOString()) : null
 
@@ -74,7 +73,7 @@ export function UpcomingUpdate({
             <>
               <CardContent className="flex items-start gap-4 py-6">
                 <div className="hidden size-14 shrink-0 items-center justify-center rounded-xl border border-brand-400 bg-brand-200 @sm:flex">
-                  <UpdateIcon aria-hidden className="size-8 text-brand-600" strokeWidth={1.5} />
+                  <UpdateIcon aria-hidden className="size-8 text-brand-600" strokeWidth={1} />
                 </div>
                 <div className="min-w-0 space-y-2">
                   <Badge variant={preview.scenario === 'failed' ? 'destructive' : 'default'}>
@@ -117,14 +116,11 @@ export function UpcomingUpdate({
                 </div>
                 {canManage && (
                   <div className="flex shrink-0 flex-wrap gap-2">
-                    {!preview.deferTo && nextAttempt && (
-                      <UpdateConfirmation
-                        title="Defer update"
-                        description={`This update will move to ${formatUpdateTime(nextAttempt)}.`}
-                        onConfirm={() => {
-                          preview.patch({ deferTo: nextAttempt })
-                          toast.success('Update deferred')
-                        }}
+                    {!preview.deferTo && (
+                      <DeferUpdateDialog
+                        scheduledTime={update.time}
+                        schedule={preview.schedule}
+                        onDefer={(deferTo) => preview.patch({ deferTo })}
                       />
                     )}
                     <UpdateConfirmation

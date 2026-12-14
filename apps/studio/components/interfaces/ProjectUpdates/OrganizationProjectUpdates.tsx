@@ -13,7 +13,7 @@ import {
 } from 'ui'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import { formatUpdateTime, getUpdatePreview, useUpdatePreview } from './preview'
+import { formatUpdateTime, getUpdatePreview, useUpdatePreview, weekdays } from './preview'
 import { AlertError } from '@/components/ui/AlertError'
 import { StateDot, type StateDotVariant } from '@/components/ui/StateDot'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
@@ -45,6 +45,7 @@ export function OrganizationProjectUpdates({ slug }: { slug: string }) {
           <TableHeader>
             <TableRow>
               <TableHead>Project</TableHead>
+              <TableHead>Weekly window (UTC)</TableHead>
               <TableHead>Update time (UTC)</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="w-1">
@@ -90,6 +91,9 @@ function ProjectUpdateRow({ projectRef, name }: { projectRef: string; name: stri
       }}
     >
       <TableCell>{name}</TableCell>
+      <TableCell className="whitespace-nowrap tabular-nums">
+        {weekdays[preview.schedule.day].slice(0, 3)} {preview.schedule.start}
+      </TableCell>
       <TableCell>
         {update ? (
           <span

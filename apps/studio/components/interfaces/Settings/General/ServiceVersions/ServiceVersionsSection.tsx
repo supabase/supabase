@@ -61,7 +61,7 @@ export const ServiceVersionsSection = ({
 }) => {
   return (
     <PageSection
-      className={installed ? 'pt-5 gap-3' : undefined}
+      className={installed ? 'gap-3' : undefined}
       id={installed ? 'installed' : 'service-versions'}
     >
       <PageSectionMeta>
@@ -120,10 +120,9 @@ function PreviewServiceVersions({ installed, majorUpgradeState }: VersionContent
           installed={installed}
           name="Postgres"
           value={previewPostgresMajorUpgrade.from}
-          notice={installed && notice}
         />
       </div>
-      {!installed && notice}
+      {notice}
     </>
   )
 }
@@ -220,7 +219,7 @@ function LiveServiceVersions({ installed, majorUpgradeState }: VersionContentPro
         <AlertError error={serviceVersionsError} subject="Failed to retrieve versions" />
       )}
       {(isSuccessServiceVersions || installed) && (
-        <div className={installed ? 'divide-y' : 'flex flex-col gap-6'}>
+        <div className={installed ? 'divide-y' : 'flex flex-col gap-5'}>
           {isSuccessServiceVersions && (
             <ServiceApiVersions
               installed={installed}
@@ -231,7 +230,6 @@ function LiveServiceVersions({ installed, majorUpgradeState }: VersionContentPro
           <ServiceVersionRow
             installed={installed}
             name="Postgres"
-            notice={installed && upgradeNotice}
             value={currentPgVersion || serviceVersions?.['supabase-postgres']}
             description={
               !installed &&
@@ -286,7 +284,7 @@ function LiveServiceVersions({ installed, majorUpgradeState }: VersionContentPro
         </div>
       )}
 
-      {!installed && upgradeNotice}
+      {upgradeNotice}
 
       {showDatabaseUpgrades && data && !data.eligible && (
         <ValidationErrorsWarning validationErrors={data.validation_errors} />
@@ -324,25 +322,22 @@ function ServiceVersionRow({
   value,
   children,
   description,
-  notice,
 }: {
   installed: boolean
   name: string
   value?: string | null
   children?: ReactNode
   description?: ReactNode
-  notice?: ReactNode
 }) {
   if (installed) {
     return (
       <div className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
         <dl className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
           <dt>{name}</dt>
-          <dd className="flex flex-wrap items-center gap-2 text-foreground-light">
-            <span className="font-mono">{value || 'Unavailable'}</span>
+          <dd className="flex flex-wrap items-center gap-2 text-foreground-lighter">
+            <span>{value || 'Unavailable'}</span>
             {children}
           </dd>
-          {notice && <dd className="w-full">{notice}</dd>}
         </dl>
       </div>
     )

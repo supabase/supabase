@@ -48,7 +48,7 @@ it('preselects the preferred major upgrade and blocks confirmation if maintenanc
   const { rerender } = customRender(
     <ProjectUpgradeAlert layout="compact" majorUpgradeState="preferred" />
   )
-  expect(await screen.findByText('Version 17.12.0.002 is available.')).toBeVisible()
+  expect(await screen.findByText('Postgres 17.12.0.002 is now available.')).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Review upgrade' }))
   const dialog = await screen.findByRole('dialog')
   expect(within(dialog).getByRole('combobox')).toHaveTextContent('17.12.0.002')

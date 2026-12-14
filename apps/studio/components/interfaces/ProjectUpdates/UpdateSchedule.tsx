@@ -1,16 +1,8 @@
+import dayjs from 'dayjs'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardFooter,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from 'ui'
+import { Button, Card, CardContent, CardFooter } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
 import {
   PageSection,
   PageSectionContent,
@@ -19,13 +11,19 @@ import {
   PageSectionSummary,
   PageSectionTitle,
 } from 'ui-patterns/PageSection'
+import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
+import { MaintenanceTimeline } from './MaintenanceTimeline'
 import { formatUpdateTime, type useUpdatePreview, weekdays } from './preview'
-
-const times = Array.from({ length: 48 }, (_, slot) => {
-  const hour = String(Math.floor(slot / 2)).padStart(2, '0')
-  return `${hour}:${slot % 2 === 0 ? '00' : '30'}`
-})
+import {
+  overlapsBackup,
+  isInWeeklyWindow,
+  formatMinutes,
+  timeToMinutes,
+  maintenanceMinutes,
+} from './update-window.utils'
+import { UpdateWindowPicker } from './UpdateWindowPicker'
+import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 
 export function UpdateSchedule({
   preview,
@@ -41,94 +39,86 @@ export function UpdateSchedule({
   const hasChanges =
     canEdit && draft !== null && (draft.day !== schedule.day || draft.start !== schedule.start)
 
+  const hasSeparateUpcomingUpdate =
+    scheduledTime &&
+    !isInWeeklyWindow(
+      dayjs.utc(scheduledTime).day(),
+      dayjs.utc(scheduledTime).format('HH:mm'),
+      selectedSchedule
+    )
+
   return (
     <PageSection>
       <PageSectionMeta>
         <PageSectionSummary>
           <PageSectionTitle>Update schedule</PageSectionTitle>
-          <PageSectionDescription>
-            Routine updates can start during this weekly window and finish after it ends.
-          </PageSectionDescription>
+          <PageSectionDescription>When routine updates can start</PageSectionDescription>
         </PageSectionSummary>
       </PageSectionMeta>
       <PageSectionContent>
         <Card>
           <CardContent className="flex flex-col gap-3">
-            {!canEdit && (
-              <p className="text-sm font-medium">
-                {weekdays[schedule.day]} at {schedule.start} UTC
-              </p>
+            {canEdit ? (
+              <UpdateWindowPicker value={selectedSchedule} onChange={setDraft} />
+            ) : (
+              <MaintenanceTimeline
+                hasDailyBackup={access !== 'free'}
+                start={schedule.start}
+                windowLabel="Weekly update window"
+                dayPicker={<span>{weekdays[schedule.day]}</span>}
+                timePicker={
+                  <span className="tabular-nums">
+                    {schedule.start} to{' '}
+                    {formatMinutes(timeToMinutes(schedule.start) + maintenanceMinutes)} UTC
+                    {timeToMinutes(schedule.start) + maintenanceMinutes >= 1440 && (
+                      <span> (+1 day)</span>
+                    )}
+                  </span>
+                }
+              />
             )}
             {access === 'free' && (
-              <p className="text-sm text-foreground-light">
-                Changing the weekly window is available on Pro and above.
-              </p>
+              <UpgradeToPro
+                primaryText="Choose your update schedule"
+                secondaryText="Changing the weekly window is available on Pro and above."
+                featureProposition="choose your weekly update window"
+                source="project-updates"
+              />
             )}
             {access === 'read-only' && (
-              <p className="text-sm text-foreground-light">
-                You don’t have permission to change this schedule.
-              </p>
+              <Admonition
+                type="note"
+                description="You don’t have permission to change this schedule."
+              />
             )}
-            {canEdit && (
-              <>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Select
-                    value={String(selectedSchedule.day)}
-                    onValueChange={(day) => setDraft({ ...selectedSchedule, day: Number(day) })}
-                  >
-                    <SelectTrigger aria-label="Day of week">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {weekdays.map((day, index) => (
-                        <SelectItem key={day} value={String(index)}>
-                          {day}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Select
-                    value={selectedSchedule.start}
-                    onValueChange={(start) => setDraft({ ...selectedSchedule, start })}
-                  >
-                    <SelectTrigger aria-label="Start time in UTC">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {times.map((time) => (
-                        <SelectItem key={time} value={time}>
-                          {time} UTC
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {hasChanges && scheduledTime && (
-                  <p className="text-sm text-foreground-light">
-                    Your next update is already scheduled for {formatUpdateTime(scheduledTime)}. The
-                    new schedule applies to later updates.
-                  </p>
-                )}
-                {hasChanges && preview.backupOverlap && (
-                  <p className="text-sm text-foreground-light">
-                    This window overlaps a backup. Backups take priority and may delay an update.
-                  </p>
-                )}
-              </>
+            {(hasChanges || hasSeparateUpcomingUpdate) && scheduledTime && (
+              <p className="border-t pt-3 text-sm text-foreground-light">
+                {canEdit && <span>Changes apply to future updates. </span>}
+                <span>Your upcoming update remains scheduled for </span>
+                <TimestampInfo
+                  utcTimestamp={scheduledTime}
+                  label={formatUpdateTime(scheduledTime)}
+                  tabIndex={0}
+                />
+                <span>{canEdit ? ', unless changed above.' : '.'}</span>
+              </p>
             )}
           </CardContent>
           {canEdit && (
             <CardFooter className="justify-end gap-2">
               {hasChanges && <Button onClick={() => setDraft(null)}>Cancel</Button>}
               <Button
-                disabled={!hasChanges}
+                variant={
+                  hasChanges && !overlapsBackup(selectedSchedule.start) ? 'primary' : 'default'
+                }
+                disabled={!hasChanges || overlapsBackup(selectedSchedule.start)}
                 onClick={() => {
                   preview.patch({ schedule: selectedSchedule })
                   setDraft(null)
                   toast.success('Schedule saved')
                 }}
               >
-                Save changes
+                Save
               </Button>
             </CardFooter>
           )}

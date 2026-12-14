@@ -22,7 +22,7 @@ export function PreviewPostgresUpgrade({ state }: { state?: MajorUpgradeState })
     <Admonition
       type="note"
       layout="responsive"
-      description={`Version ${previewPostgresMajorUpgrade.to} is available.`}
+      description={`Postgres ${previewPostgresMajorUpgrade.to} is now available.`}
       actions={
         <Dialog>
           <DialogTrigger asChild>

@@ -97,7 +97,7 @@ it('blocks a manual upgrade when the user starts scheduled maintenance', async (
     authContext: createMockAuthContext(),
     profileContext: createMockProfileContext(),
   })
-  expect(await screen.findByText('Version 17.6.1.100 is available.')).toBeVisible()
+  expect(await screen.findByText('Postgres 17.6.1.100 is now available.')).toBeVisible()
   const review = await screen.findByRole('button', { name: 'Review upgrade' })
   expect(review).toBeEnabled()
   await user.click(screen.getByRole('button', { name: 'Apply now' }))
@@ -125,9 +125,9 @@ it('previews the major upgrade independently of the live offer and blocks it dur
     await user.click(within(await screen.findByRole('listbox')).getByRole('option', { name }))
   }
 
-  expect(await screen.findByText('Version 15.12.1.100 is available.')).toBeVisible()
+  expect(await screen.findByText('Postgres 15.12.1.100 is now available.')).toBeVisible()
   await user.click(upgradeControl)
-  expect(await screen.findByText('Version 17.12.0.002 is available.')).toBeVisible()
+  expect(await screen.findByText('Postgres 17.12.0.002 is now available.')).toBeVisible()
   await user.click(review())
   expect(await screen.findByRole('dialog', { name: 'Review Postgres upgrade' })).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Confirm upgrade' })).not.toBeInTheDocument()
@@ -145,5 +145,5 @@ it('previews the major upgrade independently of the live offer and blocks it dur
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
   await user.click(upgradeControl)
-  expect(await screen.findByText('Version 15.12.1.100 is available.')).toBeVisible()
+  expect(await screen.findByText('Postgres 15.12.1.100 is now available.')).toBeVisible()
 })

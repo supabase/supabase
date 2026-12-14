@@ -39,13 +39,15 @@ export const weekdays = [
 ]
 const defaultSchedule = { day: 0, start: '06:00' }
 
+export type UpdateScheduleValue = typeof defaultSchedule
+export const backupWindow = { start: '02:00', end: '02:30' }
+
 type PreviewState = {
   scenario: Scenario
   schedule: typeof defaultSchedule
   access: Access
   deferTo?: string
   startedAt?: string
-  backupOverlap?: boolean
   history: HistoryOption
   combineServiceVersions: boolean
   postgresUpgradeAvailable?: boolean
@@ -113,11 +115,8 @@ export function formatUpdateWindow(startTime: string, endTime: string) {
     : `${formatUpdateTime(startTime)} to ${formatUpdateTime(endTime)}`
 }
 
-export function previewWindowEnd(start: string, access: Access) {
-  return dayjs
-    .utc(start)
-    .add(access === 'free' ? 540 : 30, 'minute')
-    .toISOString()
+export function previewWindowEnd(start: string, _access: Access) {
+  return dayjs.utc(start).add(180, 'minute').toISOString()
 }
 
 export function nextWindow(schedule: typeof defaultSchedule, after: string) {
@@ -147,6 +146,14 @@ export type UpdateHistoryRun = UpdateRun & {
   urgent?: boolean
 }
 
+const routineTitle = 'Postgres and operating system updates'
+const historicalWindow = '2026-11-15T06:00:00Z'
+
+function projectUpdateTime(projectRef: string, windowStart: string) {
+  const offset = ((projectRef.charCodeAt(projectRef.length - 1) || 0) % 3) * 10
+  return dayjs.utc(windowStart).add(offset, 'minute').toISOString()
+}
+
 const postgresMinorUpdate = { from: '15.10', to: '15.12' }
 export const previewPostgresMajorUpgrade = { from: postgresMinorUpdate.from, to: '17.12.0.002' }
 
@@ -157,17 +164,16 @@ export function getLatestHistoryRun(
   const { scenario } = state
   if (scenario !== 'completed' && scenario !== 'retry' && scenario !== 'failed') return
 
-  const scheduled = getUpdatePreview({ scenario: 'scheduled', deferTo: state.deferTo }, projectRef)
-  if (!scheduled) return
-
-  const start = dayjs.utc(scheduled.time).add(2, 'minute')
+  const time = state.deferTo ?? projectUpdateTime(projectRef, historicalWindow)
+  const start = dayjs.utc(time).add(2, 'minute')
   const completed = scenario === 'completed'
-  const retryAt = scenario === 'retry' ? nextWindow(state.schedule, scheduled.time) : undefined
+  const retryAt = scenario === 'retry' ? nextWindow(state.schedule, time) : undefined
 
   return {
-    ...scheduled,
+    title: routineTitle,
+    time,
     status: completed ? 'Completed' : 'Failed',
-    scheduledEnd: previewWindowEnd(scheduled.time, state.access),
+    scheduledEnd: previewWindowEnd(time, state.access),
     startedAt: start.toISOString(),
     endedAt: start.add(completed ? 10 : 4, 'minute').toISOString(),
     downtime: completed ? '41 seconds' : undefined,
@@ -188,11 +194,15 @@ export function getUpdatePreview(
   const { scenario, deferTo, startedAt } = state
   if (scenario === 'empty' || scenario === 'completed') return null
 
-  const offset = ((projectRef.charCodeAt(projectRef.length - 1) || 0) % 3) * 10
-  const scheduled = dayjs.utc('2026-11-15T06:00:00Z').add(offset, 'minute').toISOString()
+  const baseTime =
+    scenario === 'scheduled' || scenario === 'deferred'
+      ? nextWindow(defaultSchedule, new Date().toISOString())
+      : historicalWindow
+  const scheduled = projectUpdateTime(projectRef, baseTime)
   const urgent = scenario === 'critical' || scenario === 'emergency'
-  const title = urgent ? 'Infrastructure security patch' : 'Postgres and operating system updates'
+  const title = urgent ? 'Infrastructure security patch' : routineTitle
   const status = scenario === 'critical' ? 'Scheduled' : scenarios[scenario]
+
   let time = deferTo ?? scheduled
   if (scenario === 'running')
     time = startedAt ?? dayjs.utc(scheduled).add(2, 'minute').toISOString()
@@ -212,7 +222,7 @@ export function getUpdatePreview(
 
   return {
     title,
-    status,
+    status: scenario === 'scheduled' && deferTo ? 'Deferred' : status,
     time,
     description,
     postgresVersions: urgent ? undefined : postgresMinorUpdate,
