@@ -1,9 +1,12 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { OrganizationInvite } from './OrganizationInvite'
+import { readPendingInvite, storePendingInvite } from './OrganizationInvite.utils'
 import type { OrganizationInviteByToken } from '@/data/organization-members/organization-invitation-token-query'
+import { organizationKeys } from '@/data/organizations/keys'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { ProfileContextType } from '@/lib/profile'
 import { render } from '@/tests/helpers'
@@ -18,6 +21,11 @@ const mocks = vi.hoisted(() => ({
   useAcceptInvitationMutation: vi.fn(),
   acceptInvitation: vi.fn(),
   signOut: vi.fn(),
+  track: vi.fn(),
+}))
+
+vi.mock('@/lib/telemetry/track', () => ({
+  useTrack: () => mocks.track,
 }))
 
 vi.mock('common', async (importOriginal) => {
@@ -26,6 +34,7 @@ vi.mock('common', async (importOriginal) => {
     ...actual,
     useIsLoggedIn: mocks.isLoggedIn,
     useParams: mocks.useParams,
+    useConsentState: () => ({ hasAccepted: true }),
   }
 })
 
@@ -110,6 +119,7 @@ describe('OrganizationInvite', () => {
   })
 
   afterEach(() => {
+    sessionStorage.clear()
     vi.unstubAllGlobals()
   })
 
@@ -205,6 +215,82 @@ describe('OrganizationInvite', () => {
 
     await waitFor(() => expect(mocks.signOut).toHaveBeenCalled())
     expect(reload).toHaveBeenCalled()
+  })
+
+  test('tracks a completed accept, with whether the joined org is in the refetched list', () => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(organizationKeys.list(), [{ slug: 'acme-corp' }])
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <OrganizationInvite />
+      </QueryClientProvider>
+    )
+    mocks.useAcceptInvitationMutation.mock.lastCall?.[0].onSuccess()
+
+    expect(mocks.track).toHaveBeenCalledWith('organization_invite_completed', {
+      orgInListAfterAccept: true,
+    })
+    expect(mocks.track).not.toHaveBeenCalledWith('organization_invite_failed', expect.anything())
+  })
+
+  test('forgets the pending invite once an invite is accepted', () => {
+    storePendingInvite('/join?token=invite-token&slug=acme-corp')
+
+    render(<OrganizationInvite />)
+    mocks.useAcceptInvitationMutation.mock.lastCall?.[0].onSuccess()
+
+    expect(readPendingInvite()).toBeNull()
+  })
+
+  test('tracks a decline click', async () => {
+    const user = userEvent.setup()
+
+    render(<OrganizationInvite />)
+    await user.click(screen.getByRole('link', { name: 'Decline' }))
+
+    expect(mocks.track).toHaveBeenCalledWith('organization_invite_decline_button_clicked')
+  })
+
+  test('tracks an expired invite once and shows the expiry copy even for another account', () => {
+    mocks.useInvitationQuery.mockReturnValue({
+      data: { ...READY_INVITE, expired_token: true, email_match: false },
+      error: null,
+      isSuccess: true,
+      isError: false,
+      isPending: false,
+    })
+
+    const { rerender } = render(<OrganizationInvite />)
+    rerender(<OrganizationInvite />)
+
+    expect(mocks.track).toHaveBeenCalledTimes(1)
+    expect(mocks.track).toHaveBeenCalledWith('organization_invite_failed', {
+      failureReason: 'expired',
+    })
+    expect(screen.getByText(/Invites expire after 24 hours/)).toBeInTheDocument()
+  })
+
+  test('sends MFA-required invitees to account security and keeps the invite for the way back', async () => {
+    const user = userEvent.setup()
+    mocks.useInvitationQuery.mockReturnValue({
+      data: undefined,
+      error: responseError('Insufficient AAL: MFA required', 403),
+      isSuccess: false,
+      isError: true,
+      isPending: false,
+    })
+
+    render(<OrganizationInvite />)
+
+    expect(mocks.track).toHaveBeenCalledWith('organization_invite_failed', {
+      failureReason: 'mfa_required',
+    })
+
+    const link = screen.getByRole('link', { name: 'Go to account settings' })
+    expect(link).toHaveAttribute('href', '/account/security')
+    await user.click(link)
+    expect(readPendingInvite()).toBe('/join?token=invite-token&slug=acme-corp')
   })
 
   test('renders no-longer-valid, invalid lookup, and generic error states', () => {
