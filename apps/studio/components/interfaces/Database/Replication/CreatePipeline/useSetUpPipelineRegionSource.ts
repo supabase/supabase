@@ -7,9 +7,11 @@ import { replicationSourcesQueryOptions } from '@/data/replication/sources-query
 import type { StudioError } from '@/lib/errors/studio-errors'
 
 /** Ensures a project's source exists before creating a pipeline in another region. */
-export const useEnsurePipelineRegionSource = (projectRef: string | undefined) => {
+export const useSetUpPipelineRegionSource = (projectRef: string | undefined) => {
   const queryClient = useQueryClient()
+
   const { mutateAsync: createTenantSource } = useCreateTenantSourceMutation({ onError: () => {} })
+
   const { mutateAsync, isIdle, isPending, variables, error, reset } = useMutation<
     void,
     StudioError,
@@ -36,7 +38,7 @@ export const useEnsurePipelineRegionSource = (projectRef: string | undefined) =>
     },
   })
 
-  const ensureRegionSource = useCallback(
+  const setUpRegionSource = useCallback(
     async (targetClusterId: string | undefined) => {
       try {
         const isRetry = error !== null && variables?.clusterId === targetClusterId
@@ -50,7 +52,7 @@ export const useEnsurePipelineRegionSource = (projectRef: string | undefined) =>
   )
 
   return {
-    ensureRegionSource,
+    setUpRegionSource,
     isCreatingSource: isPending,
     hasAttemptedRegion: !isIdle,
     attemptedClusterId: variables?.clusterId,

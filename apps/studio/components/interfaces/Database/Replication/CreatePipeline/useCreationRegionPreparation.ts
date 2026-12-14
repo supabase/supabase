@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { useEnsurePipelineRegionSource } from './useEnsurePipelineRegionSource'
+import { useSetUpPipelineRegionSource } from './useSetUpPipelineRegionSource'
 import { useLatest } from '@/hooks/misc/useLatest'
 
 interface UseCreationRegionPreparationArgs {
@@ -34,13 +34,13 @@ export const useCreationRegionPreparation = ({
     : preferredCluster.databaseRegion
 
   const {
-    ensureRegionSource,
+    setUpRegionSource,
     isCreatingSource,
     hasAttemptedRegion,
     attemptedClusterId,
     error: sourcePreparationError,
     reset: resetRegionSource,
-  } = useEnsurePipelineRegionSource(projectRef)
+  } = useSetUpPipelineRegionSource(projectRef)
 
   const hasAttemptedCurrentRegion = hasAttemptedRegion && attemptedClusterId === creationClusterId
   const isPreparingRegion = canPrepareRegion && (!hasAttemptedCurrentRegion || isCreatingSource)
@@ -75,12 +75,12 @@ export const useCreationRegionPreparation = ({
 
   useEffect(() => {
     if (canPrepareRegion && !isCreatingSource && !hasAttemptedCurrentRegion) {
-      void ensureRegionSource(creationClusterId)
+      void setUpRegionSource(creationClusterId)
     }
   }, [
     canPrepareRegion,
     creationClusterId,
-    ensureRegionSource,
+    setUpRegionSource,
     hasAttemptedCurrentRegion,
     isCreatingSource,
   ])
@@ -99,7 +99,7 @@ export const useCreationRegionPreparation = ({
     isInitialPreparation,
     hasFinishedInitialPreparation,
     regionSourceError,
-    retryRegionPreparation: () => void ensureRegionSource(creationClusterId),
+    retryRegionPreparation: () => void setUpRegionSource(creationClusterId),
     lockCreationPlacement,
   }
 }

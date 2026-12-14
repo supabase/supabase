@@ -7,10 +7,10 @@ import { useState } from 'react'
 import { TooltipProvider } from 'ui'
 import { CommandProvider } from 'ui-patterns/CommandMenu'
 
+import type { Organization } from '@/data/organizations/organizations-query'
 import type { OrgProject } from '@/data/projects/org-projects-infinite-query'
 import { ProjectInfoInfinite } from '@/data/projects/projects-infinite-query'
 import { createTestRouter } from '@/tests/lib/custom-render'
-import type { Organization } from '@/types'
 
 type OrganizationResponse = components['schemas']['OrganizationResponse_Output']
 
