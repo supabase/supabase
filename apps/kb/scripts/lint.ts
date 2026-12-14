@@ -1,8 +1,8 @@
-import { convertToTSX } from '@astrojs/compiler'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { SourceMap } from 'node:module'
 import { parseArgs } from 'node:util'
+
+import { compileTemplate, mapDiagnostics, type AstroTemplate } from './astro-lint.ts'
 
 const args = process.argv.slice(2)
 // Only options that consume a value need declaring. Keep the original arguments in order
@@ -34,32 +34,27 @@ for (const token of tokens) {
     discoveryArgs.splice(token.index, token.inlineValue ? 1 : 2)
   }
 }
-const sourceFiles = new Set(
-  execFileSync('oxlint', ['--debug', 'files', ...discoveryArgs], {
-    encoding: 'utf8',
-  })
-    .split(/\r?\n/)
-    .filter(Boolean)
-)
+const discovered = execFileSync('oxlint', ['--debug', 'files', ...discoveryArgs], {
+  encoding: 'utf8',
+})
+if (String(values.debug).split(',').includes('files')) {
+  writeFileSync(process.stdout.fd, discovered)
+  process.exit(0)
+}
+const sourceFiles = new Set(discovered.split(/\r?\n/).filter(Boolean))
 
 // Oxlint only sees Astro scripts. Pass the templates through the same shadcn rules as JSX.
 // Explicit paths let concurrent lint and ratchet runs ignore each other's generated files.
 mkdirSync('.cache', { recursive: true })
 const dir = mkdtempSync('.cache/oxlint-')
-const templates = new Map<string, { filename: string; sourceMap: SourceMap }>()
+const templates = new Map<string, AstroTemplate>()
 try {
   for (const filename of sourceFiles) {
     if (!filename.endsWith('.astro')) continue
-    const { code, map, diagnostics } = await convertToTSX(readFileSync(filename, 'utf8'), {
-      filename,
-      sourcemap: 'external',
-    })
-    const error = diagnostics.find((diagnostic) => diagnostic.severity === 1)
-    if (error) throw new Error(`${filename}: ${error.text}`)
-
+    const file = await compileTemplate(filename, readFileSync(filename, 'utf8'))
     const target = `${dir}/${templates.size}.tsx`
-    writeFileSync(target, code)
-    templates.set(target, { filename, sourceMap: new SourceMap({ sourceRoot: '', ...map }) })
+    writeFileSync(target, file.template)
+    templates.set(target, file)
   }
 
   // Use only the files selected by discovery so --no-ignore keeps generated TSX
@@ -77,26 +72,7 @@ try {
     stdio: ['ignore', 'pipe', 'inherit'],
   })
   if (result.error) throw result.error
-  let output = result.stdout
-  if (values.format === 'json') {
-    // The ratchet only reads rule IDs and filenames.
-    for (const [target, { filename }] of templates) {
-      output = output.replaceAll(JSON.stringify(target), JSON.stringify(filename))
-    }
-  } else if (!values.format || values.format === 'unix') {
-    output = output.replace(/^(.+?):(\d+):(\d+):/gm, (location, file, line, column) => {
-      const template = templates.get(file)
-      if (!template) return location
-      const origin = template.sourceMap.findOrigin(Number(line), Number(column))
-      if (!('lineNumber' in origin)) return template.filename + ':'
-      return `${template.filename}:${origin.lineNumber}:${origin.columnNumber}:`
-    })
-  } else {
-    for (const [target, { filename }] of templates) {
-      output = output.replaceAll(target, filename)
-    }
-  }
-  process.stdout.write(output)
+  process.stdout.write(mapDiagnostics(result.stdout, String(values.format ?? 'unix'), templates))
   process.exitCode = result.status ?? 1
 } finally {
   rmSync(dir, { recursive: true, force: true })
