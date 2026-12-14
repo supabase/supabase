@@ -56,6 +56,7 @@ import { SharedData } from './markdown-schema/SharedData'
 import { StepHike } from './markdown-schema/StepHike'
 import { TabPanel } from './markdown-schema/TabPanel'
 import { WrapperDashboardIntegration } from './markdown-schema/WrapperDashboardIntegration'
+import { YouTube } from './markdown-schema/YouTube'
 import {
   collectMarkdownSources,
   type FrontmatterFormat,
@@ -150,6 +151,7 @@ const SCHEMA: ComponentSchema = {
   NavData,
   SharedData,
   WrapperDashboardIntegration,
+  YouTube,
 }
 
 function parseFrontmatter(raw: string, frontmatter: FrontmatterFormat) {
