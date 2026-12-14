@@ -65,5 +65,6 @@ export const useProjectTransferMutation = ({
       }
     },
     ...options,
+    meta: { telemetry: 'project_transfer' },
   })
 }

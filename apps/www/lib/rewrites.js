@@ -113,6 +113,11 @@ const rewrites = [
     destination: `${process.env.NEXT_PUBLIC_DOCS_URL}/.well-known/security.txt`,
   },
   {
+    // a rewrite, not a redirect, so the URL stays /.well-known/search
+    source: '/.well-known/search',
+    destination: `${process.env.NEXT_PUBLIC_DOCS_URL}/api/well-known-search`,
+  },
+  {
     // legacy AI Catalog path; /.well-known/ard.json is the canonical source
     source: '/.well-known/ai-catalog.json',
     destination: '/.well-known/ard.json',

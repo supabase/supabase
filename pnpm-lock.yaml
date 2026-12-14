@@ -1510,9 +1510,6 @@ importers:
       react-intersection-observer:
         specifier: ^9.5.3
         version: 9.8.2(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
-      react-markdown:
-        specifier: ^10.1.0
-        version: 10.1.0(@types/react@19.2.14)(react@19.2.6)(supports-color@8.1.1)
       react-resizable:
         specifier: 3.0.5
         version: 3.0.5(react-dom@19.2.6(react@19.2.6))(react@19.2.6)

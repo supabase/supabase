@@ -9,7 +9,6 @@ export const BANNER_ID = {
   EXPLORER: 'explorer-banner',
   STORAGE_VERSIONING: 'storage-versioning-banner',
   ONBOARDING_SURVEY_FOLLOW_UP: 'onboarding-survey-follow-up-banner',
-  LAUNCH_WEEK_16: 'launch-week-16-banner',
 } as const
 
 export type BannerId = (typeof BANNER_ID)[keyof typeof BANNER_ID]
