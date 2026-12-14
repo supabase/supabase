@@ -186,9 +186,9 @@ describe('assistant feed rendering', () => {
     }
     const message: UIMessage = { id: 'reasoning-1', role: 'assistant', parts: [reasoning] }
     const { rerender } = render(<FeedMessage message={message} />)
-    // Expand the tool group so the reasoning row itself is rendered
+    // Expand the work summary so the reasoning row itself is rendered
     fireEvent.click(screen.getByRole('button', { name: 'Thinking...' }))
-    // The group header and the reasoning row
+    // The summary row and the reasoning row
     expect(screen.getAllByText('Thinking...')).toHaveLength(2)
 
     // Chat.pushMessage exposes the initial object; subsequent replaceMessage calls clone it.
@@ -196,7 +196,9 @@ describe('assistant feed rendering', () => {
     rerender(<FeedMessage message={structuredClone(message)} isLoading={false} />)
 
     expect(screen.queryByText('Thinking...')).not.toBeInTheDocument()
-    expect(screen.getAllByText('Reasoned')).toHaveLength(2)
+    // The turn's summary row and the reasoning row
+    expect(screen.getByRole('button', { name: /^Worked/ })).toBeInTheDocument()
+    expect(screen.getByText('Reasoned')).toBeInTheDocument()
   })
 
   it('keeps a tool group running while a call in it outlasts a later block', () => {

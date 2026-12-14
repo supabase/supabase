@@ -43,6 +43,8 @@ type ToolLabels = {
   done: string
   /** What the call looks at, from its input, e.g. "in public" */
   detail?: (input: unknown) => string | undefined
+  /** Replaces the finished label with what the call did, e.g. "Pressed Save" */
+  describe?: (input: unknown) => string | undefined
 }
 
 const getField = (input: unknown, key: string): unknown =>
@@ -163,6 +165,14 @@ export function groupMessageParts(parts: MessagePart[]): MessagePartItem[] {
   return items
 }
 
+/** Elapsed working time for the "Worked for" row, e.g. "8s" or "4m 21s". */
+export function formatWorkDuration(ms: number): string {
+  const totalSeconds = Math.max(1, Math.round(ms / 1000))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`
+}
+
 export const INTERRUPTED_LABEL = 'Response interrupted'
 
 /** `running` covers any unfinished part. Once its message stops, it renders as interrupted. */
@@ -189,21 +199,23 @@ export function getCompactPartLabel(
   const target = detail ? ` ${detail}` : ''
   if (status === 'running') return `${labels.running}${target}...`
   if (status === 'failed') return `${labels.running}${target} failed`
-  return `${labels.done}${target}`
+  return labels.describe?.(part.input) ?? `${labels.done}${target}`
 }
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
 /** A finished group's header: what its tool calls did, e.g. "Searched docs and checked policies". */
 export function getToolGroupSummary(parts: CompactPart[]): string {
-  const actions = new Set(
-    parts.flatMap((part) =>
-      part.type !== 'reasoning' && getCompactPartStatus(part) === 'done'
-        ? [getToolLabels(getToolName(part)).done]
-        : []
-    )
+  const counts = new Map<string, number>()
+  parts.forEach((part) => {
+    if (part.type === 'reasoning' || getCompactPartStatus(part) !== 'done') return
+    const labels = getToolLabels(getToolName(part))
+    const action = labels.describe?.(part.input) ?? labels.done
+    counts.set(action, (counts.get(action) ?? 0) + 1)
+  })
+  const [first, second, ...rest] = [...counts].map(([action, count]) =>
+    count > 1 ? `${action} ${count} times` : action
   )
-  const [first, second, ...rest] = actions
 
   if (!first) {
     // Nothing finished: the group only reasoned, failed or was cut off
@@ -216,4 +228,55 @@ export function getToolGroupSummary(parts: CompactPart[]): string {
   if (!second) return first
   if (rest.length === 0) return `${first} and ${lowerFirst(second)}`
   return `${first}, ${lowerFirst(second)}, and ${rest.length} more`
+}
+
+const isEmptyReasoning = (part: CompactPart) =>
+  part.type === 'reasoning' && part.state !== 'streaming' && !part.text.trim()
+
+/**
+ * Merges back-to-back reasoning into one entry and drops finished reasoning with no text, so a
+ * model that streams many short or hidden reasoning blocks doesn't leave a stack of bare rows.
+ */
+export function mergeReasoningParts(parts: CompactPart[]): CompactPart[] {
+  const merged: CompactPart[] = []
+  parts.forEach((part) => {
+    if (isEmptyReasoning(part)) return
+    const previous = merged.at(-1)
+    if (part.type === 'reasoning' && previous?.type === 'reasoning') {
+      merged[merged.length - 1] = {
+        ...previous,
+        text: [previous.text.trim(), part.text.trim()].filter(Boolean).join('\n\n'),
+        state: part.state === 'streaming' ? 'streaming' : previous.state,
+      }
+      return
+    }
+    merged.push(part)
+  })
+  return merged
+}
+
+/**
+ * Splits an assistant turn into the work that folds under its "Worked for…" row (reasoning,
+ * lookups, and text written along the way) and what stays in view: the final answer and every
+ * block part, so approval cards and results are never hidden. Turns with no reasoning or
+ * lookups have no work to fold.
+ */
+export function splitWorkItems(items: MessagePartItem[]): {
+  work: MessagePartItem[]
+  visible: MessagePartItem[]
+} {
+  if (!items.some((item) => item.type === 'tool-group')) return { work: [], visible: items }
+
+  const finalTextIndex = items.findLastIndex(
+    (item) => item.type === 'part' && item.part.type === 'text'
+  )
+  const work: MessagePartItem[] = []
+  const visible: MessagePartItem[] = []
+  items.forEach((item, idx) => {
+    const isWork =
+      item.type === 'tool-group' || (item.part.type === 'text' && idx !== finalTextIndex)
+    if (isWork) work.push(item)
+    else visible.push(item)
+  })
+  return { work, visible }
 }

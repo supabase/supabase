@@ -6,6 +6,7 @@ import {
   getCompactPartLabel,
   getToolGroupSummary,
   groupMessageParts,
+  mergeReasoningParts,
   type CompactPart,
 } from './Message.Parts.utils'
 
@@ -195,7 +196,7 @@ describe('getToolGroupSummary', () => {
     { parts: [reasoning(), tool('search_docs')], summary: 'Searched docs' },
     {
       parts: [tool('search_docs'), reasoning(), tool('search_docs'), tool('list_policies')],
-      summary: 'Searched docs and checked policies',
+      summary: 'Searched docs 2 times and checked policies',
     },
     {
       parts: [
@@ -213,5 +214,33 @@ describe('getToolGroupSummary', () => {
     { parts: [reasoning(), runningTool('search_docs')], summary: 'Response interrupted' },
   ])('summarizes "$summary"', ({ parts, summary }) => {
     expect(getToolGroupSummary(parts)).toBe(summary)
+  })
+})
+
+describe('mergeReasoningParts', () => {
+  const thought = (text: string, state: 'done' | 'streaming' = 'done') =>
+    ({ type: 'reasoning', text, state }) as const
+
+  it('merges back-to-back reasoning and drops finished reasoning with no text', () => {
+    const lookup = {
+      type: 'tool-search_docs',
+      toolCallId: 'docs-1',
+      state: 'output-available',
+      input: {},
+      output: null,
+    } satisfies ToolUIPart
+    const merged = mergeReasoningParts([
+      thought(''),
+      thought('First'),
+      thought('Second'),
+      lookup,
+      thought(' '),
+    ])
+
+    expect(merged).toEqual([{ ...thought('First'), text: 'First\n\nSecond' }, lookup])
+  })
+
+  it('keeps empty reasoning that is still streaming', () => {
+    expect(mergeReasoningParts([thought('', 'streaming')])).toHaveLength(1)
   })
 })
