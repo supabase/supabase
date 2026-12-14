@@ -57,6 +57,21 @@ describe('PageActionButtons', () => {
     expect(screen.getByRole('button', { name: 'Copy Markdown' })).toBeTruthy()
   })
 
+  it('counts a markdown copy on a reference-beta page as a reference page', async () => {
+    navigation.pathname = '/reference-beta/server/server-ident'
+    stubMarkdownFetch(true)
+
+    renderActions()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Markdown' }))
+
+    await waitFor(() =>
+      expect(sendTelemetryEvent).toHaveBeenCalledWith({
+        action: 'copy_as_markdown_clicked',
+        properties: { pageType: 'reference', origin: 'page_actions_button' },
+      })
+    )
+  })
+
   it('hides the markdown actions on a guide without a markdown version', () => {
     // a made-up slug: real pages gain a markdown version when a generator covers them
     navigation.pathname = '/guides/not-in-the-markdown-manifest'
