@@ -45,11 +45,14 @@ function PipelineCreationPage() {
   const snowflake = useIsPipelinesSnowflakeEnabled()
   const clickHouse = useIsPipelinesClickHouseEnabled()
   const [admittedProjectRef, setAdmittedProjectRef] = useState<string>()
+
   const isProjectAccessLoading =
     isLoading ||
     (isEnabled &&
       (!hasLoaded || isOrganizationPending || (isPending && ref !== admittedProjectRef)))
+
   const canAccessFlow = isEnabled && !isHighAvailability && canUseReplication
+
   const {
     hasSource,
     isPending: isSourceAvailabilityPending,
@@ -59,10 +62,12 @@ function PipelineCreationPage() {
     projectRef: ref,
     enabled: !!ref && !isProjectAccessLoading && canAccessFlow,
   })
+
   const isAccessLoading = !ref || isProjectAccessLoading || isSourceAvailabilityPending
   const canOpenFlow = canAccessFlow && hasSource
   // A project lookup retry must not discard an open wizard's form.
   if (canOpenFlow && ref !== admittedProjectRef) setAdmittedProjectRef(ref)
+
   useEffect(() => {
     if (!isAccessLoading && !canOpenFlow && !sourceAvailabilityError && ref) {
       void navigate({
@@ -73,6 +78,7 @@ function PipelineCreationPage() {
       })
     }
   }, [isAccessLoading, canOpenFlow, sourceAvailabilityError, isEnabled, ref, navigate])
+
   const handleClose = () => {
     if (!ref) return
     void navigate({
@@ -81,6 +87,7 @@ function PipelineCreationPage() {
     })
   }
   // header links resolve to absolute URLs: keep same-app ones as client-side navigations
+
   const handleNavigate = (href: string) => {
     const { to, search, hash } = splitInternalUrl(href)
     if (isAbsoluteUrl(to)) {
@@ -94,6 +101,7 @@ function PipelineCreationPage() {
   if (isAccessLoading) statusMessage = 'Loading pipeline creation…'
   else if (sourceAvailabilityError) statusMessage = 'Pipeline sources unavailable'
   else if (!canOpenFlow) statusMessage = 'Opening Pipelines…'
+
   const status = (
     <p role="status" aria-label="Pipeline creation status" className="sr-only">
       {statusMessage}
