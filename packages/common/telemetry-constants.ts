@@ -98,8 +98,9 @@ export interface SignUpEvent {
   properties: {
     category: 'conversion'
     /**
-     * The auth provider the account was created with, e.g. email, github. SSO providers are
-     * reported as sso, and unknown when the session carries no provider.
+     * The provider the account was created with, in the sign_in event's method vocabulary, e.g.
+     * email, github, chatgpt. SSO providers are reported as sso, and unknown when the session
+     * carries no provider.
      */
     method: string
   }

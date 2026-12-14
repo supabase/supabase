@@ -6,6 +6,7 @@ import { createContext, PropsWithChildren, useContext, useEffect, useMemo } from
 import { toast } from 'sonner'
 
 import { useSignOut } from './auth'
+import { getProviderDisplay } from './external-identity-providers'
 import { getGitHubProfileImgUrl } from './github'
 import { organizationKeys } from '@/data/organizations/keys'
 import { permissionKeys } from '@/data/permissions/keys'
@@ -39,7 +40,7 @@ const getSignUpMethod = (provider: string | undefined) => {
   if (!provider) return 'unknown'
   // SSO providers are `sso:<provider id>`; the id identifies a customer's identity provider.
   if (provider.startsWith('sso:')) return 'sso'
-  return provider
+  return getProviderDisplay(provider).id
 }
 
 export const ProfileProvider = ({ children }: PropsWithChildren<{}>) => {
