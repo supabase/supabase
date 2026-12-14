@@ -1,0 +1,473 @@
+---
+title: 'Self-hosted service architecture'
+description: 'See in diagrams and tables how the gateway, Auth, Storage, Realtime, and Postgres in self-hosted Supabase call each other when it runs in Docker Compose.'
+---
+
+Look up which self-hosted Supabase services a request passes through, such as a sign-in or a file upload, and in what order. Before you change a gateway route or replace a service in `docker/docker-compose.yml`, check the path. To change the routes, see [Envoy API Gateway](/docs/guides/self-hosting/self-hosted-envoy).
+
+## Service architecture
+
+The following list gives the source of the diagrams and tables in this section and how they were made:
+
+- **Source:** [supabase/supabase@d65dacd](https://github.com/supabase/supabase/tree/d65dacdb74d173f73839c98c09d74ddcc88a6502/docker) · `docker/docker-compose.yml`
+- **Made with:** The SVG diagrams were drawn with IceShore, an architecture diagram tool, from a description an AI wrote after reading this project's code. They are not generated within this repository; the tables are plain Markdown and can be edited directly.
+
+The main self-hosting Compose file (release 0.8.6) runs 11 services: Studio, the API gateway (`api-gw`, Envoy), Auth, PostgREST, Realtime, Storage, imgproxy, postgres-meta, Edge Functions, Postgres (`db`), and the Supavisor connection pooler.
+Logflare and Vector need `docker-compose.logs.yml`.
+By default, three host ports are published: 8000 for the gateway (`API_GW_HTTP_PORT`), and 5432 and 6543 for Supavisor's session and transaction modes (`POSTGRES_PORT`, `POOLER_PROXY_PORT_TRANSACTION`).
+The gateway serves plain HTTP.
+For HTTPS on port 443, put Caddy (`docker-compose.caddy.yml`) or Nginx (`docker-compose.nginx.yml`) in front of it.
+The gateway routes requests by path.
+On most routes under `/auth/v1`, and on `/rest/v1`, `/graphql/v1`, `/realtime/v1`, and `/pg/`, it returns 401 without a valid `apikey`.
+The Envoy API Gateway page lists the keys and open routes.
+Storage does its own authorization.
+Edge Functions verify JWTs only when `FUNCTIONS_VERIFY_JWT` is `true`, which is off by default.
+The other services connect to `db:5432` directly, not through Supavisor.
+Values from `.env` are the defaults in `.env.example`.
+Quick start (`setup.sh`) also sets up the publishable and secret keys and asymmetric signing.
+The use cases don't cover the following:
+
+- Override and development Compose files
+- Settings commented out by default, such as SMS
+- GraphQL
+- Gateway health checks
+- Studio's AI Assistant
+- Studio MCP, which the gateway blocks by default
+- Broadcast from the database and its replication connection
+- Edge Functions logs
+- Volumes
+
+![Diagram of the 11 services and the 7 people and systems they connect to, with an arrow for each call. Services: studio, api-gw, auth, rest, realtime, storage, imgproxy, meta, functions, db, supavisor. People and systems: End users of apps built with supabase-js and other client libraries, Your SMTP server (SMTP_HOST), External systems called by Edge Functions and Database Webhooks, JSR and npm registries, Developers (Studio users), External programs with a service role key (HTTP), Postgres clients (server apps, migration tools, psql).](/docs/img/self-hosting/service-architecture-overview.svg)
+
+Each of the following headings describes one flow of calls. In its diagram and table, T marks the call that starts the flow, and the numbers 1, 2, and so on mark the other calls. The numbers don't always show the order of the calls.
+
+### Signing up with email (Auth)
+
+The flow starts with a call from End users of apps built with supabase-js and other client libraries to `api-gw` over HTTP on port 8000.
+
+An app user registers with an email address and password.
+Requests from outside arrive at the API gateway (`api-gw`, Envoy) on port 8000, which routes them by path prefix.
+Email confirmation is on by default (`ENABLE_EMAIL_AUTOCONFIRM=false`).
+Auth (GoTrue) then creates the user and sends the confirmation email in one transaction, so a failed send rolls back the sign-up.
+The default `SMTP_HOST` in `.env.example` is a test server that only the development Compose file starts.
+When you run the main Compose file alone, set your own SMTP server.
+Auth limits how many emails it sends per hour.
+
+![Diagram of the calls in Signing up with email (Auth): End users of apps built with supabase-js and other client libraries to api-gw over HTTP on port 8000; api-gw to auth on port 9999; auth to db on port 5432; auth to Your SMTP server (SMTP_HOST) on port 465 (configurable).](/docs/img/self-hosting/service-architecture-sign-up.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From                                                                | To                           | What happens                                 | Port               |
+| ---- | ------------------------------------------------------------------- | ---------------------------- | -------------------------------------------- | ------------------ |
+| T    | End users of apps built with supabase-js and other client libraries | `api-gw`                     | API gateway (POST /auth/v1/signup)           | 8000               |
+| 1    | `api-gw`                                                            | `auth`                       | Auth (auth, GoTrue: POST /signup)            | 9999               |
+| 2    | `auth`                                                              | `db`                         | Database (db: writes the user to auth.users) | 5432               |
+| 3    | `auth`                                                              | Your SMTP server (SMTP_HOST) | Your SMTP server (SMTP_HOST)                 | 465 (configurable) |
+
+The following notes describe the calls:
+
+- **T.** The app sends `POST /auth/v1/signup` with an email address and password.
+- **1.** The gateway checks the `apikey`. Sign-up needs a valid key, so the app sends the anon key or the publishable key. Some Auth routes, such as `/verify` and `/callback`, pass without a key; the gateway's key rules are on the Envoy API Gateway page. The gateway strips `/auth/v1` and sends `/signup` to Auth on port 9999.
+- **2.** Connects as `supabase_auth_admin` and writes `auth.users`, `auth.identities`, and `auth.audit_log_entries` in one transaction. If the confirmation email can't be sent, it rolls back and returns 500 (`Error sending confirmation email`). Auth opens up to 10 connections to the database.
+- **3.** When email confirmation is on, Auth sends the confirmation email inside the transaction and waits for the result. It connects to `SMTP_HOST` on `SMTP_PORT`. `.env.example` sets `supabase-mail` on port 2500, the test server in the development Compose file. A real SMTP server usually uses 465 or 587. By default, Auth sends at most 30 emails per hour across all users and email types. Beyond that, sign-up fails with a rate-limit error.
+
+### Signing in with a password (Auth)
+
+The flow starts with a call from End users of apps built with supabase-js and other client libraries to `api-gw` over HTTP on port 8000.
+
+An app user signs in with a password and receives a JWT.
+The JWT carries the role `authenticated`, and `/rest/v1`, `/storage/v1`, and `/realtime/v1` use it to evaluate RLS policies.
+With the `.env.example` values, Auth signs it with HS256 using `JWT_SECRET`.
+Quick start, or `sh utils/add-new-auth-keys.sh --update-env`, switches Auth to an asymmetric ES256 key.
+The script also turns on the matching settings of the other services, such as Realtime's `API_JWT_JWKS`.
+See the self-hosting page "New API Keys and Asymmetric Authentication".
+
+![Diagram of the calls in Signing in with a password (Auth): End users of apps built with supabase-js and other client libraries to api-gw over HTTP on port 8000; api-gw to auth on port 9999; auth to db on port 5432.](/docs/img/self-hosting/service-architecture-sign-in.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From                                                                | To       | What happens                      | Port |
+| ---- | ------------------------------------------------------------------- | -------- | --------------------------------- | ---- |
+| T    | End users of apps built with supabase-js and other client libraries | `api-gw` | API gateway (POST /auth/v1/token) | 8000 |
+| 1    | `api-gw`                                                            | `auth`   | Auth (auth, GoTrue: POST /token)  | 9999 |
+| 2    | `auth`                                                              | `db`     | Database (db: writes the session) | 5432 |
+
+The following notes describe the calls:
+
+- **T.** The app sends `POST /auth/v1/token` with the password grant, and later refreshes the token.
+- **1.** Checks the `apikey` and forwards the request to Auth on port 9999.
+- **2.** Connects as `supabase_auth_admin`. In one transaction, it writes the session (`auth.sessions`) and refresh token (`auth.refresh_tokens`) and adds an entry to `auth.audit_log_entries`.
+
+### Reading a table as a signed-in user (PostgREST, RLS)
+
+The flow starts with a call from End users of apps built with supabase-js and other client libraries to `api-gw` over HTTP on port 8000.
+
+The app calls `GET /rest/v1/YOUR_TABLE` with the `apikey` and the JWT from sign-in, and PostgREST returns the rows that RLS policies allow.
+`auth.uid()` in a policy returns the user's ID because PostgREST sets the role and JWT claims for each transaction.
+By default, it returns up to 1,000 rows.
+The gateway accepts only a service role key on the `/rest/v1/` root (the OpenAPI description).
+
+![Diagram of the calls in Reading a table as a signed-in user (PostgREST, RLS): End users of apps built with supabase-js and other client libraries to api-gw over HTTP on port 8000; api-gw to rest on port 3000; rest to db on port 5432.](/docs/img/self-hosting/service-architecture-rest-read.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From                                                                | To       | What happens                    | Port |
+| ---- | ------------------------------------------------------------------- | -------- | ------------------------------- | ---- |
+| T    | End users of apps built with supabase-js and other client libraries | `api-gw` | API gateway (/rest/v1/...)      | 8000 |
+| 1    | `api-gw`                                                            | `rest`   | PostgREST (rest)                | 3000 |
+| 2    | `rest`                                                              | `db`     | Database (db: SELECT under RLS) | 5432 |
+
+The following notes describe the calls:
+
+- **T.** The app reads or writes table rows.
+- **1.** Checks the `apikey`, strips `/rest/v1`, and forwards the request to PostgREST on port 3000. If the app sends no user JWT, the gateway passes the API key as the JWT, so a request with the anon key runs as `anon`.
+- **2.** PostgREST verifies the JWT. Its connection is made as `authenticator`. Inside a transaction, it switches to the JWT's role (`authenticated` or `anon`) and puts the claims into `request.jwt.claims` before the `SELECT`.
+
+### Uploading a file (Storage)
+
+The flow starts with a call from End users of apps built with supabase-js and other client libraries to `api-gw` over HTTP on port 8000.
+
+The app sends a file to `POST /storage/v1/object/YOUR_BUCKET/YOUR_PATH`.
+The gateway doesn't check the `apikey` on `/storage/v1`.
+Storage checks the JWT in `Authorization` instead.
+It first tests whether RLS allows the write, then writes the file to the volume and records it.
+The default size limit is 50 MB.
+Downloads, signed URLs, the S3-compatible endpoint, and resumable (TUS) uploads aren't covered here.
+Signed upload URLs are valid for 2 hours.
+
+![Diagram of the calls in Uploading a file (Storage): End users of apps built with supabase-js and other client libraries to api-gw over HTTP on port 8000; api-gw to storage on port 5000; storage to db on port 5432; storage to db on port 5432.](/docs/img/self-hosting/service-architecture-upload.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From                                                                | To        | What happens                              | Port |
+| ---- | ------------------------------------------------------------------- | --------- | ----------------------------------------- | ---- |
+| T    | End users of apps built with supabase-js and other client libraries | `api-gw`  | API gateway (POST /storage/v1/object/...) | 8000 |
+| 1    | `api-gw`                                                            | `storage` | Storage (storage: POST /object/...)       | 5000 |
+| 2    | `storage`                                                           | `db`      | Database (db: trial write under RLS)      | 5432 |
+| 3    | `storage`                                                           | `db`      | Database (db: records in storage.objects) | 5432 |
+
+The following notes describe the calls:
+
+- **T.** The app uploads a file.
+- **1.** Strips `/storage/v1` and forwards the request to Storage on port 5000 without checking the `apikey`. A large upload isn't cut off by a total timeout, but it closes after 5 minutes without data. Storage verifies the JWT in `Authorization`. With only the anon key, the request arrives as `anon`. An upload with an invalid JWT is refused. The file is written to the volume (`./volumes/storage` by default).
+- **2.** On a connection made as `supabase_storage_admin`, sets the role and JWT claims, tests whether RLS allows the write to `storage.objects`, and rolls back.
+- **3.** After writing the file, Storage checks RLS again and records the object in `storage.objects`. If the upload fails or is cancelled after the file is written, Storage deletes the file before it responds.
+
+### Showing a transformed image (Storage and imgproxy)
+
+The flow starts with a call from End users of apps built with supabase-js and other client libraries to `api-gw` over HTTP on port 8000.
+
+The app calls `GET /storage/v1/render/image/...` with size and quality options.
+For a private bucket (`/render/image/authenticated/...`), Storage checks read permission with the JWT and RLS.
+For a public bucket (`/render/image/public/...`), it reads the object without an RLS check, and a signed URL (`/render/image/sign/...`) is checked by its token.
+Storage then asks imgproxy for the transformation.
+It sends only the file path, not the image, and imgproxy reads the file from the same volume.
+Storage doesn't store transformed images; it asks imgproxy on each request.
+With an S3 backend (`docker-compose.s3.yml` and others), Storage passes a signed URL instead of a path.
+
+![Diagram of the calls in Showing a transformed image (Storage and imgproxy): End users of apps built with supabase-js and other client libraries to api-gw over HTTP on port 8000; api-gw to storage on port 5000; storage to db on port 5432; storage to imgproxy on port 5001.](/docs/img/self-hosting/service-architecture-transform.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From                                                                | To         | What happens                                   | Port |
+| ---- | ------------------------------------------------------------------- | ---------- | ---------------------------------------------- | ---- |
+| T    | End users of apps built with supabase-js and other client libraries | `api-gw`   | API gateway (GET /storage/v1/render/image/...) | 8000 |
+| 1    | `api-gw`                                                            | `storage`  | Storage (storage: GET /render/image/...)       | 5000 |
+| 2    | `storage`                                                           | `db`       | Database (db: reads the object record)         | 5432 |
+| 3    | `storage`                                                           | `imgproxy` | imgproxy (local:/// path)                      | 5001 |
+
+The following notes describe the calls:
+
+- **T.** The app shows a transformed image.
+- **1.** Forwards the request to Storage on port 5000 without checking the `apikey`.
+- **2.** Connects as `supabase_storage_admin` and reads the object record from `storage.objects`. On the `authenticated` path, it first switches to the JWT's role, so RLS decides whether the user can read it. On the `public` and `sign` paths, it reads the record without RLS.
+- **3.** Passes only a file path starting with `local:///` to imgproxy on port 5001. imgproxy reads the file from the same volume as Storage (`./volumes/storage`) and transforms it. Source files are limited to 50 MB, 16.8 megapixels (all frames of an animation count), and 150 animation frames. ETags are off.
+
+### Subscribing to table changes (Realtime, Postgres Changes)
+
+The flow starts with a call from End users of apps built with supabase-js and other client libraries to `api-gw` over WebSocket on port 8000.
+
+The app joins a channel over a WebSocket (`/realtime/v1/websocket`) and subscribes to changes on a table (Postgres Changes).
+Realtime verifies the JWT and writes the subscription, with the JWT claims, to `realtime.subscription`.
+Realtime reads and sends the changes themselves in "Reading and delivering table changes", which the first subscription starts.
+The publication `supabase_realtime` starts empty, so add the tables whose changes you want to receive.
+
+![Diagram of the calls in Subscribing to table changes (Realtime, Postgres Changes): End users of apps built with supabase-js and other client libraries to api-gw over WebSocket on port 8000; api-gw to realtime on port 4000; realtime to db on port 5432.](/docs/img/self-hosting/service-architecture-realtime-changes.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From                                                                | To         | What happens                                   | Port |
+| ---- | ------------------------------------------------------------------- | ---------- | ---------------------------------------------- | ---- |
+| T    | End users of apps built with supabase-js and other client libraries | `api-gw`   | API gateway (WebSocket /realtime/v1/websocket) | 8000 |
+| 1    | `api-gw`                                                            | `realtime` | Realtime (realtime: tenant realtime-dev)       | 4000 |
+| 2    | `realtime`                                                          | `db`       | Database (db: writes realtime.subscription)    | 5432 |
+
+The following notes describe the calls:
+
+- **T.** The connection stays open while the page or app is in use.
+- **1.** The gateway checks the `apikey` and passes it to Realtime in an `x-api-key` header. It sets the Host header to `realtime-dev.supabase-realtime` and forwards the request to `/socket` on Realtime (port 4000). Realtime takes the tenant ID from the part of the Host before the first dot, which selects the `realtime-dev` tenant created at startup.
+- **2.** On join, writes the subscription and JWT claims to `realtime.subscription`. Connects as `supabase_admin`.
+
+### Reading and delivering table changes (Realtime, Postgres Changes)
+
+The flow starts with a call from `realtime` to `db` over PostgreSQL on port 5432.
+
+Realtime pulls table changes from a logical replication slot over its own connection; the database doesn't push them.
+While there are Postgres Changes subscriptions, it reads a temporary slot and checks RLS inside the database.
+It sends each change only to the subscribers allowed to see it, over the WebSocket that the app opened when it subscribed.
+When the publication has tables and anyone is subscribed, it reads at intervals of up to about 500 ms even when nothing changes.
+Each read decodes the write-ahead log (WAL) for the whole database before wal2json filters by table.
+Its cost therefore grows with the write volume of the whole database, not only of the subscribed tables.
+Realtime connects as `supabase_admin` and uses at least six connections while there are subscriptions.
+Nothing runs while there are no subscribers.
+`db` runs with `log_min_messages=fatal`, which keeps these read queries out of the logs for the whole server.
+
+![Diagram of the calls in Reading and delivering table changes (Realtime, Postgres Changes): realtime to db over PostgreSQL on port 5432; db to realtime on port 5432; realtime to api-gw on port 4000; api-gw to End users of apps built with supabase-js and other client libraries on port 8000.](/docs/img/self-hosting/service-architecture-realtime-poll.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From       | To                                                                  | What happens                          | Port |
+| ---- | ---------- | ------------------------------------------------------------------- | ------------------------------------- | ---- |
+| T    | `realtime` | `db`                                                                | Database (db: list_changes, wal2json) | 5432 |
+| 1    | `db`       | `realtime`                                                          | Realtime (receives the changes)       | 5432 |
+| 2    | `realtime` | `api-gw`                                                            | API gateway (over the open WebSocket) | 4000 |
+| 3    | `api-gw`   | End users of apps built with supabase-js and other client libraries | App (WebSocket)                       | 8000 |
+
+The following notes describe the calls:
+
+- **T.** Starts at the first subscription and stops after 10 minutes without subscribers. It creates `supabase_realtime_replication_slot` (wal2json) and reads it with `realtime.list_changes`. While the publication `supabase_realtime` is empty, as it is by default, it creates no slot. It reads again immediately after delivering changes or a full batch of 100. If no change concerns a subscriber, it waits 150 to 200 ms. With no changes, it waits about 500 ms. It rereads the publication every 60 seconds.
+- **1.** Inside the database, `list_changes` takes the subscriptions that match the table, operation, and filter. For each one, it switches the role and JWT claims and checks whether the row is visible under RLS. It returns each change with the subscribers who may receive it. DELETEs and tables without RLS aren't checked. The result comes back on Realtime's own connection to `db:5432`.
+- **2.** Realtime pushes each change back over the WebSocket connection that the gateway opened to `realtime:4000` when the app subscribed. Port 4000 is on `realtime`. Nothing is sent when no rows change.
+- **3.** The gateway forwards the change to the app over the WebSocket that the app opened to port 8000 on the gateway.
+
+### Sending Broadcast messages and sharing Presence state (Realtime)
+
+The flow starts with a call from End users of apps built with supabase-js and other client libraries to `api-gw` over WebSocket on port 8000.
+
+Apps exchange messages (Broadcast) and online status (Presence) on the same channel, over the same WebSocket path as table changes.
+On public channels, Realtime delivers them in memory and doesn't write them to the database.
+On private channels, RLS is checked when a client joins and when it first sends.
+Messages that the app asks to keep are stored in `realtime.messages` and replayed to clients that join later.
+The HTTP entry point `/realtime/v1/api` isn't covered here.
+
+![Diagram of the calls in Sending Broadcast messages and sharing Presence state (Realtime): End users of apps built with supabase-js and other client libraries to api-gw over WebSocket on port 8000; api-gw to realtime on port 4000; realtime to db on port 5432; realtime to db on port 5432; realtime to db on port 5432.](/docs/img/self-hosting/service-architecture-broadcast.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From                                                                | To         | What happens                                   | Port |
+| ---- | ------------------------------------------------------------------- | ---------- | ---------------------------------------------- | ---- |
+| T    | End users of apps built with supabase-js and other client libraries | `api-gw`   | API gateway (WebSocket /realtime/v1/websocket) | 8000 |
+| 1    | `api-gw`                                                            | `realtime` | Realtime (realtime: Phoenix PubSub)            | 4000 |
+| 2    | `realtime`                                                          | `db`       | Database (db: permission check under RLS)      | 5432 |
+| 3    | `realtime`                                                          | `db`       | Database (db: stores in realtime.messages)     | 5432 |
+| 4    | `realtime`                                                          | `db`       | Database (db: replays stored messages)         | 5432 |
+
+The following notes describe the calls:
+
+- **T.** The connection stays open while a chat or collaboration screen is in use.
+- **1.** Checks the `apikey`, sets the Host header, and forwards the request to Realtime on port 4000. Realtime delivers messages to the channel's members. On join, it checks the connection to the tenant database.
+- **2.** Private channels only. When a client joins, and when it first sends on the channel, Realtime checks RLS. It writes a trial row to `realtime.messages` over its `supabase_admin` connection, then rolls back. It remembers the result for later sends. Not used on public channels.
+- **3.** Private channels only. When the app sends a message with the `persist` option and the RLS policies on `realtime.messages` allow it, Realtime stores the row. Stored messages are replayed for up to 72 hours, or the shorter `ttl` the sender sets. The janitor later drops whole daily partitions dated before that cutoff. The self-hosted startup seed turns this feature on. Stored rows aren't delivered a second time by Broadcast from the database.
+- **4.** When the app asks for replay on joining a private channel, Realtime checks read permission and reads the most recent stored messages. It reads 25 by default, or up to the `limit` the client sets, capped at 200 (`BROADCAST_REPLAY_MAX_MESSAGES`). Expired messages are skipped.
+
+### Invoking an Edge Function
+
+The flow starts with a call from End users of apps built with supabase-js and other client libraries to `api-gw` over HTTP on port 8000.
+
+The app calls `POST /functions/v1/YOUR_FUNCTION_NAME`.
+The Edge Functions main worker starts a worker for the function and hands over the request.
+The gateway doesn't check legacy keys or JWTs on `/functions/v1/` and leaves CORS to the functions.
+When the publishable and secret keys are configured, it rejects an unknown or conflicting `sb_` key with 401.
+JWT verification is one setting for all functions (`FUNCTIONS_VERIFY_JWT` in `.env`), `false` by default.
+Set it to `true`, or verify the JWT in your code.
+Function code can call PostgREST through the gateway, connect to `db` directly, or call external APIs.
+On first use, the runtime downloads the modules that `main` and the functions import from JSR and npm, and caches them in the `deno-cache` volume.
+
+![Diagram of the calls in Invoking an Edge Function: End users of apps built with supabase-js and other client libraries to api-gw over HTTP on port 8000; api-gw to functions on port 9000; functions to api-gw on port 8000; api-gw to rest on port 3000; rest to db on port 5432; functions to db on port 5432; and 2 more.](/docs/img/self-hosting/service-architecture-functions.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From                                                                | To                                                              | What happens                            | Port               |
+| ---- | ------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------- | ------------------ |
+| T    | End users of apps built with supabase-js and other client libraries | `api-gw`                                                        | API gateway (POST /functions/v1/...)    | 8000               |
+| 1    | `api-gw`                                                            | `functions`                                                     | Edge Functions (functions: main worker) | 9000               |
+| 2    | `functions`                                                         | `api-gw`                                                        | API gateway (http://api-gw:8000)        | 8000               |
+| 3    | `api-gw`                                                            | `rest`                                                          | PostgREST (rest)                        | 3000               |
+| 4    | `rest`                                                              | `db`                                                            | Database (db: under RLS)                | 5432               |
+| 5    | `functions`                                                         | `db`                                                            | Database (db: direct, SUPABASE_DB_URL)  | 5432               |
+| 6    | `functions`                                                         | External systems called by Edge Functions and Database Webhooks | External APIs                           | 443 (configurable) |
+| 7    | `functions`                                                         | JSR and npm registries                                          | JSR and npm registries                  | 443                |
+
+The following notes describe the calls:
+
+- **T.** The app calls a function.
+- **1.** Strips `/functions/v1` and forwards the request to Edge Functions on port 9000. This route has longer timeouts than the others. How the gateway passes a publishable or secret key to `main` is on the Envoy API Gateway page. `main` picks `./volumes/functions/YOUR_FUNCTION_NAME` from the path and gives the worker all container environment variables.
+- **2.** When function code uses the client library, it calls `SUPABASE_URL` (`http://api-gw:8000`) and reaches `/rest/v1` and other paths through the gateway.
+- **3.** Forwards `/rest/v1` to PostgREST on port 3000.
+- **4.** Connects as `authenticator` and reads and writes under RLS with the role in the request's JWT.
+- **5.** When function code connects to `db:5432` with `SUPABASE_DB_URL`, it connects as `postgres`, which bypasses RLS. To apply policies, the code must switch to another role.
+- **6.** Function code can call any external API. The port depends on the API, usually 443.
+- **7.** When a module isn't in the `deno-cache` volume yet, the runtime downloads it from jsr.io or registry.npmjs.org. These modules are `jsr:@panva/jose` for `main`, and `jsr:@supabase/functions-js` and `npm:@supabase/server` from the shared import map (`deno.jsonc`). Later requests use the cache.
+
+### Sending a webhook to an external URL on a table change (pg_net)
+
+The flow starts with a call from `db` to External systems called by Edge Functions and Database Webhooks over HTTPS on port 443 (configurable).
+
+A Database Webhook created in Studio adds a trigger (`supabase_functions.http_request`) to the table.
+When a row is written, the `pg_net` extension queues an HTTP request, and its background worker in the database sends it after the transaction commits.
+The request comes from the database container, not from an API service.
+These calls happen only after you create a Database Webhook.
+Here the target is an external URL.
+
+![Diagram of the calls in Sending a webhook to an external URL on a table change (pg_net): db to External systems called by Edge Functions and Database Webhooks over HTTPS on port 443 (configurable).](/docs/img/self-hosting/service-architecture-db-webhook.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From | To                                                              | What happens                  | Port               |
+| ---- | ---- | --------------------------------------------------------------- | ----------------------------- | ------------------ |
+| T    | `db` | External systems called by Edge Functions and Database Webhooks | Webhook target (external URL) | 443 (configurable) |
+
+The following notes describe the calls:
+
+- **T.** `pg_net` sends the request to the URL set in the webhook, over HTTP or HTTPS. The timeout is the one set in the webhook (5,000 ms by default in Studio). A failed or timed-out request isn't retried. Each request ID is recorded in `supabase_functions.hooks`. If the transaction that wrote the row rolls back, nothing is sent.
+
+### Calling an Edge Function on a table change (Database Webhooks, pg_net)
+
+The flow starts with a call from `db` to `api-gw` over HTTP on port 8000.
+
+This works like "Sending a webhook to an external URL on a table change".
+The Database Webhook's trigger queues the request with `pg_net`, and the database sends it after the transaction commits.
+Here the target is an Edge Function.
+Studio sets the URL to `http://kong:8000/functions/v1/YOUR_FUNCTION_NAME`, and `kong` is a network alias of `api-gw`, so the request goes through the gateway.
+
+![Diagram of the calls in Calling an Edge Function on a table change (Database Webhooks, pg_net): db to api-gw over HTTP on port 8000; api-gw to functions on port 9000.](/docs/img/self-hosting/service-architecture-db-webhook-fn.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From     | To          | What happens                                    | Port |
+| ---- | -------- | ----------- | ----------------------------------------------- | ---- |
+| T    | `db`     | `api-gw`    | API gateway (http://kong:8000/functions/v1/...) | 8000 |
+| 1    | `api-gw` | `functions` | Edge Functions (functions)                      | 9000 |
+
+The following notes describe the calls:
+
+- **T.** `pg_net` sends the request to the gateway at `http://kong:8000/functions/v1/...`. Studio adds an `Authorization` header with the service role key. The timeout, the lack of retries, and the request log in `supabase_functions.hooks` are the same as for a webhook to an external URL.
+- **1.** The gateway forwards the request to Edge Functions on port 9000 without checking legacy keys or JWTs.
+
+### Editing tables and running SQL in Studio (developers)
+
+The flow starts with a call from Developers (Studio users) to `api-gw` over HTTP on port 8000.
+
+A developer opens Studio in a browser at the gateway's root path, for example `http://YOUR_HOST:8000/`, to edit tables and run SQL.
+The gateway sends paths that match no other route to Studio and asks for basic authentication only there.
+Studio's SQL, including the Auth user list, doesn't go through `/pg/`: Studio's server calls postgres-meta directly.
+To create or delete Auth users and manage Storage, Studio's server calls Auth and Storage through the gateway with the service role key.
+Saved SQL snippets go to `./volumes/snippets`.
+
+![Diagram of the calls in Editing tables and running SQL in Studio (developers): Developers (Studio users) to api-gw over HTTP on port 8000; api-gw to studio on port 3000; studio to meta on port 8080; meta to db on port 5432; studio to api-gw on port 8000; api-gw to auth on port 9999; and 1 more.](/docs/img/self-hosting/service-architecture-studio.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From                      | To        | What happens                              | Port |
+| ---- | ------------------------- | --------- | ----------------------------------------- | ---- |
+| T    | Developers (Studio users) | `api-gw`  | API gateway (/ with basic authentication) | 8000 |
+| 1    | `api-gw`                  | `studio`  | Studio (studio)                           | 3000 |
+| 2    | `studio`                  | `meta`    | postgres-meta (meta: POST /query)         | 8080 |
+| 3    | `meta`                    | `db`      | Database (db: runs SQL)                   | 5432 |
+| 4    | `studio`                  | `api-gw`  | API gateway (http://api-gw:8000)          | 8000 |
+| 5    | `api-gw`                  | `auth`    | Auth (auth: /admin/users)                 | 9999 |
+| 6    | `api-gw`                  | `storage` | Storage (storage: /bucket)                | 5000 |
+
+The following notes describe the calls:
+
+- **T.** The developer works in Studio and runs SQL.
+- **1.** Checks basic authentication with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD` from `.env`, and forwards the request to Studio on port 3000.
+- **2.** The pages call Studio's own `/api`, and Studio's server calls postgres-meta on port 8080 directly. It encrypts the database connection string (user `postgres`) with `PG_META_CRYPTO_KEY` and passes it in an `x-connection-encrypted` header.
+- **3.** postgres-meta decrypts the header, connects to `db:5432` with that connection string, and runs the SQL.
+- **4.** Studio's server calls Auth user creation, invitation, and deletion, and Storage management, at `SUPABASE_URL` (`http://api-gw:8000`). It sends the legacy service role key, which the Compose file passes to Studio as `SUPABASE_SERVICE_KEY`.
+- **5.** The gateway strips `/auth/v1` and forwards the request to Auth on port 9999 to create, invite, or delete Auth users. The user list is read from `auth.users` with SQL through postgres-meta.
+- **6.** The gateway strips `/storage/v1` and forwards the request to Storage on port 5000 to manage buckets and files.
+
+### Calling postgres-meta through the gateway's /pg
+
+The flow starts with a call from External programs with a service role key (HTTP) to `api-gw` over HTTP on port 8000.
+
+An external program with a service role key calls `/pg/` on the gateway over HTTP to read and change database definitions through postgres-meta.
+The gateway accepts only a service role key there: the secret key (`sb_secret_...`) or the legacy `SERVICE_ROLE_KEY`.
+Studio doesn't use this path; it calls postgres-meta directly.
+These calls happen only when such a program calls `/pg/`.
+
+![Diagram of the calls in Calling postgres-meta through the gateway's /pg: External programs with a service role key (HTTP) to api-gw over HTTP on port 8000; api-gw to meta on port 8080; meta to db on port 5432.](/docs/img/self-hosting/service-architecture-pg-api.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From                                             | To       | What happens                                  | Port |
+| ---- | ------------------------------------------------ | -------- | --------------------------------------------- | ---- |
+| T    | External programs with a service role key (HTTP) | `api-gw` | API gateway (/pg/... with a service role key) | 8000 |
+| 1    | `api-gw`                                         | `meta`   | postgres-meta (meta)                          | 8080 |
+| 2    | `meta`                                           | `db`     | Database (db: PG_META_DB\_\* connection)      | 5432 |
+
+The following notes describe the calls:
+
+- **T.** The program calls `/pg/`.
+- **1.** Checks for a service role key, strips `/pg`, and forwards the request to postgres-meta on port 8080.
+- **2.** With no connection-string header, postgres-meta connects to `db:5432` with its own environment variables (`PG_META_DB_*`, user `postgres`) and runs the SQL.
+
+### Connecting to the database through the connection pooler (Supavisor)
+
+The flow starts with a call from Postgres clients (server apps, migration tools, psql) to `supavisor` over PostgreSQL on ports 5432 and 6543.
+
+Server apps and migration tools connect with the Postgres protocol to host port 5432 (session mode) or 6543 (transaction mode).
+These are the defaults of `POSTGRES_PORT` and `POOLER_PROXY_PORT_TRANSACTION` in `.env`.
+Supavisor serves both, not `db`.
+It picks the tenant from the user name `postgres.YOUR_TENANT_ID` and assigns one of its pooled connections to `db`.
+The pool holds 20 connections by default.
+`POSTGRES_PORT` also sets the port that Postgres listens on inside the network.
+The port of `db` isn't published on the host.
+
+![Diagram of the calls in Connecting to the database through the connection pooler (Supavisor): Postgres clients (server apps, migration tools, psql) to supavisor over PostgreSQL on ports 5432 and 6543; supavisor to db on port 5432; supavisor to db on port 5432.](/docs/img/self-hosting/service-architecture-pooler.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From                                                  | To          | What happens                                 | Port       |
+| ---- | ----------------------------------------------------- | ----------- | -------------------------------------------- | ---------- |
+| T    | Postgres clients (server apps, migration tools, psql) | `supavisor` | Supavisor (:5432 / :6543)                    | 5432, 6543 |
+| 1    | `supavisor`                                           | `db`        | Database (db: pgbouncer.get_auth)            | 5432       |
+| 2    | `supavisor`                                           | `db`        | Database (db: queries on pooled connections) | 5432       |
+
+The following notes describe the calls:
+
+- **T.** Postgres clients send queries.
+- **1.** On connect, Supavisor takes the tenant ID (`POOLER_TENANT_ID` in `.env`) from the user name and checks the password by calling `pgbouncer.get_auth` as `pgbouncer`. Supavisor keeps its own settings in the `_supavisor` schema of the `_supabase` database. For these settings, it also keeps five connections as `supabase_admin`, runs its migrations at each start, and creates the tenant if it's missing.
+- **2.** Supavisor opens the pooled connections to `db` as the user the client names, and runs the queries on them.
+
+### Removing old messages (Realtime housekeeping)
+
+The flow starts with a call from `realtime` to `db` over PostgreSQL on port 5432.
+
+Because `RUN_JANITOR` is `true`, Realtime runs housekeeping about every 4 hours for the tenants connected on this node.
+It drops the daily partitions of `realtime.messages` dated before the 72-hour cutoff, and creates partitions for the coming days.
+Each time the container starts, the self-hosted seed (`SEED_SELF_HOST=true`) also runs this housekeeping once.
+When Realtime connects to the tenant database, it creates the upcoming partitions too.
+
+![Diagram of the calls in Removing old messages (Realtime housekeeping): realtime to db over PostgreSQL on port 5432.](/docs/img/self-hosting/service-architecture-janitor.svg)
+
+The following table lists the calls in this flow:
+
+| Call | From       | To   | What happens                        | Port |
+| ---- | ---------- | ---- | ----------------------------------- | ---- |
+| T    | `realtime` | `db` | Database (db: drops old partitions) | 5432 |
+
+The following notes describe the calls:
+
+- **T.** The scheduled run first comes about 4 to 5 hours after startup, then every 4 to 5 hours. It runs only for tenants that are connected. The run at startup comes from the seed, not from this schedule.
+
+## Related resources
+
+To change the setup that these calls run in, see the following pages:
+
+- [Self-Hosting with Docker](/docs/guides/self-hosting/docker): install the stack and set the `.env` values that this page refers to.
+- [Envoy API Gateway](/docs/guides/self-hosting/self-hosted-envoy): change the gateway routes and the API key checks on each path.
+- [Configure Reverse Proxy and HTTPS](/docs/guides/self-hosting/self-hosted-proxy-https): serve the gateway over HTTPS on port 443 with Caddy or Nginx.
+- [New API Keys and Asymmetric Authentication](/docs/guides/self-hosting/self-hosted-auth-keys): set the publishable and secret keys that change how the gateway checks `apikey`.
+- [Architecture](/docs/guides/getting-started/architecture): learn what each Supabase service does.
