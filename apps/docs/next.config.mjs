@@ -40,7 +40,25 @@ const nextConfig = {
     // @ts-ignore
     remotePatterns,
   },
-  webpack: (config) => {
+  webpack: (config, { isServer, webpack }) => {
+    if (!isServer) {
+      // @supabase/pg-parser's Emscripten loader (used by the SQL to REST translator) imports
+      // node: builtins in a branch that only runs under Node. Webpack can't read the node:
+      // scheme in a browser build, so strip it and stub the builtins.
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
+          resource.request = resource.request.replace(/^node:/, '')
+        })
+      )
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        crypto: false,
+        fs: false,
+        module: false,
+        path: false,
+        url: false,
+      }
+    }
     config.module.rules.push({
       test: /\.include$/,
       type: 'asset/source',
