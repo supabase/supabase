@@ -1,6 +1,6 @@
 import { useFeatureFlags, useParams } from 'common'
 import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -15,7 +15,8 @@ import {
 import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
-import { useEnsurePipelineRegionSource } from '../CreatePipeline/useEnsurePipelineRegionSource'
+import { getCreationStatusText } from '../CreatePipeline/getCreationStatusText.utils'
+import { useCreationRegionPreparation } from '../CreatePipeline/useCreationRegionPreparation'
 import { usePipelineCreationSourceAvailability } from '../CreatePipeline/usePipelineCreationSourceAvailability'
 import { EnablePipelinesCallout } from '../EnablePipelinesCallout'
 import { PipelineStatusName } from '../Replication.constants'
@@ -34,7 +35,6 @@ import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useReplicationDestinationsQuery } from '@/data/replication/destinations-query'
 import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
-import { useLatest } from '@/hooks/misc/useLatest'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
@@ -85,13 +85,16 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     type: existingDestinationType,
     destinationFetcher,
   } = useDestinationInformation({ id: edit, clusterId })
+
   const isUnknownDestination = editMode && existingDestinationType === 'Unknown'
   const destinationType =
     existingDestinationType === 'Unknown' ? null : (existingDestinationType ?? urlDestinationType)
   const invalidExistingDestination = destinationFetcher.error?.code === 404
   const hasDestinationError = editMode && destinationFetcher.isError && !invalidExistingDestination
+
   const showNoDestinations = !isAccessLoading && !hasPipelinesDestinationAccess
   const isEditLoading = editMode && destinationFetcher.isPending
+
   const canCheckCreation = visible && !editMode && !isAccessLoading && hasPipelinesDestinationAccess
   const {
     hasSource,
@@ -99,14 +102,10 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     error: sourceAvailabilityError,
     retry: retrySourceAvailability,
   } = usePipelineCreationSourceAvailability({ projectRef, enabled: canCheckCreation })
+
   const preferredCluster = usePreferredPipelineClusterId({ enabled: canCheckCreation && hasSource })
-  const [hasFinishedInitialPreparation, setHasFinishedInitialPreparation] = useState(false)
   const isDatabaseRegionBlocked = !editMode && !preferredCluster.isReady
-  const isCreationLoading =
-    isSourceAvailabilityPending ||
-    (isDatabaseRegionBlocked &&
-      !preferredCluster.hasDatabaseRegionLookupFailed &&
-      !hasFinishedInitialPreparation)
+
   const replicationNotEnabled = editMode ? isEditSourceMissing : !hasSource
   const canRenderForm =
     visible &&
@@ -115,11 +114,46 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     !sourceAvailabilityError &&
     hasPipelinesDestinationAccess
   const showEnablement = canRenderForm && replicationNotEnabled
-  const showDestinationForm =
+  const isFormAllowed =
     canRenderForm &&
     !replicationNotEnabled &&
-    (!isDatabaseRegionBlocked || hasFinishedInitialPreparation) &&
     (!editMode || canModifyDestination(existingDestinationType))
+
+  const canPrepareRegion = isFormAllowed && !editMode && !isDatabaseRegionBlocked
+  const {
+    creationClusterId,
+    databaseRegion,
+    isPreparingRegion,
+    isInitialPreparation,
+    hasFinishedInitialPreparation,
+    regionSourceError,
+    retryRegionPreparation,
+    lockCreationPlacement,
+  } = useCreationRegionPreparation({
+    projectRef,
+    canPrepareRegion,
+    isDatabaseRegionBlocked,
+    preferredCluster,
+    isActive: visible && !editMode,
+  })
+
+  const showDestinationForm =
+    isFormAllowed && (!isDatabaseRegionBlocked || hasFinishedInitialPreparation)
+
+  const isCreationLoading =
+    isSourceAvailabilityPending ||
+    (isDatabaseRegionBlocked &&
+      !preferredCluster.hasDatabaseRegionLookupFailed &&
+      !hasFinishedInitialPreparation)
+
+  const creationStatusText = getCreationStatusText({
+    isSourceAvailabilityPending,
+    hasDatabaseRegionLookupFailed: preferredCluster.hasDatabaseRegionLookupFailed,
+    isDatabaseRegionBlocked,
+    isPreparingRegion,
+    hasRegionPreparationFailed: regionSourceError !== null,
+    canPrepareRegion,
+  })
 
   const existingDestination = editMode
     ? {
@@ -133,83 +167,6 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     : undefined
 
   const checkIsDirtyRef = useRef<() => boolean>(() => false)
-
-  const [lockedPlacement, setLockedPlacement] = useState<{
-    clusterId: string | undefined
-    databaseRegion: string | undefined
-  }>()
-  const creationClusterId = lockedPlacement ? lockedPlacement.clusterId : preferredCluster.clusterId
-  const databaseRegion = lockedPlacement
-    ? lockedPlacement.databaseRegion
-    : preferredCluster.databaseRegion
-  const {
-    ensureRegionSource,
-    isCreatingSource,
-    hasAttemptedRegion,
-    attemptedClusterId,
-    error: sourcePreparationError,
-    reset: resetRegionSource,
-  } = useEnsurePipelineRegionSource(projectRef)
-
-  const canPrepareRegion = showDestinationForm && !editMode && !isDatabaseRegionBlocked
-  const hasAttemptedCurrentRegion = hasAttemptedRegion && attemptedClusterId === creationClusterId
-  const isPreparingRegion = canPrepareRegion && (!hasAttemptedCurrentRegion || isCreatingSource)
-  const regionSourceError =
-    canPrepareRegion && hasAttemptedCurrentRegion ? sourcePreparationError : null
-  if (canPrepareRegion && !isPreparingRegion && !hasFinishedInitialPreparation) {
-    setHasFinishedInitialPreparation(true)
-  }
-  const isInitialPreparation = isPreparingRegion && !hasFinishedInitialPreparation
-
-  const latestPlacement = useLatest({
-    creationClusterId,
-    databaseRegion,
-    isDatabaseRegionBlocked,
-    isPreparingRegion,
-    regionSourceError,
-  })
-  const lockCreationPlacement = (validatedClusterId: string | undefined) => {
-    const current = latestPlacement.current
-    if (
-      current.creationClusterId !== validatedClusterId ||
-      current.isDatabaseRegionBlocked ||
-      current.isPreparingRegion ||
-      current.regionSourceError
-    ) {
-      return false
-    }
-    // A late project lookup must not change the region after validation starts.
-    setLockedPlacement({ clusterId: validatedClusterId, databaseRegion: current.databaseRegion })
-    return true
-  }
-
-  useEffect(() => {
-    if (canPrepareRegion && !isCreatingSource && !hasAttemptedCurrentRegion) {
-      void ensureRegionSource(creationClusterId)
-    }
-  }, [
-    canPrepareRegion,
-    creationClusterId,
-    ensureRegionSource,
-    hasAttemptedCurrentRegion,
-    isCreatingSource,
-  ])
-
-  let sourceStatus = ''
-  if (isSourceAvailabilityPending) sourceStatus = 'Checking pipeline sources'
-  else if (preferredCluster.hasDatabaseRegionLookupFailed)
-    sourceStatus = 'Couldn’t load your database region.'
-  else if (isDatabaseRegionBlocked) sourceStatus = 'Loading the database region'
-  else if (isPreparingRegion) sourceStatus = 'Preparing pipeline region'
-  else if (regionSourceError) sourceStatus = 'Failed to prepare pipeline region.'
-  else if (canPrepareRegion) sourceStatus = 'Pipeline region is ready'
-
-  useEffect(() => {
-    if (visible && !editMode) return
-    setLockedPlacement(undefined)
-    setHasFinishedInitialPreparation(false)
-    resetRegionSource()
-  }, [visible, editMode, resetRegionSource])
 
   const onClose = () => {
     checkIsDirtyRef.current = () => false
@@ -277,7 +234,7 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
             </SheetHeader>
 
             <p role="status" aria-live="polite" className="sr-only">
-              {sourceStatus}
+              {creationStatusText}
             </p>
             {(isAccessLoading || isEditLoading || isCreationLoading || isInitialPreparation) && (
               <SheetSection>
@@ -361,7 +318,7 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
                   regionSourceError
                     ? {
                         error: regionSourceError,
-                        onRetry: () => void ensureRegionSource(creationClusterId),
+                        onRetry: retryRegionPreparation,
                       }
                     : undefined
                 }
