@@ -49,22 +49,6 @@ export class SQLEventParser {
     return identifier?.replace(/["`']/g, '').replace(/\.$/, '')
   }
 
-  // Blank out the body of $tag$...$tag$ blocks (PL/pgSQL function bodies, DO
-  // blocks, dollar-quoted string literals) so their contents aren't scanned for
-  // DDL. A `select ... into var` inside a function body is variable assignment,
-  // not table creation, and would otherwise trip the SELECT..INTO detector.
-  //
-  // The backreference \1 forces opening and closing tags to match, so a nested
-  // inner block with a different tag (e.g. $fn$ containing $sql$...$sql$) is
-  // consumed as part of the outer body instead of being paired as the outer.
-  //
-  // Must run before statement splitting — splitStatements' dollar-quote regex
-  // doesn't enforce matching tags, so inner semicolons would otherwise leak
-  // out and fragment the function body across statements.
-  private stripDollarQuoteBodies(sql: string): string {
-    return sql.replace(/(\$[a-zA-Z0-9_]*\$)[\s\S]*?\1/g, '$1$1')
-  }
-
   private match(sql: string): TableEventDetails | null {
     for (const { type, patterns } of SQLEventParser.DETECTORS) {
       for (const pattern of patterns) {
@@ -82,35 +66,35 @@ export class SQLEventParser {
   }
 
   private splitStatements(sql: string): string[] {
-    // Regex matches:
-    // - single quotes ('...') with escapes
-    // - double quotes ("...")
-    // - dollar-quoted blocks ($$...$$ or $tag$...$tag$)
-    // - semicolons
-    // - everything else
+    // Match comments, quoted identifiers, escape strings, ordinary strings,
+    // dollar-quoted bodies and delimiters in source order. Removing comments
+    // first can treat '--' inside a literal as the start of a real comment.
+    // The backreference keeps nested $sql$ tags inside an outer $fn$ body.
     const tokens =
-      sql.match(
-        /'([^']|'')*'|"([^"]|"")*"|\$[a-zA-Z0-9_]*\$[\s\S]*?\$[a-zA-Z0-9_]*\$|;|[^'"$;]+/g
-      ) || []
+      /--[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:[^"]|"")*"|\b[eE]'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|(\$[a-zA-Z0-9_]*\$)[\s\S]*?\1|;/g
 
     const statements: string[] = []
     let current = ''
-
-    for (const token of tokens) {
+    let start = 0
+    for (const match of sql.matchAll(tokens)) {
+      const token = match[0]
+      current += sql.slice(start, match.index)
+      start = match.index + token.length
       if (token === ';') {
         if (current.trim()) statements.push(current.trim())
         current = ''
+      } else if (token.startsWith('"')) {
+        current += token
+      } else if (token.startsWith('--') || token.startsWith('/*')) {
+        current += ' '
       } else {
-        // A log value can contain SQL. Keep the literal as a placeholder so the
-        // surrounding statement (including a real SELECT ... INTO) still matches.
-        current += token.startsWith("'") ? "''" : token
+        // Keep a placeholder for a real SELECT ... INTO without matching literal text.
+        current += "''"
       }
     }
 
-    if (current.trim()) {
-      statements.push(current.trim())
-    }
-
+    current += sql.slice(start)
+    if (current.trim()) statements.push(current.trim())
     return statements
   }
 
@@ -124,18 +108,8 @@ export class SQLEventParser {
     })
   }
 
-  private removeComments(sql: string): string {
-    return sql
-      .replace(/--.*?$/gm, '') // line comments
-      .replace(/\/\*[\s\S]*?\*\//g, '') // block comments
-  }
-
   getTableEvents(sql: string): TableEventDetails[] {
-    // Order matters: strip dollar-quote bodies first so comment syntax inside
-    // a function body (which is just literal text in Postgres) isn't treated
-    // as a comment by removeComments, and so inner semicolons inside the body
-    // can't confuse splitStatements.
-    const statements = this.splitStatements(this.removeComments(this.stripDollarQuoteBodies(sql)))
+    const statements = this.splitStatements(sql)
     const results: TableEventDetails[] = []
 
     for (const stmt of statements) {
