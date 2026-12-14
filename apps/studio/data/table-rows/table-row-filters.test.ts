@@ -5,6 +5,7 @@ import { getTableRowDeleteAllSql } from './table-row-delete-all-mutation'
 import { getAllTableRowsSql } from './table-rows-query'
 import type { Filter, SupaTable } from '@/components/grid/types'
 import type { Entity } from '@/data/table-editor/table-editor-types'
+import { formatSql } from '@/lib/formatSql'
 
 const makeFilter = (column: string, value: any, operator: Filter['operator'] = '='): Filter => ({
   column,
@@ -106,7 +107,7 @@ describe('getAllTableRowsSql jsonColumnsAsText', () => {
   })
 })
 
-describe('getAllTableRowsSql byteaColumnsAsText', () => {
+describe('getAllTableRowsSql byteaColumnsAsHex', () => {
   const byteaTable = {
     id: 1,
     name: 'files',
@@ -114,20 +115,31 @@ describe('getAllTableRowsSql byteaColumnsAsText', () => {
     columns: [
       { name: 'id', dataType: 'bigint', format: 'int8' },
       { name: 'content', dataType: 'bytea', format: 'bytea' },
+      { name: 'Blob Data', dataType: 'bytea', format: 'bytea' },
     ],
   } as unknown as SupaTable
 
   // Raw bytea values arrive as serialized Node Buffers ({"type":"Buffer","data":[...]}),
-  // which exports would write out instead of the bytes
-  it('casts bytea columns to their hex text after the star select', () => {
+  // which exports would write out instead of the bytes. `::text` would follow `bytea_output`.
+  it('encodes bytea columns as hex after the star select', () => {
     const sql = String(
-      getAllTableRowsSql({ table: byteaTable, byteaColumnsAsText: true }).sql.toSql()
+      getAllTableRowsSql({ table: byteaTable, byteaColumnsAsHex: true }).sql.toSql()
     )
-    expect(sql).toContain('select *,content::text from')
+    expect(formatSql(sql)).toBe(
+      formatSql(String.raw`
+        select *,
+          E'\\x' || encode(content, 'hex') as content,
+          E'\\x' || encode("Blob Data", 'hex') as "Blob Data"
+        from public.files
+        order by files.id asc nulls last;
+      `)
+    )
   })
 
   it('leaves the select untouched by default', () => {
     const sql = String(getAllTableRowsSql({ table: byteaTable }).sql.toSql())
-    expect(sql).not.toContain('::text')
+    expect(formatSql(sql)).toBe(
+      formatSql('select * from public.files order by files.id asc nulls last;')
+    )
   })
 })

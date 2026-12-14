@@ -1,4 +1,10 @@
-import { ident, joinSqlFragments, ROLE_IMPERSONATION_NO_RESULTS, safeSql } from '@supabase/pg-meta'
+import {
+  ident,
+  joinSqlFragments,
+  literal,
+  ROLE_IMPERSONATION_NO_RESULTS,
+  safeSql,
+} from '@supabase/pg-meta'
 import { Query, type QueryFilter } from '@supabase/pg-meta/src/query'
 import {
   formatPatternMatchFilterValue,
@@ -125,7 +131,7 @@ export const getAllTableRowsSql = ({
   filters = [],
   sorts = [],
   jsonColumnsAsText = false,
-  byteaColumnsAsText = false,
+  byteaColumnsAsHex = false,
 }: {
   table: SupaTable
   filters?: Filter[]
@@ -136,10 +142,11 @@ export const getAllTableRowsSql = ({
    */
   jsonColumnsAsText?: boolean
   /**
-   * Return bytea columns as their text form (e.g. `\x0102`). Raw values arrive as serialized
-   * Buffers (`{"type":"Buffer","data":[1,2]}`), which exports would write out instead of the bytes.
+   * Return bytea columns as hex text (e.g. `\x0102`) whatever the `bytea_output` setting. Raw values
+   * arrive as serialized Buffers (`{"type":"Buffer","data":[1,2]}`), which exports would write out
+   * instead of the bytes.
    */
-  byteaColumnsAsText?: boolean
+  byteaColumnsAsHex?: boolean
 }): { sql: QueryFilter; cursorColumns: string[] | false } => {
   const query = new Query()
 
@@ -158,18 +165,22 @@ export const getAllTableRowsSql = ({
         .map((column) => safeSql`${ident(column.name)}::text`)
     : []
 
-  const byteaTextColumns = byteaColumnsAsText
+  // `::text` follows `bytea_output`, which returns octal escapes when set to `escape`
+  const byteaHexColumns = byteaColumnsAsHex
     ? table.columns
         .filter((column) => column.format === 'bytea')
-        .map((column) => safeSql`${ident(column.name)}::text`)
+        .map(
+          (column) =>
+            safeSql`${literal('\\x')} || encode(${ident(column.name)}, 'hex') as ${ident(column.name)}`
+        )
     : []
 
   let queryChains = query
     .from(table.name, table.schema ?? undefined)
     .select(
-      arrayBasedColumns.length > 0 || jsonTextColumns.length > 0 || byteaTextColumns.length > 0
+      arrayBasedColumns.length > 0 || jsonTextColumns.length > 0 || byteaHexColumns.length > 0
         ? joinSqlFragments(
-            [safeSql`*`, ...arrayBasedColumns, ...jsonTextColumns, ...byteaTextColumns],
+            [safeSql`*`, ...arrayBasedColumns, ...jsonTextColumns, ...byteaHexColumns],
             ','
           )
         : safeSql`*`
@@ -268,7 +279,7 @@ export const fetchAllTableRows = async ({
     sorts,
     filters,
     jsonColumnsAsText,
-    byteaColumnsAsText: true,
+    byteaColumnsAsHex: true,
   })
 
   const rowsPerPage = 500
