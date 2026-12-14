@@ -9,7 +9,9 @@ import type { StudioError } from '@/lib/errors/studio-errors'
 /** Ensures a project's source exists before creating a pipeline in another region. */
 export const useEnsurePipelineRegionSource = (projectRef: string | undefined) => {
   const queryClient = useQueryClient()
+
   const { mutateAsync: createTenantSource } = useCreateTenantSourceMutation({ onError: () => {} })
+
   const { mutateAsync, isIdle, isPending, variables, error, reset } = useMutation<
     void,
     StudioError,

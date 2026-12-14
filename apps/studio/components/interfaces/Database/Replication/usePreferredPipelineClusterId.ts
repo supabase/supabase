@@ -10,11 +10,13 @@ const missingDatabaseRegion = { message: 'The project did not return a database 
 /** Selects a pipeline region once the available regions and database region are known. */
 export const usePreferredPipelineClusterId = ({ enabled = true } = {}) => {
   const options = replicationClustersQueryOptions()
+
   const { data: clusters, isPending: isDiscovering } = useQuery({
     ...options,
     enabled: enabled && options.enabled,
   })
   const shouldLoadProject = enabled && IS_PLATFORM && clusters !== undefined
+
   const {
     data: project,
     isPending: isProjectPending,
@@ -25,6 +27,7 @@ export const usePreferredPipelineClusterId = ({ enabled = true } = {}) => {
   } = useSelectedProjectQuery({ enabled: shouldLoadProject })
   const databaseRegion = shouldLoadProject ? project?.region?.trim() || undefined : undefined
   const isWaitingForProject = shouldLoadProject && !databaseRegion
+
   // AlertError's telemetry also observes the project. Keep the alert mounted through a retry.
   const hasDatabaseRegionLookupFailed = isWaitingForProject && hasFetchedProject
   const databaseRegionError =
