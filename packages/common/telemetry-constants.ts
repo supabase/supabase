@@ -1440,6 +1440,7 @@ export type MarkdownAffordancePageType =
   | 'pricing'
   | 'changelog'
   | 'guide'
+  | 'reference'
   | 'kb'
   | 'ask_ai_answer'
 
@@ -1485,7 +1486,7 @@ export interface AgentSetupClickedEvent {
  *
  * @group Events
  * @source docs
- * @page /docs/guides
+ * @page /docs/guides, /docs/reference-beta
  */
 export interface MarkdownUrlCopiedEvent {
   action: 'markdown_url_copied'
@@ -1506,7 +1507,7 @@ export interface MarkdownUrlCopiedEvent {
  *
  * @group Events
  * @source docs
- * @page /docs/guides
+ * @page /docs/guides, /docs/reference-beta
  */
 export interface ViewAsMarkdownClickedEvent {
   action: 'view_as_markdown_clicked'
