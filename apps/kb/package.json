@@ -13,8 +13,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest --run",
-    "lint": "oxlint .",
-    "lint:ratchet": "tsx node_modules/oxlint-config-supabase/ratchet-oxlint-rules.ts --rules-file node_modules/oxlint-config-supabase/ratchet-rules.json"
+    "lint": "tsx scripts/lint.ts",
+    "lint:ratchet": "tsx node_modules/oxlint-config-supabase/ratchet-oxlint-rules.ts --oxlint \"tsx scripts/lint.ts\" --rules-file node_modules/oxlint-config-supabase/ratchet-rules.json"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.2.4",
@@ -46,6 +46,7 @@
     "yaml": "^2.9.0"
   },
   "devDependencies": {
+    "@astrojs/compiler": "3.0.1",
     "@astrojs/markdown-satteri": "0.3.8",
     "@tailwindcss/vite": "4.2.4",
     "@types/node": "catalog:",
