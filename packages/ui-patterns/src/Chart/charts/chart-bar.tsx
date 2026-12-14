@@ -1,5 +1,6 @@
 'use client'
 
+import { useReducedMotion } from 'common'
 import dayjs from 'dayjs'
 import { useTheme } from 'next-themes'
 import { ReactNode, useState } from 'react'
@@ -15,11 +16,13 @@ import {
 import type { CategoricalChartState } from 'recharts/types/chart/types'
 import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent, cn } from 'ui'
 
+const DIMMED_FILL_OPACITY = 0.35
+
 const CHART_COLORS = {
   TICK: 'var(--background-overlay-hover)',
   AXIS: 'var(--background-overlay-hover)',
-  BRAND: 'hsl(var(--brand-default))',
-  BRAND_HOVER: 'hsl(var(--brand-500))',
+  PRIMARY: 'var(--primary-bright)',
+  PRIMARY_HOVER: 'var(--primary-bright-hover)',
 }
 
 export type ChartBarTick =
@@ -66,6 +69,14 @@ export interface ChartBarProps {
   showGrid?: boolean
   showYAxis?: boolean
   showXAxis?: boolean
+  isStacked?: boolean
+  margin?: { top?: number; right?: number; bottom?: number; left?: number }
+  XAxisProps?: {
+    tick?: boolean
+    tickFormatter?: (value: any) => string
+    height?: number
+    [key: string]: any
+  }
   YAxisProps?: {
     tick?: boolean
     tickFormatter?: (value: any) => string
@@ -87,8 +98,8 @@ export const ChartBar = ({
   DateTimeFormat = 'MMM D, YYYY, hh:mma',
   isFullHeight = false,
   className,
-  color = CHART_COLORS.BRAND,
-  hoverColor = CHART_COLORS.BRAND_HOVER,
+  color = CHART_COLORS.PRIMARY,
+  hoverColor = CHART_COLORS.PRIMARY_HOVER,
   chartHighlight,
   syncId,
   showHighlightArea = true,
@@ -96,8 +107,12 @@ export const ChartBar = ({
   showGrid = false,
   showYAxis = false,
   showXAxis = false,
+  isStacked = false,
+  margin: marginProp,
+  XAxisProps,
   YAxisProps,
 }: ChartBarProps) => {
+  const prefersReducedMotion = useReducedMotion()
   const [focusDataIndex, setFocusDataIndex] = useState<number | null>(null)
   const { resolvedTheme } = useTheme()
   const isDarkMode = resolvedTheme?.includes('dark')
@@ -132,9 +147,14 @@ export const ChartBar = ({
       : false,
     hide: !showXAxis,
     interval: 'preserveStartEnd' as const,
+    tickMargin: showXAxis ? (XAxisProps?.tickMargin ?? 4) : 0,
+    height: showXAxis ? (XAxisProps?.height ?? 24) : 0,
     axisLine: { stroke: CHART_COLORS.AXIS },
     tickLine: { stroke: CHART_COLORS.AXIS },
+    ...XAxisProps,
   }
+
+  const yAxisWidth = showYAxis ? (YAxisProps?.width ?? 60) : 0
 
   const yAxisConfig = {
     tick: showYAxis
@@ -142,17 +162,20 @@ export const ChartBar = ({
       : false,
     hide: !showYAxis,
     tickMargin: showYAxis ? (YAxisProps?.tickMargin ?? 4) : 0,
-    width: showYAxis ? (YAxisProps?.width ?? 60) : 0,
+    width: yAxisWidth,
     axisLine: { stroke: CHART_COLORS.AXIS },
     tickLine: { stroke: CHART_COLORS.AXIS },
     ...YAxisProps,
   }
+
+  const hasDateRangeFooter = xKey === 'timestamp' && data.length > 0
 
   const margin = {
     top: 0,
     right: 0,
     left: 0,
     bottom: 0,
+    ...marginProp,
   }
 
   return (
@@ -160,8 +183,15 @@ export const ChartBar = ({
       data-testid="chart-bar"
       className={cn('flex flex-col gap-y-3 w-full', isFullHeight ? 'h-full' : 'h-24', className)}
     >
-      <ChartContainer className="w-full! h-full" config={chartConfig}>
+      <ChartContainer
+        className={cn(
+          'w-full! [&_.recharts-surface:focus-visible]:focus-inset',
+          hasDateRangeFooter ? 'h-[calc(100%-28px)]' : 'h-full'
+        )}
+        config={chartConfig}
+      >
         <RechartBarChart
+          accessibilityLayer
           data={data}
           syncId={syncId}
           margin={margin}
@@ -220,7 +250,6 @@ export const ChartBar = ({
               />
             }
           />
-          {/* Selection highlight area */}
           {showHighlightActions && (
             <ReferenceArea
               x1={chartHighlight?.coordinates.left}
@@ -241,10 +270,37 @@ export const ChartBar = ({
                     ? keyConfig.theme.dark
                     : keyConfig.theme.light
                   : color)
-              return <Bar key={key} dataKey={key} fill={barColor} maxBarSize={24} />
+              return (
+                <Bar
+                  key={key}
+                  isAnimationActive={prefersReducedMotion ? false : undefined}
+                  dataKey={key}
+                  fill={barColor}
+                  maxBarSize={24}
+                  stackId={isStacked ? 'stack' : undefined}
+                >
+                  {data.map((_entry: ChartBarTick, dataIndex: number) => (
+                    <Cell
+                      key={`${key}-${dataIndex}`}
+                      className="cursor-pointer transition-opacity"
+                      fill={barColor}
+                      fillOpacity={
+                        focusDataIndex === null || focusDataIndex === dataIndex
+                          ? 1
+                          : DIMMED_FILL_OPACITY
+                      }
+                    />
+                  ))}
+                </Bar>
+              )
             })
           ) : (
-            <Bar dataKey={dataKey} fill={color} maxBarSize={24}>
+            <Bar
+              dataKey={dataKey}
+              fill={color}
+              maxBarSize={24}
+              isAnimationActive={prefersReducedMotion ? false : undefined}
+            >
               {data?.map((_entry: ChartBarTick, index: number) => (
                 <Cell
                   className="cursor-pointer transition-colors"
@@ -257,8 +313,11 @@ export const ChartBar = ({
         </RechartBarChart>
       </ChartContainer>
 
-      {xKey === 'timestamp' && data && data.length > 0 && (
-        <div className="text-foreground-lighter -mt-6 flex items-center justify-between text-[10px] font-mono">
+      {hasDateRangeFooter && (
+        <div
+          className="text-foreground-lighter flex h-4 items-center justify-between text-[10px] font-mono"
+          style={{ paddingLeft: yAxisWidth + margin.left }}
+        >
           <span>{dayjs(data[0][xKey]).format(DateTimeFormat)}</span>
           <span>{dayjs(data[data.length - 1]?.[xKey]).format(DateTimeFormat)}</span>
         </div>

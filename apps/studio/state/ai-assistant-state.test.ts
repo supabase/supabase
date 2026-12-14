@@ -143,10 +143,10 @@ describe('whenAiAssistantInitialized', () => {
     const pending = whenAiAssistantInitialized(state)
     const droppedChatId = state.createChat({ name: 'Created too early' })
 
-    state.loadPersistedState({
+    const savedState = {
       projectRef: 'default',
       activeChatId: 'persisted-chat',
-      model: state.model,
+      model: 'gpt-5.4-nano',
       chats: {
         'persisted-chat': {
           id: 'persisted-chat',
@@ -156,10 +156,13 @@ describe('whenAiAssistantInitialized', () => {
           updatedAt: new Date(),
         },
       },
-    })
+    }
+    state.loadPersistedState(savedState)
     state.isInitialized = true
 
     expect(state.chats[droppedChatId]).toBeUndefined()
+    expect(state.activeChat?.name).toBe('Persisted chat')
+    expect(state).not.toHaveProperty('model')
 
     await pending
     const chatId = state.createChat({ name: 'Created after hydration' })

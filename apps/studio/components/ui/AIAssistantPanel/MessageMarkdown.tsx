@@ -1,7 +1,12 @@
-import dynamic from 'next/dynamic'
-import Link from 'next/link'
-import React, { isValidElement, memo, ReactNode, useMemo, type ReactElement } from 'react'
-import type { StreamdownProps } from 'streamdown'
+import React, {
+  isValidElement,
+  lazy,
+  memo,
+  ReactNode,
+  Suspense,
+  useMemo,
+  type ReactElement,
+} from 'react'
 import {
   Button,
   cn,
@@ -22,11 +27,12 @@ import { AssistantSnippetProps } from './AIAssistant.types'
 import { AssistantQueryCell } from './AssistantQueryCell'
 import { CollapsibleCodeBlock } from './CollapsibleCodeBlock'
 import { defaultUrlTransform, wrapPlaceholderUrls } from './Message.utils'
+import { blockedHtmlComponents, remarkEscapeRawHtml } from './remarkEscapeRawHtml'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
-const Streamdown = dynamic<StreamdownProps>(
-  () => import('streamdown').then((mod) => mod.Streamdown),
-  { ssr: false }
-)
+const Streamdown = lazy(() => import('streamdown').then((mod) => ({ default: mod.Streamdown })))
+
+const remarkPlugins = [remarkEscapeRawHtml]
 
 // Streamdown splits ordered lists with complex content (e.g. code blocks) into
 // separate <ol> elements. The `start` attribute preserves semantics for screen
@@ -97,9 +103,7 @@ export const Hyperlink = memo(({ href, children }: { href?: string; children?: R
 
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="default" className="opacity-100">
-              Cancel
-            </Button>
+            <Button className="opacity-100">Cancel</Button>
           </DialogClose>
           <DialogClose asChild>
             <Button asChild variant="primary" className="opacity-100">
@@ -108,7 +112,7 @@ export const Hyperlink = memo(({ href, children }: { href?: string; children?: R
                   Head to link
                 </a>
               ) : (
-                <Link href={safeUrl}>Head to link</Link>
+                <DynamicLink href={safeUrl}>Head to link</DynamicLink>
               )}
             </Button>
           </DialogClose>
@@ -130,7 +134,7 @@ const baseMarkdownComponents = {
   ),
 }
 
-export function MessageMarkdown({
+export const MessageMarkdown = memo(function MessageMarkdown({
   id,
   isLoading,
   readOnly,
@@ -159,6 +163,7 @@ export function MessageMarkdown({
     () => ({
       ...markdownComponents,
       ...baseMarkdownComponents,
+      ...blockedHtmlComponents,
       pre: (props: React.JSX.IntrinsicElements['pre']) => (
         <MarkdownPre id={id} isLoading={isLoading} readOnly={readOnly}>
           {props.children}
@@ -169,11 +174,17 @@ export function MessageMarkdown({
   )
 
   return (
-    <Streamdown className={className} components={allMarkdownComponents}>
-      {markdownSource}
-    </Streamdown>
+    <Suspense fallback={null}>
+      <Streamdown
+        className={className}
+        components={allMarkdownComponents}
+        remarkPlugins={remarkPlugins}
+      >
+        {markdownSource}
+      </Streamdown>
+    </Suspense>
   )
-}
+})
 
 export const MarkdownPre = ({
   children,

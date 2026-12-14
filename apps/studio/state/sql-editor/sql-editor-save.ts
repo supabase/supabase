@@ -5,10 +5,20 @@ import { buildUpsertPayload, isLoadedSnippet } from './sql-editor-rules'
 import type { StateSnippet, StateSnippetFolder } from './types'
 import type { UpsertContentPayload } from '@/data/content/content-upsert-mutation'
 import type { SnippetFolder } from '@/data/content/sql-folders-query'
+import { isStudioError } from '@/lib/errors/studio-errors'
 import { getErrorMessage } from '@/lib/get-error-message'
 import type { Notifier } from '@/lib/notifier'
 
 const GENERIC_ERROR_MESSAGE = 'an unexpected error occurred'
+const PAYLOAD_TOO_LARGE_STATUS = 413
+
+function getSnippetSaveErrorMessage(error: unknown): string {
+  // Retrying can't fix an oversized snippet, so tell the user what will
+  if (isStudioError(error) && error.code === PAYLOAD_TOO_LARGE_STATUS) {
+    return 'This snippet is too large to save. Shorten it or split it into smaller snippets.'
+  }
+  return `Failed to save snippet: ${getErrorMessage(error) ?? GENERIC_ERROR_MESSAGE}`
+}
 
 /**
  * The slice of the SQL editor store the save mechanism reads from and writes to.
@@ -81,20 +91,44 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     debounceMs = 1000,
   } = deps
 
-  async function saveSnippet({ id, projectRef, shouldInvalidate }: SaveSnippetArgs) {
+  // Autosave re-attempts on every edit, so a snippet that keeps failing would
+  // otherwise toast on each keystroke burst. Notify once per failure streak. Any
+  // successful persist (content or favorite) ends the streak.
+  const snippetsWithFailureNotified = new Set<string>()
+
+  type PersistResult = { status: 'skipped' | 'success' } | { status: 'error'; error: unknown }
+
+  /**
+   * Upsert a snippet's full current state and reflect the outcome in its
+   * `status`. Shared by the debounced content save and the immediate favorite
+   * save — the endpoint has no partial update, so both send the whole snippet.
+   */
+  async function persistSnippet(id: string, projectRef: string): Promise<PersistResult> {
     const snippet = state.snippets[id]?.snippet
     // Only persist a snippet whose content has been loaded — otherwise we would
     // PUT an empty content body and clobber the stored SQL.
-    if (snippet === undefined || !isLoadedSnippet(snippet)) return
+    if (snippet === undefined || !isLoadedSnippet(snippet)) return { status: 'skipped' }
 
     const payload = buildPayload(snippet, id)
     try {
       snippet.status = statusOnSaveStart(snippet.status)
       await upsertContent({ projectRef, payload })
-      if (shouldInvalidate) await invalidate(projectRef)
       snippet.status = statusOnSaveSuccess()
+      snippetsWithFailureNotified.delete(id)
+      return { status: 'success' }
     } catch (error) {
       snippet.status = statusOnSaveError(snippet.status)
+      return { status: 'error', error }
+    }
+  }
+
+  async function saveSnippet({ id, projectRef, shouldInvalidate }: SaveSnippetArgs) {
+    const result = await persistSnippet(id, projectRef)
+    if (result.status === 'success') {
+      if (shouldInvalidate) await invalidate(projectRef)
+    } else if (result.status === 'error' && !snippetsWithFailureNotified.has(id)) {
+      snippetsWithFailureNotified.add(id)
+      notify.error(getSnippetSaveErrorMessage(result.error))
     }
   }
 
@@ -103,6 +137,41 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
   /** Debounced per snippet id; rapid edits to one snippet coalesce to one save. */
   function scheduleSaveSnippet(args: SaveSnippetArgs) {
     memoizedSaveSnippet(args.id)(args)
+  }
+
+  /**
+   * Persist a snippet's favorite flag immediately, bypassing the debounce and
+   * save-mode policy that content edits go through. Any pending debounced
+   * content save for this id is cancelled since it would otherwise duplicate
+   * this request. `previousFavorite` is the value the caller applied the
+   * optimistic change over, so a failed save can roll back to exactly that —
+   * rather than inverting whatever the field happens to hold once the request
+   * settles, which could be wrong if the flag was toggled again in the meantime.
+   * Always invalidates on success — the Favorites nav section is backed by its
+   * own `favorite: true` query, not a live filter over this store, so it won't
+   * otherwise notice the flag changed.
+   */
+  async function saveFavorite({
+    id,
+    projectRef,
+    previousFavorite,
+  }: {
+    id: string
+    projectRef: string
+    previousFavorite: boolean
+  }) {
+    memoizedSaveSnippet(id).cancel()
+
+    const result = await persistSnippet(id, projectRef)
+    if (result.status === 'success') {
+      await invalidate(projectRef)
+    } else if (result.status === 'error') {
+      notify.error(
+        `Failed to update favorite: ${getErrorMessage(result.error) ?? GENERIC_ERROR_MESSAGE}`
+      )
+      const snippet = state.snippets[id]?.snippet
+      if (snippet) snippet.favorite = previousFavorite
+    }
   }
 
   async function createFolder({ projectRef, name, placeholderId }: CreateFolderArgs) {
@@ -141,6 +210,8 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
   return {
     /** Schedule a debounced save of the snippet with the given id. */
     saveSnippet: scheduleSaveSnippet,
+    /** Persist a snippet's favorite flag immediately. */
+    saveFavorite,
     /** Persist a new folder, swapping out its local placeholder. */
     createFolder,
     /** Persist a folder rename. */

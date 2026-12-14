@@ -1,5 +1,5 @@
 import { OAuthScope } from '@supabase/shared-types/out/constants'
-import { Check, ChevronDown } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useMemo, useState } from 'react'
 import {
@@ -25,7 +25,7 @@ import {
 import { InlineLink } from '@/components/ui/InlineLink'
 import { DOCS_URL } from '@/lib/constants'
 
-const OAUTH_SCOPES_DOCS_URL = `${DOCS_URL}/guides/platform/oauth-apps/oauth-scopes`
+const OAUTH_SCOPES_DOCS_URL = `${DOCS_URL}/guides/integrations/build-a-supabase-oauth-integration/oauth-scopes`
 const PERMISSION_DETAILS_TRIGGER_CLASSNAME =
   'mx-auto flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-xs text-foreground-lighter transition-colors hover:bg-surface-200 hover:text-foreground'
 
@@ -54,7 +54,7 @@ export const ScopeSection = ({
   return (
     <div className="first:border-t border-b flex flex-row space-x-1 text-sm text-foreground-light py-2 px-1">
       <div className="pt-0.5">
-        <Check className="size-4 text-brand" strokeWidth={1.5} />
+        <CheckIcon className="size-4 text-primary" strokeWidth={1.5} />
       </div>
       <div>
         <span className="font-semibold text-foreground">{permissions}</span> {description}
@@ -82,10 +82,16 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
     label: 'Data & authentication',
     items: [
       {
-        label: 'Database',
+        label: 'Database management',
         description: PERMISSIONS_DESCRIPTIONS.DATABASE,
         read: OAuthScope.DATABASE_READ,
         write: OAuthScope.DATABASE_WRITE,
+      },
+      {
+        label: 'Database token access',
+        description: 'connect to Postgres as the app’s database role with an access token.',
+        read: OAuthScope.DATABASE_TOKEN_ACCESS_READ,
+        write: OAuthScope.DATABASE_TOKEN_ACCESS_WRITE,
       },
       {
         label: 'Secrets',
@@ -299,7 +305,7 @@ export const AuthorizeRequesterDetails = ({
           <Collapsible open={showDetails} onOpenChange={setShowDetails} className="mt-2 space-y-2">
             <CollapsibleTrigger className={PERMISSION_DETAILS_TRIGGER_CLASSNAME}>
               <span>{showDetails ? 'Hide detailed permissions' : 'Show detailed permissions'}</span>
-              <ChevronDown
+              <ChevronDownIcon
                 className={cn('size-3.5 transition-transform', showDetails && 'rotate-180')}
               />
             </CollapsibleTrigger>

@@ -1,12 +1,16 @@
-import { LOCAL_STORAGE_KEYS } from 'common'
-import { AnimatePresence, motion } from 'framer-motion'
+import { LOCAL_STORAGE_KEYS, safeLocalStorage } from 'common'
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect } from 'react'
 import { Badge, Button } from 'ui'
 
 import { BannerCard } from '../BannerCard'
 import { useBannerStack } from '../BannerStackProvider'
+import { isExplorerBannerExposureDue } from './BannerExplorer.utils'
 import { useFeaturePreviewModal } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useTrack } from '@/lib/telemetry/track'
+
+let hasTrackedExposureThisPageLoad = false
 
 export const BannerExplorer = () => {
   const track = useTrack()
@@ -17,6 +21,20 @@ export const BannerExplorer = () => {
     LOCAL_STORAGE_KEYS.EXPLORER_BANNER_DISMISSED,
     false
   )
+
+  useEffect(() => {
+    if (hasTrackedExposureThisPageLoad) return
+    hasTrackedExposureThisPageLoad = true
+
+    const lastTrackedAt = safeLocalStorage.getItem(LOCAL_STORAGE_KEYS.EXPLORER_BANNER_EXPOSED_AT)
+    if (!isExplorerBannerExposureDue(lastTrackedAt)) return
+
+    safeLocalStorage.setItem(
+      LOCAL_STORAGE_KEYS.EXPLORER_BANNER_EXPOSED_AT,
+      new Date().toISOString()
+    )
+    track('explorer_banner_exposed')
+  }, [track])
 
   return (
     <BannerCard
@@ -68,7 +86,6 @@ export const BannerExplorer = () => {
         </div>
         <div className="flex gap-2">
           <Button
-            variant="default"
             size="tiny"
             onClick={() => {
               selectFeaturePreview(LOCAL_STORAGE_KEYS.UI_PREVIEW_EXPLORER)

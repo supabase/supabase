@@ -1,8 +1,8 @@
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { motion } from 'framer-motion'
-import { Eye, EyeOff } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { useParams } from 'common'
+import { EyeIcon, EyeOffIcon } from 'lucide-react'
+import { motion } from 'motion/react'
 import { parseAsString, useQueryStates } from 'nuqs'
 import { useRef, useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
@@ -49,7 +49,7 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [passwordHidden, setPasswordHidden] = useState(true)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
-  const router = useRouter()
+  const { returnTo } = useParams()
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { email: '', password: '' },
@@ -103,7 +103,6 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
       redirectTo = `${redirectUrlBase}/authorize?${authorizeParams.toString()}`
     } else {
       // Build the post-verification return path from returnTo and other query params.
-      const { returnTo } = router.query
       const fullPath = buildSignUpReturnPath(returnTo)
       const fullRedirectUrl = `${redirectUrlBase}${fullPath}`
       redirectTo = fullRedirectUrl
@@ -159,10 +158,9 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
               name="email"
               control={form.control}
               render={({ field }) => (
-                <FormItemLayout name="email" label="Email">
+                <FormItemLayout label="Email">
                   <FormControl>
                     <Input
-                      id="email"
                       autoComplete="email"
                       disabled={isSubmitting}
                       {...field}
@@ -178,11 +176,10 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
               name="password"
               control={form.control}
               render={({ field }) => (
-                <FormItemLayout name="password" label="Password">
-                  <FormControl>
-                    <div className="relative">
+                <FormItemLayout label="Password">
+                  <div className="relative">
+                    <FormControl>
                       <Input
-                        id="password"
                         type={passwordHidden ? 'password' : 'text'}
                         autoComplete="new-password"
                         placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
@@ -190,17 +187,16 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
                         onFocus={() => setShowConditions(true)}
                         disabled={isSubmitting}
                       />
-                      <Button
-                        variant="default"
-                        title={passwordHidden ? `Show password` : `Hide password`}
-                        aria-label={passwordHidden ? `Show password` : `Hide password`}
-                        className="absolute right-1 top-1 px-1.5"
-                        icon={passwordHidden ? <Eye /> : <EyeOff />}
-                        disabled={isSubmitting}
-                        onClick={() => setPasswordHidden((prev) => !prev)}
-                      />
-                    </div>
-                  </FormControl>
+                    </FormControl>
+                    <Button
+                      title={passwordHidden ? `Show password` : `Hide password`}
+                      aria-label={passwordHidden ? `Show password` : `Hide password`}
+                      className="absolute right-1 top-1 px-1.5"
+                      icon={passwordHidden ? <EyeIcon /> : <EyeOffIcon />}
+                      disabled={isSubmitting}
+                      onClick={() => setPasswordHidden((prev) => !prev)}
+                    />
+                  </div>
                 </FormItemLayout>
               )}
             />
@@ -227,6 +223,7 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
             </div>
 
             <Button
+              variant="primary"
               block
               form={formId}
               type="submit"

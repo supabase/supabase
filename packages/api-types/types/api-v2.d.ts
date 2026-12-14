@@ -4,33 +4,6 @@
  */
 
 export interface paths {
-  '/v1/webhooks/events': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Publish event
-     * @description Ingests and schedules a new webhook event to be published out to all subscribed endpoints.
-     *
-     *     In case of non-successful response status codes, early termination, networking issues,
-     *     requests to this endpoint should be retried until it succeeds, otherwise there is a risk of
-     *     loosing events.
-     *
-     *     `meta.idempotency_key` is used to ensure idempotency when retrying the requests and so it
-     *     must always be provided.
-     */
-    post: operations['v1-webhooks-events-post']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/v2/organizations/{slug}/integrations/github/connections': {
     parameters: {
       query?: never
@@ -57,6 +30,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v2/organizations/{slug}/maintenance/windows': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List maintenance windows of an organization
+     * @description Returns the weekly maintenance window for each region, with the open occurrence and the next five.
+     */
+    get: operations['v2-list-organization-maintenance-windows']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v2/organizations/{slug}/members': {
     parameters: {
       query?: never
@@ -72,6 +65,26 @@ export interface paths {
     put?: never
     post?: never
     delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/organizations/{slug}/members/{user_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Removes organization members
+     * @description Removes one or more organization members including their roles and project-scoped permissions.
+     */
+    delete: operations['v2-remove-organization-members']
     options?: never
     head?: never
     patch?: never
@@ -104,7 +117,11 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    get?: never
+    /**
+     * Lists pending organization invitations
+     * @description Returns a cursor-paginated list of invitations that have been sent but not yet accepted. Invitation links stop working 24 hours after `invited_at` (see `expires_at`), but an expired invitation stays listed and still blocks re-inviting the same email with the same SSO requirement until it is deleted. To resend, delete it first and create it again with the same `require_sso` value as the original request; revoking an invitation to the owner role requires an owner.
+     */
+    get: operations['v2-list-organization-invitations']
     put?: never
     /**
      * Creates organization invitations
@@ -369,6 +386,176 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v2/projects/{ref}/analytics/traces/{trace_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get spans for a trace
+     * @description Returns the spans of a distributed trace that belong to this project. Returns an empty list if nothing matches.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-trace']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/backups/download': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Download project backup */
+    post: operations['v2-download-project-backup']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/backups/downloadable-backups': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Gets backups that might be downloadable, but potentially not restorable. */
+    get: operations['v2-project-get-downloadable-backups']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/branches': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Create a database branch
+     * @description Creates a database branch from the specified project. Compute and disk size can be set here so the branch is provisioned at the requested size, instead of being resized after creation.
+     */
+    post: operations['v2-create-a-branch']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/compute': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List all compute instances
+     * @description Returns all compute instances you've previously deployed to the specified project.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-list-all-compute-instances']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/compute/{name}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Retrieve a compute instance
+     * @description Returns a compute instance along with the counts of its running instances. Poll this after a deploy until `build_state` leaves `building`.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-a-compute-instance']
+    put?: never
+    post?: never
+    /**
+     * Delete a compute instance
+     * @description Tombstones the compute instance. Its running instances and image are torn down asynchronously.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    delete: operations['v2-delete-a-compute-instance']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/compute/{name}/deploy': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Deploy a compute instance
+     * @description Creates the compute instance if it does not exist, building from a context staged through the uploads endpoint. The build runs asynchronously: this answers 202 and the compute instance reaches `build_state` `active` or `failed` later.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    post: operations['v2-deploy-a-compute-instance']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/compute/{name}/uploads': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Mint a presigned slot for a build-context upload
+     * @description PUT the `.tar.gz` build context to the returned `url` before `expires_at`, then deploy with the upload id as `context_upload_id`. The bytes go straight to storage — no management API request carries them.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    post: operations['v2-create-compute-instance-upload']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v2/projects/{ref}/config': {
     parameters: {
       query?: never
@@ -377,8 +564,10 @@ export interface paths {
       cookie?: never
     }
     /**
-     * [Alpha] Get a project's service configuration
+     * Get a project's service configuration
      * @description Returns the project's database, pooler, Auth, Data API, Realtime and Storage configuration — the same configuration a branch inherits from its base project. Each is the effective config, so a setting the project has never overridden is reported at its platform default rather than as null. Auth secrets are returned as an HMAC of their value. `storage` is read live from the storage service; the rest come from this platform's own records.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
      */
     get: operations['v2-get-project-config']
     put?: never
@@ -387,6 +576,225 @@ export interface paths {
     options?: never
     head?: never
     patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/database/clone/cloneable-backups': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List the valid physical backups that can be used to clone into a new project */
+    get: operations['v2-projects-database-cloneable-backups']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/database/clone/status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Retrieve the current status of an existing cloning process */
+    get: operations['v2-projects-database-clone-status']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/environments/{environment}/deploy': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Deploy an environment to its branches
+     * @description Starts a run on every branch that uses the environment: the default branch for `production`, every other branch for `development`. Runs are asynchronous. Poll each one with `GET /v1/projects/{project_ref}/actions/{workflow_run_id}`. A branch is skipped and listed with a `skipped_reason` when it is scheduled for deletion, not healthy (for example paused) or has no GitHub connection.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    post: operations['v2-deploy-environment']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/environments/{environment}/secrets': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List secrets of an environment
+     * @description Returns the names of the secrets. Secret values are never returned.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    get: operations['v2-list-environment-secrets']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/environments/{environment}/secrets/{name}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Create or replace a secret in an environment
+     * @description Encrypts the value with the environment's data encryption key and stores it. The value cannot be read back.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    put: operations['v2-set-environment-secret']
+    post?: never
+    /**
+     * Delete a secret from an environment
+     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    delete: operations['v2-delete-environment-secret']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/environments/{environment}/variables': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List variables of an environment
+     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    get: operations['v2-list-environment-variables']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/environments/{environment}/variables/{name}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Create or replace a variable in an environment
+     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    put: operations['v2-set-environment-variable']
+    post?: never
+    /**
+     * Delete a variable from an environment
+     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    delete: operations['v2-delete-environment-variable']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/functions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Deletes all Edge Functions from a project */
+    delete: operations['v2-delete-project-function']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/notebooks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List notebooks of a project
+     * @description Returns a cursor-paginated list of the project notebooks. Notebook bodies are omitted — read a single notebook to get its cells.
+     */
+    get: operations['v2-list-notebooks']
+    put?: never
+    /**
+     * Create a notebook
+     * @description Creates a notebook shared with everyone who has access to the project. Cell ids are assigned by the server and returned in the response.
+     */
+    post: operations['v2-create-notebook']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/notebooks/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get a notebook */
+    get: operations['v2-get-notebook']
+    put?: never
+    post?: never
+    /** Delete a notebook */
+    delete: operations['v2-delete-notebook']
+    options?: never
+    head?: never
+    /**
+     * Update a notebook
+     * @description Updates the attributes provided and leaves the rest untouched. Sending `content` replaces the whole notebook body.
+     */
+    patch: operations['v2-update-notebook']
     trace?: never
   }
   '/v2/projects/{ref}/private-link/associations': {
@@ -478,6 +886,426 @@ export interface paths {
     put?: never
     /** Previews transferring a project to a different organizations, shows eligibility and impact */
     post: operations['v2-preview-a-project-transfer']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Disable Warehouse replication and access
+     * @description Stops replication and removes the Warehouse publication, reader group, catalog access and query routing asynchronously. Stored Warehouse data is retained by default. Set delete_data=true to permanently delete the managed catalog schema and dedicated Storage bucket; destination SQL and Storage write permissions are also required. Legacy shared buckets and source Postgres tables are preserved. Reader memberships are not restored on re-enablement. Safe retries return the existing cleanup identity; changing an in-progress data policy returns a conflict. Poll the linked teardown for completion or partial cleanup failures.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    delete: operations['v2-disable-warehouse']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/capacity': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Inspect Warehouse capacity diagnostics
+     * @description Returns capacity, admission, assignment-wait, and activation measurements over a bounded time
+     *     range, using the project’s stored Warehouse placement. Use `since` or both `from` and `to`;
+     *     the default is the last 30 minutes.
+     *
+     *     Each measurement includes its definition, unit, aggregation, requested and effective ranges,
+     *     `rate_window_seconds`, source-sample freshness, availability, coverage, and full series with
+     *     dimension labels such as `reason`, `kind`, and `result`.
+     *
+     *     Executor invocations in flight are distinct from worker admission grants. Occupied admission
+     *     includes active plus pending grants. The configured admission limit does not imply an open
+     *     gate or spare capacity. Missing, stale, and insufficient observations remain unavailable or
+     *     `null`; they do not establish healthy or idle capacity.
+     *
+     *     Point timestamps are evaluation times; `last_sample_at` is the original source-sample time.
+     *     Rates and latency quantiles describe the effective rate window at each point, not the entire
+     *     requested range.
+     *
+     *     Each request returns up to eight measurements, and a failure of one measurement does not
+     *     discard the other results. No raw queries or backend selectors are accepted.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-warehouse-capacity']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/connection': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Warehouse Flight SQL connection details
+     * @description Returns the public Arrow Flight SQL endpoint resolved from the project's Warehouse routing, with TLS required on port 443. Status is configured availability and query connectivity is not checked, so DNS readiness does not prove a query will succeed. Login uses a role in the source project database with that role's existing password (postgres uses the project database password), including when the catalog and storage are in another project. The role needs supabase_warehouse_reader membership, which is separate from Management API authorization. No passwords, tokens, catalog credentials or private endpoints are returned, and endpoint, host and port are null unless status is available or pending. Example client: Databow. See the [Databow installation guide](https://docs.columnar.tech/databow/installation/) for setup instructions, then connect with `databow --driver flightsql --uri 'grpc+tls://<host>:443' --username postgres --password '<password>'`.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-warehouse-connection']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/enable': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Enable Warehouse replication
+     * @description Enables replication for the currently eligible tables in a schema, or the named tables in that schema. Resolves source identities under the mutation lock without a preview or revision. Repeating the same selection is safe; a different existing selection is rejected. Schema selection excludes future tables; selected partition roots include future partitions. Acceptance does not imply completed synchronization.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    post: operations['v2-enable-warehouse']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/ingestion-stats': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Inspect Warehouse ingestion throughput and WAL lag
+     * @description Returns DuckLake ingestion throughput and WAL lag from the authorized pipelines and their independently resolved ETL regions. Select from six measurements: events received/processed per second, bytes received/processed per second, replication WAL lag and receive WAL lag. All six are selected by default. Use since or both from and to; defaults to the last 30 minutes. Rates describe each effective rate window. Pipeline IDs and worker, replication-path or event-type dimensions are retained. WAL lag is bytes; negative sentinels become null. Processed throughput acknowledges destination acceptance, not guaranteed durability. Missing, stale and unavailable values remain null. No raw queries or backend selection are accepted. A failure of one measurement does not discard successful siblings. Maintenance, inline-flush and sampled storage-health measurements are available from storage-stats.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-warehouse-ingestion-stats']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/query-stats': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Inspect Warehouse workload query statistics
+     * @description Returns aggregate workload measurements over a bounded time range, using the project’s stored Warehouse placement. Use since or both from and to; the default is the last 30 minutes. Each measurement includes its definition, unit, aggregation, requested and effective ranges, rate_window_seconds, source-sample freshness, availability, and full series with dimension labels. Point timestamps are evaluation times; last_sample_at is the original source-sample time. Rates and latency quantiles describe the effective rate window at each point, not the entire requested range. Do not average interval percentiles into a whole-range percentile. Executor invocations include metadata/schema work and are not counts of user SQL statements. Timeouts are included in errors; cancellation is separate. Missing and unavailable values remain null. No query history, individual-query attribution, raw queries, or backend selectors are exposed. Each request returns up to eight measurements. A failure of one measurement does not discard the other results.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-warehouse-query-stats']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/replication/add': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Add source tables to Warehouse replication
+     * @description Adds one eligible source table or the currently eligible tables in a schema to an enabled Warehouse. Existing selections and layouts are preserved; already-selected tables are unchanged. Schema selection excludes future tables, except future partitions of selected partition roots. An active pipeline restarts once, interrupting replication for other tables; their in-progress initial copies may restart from scratch. A stopped pipeline remains stopped and requires an explicit start before copying. Initial copy adds source reads; duration is unknown. Unsafe reattachment of retained data is rejected. The response describes configuration and restart acceptance, not completed copy or streaming. Failures may have partial effects; inspect table and pipeline state before retrying.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    post: operations['v2-add-warehouse-replication']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/replication/remove': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Remove source tables from Warehouse replication
+     * @description Removes one selected source table or all selected tables in a schema as a batch. Source PostgreSQL rows and existing Warehouse data are retained. The retained copy stops receiving updates. An active pipeline restarts once, interrupting replication for other tables; their in-progress initial copies may restart from scratch. A stopped pipeline stays stopped. Removing an unselected target is unchanged. Removing the last target leaves Warehouse enabled with an empty selection. Publication changes and restart acceptance do not establish observed exclusion by active replication. Failures may have partial effects; inspect the selection and pipeline before retrying.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    post: operations['v2-remove-warehouse-replication']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/replication/restart': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start or restart Warehouse replication
+     * @description Starts a stopped managed pipeline or restarts a starting, started or failed pipeline, preserving the selected tables and saved layouts. Restart interrupts replication; in-progress initial copies may restart from scratch. If lost-slot recreation is configured, startup can rebuild destination tables. The response confirms acceptance only. Incomplete setup markers are preserved and require a successful setup retry. Inspect warehouse status for runtime diagnostics and observed table progress; these observations do not identify completion of this request. Inspect state before retrying an uncertain response.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    post: operations['v2-restart-warehouse-replication']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/replication/resync': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Reset and rebuild one Warehouse table
+     * @description Resets replication for one selected source table using its currently saved layout. Source rows, saved layouts and completed replication state for unrelated tables are preserved. In-progress initial copies of other tables may restart from scratch. The Warehouse copy is deleted and rebuilt when replication resumes; table reads may be unavailable, freshness can lag, and the source incurs additional reads. Stopping and restarting the pipeline interrupts replication for other tables. Duration is unknown. The pipeline must be started and initial sync enabled for the table before the reset. The immediate response retains ETL reset states; it does not establish recopy completion. Inspect warehouse tables get and warehouse status separately. Do not automatically retry an uncertain response: repeating this request may reset the table again. There is no server-side preview, revision check, idempotency key or operation polling.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    post: operations['v2-resync-warehouse-replication']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/setups': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Set up Warehouse or replace its replication selection
+     * @description Replaces the full selection, preserving existing placement and destination settings. Resolves source identities under the mutation lock. Empty selections asynchronously disable Warehouse while retaining data. Acceptance does not imply completed synchronization.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    post: operations['v2-create-warehouse-setup']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/setups/current': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Warehouse initial synchronization status
+     * @description Returns setup phases, linked tables, pipeline and routing state, and cleanup errors. A null table replication_state means no observation is available. Status succeeded requires initial copy, a running pipeline and ready routing; it does not verify query connectivity. Pass the selection_id returned by enable to reject a changed selection while waiting.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-warehouse-setup']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get consolidated Warehouse status and capabilities
+     * @description Returns provisioning, configured compute, replication, cleanup lifecycle and supported capabilities, including when individual dependencies are unavailable. Enabled Warehouse state is independent of the selected table count. Readiness is inferred from configuration and replication; query connectivity is not checked. Observation timestamps are retrieval times, separate from table sync lag, pipeline apply lag and feedback age. Read access remains available without a replication entitlement; mutation endpoints enforce their own entitlements and permissions. Runtime diagnostics classify current failures. Table errors and progress are explicitly current, last-known or unavailable; they do not establish completion of a particular restart or resync. Capabilities describe Management API operations: workload_metrics includes query-stats and capacity; query_explain does not describe SQL EXPLAIN through the Warehouse connection.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-warehouse-status']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/storage-stats': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Inspect Warehouse storage and maintenance statistics
+     * @description Returns up to eight DuckLake maintenance, inline-flush or sampled storage-health measurements from the authorized pipelines and their independently resolved ETL regions. Use since or both from and to; defaults to the last 30 minutes. Rates describe each effective rate window. Pipeline IDs and allowed operation, outcome, table or controller-process dimensions are retained. Table summary means are observations across tables and time, not current inventories. Sampled health has unknown observation freshness: last_sample_at is scrape receipt, not a successful recent health sample. Catalog-wide metrics require the collector exclusive-ownership gate; shared catalogs remain unavailable. Maintenance pause outcomes differ from run outcomes, and result availability is per controller process without global latest-run ordering. Missing, stale and unavailable values remain null. No raw queries or backend selection are accepted. A failure of one measurement does not discard successful siblings. Throughput and WAL lag are available from ingestion-stats.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-warehouse-storage-stats']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/tables': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List tables replicated to Warehouse
+     * @description Lists the source tables selected for Warehouse replication with their replication status and freshness, from the same observations as the Warehouse status. Freshness comes from the replication slot that carries each table: its own sync slot until it follows changes, then the pipeline apply slot; one slot never stands in for the other. lag_ms is that slot's flush lag. Postgres reports no lag time for a caught-up slot without new WAL, so lag_ms can be null while replication_feedback.flush_lag_bytes is 0; neither is ever filled with zero when unknown. observed_at is when the API read the replication state, not when data last synchronized. A stopped, failed or unreadable pipeline reports its tables as stopped or unknown rather than live, and keeps each table's last recorded state. Returns an empty list when Warehouse is not set up, its publication is missing, or it is being disabled or failed to clean up.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-list-warehouse-tables']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/tables/{table_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get a table replicated to Warehouse
+     * @description Returns one source table selected for Warehouse replication by its source OID, from the same observations and with the same status and freshness attributes as the Warehouse tables list. Returns 404 when the table is not selected for replication, including when Warehouse is not set up, its publication is missing, or it is being disabled.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-warehouse-table']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/tables/{table_id}/layout': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get the layout of a table replicated to Warehouse
+     * @description Returns the sorting and partitioning rules saved for one replicated table, by source OID, beside the layout the DuckLake catalog records for it. The two are reported separately and can differ: the replicator applies saved rules when it starts and then hourly, and a stopped pipeline applies them on its next start. observation_status reports whether the catalog was read; desired rules are returned even when it was not. A catalog layout governs files written after it changes and does not establish that existing files are sorted or partitioned. Returns 404 when the table is not replicated, including when Warehouse is not set up, is being disabled or failed to clean up.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-warehouse-table-layout']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Update the layout of a table replicated to Warehouse
+     * @description Updates saved sorting and partitioning rules for one source table object identifier (OID). Provide sort_by or partition_by; empty and reset-only patches are rejected. Omitted settings are preserved. Null makes a setting unmanaged. An empty partition list clears partitioning, and the none sort selector clears sorting. The backend validates the source schema and preserves other tables. When the layout changes, an active pipeline is restarted. A stopped pipeline stays stopped. reset_table defaults to false, preserving historical files and replication progress. When the layout changes, --reset-table resets the table and copies it again. This requires initial sync to be enabled. Reads are disrupted during the copy. An unchanged layout never restarts the pipeline or resets the table. Acceptance and application_status report orchestration. Run warehouse tables layout get to compare the desired and observed rules. Run warehouse tables get to check table replication status. These reads do not establish completion of this specific update. There is no revision, idempotency, resolved preview, or durable operation contract. A failed update can leave partial effects, including a completed reset. Inspect the saved layout, pipeline, and table state before retrying.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    patch: operations['v2-update-warehouse-table-layout']
+    trace?: never
+  }
+  '/v2/projects/{ref}/warehouse/teardowns/current': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Warehouse cleanup status
+     * @description Reads the current durable cleanup state without contacting ETL. Disabling means cleanup is in progress; disabled means cleanup completed; deletion_failed means cleanup may be partial. The original data policy and failure reason remain available. Optionally supply operation_id to observe a specific disable attempt. Returns a conflict if no cleanup state is available or the supplied identity does not match the current operation.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-warehouse-teardown']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -637,7 +1465,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v2/projects/{ref}/workers': {
+  '/v2/public/usage-meter-catalog': {
     parameters: {
       query?: never
       header?: never
@@ -645,76 +1473,14 @@ export interface paths {
       cookie?: never
     }
     /**
-     * [Alpha] List all workers
-     * @description Returns all workers you've previously deployed to the specified project.
+     * Get the usage meter catalog
+     * @description Returns the definition of every usage meter: unit, aggregation semantics, variants, breakdown and docs link. The catalog describes usage only. It holds no prices or quotas.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
      */
-    get: operations['v2-list-all-workers']
+    get: operations['v2-get-usage-meter-catalog']
     put?: never
     post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/workers/{name}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * [Alpha] Retrieve a worker
-     * @description Returns a worker along with its instance tally. Poll this after a deploy until `build_state` leaves `building`.
-     */
-    get: operations['v2-get-a-worker']
-    put?: never
-    post?: never
-    /**
-     * [Alpha] Delete a worker
-     * @description Tombstones the worker. Its instances and image are torn down asynchronously.
-     */
-    delete: operations['v2-delete-a-worker']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/workers/{name}/deploy': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * [Alpha] Deploy a worker
-     * @description Creates the worker if it does not exist, building from a context staged through the uploads endpoint. The build runs asynchronously: this answers 202 and the worker reaches `build_state` `active` or `failed` later.
-     */
-    post: operations['v2-deploy-a-worker']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/workers/{name}/uploads': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * [Alpha] Mint a presigned slot for a build-context upload
-     * @description PUT the `.tar.gz` build context to the returned `url` before `expires_at`, then deploy with the upload id as `context_upload_id`. The bytes go straight to storage — no management API request carries them.
-     */
-    post: operations['v2-create-worker-upload']
     delete?: never
     options?: never
     head?: never
@@ -726,10 +1492,89 @@ export type webhooks = Record<string, never>
 export interface components {
   schemas: {
     APIErrorObject: {
-      code: string
+      /** @enum {string} */
+      code:
+        | 'bad_request'
+        | 'conflict'
+        | 'forbidden'
+        | 'internal_server_error'
+        | 'not_found'
+        | 'payment_required'
+        | 'rate_limit_exceeded'
+        | 'request_timeout'
+        | 'request_too_large'
+        | 'unauthorized'
+        | 'validation_failed'
+        | 'warehouse_selection_empty'
+        | 'warehouse_selection_conflict'
+        | 'warehouse_selection_changed'
+        | 'warehouse_lifecycle_conflict'
+        | 'warehouse_setup_invalid'
+        | 'warehouse_not_found'
+        | 'warehouse_metrics_unavailable'
+        | 'warehouse_setup_unavailable'
+        | 'agentic_credential_not_found'
+        | 'backup_unsupported'
+        | 'branch_admin_required'
+        | 'compute_build_context_too_large'
+        | 'compute_build_in_progress'
+        | 'compute_deploy_rate_limit_exceeded'
+        | 'compute_instance_limit_exceeded'
+        | 'compute_instance_not_found'
+        | 'compute_not_enabled'
+        | 'compute_request_rejected'
+        | 'compute_unavailable'
+        | 'environment_deploy_launch_failed'
+        | 'environment_deploy_partially_failed'
+        | 'environment_root_project_required'
+        | 'environment_secret_not_found'
+        | 'environment_variable_already_exists'
+        | 'environment_variable_limit_reached'
+        | 'environment_variable_not_found'
+        | 'notebook_cell_duplicate'
+        | 'notebook_cell_unknown'
+        | 'notebook_disabled'
+        | 'notebook_not_found'
+        | 'notebook_sort_invalid'
+        | 'organization_invitation_email_delivery_failed'
+        | 'organization_invitations_partially_failed'
+        | 'organization_inviter_email_missing'
+        | 'organization_role_name_invalid'
+        | 'organization_role_not_entitled'
+        | 'pagination_cursor_invalid'
+        | 'project_branch_resync_unsupported'
+        | 'project_not_found'
+        | 'project_privatelink_disabled'
+        | 'project_transfer_disabled'
+        | 'delivery_not_found'
+        | 'endpoint_disabled'
+        | 'endpoint_event_type_not_subscribed'
+        | 'endpoint_not_found'
+        | 'endpoint_url_unresolvable'
+        | 'webhooks_access_disabled'
       description?: string
       id?: string
-      issues?: components['schemas']['APIErrorObject'][]
+      issues?: {
+        code: string
+        description?: string
+        id?: string
+        links?: {
+          [key: string]: {
+            describedby?: string
+            href: string
+            meta?: {
+              [key: string]: unknown
+            }
+            rel?: string
+            title?: string
+            type?: string
+          }
+        }
+        message: string
+        meta?: {
+          [key: string]: unknown
+        }
+      }[]
       links?: {
         [key: string]: {
           describedby?: string
@@ -746,6 +1591,46 @@ export interface components {
       meta?: {
         [key: string]: unknown
       }
+    }
+    CloneableBackupsResponse_Output: {
+      data: {
+        attributes: {
+          inserted_at: string
+          is_physical_backup: boolean
+          project_ref: string
+          /** @enum {string} */
+          status: 'COMPLETED' | 'FAILED' | 'PENDING' | 'REMOVED' | 'ARCHIVED' | 'CANCELLED'
+        }
+        id: number
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'project_cloneable_backup'
+      }[]
+    }
+    CloneStatusResponse_Output: {
+      data: {
+        attributes: {
+          inserted_at: string | null
+          /**
+           * @description The cloning status
+           * @enum {string}
+           */
+          status: 'COMPLETED' | 'IN_PROGRESS' | 'FAILED' | 'REMOVED'
+          /** @description The destination cloned project */
+          target_project: {
+            name: string
+            ref: string
+          }
+          updated_at: string | null
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'project_clone_status'
+      }[]
     }
     CreateLogDrainRequestOpenApi: {
       data: {
@@ -840,30 +1725,48 @@ export interface components {
         type: 'log_drain'
       }
     }
-    ErrorResponseBody: {
-      error: components['schemas']['ErrorResponseBodyAPIErrorObject']
-    }
-    ErrorResponseBodyAPIErrorObject: {
-      code: string
-      description?: string
-      id?: string
-      issues?: components['schemas']['ErrorResponseBodyAPIErrorObject'][]
-      links?: {
-        [key: string]: {
-          describedby?: string
-          href: string
-          meta?: {
-            [key: string]: unknown
-          }
-          rel?: string
-          title?: string
-          type?: string
+    DownloadableBackupsResponse_Output: {
+      data: {
+        attributes: {
+          inserted_at: string
+          is_physical_backup: boolean
+          project_ref: string
+          /** @enum {string} */
+          status: 'COMPLETED' | 'FAILED' | 'PENDING' | 'REMOVED' | 'ARCHIVED' | 'CANCELLED'
         }
+        id: number
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'project_downloadable_backup'
+      }[]
+    }
+    DownloadBackupBody: {
+      data: {
+        id: number
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'project_backup_file_url'
       }
-      message: string
-      meta?: {
-        [key: string]: unknown
+    }
+    DownloadBackupResponse_Output: {
+      data: {
+        attributes: {
+          file_url: string
+        }
+        id: number
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'project_backup_file_url'
       }
+    }
+    ErrorResponseBody: {
+      error: components['schemas']['APIErrorObject']
     }
     ListLogDrainsResponse_Output: {
       data: {
@@ -921,7 +1824,7 @@ export interface components {
                 port?: number
                 structured_data?: string
                 /** @default false */
-                tls?: boolean
+                tls: boolean
               }
             | {
                 access_key_id?: string
@@ -938,15 +1841,15 @@ export interface components {
             | {
                 endpoint?: string
                 /** @default true */
-                gzip?: boolean
+                gzip: boolean
                 /** @default {} */
-                headers?: {
+                headers: {
                   [key: string]: string
                 }
                 /** @default http/protobuf */
-                protocol?: string
+                protocol: string
               }
-          description?: string
+          description?: string | null
           name: string
         }
         id: string
@@ -956,6 +1859,37 @@ export interface components {
          */
         type: 'log_drain'
       }[]
+    }
+    ListSpansResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Span duration in nanoseconds */
+          duration_ns: number
+          /** @description Parent span ID, or null for a root span or when the parent is not visible */
+          parent_span_id: string | null
+          service_name: string
+          /** @description internal, client, server, producer or consumer */
+          span_kind: string
+          span_name: string
+          /** @description Span start, ISO 8601 UTC */
+          start_time: string
+          /** @description unset, ok or error */
+          status_code: string
+        }
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'span'
+      }[]
+      meta: {
+        /**
+         * @description Spans that are untagged or sampled are missing
+         * @enum {boolean}
+         */
+        partial: true
+      }
     }
     LogDrainResponse_Output: {
       data: {
@@ -1013,7 +1947,7 @@ export interface components {
                 port?: number
                 structured_data?: string
                 /** @default false */
-                tls?: boolean
+                tls: boolean
               }
             | {
                 access_key_id?: string
@@ -1030,15 +1964,15 @@ export interface components {
             | {
                 endpoint?: string
                 /** @default true */
-                gzip?: boolean
+                gzip: boolean
                 /** @default {} */
-                headers?: {
+                headers: {
                   [key: string]: string
                 }
                 /** @default http/protobuf */
-                protocol?: string
+                protocol: string
               }
-          description?: string
+          description?: string | null
           name: string
         }
         id: string
@@ -1168,6 +2102,153 @@ export interface components {
         type: 'log_drain'
       }
     }
+    UsageMeterCatalogResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Display-only split of the quantity, or null when the meter has none. */
+          breakdown: {
+            /** @description What the breakdown splits the quantity by. */
+            description: string
+            /** @description Keys a usage record can carry in this breakdown. */
+            keys: {
+              /**
+               * @description Customer-facing name of the key.
+               * @example Storage
+               */
+              display_name: string
+              /**
+               * @description Breakdown key.
+               * @example storage
+               */
+              key: string
+            }[]
+            /**
+             * @description Name of the breakdown.
+             * @example egress_source
+             */
+            name: string
+          } | null
+          /**
+           * @description How hourly values are aggregated over a billing cycle.
+           * @enum {string}
+           */
+          cycle_aggregation: 'sum' | 'max' | 'last'
+          /**
+           * @description Unit of the billing-cycle total for meters billed in unit-hours, or null for other meters.
+           * @example GB-hours
+           */
+          cycle_display_unit: string | null
+          /** @description What the meter measures. */
+          description: string
+          /**
+           * @description What to show as current usage: the cycle-to-date sum, the peak so far, or the latest level.
+           * @enum {string}
+           */
+          display_aggregation: 'sum' | 'max' | 'last'
+          /**
+           * @description Divide a quantity in the base unit by this to get the display unit.
+           * @example 1000000000
+           */
+          display_divisor: number
+          /** @description Customer-facing meter name. */
+          display_name: string
+          /**
+           * @description Unit to show to customers.
+           * @example GB
+           */
+          display_unit: string
+          /** @description Documentation of the meter, if any. */
+          docs_url: string | null
+          /**
+           * @description How the value of an hour is reduced for meters that record a level, or null for other meters.
+           * @enum {string|null}
+           */
+          hour_value: 'max_in_hour' | 'last_in_hour' | null
+          /**
+           * @description How hourly values combine. `counter` values add up, `gauge_max` values are peaks, and `gauge_last` values are cycle-to-date totals where only the latest hour counts.
+           * @enum {string}
+           */
+          kind: 'counter' | 'gauge_max' | 'gauge_last'
+          /** @description The unit the meter is priced in, or null when not known. */
+          price_unit: {
+            /**
+             * @description Unit the meter is priced in.
+             * @example GB
+             */
+            unit: string
+          } | null
+          /** @description Identifier of the meter that replaces this one, for deprecated meters. */
+          replaced_by: string | null
+          /**
+           * @description What the resource identifier of a usage record refers to.
+           * @enum {string}
+           */
+          resource_type: 'database' | 'none'
+          /**
+           * @description Product the meter belongs to.
+           * @enum {string}
+           */
+          service:
+            | 'database'
+            | 'storage'
+            | 'realtime'
+            | 'functions'
+            | 'auth'
+            | 'networking'
+            | 'observability'
+          /**
+           * @description Whether the meter is still produced.
+           * @enum {string}
+           */
+          status: 'active' | 'deprecated'
+          /**
+           * @description Base unit of recorded quantities.
+           * @enum {string}
+           */
+          unit:
+            | 'hour'
+            | 'byte'
+            | 'gigabyte'
+            | 'iops'
+            | 'mbps'
+            | 'connection'
+            | 'message'
+            | 'event'
+            | 'invocation'
+            | 'minute'
+            | 'user'
+            | 'image'
+          /** @description Priced variants of the meter. */
+          variants: {
+            /**
+             * @description Customer-facing variant name.
+             * @example Large
+             */
+            display_name: string
+            /**
+             * @description Variant identifier, unique within the meter.
+             * @example large
+             */
+            id: string
+            /**
+             * @description Whether the variant is still produced.
+             * @enum {string}
+             */
+            status: 'active' | 'deprecated'
+          }[]
+        }
+        /**
+         * @description Stable meter identifier. Never renamed or reused.
+         * @example replica_compute_hours
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'usage_meter'
+      }[]
+    }
     V2AssignOrganizationMemberRoleRequest: {
       data: {
         attributes: {
@@ -1184,13 +2265,182 @@ export interface components {
            * @example developer
            * @enum {string}
            */
-          role: 'owner' | 'administrator' | 'developer' | 'read-only'
+          role: 'owner' | 'administrator' | 'developer' | 'read-only' | 'no-access'
         }
         /**
          * @description Resource type.
          * @enum {string}
          */
         type: 'organization_member_role'
+      }
+    }
+    V2BranchResponse_Output: {
+      data: {
+        attributes: {
+          /**
+           * Format: date-time
+           * @description Creation timestamp.
+           */
+          created_at: string
+          /** @description Git branch being tracked. */
+          git_branch?: string
+          /** @description Whether this is the default branch of the project. */
+          is_default: boolean
+          /** @description Name of the branch. */
+          name: string
+          /**
+           * Format: uri
+           * @description HTTP endpoint receiving branch status updates.
+           */
+          notify_url?: string
+          /** @description Ref of the project it branches from. */
+          parent_project_ref: string
+          /** @description Whether the branch is kept when its git branch is deleted or its PR is merged. */
+          persistent: boolean
+          /** @description Ref of the project backing this branch. */
+          project_ref: string
+          /**
+           * Format: date-time
+           * @description Last update timestamp.
+           */
+          updated_at: string
+          /** @description Whether the branch is seeded from the project's data. */
+          with_data: boolean
+        }
+        /**
+         * Format: uuid
+         * @description ID of the branch.
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'branch'
+      }
+    }
+    V2ComputeInstanceResponse_Output: {
+      data: {
+        attributes: {
+          /** @enum {string} */
+          build_state: 'building' | 'active' | 'failed'
+          deleting?: boolean
+          image_version?: string
+          instances?: {
+            declared: number
+            live: number
+            ready: number
+            stale: number
+          }
+          instances_error?: string
+          secret_generation: string
+          spec: {
+            exposure: string
+            instances: number
+            runtime?: string
+            secrets_scope?:
+              | (
+                  | ('all' | 'supabase' | 'none')
+                  | {
+                      secret_name: string
+                    }[]
+                )
+              | null
+            size: string
+          }
+          state_reason?: string
+        }
+        /**
+         * @description Compute instance name.
+         * @example hello-world
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'project_compute_instance'
+      }
+    }
+    V2ComputeInstanceUploadResponse_Output: {
+      data: {
+        attributes: {
+          /** @description When the slot stops accepting the upload. */
+          expires_at: string
+          /** @example PUT */
+          method: string
+          /** @description Presigned destination for the `.tar.gz` build context. */
+          url: string
+        }
+        /**
+         * @description Upload id to pass to the deploy endpoint as `context_upload_id`.
+         * @example cafe0000000000000000000000000000
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'project_compute_instance_upload'
+      }
+    }
+    V2CreateBranchRequest: {
+      data: {
+        attributes: {
+          /** @description Desired disk size in GB. Omit this field to default to the smallest disk size available on the plan. */
+          desired_disk_size_gb?: number
+          /**
+           * @description Desired instance size. Omit this field to always default to the smallest possible size.
+           * @enum {string}
+           */
+          desired_instance_size?:
+            | 'nano'
+            | 'micro'
+            | 'small'
+            | 'medium'
+            | 'large'
+            | 'xlarge'
+            | '2xlarge'
+            | '4xlarge'
+            | '8xlarge'
+            | '12xlarge'
+            | '16xlarge'
+            | '24xlarge'
+            | '24xlarge_optimized_memory'
+            | '24xlarge_optimized_cpu'
+            | '24xlarge_high_memory'
+            | '48xlarge'
+            | '48xlarge_optimized_memory'
+            | '48xlarge_optimized_cpu'
+            | '48xlarge_high_memory'
+          /**
+           * @description Git branch to track. Must exist on the connected GitHub repository when the project has one.
+           * @example feature/login-page
+           */
+          git_branch?: string
+          /**
+           * @description Name of the branch.
+           * @example preview-login-page
+           */
+          name: string
+          /**
+           * Format: uri
+           * @description HTTP endpoint to receive branch status updates.
+           * @example https://example.com/webhooks/branches
+           */
+          notify_url?: string
+          /** @description Whether the branch is kept when its git branch is deleted or its PR is merged. */
+          persistent?: boolean
+          /** @description Region to create the branch in. Omit to inherit the region of the project it branches from. */
+          region?: string
+          /** @description Whether to seed the branch from the project's latest physical backup. */
+          with_data?: boolean
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'branch'
       }
     }
     V2CreateInvitationsRequest: {
@@ -1212,11 +2462,11 @@ export interface components {
           }[]
           require_sso?: boolean
           /**
-           * @description Role name to assign. Must be on a Team or Enterprise plan to use the read-only role.
+           * @description Role name to assign. Must be on an Enterprise plan to use the read-only or no-access roles. no-access grants no project visibility until project-scoped roles are assigned separately.
            * @example developer
            * @enum {string}
            */
-          role: 'owner' | 'administrator' | 'developer' | 'read-only'
+          role: 'owner' | 'administrator' | 'developer' | 'read-only' | 'no-access'
         }
         /**
          * @description Resource type.
@@ -1242,7 +2492,66 @@ export interface components {
         type: 'organization_invitation'
       }[]
       error?: {
-        code: string
+        /** @enum {string} */
+        code:
+          | 'bad_request'
+          | 'conflict'
+          | 'forbidden'
+          | 'internal_server_error'
+          | 'not_found'
+          | 'payment_required'
+          | 'rate_limit_exceeded'
+          | 'request_timeout'
+          | 'request_too_large'
+          | 'unauthorized'
+          | 'validation_failed'
+          | 'warehouse_selection_empty'
+          | 'warehouse_selection_conflict'
+          | 'warehouse_selection_changed'
+          | 'warehouse_lifecycle_conflict'
+          | 'warehouse_setup_invalid'
+          | 'warehouse_not_found'
+          | 'warehouse_metrics_unavailable'
+          | 'warehouse_setup_unavailable'
+          | 'agentic_credential_not_found'
+          | 'backup_unsupported'
+          | 'branch_admin_required'
+          | 'compute_build_context_too_large'
+          | 'compute_build_in_progress'
+          | 'compute_deploy_rate_limit_exceeded'
+          | 'compute_instance_limit_exceeded'
+          | 'compute_instance_not_found'
+          | 'compute_not_enabled'
+          | 'compute_request_rejected'
+          | 'compute_unavailable'
+          | 'environment_deploy_launch_failed'
+          | 'environment_deploy_partially_failed'
+          | 'environment_root_project_required'
+          | 'environment_secret_not_found'
+          | 'environment_variable_already_exists'
+          | 'environment_variable_limit_reached'
+          | 'environment_variable_not_found'
+          | 'notebook_cell_duplicate'
+          | 'notebook_cell_unknown'
+          | 'notebook_disabled'
+          | 'notebook_not_found'
+          | 'notebook_sort_invalid'
+          | 'organization_invitation_email_delivery_failed'
+          | 'organization_invitations_partially_failed'
+          | 'organization_inviter_email_missing'
+          | 'organization_role_name_invalid'
+          | 'organization_role_not_entitled'
+          | 'pagination_cursor_invalid'
+          | 'project_branch_resync_unsupported'
+          | 'project_not_found'
+          | 'project_privatelink_disabled'
+          | 'project_transfer_disabled'
+          | 'delivery_not_found'
+          | 'endpoint_disabled'
+          | 'endpoint_event_type_not_subscribed'
+          | 'endpoint_not_found'
+          | 'endpoint_url_unresolvable'
+          | 'webhooks_access_disabled'
         description?: string
         id?: string
         issues?: {
@@ -1287,6 +2596,118 @@ export interface components {
         meta?: {
           [key: string]: unknown
         }
+      }
+    }
+    V2CreateNotebookRequest: {
+      data: {
+        attributes: {
+          content: {
+            cells: (
+              | ({
+                  id?: string
+                  text: string
+                  /** @enum {string} */
+                  type: 'markdown'
+                } & {
+                  [key: string]: unknown
+                })
+              | ({
+                  /** @description Chart configuration, retained even while `view` is `table`. */
+                  chart?: {
+                    cumulative: boolean
+                    /** @enum {string} */
+                    scale: 'linear' | 'log'
+                    show_labels: boolean
+                    /** @enum {string} */
+                    type: 'bar' | 'line'
+                    /** @description Result column used for the x axis. */
+                    x_column: string
+                    y_series: ({
+                      /** @description Result column plotted as a series. */
+                      column: string
+                    } & {
+                      [key: string]: unknown
+                    })[]
+                  } & {
+                    [key: string]: unknown
+                  }
+                  /** @description Read replica to run against. Omit to use the primary database. */
+                  database_identifier?: string
+                  id?: string
+                  /** @default 100 */
+                  row_limit?: number
+                  /** @description SQL run against the project database. */
+                  sql: string
+                  title?: string
+                  /** @enum {string} */
+                  type: 'database'
+                  /** @enum {string} */
+                  view?: 'table' | 'chart'
+                } & {
+                  [key: string]: unknown
+                })
+              | ({
+                  /** @description Chart configuration, retained even while `view` is `table`. */
+                  chart?: {
+                    cumulative: boolean
+                    /** @enum {string} */
+                    scale: 'linear' | 'log'
+                    show_labels: boolean
+                    /** @enum {string} */
+                    type: 'bar' | 'line'
+                    /** @description Result column used for the x axis. */
+                    x_column: string
+                    y_series: ({
+                      /** @description Result column plotted as a series. */
+                      column: string
+                    } & {
+                      [key: string]: unknown
+                    })[]
+                  } & {
+                    [key: string]: unknown
+                  }
+                  id?: string
+                  /** @description SQL run against the project logs. */
+                  sql: string
+                  time_range:
+                    | ({
+                        /** @description ISO 8601 end of the range. */
+                        end: string
+                        /** @description ISO 8601 start of the range. */
+                        start: string
+                        /** @enum {string} */
+                        type: 'absolute'
+                      } & {
+                        [key: string]: unknown
+                      })
+                    | ({
+                        amount: number
+                        /** @enum {string} */
+                        type: 'relative'
+                        /** @enum {string} */
+                        unit: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year'
+                      } & {
+                        [key: string]: unknown
+                      })
+                  title?: string
+                  /** @enum {string} */
+                  type: 'log'
+                  /** @enum {string} */
+                  view?: 'table' | 'chart'
+                } & {
+                  [key: string]: unknown
+                })
+            )[]
+          }
+          description?: string
+          favorite?: boolean
+          name: string
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'notebook'
       }
     }
     V2CreatePrivateLinkAssociationRequest: {
@@ -1340,7 +2761,7 @@ export interface components {
         type: 'organization_invitation'
       }[]
     }
-    V2DeployWorkerRequest: {
+    V2DeployComputeInstanceRequest: {
       data: {
         attributes: {
           /** @description Id of a build context staged through the uploads endpoint. Required unless `runtime` is set. */
@@ -1352,6 +2773,14 @@ export interface components {
             instances: number
             /** @example node */
             runtime?: string
+            secrets_scope?:
+              | (
+                  | ('all' | 'supabase' | 'none')
+                  | {
+                      secret_name: string
+                    }[]
+                )
+              | null
             /** @example 2gb-1vcpu */
             size: string
           }
@@ -1360,8 +2789,257 @@ export interface components {
          * @description Resource type.
          * @enum {string}
          */
-        type: 'project_worker'
+        type: 'project_compute_instance'
       }
+    }
+    V2DeployEnvironmentResponse_Output: {
+      data: {
+        attributes: {
+          /**
+           * Format: uuid
+           * @description ID of the branch.
+           */
+          branch_id: string
+          /** @description Name of the branch. */
+          branch_name: string
+          /** @description Ref of the project backing the branch. */
+          project_ref: string
+          /**
+           * @description Why no run was started: the branch is scheduled for deletion, its project is not `ACTIVE_HEALTHY` (for example paused) or it has no GitHub connection (the project is not connected to a repository or the branch tracks no git branch).
+           * @enum {string}
+           */
+          skipped_reason?: 'deletion_scheduled' | 'project_not_healthy' | 'no_git_connection'
+          /** @description ID of the run started on the branch. Poll it with `GET /v1/projects/{project_ref}/actions/{workflow_run_id}`. */
+          workflow_run_id?: string
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'environment_deployment'
+      }[]
+      error?: {
+        /** @enum {string} */
+        code:
+          | 'bad_request'
+          | 'conflict'
+          | 'forbidden'
+          | 'internal_server_error'
+          | 'not_found'
+          | 'payment_required'
+          | 'rate_limit_exceeded'
+          | 'request_timeout'
+          | 'request_too_large'
+          | 'unauthorized'
+          | 'validation_failed'
+          | 'warehouse_selection_empty'
+          | 'warehouse_selection_conflict'
+          | 'warehouse_selection_changed'
+          | 'warehouse_lifecycle_conflict'
+          | 'warehouse_setup_invalid'
+          | 'warehouse_not_found'
+          | 'warehouse_metrics_unavailable'
+          | 'warehouse_setup_unavailable'
+          | 'agentic_credential_not_found'
+          | 'backup_unsupported'
+          | 'branch_admin_required'
+          | 'compute_build_context_too_large'
+          | 'compute_build_in_progress'
+          | 'compute_deploy_rate_limit_exceeded'
+          | 'compute_instance_limit_exceeded'
+          | 'compute_instance_not_found'
+          | 'compute_not_enabled'
+          | 'compute_request_rejected'
+          | 'compute_unavailable'
+          | 'environment_deploy_launch_failed'
+          | 'environment_deploy_partially_failed'
+          | 'environment_root_project_required'
+          | 'environment_secret_not_found'
+          | 'environment_variable_already_exists'
+          | 'environment_variable_limit_reached'
+          | 'environment_variable_not_found'
+          | 'notebook_cell_duplicate'
+          | 'notebook_cell_unknown'
+          | 'notebook_disabled'
+          | 'notebook_not_found'
+          | 'notebook_sort_invalid'
+          | 'organization_invitation_email_delivery_failed'
+          | 'organization_invitations_partially_failed'
+          | 'organization_inviter_email_missing'
+          | 'organization_role_name_invalid'
+          | 'organization_role_not_entitled'
+          | 'pagination_cursor_invalid'
+          | 'project_branch_resync_unsupported'
+          | 'project_not_found'
+          | 'project_privatelink_disabled'
+          | 'project_transfer_disabled'
+          | 'delivery_not_found'
+          | 'endpoint_disabled'
+          | 'endpoint_event_type_not_subscribed'
+          | 'endpoint_not_found'
+          | 'endpoint_url_unresolvable'
+          | 'webhooks_access_disabled'
+        description?: string
+        id?: string
+        issues?: {
+          code: string
+          description?: string
+          id?: string
+          links?: {
+            [key: string]: {
+              describedby?: string
+              href: string
+              meta?: {
+                [key: string]: unknown
+              }
+              rel?: string
+              title?: string
+              type?: string
+            }
+          }
+          message: string
+          meta: {
+            /**
+             * Format: uuid
+             * @description ID of the branch.
+             */
+            branch_id: string
+            /** @description Ref of the project backing the branch. */
+            project_ref: string
+          }
+        }[]
+        links?: {
+          [key: string]: {
+            describedby?: string
+            href: string
+            meta?: {
+              [key: string]: unknown
+            }
+            rel?: string
+            title?: string
+            type?: string
+          }
+        }
+        message: string
+        meta?: {
+          [key: string]: unknown
+        }
+      }
+    }
+    V2EnvironmentSecretResponse_Output: {
+      data: {
+        attributes: {
+          /** Format: date-time */
+          created_at: string
+          /** Format: date-time */
+          updated_at: string
+        }
+        /** @description Name of the variable or secret. */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'environment_secret'
+      }
+    }
+    V2EnvironmentVariableResponse_Output: {
+      data: {
+        attributes: {
+          /** Format: date-time */
+          created_at: string
+          /** Format: date-time */
+          updated_at: string
+          /** @description Value of the variable. */
+          value: string
+        }
+        /** @description Name of the variable or secret. */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'environment_variable'
+      }
+    }
+    V2ListComputeInstancesResponse_Output: {
+      data: {
+        attributes: {
+          /** @enum {string} */
+          build_state: 'building' | 'active' | 'failed'
+          deleting?: boolean
+          image_version?: string
+          instances?: {
+            declared: number
+            live: number
+            ready: number
+            stale: number
+          }
+          instances_error?: string
+          secret_generation: string
+          spec: {
+            exposure: string
+            instances: number
+            runtime?: string
+            secrets_scope?:
+              | (
+                  | ('all' | 'supabase' | 'none')
+                  | {
+                      secret_name: string
+                    }[]
+                )
+              | null
+            size: string
+          }
+          state_reason?: string
+        }
+        /**
+         * @description Compute instance name.
+         * @example hello-world
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'project_compute_instance'
+      }[]
+    }
+    V2ListEnvironmentSecretsResponse_Output: {
+      data: {
+        attributes: {
+          /** Format: date-time */
+          created_at: string
+          /** Format: date-time */
+          updated_at: string
+        }
+        /** @description Name of the variable or secret. */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'environment_secret'
+      }[]
+    }
+    V2ListEnvironmentVariablesResponse_Output: {
+      data: {
+        attributes: {
+          /** Format: date-time */
+          created_at: string
+          /** Format: date-time */
+          updated_at: string
+          /** @description Value of the variable. */
+          value: string
+        }
+        /** @description Name of the variable or secret. */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'environment_variable'
+      }[]
     }
     V2ListGitHubConnectionsResponse_Output: {
       data: {
@@ -1436,6 +3114,134 @@ export interface components {
         prev: string | null
       }
     }
+    V2ListInvitationsResponse_Output: {
+      data: {
+        attributes: {
+          /**
+           * Format: email
+           * @description Email address of the invitation recipient.
+           * @example hello@example.com
+           */
+          email: string
+          /**
+           * @description When the invitation link stops working (ISO 8601), 24 hours after `invited_at`. The invitation remains listed after this until it is deleted.
+           * @example 2026-09-05T18:23:40.324Z
+           */
+          expires_at: string
+          /**
+           * @description When the invitation was created (ISO 8601).
+           * @example 2026-09-04T18:23:40.324Z
+           */
+          invited_at: string
+          /** @description Projects the role is scoped to. Empty array for org-wide invitations. */
+          projects: {
+            /** @description Project name */
+            name: string
+            /**
+             * @description Project ref
+             * @example abcjuqabhgwjjutfvtpa
+             */
+            ref: string
+          }[]
+          /** @description Whether the invitation is bound to an SSO provider, so it can only be accepted by an SSO account from that provider. Pending invitations are unique per email and SSO binding; to re-create one, send the same `require_sso` value as the original request. */
+          require_sso: boolean
+          /**
+           * @description Role the invitee will receive. For project-scoped invitations this is the base role name. Null if the role no longer exists.
+           * @example developer
+           * @enum {string|null}
+           */
+          role: 'owner' | 'administrator' | 'developer' | 'read-only' | 'no-access' | null
+        }
+        /**
+         * @description Invitation id
+         * @example 1024
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'organization_invitation'
+      }[]
+      links: {
+        /**
+         * @description URL path to the first page if available.
+         * @example /v2/organizations/my-org/members/invitations?page[size]=10
+         */
+        first?: string | null
+        /**
+         * @description URL path to the last page if available.
+         * @example /v2/organizations/my-org/members/invitations?page[size]=10&page[after]=019adf7d-4513-71ba-b264-21900edb4295
+         */
+        last?: string | null
+        /**
+         * @description URL path to the next page.
+         * @example /v2/organizations/my-org/members/invitations?page[size]=10&page[after]=019adf7d-4513-7062-b292-78b86cc470a4
+         */
+        next: string | null
+        /**
+         * @description URL path to the previous page.
+         * @example /v2/organizations/my-org/members/invitations?page[size]=10&page[before]=019adf7d-4513-74c5-bb9a-f1bc0f7a95d7
+         */
+        prev: string | null
+      }
+    }
+    V2ListMaintenanceWindowsResponse_Output: {
+      data: {
+        attributes: {
+          /** @description The open occurrence, or null when the window is closed. */
+          current_window: {
+            /**
+             * Format: date-time
+             * @description End of the occurrence, exclusive.
+             */
+            end_at: string
+            /**
+             * Format: date-time
+             * @description Start of the occurrence, inclusive.
+             */
+            start_at: string
+          } | null
+          /** @description The next five occurrences that start after now, in order. */
+          next_windows: {
+            /**
+             * Format: date-time
+             * @description End of the occurrence, exclusive.
+             */
+            end_at: string
+            /**
+             * Format: date-time
+             * @description Start of the occurrence, inclusive.
+             */
+            start_at: string
+          }[]
+          window: {
+            /**
+             * @description UTC day the window starts.
+             * @enum {string}
+             */
+            day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
+            /** @example 120 */
+            duration_minutes: number
+            /**
+             * @description UTC start time.
+             * @example 06:00
+             */
+            start_utc: string
+          }
+        }
+        /**
+         * @description AWS region.
+         * @example us-east-1
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'maintenance_window'
+      }[]
+    }
     V2ListMembersResponse_Output: {
       data: {
         attributes: {
@@ -1499,6 +3305,60 @@ export interface components {
         prev: string | null
       }
     }
+    V2ListNotebooksResponse_Output: {
+      data: {
+        attributes: {
+          description: string | null
+          favorite: boolean
+          inserted_at: string
+          name: string
+          /** @description User who created the notebook. */
+          owner: {
+            id: number
+            username: string
+          } | null
+          updated_at: string
+          /** @description User who last wrote to the notebook. */
+          updated_by: {
+            id: number
+            username: string
+          } | null
+          /**
+           * Format: uri
+           * @description Dashboard link for this notebook.
+           */
+          url: string
+        }
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'notebook'
+      }[]
+      links: {
+        /**
+         * @description URL path to the first page if available.
+         * @example /v2/projects/{ref}/notebooks?page[size]=10
+         */
+        first?: string | null
+        /**
+         * @description URL path to the last page if available.
+         * @example /v2/projects/{ref}/notebooks?page[size]=10&page[after]=019adf7d-4513-71ba-b264-21900edb4295
+         */
+        last?: string | null
+        /**
+         * @description URL path to the next page.
+         * @example /v2/projects/{ref}/notebooks?page[size]=10&page[after]=019adf7d-4513-7062-b292-78b86cc470a4
+         */
+        next: string | null
+        /**
+         * @description URL path to the previous page.
+         * @example /v2/projects/{ref}/notebooks?page[size]=10&page[before]=019adf7d-4513-74c5-bb9a-f1bc0f7a95d7
+         */
+        prev: string | null
+      }
+    }
     V2ListPrivateLinkAssociationsResponse_Output: {
       data: {
         attributes: {
@@ -1506,6 +3366,8 @@ export interface components {
           account_name?: string
           /** @description The AWS account ID this PrivateLink share is associated with. */
           aws_account_id: string
+          /** @description The custom DNS name configured on the AWS VPC Lattice resource configuration. */
+          custom_dns_name: string
           /** @description Identifier of the database this PrivateLink share targets - the project ref for the primary, or the read replica identifier. */
           database_identifier: string
           /**
@@ -1631,6 +3493,8 @@ export interface components {
             | 'RESTARTING'
             | 'PAUSE_FAILED'
             | 'RESIZING'
+            | 'PROMOTING'
+            | 'RIGHTSIZING'
         }
         /**
          * @description Project ref
@@ -1682,44 +3546,118 @@ export interface components {
         type: 'organization_role'
       }[]
     }
-    V2ListWorkersResponse_Output: {
+    V2NotebookResponse_Output: {
       data: {
         attributes: {
-          /** @enum {string} */
-          build_state: 'building' | 'active' | 'failed'
-          deleting?: boolean
-          image_version?: string
-          instances?: {
-            declared: number
-            live: number
-            ready: number
-            stale: number
+          content: {
+            cells: (
+              | {
+                  id: string
+                  text: string
+                  /** @enum {string} */
+                  type: 'markdown'
+                }
+              | {
+                  /** @description Chart configuration, retained even while `view` is `table`. */
+                  chart?: {
+                    cumulative: boolean
+                    /** @enum {string} */
+                    scale: 'linear' | 'log'
+                    show_labels: boolean
+                    /** @enum {string} */
+                    type: 'bar' | 'line'
+                    /** @description Result column used for the x axis. */
+                    x_column: string
+                    y_series: {
+                      /** @description Result column plotted as a series. */
+                      column: string
+                    }[]
+                  }
+                  /** @description Read replica to run against. Omit to use the primary database. */
+                  database_identifier?: string
+                  id: string
+                  /** @default 100 */
+                  row_limit: number
+                  /** @description SQL run against the project database. */
+                  sql: string
+                  title?: string
+                  /** @enum {string} */
+                  type: 'database'
+                  /** @enum {string} */
+                  view?: 'table' | 'chart'
+                }
+              | {
+                  /** @description Chart configuration, retained even while `view` is `table`. */
+                  chart?: {
+                    cumulative: boolean
+                    /** @enum {string} */
+                    scale: 'linear' | 'log'
+                    show_labels: boolean
+                    /** @enum {string} */
+                    type: 'bar' | 'line'
+                    /** @description Result column used for the x axis. */
+                    x_column: string
+                    y_series: {
+                      /** @description Result column plotted as a series. */
+                      column: string
+                    }[]
+                  }
+                  id: string
+                  /** @description SQL run against the project logs. */
+                  sql: string
+                  time_range:
+                    | {
+                        /** @description ISO 8601 end of the range. */
+                        end: string
+                        /** @description ISO 8601 start of the range. */
+                        start: string
+                        /** @enum {string} */
+                        type: 'absolute'
+                      }
+                    | {
+                        amount: number
+                        /** @enum {string} */
+                        type: 'relative'
+                        /** @enum {string} */
+                        unit: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year'
+                      }
+                  title?: string
+                  /** @enum {string} */
+                  type: 'log'
+                  /** @enum {string} */
+                  view?: 'table' | 'chart'
+                }
+            )[]
+            schema_version: number
           }
-          instances_error?: string
-          secret_generation: string
-          spec: {
-            /** @example public */
-            exposure: string
-            /** @example 1 */
-            instances: number
-            /** @example node */
-            runtime?: string
-            /** @example 2gb-1vcpu */
-            size: string
-          }
-          state_reason?: string
+          description: string | null
+          favorite: boolean
+          inserted_at: string
+          name: string
+          /** @description User who created the notebook. */
+          owner: {
+            id: number
+            username: string
+          } | null
+          updated_at: string
+          /** @description User who last wrote to the notebook. */
+          updated_by: {
+            id: number
+            username: string
+          } | null
+          /**
+           * Format: uri
+           * @description Dashboard link for this notebook.
+           */
+          url: string
         }
-        /**
-         * @description Worker name.
-         * @example hello-world
-         */
         id: string
         /**
          * @description Resource type.
          * @enum {string}
          */
-        type: 'project_worker'
-      }[]
+        type: 'notebook'
+      }
     }
     V2PreviewProjectTransferResponse_Output: {
       data: {
@@ -1752,6 +3690,8 @@ export interface components {
           account_name?: string
           /** @description The AWS account ID this PrivateLink share is associated with. */
           aws_account_id: string
+          /** @description The custom DNS name configured on the AWS VPC Lattice resource configuration. */
+          custom_dns_name: string
           /** @description Identifier of the database this PrivateLink share targets - the project ref for the primary, or the read replica identifier. */
           database_identifier: string
           /**
@@ -1865,7 +3805,13 @@ export interface components {
               | 'instance_telemetry_lost'
               | 'instance_db_down'
               | 'instance_alert_firing'
-              | 'log_service_error_rate_high'
+              | 'log_data_api_error_rate_high'
+              | 'log_auth_error_rate_high'
+              | 'log_storage_error_rate_high'
+              | 'log_edge_function_error_rate_high'
+              | 'realtime_authorization_timeouts'
+              | 'realtime_postgres_changes_spike'
+              | 'realtime_concurrent_users_near_limit'
               | 'project_not_active'
               | 'advisor_check_unavailable'
             /** Format: date-time */
@@ -1889,6 +3835,8 @@ export interface components {
             /** @description If `null`, no pool size is written to the project's PostgREST config and PostgREST's own default applies. The platform does not pick a value here. */
             db_pool: number | null
             db_pool_acquisition_timeout: number
+            db_pool_max_idletime: number
+            db_pool_max_lifetime: number
             /** @description Schemas exposed through the Data API */
             db_schema: string
             max_rows: number
@@ -1909,6 +3857,14 @@ export interface components {
               applied_at?: string
               /** @enum {string} */
               entitlement: 'disallowed' | 'allowed'
+              /** @description Present when a change that was never applied is waiting for review. `allowed_cidrs` is the list the project enforces. Apply or reject the change with `POST /v1/projects/{ref}/network-restrictions/review`; submitting a new config also replaces it. */
+              pending_allowed_cidrs?: {
+                address: string
+                /** @enum {string} */
+                type: 'v4' | 'v6'
+              }[]
+              /** @description When the change in `pending_allowed_cidrs` was requested. */
+              pending_requested_at?: string
               /**
                * @description Whether the allowlist below is applied to the project or only stored.
                * @enum {string}
@@ -1918,6 +3874,8 @@ export interface components {
             }
             /** @description Postgres parameter overrides. Empty when the project runs entirely on defaults. */
             postgres_settings: {
+              autovacuum_max_workers?: number
+              autovacuum_work_mem?: string
               /** @description Default unit: s */
               checkpoint_timeout?: string
               cron_log_statement?: boolean
@@ -1951,6 +3909,8 @@ export interface components {
               max_wal_senders?: number
               max_wal_size?: string
               max_worker_processes?: number
+              pg_net_batch_size?: number
+              pg_stat_statements_max?: number
               /** @enum {string} */
               session_replication_role?: 'origin' | 'replica' | 'local'
               shared_buffers?: string
@@ -2000,8 +3960,8 @@ export interface components {
             capabilities: {
               iceberg_catalog: boolean
               list_v2: boolean
+              object_versioning: boolean
             }
-            database_pool_mode: string
             features: {
               iceberg_catalog: {
                 enabled: boolean
@@ -2026,7 +3986,7 @@ export interface components {
             }
             /** Format: int64 */
             file_size_limit: number
-            migration_version: string
+            migration_version: string | null
             /** @enum {string} */
             upstream_target: 'main' | 'canary'
           }
@@ -2082,7 +4042,13 @@ export interface components {
               | 'instance_telemetry_lost'
               | 'instance_db_down'
               | 'instance_alert_firing'
-              | 'log_service_error_rate_high'
+              | 'log_data_api_error_rate_high'
+              | 'log_auth_error_rate_high'
+              | 'log_storage_error_rate_high'
+              | 'log_edge_function_error_rate_high'
+              | 'realtime_authorization_timeouts'
+              | 'realtime_postgres_changes_spike'
+              | 'realtime_concurrent_users_near_limit'
           }[]
         }
         /**
@@ -2092,6 +4058,32 @@ export interface components {
         type: 'project_advisors'
       } & {
         [key: string]: unknown
+      }
+    }
+    V2SetEnvironmentSecretRequest: {
+      data: {
+        attributes: {
+          /** @description Value of the secret. It is encrypted at rest and never returned by the API. Must be a single line. Escape line breaks yourself, for example as `\n`. */
+          value: string
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'environment_secret'
+      }
+    }
+    V2SetEnvironmentVariableRequest: {
+      data: {
+        attributes: {
+          /** @description Value of the variable. Must be a single line. Escape line breaks yourself, for example as `\n`. */
+          value: string
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'environment_variable'
       }
     }
     V2TransferProjectBody: {
@@ -2106,65 +4098,1744 @@ export interface components {
         type: 'project_transfer_input'
       }
     }
-    V2WorkerResponse_Output: {
+    V2UpdateNotebookRequest: {
+      data: {
+        attributes: {
+          /** @description Replaces the notebook body. A cell keeps its identity by echoing back its `id`; a cell sent without an `id` is added as a new one. */
+          content?: {
+            cells: (
+              | ({
+                  id?: string
+                  text: string
+                  /** @enum {string} */
+                  type: 'markdown'
+                } & {
+                  [key: string]: unknown
+                })
+              | ({
+                  /** @description Chart configuration, retained even while `view` is `table`. */
+                  chart?: {
+                    cumulative: boolean
+                    /** @enum {string} */
+                    scale: 'linear' | 'log'
+                    show_labels: boolean
+                    /** @enum {string} */
+                    type: 'bar' | 'line'
+                    /** @description Result column used for the x axis. */
+                    x_column: string
+                    y_series: ({
+                      /** @description Result column plotted as a series. */
+                      column: string
+                    } & {
+                      [key: string]: unknown
+                    })[]
+                  } & {
+                    [key: string]: unknown
+                  }
+                  /** @description Read replica to run against. Omit to use the primary database. */
+                  database_identifier?: string
+                  id?: string
+                  /** @default 100 */
+                  row_limit?: number
+                  /** @description SQL run against the project database. */
+                  sql: string
+                  title?: string
+                  /** @enum {string} */
+                  type: 'database'
+                  /** @enum {string} */
+                  view?: 'table' | 'chart'
+                } & {
+                  [key: string]: unknown
+                })
+              | ({
+                  /** @description Chart configuration, retained even while `view` is `table`. */
+                  chart?: {
+                    cumulative: boolean
+                    /** @enum {string} */
+                    scale: 'linear' | 'log'
+                    show_labels: boolean
+                    /** @enum {string} */
+                    type: 'bar' | 'line'
+                    /** @description Result column used for the x axis. */
+                    x_column: string
+                    y_series: ({
+                      /** @description Result column plotted as a series. */
+                      column: string
+                    } & {
+                      [key: string]: unknown
+                    })[]
+                  } & {
+                    [key: string]: unknown
+                  }
+                  id?: string
+                  /** @description SQL run against the project logs. */
+                  sql: string
+                  time_range:
+                    | ({
+                        /** @description ISO 8601 end of the range. */
+                        end: string
+                        /** @description ISO 8601 start of the range. */
+                        start: string
+                        /** @enum {string} */
+                        type: 'absolute'
+                      } & {
+                        [key: string]: unknown
+                      })
+                    | ({
+                        amount: number
+                        /** @enum {string} */
+                        type: 'relative'
+                        /** @enum {string} */
+                        unit: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year'
+                      } & {
+                        [key: string]: unknown
+                      })
+                  title?: string
+                  /** @enum {string} */
+                  type: 'log'
+                  /** @enum {string} */
+                  view?: 'table' | 'chart'
+                } & {
+                  [key: string]: unknown
+                })
+            )[]
+          }
+          description?: string
+          favorite?: boolean
+          name?: string
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'notebook'
+      }
+    }
+    V2WarehouseCapacityResponse_Output: {
       data: {
         attributes: {
           /** @enum {string} */
-          build_state: 'building' | 'active' | 'failed'
-          deleting?: boolean
-          image_version?: string
-          instances?: {
-            declared: number
-            live: number
-            ready: number
-            stale: number
+          aggregation: 'sum' | 'occupied' | 'rate' | 'mean' | 'p95'
+          /** @enum {string} */
+          availability:
+            | 'ok'
+            | 'partial'
+            | 'stale'
+            | 'no_data'
+            | 'insufficient_data'
+            | 'not_provisioned'
+            | 'disabled'
+            | 'unavailable'
+          definition: string
+          effective: {
+            end: number
+            rate_window_seconds: number
+            start: number
+            step: number
           }
-          instances_error?: string
-          secret_generation: string
-          spec: {
-            /** @example public */
-            exposure: string
-            /** @example 1 */
-            instances: number
-            /** @example node */
-            runtime?: string
-            /** @example 2gb-1vcpu */
-            size: string
+          /** @description Latest scraped sample timestamp in Unix seconds; not the query evaluation timestamp or proof of a successful recent health observation. */
+          last_sample_at: number | null
+          /** @enum {string} */
+          metric:
+            | 'query_in_flight'
+            | 'worker_admission_limit'
+            | 'worker_admission_active'
+            | 'worker_admission_pending'
+            | 'worker_admission_occupied'
+            | 'admission_rejection_rate'
+            | 'assignment_wait_mean'
+            | 'assignment_wait_p95'
+            | 'activation_rate'
+            | 'activation_duration_mean'
+            | 'activation_duration_p95'
+          project_ref: string
+          requested: {
+            end: number
+            /** @enum {string} */
+            metric:
+              | 'query_in_flight'
+              | 'worker_admission_limit'
+              | 'worker_admission_active'
+              | 'worker_admission_pending'
+              | 'worker_admission_occupied'
+              | 'admission_rejection_rate'
+              | 'assignment_wait_mean'
+              | 'assignment_wait_p95'
+              | 'activation_rate'
+              | 'activation_duration_mean'
+              | 'activation_duration_p95'
+            start: number
+            step?: number
           }
-          state_reason?: string
+          scrape_interval_seconds: number
+          series: {
+            /** @description Grid point coverage, not proof that every worker was scraped. */
+            coverage: {
+              expected_points: number
+              returned_points: number
+            }
+            labels: {
+              [key: string]: string
+            }
+            points: {
+              timestamp: number
+              value: number | null
+            }[]
+          }[]
+          /** @enum {string} */
+          unit: 'queries' | 'grants' | 'per_second' | 'seconds'
         }
-        /**
-         * @description Worker name.
-         * @example hello-world
-         */
-        id: string
+        /** @enum {string} */
+        id:
+          | 'query_in_flight'
+          | 'worker_admission_limit'
+          | 'worker_admission_active'
+          | 'worker_admission_pending'
+          | 'worker_admission_occupied'
+          | 'admission_rejection_rate'
+          | 'assignment_wait_mean'
+          | 'assignment_wait_p95'
+          | 'activation_rate'
+          | 'activation_duration_mean'
+          | 'activation_duration_p95'
         /**
          * @description Resource type.
          * @enum {string}
          */
-        type: 'project_worker'
-      }
+        type: 'warehouse_metric'
+      }[]
     }
-    V2WorkerUploadResponse_Output: {
+    V2WarehouseConnectionResponse_Output: {
       data: {
         attributes: {
-          /** @description When the slot stops accepting the upload. */
-          expires_at: string
-          /** @example PUT */
-          method: string
-          /** @description Presigned destination for the `.tar.gz` build context. */
-          url: string
+          /** @enum {string} */
+          access_mode: 'read_only'
+          /** @description How to authenticate. No credentials are returned; the password is never exposed by this API. */
+          authentication: {
+            /** @enum {string} */
+            credential_source: 'source_project_database'
+            /** @enum {string} */
+            default_username: 'postgres'
+            membership_guidance: string
+            /** @enum {string} */
+            method: 'database_username_password'
+            password_guidance: string
+            /** @enum {string} */
+            required_membership: 'supabase_warehouse_reader'
+          }
+          /** @description Arrow Flight SQL URI, grpc+tls://<host>:443. Null unless status is available or pending. */
+          endpoint: string | null
+          /** @description Public hostname of the Flight SQL endpoint. Null unless status is available or pending. */
+          host: string | null
+          /**
+           * Format: date-time
+           * @description Time the API retrieved this information. This timestamp does not indicate when connectivity was last verified.
+           */
+          observed_at: string
+          /** @description Public TLS port of the Flight SQL endpoint. Null unless status is available or pending. */
+          port: number | null
+          /**
+           * @description Project ref
+           * @example abcdefghijklmnopqrst
+           */
+          project_ref: string
+          /** @enum {string} */
+          protocol: 'arrow_flight_sql'
+          /** @enum {string} */
+          query_connectivity: 'not_checked'
+          /** @description Assigned Warehouse compute region, which may differ from the source database region. Null when the project has no project-specific route. */
+          region: string | null
+          /**
+           * @description DNS delivery status of the project route. Null when the project uses the shared legacy route.
+           * @enum {string|null}
+           */
+          routing_status: 'pending' | 'ready' | 'error' | 'removed' | null
+          /**
+           * @description Configured availability of the Warehouse endpoint, derived from routing and lifecycle state. It is not a connectivity probe: a ready route does not prove a query will succeed.
+           * @enum {string}
+           */
+          status:
+            | 'available'
+            | 'pending'
+            | 'not_configured'
+            | 'disabling'
+            | 'disabled'
+            | 'unavailable'
+          /** @enum {boolean} */
+          tls_required: true
+          /**
+           * @description Why the endpoint is unavailable. Null unless status is unavailable.
+           * @enum {string|null}
+           */
+          unavailable_reason:
+            | 'assignment_unavailable'
+            | 'routing_failed'
+            | 'observation_unavailable'
+            | 'cleanup_failed'
+            | null
         }
         /**
-         * @description Upload id to pass to the deploy endpoint as `context_upload_id`.
-         * @example cafe0000000000000000000000000000
+         * @description Project ref
+         * @example abcdefghijklmnopqrst
          */
         id: string
         /**
          * @description Resource type.
          * @enum {string}
          */
-        type: 'project_worker_upload'
+        type: 'warehouse_connection'
+      }
+    }
+    V2WarehouseContextResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Complete operations supported by this API, not caller authorization. Each operation still requires its feature, entitlement and project permission checks. */
+          capabilities: {
+            context: boolean
+            /** @description Whether the Management API supports a query-explain operation. SQL EXPLAIN through the Warehouse connection is independent of this flag. */
+            query_explain: boolean
+            replication_add: boolean
+            replication_remove: boolean
+            replication_restart: boolean
+            table_layout_read: boolean
+            table_layout_update: boolean
+            table_resync: boolean
+            /** @description Query statistics and capacity inspection are supported by the Management API. Metric availability is reported separately. */
+            workload_metrics: boolean
+          }
+          /** @description Configured Warehouse compute and region, which may differ from the source database region. Live availability and capacity are not reported. */
+          compute: {
+            /**
+             * Format: date-time
+             * @description Time the API retrieved this information. This timestamp does not indicate when data was measured or last synchronized.
+             */
+            observed_at: string | null
+            region: string | null
+            /** @enum {string|null} */
+            routing_status: 'pending' | 'ready' | 'error' | 'removed' | null
+            /** @enum {string} */
+            status: 'available' | 'unavailable' | 'not_provisioned'
+            /** @enum {string|null} */
+            unavailable_reason:
+              | 'assignment_unavailable'
+              | 'observation_unavailable'
+              | 'identity_mismatch'
+              | 'cleanup_in_progress'
+              | 'cleanup_failed'
+              | null
+          }
+          /**
+           * @description Readiness inferred from configuration and replication observations; no query is executed.
+           * @enum {string}
+           */
+          configured_readiness: 'ready' | 'not_ready' | 'unavailable'
+          /** @description Whether Warehouse is enabled, independently of selected table count. Null means provisioning could not be determined. */
+          enabled: boolean | null
+          lifecycle: {
+            delete_data: boolean
+            /** @enum {string} */
+            status: 'disabling' | 'disabled' | 'deletion_failed'
+            /** Format: date-time */
+            updated_at: string
+          } | null
+          /** Format: date-time */
+          observed_at: string
+          pipeline: {
+            /** @description Safe classification of the current runtime failure. Includes static customer guidance, without exit codes, provider messages or worker logs; does not establish its underlying cause. Unrecognized or malformed diagnostics are returned as `null`. */
+            diagnostic: {
+              /** @enum {string} */
+              code:
+                | 'out_of_memory'
+                | 'process_exited'
+                | 'crash_loop'
+                | 'image_unavailable'
+                | 'configuration_error'
+                | 'startup_failed'
+                | 'runtime_failed'
+              message: string
+            } | null
+            id: string
+            /**
+             * Format: date-time
+             * @description Time the API retrieved this information. This timestamp does not indicate when data was measured or last synchronized.
+             */
+            observed_at: string | null
+            /** @enum {string} */
+            status:
+              | 'stopped'
+              | 'starting'
+              | 'started'
+              | 'stopping'
+              | 'unknown'
+              | 'failed'
+              | 'unavailable'
+            /** @enum {string|null} */
+            unavailable_reason:
+              | 'assignment_unavailable'
+              | 'observation_unavailable'
+              | 'identity_mismatch'
+              | 'cleanup_in_progress'
+              | 'cleanup_failed'
+              | null
+          } | null
+          /**
+           * @description Project ref
+           * @example abcdefghijklmnopqrst
+           */
+          project_ref: string
+          /** @enum {string} */
+          query_connectivity: 'not_checked'
+          replication: {
+            /** @description Slot health can remain visible during runtime recovery. Lag measurements and feedback age are unavailable unless the pipeline is started. */
+            apply_lag: {
+              active: boolean
+              feedback_age_ms: number | null
+              flush_lag_bytes: number | null
+              flush_lag_ms: number | null
+              /** @enum {string|null} */
+              wal_status: 'reserved' | 'extended' | 'unreserved' | 'lost' | 'unknown' | null
+              write_lag_ms: number | null
+            } | null
+            /**
+             * Format: date-time
+             * @description Time the API retrieved this information. This timestamp does not indicate when data was measured or last synchronized.
+             */
+            observed_at: string | null
+            /** @enum {string} */
+            status: 'available' | 'unavailable' | 'not_provisioned' | 'not_started' | 'stopped'
+            /** @enum {string|null} */
+            unavailable_reason:
+              | 'assignment_unavailable'
+              | 'observation_unavailable'
+              | 'identity_mismatch'
+              | 'cleanup_in_progress'
+              | 'cleanup_failed'
+              | null
+          }
+          /**
+           * @description Warehouse setup and replication status. Ready means the Warehouse connection is configured and tables are replicating ongoing changes. It does not guarantee that a query will succeed.
+           * @enum {string}
+           */
+          status:
+            | 'not_provisioned'
+            | 'disabled'
+            | 'disabling'
+            | 'starting'
+            | 'ready'
+            | 'stopped'
+            | 'stopping'
+            | 'degraded'
+            | 'unavailable'
+          tables: {
+            items: {
+              error: {
+                reason: string
+                retry_policy:
+                  | {
+                      /** @enum {string} */
+                      policy: 'no_retry'
+                    }
+                  | {
+                      /** @enum {string} */
+                      policy: 'manual_retry'
+                    }
+                  | {
+                      next_retry: string
+                      /** @enum {string} */
+                      policy: 'timed_retry'
+                    }
+                solution: string | null
+              } | null
+              id: number
+              name: string
+              /** @enum {string|null} */
+              replication_state:
+                | 'queued'
+                | 'copying_table'
+                | 'copied_table'
+                | 'following_wal'
+                | 'error'
+                | null
+              schema: string
+              /** @enum {string} */
+              state_observation: 'current' | 'last_known' | 'unavailable'
+              /** @description Postgres replication feedback. Null means Postgres reported no value; lag times also become null shortly after a caught-up slot sees no new WAL, while flush_lag_bytes, the WAL not yet confirmed flushed, reads 0. Feedback age measures time since the last response and does not establish how current query results are. */
+              sync_lag: {
+                active: boolean
+                feedback_age_ms: number | null
+                flush_lag_bytes: number | null
+                flush_lag_ms: number | null
+                /** @enum {string|null} */
+                wal_status: 'reserved' | 'extended' | 'unreserved' | 'lost' | 'unknown' | null
+                write_lag_ms: number | null
+              } | null
+            }[]
+            /**
+             * Format: date-time
+             * @description Time the API retrieved this information. This timestamp does not indicate when data was measured or last synchronized.
+             */
+            observed_at: string | null
+            /** @description Observed states of the selected tables, not completion or percentage of a specific mutation. Last-known states may predate a restart or resync. Null when the selection is unavailable. */
+            progress: {
+              copied_table: number
+              copying_table: number
+              error: number
+              following_wal: number
+              /** @enum {string} */
+              observation: 'current' | 'last_known' | 'unavailable'
+              queued: number
+              selected: number
+              unknown: number
+            } | null
+            /** @enum {string} */
+            status: 'available' | 'unavailable' | 'not_provisioned'
+            /** @enum {string|null} */
+            unavailable_reason:
+              | 'assignment_unavailable'
+              | 'observation_unavailable'
+              | 'identity_mismatch'
+              | 'cleanup_in_progress'
+              | 'cleanup_failed'
+              | null
+          }
+        }
+        /**
+         * @description Project ref
+         * @example abcdefghijklmnopqrst
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_context'
+      }
+    }
+    V2WarehouseEnableAcceptedResponse_Output: {
+      data: {
+        attributes: {
+          /** @enum {boolean} */
+          accepted: true
+          /**
+           * @description Warehouse replication pipeline ID, or null when Warehouse disable has been requested
+           * @example 03dg2o5teb2eucxr9ggh3uie6
+           */
+          pipeline_id: string | null
+          selected_tables: {
+            id: number
+            name: string
+            schema: string
+          }[]
+          /** @description Identity of the accepted selection. Pass to the current setup read to reject a changed selection while waiting. */
+          selection_id: string
+          /** @description Tables with Warehouse copies */
+          tables: {
+            /**
+             * @description DuckLake table path with individually quoted identifiers, including the configured project namespace when present
+             * @example "abcjuqabhgwjjutfvtpa"."public"."orders"
+             */
+            copy_name: string
+            /**
+             * @description Replication lag in milliseconds, when available
+             * @example 12000
+             */
+            lag_ms?: number
+            /**
+             * Format: date-time
+             * @description Last sync timestamp, when available
+             * @example 2026-06-23T17:48:00Z
+             */
+            last_synced_at?: string
+            /**
+             * @description Postgres table name
+             * @example orders
+             */
+            name: string
+            /**
+             * @description Postgres schema name
+             * @example public
+             */
+            schema: string
+            /**
+             * @description Warehouse copy sync state derived from replication status
+             * @example live
+             * @enum {string}
+             */
+            state: 'syncing' | 'live' | 'error'
+            /**
+             * @description Warehouse table size in bytes, when available
+             * @example 197912092672
+             */
+            warehouse_size_bytes?: number
+          }[]
+        }
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_setup'
+      }
+    }
+    V2WarehouseEnableRequest: {
+      data: {
+        attributes: {
+          /**
+           * @description Supabase project to use for both the DuckLake PostgreSQL catalog and Supabase Storage. Defaults to this project on first setup and to the configured destination on later requests. The destination must be active and healthy, and another project requires SQL and Storage admin write permissions. An existing destination cannot be changed through setup. Ignored when targets is empty.
+           * @example zyxwvutsrqponmlkjihg
+           */
+          destination_project_ref?: string
+          /**
+           * @description Source PostgreSQL schema. Without tables, selects its currently eligible tables only.
+           * @example public
+           */
+          schema: string
+          /** @description Table names in schema. Omit to select the currently eligible tables in that schema. */
+          tables?: string[]
+          /**
+           * @description Optional Warehouse compute region, independent of the source and catalog regions. Defaults to the existing assignment, or ap-southeast-1 in staging and eu-west-1 in production for a new assignment. DNS routing requires a registered cluster in that environment. Unsupported regions and changes to an existing assignment are rejected. Ignored when targets is empty.
+           * @example ap-southeast-1
+           */
+          warehouse_region?: string
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_setup'
+      }
+    }
+    V2WarehouseIngestionStatsResponse_Output: {
+      data: {
+        attributes: {
+          /** @enum {string} */
+          aggregation: 'rate' | 'max'
+          /** @enum {string} */
+          availability:
+            | 'ok'
+            | 'partial'
+            | 'stale'
+            | 'no_data'
+            | 'insufficient_data'
+            | 'not_provisioned'
+            | 'disabled'
+            | 'unavailable'
+          definition: string
+          effective: {
+            end: number
+            rate_window_seconds: number
+            start: number
+            step: number
+          }
+          /** @description Latest scraped sample timestamp in Unix seconds; not the query evaluation timestamp or proof of a successful recent health observation. */
+          last_sample_at: number | null
+          /** @enum {string} */
+          metric:
+            | 'ingestion_events_received_rate'
+            | 'ingestion_events_processed_rate'
+            | 'ingestion_bytes_received_rate'
+            | 'ingestion_bytes_processed_rate'
+            | 'replication_wal_lag_bytes'
+            | 'replication_receive_wal_lag_bytes'
+          project_ref: string
+          requested: {
+            end: number
+            /** @enum {string} */
+            metric:
+              | 'ingestion_events_received_rate'
+              | 'ingestion_events_processed_rate'
+              | 'ingestion_bytes_received_rate'
+              | 'ingestion_bytes_processed_rate'
+              | 'replication_wal_lag_bytes'
+              | 'replication_receive_wal_lag_bytes'
+            start: number
+            step?: number
+          }
+          scrape_interval_seconds: number
+          series: {
+            /** @description Grid point coverage, not proof that every worker was scraped. */
+            coverage: {
+              expected_points: number
+              returned_points: number
+            }
+            labels: {
+              [key: string]: string
+            }
+            points: {
+              timestamp: number
+              value: number | null
+            }[]
+          }[]
+          /** @enum {string} */
+          unit: 'per_second' | 'bytes_per_second' | 'bytes'
+        }
+        /** @enum {string} */
+        id:
+          | 'ingestion_events_received_rate'
+          | 'ingestion_events_processed_rate'
+          | 'ingestion_bytes_received_rate'
+          | 'ingestion_bytes_processed_rate'
+          | 'replication_wal_lag_bytes'
+          | 'replication_receive_wal_lag_bytes'
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_metric'
+      }[]
+    }
+    V2WarehouseQueryStatsResponse_Output: {
+      data: {
+        attributes: {
+          /** @enum {string} */
+          aggregation: 'rate' | 'mean' | 'p50' | 'p95' | 'p99'
+          /** @enum {string} */
+          availability:
+            | 'ok'
+            | 'partial'
+            | 'stale'
+            | 'no_data'
+            | 'insufficient_data'
+            | 'not_provisioned'
+            | 'disabled'
+            | 'unavailable'
+          definition: string
+          effective: {
+            end: number
+            rate_window_seconds: number
+            start: number
+            step: number
+          }
+          /** @description Latest scraped sample timestamp in Unix seconds; not the query evaluation timestamp or proof of a successful recent health observation. */
+          last_sample_at: number | null
+          /** @enum {string} */
+          metric:
+            | 'query_rate'
+            | 'query_error_rate'
+            | 'query_timeout_rate'
+            | 'query_canceled_rate'
+            | 'query_duration_mean'
+            | 'query_duration_p50'
+            | 'query_duration_p95'
+            | 'query_duration_p99'
+            | 'duckdb_duration_mean'
+            | 'rpc_rate'
+            | 'rpc_duration_mean'
+            | 'rpc_duration_p95'
+          project_ref: string
+          requested: {
+            end: number
+            /** @enum {string} */
+            metric:
+              | 'query_rate'
+              | 'query_error_rate'
+              | 'query_timeout_rate'
+              | 'query_canceled_rate'
+              | 'query_duration_mean'
+              | 'query_duration_p50'
+              | 'query_duration_p95'
+              | 'query_duration_p99'
+              | 'duckdb_duration_mean'
+              | 'rpc_rate'
+              | 'rpc_duration_mean'
+              | 'rpc_duration_p95'
+            start: number
+            step?: number
+          }
+          scrape_interval_seconds: number
+          series: {
+            /** @description Grid point coverage, not proof that every worker was scraped. */
+            coverage: {
+              expected_points: number
+              returned_points: number
+            }
+            labels: {
+              [key: string]: string
+            }
+            points: {
+              timestamp: number
+              value: number | null
+            }[]
+          }[]
+          /** @enum {string} */
+          unit: 'per_second' | 'seconds'
+        }
+        /** @enum {string} */
+        id:
+          | 'query_rate'
+          | 'query_error_rate'
+          | 'query_timeout_rate'
+          | 'query_canceled_rate'
+          | 'query_duration_mean'
+          | 'query_duration_p50'
+          | 'query_duration_p95'
+          | 'query_duration_p99'
+          | 'duckdb_duration_mean'
+          | 'rpc_rate'
+          | 'rpc_duration_mean'
+          | 'rpc_duration_p95'
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_metric'
+      }[]
+    }
+    V2WarehouseReplicationRequest: {
+      data: {
+        attributes: {
+          /** @description Literal source PostgreSQL schema. Omit table to select its current tables. */
+          schema: string
+          /** @description Literal source table name. Omit to select the schema. */
+          table?: string
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_replication_change'
+      }
+    }
+    V2WarehouseReplicationResponse_Output: {
+      data: {
+        attributes: {
+          /** @enum {string} */
+          action: 'add' | 'remove'
+          affected_tables: {
+            id: number
+            name: string
+            schema: string
+          }[]
+          /**
+           * @description Immediate orchestration result. Restart acceptance does not establish runtime application or copy completion.
+           * @enum {string}
+           */
+          application_status: 'unchanged' | 'restart_requested' | 'configured'
+          changed: boolean
+          /** @enum {boolean} */
+          includes_future_tables: false
+          pipeline_id: string
+          pipeline_status_before: string
+          selected_table_count: number
+          /** @enum {boolean} */
+          source_data_preserved: true
+          /** @description Resulting configured selection, with best-effort replication observations. */
+          tables: {
+            copy_name: string
+            id: number
+            lag_ms: number | null
+            name: string
+            replication_state: string | null
+            schema: string
+            /**
+             * @description Last observed table state; null when unavailable. Does not establish completion of this request.
+             * @enum {string|null}
+             */
+            state: 'syncing' | 'live' | 'error' | null
+          }[]
+          unchanged_tables: {
+            id: number
+            name: string
+            schema: string
+          }[]
+          /** @enum {boolean} */
+          warehouse_data_retained: true
+          /** @enum {boolean} */
+          warehouse_enabled: true
+        }
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_replication_change'
+      }
+    }
+    V2WarehouseRestartResponse_Output: {
+      data: {
+        attributes: {
+          /** @enum {string} */
+          action: 'start' | 'restart'
+          /**
+           * @description The runtime request was accepted. This does not establish resumed replication or completed initial copies.
+           * @enum {string}
+           */
+          application_status: 'accepted'
+          pipeline_id: string
+          pipeline_status_before: string
+        }
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_replication_restart'
+      }
+    }
+    V2WarehouseResyncRequest: {
+      data: {
+        attributes: {
+          /** @description Literal source PostgreSQL schema of the table. */
+          schema: string
+          /** @description Literal name of the single source table to reset and recopy. */
+          table: string
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_replication_resync'
+      }
+    }
+    V2WarehouseResyncResponse_Output: {
+      data: {
+        attributes: {
+          /**
+           * @description ETL reset replication state. Destination rebuild and recopy may still be pending.
+           * @enum {string}
+           */
+          application_status: 'reset'
+          /**
+           * @description Pipeline ID
+           * @example 03dg2o5teb2eucxr9ggh3uie6
+           */
+          pipeline_id: string
+          /** @enum {boolean} */
+          source_data_preserved: true
+          source_table: {
+            id: number
+            name: string
+            schema: string
+          }
+          /** @description Rolled back tables */
+          tables: {
+            /** @description Table replication state */
+            new_state:
+              | {
+                  /** @enum {string} */
+                  name: 'queued'
+                }
+              | {
+                  /** @enum {string} */
+                  name: 'copying_table'
+                }
+              | {
+                  /** @enum {string} */
+                  name: 'copied_table'
+                }
+              | {
+                  /** @enum {string} */
+                  name: 'following_wal'
+                }
+              | {
+                  /** @enum {string} */
+                  name: 'error'
+                  reason: string
+                  retry_policy:
+                    | {
+                        /** @enum {string} */
+                        policy: 'no_retry'
+                      }
+                    | {
+                        /** @enum {string} */
+                        policy: 'manual_retry'
+                      }
+                    | {
+                        /**
+                         * @description Next retry time (RFC 3339 timestamp)
+                         * @example 2025-01-02T03:04:05Z
+                         */
+                        next_retry: string
+                        /** @enum {string} */
+                        policy: 'timed_retry'
+                      }
+                  solution?: string | null
+                }
+            /**
+             * @description Table id (Postgres OID)
+             * @example 16408
+             */
+            table_id: number
+          }[]
+        }
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_replication_resync'
+      }
+    }
+    V2WarehouseSetupAcceptedResponse_Output: {
+      data: {
+        attributes: {
+          /** @enum {boolean} */
+          accepted: true
+          /**
+           * @description Warehouse replication pipeline ID, or null when Warehouse disable has been requested
+           * @example 03dg2o5teb2eucxr9ggh3uie6
+           */
+          pipeline_id: string | null
+          selected_tables: {
+            id: number
+            name: string
+            schema: string
+          }[]
+          /** @description Tables with Warehouse copies */
+          tables: {
+            /**
+             * @description DuckLake table path with individually quoted identifiers, including the configured project namespace when present
+             * @example "abcjuqabhgwjjutfvtpa"."public"."orders"
+             */
+            copy_name: string
+            /**
+             * @description Replication lag in milliseconds, when available
+             * @example 12000
+             */
+            lag_ms?: number
+            /**
+             * Format: date-time
+             * @description Last sync timestamp, when available
+             * @example 2026-06-23T17:48:00Z
+             */
+            last_synced_at?: string
+            /**
+             * @description Postgres table name
+             * @example orders
+             */
+            name: string
+            /**
+             * @description Postgres schema name
+             * @example public
+             */
+            schema: string
+            /**
+             * @description Warehouse copy sync state derived from replication status
+             * @example live
+             * @enum {string}
+             */
+            state: 'syncing' | 'live' | 'error'
+            /**
+             * @description Warehouse table size in bytes, when available
+             * @example 197912092672
+             */
+            warehouse_size_bytes?: number
+          }[]
+        }
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_setup'
+      }
+    }
+    V2WarehouseSetupRequest: {
+      data: {
+        attributes: {
+          /**
+           * @description Supabase project to use for both the DuckLake PostgreSQL catalog and Supabase Storage. Defaults to this project on first setup and to the configured destination on later requests. The destination must be active and healthy, and another project requires SQL and Storage admin write permissions. An existing destination cannot be changed through setup. Ignored when targets is empty.
+           * @example zyxwvutsrqponmlkjihg
+           */
+          destination_project_ref?: string
+          /** @description Complete selection of schemas and individual tables to copy, replacing the previous selection. Schema targets expand to the eligible tables present when the request is processed. An empty array asynchronously disables Warehouse while retaining its data. Prefer DELETE to disable Warehouse; poll setup-status for completion. */
+          targets: (
+            | {
+                /**
+                 * @description Postgres schema whose currently eligible tables should be copied
+                 * @example public
+                 */
+                schema: string
+                /** @enum {string} */
+                type: 'schema'
+              }
+            | {
+                /**
+                 * @description Postgres table name
+                 * @example orders
+                 */
+                name: string
+                /**
+                 * @description Postgres schema name
+                 * @example public
+                 */
+                schema: string
+                /** @enum {string} */
+                type: 'table'
+              }
+          )[]
+          /**
+           * @description Optional Warehouse compute region, independent of the source and catalog regions. Defaults to the existing assignment, or ap-southeast-1 in staging and eu-west-1 in production for a new assignment. DNS routing requires a registered cluster in that environment. Unsupported regions and changes to an existing assignment are rejected. Ignored when targets is empty.
+           * @example ap-southeast-1
+           */
+          warehouse_region?: string
+        }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_setup'
+      }
+    }
+    V2WarehouseSetupStatusResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Whether the current disable request deletes DuckLake data. */
+          delete_data?: boolean
+          /** @description Warehouse DNS delivery status. Ready means the DNS API accepted the route; client DNS caches may still be updating. */
+          dns?: {
+            hostname: string
+            region: string
+            /** @enum {string} */
+            status: 'pending' | 'ready' | 'error' | 'removed'
+          }
+          /** @description Warehouse cleanup failure, when present. */
+          error?: string
+          /**
+           * @description Warehouse replication pipeline ID when it exists
+           * @example 03dg2o5teb2eucxr9ggh3uie6
+           */
+          pipeline_id?: string
+          replication_state: string
+          /**
+           * @description Overall Warehouse lifecycle status, using persisted state during teardown and replication state during setup
+           * @example copying
+           * @enum {string}
+           */
+          setup_status:
+            | 'not_started'
+            | 'setting_up'
+            | 'copying'
+            | 'complete'
+            | 'error'
+            | 'disabling'
+            | 'disabled'
+            | 'deletion_failed'
+          /**
+           * @description Current enablement readiness. Success requires initial copy, a running pipeline and ready routing; this is not a historical operation result or a query connectivity check.
+           * @enum {string}
+           */
+          status: 'running' | 'succeeded' | 'failed'
+          /** @description Reason current enablement readiness failed. Separate from Studio setup or cleanup errors. */
+          status_error?: string
+          /** @description Warehouse setup phases in execution order */
+          steps: {
+            /**
+             * @description Best-effort progress or error message derived from Warehouse state
+             * @example Pending initial copy: public.orders:copying_table
+             */
+            message?: string
+            /**
+             * @description Observable Warehouse setup phase
+             * @example warehouse_copy
+             * @enum {string}
+             */
+            name: 'warehouse_pipeline' | 'warehouse_copy'
+            /**
+             * @description Derived Warehouse setup step status
+             * @example running
+             * @enum {string}
+             */
+            status: 'waiting' | 'running' | 'completed' | 'error'
+          }[]
+          tables: {
+            /**
+             * @description DuckLake table path with individually quoted identifiers, including the configured project namespace when present
+             * @example "abcjuqabhgwjjutfvtpa"."public"."orders"
+             */
+            copy_name: string
+            id: number
+            /**
+             * @description Replication lag in milliseconds, when available
+             * @example 12000
+             */
+            lag_ms?: number
+            /**
+             * Format: date-time
+             * @description Last sync timestamp, when available
+             * @example 2026-06-23T17:48:00Z
+             */
+            last_synced_at?: string
+            /**
+             * @description Postgres table name
+             * @example orders
+             */
+            name: string
+            replication_state: string | null
+            /**
+             * @description Postgres schema name
+             * @example public
+             */
+            schema: string
+            /**
+             * @description Warehouse copy sync state derived from replication status
+             * @example live
+             * @enum {string}
+             */
+            state: 'syncing' | 'live' | 'error'
+            /**
+             * @description Warehouse table size in bytes, when available
+             * @example 197912092672
+             */
+            warehouse_size_bytes?: number
+          }[]
+        }
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_setup'
+      }
+    }
+    V2WarehouseStorageStatsResponse_Output: {
+      data: {
+        attributes: {
+          /** @enum {string} */
+          aggregation: 'rate' | 'max' | 'mean'
+          /** @enum {string} */
+          availability:
+            | 'ok'
+            | 'partial'
+            | 'stale'
+            | 'no_data'
+            | 'insufficient_data'
+            | 'not_provisioned'
+            | 'disabled'
+            | 'unavailable'
+          definition: string
+          effective: {
+            end: number
+            rate_window_seconds: number
+            start: number
+            step: number
+          }
+          /** @description Latest scraped sample timestamp in Unix seconds; not the query evaluation timestamp or proof of a successful recent health observation. */
+          last_sample_at: number | null
+          /** @enum {string} */
+          metric:
+            | 'maintenance_request_rate'
+            | 'maintenance_pause_active'
+            | 'maintenance_pause_duration_mean'
+            | 'maintenance_run_rate'
+            | 'maintenance_results_available'
+            | 'maintenance_merge_adjacent_files_created_rate'
+            | 'maintenance_rewrite_data_files_created_rate'
+            | 'maintenance_expired_snapshots_rate'
+            | 'maintenance_cleaned_up_files_rate'
+            | 'inline_flush_rows_rate'
+            | 'inline_flush_rows_mean'
+            | 'inline_flush_duration_mean'
+            | 'table_active_data_files_mean'
+            | 'table_active_data_bytes_mean'
+            | 'table_active_data_file_avg_size_bytes_mean'
+            | 'table_small_file_ratio_mean'
+            | 'table_active_delete_files_mean'
+            | 'table_active_delete_bytes_mean'
+            | 'table_deleted_row_ratio_mean'
+            | 'table_inlined_data_bytes'
+            | 'catalog_active_data_files'
+            | 'catalog_snapshots'
+            | 'catalog_oldest_snapshot_age'
+            | 'catalog_deletion_backlog_files'
+            | 'catalog_deletion_backlog_bytes'
+            | 'catalog_oldest_deletion_age'
+          /**
+           * @description Present for sampled ETL health: successful source-observation freshness is unknown. last_sample_at reports scrape receipt only, not a successful catalog or table sample.
+           * @enum {string}
+           */
+          observation_freshness?: 'unknown'
+          project_ref: string
+          requested: {
+            end: number
+            /** @enum {string} */
+            metric:
+              | 'maintenance_request_rate'
+              | 'maintenance_pause_active'
+              | 'maintenance_pause_duration_mean'
+              | 'maintenance_run_rate'
+              | 'maintenance_results_available'
+              | 'maintenance_merge_adjacent_files_created_rate'
+              | 'maintenance_rewrite_data_files_created_rate'
+              | 'maintenance_expired_snapshots_rate'
+              | 'maintenance_cleaned_up_files_rate'
+              | 'inline_flush_rows_rate'
+              | 'inline_flush_rows_mean'
+              | 'inline_flush_duration_mean'
+              | 'table_active_data_files_mean'
+              | 'table_active_data_bytes_mean'
+              | 'table_active_data_file_avg_size_bytes_mean'
+              | 'table_small_file_ratio_mean'
+              | 'table_active_delete_files_mean'
+              | 'table_active_delete_bytes_mean'
+              | 'table_deleted_row_ratio_mean'
+              | 'table_inlined_data_bytes'
+              | 'catalog_active_data_files'
+              | 'catalog_snapshots'
+              | 'catalog_oldest_snapshot_age'
+              | 'catalog_deletion_backlog_files'
+              | 'catalog_deletion_backlog_bytes'
+              | 'catalog_oldest_deletion_age'
+            start: number
+            step?: number
+          }
+          scrape_interval_seconds: number
+          series: {
+            /** @description Grid point coverage, not proof that every worker was scraped. */
+            coverage: {
+              expected_points: number
+              returned_points: number
+            }
+            labels: {
+              [key: string]: string
+            }
+            points: {
+              timestamp: number
+              value: number | null
+            }[]
+          }[]
+          /** @enum {string} */
+          unit:
+            | 'per_second'
+            | 'boolean'
+            | 'seconds'
+            | 'rows'
+            | 'files'
+            | 'bytes'
+            | 'ratio'
+            | 'snapshots'
+        }
+        /** @enum {string} */
+        id:
+          | 'maintenance_request_rate'
+          | 'maintenance_pause_active'
+          | 'maintenance_pause_duration_mean'
+          | 'maintenance_run_rate'
+          | 'maintenance_results_available'
+          | 'maintenance_merge_adjacent_files_created_rate'
+          | 'maintenance_rewrite_data_files_created_rate'
+          | 'maintenance_expired_snapshots_rate'
+          | 'maintenance_cleaned_up_files_rate'
+          | 'inline_flush_rows_rate'
+          | 'inline_flush_rows_mean'
+          | 'inline_flush_duration_mean'
+          | 'table_active_data_files_mean'
+          | 'table_active_data_bytes_mean'
+          | 'table_active_data_file_avg_size_bytes_mean'
+          | 'table_small_file_ratio_mean'
+          | 'table_active_delete_files_mean'
+          | 'table_active_delete_bytes_mean'
+          | 'table_deleted_row_ratio_mean'
+          | 'table_inlined_data_bytes'
+          | 'catalog_active_data_files'
+          | 'catalog_snapshots'
+          | 'catalog_oldest_snapshot_age'
+          | 'catalog_deletion_backlog_files'
+          | 'catalog_deletion_backlog_bytes'
+          | 'catalog_oldest_deletion_age'
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_metric'
+      }[]
+    }
+    V2WarehouseTableLayoutResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Backend orchestration state. Runtime acceptance does not establish that the desired layout has been observed in the catalog. */
+          application_status: string
+          /** @description Saved layout rules. The replicator applies them on start and hourly, so they can differ from the observed layout. */
+          desired: {
+            /** @description Configured partition keys in order. An empty list explicitly clears partitioning; null leaves it unmanaged. */
+            partition_by:
+              | {
+                  /** @description Source column name. */
+                  column: string
+                  transform:
+                    | {
+                        /** @enum {string} */
+                        kind: 'identity'
+                      }
+                    | {
+                        /** @enum {string} */
+                        kind: 'year'
+                      }
+                    | {
+                        /** @enum {string} */
+                        kind: 'month'
+                      }
+                    | {
+                        /** @enum {string} */
+                        kind: 'day'
+                      }
+                    | {
+                        /** @enum {string} */
+                        kind: 'hour'
+                      }
+                    | {
+                        /** @description Number of hash buckets. */
+                        count: number
+                        /** @enum {string} */
+                        kind: 'bucket'
+                      }
+                }[]
+              | null
+            /** @description Configured sort order. none explicitly clears sorting, primary_key sorts by the source primary-key columns in key order, and columns lists them. Null leaves sorting unmanaged. */
+            sort_by:
+              | (
+                  | {
+                      /** @enum {string} */
+                      kind: 'none'
+                    }
+                  | {
+                      /** @enum {string} */
+                      kind: 'primary_key'
+                    }
+                  | {
+                      columns: {
+                        /** @enum {string} */
+                        direction: 'asc' | 'desc'
+                        /** @description Source column name. */
+                        name: string
+                        /**
+                         * @description Null placement. Null uses DuckLake's default placement.
+                         * @enum {string|null}
+                         */
+                        nulls: 'first' | 'last' | null
+                      }[]
+                      /** @enum {string} */
+                      kind: 'columns'
+                    }
+                )
+              | (never | null)
+          }
+          /** @description Source PostgreSQL table name. */
+          name: string
+          /**
+           * @description observed when the DuckLake catalog was read, table_missing when the catalog has no table for it yet, unavailable when the catalog could not be read, and not_requested when an update returned without reading the catalog.
+           * @enum {string}
+           */
+          observation_status: 'observed' | 'table_missing' | 'unavailable' | 'not_requested'
+          /** @description Layout recorded in the DuckLake catalog, null unless observation_status is observed. Catalog metadata governs files written after it changes and does not establish that existing files are sorted or partitioned. */
+          observed: {
+            /**
+             * Format: date-time
+             * @description Time the catalog metadata was read.
+             */
+            observed_at: string
+            /** @description Active partition keys in key order, with transforms as the catalog reports them, for example bucket(16). */
+            partition_by: {
+              column: string
+              transform: string
+            }[]
+            /** @description Active sort expressions in key order, as the catalog reports them. */
+            sort_by: {
+              direction: string
+              expression: string
+              nulls: string
+            }[]
+          } | null
+          /** @description Warehouse replication pipeline identity. */
+          pipeline_id: string
+          /** @description Whether this update reset source replication state. False for unchanged layouts and reads; reads do not retain reset history. True does not establish completion of recopy. */
+          reset_table: boolean
+          /** @description Source PostgreSQL schema of the table. */
+          schema: string
+        }
+        /**
+         * @description Source PostgreSQL table OID, as returned by the Warehouse tables list.
+         * @example 16385
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_table_layout'
+      }
+    }
+    V2WarehouseTableLayoutUpdateRequest: {
+      data: {
+        attributes:
+          | {
+              /** @description Omit to preserve the saved partitioning. Null makes partitioning unmanaged. An empty list explicitly clears partitioning. Otherwise, supply all ordered partition keys. Day example: `[{"column":"event_at","transform":{"kind":"day"}}]`. Bucket example: `[{"column":"tenant_id","transform":{"kind":"bucket","count":8}}]`. Use `[]` to clear or `null` to stop managing partitioning. */
+              partition_by?:
+                | {
+                    /** @description Source column name. */
+                    column: string
+                    transform:
+                      | {
+                          /** @enum {string} */
+                          kind: 'identity'
+                        }
+                      | {
+                          /** @enum {string} */
+                          kind: 'year'
+                        }
+                      | {
+                          /** @enum {string} */
+                          kind: 'month'
+                        }
+                      | {
+                          /** @enum {string} */
+                          kind: 'day'
+                        }
+                      | {
+                          /** @enum {string} */
+                          kind: 'hour'
+                        }
+                      | {
+                          /** @description Number of hash buckets. */
+                          count: number
+                          /** @enum {string} */
+                          kind: 'bucket'
+                        }
+                  }[]
+                | null
+              /** @description Defaults to false, preserving historical files and replication progress. When the layout changes, true resets the table and copies it again. This requires initial sync to be enabled. Reads are disrupted during the copy. An unchanged layout never resets the table. */
+              reset_table?: boolean
+              /** @description Omit to preserve the saved sorting. Null makes sorting unmanaged. The none selector explicitly clears sorting. Otherwise, supply the complete sort selector. Example: `{"kind":"columns","columns":[{"name":"tenant_id","direction":"asc"},{"name":"event_at","direction":"desc","nulls":"last"}]}`. Sort by the primary key with `{"kind":"primary_key"}` or clear sorting with `{"kind":"none"}`. */
+              sort_by:
+                | (
+                    | {
+                        /** @enum {string} */
+                        kind: 'none'
+                      }
+                    | {
+                        /** @enum {string} */
+                        kind: 'primary_key'
+                      }
+                    | {
+                        columns: {
+                          /** @enum {string} */
+                          direction: 'asc' | 'desc'
+                          /** @description Source column name. */
+                          name: string
+                          /**
+                           * @description Null placement. Null uses DuckLake's default placement.
+                           * @enum {string|null}
+                           */
+                          nulls?: 'first' | 'last' | null
+                        }[]
+                        /** @enum {string} */
+                        kind: 'columns'
+                      }
+                  )
+                | (never | null)
+            }
+          | {
+              /** @description Omit to preserve the saved partitioning. Null makes partitioning unmanaged. An empty list explicitly clears partitioning. Otherwise, supply all ordered partition keys. Day example: `[{"column":"event_at","transform":{"kind":"day"}}]`. Bucket example: `[{"column":"tenant_id","transform":{"kind":"bucket","count":8}}]`. Use `[]` to clear or `null` to stop managing partitioning. */
+              partition_by:
+                | {
+                    /** @description Source column name. */
+                    column: string
+                    transform:
+                      | {
+                          /** @enum {string} */
+                          kind: 'identity'
+                        }
+                      | {
+                          /** @enum {string} */
+                          kind: 'year'
+                        }
+                      | {
+                          /** @enum {string} */
+                          kind: 'month'
+                        }
+                      | {
+                          /** @enum {string} */
+                          kind: 'day'
+                        }
+                      | {
+                          /** @enum {string} */
+                          kind: 'hour'
+                        }
+                      | {
+                          /** @description Number of hash buckets. */
+                          count: number
+                          /** @enum {string} */
+                          kind: 'bucket'
+                        }
+                  }[]
+                | null
+              /** @description Defaults to false, preserving historical files and replication progress. When the layout changes, true resets the table and copies it again. This requires initial sync to be enabled. Reads are disrupted during the copy. An unchanged layout never resets the table. */
+              reset_table?: boolean
+              /** @description Omit to preserve the saved sorting. Null makes sorting unmanaged. The none selector explicitly clears sorting. Otherwise, supply the complete sort selector. Example: `{"kind":"columns","columns":[{"name":"tenant_id","direction":"asc"},{"name":"event_at","direction":"desc","nulls":"last"}]}`. Sort by the primary key with `{"kind":"primary_key"}` or clear sorting with `{"kind":"none"}`. */
+              sort_by?:
+                | (
+                    | {
+                        /** @enum {string} */
+                        kind: 'none'
+                      }
+                    | {
+                        /** @enum {string} */
+                        kind: 'primary_key'
+                      }
+                    | {
+                        columns: {
+                          /** @enum {string} */
+                          direction: 'asc' | 'desc'
+                          /** @description Source column name. */
+                          name: string
+                          /**
+                           * @description Null placement. Null uses DuckLake's default placement.
+                           * @enum {string|null}
+                           */
+                          nulls?: 'first' | 'last' | null
+                        }[]
+                        /** @enum {string} */
+                        kind: 'columns'
+                      }
+                  )
+                | (never | null)
+            }
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_table_layout'
+      }
+    }
+    V2WarehouseTableResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Flush lag in milliseconds that Postgres reports for the slot in replication_feedback. Null when there is no feedback or Postgres reports no recent measurement, which includes a caught-up slot without new WAL; replication_feedback.flush_lag_bytes reads 0 in that case. */
+          lag_ms: number | null
+          /** @description Source PostgreSQL table name. */
+          name: string
+          /**
+           * Format: date-time
+           * @description Time the API retrieved the replication state of the table. It does not indicate when data was last synchronized.
+           */
+          observed_at: string | null
+          /** @description Postgres feedback from the replication slot named in source. Null when no feedback is available, including while the pipeline is stopped. Feedback age measures time since the slot last responded and does not establish how current query results are. */
+          replication_feedback: {
+            active: boolean
+            feedback_age_ms: number | null
+            flush_lag_bytes: number | null
+            flush_lag_ms: number | null
+            /**
+             * @description Replication slot that reported the feedback: the table's own sync slot until it follows changes, or the pipeline apply slot once it does.
+             * @enum {string}
+             */
+            source: 'table_sync' | 'pipeline_apply'
+            /** @enum {string|null} */
+            wal_status: 'reserved' | 'extended' | 'unreserved' | 'lost' | 'unknown' | null
+            write_lag_ms: number | null
+          } | null
+          /**
+           * @description Last replication state the pipeline recorded for the table, also while the pipeline is stopped. Null when none was observed.
+           * @enum {string|null}
+           */
+          replication_state:
+            | 'queued'
+            | 'copying_table'
+            | 'copied_table'
+            | 'following_wal'
+            | 'error'
+            | null
+          /** @description Source PostgreSQL schema of the table. */
+          schema: string
+          /**
+           * @description Replication status. error means the table failed to replicate; stopped means the pipeline is stopped, stopping or failed, so the table receives no changes; live means the table follows changes; syncing means it is queued, copying or catching up; unknown means the pipeline status or the table state was not observed, for example before replication starts.
+           * @enum {string}
+           */
+          status: 'syncing' | 'live' | 'error' | 'stopped' | 'unknown'
+          /** @description Quoted, fully qualified name of the replicated table in the Warehouse. */
+          warehouse_name: string
+        }
+        /**
+         * @description Source PostgreSQL table OID, as returned by the Warehouse tables list.
+         * @example 16385
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_table'
+      }
+    }
+    V2WarehouseTablesResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Flush lag in milliseconds that Postgres reports for the slot in replication_feedback. Null when there is no feedback or Postgres reports no recent measurement, which includes a caught-up slot without new WAL; replication_feedback.flush_lag_bytes reads 0 in that case. */
+          lag_ms: number | null
+          /** @description Source PostgreSQL table name. */
+          name: string
+          /**
+           * Format: date-time
+           * @description Time the API retrieved the replication state of the table. It does not indicate when data was last synchronized.
+           */
+          observed_at: string | null
+          /** @description Postgres feedback from the replication slot named in source. Null when no feedback is available, including while the pipeline is stopped. Feedback age measures time since the slot last responded and does not establish how current query results are. */
+          replication_feedback: {
+            active: boolean
+            feedback_age_ms: number | null
+            flush_lag_bytes: number | null
+            flush_lag_ms: number | null
+            /**
+             * @description Replication slot that reported the feedback: the table's own sync slot until it follows changes, or the pipeline apply slot once it does.
+             * @enum {string}
+             */
+            source: 'table_sync' | 'pipeline_apply'
+            /** @enum {string|null} */
+            wal_status: 'reserved' | 'extended' | 'unreserved' | 'lost' | 'unknown' | null
+            write_lag_ms: number | null
+          } | null
+          /**
+           * @description Last replication state the pipeline recorded for the table, also while the pipeline is stopped. Null when none was observed.
+           * @enum {string|null}
+           */
+          replication_state:
+            | 'queued'
+            | 'copying_table'
+            | 'copied_table'
+            | 'following_wal'
+            | 'error'
+            | null
+          /** @description Source PostgreSQL schema of the table. */
+          schema: string
+          /**
+           * @description Replication status. error means the table failed to replicate; stopped means the pipeline is stopped, stopping or failed, so the table receives no changes; live means the table follows changes; syncing means it is queued, copying or catching up; unknown means the pipeline status or the table state was not observed, for example before replication starts.
+           * @enum {string}
+           */
+          status: 'syncing' | 'live' | 'error' | 'stopped' | 'unknown'
+          /** @description Quoted, fully qualified name of the replicated table in the Warehouse. */
+          warehouse_name: string
+        }
+        /**
+         * @description Source PostgreSQL table OID, as returned by the Warehouse tables list.
+         * @example 16385
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_table'
+      }[]
+    }
+    V2WarehouseTeardownResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Last cleanup failure, or null when none was recorded. Failed cleanup can leave partially removed resources; retry disable with the same data policy. */
+          cleanup_error: string | null
+          /** @description Whether this cleanup permanently deletes managed Warehouse data. Source Postgres tables are preserved in both modes. */
+          delete_data: boolean
+          /** @enum {string} */
+          lifecycle_status: 'disabling' | 'disabled' | 'deletion_failed'
+          /** Format: date-time */
+          updated_at: string
+        }
+        /** Format: uuid */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'warehouse_teardown'
       }
     }
   }
@@ -2176,325 +5847,6 @@ export interface components {
 }
 export type $defs = Record<string, never>
 export interface operations {
-  'v1-webhooks-events-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          data: {
-            attributes: {
-              /**
-               * @description Organization slug
-               * @example tsrqponmlkjihgfedcba
-               */
-              organization_slug: string
-              /** @description Extra data to pass to consumers. `organization_slug` and `project_ref` (if applicable) are always provided by default. */
-              payload?: {
-                [key: string]: unknown
-              }
-              /** @description Project's ref. If left unspecified or `null`, the event will published as organization-wide, only to organization-wide endpoints. */
-              project_ref?: string | null
-              /**
-               * Format: date-time
-               * @description Optional timestamp of event publication.
-               */
-              timestamp?: string
-              /**
-               * @description Webhook event type.
-               * @enum {string}
-               */
-              type:
-                | 'v1.project.paused'
-                | 'v1.project.created'
-                | 'v1.project.restored'
-                | 'v1.project.transferred'
-                | 'v1.project.removed'
-                | 'v1.project.restarted'
-                | 'v1.project.status.changed'
-                | 'v1.project.backup.started'
-                | 'v1.project.branch.created'
-                | 'v1.project.branch.updated'
-                | 'v1.project.branch.removed'
-                | 'v1.organization.member.invitation.created'
-                | 'v1.organization.member.invitation.canceled'
-                | 'v1.organization.member.added'
-                | 'v1.organization.member.removed'
-                | 'v1.organization.member.role.assigned'
-                | 'v1.organization.member.role.removed'
-                | 'v1.organization.member.role.updated'
-                | 'v1.organization.billing.plan.upgraded'
-                | 'v1.organization.billing.plan.downgraded'
-                | 'project.v1.paused'
-                | 'project.v1.created'
-                | 'project.v1.restored'
-                | 'project.v1.transferred'
-                | 'project.v1.removed'
-                | 'project.v1.restarted'
-                | 'project.v1.status.changed'
-                | 'project.v1.backup.started'
-                | 'project.v1.branch.created'
-                | 'project.v1.branch.updated'
-                | 'project.v1.branch.removed'
-                | 'organization.v1.member.invitation.created'
-                | 'organization.v1.member.invitation.canceled'
-                | 'organization.v1.member.added'
-                | 'organization.v1.member.removed'
-                | 'organization.v1.member.role.assigned'
-                | 'organization.v1.member.role.removed'
-                | 'organization.v1.member.role.updated'
-                | 'organization.v1.billing.plan.upgraded'
-                | 'organization.v1.billing.plan.downgraded'
-                | 'project.v1.branch.deleted'
-            }
-            /**
-             * @description Resource type.
-             * @constant
-             */
-            type: 'event'
-          }
-          meta: {
-            /** @description Idempotency key. */
-            idempotency_key: string
-          }
-        }
-      }
-    }
-    responses: {
-      /** @description Events published */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            data: {
-              id: string
-              /**
-               * @description Resource type.
-               * @constant
-               */
-              type: 'ingress'
-            }
-          }
-        }
-      }
-      /** @description PermissionDenied */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'forbidden.permission_denied'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Forbidden: Permission denied'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericRequestTimeout */
-      408: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'request_timeout'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Request Timeout'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description GenericTooManyRequests */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'too_many_requests'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Too Many Requests'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'internal_server_error'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Internal Server Error'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'internal_server_error.event.ingress_failed'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Internal Server Error: Failed to ingress the event'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-      /** @description TemporarilyDisabled */
-      503: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error: {
-              /** @constant */
-              code: 'service_unavailable.temporarily_disabled'
-              description?: string
-              id?: string
-              issues?: components['schemas']['APIErrorObject'][]
-              links?: {
-                [key: string]: {
-                  describedby?: string
-                  href: string
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                  rel?: string
-                  title?: string
-                  type?: string
-                }
-              }
-              /** @constant */
-              message: 'Service Unavailable: Temporarily disabled'
-              meta?: {
-                [key: string]: unknown
-              }
-            }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
-    }
-  }
   'v2-list-organization-github-connections': {
     parameters: {
       query?: {
@@ -2507,16 +5859,23 @@ export interface operations {
         }
         page?: {
           /**
-           * @description Project ref
+           * @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param.
            * @example abcdefghijklmnopqrst
            */
           after?: string
           /**
-           * @description Project ref
+           * @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param.
            * @example abcdefghijklmnopqrst
            */
           before?: string
-          size?: number
+          /**
+           * @description String-encoded number specifying up to how many records to return. Default: 20.
+           *
+           *     Minimum: 1. Maximum: 100.
+           * @default 20
+           * @example 10
+           */
+          size?: string
         }
       }
       header?: never
@@ -2565,6 +5924,64 @@ export interface operations {
       }
     }
   }
+  'v2-list-organization-maintenance-windows': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ListMaintenanceWindowsResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Organization not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
   'v2-list-organization-members': {
     parameters: {
       query?: {
@@ -2574,11 +5991,24 @@ export interface operations {
           username?: string
         }
         page?: {
-          /** Format: uuid */
+          /**
+           * Format: uuid
+           * @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param.
+           */
           after?: string
-          /** Format: uuid */
+          /**
+           * Format: uuid
+           * @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param.
+           */
           before?: string
-          size?: number
+          /**
+           * @description String-encoded number specifying up to how many records to return. Default: 20.
+           *
+           *     Minimum: 1. Maximum: 100.
+           * @default 20
+           * @example 10
+           */
+          size?: string
         }
       }
       header?: never
@@ -2627,6 +6057,72 @@ export interface operations {
       }
     }
   }
+  'v2-remove-organization-members': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Organization slug */
+        slug: string
+        user_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Organization member not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to remove organization member */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
   'v2-assign-organization-member-role': {
     parameters: {
       query?: never
@@ -2661,7 +6157,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description This feature requires the Enterprise organization plan. */
+      /** @description This feature requires the Team, or Enterprise organization plan. */
       402: {
         headers: {
           [name: string]: unknown
@@ -2690,6 +6186,89 @@ export interface operations {
       }
       /** @description Failed to assign organization member role */
       500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-list-organization-invitations': {
+    parameters: {
+      query?: {
+        filter?: {
+          /** Format: email */
+          email?: string
+        }
+        page?: {
+          /**
+           * @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param.
+           * @example 1024
+           */
+          after?: string
+          /**
+           * @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param.
+           * @example 1024
+           */
+          before?: string
+          /**
+           * @description String-encoded number specifying up to how many records to return. Default: 20.
+           *
+           *     Minimum: 1. Maximum: 100.
+           * @default 20
+           * @example 10
+           */
+          size?: string
+        }
+      }
+      header?: never
+      path: {
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ListInvitationsResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
         headers: {
           [name: string]: unknown
         }
@@ -2732,7 +6311,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description This feature requires the Enterprise organization plan. */
+      /** @description This feature requires the Team, or Enterprise organization plan. */
       402: {
         headers: {
           [name: string]: unknown
@@ -2743,6 +6322,15 @@ export interface operations {
       }
       /** @description Forbidden action */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description An invitation with the same SSO requirement is already pending for one of the emails, or the user is already a member. Delete the pending invitation to resend it; revoking an invitation to the owner role requires an owner. */
+      409: {
         headers: {
           [name: string]: unknown
         }
@@ -2794,7 +6382,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description This feature requires the Enterprise organization plan. */
+      /** @description This feature requires the Team, or Enterprise organization plan. */
       402: {
         headers: {
           [name: string]: unknown
@@ -2805,6 +6393,15 @@ export interface operations {
       }
       /** @description Forbidden action */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description No pending invitation exists for one of the emails. */
+      404: {
         headers: {
           [name: string]: unknown
         }
@@ -2827,9 +6424,18 @@ export interface operations {
     parameters: {
       query?: {
         page?: {
+          /** @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param. */
           after?: string
+          /** @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param. */
           before?: string
-          size?: number
+          /**
+           * @description String-encoded number specifying up to how many records to return. Default: 20.
+           *
+           *     Minimum: 1. Maximum: 100.
+           * @default 20
+           * @example 10
+           */
+          size?: string
         }
         /** @description Case-insensitive substring match on the project name. */
         search?: string
@@ -2959,6 +6565,8 @@ export interface operations {
                  * @description Timestamp of the attempt.
                  */
                 attempt_timestamp: string
+                error_code: string | null
+                error_message: string | null
                 event: {
                   /** @description Final data sent to the consumer. */
                   payload: {
@@ -2990,6 +6598,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -2999,27 +6608,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
-                    | 'project.v1.paused'
-                    | 'project.v1.created'
-                    | 'project.v1.restored'
-                    | 'project.v1.transferred'
-                    | 'project.v1.removed'
-                    | 'project.v1.restarted'
-                    | 'project.v1.status.changed'
-                    | 'project.v1.backup.started'
-                    | 'project.v1.branch.created'
-                    | 'project.v1.branch.updated'
-                    | 'project.v1.branch.removed'
-                    | 'organization.v1.member.invitation.created'
-                    | 'organization.v1.member.invitation.canceled'
-                    | 'organization.v1.member.added'
-                    | 'organization.v1.member.removed'
-                    | 'organization.v1.member.role.assigned'
-                    | 'organization.v1.member.role.removed'
-                    | 'organization.v1.member.role.updated'
-                    | 'organization.v1.billing.plan.upgraded'
-                    | 'organization.v1.billing.plan.downgraded'
-                    | 'project.v1.branch.deleted'
+                    | 'v1.organization.secrets.leaked'
                 }
                 /**
                  * Format: uuid
@@ -3044,7 +6633,7 @@ export interface operations {
                 /** @description HTTP headers of the response, `{}` if unavailable. */
                 response_headers: {
                   [key: string]: string
-                } | null
+                }
                 /**
                  * @description Status of the delivery attempt.
                  * @enum {string}
@@ -3061,68 +6650,6 @@ export interface operations {
                * @constant
                */
               type: 'delivery'
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -3174,7 +6701,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -3191,14 +6718,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -3215,7 +6742,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -3235,7 +6762,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.delivery'
+              code: 'delivery_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -3252,7 +6779,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Delivery not found'
+              message: 'Webhook delivery not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -3289,7 +6816,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -3309,7 +6836,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -3326,7 +6853,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -3408,68 +6935,6 @@ export interface operations {
           }
         }
       }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
       /** @description GenericUnauthorized */
       401: {
         headers: {
@@ -3517,7 +6982,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -3534,14 +6999,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -3558,7 +7023,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -3578,7 +7043,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.delivery'
+              code: 'delivery_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -3595,7 +7060,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Delivery not found'
+              message: 'Webhook delivery not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -3632,7 +7097,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -3652,7 +7117,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -3669,7 +7134,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -3722,12 +7187,20 @@ export interface operations {
   'v2-organizations-slug-webhooks-endpoints-get': {
     parameters: {
       query?: {
-        /** @description Up to how many records to return. */
-        'page[limit]'?: string
-        /** @description Offset for offset-based pagination.
-         *
-         *     Offset should be dividable by `page[limit]` without a reminder (`offset % limit === 0`), otherwise it will cause weird behavior when used on a frontend. */
-        'page[offset]'?: string
+        page?: {
+          /**
+           * @description Up to how many records to return.
+           * @default 20
+           */
+          limit?: string
+          /**
+           * @description Offset for offset-based pagination.
+           *
+           *     Offset should be dividable by `page[limit]` without a reminder (`offset % limit === 0`), otherwise it will cause weird behavior when used on a frontend.
+           * @default 0
+           */
+          offset?: string
+        }
       }
       header?: never
       path: {
@@ -3765,7 +7238,7 @@ export interface operations {
                  */
                 custom_headers?: {
                   [key: string]: string
-                } | null
+                }
                 /** @description Optional description for the endpoint. */
                 description: string | null
                 /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -3795,6 +7268,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -3804,6 +7278,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
                     | '*'
                 }[]
                 /**
@@ -3850,68 +7325,6 @@ export interface operations {
                * @example /v2/organization/slug/webhooks/endpoints?page[limit]=10&page[offset]=0
                */
               prev: string | null
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -3963,7 +7376,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -3980,14 +7393,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -4004,7 +7417,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -4041,7 +7454,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -4061,7 +7474,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -4078,7 +7491,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -4151,7 +7564,7 @@ export interface operations {
                */
               custom_headers?: {
                 [key: string]: string
-              } | null
+              }
               /** @description Optional description for the endpoint. */
               description?: string | null
               /**
@@ -4184,6 +7597,7 @@ export interface operations {
                   | 'v1.project.branch.created'
                   | 'v1.project.branch.updated'
                   | 'v1.project.branch.removed'
+                  | 'v1.project.secrets.leaked'
                   | 'v1.organization.member.invitation.created'
                   | 'v1.organization.member.invitation.canceled'
                   | 'v1.organization.member.added'
@@ -4193,6 +7607,7 @@ export interface operations {
                   | 'v1.organization.member.role.updated'
                   | 'v1.organization.billing.plan.upgraded'
                   | 'v1.organization.billing.plan.downgraded'
+                  | 'v1.organization.secrets.leaked'
                   | '*'
               }[]
               /** @description Secret key to use when signing. All events will be signed according to the [Standard Webhooks](https://www.standardwebhooks.com/) specification. */
@@ -4241,7 +7656,7 @@ export interface operations {
                  */
                 custom_headers?: {
                   [key: string]: string
-                } | null
+                }
                 /** @description Optional description for the endpoint. */
                 description: string | null
                 /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -4271,6 +7686,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -4280,6 +7696,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
                     | '*'
                 }[]
                 /**
@@ -4304,68 +7721,6 @@ export interface operations {
                * @constant
                */
               type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -4417,7 +7772,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -4434,14 +7789,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -4458,7 +7813,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -4495,7 +7850,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -4515,7 +7870,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -4532,7 +7887,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -4621,7 +7976,7 @@ export interface operations {
                  */
                 custom_headers?: {
                   [key: string]: string
-                } | null
+                }
                 /** @description Optional description for the endpoint. */
                 description: string | null
                 /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -4651,6 +8006,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -4660,6 +8016,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
                     | '*'
                 }[]
                 /**
@@ -4685,68 +8042,6 @@ export interface operations {
                */
               type: 'endpoint'
             }[]
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
           }
         }
       }
@@ -4797,7 +8092,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -4814,14 +8109,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -4838,7 +8133,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -4875,7 +8170,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -4895,7 +8190,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -4912,7 +8207,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -5003,7 +8298,7 @@ export interface operations {
                  */
                 custom_headers?: {
                   [key: string]: string
-                } | null
+                }
                 /** @description Optional description for the endpoint. */
                 description: string | null
                 /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -5033,6 +8328,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -5042,6 +8338,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
                     | '*'
                 }[]
                 /**
@@ -5066,68 +8363,6 @@ export interface operations {
                * @constant
                */
               type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -5179,7 +8414,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -5196,14 +8431,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -5220,7 +8455,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -5240,7 +8475,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.endpoint'
+              code: 'endpoint_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -5257,7 +8492,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Endpoint not found'
+              message: 'Webhook endpoint not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -5294,7 +8529,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -5314,7 +8549,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -5331,7 +8566,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -5422,7 +8657,7 @@ export interface operations {
                  */
                 custom_headers?: {
                   [key: string]: string
-                } | null
+                }
                 /** @description Optional description for the endpoint. */
                 description: string | null
                 /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -5452,6 +8687,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -5461,6 +8697,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
                     | '*'
                 }[]
                 /**
@@ -5485,68 +8722,6 @@ export interface operations {
                * @constant
                */
               type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -5598,7 +8773,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -5615,14 +8790,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -5639,7 +8814,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -5659,7 +8834,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.endpoint'
+              code: 'endpoint_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -5676,7 +8851,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Endpoint not found'
+              message: 'Webhook endpoint not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -5713,7 +8888,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -5733,7 +8908,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -5750,7 +8925,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -5825,7 +9000,7 @@ export interface operations {
                */
               custom_headers?: {
                 [key: string]: string
-              } | null
+              }
               /** @description Optional description for the endpoint. */
               description?: string | null
               /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -5855,6 +9030,7 @@ export interface operations {
                   | 'v1.project.branch.created'
                   | 'v1.project.branch.updated'
                   | 'v1.project.branch.removed'
+                  | 'v1.project.secrets.leaked'
                   | 'v1.organization.member.invitation.created'
                   | 'v1.organization.member.invitation.canceled'
                   | 'v1.organization.member.added'
@@ -5864,6 +9040,7 @@ export interface operations {
                   | 'v1.organization.member.role.updated'
                   | 'v1.organization.billing.plan.upgraded'
                   | 'v1.organization.billing.plan.downgraded'
+                  | 'v1.organization.secrets.leaked'
                   | '*'
               }[]
               /** @description Secret key to use when signing. All events will be signed according to the [Standard Webhooks](https://www.standardwebhooks.com/) specification. */
@@ -5912,7 +9089,7 @@ export interface operations {
                  */
                 custom_headers?: {
                   [key: string]: string
-                } | null
+                }
                 /** @description Optional description for the endpoint. */
                 description: string | null
                 /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -5942,6 +9119,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -5951,6 +9129,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
                     | '*'
                 }[]
                 /**
@@ -5975,68 +9154,6 @@ export interface operations {
                * @constant
                */
               type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -6088,7 +9205,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -6105,14 +9222,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -6129,7 +9246,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -6149,7 +9266,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.endpoint'
+              code: 'endpoint_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -6166,7 +9283,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Endpoint not found'
+              message: 'Webhook endpoint not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -6203,7 +9320,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -6223,7 +9340,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -6240,7 +9357,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -6293,12 +9410,120 @@ export interface operations {
   'v2-organizations-slug-webhooks-endpoints-id-deliveries-get': {
     parameters: {
       query?: {
-        /** @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param. */
-        'page[after]'?: string
-        /** @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param. */
-        'page[before]'?: string
-        /** @description Up to how many records to return. */
-        'page[size]'?: string
+        filter?: {
+          /**
+           * @description Filter deliveries by attempt timestamp.
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `lt` - Less than: `lt(value)`.
+           *     - `lte` - Less than or equal: `lte(value)`.
+           *     - `gt` - Greater than: `gt(value)`.
+           *     - `gte` - Greater than or equal: `gte(value)`.
+           *     - `and` - Logical AND of multiple conditions: `and(gt(v1),lt(v2))`. Supports 1 level of nesting.
+           *     - `or` - Logical OR of multiple conditions: `or(v1,gt(v2))`. Supports 1 level of nesting.
+           * @example and(gte(2026-01-01T00:00:00.000Z),lte(2026-03-31T23:59:59.999Z)
+           */
+          attempt_timestamp?: string
+          /**
+           * @description Filter deliveries by their event's type:
+           *
+           *
+           *       - `v1.project.paused`
+           *     - `v1.project.created`
+           *     - `v1.project.restored`
+           *     - `v1.project.transferred`
+           *     - `v1.project.removed`
+           *     - `v1.project.restarted`
+           *     - `v1.project.status.changed`
+           *     - `v1.project.backup.started`
+           *     - `v1.project.branch.created`
+           *     - `v1.project.branch.updated`
+           *     - `v1.project.branch.removed`
+           *     - `v1.project.secrets.leaked`
+           *     - `v1.organization.member.invitation.created`
+           *     - `v1.organization.member.invitation.canceled`
+           *     - `v1.organization.member.added`
+           *     - `v1.organization.member.removed`
+           *     - `v1.organization.member.role.assigned`
+           *     - `v1.organization.member.role.removed`
+           *     - `v1.organization.member.role.updated`
+           *     - `v1.organization.billing.plan.upgraded`
+           *     - `v1.organization.billing.plan.downgraded`
+           *     - `v1.organization.secrets.leaked`
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `neq` - Not equal: `neq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           * @example in(v1.project.paused,v1.project.restarted)
+           */
+          'event.type'?: string
+          /**
+           * @description Filter deliveries by response's HTTP status code.
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `neq` - Not equal: `neq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           *     - `lt` - Less than: `lt(value)`.
+           *     - `lte` - Less than or equal: `lte(value)`.
+           *     - `gt` - Greater than: `gt(value)`.
+           *     - `gte` - Greater than or equal: `gte(value)`.
+           *     - `and` - Logical AND of multiple conditions: `and(gt(v1),lt(v2))`. Supports 1 level of nesting.
+           *     - `or` - Logical OR of multiple conditions: `or(v1,gt(v2))`. Supports 1 level of nesting.
+           * @example 204
+           */
+          response_code?: string
+          /**
+           * @description Filter deliveries by status:
+           *
+           *       - `pending`
+           *     - `success`
+           *     - `failure`
+           *     - `skipped`
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `neq` - Not equal: `neq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           *     - `and` - Logical AND of multiple conditions: `and(gt(v1),lt(v2))`. Supports 1 level of nesting.
+           *     - `or` - Logical OR of multiple conditions: `or(v1,gt(v2))`. Supports 1 level of nesting.
+           * @example pending
+           */
+          status?: string
+        }
+        page?: {
+          /**
+           * Format: uuid
+           * @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param.
+           */
+          after?: string
+          /**
+           * Format: uuid
+           * @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param.
+           */
+          before?: string
+          /**
+           * @description String-encoded number specifying up to how many records to return. Default: 20.
+           *
+           *     Minimum: 1. Maximum: 100.
+           * @default 20
+           * @example 10
+           */
+          size?: string
+        }
       }
       header?: never
       path: {
@@ -6325,6 +9550,51 @@ export interface operations {
                  * @description Timestamp of the attempt.
                  */
                 attempt_timestamp: string
+                error_code: string | null
+                error_message: string | null
+                event: {
+                  /** @description Final data sent to the consumer. */
+                  payload: {
+                    /**
+                     * @description Organization slug
+                     * @example tsrqponmlkjihgfedcba
+                     */
+                    organization_slug: string
+                    project_ref: string | null
+                  }
+                  /**
+                   * Format: date-time
+                   * @description Timestamp of event publication.
+                   */
+                  timestamp: string
+                  /**
+                   * @description Webhook event type.
+                   * @enum {string}
+                   */
+                  type:
+                    | 'v1.project.paused'
+                    | 'v1.project.created'
+                    | 'v1.project.restored'
+                    | 'v1.project.transferred'
+                    | 'v1.project.removed'
+                    | 'v1.project.restarted'
+                    | 'v1.project.status.changed'
+                    | 'v1.project.backup.started'
+                    | 'v1.project.branch.created'
+                    | 'v1.project.branch.updated'
+                    | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
+                    | 'v1.organization.member.invitation.created'
+                    | 'v1.organization.member.invitation.canceled'
+                    | 'v1.organization.member.added'
+                    | 'v1.organization.member.removed'
+                    | 'v1.organization.member.role.assigned'
+                    | 'v1.organization.member.role.removed'
+                    | 'v1.organization.member.role.updated'
+                    | 'v1.organization.billing.plan.upgraded'
+                    | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
+                }
                 /**
                  * Format: uuid
                  * @description Identifier of the event, which triggered the delivery (UUID v7).
@@ -6348,7 +9618,7 @@ export interface operations {
                 /** @description HTTP headers of the response, `{}` if unavailable. */
                 response_headers: {
                   [key: string]: string
-                } | null
+                }
                 /**
                  * @description Status of the delivery attempt.
                  * @enum {string}
@@ -6387,68 +9657,6 @@ export interface operations {
                * @example /v2/organizations/slug/webhooks/endpoints/{id}/deliveries?page[size]=10&page[before]=019adf7d-4513-74c5-bb9a-f1bc0f7a95d7
                */
               prev: string | null
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -6500,7 +9708,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -6517,14 +9725,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -6541,7 +9749,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -6561,7 +9769,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.endpoint'
+              code: 'endpoint_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -6578,7 +9786,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Endpoint not found'
+              message: 'Webhook endpoint not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -6615,7 +9823,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -6635,7 +9843,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -6652,7 +9860,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -6735,6 +9943,7 @@ export interface operations {
                 | 'v1.project.branch.created'
                 | 'v1.project.branch.updated'
                 | 'v1.project.branch.removed'
+                | 'v1.project.secrets.leaked'
                 | 'v1.organization.member.invitation.created'
                 | 'v1.organization.member.invitation.canceled'
                 | 'v1.organization.member.added'
@@ -6744,27 +9953,7 @@ export interface operations {
                 | 'v1.organization.member.role.updated'
                 | 'v1.organization.billing.plan.upgraded'
                 | 'v1.organization.billing.plan.downgraded'
-                | 'project.v1.paused'
-                | 'project.v1.created'
-                | 'project.v1.restored'
-                | 'project.v1.transferred'
-                | 'project.v1.removed'
-                | 'project.v1.restarted'
-                | 'project.v1.status.changed'
-                | 'project.v1.backup.started'
-                | 'project.v1.branch.created'
-                | 'project.v1.branch.updated'
-                | 'project.v1.branch.removed'
-                | 'organization.v1.member.invitation.created'
-                | 'organization.v1.member.invitation.canceled'
-                | 'organization.v1.member.added'
-                | 'organization.v1.member.removed'
-                | 'organization.v1.member.role.assigned'
-                | 'organization.v1.member.role.removed'
-                | 'organization.v1.member.role.updated'
-                | 'organization.v1.billing.plan.upgraded'
-                | 'organization.v1.billing.plan.downgraded'
-                | 'project.v1.branch.deleted'
+                | 'v1.organization.secrets.leaked'
             }
             /**
              * @description Resource type.
@@ -6804,7 +9993,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'bad_request.endpoint.test.disabled'
+                  code: 'endpoint_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -6821,14 +10010,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Bad Request: Endpoint is disabled'
+                  message: 'Webhook endpoint is disabled'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'bad_request.endpoint.test.wrong_event_type'
+                  code: 'endpoint_event_type_not_subscribed'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -6845,55 +10034,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Bad Request: Provided event type is not subscribed to by the endpoint'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
+                  message: 'Webhook endpoint is not subscribed to this event type'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -6951,7 +10092,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -6968,14 +10109,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -6992,7 +10133,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -7012,7 +10153,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.endpoint'
+              code: 'endpoint_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -7029,7 +10170,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Endpoint not found'
+              message: 'Webhook endpoint not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -7066,7 +10207,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -7086,7 +10227,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -7103,7 +10244,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -7457,6 +10598,526 @@ export interface operations {
       }
     }
   }
+  'v2-get-trace': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+        /** @description Trace ID (W3C Trace Context, 32 lowercase hex characters) */
+        trace_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ListSpansResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-download-project-backup': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DownloadBackupBody']
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DownloadBackupResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Project not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to download project backup */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-project-get-downloadable-backups': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DownloadableBackupsResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Project not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to get project backups */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-create-a-branch': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2CreateBranchRequest']
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2BranchResponse_Output']
+        }
+      }
+      /** @description Invalid branch configuration for this project */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Organization plan does not cover the requested branch */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to create database branch */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-list-all-compute-instances': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ListComputeInstancesResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-a-compute-instance': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        name: string
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ComputeInstanceResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-delete-a-compute-instance': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        name: string
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-deploy-a-compute-instance': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        name: string
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2DeployComputeInstanceRequest']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ComputeInstanceResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-create-compute-instance-upload': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        name: string
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ComputeInstanceUploadResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
   'v2-get-project-config': {
     parameters: {
       query?: never
@@ -7497,6 +11158,1036 @@ export interface operations {
       }
       /** @description Rate limit exceeded */
       429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-projects-database-cloneable-backups': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CloneableBackupsResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to list cloneable backups candidates */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-projects-database-clone-status': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CloneStatusResponse_Output']
+        }
+      }
+      /** @description Invalid request for clone project status */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to retrieve clone project status */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-deploy-environment': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Environment of the project. The default branch uses `production`, every other branch `development`. */
+        environment: 'production' | 'development'
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2DeployEnvironmentResponse_Output']
+        }
+      }
+      /** @description Not the root project */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to start a run on any branch */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-list-environment-secrets': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Environment of the project. The default branch uses `production`, every other branch `development`. */
+        environment: 'production' | 'development'
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ListEnvironmentSecretsResponse_Output']
+        }
+      }
+      /** @description Not the root project */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-set-environment-secret': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Environment of the project. The default branch uses `production`, every other branch `development`. */
+        environment: 'production' | 'development'
+        /** @description Name of the variable or secret. Variables and secrets share one namespace. Must not start with the SUPABASE_ prefix. */
+        name: string
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2SetEnvironmentSecretRequest']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2EnvironmentSecretResponse_Output']
+        }
+      }
+      /** @description Not the root project */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description The name belongs to a variable of the environment, or the environment holds the maximum number of entries */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-delete-environment-secret': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Environment of the project. The default branch uses `production`, every other branch `development`. */
+        environment: 'production' | 'development'
+        /** @description Name of the variable or secret. Variables and secrets share one namespace. Must not start with the SUPABASE_ prefix. */
+        name: string
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not the root project */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Secret not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-list-environment-variables': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Environment of the project. The default branch uses `production`, every other branch `development`. */
+        environment: 'production' | 'development'
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ListEnvironmentVariablesResponse_Output']
+        }
+      }
+      /** @description Not the root project */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-set-environment-variable': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Environment of the project. The default branch uses `production`, every other branch `development`. */
+        environment: 'production' | 'development'
+        /** @description Name of the variable or secret. Variables and secrets share one namespace. Must not start with the SUPABASE_ prefix. */
+        name: string
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2SetEnvironmentVariableRequest']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2EnvironmentVariableResponse_Output']
+        }
+      }
+      /** @description Not the root project */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description The name belongs to a secret of the environment, or the environment holds the maximum number of entries */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-delete-environment-variable': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Environment of the project. The default branch uses `production`, every other branch `development`. */
+        environment: 'production' | 'development'
+        /** @description Name of the variable or secret. Variables and secrets share one namespace. Must not start with the SUPABASE_ prefix. */
+        name: string
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not the root project */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Variable not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-delete-project-function': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Project not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to delete project functions */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-list-notebooks': {
+    parameters: {
+      query?: {
+        filter?: {
+          name?: string
+        }
+        page?: {
+          /** @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param. */
+          after?: string
+          /** @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param. */
+          before?: string
+          /**
+           * @description String-encoded number specifying up to how many records to return. Default: 20.
+           *
+           *     Minimum: 1. Maximum: 100.
+           * @default 20
+           * @example 10
+           */
+          size?: string
+        }
+        sort?: 'name' | '-name' | 'inserted_at' | '-inserted_at'
+      }
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ListNotebooksResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to retrieve project's notebooks */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-create-notebook': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2CreateNotebookRequest']
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2NotebookResponse_Output']
+        }
+      }
+      /** @description The request repeats a cell id */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to create notebook */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-notebook': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2NotebookResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Notebook not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to retrieve notebook */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-delete-notebook': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Notebook not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to delete notebook */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-update-notebook': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2UpdateNotebookRequest']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2NotebookResponse_Output']
+        }
+      }
+      /** @description The request references a cell that does not exist on this notebook, or repeats a cell id */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Notebook not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Failed to update notebook */
+      500: {
         headers: {
           [name: string]: unknown
         }
@@ -7857,6 +12548,1596 @@ export interface operations {
       }
     }
   }
+  'v2-disable-warehouse': {
+    parameters: {
+      query?: {
+        /** @description Permanently delete managed Warehouse data. Defaults to false (retain data). Source Postgres tables and legacy shared buckets are preserved. */
+        delete_data?: boolean
+      }
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseTeardownResponse_Output']
+        }
+      }
+      /** @description Invalid deletion option or unmanaged destination */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse mutation or cleanup policy conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse cleanup unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-warehouse-capacity': {
+    parameters: {
+      query?: {
+        /** @description Up to eight distinct measurements. Defaults to `query_in_flight`, `worker_admission_limit`, `worker_admission_active`, `worker_admission_pending`, `worker_admission_occupied`, `admission_rejection_rate`, `assignment_wait_p95`, `activation_duration_p95`. Supply a comma-separated list. Allowed measurements: `query_in_flight`, `worker_admission_limit`, `worker_admission_active`, `worker_admission_pending`, `worker_admission_occupied`, `admission_rejection_rate`, `assignment_wait_mean`, `assignment_wait_p95`, `activation_rate`, `activation_duration_mean`, `activation_duration_p95`. */
+        attributes?: string
+        /** @description Range start as an ISO 8601 timestamp with seconds and a time zone, for example `2026-11-18T09:30:00Z`, within the last 30 days. Requires to; cannot be combined with since. */
+        from?: string
+        /** @description Defaults to 1m. The effective step increases to stay within 1,441 points per series. Rate and latency windows are at least 5m. */
+        interval?: '1m' | '5m' | '10m' | '30m' | '1h' | '1d'
+        /** @description Look back from server time, for example 30m, 2h, or 1d. Defaults to 30m when from/to are omitted. Maximum 30d. Cannot be combined with from/to. */
+        since?: string
+        /** @description Range end as an ISO 8601 timestamp with seconds and a time zone, for example `2026-11-18T09:30:00Z`, no later than server time. Requires from; cannot be combined with since. The service tolerates up to 60 seconds of request delay or clock skew. */
+        to?: string
+      }
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseCapacityResponse_Output']
+        }
+      }
+      /** @description validation_failed: Invalid measurement selection, range, interval, or query parameter */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Project not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description warehouse_metrics_unavailable: Metrics query capacity is temporarily unavailable; retry after a short delay. warehouse_setup_unavailable: Warehouse feature or project metadata unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-warehouse-connection': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseConnectionResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse feature or project metadata unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-enable-warehouse': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2WarehouseEnableRequest']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseEnableAcceptedResponse_Output']
+        }
+      }
+      /** @description Empty or unsupported selection */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Existing selection or lifecycle conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse setup unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-warehouse-ingestion-stats': {
+    parameters: {
+      query?: {
+        /** @description Up to eight distinct measurements. Defaults to `ingestion_events_received_rate`, `ingestion_events_processed_rate`, `ingestion_bytes_received_rate`, `ingestion_bytes_processed_rate`, `replication_wal_lag_bytes`, `replication_receive_wal_lag_bytes`. Supply a comma-separated list. Allowed measurements: `ingestion_events_received_rate`, `ingestion_events_processed_rate`, `ingestion_bytes_received_rate`, `ingestion_bytes_processed_rate`, `replication_wal_lag_bytes`, `replication_receive_wal_lag_bytes`. */
+        attributes?: string
+        /** @description Range start as an ISO 8601 timestamp with seconds and a time zone, for example `2026-11-18T09:30:00Z`, within the last 30 days. Requires to; cannot be combined with since. */
+        from?: string
+        /** @description Defaults to 1m. The effective step increases to stay within 1,441 points per series. Rate windows are at least 5m. */
+        interval?: '1m' | '5m' | '10m' | '30m' | '1h' | '1d'
+        /** @description Look back from server time, for example 30m, 2h, or 1d. Defaults to 30m when from/to are omitted. Maximum 30d. Cannot be combined with from/to. */
+        since?: string
+        /** @description Range end as an ISO 8601 timestamp with seconds and a time zone, for example `2026-11-18T09:30:00Z`, no later than server time. Requires from; cannot be combined with since. The service tolerates up to 60 seconds of request delay or clock skew. */
+        to?: string
+      }
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseIngestionStatsResponse_Output']
+        }
+      }
+      /** @description validation_failed: Invalid measurement selection, range, interval, or query parameter */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Project not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description warehouse_metrics_unavailable: Metrics query capacity is temporarily unavailable; retry after a short delay. warehouse_setup_unavailable: Warehouse feature or project metadata unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-warehouse-query-stats': {
+    parameters: {
+      query?: {
+        /** @description Up to eight distinct measurements. Defaults to `query_rate`, `query_duration_p50`, `query_duration_p95`, `query_duration_p99`, `query_error_rate`, `query_timeout_rate`. Supply a comma-separated list. Allowed measurements: `query_rate`, `query_error_rate`, `query_timeout_rate`, `query_canceled_rate`, `query_duration_mean`, `query_duration_p50`, `query_duration_p95`, `query_duration_p99`, `duckdb_duration_mean`, `rpc_rate`, `rpc_duration_mean`, `rpc_duration_p95`. */
+        attributes?: string
+        /** @description Range start as an ISO 8601 timestamp with seconds and a time zone, for example `2026-11-18T09:30:00Z`, within the last 30 days. Requires to; cannot be combined with since. */
+        from?: string
+        /** @description Defaults to 1m. The effective step increases to stay within 1,441 points per series. Rate and latency windows are at least 5m. */
+        interval?: '1m' | '5m' | '10m' | '30m' | '1h' | '1d'
+        /** @description Look back from server time, for example 30m, 2h, or 1d. Defaults to 30m when from/to are omitted. Maximum 30d. Cannot be combined with from/to. */
+        since?: string
+        /** @description Range end as an ISO 8601 timestamp with seconds and a time zone, for example `2026-11-18T09:30:00Z`, no later than server time. Requires from; cannot be combined with since. The service tolerates up to 60 seconds of request delay or clock skew. */
+        to?: string
+      }
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseQueryStatsResponse_Output']
+        }
+      }
+      /** @description validation_failed: Invalid measurement selection, range, interval, or query parameter */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Project not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description warehouse_metrics_unavailable: Metrics query capacity is temporarily unavailable; retry after a short delay. warehouse_setup_unavailable: Warehouse feature or project metadata unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-add-warehouse-replication': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2WarehouseReplicationRequest']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseReplicationResponse_Output']
+        }
+      }
+      /** @description Invalid or ineligible source selection */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse pipeline, publication or selected table not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse lifecycle, initial sync or retained data conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Backend unavailable or outcome uncertain; inspect table and pipeline state before retrying */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-remove-warehouse-replication': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2WarehouseReplicationRequest']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseReplicationResponse_Output']
+        }
+      }
+      /** @description Invalid or ineligible source selection */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse pipeline, publication or selected table not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse lifecycle, initial sync or retained data conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Backend unavailable or outcome uncertain; inspect table and pipeline state before retrying */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-restart-warehouse-replication': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseRestartResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Managed Warehouse pipeline not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse lifecycle or runtime state does not permit restart */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Restart outcome uncertain; inspect runtime and table state before retrying */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-resync-warehouse-replication': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2WarehouseResyncRequest']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseResyncResponse_Output']
+        }
+      }
+      /** @description Invalid or ineligible source selection */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse pipeline, publication or selected table not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse lifecycle, initial sync or retained data conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Backend unavailable or outcome uncertain; inspect table and pipeline state before retrying */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-create-warehouse-setup': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2WarehouseSetupRequest']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseSetupAcceptedResponse_Output']
+        }
+      }
+      /** @description Empty or unsupported selection */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Source identity or lifecycle conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse setup unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-warehouse-setup': {
+    parameters: {
+      query?: {
+        /** @description Accepted selection identity returned by enable. A different current nonempty selection returns a conflict. */
+        selection_id?: string
+      }
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseSetupStatusResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description The accepted selection changed */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse status unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-warehouse-status': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseContextResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse feature or project metadata unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-warehouse-storage-stats': {
+    parameters: {
+      query?: {
+        /** @description Up to eight distinct measurements. Defaults to `maintenance_pause_active`, `maintenance_run_rate`, `inline_flush_rows_rate`, `table_active_data_file_avg_size_bytes_mean`, `table_small_file_ratio_mean`, `table_deleted_row_ratio_mean`, `catalog_deletion_backlog_bytes`, `catalog_oldest_deletion_age`. Supply a comma-separated list. Allowed measurements: `maintenance_request_rate`, `maintenance_pause_active`, `maintenance_pause_duration_mean`, `maintenance_run_rate`, `maintenance_results_available`, `maintenance_merge_adjacent_files_created_rate`, `maintenance_rewrite_data_files_created_rate`, `maintenance_expired_snapshots_rate`, `maintenance_cleaned_up_files_rate`, `inline_flush_rows_rate`, `inline_flush_rows_mean`, `inline_flush_duration_mean`, `table_active_data_files_mean`, `table_active_data_bytes_mean`, `table_active_data_file_avg_size_bytes_mean`, `table_small_file_ratio_mean`, `table_active_delete_files_mean`, `table_active_delete_bytes_mean`, `table_deleted_row_ratio_mean`, `table_inlined_data_bytes`, `catalog_active_data_files`, `catalog_snapshots`, `catalog_oldest_snapshot_age`, `catalog_deletion_backlog_files`, `catalog_deletion_backlog_bytes`, `catalog_oldest_deletion_age`. */
+        attributes?: string
+        /** @description Range start as an ISO 8601 timestamp with seconds and a time zone, for example `2026-11-18T09:30:00Z`, within the last 30 days. Requires to; cannot be combined with since. */
+        from?: string
+        /** @description Defaults to 1m. The effective step increases to stay within 1,441 points per series. Rate and latency windows are at least 5m. */
+        interval?: '1m' | '5m' | '10m' | '30m' | '1h' | '1d'
+        /** @description Look back from server time, for example 30m, 2h, or 1d. Defaults to 30m when from/to are omitted. Maximum 30d. Cannot be combined with from/to. */
+        since?: string
+        /** @description Range end as an ISO 8601 timestamp with seconds and a time zone, for example `2026-11-18T09:30:00Z`, no later than server time. Requires from; cannot be combined with since. The service tolerates up to 60 seconds of request delay or clock skew. */
+        to?: string
+      }
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseStorageStatsResponse_Output']
+        }
+      }
+      /** @description validation_failed: Invalid measurement selection, range, interval, or query parameter */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Project not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description warehouse_metrics_unavailable: Metrics query capacity is temporarily unavailable; retry after a short delay. warehouse_setup_unavailable: Warehouse feature or project metadata unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-list-warehouse-tables': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseTablesResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse DuckLake destination not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse feature, project metadata or table selection unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-warehouse-table': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+        /** @description Source PostgreSQL table OID, as returned by the Warehouse tables list. */
+        table_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseTableResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Table not replicated to Warehouse, or Warehouse DuckLake destination not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse feature, project metadata or table selection unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-warehouse-table-layout': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+        /** @description Source PostgreSQL table OID, as returned by the Warehouse tables list. */
+        table_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseTableLayoutResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Table not replicated to Warehouse */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse feature, project metadata or table layout unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-update-warehouse-table-layout': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+        /** @description Source PostgreSQL table OID, as returned by the Warehouse tables list. */
+        table_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V2WarehouseTableLayoutUpdateRequest']
+      }
+    }
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseTableLayoutResponse_Output']
+        }
+      }
+      /** @description Invalid layout or source schema */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse pipeline or replicated table not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse or pipeline mutation conflict, or reset requested without initial sync */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Layout update unavailable or outcome uncertain; inspect the saved layout, pipeline, and table state before retrying */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-warehouse-teardown': {
+    parameters: {
+      query?: {
+        /** @description Optional cleanup operation identity returned by disable. Omit to read the current cleanup; when supplied, a different current operation returns a conflict. */
+        operation_id?: string
+      }
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2WarehouseTeardownResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Cleanup state is unavailable or the supplied operation identity is no longer current */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Warehouse cleanup state unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
   'v2-projects-ref-webhooks-deliveries-id-get': {
     parameters: {
       query?: never
@@ -7885,6 +14166,8 @@ export interface operations {
                  * @description Timestamp of the attempt.
                  */
                 attempt_timestamp: string
+                error_code: string | null
+                error_message: string | null
                 event: {
                   /** @description Final data sent to the consumer. */
                   payload: {
@@ -7916,6 +14199,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -7925,27 +14209,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
-                    | 'project.v1.paused'
-                    | 'project.v1.created'
-                    | 'project.v1.restored'
-                    | 'project.v1.transferred'
-                    | 'project.v1.removed'
-                    | 'project.v1.restarted'
-                    | 'project.v1.status.changed'
-                    | 'project.v1.backup.started'
-                    | 'project.v1.branch.created'
-                    | 'project.v1.branch.updated'
-                    | 'project.v1.branch.removed'
-                    | 'organization.v1.member.invitation.created'
-                    | 'organization.v1.member.invitation.canceled'
-                    | 'organization.v1.member.added'
-                    | 'organization.v1.member.removed'
-                    | 'organization.v1.member.role.assigned'
-                    | 'organization.v1.member.role.removed'
-                    | 'organization.v1.member.role.updated'
-                    | 'organization.v1.billing.plan.upgraded'
-                    | 'organization.v1.billing.plan.downgraded'
-                    | 'project.v1.branch.deleted'
+                    | 'v1.organization.secrets.leaked'
                 }
                 /**
                  * Format: uuid
@@ -7970,7 +14234,7 @@ export interface operations {
                 /** @description HTTP headers of the response, `{}` if unavailable. */
                 response_headers: {
                   [key: string]: string
-                } | null
+                }
                 /**
                  * @description Status of the delivery attempt.
                  * @enum {string}
@@ -7987,68 +14251,6 @@ export interface operations {
                * @constant
                */
               type: 'delivery'
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -8100,7 +14302,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -8117,14 +14319,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -8141,7 +14343,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -8161,7 +14363,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.delivery'
+              code: 'delivery_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -8178,7 +14380,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Delivery not found'
+              message: 'Webhook delivery not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -8215,7 +14417,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -8235,7 +14437,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -8252,7 +14454,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -8334,68 +14536,6 @@ export interface operations {
           }
         }
       }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
-          }
-        }
-      }
       /** @description GenericUnauthorized */
       401: {
         headers: {
@@ -8443,7 +14583,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -8460,14 +14600,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -8484,7 +14624,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -8504,7 +14644,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.delivery'
+              code: 'delivery_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -8521,7 +14661,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Delivery not found'
+              message: 'Webhook delivery not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -8558,7 +14698,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -8578,7 +14718,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -8595,7 +14735,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -8648,12 +14788,20 @@ export interface operations {
   'v2-projects-ref-webhooks-endpoints-get': {
     parameters: {
       query?: {
-        /** @description Up to how many records to return. */
-        'page[limit]'?: string
-        /** @description Offset for offset-based pagination.
-         *
-         *     Offset should be dividable by `page[limit]` without a reminder (`offset % limit === 0`), otherwise it will cause weird behavior when used on a frontend. */
-        'page[offset]'?: string
+        page?: {
+          /**
+           * @description Up to how many records to return.
+           * @default 20
+           */
+          limit?: string
+          /**
+           * @description Offset for offset-based pagination.
+           *
+           *     Offset should be dividable by `page[limit]` without a reminder (`offset % limit === 0`), otherwise it will cause weird behavior when used on a frontend.
+           * @default 0
+           */
+          offset?: string
+        }
       }
       header?: never
       path: {
@@ -8691,7 +14839,7 @@ export interface operations {
                  */
                 custom_headers?: {
                   [key: string]: string
-                } | null
+                }
                 /** @description Optional description for the endpoint. */
                 description: string | null
                 /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -8721,6 +14869,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -8730,6 +14879,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
                     | '*'
                 }[]
                 /**
@@ -8776,68 +14926,6 @@ export interface operations {
                * @example /v2/organization/slug/webhooks/endpoints?page[limit]=10&page[offset]=0
                */
               prev: string | null
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -8889,7 +14977,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -8906,14 +14994,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -8930,7 +15018,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -8967,7 +15055,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -8987,7 +15075,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -9004,7 +15092,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -9077,7 +15165,7 @@ export interface operations {
                */
               custom_headers?: {
                 [key: string]: string
-              } | null
+              }
               /** @description Optional description for the endpoint. */
               description?: string | null
               /**
@@ -9110,6 +15198,7 @@ export interface operations {
                   | 'v1.project.branch.created'
                   | 'v1.project.branch.updated'
                   | 'v1.project.branch.removed'
+                  | 'v1.project.secrets.leaked'
                   | 'v1.organization.member.invitation.created'
                   | 'v1.organization.member.invitation.canceled'
                   | 'v1.organization.member.added'
@@ -9119,6 +15208,7 @@ export interface operations {
                   | 'v1.organization.member.role.updated'
                   | 'v1.organization.billing.plan.upgraded'
                   | 'v1.organization.billing.plan.downgraded'
+                  | 'v1.organization.secrets.leaked'
                   | '*'
               }[]
               /** @description Secret key to use when signing. All events will be signed according to the [Standard Webhooks](https://www.standardwebhooks.com/) specification. */
@@ -9167,7 +15257,7 @@ export interface operations {
                  */
                 custom_headers?: {
                   [key: string]: string
-                } | null
+                }
                 /** @description Optional description for the endpoint. */
                 description: string | null
                 /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -9197,6 +15287,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -9206,6 +15297,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
                     | '*'
                 }[]
                 /**
@@ -9230,68 +15322,6 @@ export interface operations {
                * @constant
                */
               type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -9343,7 +15373,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -9360,14 +15390,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -9384,7 +15414,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -9421,7 +15451,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -9441,7 +15471,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -9458,7 +15488,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -9547,7 +15577,7 @@ export interface operations {
                  */
                 custom_headers?: {
                   [key: string]: string
-                } | null
+                }
                 /** @description Optional description for the endpoint. */
                 description: string | null
                 /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -9577,6 +15607,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -9586,6 +15617,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
                     | '*'
                 }[]
                 /**
@@ -9611,68 +15643,6 @@ export interface operations {
                */
               type: 'endpoint'
             }[]
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
-            }
           }
         }
       }
@@ -9723,7 +15693,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -9740,14 +15710,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -9764,7 +15734,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -9801,7 +15771,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -9821,7 +15791,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -9838,7 +15808,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -9929,7 +15899,7 @@ export interface operations {
                  */
                 custom_headers?: {
                   [key: string]: string
-                } | null
+                }
                 /** @description Optional description for the endpoint. */
                 description: string | null
                 /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -9959,6 +15929,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -9968,6 +15939,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
                     | '*'
                 }[]
                 /**
@@ -9992,68 +15964,6 @@ export interface operations {
                * @constant
                */
               type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -10105,7 +16015,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -10122,14 +16032,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -10146,7 +16056,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -10166,7 +16076,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.endpoint'
+              code: 'endpoint_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -10183,7 +16093,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Endpoint not found'
+              message: 'Webhook endpoint not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -10220,7 +16130,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -10240,7 +16150,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -10257,7 +16167,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -10348,7 +16258,7 @@ export interface operations {
                  */
                 custom_headers?: {
                   [key: string]: string
-                } | null
+                }
                 /** @description Optional description for the endpoint. */
                 description: string | null
                 /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -10378,6 +16288,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -10387,6 +16298,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
                     | '*'
                 }[]
                 /**
@@ -10411,68 +16323,6 @@ export interface operations {
                * @constant
                */
               type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -10524,7 +16374,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -10541,14 +16391,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -10565,7 +16415,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -10585,7 +16435,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.endpoint'
+              code: 'endpoint_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -10602,7 +16452,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Endpoint not found'
+              message: 'Webhook endpoint not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -10639,7 +16489,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -10659,7 +16509,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -10676,7 +16526,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -10751,7 +16601,7 @@ export interface operations {
                */
               custom_headers?: {
                 [key: string]: string
-              } | null
+              }
               /** @description Optional description for the endpoint. */
               description?: string | null
               /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -10781,6 +16631,7 @@ export interface operations {
                   | 'v1.project.branch.created'
                   | 'v1.project.branch.updated'
                   | 'v1.project.branch.removed'
+                  | 'v1.project.secrets.leaked'
                   | 'v1.organization.member.invitation.created'
                   | 'v1.organization.member.invitation.canceled'
                   | 'v1.organization.member.added'
@@ -10790,6 +16641,7 @@ export interface operations {
                   | 'v1.organization.member.role.updated'
                   | 'v1.organization.billing.plan.upgraded'
                   | 'v1.organization.billing.plan.downgraded'
+                  | 'v1.organization.secrets.leaked'
                   | '*'
               }[]
               /** @description Secret key to use when signing. All events will be signed according to the [Standard Webhooks](https://www.standardwebhooks.com/) specification. */
@@ -10838,7 +16690,7 @@ export interface operations {
                  */
                 custom_headers?: {
                   [key: string]: string
-                } | null
+                }
                 /** @description Optional description for the endpoint. */
                 description: string | null
                 /** @description Whether the endpoint is enabled or not - disabled endpoints won't emit any events. */
@@ -10868,6 +16720,7 @@ export interface operations {
                     | 'v1.project.branch.created'
                     | 'v1.project.branch.updated'
                     | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
                     | 'v1.organization.member.invitation.created'
                     | 'v1.organization.member.invitation.canceled'
                     | 'v1.organization.member.added'
@@ -10877,6 +16730,7 @@ export interface operations {
                     | 'v1.organization.member.role.updated'
                     | 'v1.organization.billing.plan.upgraded'
                     | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
                     | '*'
                 }[]
                 /**
@@ -10901,68 +16755,6 @@ export interface operations {
                * @constant
                */
               type: 'endpoint'
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -11014,7 +16806,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -11031,14 +16823,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -11055,7 +16847,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -11075,7 +16867,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.endpoint'
+              code: 'endpoint_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -11092,7 +16884,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Endpoint not found'
+              message: 'Webhook endpoint not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -11129,7 +16921,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -11149,7 +16941,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -11166,7 +16958,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -11219,12 +17011,120 @@ export interface operations {
   'v2-projects-ref-webhooks-endpoints-id-deliveries-get': {
     parameters: {
       query?: {
-        /** @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param. */
-        'page[after]'?: string
-        /** @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param. */
-        'page[before]'?: string
-        /** @description Up to how many records to return. */
-        'page[size]'?: string
+        filter?: {
+          /**
+           * @description Filter deliveries by attempt timestamp.
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `lt` - Less than: `lt(value)`.
+           *     - `lte` - Less than or equal: `lte(value)`.
+           *     - `gt` - Greater than: `gt(value)`.
+           *     - `gte` - Greater than or equal: `gte(value)`.
+           *     - `and` - Logical AND of multiple conditions: `and(gt(v1),lt(v2))`. Supports 1 level of nesting.
+           *     - `or` - Logical OR of multiple conditions: `or(v1,gt(v2))`. Supports 1 level of nesting.
+           * @example and(gte(2026-01-01T00:00:00.000Z),lte(2026-03-31T23:59:59.999Z)
+           */
+          attempt_timestamp?: string
+          /**
+           * @description Filter deliveries by their event's type:
+           *
+           *
+           *       - `v1.project.paused`
+           *     - `v1.project.created`
+           *     - `v1.project.restored`
+           *     - `v1.project.transferred`
+           *     - `v1.project.removed`
+           *     - `v1.project.restarted`
+           *     - `v1.project.status.changed`
+           *     - `v1.project.backup.started`
+           *     - `v1.project.branch.created`
+           *     - `v1.project.branch.updated`
+           *     - `v1.project.branch.removed`
+           *     - `v1.project.secrets.leaked`
+           *     - `v1.organization.member.invitation.created`
+           *     - `v1.organization.member.invitation.canceled`
+           *     - `v1.organization.member.added`
+           *     - `v1.organization.member.removed`
+           *     - `v1.organization.member.role.assigned`
+           *     - `v1.organization.member.role.removed`
+           *     - `v1.organization.member.role.updated`
+           *     - `v1.organization.billing.plan.upgraded`
+           *     - `v1.organization.billing.plan.downgraded`
+           *     - `v1.organization.secrets.leaked`
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `neq` - Not equal: `neq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           * @example in(v1.project.paused,v1.project.restarted)
+           */
+          'event.type'?: string
+          /**
+           * @description Filter deliveries by response's HTTP status code.
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `neq` - Not equal: `neq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           *     - `lt` - Less than: `lt(value)`.
+           *     - `lte` - Less than or equal: `lte(value)`.
+           *     - `gt` - Greater than: `gt(value)`.
+           *     - `gte` - Greater than or equal: `gte(value)`.
+           *     - `and` - Logical AND of multiple conditions: `and(gt(v1),lt(v2))`. Supports 1 level of nesting.
+           *     - `or` - Logical OR of multiple conditions: `or(v1,gt(v2))`. Supports 1 level of nesting.
+           * @example 204
+           */
+          response_code?: string
+          /**
+           * @description Filter deliveries by status:
+           *
+           *       - `pending`
+           *     - `success`
+           *     - `failure`
+           *     - `skipped`
+           *
+           *     Only __the operand__ needs to be URL-encoded.
+           *     `[](),` can be passed either URL-encoded or unencoded.
+           *
+           *     Supports the following operators:
+           *     - `eq` - Equal: `<value>` or `eq(value)`.
+           *     - `neq` - Not equal: `neq(value)`.
+           *     - `in` - Value must equal at least one item from the list: `in(value1,value2,...)`.
+           *     - `and` - Logical AND of multiple conditions: `and(gt(v1),lt(v2))`. Supports 1 level of nesting.
+           *     - `or` - Logical OR of multiple conditions: `or(v1,gt(v2))`. Supports 1 level of nesting.
+           * @example pending
+           */
+          status?: string
+        }
+        page?: {
+          /**
+           * Format: uuid
+           * @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param.
+           */
+          after?: string
+          /**
+           * Format: uuid
+           * @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param.
+           */
+          before?: string
+          /**
+           * @description String-encoded number specifying up to how many records to return. Default: 20.
+           *
+           *     Minimum: 1. Maximum: 100.
+           * @default 20
+           * @example 10
+           */
+          size?: string
+        }
       }
       header?: never
       path: {
@@ -11251,6 +17151,51 @@ export interface operations {
                  * @description Timestamp of the attempt.
                  */
                 attempt_timestamp: string
+                error_code: string | null
+                error_message: string | null
+                event: {
+                  /** @description Final data sent to the consumer. */
+                  payload: {
+                    /**
+                     * @description Organization slug
+                     * @example tsrqponmlkjihgfedcba
+                     */
+                    organization_slug: string
+                    project_ref: string | null
+                  }
+                  /**
+                   * Format: date-time
+                   * @description Timestamp of event publication.
+                   */
+                  timestamp: string
+                  /**
+                   * @description Webhook event type.
+                   * @enum {string}
+                   */
+                  type:
+                    | 'v1.project.paused'
+                    | 'v1.project.created'
+                    | 'v1.project.restored'
+                    | 'v1.project.transferred'
+                    | 'v1.project.removed'
+                    | 'v1.project.restarted'
+                    | 'v1.project.status.changed'
+                    | 'v1.project.backup.started'
+                    | 'v1.project.branch.created'
+                    | 'v1.project.branch.updated'
+                    | 'v1.project.branch.removed'
+                    | 'v1.project.secrets.leaked'
+                    | 'v1.organization.member.invitation.created'
+                    | 'v1.organization.member.invitation.canceled'
+                    | 'v1.organization.member.added'
+                    | 'v1.organization.member.removed'
+                    | 'v1.organization.member.role.assigned'
+                    | 'v1.organization.member.role.removed'
+                    | 'v1.organization.member.role.updated'
+                    | 'v1.organization.billing.plan.upgraded'
+                    | 'v1.organization.billing.plan.downgraded'
+                    | 'v1.organization.secrets.leaked'
+                }
                 /**
                  * Format: uuid
                  * @description Identifier of the event, which triggered the delivery (UUID v7).
@@ -11274,7 +17219,7 @@ export interface operations {
                 /** @description HTTP headers of the response, `{}` if unavailable. */
                 response_headers: {
                   [key: string]: string
-                } | null
+                }
                 /**
                  * @description Status of the delivery attempt.
                  * @enum {string}
@@ -11313,68 +17258,6 @@ export interface operations {
                * @example /v2/organizations/slug/webhooks/endpoints/{id}/deliveries?page[size]=10&page[before]=019adf7d-4513-74c5-bb9a-f1bc0f7a95d7
                */
               prev: string | null
-            }
-          }
-        }
-      }
-      /** @description Multiple error responses */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            error:
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-            $defs: {
-              APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
         }
@@ -11426,7 +17309,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -11443,14 +17326,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -11467,7 +17350,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -11487,7 +17370,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.endpoint'
+              code: 'endpoint_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -11504,7 +17387,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Endpoint not found'
+              message: 'Webhook endpoint not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -11541,7 +17424,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -11561,7 +17444,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -11578,7 +17461,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -11661,6 +17544,7 @@ export interface operations {
                 | 'v1.project.branch.created'
                 | 'v1.project.branch.updated'
                 | 'v1.project.branch.removed'
+                | 'v1.project.secrets.leaked'
                 | 'v1.organization.member.invitation.created'
                 | 'v1.organization.member.invitation.canceled'
                 | 'v1.organization.member.added'
@@ -11670,27 +17554,7 @@ export interface operations {
                 | 'v1.organization.member.role.updated'
                 | 'v1.organization.billing.plan.upgraded'
                 | 'v1.organization.billing.plan.downgraded'
-                | 'project.v1.paused'
-                | 'project.v1.created'
-                | 'project.v1.restored'
-                | 'project.v1.transferred'
-                | 'project.v1.removed'
-                | 'project.v1.restarted'
-                | 'project.v1.status.changed'
-                | 'project.v1.backup.started'
-                | 'project.v1.branch.created'
-                | 'project.v1.branch.updated'
-                | 'project.v1.branch.removed'
-                | 'organization.v1.member.invitation.created'
-                | 'organization.v1.member.invitation.canceled'
-                | 'organization.v1.member.added'
-                | 'organization.v1.member.removed'
-                | 'organization.v1.member.role.assigned'
-                | 'organization.v1.member.role.removed'
-                | 'organization.v1.member.role.updated'
-                | 'organization.v1.billing.plan.upgraded'
-                | 'organization.v1.billing.plan.downgraded'
-                | 'project.v1.branch.deleted'
+                | 'v1.organization.secrets.leaked'
             }
             /**
              * @description Resource type.
@@ -11730,7 +17594,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'bad_request.endpoint.test.disabled'
+                  code: 'endpoint_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -11747,14 +17611,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Bad Request: Endpoint is disabled'
+                  message: 'Webhook endpoint is disabled'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'bad_request.endpoint.test.wrong_event_type'
+                  code: 'endpoint_event_type_not_subscribed'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -11771,55 +17635,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Bad Request: Provided event type is not subscribed to by the endpoint'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_slug'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid organization slug'
-                  meta?: {
-                    [key: string]: unknown
-                  }
-                }
-              | {
-                  /** @constant */
-                  code: 'bad_request.invalid_ref'
-                  description?: string
-                  id?: string
-                  issues?: components['schemas']['APIErrorObject'][]
-                  links?: {
-                    [key: string]: {
-                      describedby?: string
-                      href: string
-                      meta?: {
-                        [key: string]: unknown
-                      }
-                      rel?: string
-                      title?: string
-                      type?: string
-                    }
-                  }
-                  /** @constant */
-                  message: 'Bad Request: Invalid project ref'
+                  message: 'Webhook endpoint is not subscribed to this event type'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -11877,7 +17693,7 @@ export interface operations {
             error:
               | {
                   /** @constant */
-                  code: 'forbidden.permission_denied'
+                  code: 'forbidden'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -11894,14 +17710,14 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Permission denied'
+                  message: 'Forbidden'
                   meta?: {
                     [key: string]: unknown
                   }
                 }
               | {
                   /** @constant */
-                  code: 'forbidden.access_disabled'
+                  code: 'webhooks_access_disabled'
                   description?: string
                   id?: string
                   issues?: components['schemas']['APIErrorObject'][]
@@ -11918,7 +17734,7 @@ export interface operations {
                     }
                   }
                   /** @constant */
-                  message: 'Forbidden: Access disabled'
+                  message: 'Webhooks access is disabled for this organization or project'
                   meta?: {
                     [key: string]: unknown
                   }
@@ -11938,7 +17754,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'not_found.endpoint'
+              code: 'endpoint_not_found'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -11955,7 +17771,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Not Found: Endpoint not found'
+              message: 'Webhook endpoint not found'
               meta?: {
                 [key: string]: unknown
               }
@@ -11992,7 +17808,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Request Timeout'
+              message: 'Request timed out'
               meta?: {
                 [key: string]: unknown
               }
@@ -12012,7 +17828,7 @@ export interface operations {
           'application/json': {
             error: {
               /** @constant */
-              code: 'too_many_requests'
+              code: 'rate_limit_exceeded'
               description?: string
               id?: string
               issues?: components['schemas']['APIErrorObject'][]
@@ -12029,7 +17845,7 @@ export interface operations {
                 }
               }
               /** @constant */
-              message: 'Too Many Requests'
+              message: 'Rate limit exceeded'
               meta?: {
                 [key: string]: unknown
               }
@@ -12079,14 +17895,11 @@ export interface operations {
       }
     }
   }
-  'v2-list-all-workers': {
+  'v2-get-usage-meter-catalog': {
     parameters: {
       query?: never
       header?: never
-      path: {
-        /** @description Project ref */
-        ref: string
-      }
+      path?: never
       cookie?: never
     }
     requestBody?: never
@@ -12096,209 +17909,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['V2ListWorkersResponse_Output']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponseBody']
-        }
-      }
-      /** @description Forbidden action */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponseBody']
-        }
-      }
-      /** @description Rate limit exceeded */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponseBody']
-        }
-      }
-    }
-  }
-  'v2-get-a-worker': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        name: string
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['V2WorkerResponse_Output']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponseBody']
-        }
-      }
-      /** @description Forbidden action */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponseBody']
-        }
-      }
-      /** @description Rate limit exceeded */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponseBody']
-        }
-      }
-    }
-  }
-  'v2-delete-a-worker': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        name: string
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponseBody']
-        }
-      }
-      /** @description Forbidden action */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponseBody']
-        }
-      }
-      /** @description Rate limit exceeded */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponseBody']
-        }
-      }
-    }
-  }
-  'v2-deploy-a-worker': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        name: string
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['V2DeployWorkerRequest']
-      }
-    }
-    responses: {
-      202: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['V2WorkerResponse_Output']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponseBody']
-        }
-      }
-      /** @description Forbidden action */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponseBody']
-        }
-      }
-      /** @description Rate limit exceeded */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponseBody']
-        }
-      }
-    }
-  }
-  'v2-create-worker-upload': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        name: string
-        /** @description Project ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['V2WorkerUploadResponse_Output']
+          'application/json': components['schemas']['UsageMeterCatalogResponse_Output']
         }
       }
       /** @description Unauthorized */

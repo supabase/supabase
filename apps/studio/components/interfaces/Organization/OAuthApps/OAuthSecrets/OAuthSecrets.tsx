@@ -1,4 +1,3 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useParams } from 'common'
 import { useState } from 'react'
 import { Alert, AlertTitle, InfoIcon } from 'ui'
@@ -9,7 +8,7 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { useClientSecretCreateMutation } from '@/data/oauth-secrets/client-secret-create-mutation'
 import { CreatedSecret, useClientSecretsQuery } from '@/data/oauth-secrets/client-secrets-query'
 import { OAuthApp } from '@/data/oauth/oauth-apps-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 
 interface Props {
@@ -19,7 +18,9 @@ interface Props {
 export const OAuthSecrets = ({ selectedApp }: Props) => {
   const { slug } = useParams()
   const [createdSecret, setCreatedSecret] = useState<CreatedSecret>()
-  const { can: canManageSecrets } = useAsyncCheckPermissions(PermissionAction.UPDATE, 'oauth_apps')
+  const { can: canManageSecrets } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.CONFIG_WRITE
+  )
 
   const { id: appId } = selectedApp ?? {}
 
@@ -44,7 +45,7 @@ export const OAuthSecrets = ({ selectedApp }: Props) => {
           <span className="text-sm text-foreground-light">
             For handling callbacks in the OAuth 2.0 flow. Learn more{' '}
             <InlineLink
-              href={`${DOCS_URL}/guides/integrations/build-a-supabase-integration#handling-the-callback`}
+              href={`${DOCS_URL}/guides/integrations/build-a-supabase-oauth-integration#handling-the-callback`}
             >
               here
             </InlineLink>
@@ -54,7 +55,6 @@ export const OAuthSecrets = ({ selectedApp }: Props) => {
 
         {canManageSecrets && (
           <ButtonTooltip
-            variant="default"
             disabled={!appId || secrets.length >= 5}
             onClick={handleCreateSecret}
             loading={isCreatingSecret}

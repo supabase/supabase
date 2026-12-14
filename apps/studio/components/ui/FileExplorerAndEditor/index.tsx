@@ -1,6 +1,6 @@
 import { IS_PLATFORM } from 'common'
-import { AnimatePresence, motion } from 'framer-motion'
-import { Plus } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, cn, flattenTree, INodeRendererProps, TreeView } from 'ui'
@@ -18,6 +18,8 @@ import { AIEditor } from '@/components/ui/AIEditor'
 
 interface FileExplorerAndEditorProps {
   files: FileData[]
+  /** Names of files to mark as not imported (and so not deployed) */
+  unimportedFileNames?: string[]
   onFilesChange: (files: FileData[]) => void
   aiEndpoint?: string
   aiMetadata?: {
@@ -30,10 +32,12 @@ interface FileExplorerAndEditorProps {
   setSelectedFileId?: (id: number) => void
 }
 
+const NO_UNIMPORTED_FILES: string[] = []
 const denoJsonDefaultContent = JSON.stringify({ imports: {} }, null, '\t')
 
 export const FileExplorerAndEditor = ({
   files,
+  unimportedFileNames = NO_UNIMPORTED_FILES,
   onFilesChange,
   aiEndpoint,
   aiMetadata,
@@ -187,7 +191,7 @@ export const FileExplorerAndEditor = ({
       toast.success(
         <div className="flex flex-col gap-y-1">
           <p className="text-foreground">
-            Successfully added dropped file{totalFilesProcessed > 1 ? 's' : ''}
+            Successfully added dropped file{totalFilesProcessed > 1 ? <span>s</span> : ''}
           </p>
           <p className="text-foreground-light">{messages.join(', ')}.</p>
         </div>,
@@ -340,6 +344,7 @@ export const FileExplorerAndEditor = ({
       <FileExplorerAndEditorRow
         {...props}
         files={files}
+        unimportedFileNames={unimportedFileNames}
         selectedFileId={selectedFileId}
         setSelectedFileId={setSelectedFileId}
         handleFileNameChange={handleFileNameChange}
@@ -349,6 +354,7 @@ export const FileExplorerAndEditor = ({
     ),
     [
       files,
+      unimportedFileNames,
       selectedFileId,
       setSelectedFileId,
       handleFileNameChange,
@@ -392,13 +398,20 @@ export const FileExplorerAndEditor = ({
         )}
       </AnimatePresence>
 
+      {/* Always mounted, with text in every state, so screen readers announce each change, including the last warning clearing */}
+      <div role="status" className="sr-only">
+        {unimportedFileNames.length > 0
+          ? `${unimportedFileNames.length} ${unimportedFileNames.length === 1 ? 'file isn’t' : 'files aren’t'} imported and won’t be deployed`
+          : 'No unimported files'}
+      </div>
+
       <div className="min-w-64 w-64 border-r bg-surface-200 flex flex-col">
         <div className="py-4 px-6 border-b flex items-center justify-between">
           <h3 className="text-sm font-normal font-mono uppercase text-lighter tracking-wide">
             Files
           </h3>
           {IS_PLATFORM && (
-            <Button size="tiny" variant="default" icon={<Plus size={14} />} onClick={addNewFile}>
+            <Button size="tiny" icon={<PlusIcon size={14} />} onClick={addNewFile}>
               Add File
             </Button>
           )}

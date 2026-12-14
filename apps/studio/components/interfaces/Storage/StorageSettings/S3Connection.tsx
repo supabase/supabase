@@ -1,14 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { AlertTitle } from '@ui/components/shadcn/ui/alert'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
   Alert,
   AlertDescription,
+  AlertTitle,
   Button,
   Card,
   CardContent,
@@ -51,7 +50,7 @@ import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-que
 import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
 import { useProjectStorageConfigUpdateUpdateMutation } from '@/data/config/project-storage-config-update-mutation'
 import { useStorageCredentialsQuery } from '@/data/storage/s3-access-key-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsProjectActive, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -64,13 +63,11 @@ export const S3Connection = () => {
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false)
   const [deleteCred, setDeleteCred] = useState<{ id: string; description: string }>()
 
-  const { can: canReadS3Credentials, isLoading: isLoadingPermissions } = useAsyncCheckPermissions(
-    PermissionAction.STORAGE_ADMIN_READ,
-    '*'
+  const { can: canReadS3Credentials, isLoading: isLoadingPermissions } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.STORAGE_CONFIG_READ
   )
-  const { can: canUpdateStorageSettings } = useAsyncCheckPermissions(
-    PermissionAction.STORAGE_ADMIN_WRITE,
-    '*'
+  const { can: canUpdateStorageSettings } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.STORAGE_CONFIG_WRITE
   )
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef })
@@ -220,7 +217,6 @@ export const S3Connection = () => {
                     <CardFooter className="justify-end space-x-2">
                       {form.formState.isDirty && (
                         <Button
-                          variant="default"
                           type="reset"
                           onClick={() => form.reset()}
                           disabled={
@@ -250,8 +246,10 @@ export const S3Connection = () => {
                       To connect to your S3 bucket, you need to restore your project.
                     </AlertDescription>
                     <div className="mt-3 flex items-center space-x-2">
-                      <Button asChild variant="default">
-                        <Link href={`/project/${projectRef}`}>Restore project</Link>
+                      <Button asChild>
+                        <Link to="/project/$ref" params={{ ref: projectRef ?? '_' }}>
+                          Restore project
+                        </Link>
                       </Button>
                     </div>
                   </Alert>
@@ -287,8 +285,10 @@ export const S3Connection = () => {
                   To fetch your S3 access keys, you need to restore your project.
                 </AlertDescription>
                 <AlertDescription>
-                  <Button asChild variant="default" className="mt-3">
-                    <Link href={`/project/${projectRef}`}>Restore project</Link>
+                  <Button asChild className="mt-3">
+                    <Link to="/project/$ref" params={{ ref: projectRef ?? '_' }}>
+                      Restore project
+                    </Link>
                   </Button>
                 </AlertDescription>
               </Alert>

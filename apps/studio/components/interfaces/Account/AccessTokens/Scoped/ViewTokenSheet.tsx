@@ -21,7 +21,8 @@ import {
   getCapabilityDensityTier,
   type CapabilityLevelFilter,
 } from './TokenCapabilities/TokenCapabilities.utils'
-import { DocsButton } from '@/components/ui/DocsButton'
+import { TokenDocsButtons } from './TokenDocsButtons'
+import { AlertError } from '@/components/ui/AlertError'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useProjectsInfiniteQuery } from '@/data/projects/projects-infinite-query'
 import {
@@ -29,7 +30,6 @@ import {
   useGetEnabledEndpointsForCapability,
 } from '@/data/scoped-access-tokens/permission-scope-map-query'
 import { useScopedAccessTokenQuery } from '@/data/scoped-access-tokens/scoped-access-token-query'
-import { DOCS_URL } from '@/lib/constants'
 
 interface ViewTokenSheetProps {
   visible: boolean
@@ -145,26 +145,12 @@ export function ViewTokenSheet({ visible, tokenId, onClose }: ViewTokenSheetProp
             'flex flex-col md:flex-row justify-between gap-4 items-start md:items-center border-b'
           )}
         >
-          <p className="truncate" title={`View access for ${token?.name}`}>
-            View access for {token?.name}
+          <p className="truncate" title={`View access for ${token?.name ?? 'Unknown'}`}>
+            View access for {token?.name ?? <span>Unknown</span>}
           </p>
-          <div className="flex items-center gap-2">
-            <DocsButton
-              href={`${DOCS_URL}/guides/platform/access-control`}
-              topic="Access control"
-              label="Access control docs"
-            />
-            <DocsButton
-              href={`${DOCS_URL}/reference/api/introduction`}
-              topic="Management API"
-              label="API docs"
-            />
-          </div>
+          <TokenDocsButtons />
         </SheetHeader>
-        {/* Radix wraps viewport children in an inline-styled display:table div that grows to fit
-            the widest child, which would let one long endpoint path expand the sheet instead of
-            clipping — force it back to block so widths are bounded and rows can truncate. */}
-        <ScrollArea className="flex-1 [&>[data-radix-scroll-area-viewport]>div]:block!">
+        <ScrollArea className="flex-1 *:*:data-[slot=scroll-area-content]:min-w-0!">
           <div className="space-y-6 px-5 sm:px-6 py-6">
             {isTokenLoading && (
               <div className="flex items-center justify-center py-8">
@@ -173,11 +159,7 @@ export function ViewTokenSheet({ visible, tokenId, onClose }: ViewTokenSheetProp
             )}
 
             {tokenError && (
-              <div className="flex items-center justify-center py-8">
-                <p className="text-destructive">
-                  Error loading token information. Please try again.
-                </p>
-              </div>
+              <AlertError error={tokenError} subject="Error loading token information." />
             )}
 
             {token && (

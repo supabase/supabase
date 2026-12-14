@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { useRouter } from 'next/router'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -34,6 +34,7 @@ import { Snippet } from '@/data/content/sql-folders-query'
 import type { SqlSnippet } from '@/data/content/sql-snippets-query'
 import { useOrgAiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 import { IS_PLATFORM } from '@/lib/constants'
+import { navigateToUrl } from '@/lib/navigation'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
@@ -57,14 +58,13 @@ interface RenameQueryFormProps {
 
 const RenameQueryForm = ({ snippet, onCancel, onComplete }: RenameQueryFormProps) => {
   const { ref } = useParams()
-  const router = useRouter()
+  const navigate = useNavigate()
 
   const snapV2 = useSqlEditorV2StateSnapshot()
   const tabsSnap = useTabsStateSnapshot()
   const isSQLSnippet = snippet.type === 'sql'
 
-  // Orgs on HIPAA plans or that have disabled AI should not have access to Supabase AI
-  const { aiOptInLevel, isHipaaProjectDisallowed } = useOrgAiOptInLevel()
+  const { aiOptInLevel } = useOrgAiOptInLevel()
   const isAiOptedOut = aiOptInLevel === 'disabled'
 
   const { id, name, description } = snippet
@@ -141,7 +141,7 @@ const RenameQueryForm = ({ snippet, onCancel, onComplete }: RenameQueryFormProps
         const tabId = createTabId('sql', { id })
         if (tabsSnap.hasTab(tabId)) {
           tabsSnap.removeTab(tabId)
-          await router.push(`/project/${ref}/sql/${changedSnippet.id}`)
+          await navigateToUrl(navigate, `/project/${ref}/sql/${changedSnippet.id}`)
         }
       }
 
@@ -169,31 +169,26 @@ const RenameQueryForm = ({ snippet, onCancel, onComplete }: RenameQueryFormProps
             control={form.control}
             name="name"
             render={({ field }) => (
-              <FormItemLayout name="name" layout="vertical" label="Name">
+              <FormItemLayout layout="vertical" label="Name">
                 <FormControl>
-                  <Input {...field} id="name" />
+                  <Input {...field} />
                 </FormControl>
               </FormItemLayout>
             )}
           />
           <div className="flex w-full justify-end mt-2">
             <ButtonTooltip
-              variant="default"
               onClick={() => generateTitle()}
               size="tiny"
-              disabled={
-                isTitleGenerationLoading || !isApiKeySet || isHipaaProjectDisallowed || isAiOptedOut
-              }
+              disabled={isTitleGenerationLoading || !isApiKeySet || isAiOptedOut}
               tooltip={{
                 content: {
                   side: 'bottom',
-                  text: isHipaaProjectDisallowed
-                    ? 'This feature is not available for HIPAA projects.'
-                    : isAiOptedOut
-                      ? 'Your organization has opted out of AI features.'
-                      : isApiKeySet
-                        ? undefined
-                        : 'Add your "OPENAI_API_KEY" to your environment variables to use this feature.',
+                  text: isAiOptedOut
+                    ? 'Your organization has opted out of AI features.'
+                    : isApiKeySet
+                      ? undefined
+                      : 'Add your "OPENAI_API_KEY" to your environment variables to use this feature.',
                 },
               }}
             >
@@ -209,11 +204,10 @@ const RenameQueryForm = ({ snippet, onCancel, onComplete }: RenameQueryFormProps
             control={form.control}
             name="description"
             render={({ field }) => (
-              <FormItemLayout name="description" layout="vertical" label="Description">
+              <FormItemLayout layout="vertical" label="Description">
                 <FormControl>
                   <Textarea
                     {...field}
-                    id="description"
                     rows={4}
                     placeholder="Describe query"
                     className="resize-none"
@@ -224,10 +218,15 @@ const RenameQueryForm = ({ snippet, onCancel, onComplete }: RenameQueryFormProps
           />
         </DialogSection>
         <DialogFooter>
-          <Button type="reset" variant="default" onClick={onCancel} disabled={isSubmitting}>
+          <Button type="reset" onClick={onCancel} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button type="submit" loading={isSubmitting} disabled={isSubmitting || !isDirty}>
+          <Button
+            variant="primary"
+            type="submit"
+            loading={isSubmitting}
+            disabled={isSubmitting || !isDirty}
+          >
             Rename query
           </Button>
         </DialogFooter>
