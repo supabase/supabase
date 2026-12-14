@@ -27,7 +27,7 @@ export const PipelineRegionField = ({
 }) => {
   const cluster = usePipelineRegion(clusterId)
 
-  let description = 'Selected automatically.'
+  let description: string | undefined
   if (isEditing) {
     description = 'Where this pipeline runs. You cannot change its region here.'
   } else if (databaseRegion && cluster?.region_code) {
