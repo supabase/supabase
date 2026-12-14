@@ -25,6 +25,7 @@ import {
   safeSql,
   type SafeLogSqlFragment,
 } from '@/data/logs/safe-analytics-sql'
+import { fenceCodeBlock } from '@/lib/markdown'
 
 /**
  * Convert a micro timestamp from number/string to iso timestamp
@@ -925,23 +926,27 @@ export function formatLogsAsMarkdown(rows: LogExportData[]): string {
       const lines: string[] = [`## Log ${i + 1}`]
       if (row.timestamp) {
         const numTs = Number(row.timestamp)
-        let tsString: string
+        let tsString: string | undefined
         if (isFinite(numTs)) {
           tsString = new Date(numTs / 1000).toISOString()
         } else if (typeof row.timestamp === 'string') {
           const d = parseOtelTimestamp(row.timestamp)
-          tsString = isNaN(d.getTime()) ? row.timestamp : d.toISOString()
+          if (!isNaN(d.getTime())) tsString = d.toISOString()
         } else {
           tsString = String(row.timestamp)
         }
-        lines.push(`**Timestamp:** ${tsString}`)
+        lines.push(
+          tsString === undefined
+            ? `**Timestamp:**\n${fenceCodeBlock(String(row.timestamp), 'text')}`
+            : `**Timestamp:** ${tsString}`
+        )
       }
       if (row.event_message) {
-        lines.push(`**Message:** ${row.event_message}`)
+        lines.push('**Message:**', fenceCodeBlock(row.event_message, 'text'))
       }
       const { id: _id, timestamp: _ts, event_message: _msg, ...rest } = row
       if (Object.keys(rest).length > 0) {
-        lines.push('', '**Details:**', '```json', JSON.stringify(rest, null, 2), '```')
+        lines.push('', '**Details:**', fenceCodeBlock(JSON.stringify(rest, null, 2), 'json'))
       }
       return lines.join('\n')
     })
@@ -1015,7 +1020,9 @@ export function buildLogsPrompt(
     (queryType && isQueryType(queryType) ? QUERY_TYPE_LABELS[queryType] : null) ??
     (sqlQuery ? extractServiceLabelFromSql(sqlQuery) : null)
   const serviceContext = serviceLabel ? ` from the **${serviceLabel}** service` : ''
-  const sqlContext = sqlQuery ? `\n\n**Query used:**\n\`\`\`sql\n${sqlQuery.trim()}\n\`\`\`` : ''
+  const sqlContext = sqlQuery
+    ? `\n\n**Query used:**\n${fenceCodeBlock(sqlQuery.trim(), 'sql')}`
+    : ''
   const header = `I have ${rows.length} Supabase log entr${rows.length === 1 ? 'y' : 'ies'}${serviceContext} I'd like help debugging:\n\n`
   const body = formatLogsAsMarkdown(rows)
   const omittedContext =

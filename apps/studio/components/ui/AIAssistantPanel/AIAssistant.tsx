@@ -15,6 +15,7 @@ import {
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import type { SearchRecord } from '@/lib/router-search-params'
+import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantState, useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import type { SqlSnippet } from '@/state/ai-assistant-state'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -44,11 +45,15 @@ export const AIAssistant = ({ className }: AIAssistantProps) => {
   const { id: entityId, source: sourceParam, ref: routeRef } = useParams()
   const snap = useAiAssistantStateSnapshot()
   const state = useAiAssistantState()
+  const track = useTrack()
   const { snippets } = useSqlEditorV2StateSnapshot()
   const { activeSidebar, closeSidebar } = useSidebarManagerSnapshot()
   const shortcutsEnabled = activeSidebar?.id === SIDEBAR_KEYS.AI_ASSISTANT
 
-  const handleNewChat = () => state.newChat()
+  const handleNewChat = () => {
+    track('assistant_chat_action_clicked', { action: 'new_chat' })
+    state.newChat()
+  }
 
   useShortcut(SHORTCUT_IDS.AI_ASSISTANT_NEW_CHAT, handleNewChat, {
     enabled: shortcutsEnabled,

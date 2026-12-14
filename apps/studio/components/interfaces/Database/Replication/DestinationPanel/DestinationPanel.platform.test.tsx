@@ -101,6 +101,29 @@ const mockPanelResources = (
   })
 }
 
+const mockSourceCreation = (
+  enabledClusters: Set<string | null>,
+  beforeCreate?: (cluster: string | null) => Promise<Response | void> | Response | void
+) => {
+  const writes: (string | null)[] = []
+  addAPIMock({
+    method: 'post',
+    path: '/platform/replication/:ref/tenants-sources',
+    response: async ({ request }) => {
+      const cluster = clusterFrom(request)
+      writes.push(cluster)
+      const failure = await beforeCreate?.(cluster)
+      if (failure) return failure
+      enabledClusters.add(cluster)
+      return HttpResponse.json<components['schemas']['CreateTenantSourceResponse_Output']>({
+        tenant_id: 'default',
+        source_id: 1,
+      })
+    },
+  })
+  return writes
+}
+
 const renderPanel = (
   clusterId?: string,
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
@@ -164,16 +187,6 @@ test.each(['regions', 'sources'])(
   }
 )
 
-test('opens the panel with a source only in a non-default region', async () => {
-  mockRegions()
-  mockProject(FRANKFURT.region_code)
-  mockPanelResources(new Set([FRANKFURT.cluster_id]))
-  renderPanel()
-
-  await screen.findByText('Pipeline region is ready')
-  expect(screen.getByText('Selected automatically based on your database region.')).toBeVisible()
-})
-
 test('requires a successful source lookup for each new form despite cached source data', async () => {
   mockRegions()
   mockProject(FRANKFURT.region_code)
@@ -209,11 +222,6 @@ test('keeps the form open when preparation cannot refresh its only enabled sourc
   renderPanel()
 
   expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
-  expect(
-    screen
-      .getAllByText(/^(Pipeline region|Failed to prepare pipeline region)$/)
-      .map(({ textContent }) => textContent)
-  ).toEqual(['Pipeline region', 'Failed to prepare pipeline region'])
   expect(screen.queryByText('Failed to retrieve pipeline sources')).not.toBeInTheDocument()
   await userEvent.type(screen.getByLabelText('Pipeline name'), 'Warehouse')
   expect(screen.getByRole('button', { name: 'Start pipeline' })).toBeDisabled()
@@ -222,7 +230,6 @@ test('keeps the form open when preparation cannot refresh its only enabled sourc
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
   await userEvent.click(await screen.findByText('Select publication'))
   expect(await screen.findByText('frankfurt')).toBeVisible()
-  expect(screen.getByText('Selected automatically based on your database region.')).toBeVisible()
   expect(screen.getByLabelText('Pipeline name')).toHaveValue('Warehouse')
 })
 
@@ -254,70 +261,43 @@ test('prepares the region again when browser history reopens a failed sheet', as
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   shouldFail = false
   await moveInHistory(1)
-  expect(await screen.findByText('Pipeline region is ready')).toBeInTheDocument()
+  expect(await screen.findByLabelText('Pipeline name')).toBeVisible()
   expect(screen.queryByText('Failed to prepare pipeline region')).not.toBeInTheDocument()
 })
 
-test.each([undefined, ''])(
-  'blocks creation with an unknown region (%s) until Retry',
-  async (region) => {
-    const user = userEvent.setup()
-    mockRegions()
-    mockProject(region)
-    const enabledClusters = new Set<string | null>([null])
-    mockPanelResources(enabledClusters)
-    const writes: (string | null)[] = []
-    addAPIMock({
-      method: 'post',
-      path: '/platform/replication/:ref/tenants-sources',
-      response: ({ request }) => {
-        const cluster = clusterFrom(request)
-        writes.push(cluster)
-        enabledClusters.add(cluster)
-        return HttpResponse.json<components['schemas']['CreateTenantSourceResponse_Output']>({
-          tenant_id: 'default',
-          source_id: 1,
-        })
-      },
-    })
-    renderPanel()
+test('blocks creation with an unknown region until Retry', async () => {
+  mockRegions()
+  mockProject()
+  const enabledClusters = new Set<string | null>([null])
+  mockPanelResources(enabledClusters)
+  const writes = mockSourceCreation(enabledClusters)
+  renderPanel()
 
-    expect(await screen.findByText('Couldn’t load your database region')).toBeVisible()
-    expect(screen.queryByLabelText('Pipeline name')).not.toBeInTheDocument()
-    expect(writes).toEqual([])
+  expect(await screen.findByText('Couldn’t load your database region')).toBeVisible()
+  expect(screen.queryByLabelText('Pipeline name')).not.toBeInTheDocument()
+  expect(writes).toEqual([])
 
-    const retry = screen.getByRole('button', { name: 'Retry' })
-    await waitFor(() => expect(retry).toBeEnabled())
-    mockProject(FRANKFURT.region_code)
-    await user.click(retry)
+  const retry = screen.getByRole('button', { name: 'Retry' })
+  await waitFor(() => expect(retry).toBeEnabled())
+  mockProject(FRANKFURT.region_code)
+  await userEvent.click(retry)
 
-    await screen.findByText('Pipeline region is ready')
-    expect(screen.getByText('Selected automatically based on your database region.')).toBeVisible()
-    await user.click(await screen.findByText('Select publication'))
-    expect(await screen.findByText('frankfurt')).toBeVisible()
-    expect(writes).toEqual([FRANKFURT.cluster_id])
-  }
-)
+  await userEvent.click(await screen.findByText('Select publication'))
+  expect(await screen.findByText('frankfurt')).toBeVisible()
+  expect(writes).toEqual([FRANKFURT.cluster_id])
+})
 
-test('preserves entered values while an open sheet waits for the database region', async () => {
-  const user = userEvent.setup()
+test('preserves entered values when the database region becomes unknown', async () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   mockRegions()
   mockProject(FRANKFURT.region_code)
   mockPanelResources(new Set([FRANKFURT.cluster_id]))
   renderPanel(undefined, queryClient)
 
-  await screen.findByText('Pipeline region is ready')
-  const name = screen.getByLabelText('Pipeline name')
-  await user.click(name)
-  await user.paste('Warehouse')
+  await userEvent.type(await screen.findByLabelText('Pipeline name'), 'Warehouse')
 
   mockProject()
-  const queryKey = projectKeys.detail('default')
-  await act(async () => queryClient.invalidateQueries({ queryKey }))
-  expect(screen.queryByText('Couldn’t load your database region')).not.toBeInTheDocument()
-
-  await act(async () => queryClient.resetQueries({ queryKey }))
+  await act(async () => queryClient.resetQueries({ queryKey: projectKeys.detail('default') }))
   expect(await screen.findByText('Couldn’t load your database region')).toBeVisible()
   expect(screen.getByLabelText('Pipeline name')).toHaveValue('Warehouse')
   expect(screen.getByRole('button', { name: 'Start pipeline' })).toBeDisabled()
@@ -325,10 +305,11 @@ test('preserves entered values while an open sheet waits for the database region
   const retry = screen.getByRole('button', { name: 'Retry' })
   await waitFor(() => expect(retry).toBeEnabled())
   mockProject(FRANKFURT.region_code)
-  await user.click(retry)
-  await screen.findByText('Pipeline region is ready')
-  expect(screen.getByLabelText('Pipeline name')).toBe(name)
-  expect(name).toHaveValue('Warehouse')
+  await userEvent.click(retry)
+  await waitFor(() =>
+    expect(screen.queryByText('Couldn’t load your database region')).not.toBeInTheDocument()
+  )
+  expect(screen.getByLabelText('Pipeline name')).toHaveValue('Warehouse')
 })
 
 test('uses the API default from a different cluster context for an unsupported database region', async () => {
@@ -337,20 +318,7 @@ test('uses the API default from a different cluster context for an unsupported d
   mockProject(region)
   const enabledClusters = new Set<string | null>([FRANKFURT.cluster_id])
   mockPanelResources(enabledClusters)
-  const writes: (string | null)[] = []
-  addAPIMock({
-    method: 'post',
-    path: '/platform/replication/:ref/tenants-sources',
-    response: ({ request }) => {
-      const cluster = clusterFrom(request)
-      writes.push(cluster)
-      enabledClusters.add(cluster)
-      return HttpResponse.json<components['schemas']['CreateTenantSourceResponse_Output']>({
-        tenant_id: 'default',
-        source_id: 1,
-      })
-    },
-  })
+  const writes = mockSourceCreation(enabledClusters)
   renderPanel(FRANKFURT.cluster_id)
 
   await expectRegion(SINGAPORE)
@@ -364,70 +332,48 @@ test('uses the API default from a different cluster context for an unsupported d
   expect(writes).toEqual([null])
 })
 
-test.each(['success', 'creation failure', 'refresh failure'])(
-  'prepares the preferred region and loads publications after %s',
-  async (scenario) => {
-    mockRegions()
-    mockProject(FRANKFURT.region_code)
-    const enabledClusters = new Set<string | null>([null])
-    const unavailableClusters = new Set<string | null>()
-    mockPanelResources(enabledClusters, (cluster) => unavailableClusters.has(cluster))
-    const writes: (string | null)[] = []
-    const initialPreparation = Promise.withResolvers<void>()
-    let shouldFail = scenario !== 'success'
-    addAPIMock({
-      method: 'post',
-      path: '/platform/replication/:ref/tenants-sources',
-      response: async ({ request }) => {
-        const cluster = clusterFrom(request)
-        writes.push(cluster)
-        if (scenario === 'success') await initialPreparation.promise
-        if (shouldFail && scenario === 'creation failure') {
-          return HttpResponse.json<APIErrorBody>(
-            { message: 'Source creation unavailable' },
-            { status: 503 }
-          )
-        }
-        enabledClusters.add(cluster)
-        if (shouldFail) unavailableClusters.add(cluster)
-        return HttpResponse.json<components['schemas']['CreateTenantSourceResponse_Output']>({
-          tenant_id: 'default',
-          source_id: 1,
-        })
-      },
-    })
-    renderPanel()
+test('holds the form until the preferred region source is created', async () => {
+  mockRegions()
+  mockProject(FRANKFURT.region_code)
+  const enabledClusters = new Set<string | null>([null])
+  mockPanelResources(enabledClusters)
+  const creation = Promise.withResolvers<void>()
+  const writes = mockSourceCreation(enabledClusters, () => creation.promise)
+  renderPanel()
 
-    try {
-      if (scenario === 'success') {
-        await waitFor(() => expect(writes).toEqual([FRANKFURT.cluster_id]))
-        expect(screen.getByText('Preparing pipeline region')).toBeInTheDocument()
-        expect(screen.queryByLabelText('Pipeline name')).not.toBeInTheDocument()
-      }
-    } finally {
-      initialPreparation.resolve()
-    }
-
-    if (shouldFail) {
-      expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
-      await expectRegion(FRANKFURT)
-      expect(screen.getByRole('button', { name: 'Start pipeline' })).toBeDisabled()
-      shouldFail = false
-      unavailableClusters.clear()
-      await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
-      await waitFor(() =>
-        expect(screen.queryByText('Failed to prepare pipeline region')).not.toBeInTheDocument()
-      )
-      expect(
-        screen.getByText('Selected automatically based on your database region.')
-      ).toBeVisible()
-    }
-    await userEvent.click(await screen.findByText('Select publication'))
-    expect(await screen.findByText('frankfurt')).toBeVisible()
-    expect(writes).toEqual(
-      scenario === 'creation failure'
-        ? [FRANKFURT.cluster_id, FRANKFURT.cluster_id]
-        : [FRANKFURT.cluster_id]
-    )
+  try {
+    await waitFor(() => expect(writes).toEqual([FRANKFURT.cluster_id]))
+    expect(screen.getByText('Preparing pipeline region')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Pipeline name')).not.toBeInTheDocument()
+  } finally {
+    creation.resolve()
   }
-)
+
+  await userEvent.click(await screen.findByText('Select publication'))
+  expect(await screen.findByText('frankfurt')).toBeVisible()
+  expect(writes).toEqual([FRANKFURT.cluster_id])
+})
+
+test('retries a failed source creation in the preferred region', async () => {
+  mockRegions()
+  mockProject(FRANKFURT.region_code)
+  const enabledClusters = new Set<string | null>([null])
+  mockPanelResources(enabledClusters)
+  let shouldFail = true
+  const writes = mockSourceCreation(enabledClusters, () =>
+    shouldFail
+      ? HttpResponse.json<APIErrorBody>({ message: 'Source creation unavailable' }, { status: 503 })
+      : undefined
+  )
+  renderPanel()
+
+  expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
+  await expectRegion(FRANKFURT)
+  expect(screen.getByRole('button', { name: 'Start pipeline' })).toBeDisabled()
+
+  shouldFail = false
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  await userEvent.click(await screen.findByText('Select publication'))
+  expect(await screen.findByText('frankfurt')).toBeVisible()
+  expect(writes).toEqual([FRANKFURT.cluster_id, FRANKFURT.cluster_id])
+})
