@@ -143,8 +143,59 @@ describe('Logs.utils', () => {
       const result = formatLogsAsMarkdown(rows)
       expect(result).toContain('## Log 1')
       expect(result).toContain('**Timestamp:**')
-      expect(result).toContain('**Message:** Test error')
+      expect(result).toContain('**Message:**\n```text\nTest error\n```')
       expect(result).toContain('**Details:**')
+    })
+
+    test('fences an HTML event message', () => {
+      const result = formatLogsAsMarkdown([
+        {
+          id: '1',
+          timestamp: '2026-10-27T10:15:00Z',
+          event_message: 'GET | 401 | <iframe srcdoc="<script>alert(1)</script>"></iframe>',
+        },
+      ])
+      expect(result).toBe(
+        [
+          '## Log 1',
+          '**Timestamp:** 2026-10-27T10:15:00.000Z',
+          '**Message:**',
+          '```text',
+          'GET | 401 | <iframe srcdoc="<script>alert(1)</script>"></iframe>',
+          '```',
+        ].join('\n')
+      )
+    })
+
+    test('keeps an event message containing a fence inside a longer fence', () => {
+      const message = 'oops\n```\n# Injected heading\n<img src=x onerror=alert(1)>\n```'
+      const result = formatLogsAsMarkdown([
+        { id: '1', timestamp: '2026-10-27T10:15:00Z', event_message: message },
+      ])
+      expect(result).toBe(
+        [
+          '## Log 1',
+          '**Timestamp:** 2026-10-27T10:15:00.000Z',
+          '**Message:**',
+          '````text',
+          message,
+          '````',
+        ].join('\n')
+      )
+    })
+
+    test('fences an unparseable timestamp', () => {
+      const result = formatLogsAsMarkdown([
+        { id: '1', timestamp: 'not a date <b>x</b>', event_message: 'm' },
+      ])
+      expect(result).toContain('**Timestamp:**\n```text\nnot a date <b>x</b>\n```')
+    })
+
+    test('keeps details containing a fence inside a longer fence', () => {
+      const result = formatLogsAsMarkdown([
+        { id: '1', timestamp: '2026-10-27T10:15:00Z', event_message: 'm', path: '/```' },
+      ])
+      expect(result).toContain('**Details:**\n````json\n{\n  "path": "/```"\n}\n````')
     })
 
     test('formats multiple logs with separators', () => {
@@ -217,6 +268,12 @@ describe('Logs.utils', () => {
       expect(result).toContain(
         '**Query used:**\n```sql\nselect event_message from function_logs limit 1\n```'
       )
+    })
+
+    test('fences a query containing backticks with a longer fence', () => {
+      const sqlQuery = "select '```' as fence from edge_logs"
+      const result = buildLogsPrompt([createLog({ id: '1', event_message: 'm' })], { sqlQuery })
+      expect(result).toContain(`**Query used:**\n\`\`\`\`sql\n${sqlQuery}\n\`\`\`\``)
     })
   })
 
