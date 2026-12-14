@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 
 import { getDatabaseQueue } from './database-queue-messages-infinite-query'
+import { formatSql } from '@/lib/formatSql'
 
 const mockExecuteSql = vi.fn()
 
@@ -13,7 +14,20 @@ beforeEach(() => {
   mockExecuteSql.mockResolvedValue({ result: [] })
 })
 
-const capturedSql = () => String(mockExecuteSql.mock.calls[0][0].sql)
+const capturedSql = () => formatSql(String(mockExecuteSql.mock.calls[0][0].sql))
+
+const expectedSql = (filter: string, cursor = '') =>
+  formatSql(`
+    SELECT *, archived_at IS NULL AND vt <= now() AS is_available
+    FROM (
+      SELECT msg_id, enqueued_at, read_ct, vt, message, NULL AS archived_at
+      FROM pgmq.q_my_queue
+      ${filter}
+    ) AS combined
+    ${cursor}
+    ORDER BY enqueued_at, msg_id
+    LIMIT 30
+  `)
 
 test('next pages use a composite (enqueued_at, msg_id) cursor, not enqueued_at alone', async () => {
   await getDatabaseQueue({
@@ -24,12 +38,12 @@ test('next pages use a composite (enqueued_at, msg_id) cursor, not enqueued_at a
     after: { enqueuedAt: '2024-01-01T00:00:00.000Z', msgId: 42 },
   })
 
-  const sql = capturedSql()
-  expect(sql).toContain('(enqueued_at, msg_id) > (')
-  expect(sql).toContain('order by enqueued_at, msg_id')
-  // The old single-column cursor (`WHERE enqueued_at > ...`) skipped rows sharing
-  // the last page's timestamp, dropping messages from the list.
-  expect(sql).not.toMatch(/WHERE enqueued_at >\s/)
+  expect(capturedSql()).toBe(
+    expectedSql(
+      'WHERE vt <= now()',
+      "WHERE (enqueued_at, msg_id) > ('2024-01-01T00:00:00.000Z', 42)"
+    )
+  )
 })
 
 test('first page omits the cursor predicate but still orders by the unique key', async () => {
@@ -37,13 +51,11 @@ test('first page omits the cursor predicate but still orders by the unique key',
     projectRef: 'ref',
     connectionString: null,
     queueName: 'my_queue',
-    status: ['available'],
+    status: ['available', 'scheduled'],
     after: undefined,
   })
 
-  const sql = capturedSql()
-  expect(sql).not.toContain('(enqueued_at, msg_id) >')
-  expect(sql).toContain('order by enqueued_at, msg_id')
+  expect(capturedSql()).toBe(expectedSql(''))
 })
 
 test.each([
@@ -57,7 +69,5 @@ test.each([
     after: undefined,
   })
 
-  const sql = capturedSql()
-  expect(sql).toContain(`WHERE ${predicate}`)
-  expect(sql).toContain('vt <= now() AS is_available')
+  expect(capturedSql()).toBe(expectedSql(`WHERE ${predicate}`))
 })
