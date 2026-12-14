@@ -173,7 +173,11 @@ describe('TableCopySelection', () => {
     ])
 
     customRender(
-      <TableCopySelectionHarness isEditing mode="include_tables" selectedTableIds={['101', '999']} />
+      <TableCopySelectionHarness
+        isEditing
+        mode="include_tables"
+        selectedTableIds={['101', '999']}
+      />
     )
 
     expect(await screen.findByText('Legacy.ArchivedOrders')).toBeInTheDocument()
@@ -200,7 +204,11 @@ describe('TableCopySelection', () => {
     mockPublicationsPending()
 
     customRender(
-      <TableCopySelectionHarness isEditing mode="include_tables" selectedTableIds={['101', '999']} />
+      <TableCopySelectionHarness
+        isEditing
+        mode="include_tables"
+        selectedTableIds={['101', '999']}
+      />
     )
 
     const trigger = screen.getByRole('combobox', { name: 'Select initial sync tables' })
