@@ -189,6 +189,17 @@ describe('SQL Event Parser', () => {
       ])
     })
 
+    it('ignores quotes and SQL inside nested block comments', () => {
+      const sql = `
+        /* outer /* inner */ don't */
+        CREATE TABLE public.real_table (v text DEFAULT 'x');
+        /* outer /* inner */ CREATE TABLE fake (id int); */
+      `
+      expect(sqlEventParser.getTableEvents(sql)).toEqual([
+        { type: TableCreated, schema: 'public', tableName: 'real_table' },
+      ])
+    })
+
     it('does not scan inside dollar-quoted string literals', () => {
       // $$...$$ is a string literal in Postgres — its contents must not be
       // parsed as DDL, otherwise a user inserting SQL-shaped text into a log

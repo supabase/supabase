@@ -65,27 +65,45 @@ export class SQLEventParser {
     return null
   }
 
+  // PostgreSQL block comments nest. Only comment delimiters matter inside,
+  // so a quote in a comment cannot start a string in the surrounding SQL.
+  private skipBlockComment(sql: string, afterOpener: number): number {
+    const delimiters = /\/\*|\*\//g
+    delimiters.lastIndex = afterOpener
+    let depth = 1
+    while (depth > 0) {
+      const delimiter = delimiters.exec(sql)
+      if (!delimiter) return sql.length
+      depth += delimiter[0] === '/*' ? 1 : -1
+    }
+    return delimiters.lastIndex
+  }
+
   private splitStatements(sql: string): string[] {
     // Match comments, quoted identifiers, escape strings, ordinary strings,
     // dollar-quoted bodies and delimiters in source order. Removing comments
     // first can treat '--' inside a literal as the start of a real comment.
     // The backreference keeps nested $sql$ tags inside an outer $fn$ body.
     const tokens =
-      /--[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:[^"]|"")*"|\b[eE]'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|(\$[a-zA-Z0-9_]*\$)[\s\S]*?\1|;/g
+      /--[^\r\n]*|\/\*|"(?:[^"]|"")*"|\b[eE]'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|(\$[a-zA-Z0-9_]*\$)[\s\S]*?\1|;/g
 
     const statements: string[] = []
     let current = ''
     let start = 0
-    for (const match of sql.matchAll(tokens)) {
+    for (let match = tokens.exec(sql); match; match = tokens.exec(sql)) {
       const token = match[0]
       current += sql.slice(start, match.index)
-      start = match.index + token.length
+      start = tokens.lastIndex
       if (token === ';') {
         if (current.trim()) statements.push(current.trim())
         current = ''
       } else if (token.startsWith('"')) {
         current += token
-      } else if (token.startsWith('--') || token.startsWith('/*')) {
+      } else if (token === '/*' || token.startsWith('--')) {
+        if (token === '/*') {
+          start = this.skipBlockComment(sql, start)
+          tokens.lastIndex = start
+        }
         current += ' '
       } else {
         // Keep a placeholder for a real SELECT ... INTO without matching literal text.
