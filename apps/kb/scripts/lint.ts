@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util'
 const args = process.argv.slice(2)
 // Only options that consume a value need declaring. Keep the original arguments in order
 // because Oxlint applies -A, -W and -D from left to right.
-const { values, positionals, tokens } = parseArgs({
+const { values, tokens } = parseArgs({
   tokens: true,
   args,
   strict: false,
@@ -34,11 +34,13 @@ for (const token of tokens) {
     discoveryArgs.splice(token.index, token.inlineValue ? 1 : 2)
   }
 }
-const astroFiles = execFileSync('oxlint', ['--debug', 'files', ...discoveryArgs], {
-  encoding: 'utf8',
-})
-  .split(/\r?\n/)
-  .filter((file) => file.endsWith('.astro'))
+const sourceFiles = new Set(
+  execFileSync('oxlint', ['--debug', 'files', ...discoveryArgs], {
+    encoding: 'utf8',
+  })
+    .split(/\r?\n/)
+    .filter(Boolean)
+)
 
 // Oxlint only sees Astro scripts. Pass the templates through the same shadcn rules as JSX.
 // Explicit paths let concurrent lint and ratchet runs ignore each other's generated files.
@@ -46,7 +48,8 @@ mkdirSync('.cache', { recursive: true })
 const dir = mkdtempSync('.cache/oxlint-')
 const templates = new Map<string, { filename: string; sourceMap: SourceMap }>()
 try {
-  for (const filename of new Set(astroFiles)) {
+  for (const filename of sourceFiles) {
+    if (!filename.endsWith('.astro')) continue
     const { code, map, diagnostics } = await convertToTSX(readFileSync(filename, 'utf8'), {
       filename,
       sourcemap: 'external',
@@ -59,10 +62,17 @@ try {
     templates.set(target, { filename, sourceMap: new SourceMap({ sourceRoot: '', ...map }) })
   }
 
-  // Passing generated files would otherwise replace Oxlint's implicit working directory.
-  if (!positionals.length && templates.size) args.unshift('.')
+  // Use only the files selected by discovery so --no-ignore keeps generated TSX
+  // without bringing back ignored sources. One run preserves the warning threshold.
+  if (templates.size) {
+    for (const token of tokens.toReversed()) {
+      if (token.kind !== 'option') args.splice(token.index, 1)
+    }
+    if (!values['no-ignore']) args.push('--no-ignore')
+    args.push('--', ...sourceFiles, ...templates.keys())
+  }
   if (!values.format) args.unshift('--format', 'unix')
-  const result = spawnSync('oxlint', [...args, ...templates.keys()], {
+  const result = spawnSync('oxlint', args, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
   })
