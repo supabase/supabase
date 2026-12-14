@@ -12,7 +12,6 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
-import type { Dictionary } from '@/types'
 
 export function useOnRowsChange(rows: SupaRow[]) {
   const snap = useTableEditorTableStateSnapshot()
@@ -35,7 +34,7 @@ export function useOnRowsChange(rows: SupaRow[]) {
         })
         .map((column) => column.name)
 
-      const identifiers = {} as Dictionary<any>
+      const identifiers = {} as Record<string, unknown>
 
       if (isTableLike(snap.originalTable)) {
         snap.originalTable.primary_keys.forEach((column) => {

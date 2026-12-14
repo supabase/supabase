@@ -1043,37 +1043,39 @@ Broadcast from Database provides a powerful way to trigger real-time events dire
     },
   },
   {
-    title: 'Realtime - Broadcast Replay',
-    subtitle: 'Access previously sent messages in private channels.',
-    description: `Broadcast Replay enables private channels to access messages sent earlier, perfect for catching up on missed messages when reconnecting or loading recent history.
+    title: 'Realtime - Replay',
+    subtitle: 'Send users the recent Broadcast messages they missed.',
+    description: `Use Realtime Replay to send a user the recent Broadcast messages they missed when they join a private channel late or lose the connection. Realtime stores the messages you choose as rows in \`realtime.messages\`, a table in your own database, and sends the most recent ones to a client that joins. Realtime keeps the messages for 72 hours, so you don't need to build a messages table and a trigger to keep recent messages.
+
+${FEATURE_CTA_MARKER}
 
 ## Key benefits
-1. Catch up on missed messages: Retrieve messages sent while disconnected.
-2. Load recent history: Display recent chat messages or activity when joining a channel.
-3. Flexible retrieval: Specify timestamp and limit for precise message fetching.
-4. Private channel only: Works exclusively with private channels for security.
+1. Users get the recent messages they missed: A client that joins a private channel with \`replay\` gets the most recent stored messages, so a user who joins late or reconnects sees what was sent while they were away.
+2. Replay covers messages from every source: A user who joins late gets messages sent from a client, the REST API, and Broadcast from Database. Realtime stores client and REST API messages when you set \`persist\`, and always stores messages from Broadcast from Database.
+3. You choose which messages to store: Your app sets \`persist\` on each message in \`send()\`, so messages you don't mark, like a typing indicator, stay out of your database.
+4. Your policies decide who can store: A Row Level Security policy on \`realtime.messages\` decides which users can store messages, so you control who adds rows to your database.
+5. Know when a message is stored: Set \`ack: true\` on the channel, and \`send()\` with \`persist\` returns \`'ok'\` only after Realtime stores the message, so your app knows the message is there for a user who joins later.
+6. Stored messages are rows you can query: Each stored message is a row in \`realtime.messages\`, so a SQL query shows you the recent messages sent in a room.
 
-## Configuration
-Requires \`since\` parameter (epoch timestamp in milliseconds) for earliest message retrieval. Optional \`limit\` parameter (max 25, positive integer) controls the number of messages returned.
+## When to use Realtime Replay
+- A user's browser tab goes into the background, and the user misses messages while the connection is gone. The client joins the channel again with \`replay\` and gets the most recent stored messages.
+- A user joins a chat room or a live event feed late. Send each message with \`persist\`, and a client that joins with \`replay\` loads the most recent messages.
+- A score or a status update matters for a short time. Send the message with \`persist: { ttl }\`, and Replay stops returning the message after the \`ttl\` passes.
 
-## Broadcast Replay is valuable for:
-- Chat applications loading recent message history
-- Collaborative tools syncing state after network interruption
-- Real-time dashboards catching up on missed updates
-- Applications requiring recent activity display
+## How it works
+Replay works only on private channels. \`persist: true\` keeps a message available for replay for 72 hours, and \`persist: { ttl }\` sets a shorter time in seconds. A client that joins with \`replay\` sets a \`since\` time and gets the most recent stored messages sent after that time, 25 by default and up to 100 with \`limit\`. Realtime delivers a message you send with \`persist\` before storing it, so a failed write doesn't undo the delivery. Realtime keeps every row in \`realtime.messages\` for 72 hours, even when the \`ttl\` is shorter. For history older than 72 hours, use your own table.
 
-## Limitations
-Only available for messages published via Broadcast from Database. Only works in private channels. Available in JavaScript client version 2.37.0 and later.
-
-Broadcast Replay ensures users never miss important real-time updates, even when temporarily disconnected.`,
+## Get started
+- In the SQL Editor, add two policies on \`realtime.messages\`: a \`select\` policy so users can join the private channel, and an \`insert\` policy that allows \`broadcast\` and \`persistence\` in the \`extension\` column, so a sender can send and store a message. Then, with supabase-js 2.119.0 or later, join the channel with \`replay\` and pass \`persist: true\` to \`send()\`.
+- Read the [Replay guide](/docs/guides/realtime/broadcast#replay) for the policies, the \`ttl\` option, and the REST API.`,
     icon: MessageCircle,
     products: [PRODUCT_SHORTNAMES.REALTIME],
     heroImage: '',
-    docsUrl: 'https://supabase.com/docs/guides/realtime/broadcast#broadcast-replay',
+    docsUrl: 'https://supabase.com/docs/guides/realtime/broadcast#replay',
     blogUrl: 'https://supabase.com/blog/realtime-broadcast-replay',
-    slug: 'realtime-broadcast-replay',
+    slug: 'realtime-replay',
     status: {
-      stage: PRODUCT_STAGES.PUBLIC_ALPHA,
+      stage: PRODUCT_STAGES.GA,
       availableOnSelfHosted: true,
     },
   },
@@ -2737,22 +2739,21 @@ With Supabase AI Assistant, you gain a powerful ally in your development process
     title: 'Logs & Analytics',
     subtitle: 'Gain insights into your application’s performance and usage.',
     description: `
-The Logs & Analytics feature in Supabase provides users with comprehensive logging and analytics capabilities, powered by Logflare. This tool enables developers to track and analyze log events from various Supabase services, such as the API gateway, Postgres databases, Storage, Edge Functions, and more. By leveraging a multi-node Elixir cluster, Supabase processes billions of log events daily, ensuring that users have access to critical insights for optimizing their applications.
+The Logs & Analytics feature in Supabase provides users with comprehensive logging and analytics capabilities, enabling developers to track and analyze log events from various Supabase services, such as the API gateway, Postgres databases, Storage, Edge Functions, and more. Supabase processes billions of log events daily, ensuring that users have access to critical insights for optimizing their applications.
 
-OpenTelemetry integration allows you to export logs, metrics, and traces to any OTel-compatible tool—Datadog, Honeycomb, Grafana, or your preferred monitoring platform. The Metrics API exposes ~200 Prometheus-compatible Postgres metrics, including CPU, IO, WAL, connections, and query statistics.
+OpenTelemetry compliant log drains allow you to export logs to any OTel-compatible tool—Datadog, Honeycomb, Grafana, or your preferred monitoring platform. Our [Metrics API](https://supabase.com/docs/guides/observability/metrics) exposes ~200 Prometheus-compatible Postgres metrics, including CPU, IO, WAL, connections, and query statistics.
 
 Trace propagation also works inbound. supabase-js, Swift, Flutter, and Python can propagate W3C Trace Context to Supabase, so a client-side trace and the corresponding Supabase logs share the same trace_id. It is opt-in and works with any W3C-compliant tracer, including OTLP, Sentry, Datadog, Honeycomb, and Grafana. See the [client-side tracing guide](https://supabase.com/docs/guides/observability/client-side-tracing) for the latest on supported SDKs and target platforms.
 
 ## Key benefits
 1. Real-Time Monitoring: Access live data on application performance and user interactions to make informed decisions.
 2. Comprehensive Log Management: Ingest and store logs from multiple sources, allowing for centralized management of application events.
-3. Powerful Querying: Utilize SQL queries through Logflare Endpoints to analyze logs efficiently, enabling users to extract meaningful metrics.
-4. Customizable Dashboards: Create tailored views within Supabase Studio to visualize log data and track key performance indicators (KPIs).
+3. Powerful Querying: Utilize SQL to query and analyze logs efficiently, enabling users to extract meaningful metrics.
+4. Customizable Reports and Notebooks: Create tailored views within Supabase Studio to visualize log data and track key performance indicators (KPIs).
 5. Scalability: Handle large volumes of log data with a robust infrastructure designed for high availability and performance.
-6. OpenTelemetry Support: Export telemetry data to vendor-agnostic monitoring platforms for unified observability.
-7. Metrics API: Stream Postgres performance metrics for CPU, IO, WAL, connections, and query statistics.
-8. Client-Side Trace Propagation: correlate a trace from your client app — web, mobile, or server-side — with the matching API Gateway and Edge Function log under one shared 'trace_id'.
-9. Agent Log Queries: The \`query_logs\` tool in the Supabase MCP Server lets your coding agent run read-only SQL on up to 24 hours of logs per request, so it can find the failing request for you. See [Query logs with SQL](https://supabase.com/docs/guides/observability/advanced-log-filtering#mcp).
+6. Metrics API: Stream Postgres performance metrics for CPU, IO, WAL, connections, and query statistics.
+7. Client-Side Trace Propagation: correlate a trace from your client app — web, mobile, or server-side — with the matching API Gateway and Edge Function log under one shared 'trace_id'.
+8. Agent Log Queries: The \`query_logs\` tool in the Supabase MCP Server lets your coding agent run read-only SQL on up to 24 hours of logs per request, so it can find the failing request for you. See [Query logs with SQL](https://supabase.com/docs/guides/observability/advanced-log-filtering#mcp).
 
 This feature is particularly valuable for teams looking to enhance their application's reliability and performance by gaining deeper insights into usage patterns and potential issues.
 `,
@@ -3347,15 +3348,17 @@ Use the Supabase .NET SDK from C#, F#, or any other .NET language to sign in use
 3. ASP.NET Core ready: \`Supabase.Extensions.DependencyInjection\` runs every client on pooled \`HttpClient\`s, so heavy traffic doesn't use up your connections.
 4. Retries with backoff: Set \`RetryOptions\` on a client so the request retries after a brief network error instead of failing.
 5. Publishable and secret keys: Ship the publishable key in client apps and keep the secret key on your server, so a leaked app key can't bypass RLS.
-6. Web, desktop, mobile, and game apps: Every package targets \`netstandard2.1\`, so the same packages run in ASP.NET Core, MAUI, and Unity.
+6. Web, desktop, mobile, and game apps: Every package targets \`netstandard2.1\`, so the same packages run in ASP.NET Core, Blazor, MAUI, and Unity.
 
 ## When to use the .NET SDK
 - You build a .NET app and want Supabase Auth, Database, Storage, Realtime, or Edge Functions in it
-- You build web apps with ASP.NET Core, desktop and mobile apps with MAUI, or games with Unity
+- You build web apps with ASP.NET Core or Blazor, desktop and mobile apps with MAUI, or games with Unity
 - Your team only uses SDKs the vendor maintains
 
 ## Get started
-In the dashboard, click **Connect**, pick **.NET**, and choose ASP.NET Core & Blazor, Console / desktop, or Unity to get setup code. Or run \`dotnet add package Supabase\`. Read the [C# reference](https://supabase.com/docs/reference/csharp/introduction).
+Follow a quickstart to build an app that reads data from Supabase: [Blazor WebAssembly](https://supabase.com/docs/guides/getting-started/quickstarts/blazor-webassembly), [ASP.NET Core](https://supabase.com/docs/guides/getting-started/quickstarts/aspnet-core), [.NET MAUI](https://supabase.com/docs/guides/getting-started/quickstarts/dotnet-maui), or [Unity](https://supabase.com/docs/guides/getting-started/quickstarts/unity).
+
+To add Supabase to an existing project, run \`dotnet add package Supabase\`. For setup code, click **Connect** in the dashboard, pick **.NET**, and choose **ASP.NET Core & Blazor**, **Console / desktop**, or **Unity**. Then read the [C# reference](https://supabase.com/docs/reference/csharp/introduction).
 `,
     icon: CsharpIcon,
     products: [ADDITIONAL_PRODUCTS.PLATFORM],

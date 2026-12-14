@@ -90,7 +90,6 @@ Christian Melchior
 Claudiu Dragalina-Paraipan
 Clayton Kast
 Colin Goodheart-Smithe
-Colin Murray
 Colum Ferry
 Connor Davis
 Craig Cannon
@@ -180,7 +179,6 @@ Iryna Deans
 Isaac Dawson
 Ivan Vasilov
 Jack Secord
-Jagpreet Singh
 Jake Ng
 Jamie Boyd
 Jared Patterson
@@ -305,6 +303,7 @@ Nicola Ferraro
 Nicolas Nosenzo
 Nik Richers
 Nikita Sivukhin
+Noah Baculi
 Noah Moss
 Nyannyacha
 Oli R
@@ -360,6 +359,7 @@ Samir Ketema
 Sana Cordeaux
 Santos Flores de Leon
 Sara Read
+Sarah Croft
 Sasi Kanumuri
 Satya Rohith Gannamanedi
 Satyanarayana Uppada
