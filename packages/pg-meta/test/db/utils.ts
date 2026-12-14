@@ -79,6 +79,27 @@ export async function createTestDatabase() {
   }
 }
 
+/**
+ * Creates the Supabase API roles, which the test image doesn't ship. Roles are cluster-wide and
+ * test files run in parallel, so a concurrent create (unique_violation) counts as success too.
+ */
+export async function ensureApiRoles(executeQuery: (query: string) => Promise<unknown>) {
+  await executeQuery(`
+    do $$
+    declare
+      role_name text;
+    begin
+      foreach role_name in array array['anon', 'authenticated', 'service_role'] loop
+        begin
+          execute format('create role %I nologin', role_name);
+        exception when duplicate_object or unique_violation then
+          null;
+        end;
+      end loop;
+    end $$;
+  `)
+}
+
 // Update cleanup function to use pg pool
 export async function cleanupRoot() {
   await rootPool.end()
