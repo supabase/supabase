@@ -85,7 +85,6 @@
     "js-yaml": "^3.14.2",
     "jsrsasign": "^11.0.0",
     "katex": "^0.16.21",
-    "libpg-query": "15.2.0",
     "lodash-es": "catalog:",
     "lucide-react": "catalog:",
     "mdast": "^3.0.0",

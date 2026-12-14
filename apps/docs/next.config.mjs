@@ -84,7 +84,7 @@ const nextConfig = {
     '/reference-beta/**/*': ['./content/reference-beta/**/*'],
     '/reference/**/*': ['./features/docs/generated/**/*', './docs/ref/**/*'],
   },
-  serverExternalPackages: ['libpg-query', 'oxfmt', 'twoslash'],
+  serverExternalPackages: ['oxfmt', 'twoslash'],
   async headers() {
     return [
       {
