@@ -200,7 +200,10 @@ const channel = supabase.channel('room:lobby:messages', {
 
 ```dart
 // Create a channel with a descriptive topic name
-final channel = supabase.channel('room:lobby:messages');
+final channel = supabase.channel(
+  'room:lobby:messages',
+  opts: const RealtimeChannelConfig(private: true),
+);
 ```
 
 </TabPanel>
