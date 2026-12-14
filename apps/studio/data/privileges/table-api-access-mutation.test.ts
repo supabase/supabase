@@ -6,6 +6,7 @@ import {
   API_PRIVILEGE_TYPES,
   type ApiPrivilegesByRole,
 } from '@/lib/data-api-types'
+import { formatSql } from '@/lib/formatSql'
 
 const RELATION_ID = 16384
 
@@ -34,6 +35,50 @@ const forRole = (statements: Statement[], role: string, action: Statement['actio
     .sort()
 
 describe('buildTableApiAccessSql', () => {
+  it('builds the full statement, resolving schema then table name from the relation id', () => {
+    const sql = buildTableApiAccessSql(RELATION_ID, {
+      anon: [],
+      authenticated: ['SELECT'],
+      service_role: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+    })
+    if (sql === null) throw new Error('expected SQL')
+
+    const relation =
+      '(select n.nspname from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.oid = 16384), (select relname from pg_class where oid = 16384)'
+
+    expect(formatSql(sql)).toBe(
+      formatSql(`
+do $$
+begin
+execute format('revoke SELECT on table %I.%I from anon', ${relation});
+execute format('revoke INSERT on table %I.%I from anon', ${relation});
+execute format('revoke UPDATE on table %I.%I from anon', ${relation});
+execute format('revoke DELETE on table %I.%I from anon', ${relation});
+end $$;
+
+do $$
+begin
+execute format('revoke INSERT on table %I.%I from authenticated', ${relation});
+execute format('revoke UPDATE on table %I.%I from authenticated', ${relation});
+execute format('revoke DELETE on table %I.%I from authenticated', ${relation});
+end $$;
+
+do $$
+begin
+execute format('grant SELECT on table %I.%I to authenticated', ${relation});
+end $$;
+
+do $$
+begin
+execute format('grant SELECT on table %I.%I to service_role', ${relation});
+execute format('grant INSERT on table %I.%I to service_role', ${relation});
+execute format('grant UPDATE on table %I.%I to service_role', ${relation});
+execute format('grant DELETE on table %I.%I to service_role', ${relation});
+end $$;
+`)
+    )
+  })
+
   it('revokes the complement of the selected privileges and grants the selection per role', () => {
     const { statements } = build({
       anon: [],

@@ -71,9 +71,21 @@ async function apiAccess(db: TestDb, schema: string, suffix: string) {
   return row
 }
 
-async function anyApiTablePrivilege(db: TestDb, qualifiedName: string) {
+// A comma-separated privilege list makes has_*_privilege true when the role holds any one of them,
+// so this catches partial leftovers that the all-privileges check in apiAccess would miss.
+const ANY_PRIVILEGE_CHECKS = {
+  table: (name: string) =>
+    `has_table_privilege(r.role, '${name}', 'SELECT, INSERT, UPDATE, DELETE')`,
+  sequence: (name: string) => `has_sequence_privilege(r.role, '${name}', 'USAGE, SELECT, UPDATE')`,
+}
+
+async function anyApiPrivilege(
+  db: TestDb,
+  kind: keyof typeof ANY_PRIVILEGE_CHECKS,
+  qualifiedName: string
+) {
   const [{ has }] = await db.executeQuery<{ has: boolean }[]>(`
-    select bool_or(has_table_privilege(r.role, '${qualifiedName}', 'SELECT, INSERT, UPDATE, DELETE')) as has
+    select bool_or(${ANY_PRIVILEGE_CHECKS[kind](qualifiedName)}) as has
     from unnest(array['${API_ROLES.join("','")}']) as r(role)
   `)
   return has
@@ -103,9 +115,8 @@ withTestDatabase(
     await db.executeQuery(buildDefaultPrivilegesSql('revoke'))
     await createObjects(db, 'public', 'new')
 
-    const access = await apiAccess(db, 'public', 'new')
-    expect(access.table).toEqual([])
-    expect(access.sequence).toEqual([])
+    expect(await anyApiPrivilege(db, 'table', 'public.t_new')).toBe(false)
+    expect(await anyApiPrivilege(db, 'sequence', 'public.s_new')).toBe(false)
   }
 )
 
@@ -156,6 +167,6 @@ withTestDatabase('neither action affects objects created in other schemas', asyn
   await db.executeQuery(buildDefaultPrivilegesSql('revoke'))
   await db.executeQuery('create table other.t_revoked (id int);')
 
-  expect(await anyApiTablePrivilege(db, 'other.t_granted')).toBe(false)
-  expect(await anyApiTablePrivilege(db, 'other.t_revoked')).toBe(false)
+  expect(await anyApiPrivilege(db, 'table', 'other.t_granted')).toBe(false)
+  expect(await anyApiPrivilege(db, 'table', 'other.t_revoked')).toBe(false)
 })
