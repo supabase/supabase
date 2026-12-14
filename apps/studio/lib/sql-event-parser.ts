@@ -101,7 +101,9 @@ export class SQLEventParser {
         if (current.trim()) statements.push(current.trim())
         current = ''
       } else {
-        current += token
+        // A log value can contain SQL. Keep the literal as a placeholder so the
+        // surrounding statement (including a real SELECT ... INTO) still matches.
+        current += token.startsWith("'") ? "''" : token
       }
     }
 

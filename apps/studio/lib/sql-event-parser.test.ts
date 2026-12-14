@@ -165,6 +165,18 @@ describe('SQL Event Parser', () => {
       })
     })
 
+    it('keeps table events from the surrounding SQL when values contain DDL', () => {
+      const sql = `
+        INSERT INTO logs VALUES ('It''s a sample; CREATE TABLE fake(id int)');
+        SELECT 'INSERT INTO sample VALUES (1)';
+        SELECT 'example' INTO public.real_table;
+      `
+      expect(sqlEventParser.getTableEvents(sql)).toEqual([
+        { type: TableDataAdded, tableName: 'logs' },
+        { type: TableCreated, schema: 'public', tableName: 'real_table' },
+      ])
+    })
+
     it('does not scan inside dollar-quoted string literals', () => {
       // $$...$$ is a string literal in Postgres — its contents must not be
       // parsed as DDL, otherwise a user inserting SQL-shaped text into a log
