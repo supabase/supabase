@@ -52,12 +52,10 @@ export const ServiceVersionsSection = ({
   installed = false,
   showPreviewUpgrade = false,
   majorUpgradeState,
-  children,
 }: {
   installed?: boolean
   showPreviewUpgrade?: boolean
   majorUpgradeState?: MajorUpgradeState
-  children?: ReactNode
 }) => {
   return (
     <PageSection
@@ -67,23 +65,18 @@ export const ServiceVersionsSection = ({
       <PageSectionMeta>
         <PageSectionSummary>
           <PageSectionTitle>{installed ? 'Installed' : 'Service versions'}</PageSectionTitle>
-          {!installed && (
-            <PageSectionDescription>
-              Service versions and upgrade eligibility for your provisioned instance. {children}
-            </PageSectionDescription>
-          )}
+          <PageSectionDescription>Current versions and available upgrades.</PageSectionDescription>
         </PageSectionSummary>
       </PageSectionMeta>
-      <PageSectionContent>
-        <Card>
-          <CardContent className="flex flex-col gap-6">
-            {showPreviewUpgrade ? (
-              <PreviewServiceVersions installed={installed} majorUpgradeState={majorUpgradeState} />
-            ) : (
-              <LiveServiceVersions installed={installed} majorUpgradeState={majorUpgradeState} />
-            )}
-          </CardContent>
-        </Card>
+      <PageSectionContent className="flex flex-col gap-3">
+        {showPreviewUpgrade ? (
+          <>
+            <PreviewPostgresUpgrade state={majorUpgradeState} />
+            <PreviewServiceVersions installed={installed} />
+          </>
+        ) : (
+          <LiveServiceVersions installed={installed} majorUpgradeState={majorUpgradeState} />
+        )}
       </PageSectionContent>
     </PageSection>
   )
@@ -94,36 +87,36 @@ type VersionContentProps = {
   majorUpgradeState?: MajorUpgradeState
 }
 
-function PreviewServiceVersions({ installed, majorUpgradeState }: VersionContentProps) {
+function PreviewServiceVersions({ installed }: Pick<VersionContentProps, 'installed'>) {
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const { projectAuthAll: authEnabled } = useIsFeatureEnabled(['project_auth:all'])
   const isPaused = project?.status === 'INACTIVE'
   const versions = useProjectServiceVersionsQuery({ projectRef: ref }, { enabled: !isPaused })
-  const notice = <PreviewPostgresUpgrade state={majorUpgradeState} />
 
   return (
-    <>
-      {!isPaused && versions.isPending && <GenericSkeletonLoader />}
-      {!isPaused && versions.isError && (
-        <AlertError error={versions.error} subject="Failed to retrieve versions" />
-      )}
-      <div className={installed ? 'divide-y' : 'flex flex-col gap-6'}>
-        {!isPaused && versions.isSuccess && (
-          <ServiceApiVersions
-            installed={installed}
-            authEnabled={authEnabled}
-            versions={versions.data}
-          />
+    <Card>
+      <CardContent className="flex flex-col gap-6">
+        {!isPaused && versions.isPending && <GenericSkeletonLoader />}
+        {!isPaused && versions.isError && (
+          <AlertError error={versions.error} subject="Failed to retrieve versions" />
         )}
-        <ServiceVersionRow
-          installed={installed}
-          name="Postgres"
-          value={previewPostgresMajorUpgrade.from}
-        />
-      </div>
-      {notice}
-    </>
+        <div className={installed ? 'divide-y' : 'flex flex-col gap-6'}>
+          {!isPaused && versions.isSuccess && (
+            <ServiceApiVersions
+              installed={installed}
+              authEnabled={authEnabled}
+              versions={versions.data}
+            />
+          )}
+          <ServiceVersionRow
+            installed={installed}
+            name="Postgres"
+            value={previewPostgresMajorUpgrade.from}
+          />
+        </div>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -214,76 +207,6 @@ function LiveServiceVersions({ installed, majorUpgradeState }: VersionContentPro
 
   return (
     <>
-      {isLoadingServiceVersions && <GenericSkeletonLoader />}
-      {isErrorServiceVersions && (
-        <AlertError error={serviceVersionsError} subject="Failed to retrieve versions" />
-      )}
-      {(isSuccessServiceVersions || installed) && (
-        <div className={installed ? 'divide-y' : 'flex flex-col gap-5'}>
-          {isSuccessServiceVersions && (
-            <ServiceApiVersions
-              installed={installed}
-              authEnabled={authEnabled}
-              versions={serviceVersions}
-            />
-          )}
-          <ServiceVersionRow
-            installed={installed}
-            name="Postgres"
-            value={currentPgVersion || serviceVersions?.['supabase-postgres']}
-            description={
-              !installed &&
-              canShowLatestVersionHint && (
-                <>
-                  This project is already on the latest version of Postgres that Supabase supports.
-                  Updates will appear here when available.{' '}
-                  <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>Learn more</InlineLink>
-                </>
-              )
-            }
-          >
-            {[
-              isVisibleReleaseChannel && (
-                <Tooltip key="release-channel">
-                  <TooltipTrigger>
-                    <Badge variant="warning" className="mr-1">
-                      {isVisibleReleaseChannel}
-                    </Badge>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" className="w-44 text-center">
-                    This project uses a {isVisibleReleaseChannel} database version release
-                  </TooltipContent>
-                </Tooltip>
-              ),
-              isOrioleDb && (
-                <Tooltip key="orioledb">
-                  <TooltipTrigger>
-                    <Badge variant="default" className="mr-1">
-                      OrioleDB
-                    </Badge>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" className="w-44 text-center">
-                    This project uses OrioleDB
-                  </TooltipContent>
-                </Tooltip>
-              ),
-              isOnLatestVersion && (
-                <Tooltip key="latest-version">
-                  <TooltipTrigger>
-                    <Badge variant="success" className="mr-1">
-                      Latest
-                    </Badge>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" className="w-52 text-center">
-                    Project is on the latest version of Postgres that Supabase supports
-                  </TooltipContent>
-                </Tooltip>
-              ),
-            ]}
-          </ServiceVersionRow>
-        </div>
-      )}
-
       {upgradeNotice}
 
       {showDatabaseUpgrades && data && !data.eligible && (
@@ -293,6 +216,81 @@ function LiveServiceVersions({ installed, majorUpgradeState }: VersionContentPro
       {showDatabaseUpgrades && data && data.warnings && (
         <ValidationWarningsAdmonition warnings={data.warnings} />
       )}
+      <Card>
+        <CardContent className="flex flex-col gap-6">
+          {isLoadingServiceVersions && <GenericSkeletonLoader />}
+          {isErrorServiceVersions && (
+            <AlertError error={serviceVersionsError} subject="Failed to retrieve versions" />
+          )}
+          {(isSuccessServiceVersions || installed) && (
+            <div className={installed ? 'divide-y' : 'flex flex-col gap-5'}>
+              {isSuccessServiceVersions && (
+                <ServiceApiVersions
+                  installed={installed}
+                  authEnabled={authEnabled}
+                  versions={serviceVersions}
+                />
+              )}
+              <ServiceVersionRow
+                installed={installed}
+                name="Postgres"
+                value={currentPgVersion || serviceVersions?.['supabase-postgres']}
+                description={
+                  !installed &&
+                  canShowLatestVersionHint && (
+                    <>
+                      This project is already on the latest version of Postgres that Supabase
+                      supports. Updates will appear here when available.{' '}
+                      <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>
+                        Learn more
+                      </InlineLink>
+                    </>
+                  )
+                }
+              >
+                {[
+                  isVisibleReleaseChannel && (
+                    <Tooltip key="release-channel">
+                      <TooltipTrigger>
+                        <Badge variant="warning" className="mr-1">
+                          {isVisibleReleaseChannel}
+                        </Badge>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="w-44 text-center">
+                        This project uses a {isVisibleReleaseChannel} database version release
+                      </TooltipContent>
+                    </Tooltip>
+                  ),
+                  isOrioleDb && (
+                    <Tooltip key="orioledb">
+                      <TooltipTrigger>
+                        <Badge variant="default" className="mr-1">
+                          OrioleDB
+                        </Badge>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="w-44 text-center">
+                        This project uses OrioleDB
+                      </TooltipContent>
+                    </Tooltip>
+                  ),
+                  isOnLatestVersion && (
+                    <Tooltip key="latest-version">
+                      <TooltipTrigger>
+                        <Badge variant="success" className="mr-1">
+                          Latest
+                        </Badge>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="w-52 text-center">
+                        Project is on the latest version of Postgres that Supabase supports
+                      </TooltipContent>
+                    </Tooltip>
+                  ),
+                ]}
+              </ServiceVersionRow>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </>
   )
 }

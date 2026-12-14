@@ -1,5 +1,5 @@
 import { Postgres } from 'icons'
-import { ArrowRightIcon, CalendarClockIcon, LoaderCircleIcon, ShieldCheckIcon } from 'lucide-react'
+import { ArrowRightIcon, CalendarClockIcon, ClockIcon, ShieldCheckIcon } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,19 +10,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-  Badge,
   Button,
   Card,
   CardContent,
   CardFooter,
+  cn,
 } from 'ui'
-import {
-  PageSection,
-  PageSectionContent,
-  PageSectionMeta,
-  PageSectionSummary,
-  PageSectionTitle,
-} from 'ui-patterns/PageSection'
+import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
+import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { DeferUpdateDialog } from './DeferUpdateDialog'
@@ -35,24 +30,53 @@ import {
   type getUpdatePreview,
   type useUpdatePreview,
 } from './preview'
+import { getUpdateStatusVariant, UpdateStatus } from './UpdateStatus'
 
 export function UpcomingUpdate({
   preview,
   update,
-  combined,
   preferMajorUpgrade = false,
 }: {
   preview: ReturnType<typeof useUpdatePreview>
   update: ReturnType<typeof getUpdatePreview>
-  combined: boolean
   preferMajorUpgrade?: boolean
 }) {
-  const UpdateHeading = combined ? 'h2' : 'h3'
   const canManage = preview.access === 'editable' && preview.scenario === 'scheduled'
   const isRunning = isUpdateInProgress(preview.scenario)
-  const nextWeeklyWindow = !update ? nextWindow(preview.schedule, new Date().toISOString()) : null
 
-  const versions = update?.postgresVersions
+  if (!update) {
+    const nextWeeklyWindow = nextWindow(preview.schedule, new Date().toISOString())
+    const windowEnd = previewWindowEnd(nextWeeklyWindow, preview.access)
+    return (
+      <PageSection>
+        <PageSectionContent>
+          <EmptyStatePresentational
+            icon={ClockIcon}
+            title="No updates scheduled"
+            description={
+              <>
+                Updates may start in your next weekly window: <br />
+                <TimestampInfo
+                  utcTimestamp={nextWeeklyWindow}
+                  className="text-sm"
+                  tabIndex={0}
+                  label={formatUpdateWindow(nextWeeklyWindow, windowEnd)}
+                />
+              </>
+            }
+          />
+        </PageSectionContent>
+      </PageSection>
+    )
+  }
+
+  const iconStyle = {
+    default: { container: 'border-primary/20 bg-primary/10', icon: 'text-primary' },
+    warning: { container: 'border-warning/20 bg-warning/10', icon: 'text-warning' },
+    destructive: { container: 'border-destructive/20 bg-destructive/10', icon: 'text-destructive' },
+    success: { container: 'border-brand/20 bg-brand/10', icon: 'text-brand' },
+  }[getUpdateStatusVariant(preview.scenario)]
+  const versions = update.postgresVersions
   const UpdateIcon = versions ? Postgres : ShieldCheckIcon
   const scope = versions
     ? 'This minor update includes operating system security patches.'
@@ -60,100 +84,78 @@ export function UpcomingUpdate({
 
   return (
     <PageSection>
-      {!combined && (
-        <PageSectionMeta>
-          <PageSectionSummary>
-            <PageSectionTitle>Upcoming update</PageSectionTitle>
-          </PageSectionSummary>
-        </PageSectionMeta>
-      )}
       <PageSectionContent>
         <Card>
-          {update ? (
-            <>
-              <CardContent className="flex items-start gap-4 py-6">
-                <div className="hidden size-14 shrink-0 items-center justify-center rounded-xl border border-brand-400 bg-brand-200 @sm:flex">
-                  <UpdateIcon aria-hidden className="size-8 text-brand-600" strokeWidth={1} />
-                </div>
-                <div className="min-w-0 space-y-2">
-                  <Badge variant={preview.scenario === 'failed' ? 'destructive' : 'default'}>
-                    {isRunning && (
-                      <LoaderCircleIcon aria-hidden className="size-3 motion-safe:animate-spin" />
-                    )}
-                    {update.status}
-                  </Badge>
-                  <UpdateHeading className="flex flex-wrap items-baseline gap-x-2 text-2xl font-medium tracking-tight">
-                    {versions ? (
-                      <>
-                        Postgres <span className="text-foreground-light">{versions.from}</span>
-                        <ArrowRightIcon
-                          aria-hidden
-                          className="size-5 self-center text-foreground-lighter"
-                        />
-                        <span className="sr-only">to</span> {versions.to}
-                      </>
-                    ) : (
-                      update.title
-                    )}
-                  </UpdateHeading>
-                  <p className="text-sm text-foreground-light text-balance">
-                    {`${scope} ${update.description}`}
-                  </p>
-                </div>
-              </CardContent>
-              <CardFooter className="flex-wrap justify-between gap-3 bg-surface-200/50">
-                <div className="flex items-center gap-2">
-                  <CalendarClockIcon aria-hidden className="size-4 text-foreground-lighter" />
-                  <TimestampInfo
-                    utcTimestamp={update.time}
-                    tabIndex={0}
-                    label={
-                      isRunning
-                        ? `Started ${formatUpdateTime(update.time)}`
-                        : formatUpdateTime(update.time)
-                    }
-                  />
-                </div>
-                {canManage && (
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    {!preview.deferTo && (
-                      <DeferUpdateDialog
-                        scheduledTime={update.time}
-                        schedule={preview.schedule}
-                        onDefer={(deferTo) => preview.patch({ deferTo })}
-                      />
-                    )}
-                    <UpdateConfirmation
-                      title="Apply update now"
-                      label="Apply now"
-                      triggerVariant={preferMajorUpgrade ? 'default' : 'primary'}
-                      description="Supabase will start this update immediately. Your project may be briefly unavailable."
-                      onConfirm={() =>
-                        preview.patch({
-                          scenario: 'running',
-                          deferTo: undefined,
-                          startedAt: new Date().toISOString(),
-                        })
-                      }
-                    />
-                  </div>
-                )}
-              </CardFooter>
-            </>
-          ) : (
-            <CardContent className="flex flex-col gap-1">
-              <p className="text-sm font-medium">No updates scheduled</p>
-              {nextWeeklyWindow && (
-                <p className="text-sm text-foreground-light">
-                  Next weekly window ·{' '}
-                  {formatUpdateWindow(
-                    nextWeeklyWindow,
-                    previewWindowEnd(nextWeeklyWindow, preview.access)
-                  )}
-                </p>
+          <CardContent className="flex items-start gap-4 py-6">
+            <div
+              className={cn(
+                'hidden size-14 shrink-0 items-center justify-center rounded-xl border @sm:flex',
+                iconStyle.container
               )}
-            </CardContent>
-          )}
+            >
+              <UpdateIcon aria-hidden className={cn('size-8', iconStyle.icon)} strokeWidth={1} />
+            </div>
+            <div className="min-w-0 space-y-2">
+              <UpdateStatus
+                scenario={preview.scenario}
+                status={update.status}
+                className="text-xs"
+              />
+              <h2 className="flex flex-wrap items-baseline gap-x-2 text-2xl font-medium tracking-tight">
+                {versions ? (
+                  <>
+                    Postgres <span className="text-foreground-light">{versions.from}</span>
+                    <ArrowRightIcon
+                      aria-hidden
+                      className="size-5 self-center text-foreground-lighter"
+                    />
+                    <span className="sr-only">to</span> {versions.to}
+                  </>
+                ) : (
+                  update.title
+                )}
+              </h2>
+              <p className="text-sm text-foreground-light text-balance">
+                {`${scope} ${update.description}`}
+              </p>
+            </div>
+          </CardContent>
+          <CardFooter className="flex-wrap justify-between gap-3 bg-surface-200/50">
+            <div className="flex items-center gap-2">
+              <CalendarClockIcon aria-hidden className="size-4 text-foreground-lighter" />
+              <span className="text-xs">
+                {isRunning && <span>Started </span>}
+                <TimestampInfo
+                  utcTimestamp={update.time}
+                  tabIndex={0}
+                  label={formatUpdateTime(update.time)}
+                />
+              </span>
+            </div>
+            {canManage && (
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {!preview.deferTo && (
+                  <DeferUpdateDialog
+                    scheduledTime={update.time}
+                    onDefer={(deferTo) => preview.patch({ deferTo })}
+                  />
+                )}
+                <UpdateConfirmation
+                  title="Apply update now"
+                  label="Apply now"
+                  triggerVariant={preferMajorUpgrade ? 'default' : 'primary'}
+                  description="Supabase will start this update immediately. Your project may be briefly unavailable."
+                  onConfirm={() =>
+                    preview.patch({
+                      scenario: 'running',
+                      deferTo: undefined,
+                      startedAt: new Date().toISOString(),
+                    })
+                  }
+                />
+              </div>
+            )}
+          </CardFooter>
         </Card>
       </PageSectionContent>
     </PageSection>

@@ -6,6 +6,7 @@ import {
   PageSection,
   PageSectionContent,
   PageSectionMeta,
+  PageSectionDescription,
   PageSectionSummary,
   PageSectionTitle,
 } from 'ui-patterns/PageSection'
@@ -37,27 +38,23 @@ export function ProjectUpdates({ projectRef }: { projectRef: string }) {
   const [expandedRuns, setExpandedRuns] = useState<string[]>([])
   const historyDetailsHeader = useRef<HTMLTableCellElement>(null)
   const update = getUpdatePreview(preview, projectRef)
-  const combined = IS_PLATFORM && preview.combineServiceVersions
   const runs = getUpdateHistory(preview, projectRef)
   const hasExpandedRuns = runs.some((run) => expandedRuns.includes(run.time))
 
   return (
     <>
-      {combined ? (
-        <CombinedUpdates projectRef={projectRef} preview={preview} update={update} />
+      {IS_PLATFORM ? (
+        <ProjectUpdateSummary projectRef={projectRef} preview={preview} update={update} />
       ) : (
-        <UpcomingUpdate preview={preview} update={update} combined={false} />
+        <UpcomingUpdate preview={preview} update={update} />
       )}
-      <UpdateSchedule
-        key={preview.access}
-        preview={preview}
-        scheduledTime={preview.scenario === 'scheduled' ? update?.time : undefined}
-      />
+      <UpdateSchedule key={preview.access} preview={preview} />
 
       <PageSection id="history">
         <PageSectionMeta>
           <PageSectionSummary>
-            <PageSectionTitle>{combined ? 'Update history' : 'History'}</PageSectionTitle>
+            <PageSectionTitle>Update history</PageSectionTitle>
+            <PageSectionDescription>Recent update routines.</PageSectionDescription>
           </PageSectionSummary>
         </PageSectionMeta>
         <PageSectionContent>
@@ -124,7 +121,7 @@ export function ProjectUpdates({ projectRef }: { projectRef: string }) {
   )
 }
 
-function CombinedUpdates({
+function ProjectUpdateSummary({
   projectRef,
   preview,
   update,
@@ -157,7 +154,6 @@ function CombinedUpdates({
       <UpcomingUpdate
         preview={preview}
         update={update}
-        combined
         preferMajorUpgrade={majorUpgradeState === 'preferred'}
       />
       <ServiceVersionsSection

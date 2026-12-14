@@ -4,8 +4,8 @@ import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
-import { useEffect, useRef, useState } from 'react'
-import { cn, copyToClipboard, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { useState, type ReactElement, type ReactNode } from 'react'
+import { cn, copyToClipboard, Separator, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { useTimestampInfoContext } from './TimestampInfoProvider'
 
@@ -69,8 +69,14 @@ export const TimestampInfo = ({
   label,
   tabIndex,
   timezone: timezoneProp,
+  tooltipHeader,
+  children,
 }: {
   className?: string
+  /** Custom tooltip trigger, such as a timeline window. */
+  children?: ReactElement
+  /** Context displayed above the standard timestamp details, separated by a divider. */
+  tooltipHeader?: ReactNode
   utcTimestamp: string | number
   displayAs?: 'local' | 'utc'
   format?: string
@@ -91,34 +97,11 @@ export const TimestampInfo = ({
   const browserLocal = timestampLocalFormatter({ utcTimestamp, format })
   const utc = timestampUtcFormatter({ utcTimestamp, format })
   const relative = timestampRelativeFormatter({ utcTimestamp })
-  const [align, setAlign] = useState<'start' | 'end'>('start')
-  const triggerRef = useRef<HTMLSpanElement>(null)
   const localTimezone = effectiveTimezone ?? browserTimezone
   // Show the browser timezone as a separate row whenever the user has
   // overridden it via the picker, so they don't lose context for "what time
   // is it where I am" while reading logs in another timezone.
   const showBrowserRow = !!effectiveTimezone && effectiveTimezone !== browserTimezone
-
-  // Calculate alignment based on trigger position
-  // Needed so that the tooltip isn't hidden behind the header on top rows (in logs)
-  useEffect(() => {
-    const updateAlignment = () => {
-      if (triggerRef.current) {
-        const rect = triggerRef.current.getBoundingClientRect()
-        const windowHeight = window.innerHeight
-        setAlign(rect.top < windowHeight / 2 ? 'start' : 'end')
-      }
-    }
-
-    updateAlignment()
-    window.addEventListener('scroll', updateAlignment)
-    window.addEventListener('resize', updateAlignment)
-
-    return () => {
-      window.removeEventListener('scroll', updateAlignment)
-      window.removeEventListener('resize', updateAlignment)
-    }
-  }, [])
 
   const TooltipRow = ({ label, value }: { label: string; value: string }) => {
     const [copied, setCopied] = useState(false)
@@ -142,23 +125,22 @@ export const TimestampInfo = ({
           })
         }}
         className={cn(
-          'relative cursor-pointer flex gap-y-2 gap-x-0.5 hover:bg-muted px-2 py-1 group',
+          'relative cursor-pointer grid grid-cols-[minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)] gap-x-2 hover:bg-muted px-2 py-1 group',
           { 'bg-muted': copied }
         )}
       >
-        <div className="flex items-center gap-x-2 text-left truncate">
-          <p>{label}</p>
-          <div className="border-t w-full border-dashed" />
+        <div className="min-w-0 flex items-center text-left">
+          <p className="truncate text-foreground-lighter">{label}</p>
         </div>
-        <div className="relative flex items-center gap-x-2 grow">
-          <div className="border-t w-full border-dashed z-10" />
+        <span aria-hidden className="min-w-2 self-center border-t border-dotted border-default" />
+        <div className="relative min-w-0 text-right">
           {copied && (
-            <span className="flex items-center justify-end w-full absolute inset-0 text-brand-600">
-              Copied!
+            <span className="flex items-center justify-end w-full absolute inset-0 text-success">
+              Copied
             </span>
           )}
           <span
-            className={cn('flex items-center gap-x-2 justify-end whitespace-nowrap', {
+            className={cn('block break-words text-right', {
               invisible: copied,
             })}
           >
@@ -173,24 +155,40 @@ export const TimestampInfo = ({
     <Tooltip>
       <TooltipTrigger
         asChild
-        className={cn(
-          'cursor-help text-xs underline decoration-dotted decoration-foreground-muted/50 underline-offset-4 transition-colors hover:decoration-foreground-muted',
-          className
-        )}
+        className={
+          children
+            ? undefined
+            : cn(
+                'cursor-help text-xs underline decoration-dotted decoration-foreground-muted/50 underline-offset-4 transition-colors hover:decoration-foreground-muted',
+                className
+              )
+        }
       >
-        <span ref={triggerRef} tabIndex={tabIndex}>
-          {label
-            ? label
-            : displayAs === 'local'
-              ? timestampLocalFormatter({
-                  utcTimestamp,
-                  format: labelFormat,
-                  timezone: effectiveTimezone,
-                })
-              : timestampUtcFormatter({ utcTimestamp, format: labelFormat })}
-        </span>
+        {children ?? (
+          <span tabIndex={tabIndex}>
+            {label
+              ? label
+              : displayAs === 'local'
+                ? timestampLocalFormatter({
+                    utcTimestamp,
+                    format: labelFormat,
+                    timezone: effectiveTimezone,
+                  })
+                : timestampUtcFormatter({ utcTimestamp, format: labelFormat })}
+          </span>
+        )}
       </TooltipTrigger>
-      <TooltipContent align={align} side="right" className="font-mono p-0 py-1 min-w-80">
+      <TooltipContent
+        side="top"
+        collisionPadding={8}
+        className="font-sans tabular-nums p-0 py-1 w-max min-w-[min(20rem,var(--radix-tooltip-content-available-width))] max-w-[var(--radix-tooltip-content-available-width)]"
+      >
+        {tooltipHeader && (
+          <>
+            <div className="px-2 py-2">{tooltipHeader}</div>
+            <Separator className="my-1" />
+          </>
+        )}
         <TooltipRow label="UTC" value={utc} />
         <TooltipRow label={localTimezone} value={local} />
         {showBrowserRow && <TooltipRow label={browserTimezone} value={browserLocal} />}

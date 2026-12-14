@@ -7,6 +7,8 @@ import { ProjectUpdates } from './ProjectUpdates'
 import { UpdateSchedule } from './UpdateSchedule'
 import { customRender, customRenderHook } from '@/tests/lib/custom-render'
 
+const scheduleView = () => within(screen.getByRole('region', { name: 'Update schedule' }))
+
 describe('ProjectUpdates', () => {
   it.each(['free', 'read-only'] as const)(
     'shows the schedule without edit affordances for %s access',
@@ -18,6 +20,7 @@ describe('ProjectUpdates', () => {
       const diagram = screen.getByRole('img', { name: 'Weekly update window, 06:00 to 09:00 UTC' })
       expect(diagram).not.toHaveAttribute('tabindex')
       expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+      expect(screen.queryByText(/Your upcoming update/)).not.toBeInTheDocument()
       expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Next day' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
@@ -65,8 +68,10 @@ describe('ProjectUpdates', () => {
     expect(await screen.findByText('Deferred', { exact: true })).toBeVisible()
     expect(screen.getByText('Emergency host replacement')).toBeVisible()
     expect(screen.queryByText('Postgres upgrade attempt')).not.toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Day of week' })).toHaveTextContent('Tuesday')
-    expect(screen.getByRole('combobox', { name: 'Start time in UTC' })).toHaveTextContent(
+    expect(scheduleView().getByRole('combobox', { name: 'Day of week' })).toHaveTextContent(
+      'Tuesday'
+    )
+    expect(scheduleView().getByRole('combobox', { name: 'Start time in UTC' })).toHaveTextContent(
       '14:00 to 17:00 UTC'
     )
     restored.unmount()
@@ -107,7 +112,7 @@ describe('ProjectUpdates', () => {
     expect(screen.getAllByText('Nov 22, 2026 at 06:00 UTC')).toHaveLength(2)
 
     await user.click(screen.getByRole('button', { name: 'Clear upcoming update' }))
-    expect(screen.getByText(/Next weekly window.*06:00 to 09:00 UTC/)).toBeVisible()
+    expect(screen.getByText(/at 06:00 to 09:00 UTC/)).toBeVisible()
   })
 
   it('starts an immediate update only after confirming', async () => {
@@ -125,7 +130,7 @@ describe('ProjectUpdates', () => {
     const dialog = await screen.findByRole('alertdialog', { name: 'Apply update now' })
     await user.click(within(dialog).getByRole('button', { name: 'Apply now' }))
     expect(screen.getByText('In progress', { exact: true })).toBeVisible()
-    expect(screen.getByText(/^Started .+ UTC$/)).toBeVisible()
+    expect(screen.getByText('Started', { exact: true })).toBeVisible()
   })
 
   it('opens history details from the row and keeps the timestamp separate', async () => {
@@ -162,7 +167,7 @@ describe('ProjectUpdates', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('keeps the announced update when saving the weekly schedule and moves it only on defer', async ({
+  it('reschedules the pending update with the weekly window and keeps deferral separate', async ({
     onTestFinished,
   }) => {
     vi.setSystemTime(new Date('2026-11-13T12:00:00Z'))
@@ -172,23 +177,41 @@ describe('ProjectUpdates', () => {
     const user = userEvent.setup()
     customRender(<ProjectUpdates projectRef="preview-b" />)
 
-    const day = screen.getByRole('combobox', { name: 'Day of week' })
+    const day = scheduleView().getByRole('combobox', { name: 'Day of week' })
     const chooseDay = async (name: string) => {
       await user.click(day)
-      await user.click(
-        within(await screen.findByRole('listbox')).getByRole('option', { name, exact: true })
-      )
+      await user.click(within(await screen.findByRole('listbox')).getByRole('option', { name }))
     }
-    const save = screen.getByRole('button', { name: 'Save' })
+    const save = scheduleView().getByRole('button', { name: 'Save' })
     expect(day).toHaveTextContent('Sunday')
+    expect(scheduleView().getByText('Next weekly window:')).toBeVisible()
+    expect(scheduleView().getByText('Nov 15, 2026 at 06:00 UTC')).toBeVisible()
+    expect(save).toBeDisabled()
+    const dragTrack = scheduleView().getByRole('slider', { name: 'Maintenance start time' })
+    Object.defineProperty(dragTrack, 'setPointerCapture', { value: vi.fn() })
+    vi.spyOn(dragTrack, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1440, 40))
+    const dragWindow = dragTrack.querySelector('[data-maintenance-window]')!
+    fireEvent(dragWindow, new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 100 }))
+    fireEvent(dragTrack, new MouseEvent('pointermove', { bubbles: true, clientX: 160 }))
+    expect(dragTrack).toHaveAttribute('aria-valuetext', '07:00 UTC, three-hour window')
+    expect(save).toBeDisabled()
+    expect(scheduleView().queryByText('Previous window')).not.toBeInTheDocument()
+    expect(scheduleView().getByText('Weekly update window')).toBeVisible()
+    fireEvent(dragTrack, new MouseEvent('pointerup', { bubbles: true }))
+    expect(scheduleView().getByText('Previous window')).toBeVisible()
+    expect(scheduleView().getByText('Proposed window')).toBeVisible()
+    expect(save).toBeEnabled()
+    expect(scheduleView().getByText('Next weekly window:')).toBeVisible()
+    expect(scheduleView().getByText('Nov 15, 2026 at 07:00 UTC')).toBeVisible()
+    await user.click(scheduleView().getByRole('button', { name: 'Cancel' }))
     expect(save).toBeDisabled()
     await chooseDay('Monday')
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user.click(scheduleView().getByRole('button', { name: 'Cancel' }))
     expect(day).toHaveTextContent('Sunday')
     expect(save).toBeDisabled()
 
     await chooseDay('Tuesday')
-    await user.click(screen.getByRole('combobox', { name: 'Start time in UTC' }))
+    await user.click(scheduleView().getByRole('combobox', { name: 'Start time in UTC' }))
     expect(
       within(await screen.findByRole('listbox')).getByRole('option', {
         name: '00:00 UTC',
@@ -198,16 +221,39 @@ describe('ProjectUpdates', () => {
     await user.click(save)
     expect(day).toHaveTextContent('Tuesday')
     expect(save).toBeDisabled()
-    expect(screen.getAllByText('Nov 15, 2026 at 06:20 UTC').length).toBeGreaterThan(0)
-    expect(screen.getByText(/Changes apply to future updates/)).toBeVisible()
+    const scheduleTrack = scheduleView().getByRole('slider', { name: 'Maintenance start time' })
+    await user.click(
+      scheduleView().getByRole('button', { name: 'Move maintenance one hour later' })
+    )
+    expect(scheduleTrack.querySelector('[data-saved-window]')).toBeInTheDocument()
+    await user.click(scheduleView().getByRole('button', { name: 'Cancel' }))
+    expect(scheduleTrack.querySelector('[data-saved-window]')).not.toBeInTheDocument()
+    expect(scheduleView().queryByText('Previous window')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Nov 17, 2026 at 06:20 UTC').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Nov 15, 2026 at 06:20 UTC')).not.toBeInTheDocument()
+    expect(save).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'Defer update' }))
-    const dialog = within(await screen.findByRole('dialog', { name: 'Defer update' }))
-    expect(dialog.getByText('Nov 17, 2026 at 06:00 UTC')).toBeVisible()
+    const dialogElement = await screen.findByRole('dialog', { name: 'Defer update' })
+    await waitFor(() => expect(dialogElement).toHaveFocus())
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    const dialog = within(dialogElement)
+    expect(dialog.getByText('Nov 17, 2026 at 10:00 UTC')).toBeVisible()
+    expect(dialog.getByText('Original time')).toBeVisible()
+    expect(dialogElement.querySelector('[data-saved-window]')).toBeInTheDocument()
+    await user.click(dialog.getByRole('combobox', { name: 'Start time in UTC' }))
+    expect(
+      within(await screen.findByRole('listbox')).getByRole('option', { name: '06:00 UTC' })
+    ).toHaveAttribute('aria-disabled', 'true')
+    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: '10:30 UTC' }))
+    expect(dialog.getByText('Nov 17, 2026 at 10:30 UTC')).toBeVisible()
     await user.click(dialog.getByRole('combobox', { name: 'Day of week' }))
     await user.click(
       within(await screen.findByRole('listbox')).getByRole('option', { name: 'Wednesday, Nov 18' })
     )
+    expect(dialog.queryByText('Original time')).not.toBeInTheDocument()
+    expect(dialogElement.querySelector('[data-saved-window]')).not.toBeInTheDocument()
+    expect(dialog.getByText('Proposed time')).toBeVisible()
     await user.click(dialog.getByRole('combobox', { name: 'Start time in UTC' }))
     const times = within(await screen.findByRole('listbox'))
     expect(times.getByRole('option', { name: '00:00 UTC' })).toHaveAttribute(
@@ -231,8 +277,13 @@ describe('ProjectUpdates', () => {
     await user.click(dialog.getByRole('button', { name: 'Defer update' }))
     expect(screen.getAllByText('Nov 18, 2026 at 02:30 UTC').length).toBeGreaterThan(0)
     expect(day).toHaveTextContent('Tuesday')
-    expect(screen.getByRole('combobox', { name: 'Start time in UTC' })).toHaveTextContent(
+    expect(scheduleView().getByRole('combobox', { name: 'Start time in UTC' })).toHaveTextContent(
       '06:00 to 09:00 UTC'
     )
+    await chooseDay('Monday')
+    await user.click(save)
+    expect(screen.getAllByText('Nov 16, 2026 at 06:20 UTC').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Nov 18, 2026 at 02:30 UTC')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Defer update' })).toBeVisible()
   })
 })

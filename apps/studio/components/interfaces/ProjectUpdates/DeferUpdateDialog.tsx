@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -16,22 +16,35 @@ import {
 } from 'ui'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import { formatUpdateTime, nextWindow, type UpdateScheduleValue } from './preview'
+import { getDefaultDeferredTime } from './defer-update.utils'
+import { formatUpdateTime, type UpdateScheduleValue } from './preview'
 import { overlapsBackup } from './update-window.utils'
 import { UpdateWindowPicker } from './UpdateWindowPicker'
 
 export function DeferUpdateDialog({
   scheduledTime,
-  schedule,
   onDefer,
 }: {
   scheduledTime: string
-  schedule: UpdateScheduleValue
   onDefer: (time: string) => void
 }) {
+  const contentRef = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<UpdateScheduleValue | null>(null)
-  const selection = draft ?? schedule
-  const deferredTime = nextWindow(selection, dayjs.utc(scheduledTime).endOf('day').toISOString())
+  const originalSchedule = {
+    day: dayjs.utc(scheduledTime).day(),
+    start: dayjs.utc(scheduledTime).format('HH:mm'),
+  }
+  const defaultTime = dayjs.utc(getDefaultDeferredTime(scheduledTime))
+  const selection = draft ?? { day: defaultTime.day(), start: defaultTime.format('HH:mm') }
+  const dayOffset = (selection.day - originalSchedule.day + 7) % 7
+  const [hour, minute] = selection.start.split(':').map(Number)
+  const deferredTime = dayjs
+    .utc(scheduledTime)
+    .startOf('day')
+    .add(dayOffset, 'day')
+    .hour(hour)
+    .minute(minute)
+    .toISOString()
 
   return (
     <Dialog
@@ -42,28 +55,50 @@ export function DeferUpdateDialog({
       <DialogTrigger asChild>
         <Button>Defer update</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent
+        ref={contentRef}
+        size="medium"
+        tabIndex={-1}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          contentRef.current?.focus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Defer update</DialogTitle>
         </DialogHeader>
         <DialogSectionSeparator />
         <DialogSection className="flex flex-col gap-4">
-          <DialogDescription>
-            Move the update scheduled for {formatUpdateTime(scheduledTime)}. Your weekly schedule
-            stays the same.
-          </DialogDescription>
-          <div className="rounded-lg border p-4">
-            <UpdateWindowPicker value={selection} onChange={setDraft} after={scheduledTime} />
-          </div>
-          <p aria-live="polite" className="text-sm">
-            This update will move to{' '}
+          <DialogDescription className="text-foreground">
+            This update is currently scheduled for{' '}
             <TimestampInfo
-              utcTimestamp={deferredTime}
-              label={formatUpdateTime(deferredTime)}
+              className="text-sm"
+              utcTimestamp={scheduledTime}
+              label={formatUpdateTime(scheduledTime)}
               tabIndex={0}
             />
             .
-          </p>
+          </DialogDescription>
+          <div className="rounded-lg border p-4">
+            <UpdateWindowPicker
+              value={selection}
+              savedValue={originalSchedule}
+              onChange={setDraft}
+              after={scheduledTime}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <p aria-live="polite" className="text-sm text-foreground">
+              The new start time for this particular update will be{' '}
+              <TimestampInfo
+                className="text-sm"
+                utcTimestamp={deferredTime}
+                label={formatUpdateTime(deferredTime)}
+                tabIndex={0}
+              />
+              . Your weekly schedule will remain the same.
+            </p>
+          </div>
         </DialogSection>
         <DialogFooter>
           <DialogClose asChild>
@@ -71,7 +106,10 @@ export function DeferUpdateDialog({
           </DialogClose>
           <Button
             variant="primary"
-            disabled={overlapsBackup(selection.start)}
+            disabled={
+              overlapsBackup(selection.start) ||
+              !dayjs.utc(deferredTime).isAfter(dayjs.utc(scheduledTime))
+            }
             onClick={() => {
               onDefer(deferredTime)
               toast.success('Update deferred')

@@ -62,32 +62,22 @@ beforeEach(() => {
   })
 })
 
-it('remembers whether to show installed services alongside updates for each project', async () => {
-  const user = userEvent.setup()
-  function openProject() {
-    return customRender(
-      <>
-        <ProjectUpdatesTab />
-        <ProjectUpdates projectRef="default" />
-      </>
-    )
-  }
-
-  const first = openProject()
+it('always shows installed services even with a saved separate-layout preference', async () => {
+  localStorage.setItem(
+    'studio-project-updates-preview:default',
+    JSON.stringify({ combineServiceVersions: false })
+  )
+  customRender(
+    <>
+      <ProjectUpdatesTab />
+      <ProjectUpdates projectRef="default" />
+    </>
+  )
   expect(await screen.findByRole('heading', { name: 'Installed' })).toBeVisible()
-  await user.click(screen.getByRole('checkbox', { name: 'Combine service versions and updates' }))
-  expect(await screen.findByRole('heading', { name: 'Upcoming update' })).toBeVisible()
-  expect(screen.queryByRole('heading', { name: 'Installed' })).not.toBeInTheDocument()
-  first.unmount()
-
-  const reopened = openProject()
-  expect(await screen.findByRole('heading', { name: 'Upcoming update' })).toBeVisible()
-  expect(screen.queryByRole('heading', { name: 'Installed' })).not.toBeInTheDocument()
-  reopened.unmount()
-
-  addAPIMock({ method: 'get', path: '/platform/projects/:ref/databases', response: [] })
-  customRender(<ProjectUpdates projectRef="other-layout-preview" />)
-  expect(await screen.findByRole('heading', { name: 'Installed' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Update history' })).toBeVisible()
+  expect(
+    screen.queryByRole('checkbox', { name: 'Combine service versions and updates' })
+  ).not.toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Upcoming update' })).not.toBeInTheDocument()
 })
 

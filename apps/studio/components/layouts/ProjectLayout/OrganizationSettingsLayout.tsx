@@ -121,9 +121,6 @@ export const generateOrganizationSettingsSections = ({
       href: `/org/${slug}/general`,
       shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_GENERAL,
     },
-    ...(SHOW_PROJECT_UPDATES_PREVIEW
-      ? [{ key: 'project-updates', label: 'Project Updates', href: `/org/${slug}/project-updates` }]
-      : []),
     ...(showSecuritySettings
       ? [
           {
@@ -143,6 +140,9 @@ export const generateOrganizationSettingsSections = ({
             shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_SSO,
           },
         ]
+      : []),
+    ...(SHOW_PROJECT_UPDATES_PREVIEW
+      ? [{ key: 'project-updates', label: 'Project Updates', href: `/org/${slug}/project-updates` }]
       : []),
   ]
 

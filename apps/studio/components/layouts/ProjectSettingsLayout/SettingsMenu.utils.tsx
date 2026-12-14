@@ -4,8 +4,11 @@ import { ArrowUpRightIcon } from 'lucide-react'
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import {
   SHOW_PROJECT_UPDATES_PREVIEW,
+  isUpdateInProgress,
+  scenarios,
   useUpdatePreview,
 } from '@/components/interfaces/ProjectUpdates/preview'
+import { getUpdateStatusVariant } from '@/components/interfaces/ProjectUpdates/UpdateStatus'
 import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { StateDot } from '@/components/ui/StateDot'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
@@ -275,15 +278,15 @@ export const useGenerateSettingsMenu = () => {
 
 function PendingUpdateIndicator({ projectRef }: { projectRef: string }) {
   const { scenario } = useUpdatePreview(projectRef)
-  const isPending =
-    scenario === 'scheduled' ||
-    scenario === 'deferred' ||
-    scenario === 'critical' ||
-    scenario === 'retry'
+  if (scenario === 'empty' || scenario === 'completed') return null
 
-  return isPending ? (
-    <StateDot variant="warning" labelClassName="sr-only">
-      Update pending
+  return (
+    <StateDot
+      variant={getUpdateStatusVariant(scenario)}
+      isPulsing={isUpdateInProgress(scenario)}
+      labelClassName="sr-only"
+    >
+      Update: {scenarios[scenario]}
     </StateDot>
-  ) : null
+  )
 }

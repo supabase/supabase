@@ -18,11 +18,7 @@ import {
 } from 'ui-patterns/PageSection'
 
 import { subscriptionHasHipaaAddon } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
-import {
-  getMajorUpgradeState,
-  SHOW_PROJECT_UPDATES_PREVIEW,
-  useUpdatePreview,
-} from '@/components/interfaces/ProjectUpdates/preview'
+import { SHOW_PROJECT_UPDATES_PREVIEW } from '@/components/interfaces/ProjectUpdates/preview'
 import { ComplianceConfig } from '@/components/interfaces/Settings/General/ComplianceConfig/ProjectComplianceMode'
 import { CustomDomainConfig } from '@/components/interfaces/Settings/General/CustomDomainConfig/CustomDomainConfig'
 import { DeleteBranchPanel } from '@/components/interfaces/Settings/General/DeleteBranchPanel'
@@ -75,7 +71,7 @@ function ProjectSettings() {
           <>
             <Project />
             {SHOW_PROJECT_UPDATES_PREVIEW ? (
-              <ServiceVersionsPreview projectRef={ref} />
+              <ServiceVersionsLink projectRef={ref} />
             ) : (
               <ServiceVersionsSection />
             )}
@@ -91,26 +87,7 @@ function ProjectSettings() {
   )
 }
 
-function ServiceVersionsPreview({ projectRef }: { projectRef: string }) {
-  const preview = useUpdatePreview(projectRef)
-
-  if (!preview.combineServiceVersions) {
-    return (
-      <ServiceVersionsSection
-        showPreviewUpgrade={preview.postgresUpgradeAvailable}
-        majorUpgradeState={getMajorUpgradeState(preview)}
-      >
-        <Link
-          to="/project/$ref/settings/updates"
-          params={{ ref: projectRef }}
-          className={InlineLinkClassName}
-        >
-          View project updates
-        </Link>
-      </ServiceVersionsSection>
-    )
-  }
-
+function ServiceVersionsLink({ projectRef }: { projectRef: string }) {
   return (
     <PageSection id="service-versions">
       <PageSectionMeta>

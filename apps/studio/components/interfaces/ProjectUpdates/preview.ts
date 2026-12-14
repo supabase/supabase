@@ -1,7 +1,10 @@
+import { useQueries } from '@tanstack/react-query'
 import dayjs from 'dayjs'
+import { useMemo } from 'react'
 
+import { getDayWindowSegments, getSharedWindowDay } from './update-window.utils'
 import type { MajorUpgradeState } from '@/components/interfaces/Settings/General/Infrastructure/ProjectUpgradeAlert'
-import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
+import { getLocalStorageQueryOptions, useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 
 export const SHOW_PROJECT_UPDATES_PREVIEW =
   process.env.NODE_ENV === 'development' && import.meta.env.VITE_PROJECT_UPDATES_PREVIEW === 'true'
@@ -49,7 +52,6 @@ type PreviewState = {
   deferTo?: string
   startedAt?: string
   history: HistoryOption
-  combineServiceVersions: boolean
   postgresUpgradeAvailable?: boolean
 }
 
@@ -58,7 +60,6 @@ const initial: PreviewState = {
   schedule: defaultSchedule,
   access: 'editable',
   history: 'typical',
-  combineServiceVersions: true,
 }
 const DISMISSALS = 'studio-project-updates-preview-dismissals'
 
@@ -66,9 +67,31 @@ export function useUpdateDismissals() {
   return useLocalStorageQuery<string[]>(DISMISSALS, [])
 }
 
+const projectUpdateStorageKey = (ref: string) => `studio-project-updates-preview:${ref}`
+
+export function useUpdateScheduleSummary(projectRefs: string[]) {
+  const { commonDay, isReady, occupiedDays } = useQueries({
+    queries: projectRefs.map((ref) =>
+      getLocalStorageQueryOptions<PreviewState>(projectUpdateStorageKey(ref), initial)
+    ),
+    combine: (results) => ({
+      commonDay: getSharedWindowDay(
+        results.map((query) => query.data?.schedule ?? initial.schedule)
+      ),
+      occupiedDays: weekdays.map((_, day) =>
+        results.some(
+          (query) => getDayWindowSegments(query.data?.schedule ?? initial.schedule, day).length > 0
+        )
+      ),
+      isReady: results.length > 0 && results.every((query) => query.isSuccess),
+    }),
+  })
+  return useMemo(() => ({ commonDay, isReady, occupiedDays }), [commonDay, isReady, occupiedDays])
+}
+
 export function useUpdatePreview(ref: string) {
   const [state, setState] = useLocalStorageQuery<PreviewState>(
-    `studio-project-updates-preview:${ref}`,
+    projectUpdateStorageKey(ref),
     initial
   )
 
@@ -196,7 +219,7 @@ export function getUpdatePreview(
 
   const baseTime =
     scenario === 'scheduled' || scenario === 'deferred'
-      ? nextWindow(defaultSchedule, new Date().toISOString())
+      ? nextWindow(state.schedule ?? defaultSchedule, new Date().toISOString())
       : historicalWindow
   const scheduled = projectUpdateTime(projectRef, baseTime)
   const urgent = scenario === 'critical' || scenario === 'emergency'

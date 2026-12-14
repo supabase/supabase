@@ -1,6 +1,6 @@
 // Reference: https://usehooks.com/useLocalStorage/
 
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { safeLocalStorage } from 'common'
 import { Dispatch, SetStateAction, useCallback, useMemo, useState } from 'react'
 
@@ -39,6 +39,23 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
 /** Query key `useLocalStorageQuery` caches `key` under, for writes made outside the hook. */
 export const getLocalStorageQueryKey = (key: string) => ['localStorage', key]
 
+export function getLocalStorageQueryOptions<T>(key: string, initialValue: T) {
+  // Defaults must not split readers and writers of the same stored value across cache keys.
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps
+  return queryOptions({
+    queryKey: getLocalStorageQueryKey(key),
+    queryFn: () => {
+      const item = safeLocalStorage.getItem(key)
+      const value = item ? (JSON.parse(item) as T) : initialValue
+
+      // React Query rejects a queryFn that resolves to `undefined`, so callers
+      // whose initialValue is `undefined` would fail the query on every read
+      // with no stored entry. Cache `null` instead and map it back below.
+      return value === undefined ? null : value
+    },
+  })
+}
+
 /**
  * Hook to load/store values from local storage with an API similar
  * to `useState()`.
@@ -50,19 +67,9 @@ export function useLocalStorageQuery<T>(key: string, initialValue: T) {
   const queryClient = useQueryClient()
   const queryKey = useMemo(() => getLocalStorageQueryKey(key), [key])
 
-  // eslint-disable-next-line @tanstack/query/exhaustive-deps
-  const { error, data, isSuccess, isLoading, isError } = useQuery<T | null>({
-    queryKey,
-    queryFn: () => {
-      const item = safeLocalStorage.getItem(key)
-      const value = item ? (JSON.parse(item) as T) : initialValue
-
-      // React Query rejects a queryFn that resolves to `undefined`, so callers
-      // whose initialValue is `undefined` would fail the query on every read
-      // with no stored entry. Cache `null` instead and map it back below.
-      return value === undefined ? null : value
-    },
-  })
+  const { error, data, isSuccess, isLoading, isError } = useQuery(
+    getLocalStorageQueryOptions(key, initialValue)
+  )
 
   const storedValue = (
     data === undefined || (data === null && initialValue === undefined) ? initialValue : data

@@ -3,29 +3,40 @@ import type { ReactNode } from 'react'
 import { Button } from 'ui'
 
 import { MaintenanceTrack, backupPattern } from './MaintenanceTrack'
-import { formatMinutes, overlapsBackup, timeToMinutes } from './update-window.utils'
+import { formatMinutes, isAvailableStart, timeToMinutes } from './update-window.utils'
 
 export function MaintenanceTimeline({
   start,
+  legendStart = start,
+  savedStart,
   onChange,
+  onPreviewChange,
   dayPicker,
   timePicker,
   windowLabel,
+  comparisonLabels = { previous: 'Previous window', current: 'Proposed window' },
   onDayChange,
   hasDailyBackup = true,
+  minimumStart = 0,
   canPreviousDay = true,
   canNextDay = true,
 }: {
+  minimumStart?: number
   hasDailyBackup?: boolean
   windowLabel: string
+  comparisonLabels?: { previous: string; current: string }
   dayPicker: ReactNode
   timePicker: ReactNode
   onDayChange?: (direction: number) => void
   canPreviousDay?: boolean
   canNextDay?: boolean
+  savedStart?: string
   start: string
+  legendStart?: string
   onChange?: (start: string) => void
+  onPreviewChange?: (start: string | null) => void
 }) {
+  const hasPreviousWindow = savedStart !== undefined && savedStart !== legendStart
   const minute = timeToMinutes(start)
   const previous = formatMinutes((minute - 60 + 1440) % 1440)
   const next = formatMinutes((minute + 60) % 1440)
@@ -35,11 +46,17 @@ export function MaintenanceTimeline({
       <div
         className={
           onChange
-            ? 'flex flex-wrap items-center justify-between gap-2 text-xs'
-            : 'flex flex-col items-start gap-1'
+            ? 'flex flex-col gap-2 text-xs sm:flex-row sm:items-center sm:justify-between'
+            : 'flex flex-col items-start gap-0.5'
         }
       >
-        <div className={onChange ? 'flex items-center gap-1' : 'text-xl font-medium'}>
+        <div
+          className={
+            onChange
+              ? 'flex w-full items-center justify-between gap-1 sm:w-auto'
+              : 'text-sm font-medium text-foreground'
+          }
+        >
           {onDayChange && (
             <Button
               variant="text"
@@ -62,13 +79,19 @@ export function MaintenanceTimeline({
             />
           )}
         </div>
-        <div className={onChange ? 'flex items-center gap-1' : 'text-lg tabular-nums'}>
+        <div
+          className={
+            onChange
+              ? 'flex w-full items-center justify-between gap-1 sm:w-auto'
+              : 'text-sm text-foreground-light tabular-nums'
+          }
+        >
           {onChange && (
             <Button
               variant="text"
               size="tiny"
               aria-label="Move maintenance one hour earlier"
-              disabled={overlapsBackup(previous)}
+              disabled={!isAvailableStart(previous, minimumStart)}
               onClick={() => onChange(previous)}
               icon={<ChevronLeftIcon aria-hidden className="size-3" />}
             />
@@ -79,27 +102,47 @@ export function MaintenanceTimeline({
               variant="text"
               size="tiny"
               aria-label="Move maintenance one hour later"
-              disabled={overlapsBackup(next)}
+              disabled={!isAvailableStart(next, minimumStart)}
               onClick={() => onChange(next)}
               icon={<ChevronRightIcon aria-hidden className="size-3" />}
             />
           )}
         </div>
       </div>
-      <MaintenanceTrack start={start} onChange={onChange} hasDailyBackup={hasDailyBackup} />
+      <MaintenanceTrack
+        start={start}
+        savedStart={savedStart}
+        onChange={onChange}
+        onPreviewChange={onPreviewChange}
+        hasDailyBackup={hasDailyBackup}
+        minimumStart={minimumStart}
+      />
       {hasDailyBackup && (
-        <div className="flex items-center gap-1.5 text-xs text-foreground-light">
-          <span
-            aria-hidden
-            className="size-3.5 rounded-sm border border-purple-700 bg-purple-300 text-purple-700"
-            style={{ backgroundImage: backupPattern }}
-          />
-          <span>Daily backup</span>
-          <span
-            aria-hidden
-            className="ml-3 size-3.5 rounded-sm border border-brand-500 bg-brand-300"
-          />
-          <span>{windowLabel}</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-foreground-light">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className="size-3.5 shrink-0 rounded-sm border border-purple-700 bg-purple-300 text-purple-700"
+              style={{ backgroundImage: backupPattern }}
+            />
+            <span>Daily backup</span>
+          </span>
+          {hasPreviousWindow && (
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden
+                className="size-3.5 shrink-0 rounded-sm border border-primary/30 bg-primary/10"
+              />
+              <span>{comparisonLabels.previous}</span>
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className="size-3.5 shrink-0 rounded-sm border border-primary bg-primary-solid"
+            />
+            <span>{hasPreviousWindow ? comparisonLabels.current : windowLabel}</span>
+          </span>
         </div>
       )}
     </div>

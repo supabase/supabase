@@ -6,7 +6,7 @@ import {
   backupStart,
   formatMinutes,
   maintenanceMinutes,
-  overlapsBackup,
+  isAvailableStart,
   timeToMinutes,
 } from './update-window.utils'
 
@@ -15,14 +15,20 @@ export const backupPattern =
 
 export function MaintenanceTrack({
   start,
+  savedStart,
   onChange,
+  onPreviewChange,
   hasDailyBackup = true,
+  minimumStart = 0,
 }: {
+  minimumStart?: number
   hasDailyBackup?: boolean
+  savedStart?: string
   start: string
   onChange?: (start: string) => void
+  onPreviewChange?: (start: string | null) => void
 }) {
-  const drag = useRef<{ x: number; minute: number } | null>(null)
+  const drag = useRef<{ x: number; minute: number; latest: string } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const geometry = 'inset-y-1 rounded-lg'
   const minute = timeToMinutes(start)
@@ -32,7 +38,7 @@ export function MaintenanceTrack({
     if (!(event.target instanceof Element) || !event.target.closest('[data-maintenance-window]'))
       return
     setIsDragging(true)
-    drag.current = { x: event.clientX, minute }
+    drag.current = { x: event.clientX, minute, latest: start }
     event.currentTarget.setPointerCapture(event.pointerId)
     event.currentTarget.focus()
   }
@@ -42,7 +48,25 @@ export function MaintenanceTrack({
     const delta =
       ((event.clientX - drag.current.x) / event.currentTarget.getBoundingClientRect().width) * 1440
     const next = (((Math.round((drag.current.minute + delta) / 30) * 30) % 1440) + 1440) % 1440
-    if (!overlapsBackup(formatMinutes(next))) onChange(formatMinutes(next))
+    if (isAvailableStart(formatMinutes(next), minimumStart)) {
+      drag.current.latest = formatMinutes(next)
+      if (onPreviewChange) onPreviewChange(drag.current.latest)
+      else onChange(drag.current.latest)
+    }
+  }
+
+  function handlePointerUp() {
+    const latest = drag.current?.latest
+    drag.current = null
+    setIsDragging(false)
+    if (latest !== undefined && onPreviewChange) onChange?.(latest)
+    onPreviewChange?.(null)
+  }
+
+  function handlePointerCancel() {
+    drag.current = null
+    setIsDragging(false)
+    onPreviewChange?.(null)
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -53,7 +77,7 @@ export function MaintenanceTrack({
     if (!direction) return
     event.preventDefault()
     const next = formatMinutes((minute + direction * 60 + 1440) % 1440)
-    if (!overlapsBackup(next)) onChange(next)
+    if (isAvailableStart(next, minimumStart)) onChange(next)
   }
 
   return (
@@ -67,7 +91,7 @@ export function MaintenanceTrack({
               ? 'Maintenance start time'
               : `Weekly update window, ${start} to ${formatMinutes(minute + maintenanceMinutes)} UTC`
           }
-          aria-valuemin={onChange ? 0 : undefined}
+          aria-valuemin={onChange ? minimumStart : undefined}
           aria-valuemax={onChange ? 1410 : undefined}
           aria-valuenow={onChange ? minute : undefined}
           aria-valuetext={onChange ? `${start} UTC, three-hour window` : undefined}
@@ -77,18 +101,9 @@ export function MaintenanceTrack({
           )}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
-          onPointerUp={() => {
-            setIsDragging(false)
-            drag.current = null
-          }}
-          onPointerCancel={() => {
-            setIsDragging(false)
-            drag.current = null
-          }}
-          onLostPointerCapture={() => {
-            setIsDragging(false)
-            drag.current = null
-          }}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerCancel}
+          onLostPointerCapture={handlePointerUp}
           onKeyDown={handleKeyDown}
         >
           <div
@@ -99,14 +114,31 @@ export function MaintenanceTrack({
               <span key={hour} className="border-l-2 border-default first:border-l-0" />
             ))}
           </div>
+          {savedStart &&
+            savedStart !== start &&
+            [0, -1440].map((offset) => (
+              <div
+                key={offset}
+                aria-hidden
+                data-saved-window
+                className={cn(
+                  'pointer-events-none absolute border border-primary/30 bg-primary/10',
+                  geometry
+                )}
+                style={{
+                  width: `${maintenanceMinutes / 14.4}%`,
+                  transform: `translateX(${((timeToMinutes(savedStart) + offset) / maintenanceMinutes) * 100}%)`,
+                }}
+              />
+            ))}
           {[0, -1440].map((offset) => (
             <div
               key={offset}
               data-maintenance-window
               className={cn(
-                'group/window absolute flex items-center justify-center text-brand-600',
+                'group/window absolute flex items-center justify-center text-primary-solid-foreground',
                 geometry,
-                'border border-brand-500 bg-brand-400 shadow-sm',
+                'border border-primary bg-primary-solid shadow-sm',
                 onChange && (isDragging ? 'cursor-grabbing' : 'cursor-grab'),
                 !isDragging &&
                   'motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out'
@@ -121,7 +153,7 @@ export function MaintenanceTrack({
                   <span
                     aria-hidden
                     className={cn(
-                      'pointer-events-none absolute inset-y-1 left-1/2 w-7 -translate-x-1/2 rounded-md bg-background opacity-0 shadow-sm transition-opacity duration-150 group-hover/window:opacity-100 group-focus-visible/track:opacity-100 [@media(hover:none)]:opacity-100',
+                      'pointer-events-none absolute inset-1 rounded-md bg-background opacity-0 shadow-sm transition-opacity duration-150 group-hover/window:opacity-100 group-focus-visible/track:opacity-100',
                       isDragging && 'opacity-100'
                     )}
                   />
@@ -131,7 +163,10 @@ export function MaintenanceTrack({
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="1.8"
-                    className="pointer-events-none relative size-5 text-brand-600 opacity-30 transition-colors duration-150 group-hover/window:text-foreground-muted group-hover/window:opacity-50 group-focus-visible/track:text-foreground-muted group-focus-visible/track:opacity-50"
+                    className={cn(
+                      'pointer-events-none relative size-5 text-primary-solid-foreground opacity-30 transition-colors duration-150 group-hover/window:text-foreground-muted group-hover/window:opacity-50 group-focus-visible/track:text-foreground-muted group-focus-visible/track:opacity-50',
+                      isDragging && 'text-foreground-muted opacity-50'
+                    )}
                   >
                     {[8, 16, 24].map((y) => (
                       <g key={y}>

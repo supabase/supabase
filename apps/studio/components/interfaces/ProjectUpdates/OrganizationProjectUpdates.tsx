@@ -1,5 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
+import { useState } from 'react'
 import {
   Button,
   Card,
@@ -10,25 +11,20 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  ToggleGroup,
+  ToggleGroupItem,
 } from 'ui'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
+import { OrganizationUpdateWindows } from './OrganizationUpdateWindows'
 import { formatUpdateTime, getUpdatePreview, useUpdatePreview, weekdays } from './preview'
+import { UpdateStatus } from './UpdateStatus'
 import { AlertError } from '@/components/ui/AlertError'
-import { StateDot, type StateDotVariant } from '@/components/ui/StateDot'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { createNavigationHandler } from '@/lib/navigation'
 
-const updateStatusVariants: Partial<
-  Record<ReturnType<typeof useUpdatePreview>['scenario'], StateDotVariant>
-> = {
-  running: 'warning',
-  emergency: 'destructive',
-  retry: 'warning',
-  failed: 'destructive',
-}
-
 export function OrganizationProjectUpdates({ slug }: { slug: string }) {
+  const [view, setView] = useState('list')
   const projects = useOrgProjectsInfiniteQuery({ slug })
   const rows = projects.data?.pages.flatMap((page) => page.projects) ?? []
 
@@ -38,28 +34,52 @@ export function OrganizationProjectUpdates({ slug }: { slug: string }) {
   if (rows.length === 0)
     return <p className="text-sm text-foreground-light">No projects in this organization.</p>
 
+  const viewPicker = (
+    <ToggleGroup
+      type="single"
+      variant="segmented"
+      size="sm"
+      value={view}
+      onValueChange={setView}
+      allowDeselect={false}
+      aria-label="Project updates view"
+    >
+      <ToggleGroupItem value="list">List</ToggleGroupItem>
+      <ToggleGroupItem value="timeline">Timeline</ToggleGroupItem>
+    </ToggleGroup>
+  )
   return (
     <div className="flex flex-col gap-4">
-      <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Project</TableHead>
-              <TableHead>Weekly window (UTC)</TableHead>
-              <TableHead>Update time (UTC)</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-1">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((project) => (
-              <ProjectUpdateRow key={project.ref} projectRef={project.ref} name={project.name} />
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+      {view === 'list' && <div>{viewPicker}</div>}
+      {view === 'list' && (
+        <Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Project</TableHead>
+                <TableHead>Weekly window (UTC)</TableHead>
+                <TableHead>Update time (UTC)</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-1">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((project) => (
+                <ProjectUpdateRow key={project.ref} projectRef={project.ref} name={project.name} />
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
+      {view === 'timeline' && (
+        <OrganizationUpdateWindows
+          projects={rows}
+          allProjectsLoaded={projects.hasNextPage === false}
+          viewPicker={viewPicker}
+        />
+      )}
       {projects.hasNextPage && (
         <div>
           <Button loading={projects.isFetchingNextPage} onClick={() => projects.fetchNextPage()}>
@@ -112,15 +132,7 @@ function ProjectUpdateRow({ projectRef, name }: { projectRef: string; name: stri
         )}
       </TableCell>
       <TableCell>
-        {update && (
-          <StateDot
-            variant={updateStatusVariants[preview.scenario] ?? 'default'}
-            isPulsing={preview.scenario === 'running' || preview.scenario === 'emergency'}
-            labelClassName="text-foreground-light"
-          >
-            {update.status}
-          </StateDot>
-        )}
+        {update && <UpdateStatus scenario={preview.scenario} status={update.status} />}
       </TableCell>
       <TableCell className="w-1">
         <ChevronRightIcon aria-hidden size={14} className="text-foreground-muted/60" />
