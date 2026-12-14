@@ -22,6 +22,8 @@ import {
   filterTablesCoveredByEnsureRLSTrigger,
   getCreateTablesMissingRLS,
   getEditorSql,
+  getQueryErrorTelemetry,
+  getResultSize,
   hasActiveEnsureRLSTrigger,
   hasBlockingIssues,
   isUpdateWithoutWhere,
@@ -33,6 +35,7 @@ import {
 } from './SQLEditor.utils'
 import type { DatabaseEventTrigger } from '@/data/database-event-triggers/database-event-triggers-query'
 import type { Database } from '@/data/read-replicas/replicas-query'
+import { ConnectionTimeoutError, UserSqlError } from '@/lib/errors/studio-errors'
 import { createRoleImpersonationState } from '@/state/role-impersonation-state'
 
 const buildTrigger = (overrides: Partial<DatabaseEventTrigger> = {}): DatabaseEventTrigger => ({
@@ -992,6 +995,43 @@ describe('SQLEditor.utils:resolveConnectionString', () => {
   it('normalizes a null connectionString to undefined', () => {
     const databases = [buildDatabase({ identifier: 'primary', connectionString: null })]
     expect(resolveConnectionString(databases, 'primary')).toBeUndefined()
+  })
+})
+
+describe('getResultSize', () => {
+  test.each([
+    [0, undefined, 'zero'],
+    [0, 100, 'zero'],
+    [5, undefined, 'inRowLimit'],
+    [99, 100, 'inRowLimit'],
+    [500, undefined, 'inRowLimit'],
+    [100, 100, 'aboveRowLimit'],
+  ] as const)('describes %i rows with limit %s as %s', (rowCount, autoLimit, size) => {
+    expect(getResultSize(rowCount, autoLimit)).toBe(size)
+  })
+})
+
+describe('getQueryErrorTelemetry', () => {
+  it('sends the SQLSTATE of a SQL error, never its message', () => {
+    const error = new UserSqlError({
+      message: 'Failed to run sql query: ERROR:  42P01: relation "secret_table" does not exist',
+      code: 400,
+      sqlState: '42P01',
+    })
+
+    expect(getQueryErrorTelemetry(error)).toEqual({ errorType: 'sql_error', sqlState: '42P01' })
+  })
+
+  it('categorizes a connection timeout without a SQLSTATE', () => {
+    expect(getQueryErrorTelemetry(new ConnectionTimeoutError({ code: 400 }))).toEqual({
+      errorType: 'connection_timeout',
+    })
+  })
+
+  it('treats an error that was never classified as unexpected', () => {
+    expect(getQueryErrorTelemetry(new Error('Query is too large'))).toEqual({
+      errorType: 'unexpected',
+    })
   })
 })
 

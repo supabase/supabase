@@ -18,6 +18,57 @@ export type TelemetryGroups = {
 }
 
 /**
+ * Category of a failed data-changing action, sent as `errorType` next to `result: 'error'`. A fixed
+ * list so the event never carries an error message, which can quote the customer's data.
+ */
+export type MutationErrorType =
+  | 'validation'
+  | 'permission'
+  | 'not_found'
+  | 'rate_limited'
+  | 'timeout'
+  | 'network'
+  | 'server'
+  | 'unknown'
+
+/**
+ * The user actions tracked by `resource_action_completed`, in `resource_action` form. A mutation
+ * hook opts in with `meta: { telemetry: '<name>' }`. Only add user-initiated actions that create,
+ * edit or delete data: never a mutation that only reads data or runs in the background.
+ */
+export type MutationTelemetryName =
+  | 'api_key_create'
+  | 'api_key_delete'
+  | 'project_update'
+  | 'project_pause'
+  | 'project_resume'
+  | 'project_restart'
+  | 'project_restart_services'
+  | 'project_transfer'
+  | 'replica_restart'
+
+/**
+ * Triggered once when the request of a mutation that opted in with `meta: { telemetry }` settles,
+ * after any retries and before the mutation hook's own callbacks run. Fires on success and on error.
+ *
+ * @group Events
+ * @source studio
+ * @page any
+ */
+export interface ResourceActionCompletedEvent {
+  action: 'resource_action_completed'
+  properties: {
+    /** The user action, in `resource_action` form */
+    resourceAction: MutationTelemetryName
+    /** Whether the request succeeded or failed */
+    result: 'success' | 'error'
+    /** Category of the error. Only on error. Never the error message. */
+    errorType?: MutationErrorType
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * Product area attached automatically to Studio telemetry events from the active route.
  */
 export const TELEMETRY_FEATURE_AREAS = [
@@ -1251,6 +1302,110 @@ export interface AssistantEditInSqlEditorClickedEvent {
 }
 
 /**
+ * User took a chat-level action in the AI Assistant side panel: from the header buttons and its
+ * "More options" menu, from the chat history popover, or with the matching keyboard shortcut.
+ * `rename` fires only when a chat gets a new name. `new_chat` also fires from the "New chat"
+ * button shown when a chat exceeds its context.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantChatActionClickedEvent {
+  action: 'assistant_chat_action_clicked'
+  properties: {
+    /** The chat action the user took. */
+    action:
+      | 'new_chat'
+      | 'rename'
+      | 'copy_chat_id'
+      | 'maximize'
+      | 'minimize'
+      | 'open_in_explorer'
+      | 'permission_settings'
+      | 'history_opened'
+      | 'history_selected'
+      | 'delete'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked a suggestion card on the empty state of an AI Assistant chat, which puts the
+ * suggested prompt in the chat input.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantSuggestionClickedEvent {
+  action: 'assistant_suggestion_clicked'
+  properties: {
+    /**
+     * Which set of cards the suggestion came from: the default templates, the templates shown
+     * when SQL snippets are attached, or suggestions that a Studio page passed in when it opened
+     * the chat.
+     */
+    suggestionSource: 'default' | 'sql_snippet' | 'contextual'
+    /** Title of the built-in template. Omitted for contextual suggestions. */
+    suggestion?: string
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the Stop response button while the AI Assistant was responding.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantStopButtonClickedEvent {
+  action: 'assistant_stop_button_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User took an action on a single AI Assistant message: copied a response, branched a chat
+ * from a response, or confirmed deleting their own message.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantMessageActionClickedEvent {
+  action: 'assistant_message_action_clicked'
+  properties: {
+    /** The message action the user took. */
+    action: 'copy' | 'branch' | 'delete'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User approved or skipped a tool action that the AI Assistant asked to run, from the confirm
+ * bar under the tool preview.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantToolConfirmationClickedEvent {
+  action: 'assistant_tool_confirmation_clicked'
+  properties: {
+    /**
+     * The tool the Assistant asked to run: a SQL query, an Edge Function deploy, a notebook
+     * create, update or delete, or a notebook run. Opt-in level requests
+     * (`update_opt_in_level`) are not tracked.
+     */
+    toolType: 'sql' | 'edge_function' | 'notebook' | 'notebook_run'
+    /** Whether the user approved or skipped the tool action. */
+    decision: 'approve' | 'deny'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User clicked on Add block -> SQL Snippets -> a SQL snippet in a custom reports page.
  *
  * @group Events
@@ -2082,6 +2237,25 @@ export interface HelpButtonClickedEvent {
 }
 
 /**
+ * User clicked an option in the help options list, either in the Help & Support side panel or in
+ * the "Issue with my project" step of the header Feedback dropdown. On the side panel, the
+ * Discord card under the list also sends `option: 'discord'`.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface HelpOptionClickedEvent {
+  action: 'help_option_clicked'
+  properties: {
+    /** The help option the user picked. */
+    option: 'assistant' | 'docs' | 'troubleshooting' | 'discord' | 'status' | 'support'
+    /** Where the help options were shown. */
+    source: 'help_panel' | 'feedback_dropdown'
+  }
+  groups: Partial<TelemetryGroups>
+}
+
+/**
  * User clicked the "Send Feedback" button in the top right corner of the page header.
  *
  * @group Events
@@ -2345,6 +2519,46 @@ export interface SqlEditorSettingUpdatedEvent {
     setting: 'intellisense' | 'confirm_unsaved_changes'
     /** Whether the setting is on after the toggle. */
     enabled: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * A query run from the SQL editor returned, with a result or an error. Fires once for each run
+ * that `sql_editor_query_run_button_clicked` counts, after the response arrives.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/sql/{id}
+ */
+export interface SqlEditorQueryCompletedEvent {
+  action: 'sql_editor_query_completed'
+  properties: {
+    /** Which backend the query ran against. */
+    source: 'database' | 'logs'
+    /** Whether the query returned rows or an error. */
+    result: 'success' | 'error'
+    /**
+     * Size of the result, only on success. `zero`: no rows. `inRowLimit`: one or more rows, and the
+     * SQL editor's row limit didn't cut them off. `aboveRowLimit`: the SQL editor added its row
+     * limit to the query and the result reached it, so more rows may exist. Logs queries have no
+     * row limit, so they never send `aboveRowLimit`.
+     */
+    resultSize?: 'zero' | 'inRowLimit' | 'aboveRowLimit'
+    /** Category of the error. Only on error. Never the error message. */
+    errorType?:
+      | 'sql_error'
+      | 'connection_timeout'
+      | 'session_pool_limit'
+      | 'network_unreachable'
+      | 'request_aborted'
+      | 'platform_error'
+      | 'api_error'
+      | 'malformed_response'
+      | 'logs_query_error'
+      | 'unexpected'
+    /** Postgres SQLSTATE code (e.g. `42601`) when Postgres rejected the SQL. Only on error. */
+    sqlState?: string
   }
   groups: TelemetryGroups
 }
@@ -3132,6 +3346,60 @@ export interface OrgListSearchSubmittedEvent {
 }
 
 /**
+ * Triggered when accepting an organization invite succeeds on the invite page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteCompletedEvent {
+  action: 'organization_invite_completed'
+  properties: {
+    /**
+     * Whether the joined organization was in the organizations list refetched after the accept.
+     * Omitted when that list has not loaded.
+     */
+    orgInListAfterAccept?: boolean
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when the Decline link is clicked on the organization invite page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteDeclineButtonClickedEvent {
+  action: 'organization_invite_decline_button_clicked'
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered once when the invite lookup on the organization invite page resolves to a screen
+ * where the invite cannot be accepted.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteFailedEvent {
+  action: 'organization_invite_failed'
+  properties: {
+    /** Why the invite cannot be accepted. `no_longer_valid` means already accepted or declined. */
+    failureReason:
+      | 'expired'
+      | 'wrong_account'
+      | 'invalid'
+      | 'no_longer_valid'
+      | 'mfa_required'
+      | 'error'
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
  * Triggered when a new foreign data wrapper is created in a project.
  *
  * @group Events
@@ -3743,6 +4011,35 @@ export interface HomeNotebookActionClickedEvent {
 }
 
 /**
+ * User copied the agent setup prompt from the Get started section on the project homepage.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeAgentPromptCopiedEvent {
+  action: 'home_agent_prompt_copied'
+  groups: TelemetryGroups
+}
+
+/**
+ * User saw the Get started section on the project homepage while enrolled in the homeAgentPrompt
+ * experiment: control shows the connect tiles, test shows the agent prompt card.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeAgentPromptExperimentExposedEvent {
+  action: 'home_agent_prompt_experiment_exposed'
+  properties: {
+    /** The experiment variant the user is enrolled in */
+    variant: 'control' | 'test'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User clicked a connect action tile in the Connect section on the project homepage.
  *
  * @group Events
@@ -4167,6 +4464,29 @@ export interface ApiDocsCodeCopyButtonClickedEvent {
     selectedLanguage?: string
   }
   groups: Partial<TelemetryGroups>
+}
+
+/**
+ * User added an auth user from the Auth Users page, either by creating the user
+ * directly or by sending an invitation email. Fires after the request succeeds.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/auth/users
+ */
+export interface AuthUserCreatedEvent {
+  action: 'auth_user_created'
+  properties: {
+    /**
+     * How the user was added: created with a password, or invited by email
+     */
+    method: 'create' | 'invite'
+    /**
+     * Whether "Auto confirm user" was checked. Only sent when method is create
+     */
+    autoConfirm?: boolean
+  }
+  groups: TelemetryGroups
 }
 
 /**
@@ -5874,6 +6194,13 @@ export interface LegacyApiKeysUpdatedEvent {
  * @hidden
  */
 export type TelemetryEvent =
+  | HelpOptionClickedEvent
+  | AssistantChatActionClickedEvent
+  | AssistantSuggestionClickedEvent
+  | AssistantStopButtonClickedEvent
+  | AssistantMessageActionClickedEvent
+  | AssistantToolConfirmationClickedEvent
+  | ResourceActionCompletedEvent
   | AccountRecoveryReminderExposedEvent
   | StudioDocsLinkClickedEvent
   | AccountRecoveryActionClickedEvent
@@ -6007,6 +6334,7 @@ export type TelemetryEvent =
   | ImportDataAddedEvent
   | SendFeedbackButtonClickedEvent
   | SqlEditorQueryRunButtonClickedEvent
+  | SqlEditorQueryCompletedEvent
   | SqlEditorPrettifyClickedEvent
   | SqlEditorSnippetFavoriteUpdatedEvent
   | SqlEditorSaveClickedEvent
@@ -6067,6 +6395,9 @@ export type TelemetryEvent =
   | OrgProjectsViewModeUpdatedEvent
   | OrgProjectCardActionClickedEvent
   | OrgListSearchSubmittedEvent
+  | OrganizationInviteCompletedEvent
+  | OrganizationInviteDeclineButtonClickedEvent
+  | OrganizationInviteFailedEvent
   | ForeignDataWrapperCreatedEvent
   | StorageBucketCreatedEvent
   | StorageBucketVersioningEnabledEvent
@@ -6094,6 +6425,8 @@ export type TelemetryEvent =
   | BranchSelectorCreateClickedEvent
   | BranchSelectorManageClickedEvent
   | HomeConnectActionClickedEvent
+  | HomeAgentPromptCopiedEvent
+  | HomeAgentPromptExperimentExposedEvent
   | ConnectSheetOpenedEvent
   | HomeSectionRowsUpdatedEvent
   | HomeActivityStatClickedEvent
@@ -6120,6 +6453,7 @@ export type TelemetryEvent =
   | TableEditorRowUpdatedEvent
   | TableEditorCellEditorOpenedEvent
   | AuthUsersSearchSubmittedEvent
+  | AuthUserCreatedEvent
   | CommandMenuOpenedEvent
   | CommandMenuClosedEvent
   | CommandMenuSearchSubmittedEvent
