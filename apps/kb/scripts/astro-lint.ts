@@ -52,7 +52,7 @@ export function mapDiagnostics(
   templates: Map<string, AstroTemplate>
 ) {
   if (!templates.keys().some((target) => output.includes(target))) return output
-  if (format === 'default') output = stripVTControlCharacters(output)
+  if (format === 'default' || format === 'stylish') output = stripVTControlCharacters(output)
   if (format === 'json') {
     const report = JSON.parse(output)
     for (const diagnostic of report.diagnostics) {

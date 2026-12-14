@@ -3,14 +3,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
 
-function lintFixture(source: string) {
+function lintFixture(source: string, env = process.env) {
   mkdirSync('.cache', { recursive: true })
   const dir = mkdtempSync('.cache/lint-test-')
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
   const file = join(dir, 'Example.astro')
   writeFileSync(file, source)
   const lint = (...args: string[]) =>
-    spawnSync(process.execPath, ['scripts/lint.ts', ...args, file], { encoding: 'utf8' })
+    spawnSync(process.execPath, ['scripts/lint.ts', ...args, file], { encoding: 'utf8', env })
 
   return { file, dir, lint }
 }
@@ -87,4 +87,16 @@ it.each([
   expect(result.status, result.stderr).toBe(0)
   expect(result.stdout).toContain(file)
   expect(result.stdout).toContain(location)
+})
+
+it('maps stylish locations when Oxlint colors the filename and coordinates', () => {
+  const { lint } = lintFixture('<div class="bg-[#abcdef]" />', {
+    ...process.env,
+    NO_COLOR: undefined,
+    FORCE_COLOR: '1',
+    CI: 'true',
+  })
+  const result = lint('-f', 'stylish')
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toContain('  1:12 ')
 })
