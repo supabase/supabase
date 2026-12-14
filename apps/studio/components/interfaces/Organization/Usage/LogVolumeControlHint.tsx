@@ -7,7 +7,7 @@ interface LogVolumeControlHintProps {
 export const LogVolumeControlHint = ({ projectRef }: LogVolumeControlHintProps) => {
   return (
     <p className="text-sm text-foreground-light pr-8">
-      Want to reduce log volume and save costs? Find log volume controls in your{' '}
+      Want to filter out log noise? Find log volume controls in your{' '}
       {projectRef ? (
         <Link
           to="/project/$ref/settings/general"
