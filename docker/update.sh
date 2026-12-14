@@ -15,6 +15,8 @@
 # What it never touches: .env values you set, docker-compose.override.yml, and
 # the data directories (volumes/db/data, volumes/storage, etc.). New keys from
 # .env.example are appended to your .env; existing values are kept as-is.
+# Write .env assignments as KEY=value at the start of a line, as in
+# .env.example. The updater stops if it finds any other form.
 #
 # By default it updates to the latest self-hosted/v* release tag (or 'master'
 # until the first tag exists). Pass --to to pin a specific tag.
@@ -164,6 +166,18 @@ read_stamp_ref() {
 # (e.g. "#GOOGLE_ENABLED="), so we never re-add a key the user disabled on purpose.
 env_has_key() {
     grep -qE "^[[:space:]]*#?[[:space:]]*$1=" "$2" 2>/dev/null
+}
+
+# Compose also reads "KEY = value", "KEY: value", "export KEY=value" and
+# indented keys. The self-hosted scripts match "^KEY=" only, so they would add
+# a second assignment for such a key, and Compose uses the last one.
+check_env_assignment_format() {
+    # -o prints the key only: values can contain secrets.
+    _bad=$(grep -noE '^[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*[[:space:]]*[=:]' .env | \
+        grep -vE '^[0-9]+:[A-Za-z_][A-Za-z0-9_]*=$') || return 0
+    warn "Unsupported .env assignment format (line:key):"
+    printf '%s\n' "$_bad" | sed 's/^/    /' >&2
+    die "Write each of these as KEY=value at the start of the line, then re-run the updater."
 }
 
 record() { printf '%s:%s\n' "$1" "$2" >> "$REPORT"; }
@@ -684,6 +698,7 @@ done
 command -v git >/dev/null 2>&1 || die "git is required but was not found on PATH."
 command -v jq >/dev/null 2>&1 || die "jq is required but was not found on PATH."
 
+check_env_assignment_format
 resolve_target_ref
 resolve_base_ref
 TARGET_VER=$(normalize_version "$TARGET_REF")
