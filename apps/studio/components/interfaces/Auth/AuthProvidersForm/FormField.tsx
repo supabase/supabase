@@ -112,7 +112,11 @@ export const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown unwrapDisallowed disallowedElements={['p']}>
+                      <Markdown
+                        unwrapDisallowed
+                        disallowedElements={['p']}
+                        className="text-foreground-lighter"
+                      >
                         {description}
                       </Markdown>
                     ) : null
@@ -281,7 +285,11 @@ export const FormField = ({
                           readOnly={readOnly}
                         />
                         <InputGroupAddon align="inline-end">
-                          <Markdown unwrapDisallowed disallowedElements={['p']}>
+                          <Markdown
+                            className="text-foreground-lighter"
+                            unwrapDisallowed
+                            disallowedElements={['p']}
+                          >
                             {properties.units}
                           </Markdown>
                         </InputGroupAddon>
@@ -321,7 +329,9 @@ export const FormField = ({
                   label={properties.title}
                   description={
                     <div className="flex flex-col gap-1">
-                      {description ? <Markdown>{description}</Markdown> : null}
+                      {description ? (
+                        <Markdown className="text-foreground-lighter">{description}</Markdown>
+                      ) : null}
                       {properties.link && (
                         <span>
                           <Button asChild size="tiny" icon={<ExternalLinkIcon />}>
@@ -359,7 +369,11 @@ export const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown unwrapDisallowed disallowedElements={['p']}>
+                      <Markdown
+                        unwrapDisallowed
+                        disallowedElements={['p']}
+                        className="text-foreground-lighter"
+                      >
                         {description}
                       </Markdown>
                     ) : null
