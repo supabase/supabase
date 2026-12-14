@@ -387,6 +387,8 @@ Two helper scripts - `run.sh` and `reset.sh` are available in your project direc
 
 The `config add` / `config remove` commands manage the `COMPOSE_FILE` [variable](https://docs.docker.com/compose/how-tos/environment-variables/envvars/#compose_file) in your `.env`, which controls which override files are layered on top of `docker-compose.yml`. For example, `sh run.sh config add logs` appends `docker-compose.logs.yml` to `COMPOSE_FILE`, and `sh run.sh config remove logs` removes it. Run `sh run.sh help` for the full list of commands.
 
+The default `.env` sets `COMPOSE_FILE`, so Docker Compose doesn't load `docker-compose.override.yml` automatically. When you already use a `docker-compose.override.yml` file, add it explicitly with `sh run.sh config add override`, then run `sh run.sh start` to apply it. Docker Compose merges the files in the order listed, and later files override earlier ones.
+
 **`reset.sh`** tears down the stack completely, removes all data, and resets `.env` to defaults. See [Uninstalling](#uninstalling) for details.
 
 ## Updating
