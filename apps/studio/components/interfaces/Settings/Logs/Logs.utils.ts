@@ -633,29 +633,17 @@ export const fillTimeseries = (
   const maxDate = max ? dayjs.utc(max) : dayjs.utc(Math.max(...dates.map((date) => date.valueOf())))
   const minDate = min ? dayjs.utc(min) : dayjs.utc(Math.min(...dates.map((date) => date.valueOf())))
 
-  // When no data exists but min/max are provided, we need to determine truncation from the time range
-  const truncationSamples = timeseriesData.length > 0 ? dates : [minDate, maxDate]
   let truncation: 'second' | 'minute' | 'hour' | 'day'
   let step = 1
 
-  if (interval) {
-    const match = interval.match(/^(\d+)(m|h|d|s)$/)
-    if (match) {
-      step = parseInt(match[1], 10)
-      const unitChar = match[2] as 'm' | 'h' | 'd' | 's'
-      const unitMap = { s: 'second', m: 'minute', h: 'hour', d: 'day' } as const
-      truncation = unitMap[unitChar]
-    } else {
-      // Fallback for invalid format
-      truncation = getTimestampTruncation(truncationSamples)
-    }
+  const match = interval?.match(/^0*([1-9]\d*)(m|h|d|s)$/)
+  if (match) {
+    step = Number(match[1])
+    const unitChar = match[2] as 'm' | 'h' | 'd' | 's'
+    const unitMap = { s: 'second', m: 'minute', h: 'hour', d: 'day' } as const
+    truncation = unitMap[unitChar]
   } else {
-    truncation = getTimestampTruncation(truncationSamples)
-  }
-
-  // If no data exists and no interval specified, default to minute precision
-  if (timeseriesData.length === 0 && !interval) {
-    truncation = 'minute'
+    truncation = dates.length ? getTimestampTruncation(dates) : 'minute'
   }
 
   const newData = timeseriesData.map((datum, index) => {
@@ -670,6 +658,14 @@ export const fillTimeseries = (
   })
 
   let currentDate = minDate
+  if (!match) {
+    // A timestamp's precision alone cannot justify filling a day or week of usage per second.
+    if (truncation === 'second' && maxDate.diff(minDate, 'second') > 3600) return newData
+
+    // Start at the first whole inferred bucket inside the range. Explicit intervals stay anchored.
+    currentDate = minDate.startOf(truncation)
+    if (currentDate.isBefore(minDate)) currentDate = currentDate.add(1, truncation)
+  }
   while (currentDate.isBefore(maxDate) || currentDate.isSame(maxDate)) {
     const found = dates.find((d_date) => {
       return (
