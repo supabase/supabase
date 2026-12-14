@@ -45,3 +45,19 @@ test('first page omits the cursor predicate but still orders by the unique key',
   expect(sql).not.toContain('(enqueued_at, msg_id) >')
   expect(sql).toContain('order by enqueued_at, msg_id')
 })
+
+test.each([
+  ['available', 'vt <= now()'],
+  ['scheduled', 'vt > now()'],
+] as const)('filters %s messages using the database clock', async (status, predicate) => {
+  await getDatabaseQueue({
+    projectRef: 'ref',
+    queueName: 'my_queue',
+    status: [status],
+    after: undefined,
+  })
+
+  const sql = capturedSql()
+  expect(sql).toContain(`WHERE ${predicate}`)
+  expect(sql).toContain('vt <= now() AS is_available')
+})

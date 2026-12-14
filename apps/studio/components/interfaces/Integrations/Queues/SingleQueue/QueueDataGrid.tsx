@@ -55,8 +55,6 @@ const messagesCols = [
     minWidth: 280,
     width: 300,
     value: (row: PostgresQueueMessage) => {
-      const isAvailable = new Date() > new Date(row.vt)
-
       if (row.archived_at) {
         return (
           <div className="flex items-center">
@@ -69,8 +67,8 @@ const messagesCols = [
 
       return (
         <div className="flex items-center">
-          <Badge variant={isAvailable ? 'success' : 'warning'}>
-            {isAvailable ? 'Available ' : `Available at ${dayjs(row.vt).format(DATE_FORMAT)}`}
+          <Badge variant={row.is_available ? 'success' : 'warning'}>
+            {row.is_available ? 'Available ' : `Available at ${dayjs(row.vt).format(DATE_FORMAT)}`}
           </Badge>
         </div>
       )
