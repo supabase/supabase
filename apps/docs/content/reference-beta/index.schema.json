@@ -60,6 +60,17 @@
           "extension"
         ]
       }
+    },
+    "type_links": {
+      "description": "Links for types that come from outside the library, keyed by the type name as written in the definitions, e.g. `Request: https://developer.mozilla.org/en-US/docs/Web/API/Request`. A definition with the same name links to its own page instead.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      }
     }
   },
   "required": ["title"],
