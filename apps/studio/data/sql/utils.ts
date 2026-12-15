@@ -19,28 +19,22 @@ export function getSqlErrorLines(error: { message?: string; formattedError?: str
   return messageLines.length > 1 ? messageLines : []
 }
 
-const SQL_ERROR_LINE_MARKER = /(^|\s)LINE (\d+):/gm
+const SQL_ERROR_LINE_MARKER = /^LINE (\d+):/gm
 
 /**
- * Finds the `LINE n:` marker Postgres adds to an error. Postgres echoes identifiers back in the
- * message in double quotes (`column "bad LINE 99:" does not exist`), so a match inside quotes is
- * skipped; the marker must also start a line or follow whitespace. `index` is where `LINE` starts
- * and `length` is the length of `LINE n:`.
+ * Finds the `LINE n:` marker Postgres adds to an error, on its own line after the message. Only a
+ * marker that starts a line counts, and the last one wins: identifiers Postgres echoes in the
+ * message (`column "bad LINE 99:" does not exist`) come before it and can't be told apart from the
+ * marker by their quoting, because the echo doesn't escape embedded quotes. `index` is where
+ * `LINE` starts and `length` is the length of `LINE n:`.
  */
 export function findSqlErrorLineMarker(
   text: string
 ): { index: number; length: number; line: number } | undefined {
-  for (const match of text.matchAll(SQL_ERROR_LINE_MARKER)) {
-    const quoteCount = (text.slice(0, match.index).match(/"/g) ?? []).length
-    if (quoteCount % 2 === 1) continue
+  const match = [...text.matchAll(SQL_ERROR_LINE_MARKER)].at(-1)
+  if (!match) return undefined
 
-    const boundaryLength = match[1].length
-    return {
-      index: match.index + boundaryLength,
-      length: match[0].length - boundaryLength,
-      line: Number(match[2]),
-    }
-  }
+  return { index: match.index, length: match[0].length, line: Number(match[1]) }
 }
 
 /**

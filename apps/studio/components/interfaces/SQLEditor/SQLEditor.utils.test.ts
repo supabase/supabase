@@ -895,15 +895,18 @@ describe('SQLEditor.utils:computeErrorHighlightLine', () => {
     expect(computeErrorHighlightLine({ message: 'column "LINE 99:" does not exist' }, 1)).toBeNaN()
   })
 
-  it('ignores a quoted identifier with text before the marker-like part', () => {
-    const error = {
+  it('ignores identifiers in the message that contain marker-like text', () => {
+    const quoteInIdentifier = {
       formattedError:
-        'ERROR:  42703: column "bad LINE 99:" does not exist\nLINE 4: select "bad LINE 99:";',
+        'ERROR:  42703: column "bad " LINE 99:" does not exist\nLINE 4: select "bad "" LINE 99:";',
     }
-    expect(computeErrorHighlightLine(error, 1)).toBe(4)
-    expect(
-      computeErrorHighlightLine({ message: 'column "bad LINE 99:" does not exist' }, 1)
-    ).toBeNaN()
+    expect(computeErrorHighlightLine(quoteInIdentifier, 1)).toBe(4)
+
+    const newlineInIdentifier = {
+      message: 'ERROR: column "a\nLINE 99:" does not exist\nLINE 2: select 1;',
+    }
+    expect(computeErrorHighlightLine(newlineInIdentifier, 1)).toBe(2)
+    expect(computeErrorHighlightLine({ message: 'column "LINE 99:" does not exist' }, 1)).toBeNaN()
   })
 
   it('returns NaN when there is no LINE marker', () => {

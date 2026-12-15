@@ -205,15 +205,6 @@ describe('offsetRoleImpersonationErrorLines', () => {
     expect(result.message).toContain('LINE 2:')
   })
 
-  it('offsets a marker that follows other text on the same line', () => {
-    const result = offsetRoleImpersonationErrorLines(
-      { message: 'Failed to run sql query: ERROR: 42601 LINE 11: selec 3;' },
-      OFFSET
-    )
-
-    expect(result.message).toContain('LINE 2:')
-  })
-
   it('does not rewrite an identifier that looks like a marker', () => {
     const result = offsetRoleImpersonationErrorLines(
       {
@@ -227,20 +218,23 @@ describe('offsetRoleImpersonationErrorLines', () => {
     expect(result.formattedError).toContain('\nLINE 1: select')
   })
 
-  it('does not rewrite a quoted identifier with text before the marker-like part', () => {
-    const result = offsetRoleImpersonationErrorLines(
+  it('does not rewrite identifiers that contain marker-like text', () => {
+    const quoteInIdentifier = offsetRoleImpersonationErrorLines(
       {
         formattedError:
-          'ERROR:  42703: column "bad LINE 99:" does not exist\nLINE 10: select "bad LINE 99:";\n        ^',
-        message: 'Failed to run sql query: ERROR: column "bad LINE 99:" does not exist LINE 10: x',
+          'ERROR:  42703: column "bad " LINE 99:" does not exist\nLINE 10: select "bad "" LINE 99:";\n        ^',
       },
       OFFSET
     )
+    expect(quoteInIdentifier.formattedError).toContain('column "bad " LINE 99:" does not exist')
+    expect(quoteInIdentifier.formattedError).toContain('\nLINE 1: select')
 
-    expect(result.formattedError).toContain('column "bad LINE 99:" does not exist')
-    expect(result.formattedError).toContain('\nLINE 1: select')
-    expect(result.message).toContain('column "bad LINE 99:" does not exist')
-    expect(result.message).toContain(' LINE 1: x')
+    const newlineInIdentifier = offsetRoleImpersonationErrorLines(
+      { message: 'ERROR: column "a\nLINE 99:" does not exist\nLINE 10: select 1;' },
+      OFFSET
+    )
+    expect(newlineInIdentifier.message).toContain('"a\nLINE 99:"')
+    expect(newlineInIdentifier.message).toContain('\nLINE 1: select')
   })
 
   it('leaves errors without a LINE marker, and non-object errors, unchanged', () => {
