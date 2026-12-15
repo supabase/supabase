@@ -31,7 +31,7 @@ export type EditorController = {
   focus: () => void
   revealLineInCenter: (line: number) => void
   highlightErrorLine: (
-    error: { position?: unknown; formattedError?: string },
+    error: { formattedError?: string; message?: string },
     hasSelection: boolean
   ) => void
   clearHighlights: () => void

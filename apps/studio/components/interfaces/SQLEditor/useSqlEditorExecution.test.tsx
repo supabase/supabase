@@ -179,9 +179,39 @@ describe('useSqlEditorExecution', () => {
     })
 
     await waitFor(() => expect(sqlEditorSessionState.results[SNIPPET_ID]?.[0].error).toBeDefined())
-    // No selection → base line 0 + parsed `LINE 3` = 3.
+    // No selection → the run SQL starts at line 1, so parsed `LINE 3` is editor line 3.
     expect(inMemoryEditor.getHighlightedLine()).toBe(3)
     expect(inMemoryEditor.getRevealedLine()).toBe(3)
+  })
+
+  it('highlights the error line when the error only carries a message', async () => {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/pg-meta/:ref/query',
+      response: async ({ request }) => {
+        const body = (await request.json()) as { query: string }
+        if (/select 1/i.test(body.query)) {
+          return HttpResponse.json<any>(
+            {
+              message:
+                'Failed to run sql query: ERROR: 42601: syntax error at or near "slect"\nLINE 3: slect 1;',
+            },
+            { status: 400 }
+          )
+        }
+        return HttpResponse.json<any>([])
+      },
+    })
+
+    const { result, inMemoryEditor } = renderExecution()
+    await waitFor(() => expect(result.current.isReady).toBe(true))
+
+    await act(async () => {
+      await result.current.execution.executeQuery(sql('select 1'))
+    })
+
+    await waitFor(() => expect(sqlEditorSessionState.results[SNIPPET_ID]?.[0].error).toBeDefined())
+    expect(inMemoryEditor.getHighlightedLine()).toBe(3)
   })
 
   it("sends the selected database's connection string as the connection header", async () => {

@@ -477,9 +477,9 @@ test.describe('SQL Editor', () => {
   test('highlights the erroring line when running the whole editor or a selection', async ({
     ref,
   }) => {
-    // The self-hosted API drops the error `position` that the editor needs before it highlights
-    // anything, so stub the failing query with the platform's error shape. `LINE` is derived from
-    // the SQL the editor actually sent, as Postgres does, so a selection reports a relative line.
+    // Stub the failing query with the message-only error the hosted platform returns, with `LINE`
+    // derived from the SQL the editor actually sent, as Postgres does, so a selection reports a
+    // relative line.
     const typoQuery = 'selec 3;'
     const sentQueries: string[] = []
     const handleQuery = async (route: Route) => {
@@ -489,16 +489,11 @@ test.describe('SQL Editor', () => {
       }
       sentQueries.push(sent)
       const line = sent.split('\n').findIndex((l) => l.includes(typoQuery)) + 1
-      const message = 'syntax error at or near "selec"'
       await route.fulfill({
         status: 400,
         contentType: 'application/json',
         body: JSON.stringify({
-          error: message,
-          message,
-          code: '42601',
-          position: '1',
-          formattedError: `ERROR:  ${message}\nLINE ${line}: ${typoQuery}\n        ^`,
+          message: `Failed to run sql query: ERROR: 42601: syntax error at or near "selec"\nLINE ${line}: ${typoQuery}`,
         }),
       })
     }

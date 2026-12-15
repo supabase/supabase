@@ -871,6 +871,22 @@ describe('SQLEditor.utils:computeErrorHighlightLine', () => {
     expect(computeErrorHighlightLine(error, 3)).toBe(3)
   })
 
+  it('falls back to the message when formattedError is missing', () => {
+    const error = {
+      message: 'Failed to run sql query: ERROR: 42601: syntax error at "selec"\nLINE 2: selec 3;',
+    }
+    expect(computeErrorHighlightLine(error, 1)).toBe(2)
+    expect(computeErrorHighlightLine(error, 3)).toBe(4)
+  })
+
+  it('prefers formattedError over message', () => {
+    const error = {
+      formattedError: 'ERROR:  syntax error\nLINE 2: selec 3;\n        ^',
+      message: 'LINE 9: elsewhere',
+    }
+    expect(computeErrorHighlightLine(error, 1)).toBe(2)
+  })
+
   it('returns NaN when there is no LINE marker', () => {
     expect(computeErrorHighlightLine({ formattedError: 'boom' }, 1)).toBeNaN()
   })
