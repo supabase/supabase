@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MobileSheetProvider, useMobileSheet } from '../Navigation/NavigationBar/MobileSheetContext'
 import { ProjectLayout } from './index'
-import type { MobileMenuContentProps } from './LayoutHeader/MobileMenuContent'
+import type { MobileMenuContentProps } from './LayoutHeader/MobileMenuContent/MobileMenuContent'
 import { STUDIO_PAGE_TITLE_SEPARATOR } from '@/lib/page-title'
 import { createTestRouter } from '@/tests/lib/custom-render'
 

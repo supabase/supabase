@@ -43,14 +43,6 @@ const resolveHelperFromArgument = (
   return undefined
 }
 
-export const DATERANGE_LIMITS: { [key: string]: number } = {
-  free: 1,
-  pro: 7,
-  team: 28,
-  enterprise: 90,
-  platform: 1,
-}
-
 export interface ReportDateRange {
   period_start: { date: string; time_period: string }
   period_end: { date: string; time_period: string }

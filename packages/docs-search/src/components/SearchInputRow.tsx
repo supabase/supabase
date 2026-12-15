@@ -1,6 +1,8 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import { cn } from 'ui'
 
+import { SEARCH_DIALOG_MORPH_CLASS } from '../dialog-morph'
+
 export interface SearchInputRowProps {
   icon: ReactNode
   children: ReactNode
@@ -32,7 +34,7 @@ export function SearchInputRow({
         <span
           className={cn(
             'flex size-4 shrink-0 text-foreground-lighter',
-            hasMorph ? '[view-transition-name:search-dialog-icon]' : undefined
+            hasMorph ? SEARCH_DIALOG_MORPH_CLASS.icon : undefined
           )}
         >
           {icon}
@@ -40,7 +42,7 @@ export function SearchInputRow({
         <div
           className={cn(
             'flex h-12 flex-1 items-center pl-2.5 text-search-dialog text-foreground',
-            hasMorph ? '[view-transition-name:search-dialog-input]' : undefined
+            hasMorph ? SEARCH_DIALOG_MORPH_CLASS.input : undefined
           )}
         >
           {children}

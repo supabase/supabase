@@ -71,7 +71,7 @@ const page: GoPageInput = {
             data-src="https://meetings.hubspot.com/wendie-cheung/aws-reinvent-2026?embed=true"
           />
           {/* HubSpot's embed script must be a parser-inserted tag right after the container; next/script loads it after page load and misses the container. */}
-          {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+          {/* oxlint-disable-next-line nextjs/no-sync-scripts */}
           <script src="https://static.hsappstatic.net/MeetingsEmbed/ex/MeetingsEmbedCode.js" />
         </>
       ),

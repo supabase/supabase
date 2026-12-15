@@ -36,7 +36,6 @@ async function getStatusPage(signal?: AbortSignal): Promise<StatusPageResponse> 
   return StatusPageResponseSchema.parse(json)
 }
 
-export type StatusPageData = Awaited<ReturnType<typeof getStatusPage>>
 export type StatusPageError = StudioError
 
 export const statusPageQueryOptions = () =>
