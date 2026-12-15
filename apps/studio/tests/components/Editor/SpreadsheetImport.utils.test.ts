@@ -108,10 +108,7 @@ describe('SpreadsheetImport.utils: parseSpreadsheet', () => {
     { chunks: [[epoch, epoch], [valid, valid]], expected: 'timestamptz' },
   ])('infers date columns across chunk boundaries: $expected', async ({ chunks, expected }) => {
     // Deliver the same row batches as the file worker without relying on browser APIs.
-    const parse = vi.spyOn(Papa, 'parse').mockImplementationOnce(((
-      _file: File,
-      config: Papa.ParseLocalConfig<unknown, File>
-    ) => {
+    const mockParse = (_file: File, config: Papa.ParseLocalConfig<unknown, File>) => {
       for (const dates of chunks) {
         config.chunk?.(
           {
@@ -137,7 +134,8 @@ describe('SpreadsheetImport.utils: parseSpreadsheet', () => {
         },
         _file
       )
-    }) as typeof Papa.parse)
+    }
+    const parse = vi.spyOn(Papa, 'parse').mockImplementationOnce(mockParse as typeof Papa.parse)
 
     try {
       const file = new File(['date'], 'dates.csv', { type: 'text/csv' })
