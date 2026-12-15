@@ -422,6 +422,26 @@ describe('upsertOperation', () => {
     expect(result.operations[0].id).toBe('edit_cell_content:1:name:id:1')
   })
 
+  test('should preserve edits to distinct composite keys containing delimiters', () => {
+    const makeEdit = (rowIdentifiers: Record<string, unknown>): NewEditCellContentOperation => ({
+      type: QueuedOperationType.EDIT_CELL_CONTENT,
+      tableId: 1,
+      payload: {
+        rowIdentifiers,
+        columnName: 'name',
+        oldValue: 'original',
+        newValue: 'changed',
+        table: mockTable,
+      },
+    })
+
+    const first = upsertOperation([], makeEdit({ a: 'x|b:y', b: 'z' }))
+    const second = upsertOperation(first.operations, makeEdit({ a: 'x', b: 'y|b:z' }))
+
+    expect(second.operations).toHaveLength(2)
+    expect(second.operations[0].id).not.toBe(second.operations[1].id)
+  })
+
   test('should add new operation to existing queue', () => {
     const existingOp: QueuedOperation = {
       id: 'edit_cell_content:1:email:id:1',
