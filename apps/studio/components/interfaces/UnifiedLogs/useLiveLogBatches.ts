@@ -29,6 +29,7 @@ export function useLiveLogBatches<T extends { id: string }>({
   firstPage,
   isPlaceholderData,
   fetchPreviousPage,
+  fetchNextPage,
   refetchLogs,
   refetchCounts,
 }: {
@@ -36,6 +37,7 @@ export function useLiveLogBatches<T extends { id: string }>({
   rows: T[]
   firstPage: { data: T[] } | undefined
   isPlaceholderData: boolean
+  fetchNextPage: FetchLogs<T>
   fetchPreviousPage: FetchLogs<T>
   refetchLogs: FetchLogs<T>
   refetchCounts: () => Promise<{ isError: boolean }>
@@ -107,7 +109,7 @@ export function useLiveLogBatches<T extends { id: string }>({
     return response
   }, [])
 
-  const loadOlderLogs = async (fetchNextPage: FetchLogs<T>) => {
+  const loadOlderLogs = useCallback(async () => {
     const previous = latest.current
     if (previous.isPlaceholderData) return
     const response = await fetchNextPage()
@@ -122,7 +124,7 @@ export function useLiveLogBatches<T extends { id: string }>({
       if (!ids.length) return current
       return { ...current, olderBatches: [...current.olderBatches, { ...batch, ids }] }
     })
-  }
+  }, [fetchNextPage])
 
   const fetchLiveLogs = useCallback(() => fetchLogs('live'), [fetchLogs])
   const refreshLogs = useCallback(() => fetchLogs('manual'), [fetchLogs])

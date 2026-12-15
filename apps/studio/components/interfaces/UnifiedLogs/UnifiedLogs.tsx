@@ -384,6 +384,7 @@ export const UnifiedLogs = ({
     firstPage: unifiedLogsData?.pages[0],
     isPlaceholderData,
     fetchPreviousPage,
+    fetchNextPage,
     refetchLogs,
     refetchCounts,
   })
@@ -1072,13 +1073,12 @@ export const UnifiedLogs = ({
                   </span>
                   <LogsTable
                     beforeRowDecorations={beforeRowDecorations}
-                    onLoadMoreClick={() => loadOlderLogs(fetchNextPage)}
                     rowDecorations={rowDecorations}
                     columns={UNIFIED_LOGS_COLUMNS}
                     totalRows={totalDBRowCount}
                     filterRows={filterDBRowCount}
                     totalRowsFetched={totalFetched}
-                    fetchNextPage={fetchNextPage}
+                    fetchNextPage={loadOlderLogs}
                     hasNextPage={hasNextPage}
                     setColumnOrder={setColumnOrder}
                     setColumnVisibility={setColumnVisibility}

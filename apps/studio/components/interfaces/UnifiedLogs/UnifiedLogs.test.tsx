@@ -928,7 +928,7 @@ describe('UnifiedLogs', () => {
   })
 
   it.each([false, true])(
-    'marks the first older row after each Load more click unless explicitly sorted (sorted=%s)',
+    'marks each older page loaded by scrolling or clicking unless explicitly sorted (sorted=%s)',
     async (sorted) => {
       let start = 0
       let live = false
@@ -940,7 +940,7 @@ describe('UnifiedLogs', () => {
           const { sql } = z.object({ sql: z.string() }).parse(await request.json())
           if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
           const offset = live ? -1 : start
-          const page = Array.from({ length: live || start >= 100 ? 1 : 50 }, (_, index) => ({
+          const page = Array.from({ length: live || start >= 150 ? 1 : 50 }, (_, index) => ({
             id: `log-${offset + index}`,
             log_type: 'edge function runtime',
             timestamp: (now - offset - index) * 1000,
@@ -966,8 +966,17 @@ describe('UnifiedLogs', () => {
         { queryClient, nuqs: { hasMemory: true, searchParams: sorted ? '?sort=date.asc' : '' } }
       )
       await screen.findByText('Invocation 49')
-      for (const index of [50, 100]) {
-        fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+      const scrollContainer = screen.getByRole('table').parentElement!
+      Object.defineProperties(scrollContainer, {
+        clientHeight: { value: 400 },
+        scrollHeight: { value: 2000 },
+      })
+      for (const index of [50, 100, 150]) {
+        if (index === 50) {
+          fireEvent.scroll(scrollContainer, { target: { scrollTop: 1350 } })
+        } else {
+          fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+        }
         const row = (await screen.findByText(`Invocation ${index}`)).closest('tr')
         if (sorted) {
           const labels = within(screen.getByRole('table')).queryAllByText('Load more')
