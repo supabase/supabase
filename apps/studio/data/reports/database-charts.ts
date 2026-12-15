@@ -75,8 +75,8 @@ export const getReportAttributesV2: (
   return [
     {
       id: 'ram-usage',
-      label: 'Memory usage',
-      docsUrl: `${DOCS_URL}/guides/telemetry/reports#memory-usage`,
+      label: 'Memory and swap usage',
+      docsUrl: `${DOCS_URL}/guides/observability/reports#memory-usage`,
       hide: false,
       showTooltip: true,
       showLegend: true,
@@ -120,7 +120,7 @@ export const getReportAttributesV2: (
         {
           attribute: 'ram_usage_swap',
           provider: 'infra-monitoring',
-          label: 'Swap',
+          label: 'Swap used',
           omitFromTotal: true,
           color: 'var(--chart-3)',
           tooltip:
