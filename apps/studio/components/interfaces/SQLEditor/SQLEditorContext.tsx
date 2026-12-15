@@ -137,8 +137,8 @@ export const SQLEditorProvider = ({
       const editorInstance = editorRef.current
       const monaco = monacoRef.current
       const startLineNumber = hasSelection
-        ? (editorInstance?.getSelection()?.startLineNumber ?? 0)
-        : 0
+        ? (editorInstance?.getSelection()?.startLineNumber ?? 1)
+        : 1
       const line = computeErrorHighlightLine(error, startLineNumber)
       if (isNaN(line)) return
 

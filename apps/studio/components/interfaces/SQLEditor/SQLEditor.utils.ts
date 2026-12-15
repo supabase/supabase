@@ -404,8 +404,11 @@ export function getEditorSql(
 
 /**
  * Parses a Postgres `formattedError` (e.g. `... LINE 3: ...`) into the 1-based
- * editor line to highlight, offset by the selection's start line. Returns `NaN`
- * when the error carries no parseable `LINE` marker; callers guard on that.
+ * editor line to highlight. Postgres reports `LINE` relative to the SQL it was
+ * sent (line 1 is the first line of that SQL), so `startLineNumber` is the
+ * 1-based editor line where that SQL begins: the selection's start line, or 1
+ * when the whole editor was run. Returns `NaN` when the error carries no
+ * parseable `LINE` marker; callers guard on that.
  */
 export function computeErrorHighlightLine(
   error: { formattedError?: string },
@@ -413,7 +416,7 @@ export function computeErrorHighlightLine(
 ): number {
   const formattedError = error.formattedError ?? ''
   const lineError = formattedError.slice(formattedError.indexOf('LINE'))
-  return startLineNumber + Number(lineError.slice(0, lineError.indexOf(':')).split(' ')[1])
+  return startLineNumber - 1 + Number(lineError.slice(0, lineError.indexOf(':')).split(' ')[1])
 }
 
 /**

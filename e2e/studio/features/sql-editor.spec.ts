@@ -474,6 +474,54 @@ test.describe('SQL Editor', () => {
     }
   })
 
+  test('highlights the erroring line when running the whole editor or a selection', async ({
+    ref,
+  }) => {
+    await expect(page.getByText('Loading...')).not.toBeVisible()
+    await page.locator('.view-lines').click()
+    await page.keyboard.press('ControlOrMeta+KeyA')
+    // insertText avoids Enter keypresses being swallowed by Monaco's suggest widget
+    await page.keyboard.insertText('select 1;\nselect 2;\nselec 3;\nselect 4;')
+
+    const highlightedLine = page.locator('.view-line:has(.bg-warning-400)')
+
+    const runAllPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=', {
+      method: 'POST',
+    })
+    await page.getByTestId('sql-run-button').click()
+    await runAllPromise
+    await expect(
+      highlightedLine,
+      'Running the whole editor should highlight the error line'
+    ).toHaveText('selec 3;')
+
+    // Select lines 2-4; Postgres now reports the error as LINE 2 of the selection
+    await page.keyboard.press('ControlOrMeta+Home')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.down('Shift')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('End')
+    await page.keyboard.up('Shift')
+
+    const runSelectionPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=', {
+      method: 'POST',
+    })
+    await page.getByTestId('sql-run-button').click()
+    await runSelectionPromise
+    await expect(
+      highlightedLine,
+      'Running a selection should highlight the error line, not the line below it'
+    ).toHaveText('selec 3;')
+
+    // clear SQL snippet
+    if (!isCLI()) {
+      await deleteSqlSnippet(page, ref, newSqlSnippetName)
+    } else {
+      await page.reload()
+    }
+  })
+
   test('debug button opens the AI Assistant with the query error pre-filled', async ({ ref }) => {
     await expect(page.getByText('Loading...')).not.toBeVisible()
     await page.locator('.view-lines').click()

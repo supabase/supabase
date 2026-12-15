@@ -860,14 +860,19 @@ describe('SQLEditor.utils:getEditorSql', () => {
 })
 
 describe('SQLEditor.utils:computeErrorHighlightLine', () => {
-  it('parses the LINE marker and offsets by the selection start line', () => {
+  it('maps the LINE marker to the editor line, offset by where the run SQL starts', () => {
     const error = { formattedError: 'ERROR:  syntax error\nLINE 3: slect 1;\n        ^' }
-    expect(computeErrorHighlightLine(error, 0)).toBe(3)
-    expect(computeErrorHighlightLine(error, 5)).toBe(8)
+    expect(computeErrorHighlightLine(error, 1)).toBe(3)
+    expect(computeErrorHighlightLine(error, 5)).toBe(7)
+  })
+
+  it('highlights the first line of a selection that starts mid-editor', () => {
+    const error = { formattedError: 'ERROR:  syntax error\nLINE 1: selec 3;\n        ^' }
+    expect(computeErrorHighlightLine(error, 3)).toBe(3)
   })
 
   it('returns NaN when there is no LINE marker', () => {
-    expect(computeErrorHighlightLine({ formattedError: 'boom' }, 0)).toBeNaN()
+    expect(computeErrorHighlightLine({ formattedError: 'boom' }, 1)).toBeNaN()
   })
 
   it('returns NaN when formattedError is missing', () => {
