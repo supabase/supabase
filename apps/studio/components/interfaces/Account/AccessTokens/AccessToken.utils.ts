@@ -67,17 +67,6 @@ export const filterAndSortTokens = <T extends BaseToken>(
   })
 }
 
-export const mapPermissionToFGA = (
-  resourceKey: string,
-  action: string
-): ScopedAccessTokenPermission[] => {
-  const [scope, resource] = resourceKey.split(':')
-  const match = PERMISSION_LIST.find(
-    (p) => p.scope === scope && p.resource === resource && p.action === action
-  )
-  return match ? [match.id as ScopedAccessTokenPermission] : []
-}
-
 // [kemal]: Not sure how efficient this will be, but it should get permissions from shared types and transform them whenever @supabase/shared-types updates.
 export const getResourcePermissions = (
   resourceKey: string

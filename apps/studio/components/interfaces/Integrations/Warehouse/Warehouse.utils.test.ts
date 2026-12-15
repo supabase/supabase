@@ -4,9 +4,7 @@ import {
   buildSchemasWithTables,
   buildSelectionFromPublicationTables,
   buildWarehouseSetupTargets,
-  getSchemaCheckedState,
   getSchemaTableKey,
-  getSelectedTableCount,
   hasSelectionChanged,
   isSelectableWarehouseSchema,
   type SchemaTableSelection,
@@ -70,40 +68,9 @@ describe('WarehouseModePanel.utils:buildSelectionFromPublicationTables', () => {
   })
 })
 
-describe('WarehouseModePanel.utils:getSchemaCheckedState', () => {
-  test.each([
-    { selectedCount: 0, totalCount: 3, expected: false },
-    { selectedCount: 1, totalCount: 3, expected: 'indeterminate' },
-    { selectedCount: 2, totalCount: 3, expected: 'indeterminate' },
-    { selectedCount: 3, totalCount: 3, expected: true },
-    // An empty schema is unchecked rather than checked
-    { selectedCount: 0, totalCount: 0, expected: false },
-  ])(
-    '$selectedCount of $totalCount selected is $expected',
-    ({ selectedCount, totalCount, expected }) => {
-      expect(getSchemaCheckedState({ selectedCount, totalCount })).toBe(expected)
-    }
-  )
-})
-
 describe('WarehouseModePanel.utils:getSchemaTableKey', () => {
   test('joins schema and table with a dot', () => {
     expect(getSchemaTableKey('public', 'orders')).toBe('public.orders')
-  })
-})
-
-describe('WarehouseModePanel.utils:getSelectedTableCount', () => {
-  test('returns 0 for an empty selection', () => {
-    expect(getSelectedTableCount({})).toBe(0)
-  })
-
-  test('counts only truthy entries', () => {
-    const selection: SchemaTableSelection = {
-      'public.orders': true,
-      'public.customers': false,
-      'public.events': true,
-    }
-    expect(getSelectedTableCount(selection)).toBe(2)
   })
 })
 

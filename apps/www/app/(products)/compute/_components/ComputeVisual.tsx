@@ -185,7 +185,7 @@ function ComputeCardHeader({
         <ComputeIcon />
         <div className="flex min-w-0 flex-col leading-tight">
           <span className="truncate text-xs text-foreground">{name}</span>
-          {/* eslint-disable-next-line shadcn/no-arbitrary-values -- 11px is a deliberate micro-size for this diagram's dense card header, not a token gap */}
+          {/* oxlint-disable-next-line shadcn/no-arbitrary-values -- 11px is a deliberate micro-size for this diagram's dense card header, not a token gap */}
           <span className="truncate font-mono text-[11px] text-foreground-muted">{runtime}</span>
         </div>
       </div>
@@ -593,7 +593,7 @@ function ConnectorLayer({
       aria-hidden="true"
     >
       <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
-        {/* eslint-disable-next-line shadcn/no-raw-colors -- SVG mask luminance requires literal white, not a theme color */}
+        {/* oxlint-disable-next-line shadcn/no-raw-colors -- SVG mask luminance requires literal white, not a theme color */}
         <rect x="0" y="0" width={width} height={height} fill="white" />
         {Object.entries(boxes).map(([key, node]) => (
           <rect
@@ -603,7 +603,7 @@ function ConnectorLayer({
             width={node.width}
             height={node.height}
             rx={CARD_RADIUS}
-            // eslint-disable-next-line shadcn/no-raw-colors -- SVG mask luminance requires literal black, not a theme color
+            // oxlint-disable-next-line shadcn/no-raw-colors -- SVG mask luminance requires literal black, not a theme color
             fill="black"
           />
         ))}
