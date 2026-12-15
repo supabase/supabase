@@ -4,9 +4,8 @@ import { useMemo } from 'react'
 
 import { useSelectedOrganizationQuery } from './useSelectedOrganization'
 import { useSelectedProjectQuery } from './useSelectedProject'
-import { usePermissionsQuery } from '@/data/permissions/permissions-query'
+import { usePermissionsQuery, type Permission } from '@/data/permissions/permissions-query'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { Permission } from '@/types'
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -77,14 +76,6 @@ export function doPermissionsCheck(
         permission.resources.some((res) => getActionResourceRegexp(res).test(resource))
     )
   return doPermissionConditionCheck(orgPermissions, { resource_name: resource, ...data })
-}
-
-export function useGetPermissions(
-  permissionsOverride?: Permission[],
-  organizationSlugOverride?: string,
-  enabled = true
-) {
-  return useGetProjectPermissions(permissionsOverride, organizationSlugOverride, undefined, enabled)
 }
 
 function useGetProjectPermissions(

@@ -6,7 +6,6 @@ import { routeTree } from './routeTree.gen'
 import { initSentryTanStackClient } from './sentry.tanstack'
 import { getQueryClient } from '@/data/query-client'
 import { parseSearch, stringifySearch } from '@/lib/router-search-params'
-import { installTranslationDomGuard } from '@/lib/translation-dom-guard'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -44,9 +43,6 @@ export function getRouter() {
   // No-op on the server and when no DSN is configured (see module).
   initSentryTanStackClient(router)
 
-  // Keeps Google Translate's DOM rewrites from crashing the page (no-op on the server)
-  installTranslationDomGuard()
-
   setupRouterSsrQueryIntegration({ router, queryClient: context.queryClient })
 
   return router
@@ -55,5 +51,37 @@ export function getRouter() {
 declare module '@tanstack/react-router' {
   interface Register {
     router: ReturnType<typeof getRouter>
+  }
+
+  interface StaticDataRouteOption {
+    // Root / app / project shells
+    defaultLayoutHeaderTitle?: string
+    hideMobileMenu?: boolean
+    skipProjectLayout?: boolean
+
+    // Account & org shells
+    accountLayoutTitle?: string
+    orgLayoutTitle?: string
+
+    // Project section shells
+    skipAdvisorsLayout?: boolean
+    authLayoutTitle?: string
+    skipAuthLayout?: boolean
+    computeLayoutTitle?: string
+    databaseLayoutTitle?: string
+    skipDatabaseLayout?: boolean
+    functionsLayoutTitle?: string
+    skipFunctionsLayout?: boolean
+    edgeFunctionDetailsTitle?: string
+    logsLayoutTitle?: string
+    skipLogsLayout?: boolean
+    observabilityLayoutTitle?: string
+    realtimeLayoutTitle?: string
+    settingsLayoutTitle?: string
+    skipSettingsLayout?: boolean
+    storageLayoutTitle?: string
+    skipStorageBucketsLayout?: boolean
+    storageBucketsLayoutTitle?: string
+    storageBucketsLayoutHideSubtitle?: boolean
   }
 }

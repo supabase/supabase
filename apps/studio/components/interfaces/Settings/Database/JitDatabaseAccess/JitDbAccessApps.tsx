@@ -7,7 +7,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -24,6 +23,7 @@ import { OAuthAppAvatar } from '@/components/interfaces/Organization/OAuthApps/O
 import { AlertError } from '@/components/ui/AlertError'
 import { NoPermission } from '@/components/ui/NoPermission'
 import type { OAuthProjectDatabaseAccessData } from '@/data/oauth-apps/oauth-apps-project-database-access-query'
+import type { StudioError } from '@/lib/errors/studio-errors'
 
 export function JitDbAccessApps({
   apps,
@@ -35,21 +35,20 @@ export function JitDbAccessApps({
   apps: OAuthProjectDatabaseAccessData
   organizationSlug?: string
   isPending: boolean
-  error: Error | null
+  error: StudioError | null
   canRead: boolean
 }) {
   const isScopedOAuthManageEnabled = useFlag('enableScopedOAuthManage')
+
+  // [Joshen] Seemingly a permissions mismatch with API
+  // API correctly returns 403 in this case, but our perms check is returning true despite the same check
+  const permissionsError = error?.code === 403
 
   if (isPending || (canRead && !error && apps.length === 0)) return null
 
   return (
     <CardContent className="p-0">
-      <CardHeader
-        className={cn(
-          'bg flex flex-row items-center justify-between gap-2',
-          canRead && error && 'border-b-0'
-        )}
-      >
+      <CardHeader className="bg flex flex-row items-center justify-between gap-2">
         <div className="flex flex-col gap-y-0.5 mb-0">
           <CardTitle id="token-access-apps">OAuth apps</CardTitle>
           <CardDescription>
@@ -64,16 +63,16 @@ export function JitDbAccessApps({
           </Button>
         )}
       </CardHeader>
-      {!canRead && (
-        <div className="px-6 pb-4">
-          <NoPermission resourceText="view authorized apps" />
-        </div>
+
+      {(!canRead || permissionsError) && (
+        <NoPermission className="border-0 rounded-none" resourceText="view authorized apps" />
       )}
-      {canRead && error && (
+
+      {canRead && error && !permissionsError && (
         <AlertError
           subject="Failed to load authorized apps"
           error={error}
-          className="rounded-none border-x-0 border-b-0"
+          className="rounded-none border-0"
         />
       )}
       {canRead && !isPending && !error && (

@@ -1,11 +1,9 @@
 import { isNull, noop } from 'lodash'
 import { ChevronRightIcon } from 'lucide-react'
 
-import type { Dictionary } from '@/types'
-
 interface DrilldownPaneProps {
   pane: number
-  jsonData: Dictionary<any>
+  jsonData: Record<string, any>
   activeKey?: string
   onSelectKey: (key: string, pane: number) => void
 }

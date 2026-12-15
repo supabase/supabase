@@ -15,7 +15,13 @@ export function mockAccess({
   state = 'enabled',
   memberCount = 1,
   roleExpiresAt,
-}: { state?: 'enabled' | 'disabled'; memberCount?: number; roleExpiresAt?: number } = {}) {
+  dbHost = '',
+}: {
+  state?: 'enabled' | 'disabled'
+  memberCount?: number
+  roleExpiresAt?: number
+  dbHost?: string
+} = {}) {
   addAPIMock({
     method: 'get',
     path: '/platform/organizations',
@@ -92,7 +98,7 @@ export function mockAccess({
         organization_id: 1,
         cloud_provider: 'AWS',
         connectionString: '',
-        db_host: '',
+        db_host: dbHost,
         high_availability: false,
         inserted_at: '',
         integration_source: '',
