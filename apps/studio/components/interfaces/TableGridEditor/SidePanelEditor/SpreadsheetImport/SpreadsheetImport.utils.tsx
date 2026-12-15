@@ -105,6 +105,8 @@ export const parseSpreadsheet = (
   let previewRows: Array<unknown> = []
 
   const columnTypeMap: Record<string, InferredColumnType> = {}
+  const epochDateColumns = new Set<string>()
+  const nonIsoDateColumns = new Set<string>()
   const errors: (Papa.ParseError & { data: unknown })[] = []
 
   return new Promise((resolve) => {
@@ -140,7 +142,19 @@ export const parseSpreadsheet = (
             : results.data
 
         headers.forEach((header) => {
-          const type = inferColumnType(header, data)
+          let type = inferColumnType(header, data)
+          if (type === 'timestamptz') {
+            const firstRow = data[0]
+            if (isObject(firstRow) && Date.parse(String(firstRow[header])) === 0) {
+              epochDateColumns.add(header)
+            }
+            if (!data.every((row) => isObject(row) && isValidEpochColumnDate(row[header]))) {
+              nonIsoDateColumns.add(header)
+            }
+            if (epochDateColumns.has(header) && nonIsoDateColumns.has(header)) {
+              type = 'text'
+            }
+          }
           if (!has(columnTypeMap, header)) {
             columnTypeMap[header] = type
           } else if (columnTypeMap[header] !== type) {
@@ -192,9 +206,9 @@ export type InferredColumnType = 'int8' | 'float8' | 'bool' | 'jsonb' | 'timesta
 const isValidEpochColumnDate = (value: unknown) => {
   if (typeof value !== 'string') return false
 
-  const match = value.trim().match(
+  const pattern =
     /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,6})?)?(?:Z| UTC|[+-](\d{2}):(\d{2}))?)?$/
-  )
+  const match = value.trim().match(pattern)
   if (!match) return false
 
   const [
