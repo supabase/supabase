@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { CheckIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button, IconDiscord } from 'ui'
 
 import { NO_PROJECT_MARKER } from './SupportForm.utils'
@@ -35,7 +35,7 @@ export const Success = ({
       <Button onClick={onFinish}>{finishLabel}</Button>
     ) : (
       <Button asChild>
-        <Link href="/">{finishLabel}</Link>
+        <Link to="/">{finishLabel}</Link>
       </Button>
     )
   ) : null
@@ -53,17 +53,18 @@ export const Success = ({
               <span className="font-medium text-foreground">{projectName}</span>.{' '}
             </>
           )}
-          We&apos;ll reach out at{' '}
-          <span className="font-medium text-foreground">{respondToEmail}</span>.
+          <span>We&apos;ll reach out at</span>{' '}
+          <span className="font-medium text-foreground">{respondToEmail}</span>
+          <span>.</span>
         </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-3">
         {finishAction}
         <Button asChild icon={<IconDiscord size={16} fill="var(--background-default)" />}>
-          <Link href="https://discord.supabase.com/" target="_blank">
+          <a href="https://discord.supabase.com/" target="_blank" rel="noreferrer noopener">
             Join Discord
-          </Link>
+          </a>
         </Button>
       </div>
     </div>

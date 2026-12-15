@@ -53,6 +53,7 @@ export type FilterOperatorObject = {
 export type FilterOperator = string | FilterOperatorObject
 
 export type FilterProperty = {
+  propertyGroupLabel?: string
   label: string
   name: string
   type: 'string' | 'number' | 'date' | 'boolean'
@@ -81,6 +82,8 @@ export function isGroup(condition: FilterCondition | FilterGroup): condition is 
   return 'logicalOperator' in condition
 }
 
+export type NewGroupPosition = 'top' | 'bottom'
+
 export type ConditionPath = number[]
 
 export type FilterBarAction = {
@@ -94,6 +97,7 @@ export type FilterBarAction = {
 }
 
 export type MenuItem = {
+  propertyGroupLabel?: string
   value: string
   label: string
   count?: number

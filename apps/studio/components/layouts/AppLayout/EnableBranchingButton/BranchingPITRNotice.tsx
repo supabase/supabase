@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ClockIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button } from 'ui'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -46,7 +46,9 @@ export const BranchingPITRNotice = () => {
         ) : (
           <Button size="tiny" asChild>
             <Link
-              href={`/project/${ref}/settings/addons?panel=pitr`}
+              to="/project/$ref/settings/addons"
+              params={{ ref: ref ?? '_' }}
+              search={{ panel: 'pitr' }}
               onClick={() => snap.setShowCreateBranchModal(false)}
             >
               Enable PITR

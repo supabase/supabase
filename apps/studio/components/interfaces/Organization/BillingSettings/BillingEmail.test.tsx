@@ -73,24 +73,18 @@ const mockUpdateCustomerProfile = () => {
 }
 
 const addRecipient = async (email: string) => {
-  const input = screen
-    .getAllByRole('combobox')
-    .find((element): element is HTMLInputElement => element instanceof HTMLInputElement)
+  const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: /Additional emails/ })
 
   expect(input).toBeDefined()
   if (!input) return
 
-  await userEvent.click(input)
-  await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'true'))
-  // fireEvent.change (rather than userEvent.type) avoids racing the popover's open-state
-  // transition character-by-character, which otherwise drops the first keystroke(s).
-  fireEvent.change(input, { target: { value: email } })
-  fireEvent.click(await screen.findByRole('option', { name: new RegExp(`Create "${email}"`) }))
+  await userEvent.type(input, `{End}${input.value.length > 0 ? `, ${email}` : email}`)
 }
 
 const removeRecipient = (email: string) => {
-  const badge = screen.getByText(email)
-  fireEvent.click(badge.querySelector('svg')!.parentElement!)
+  const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: /Additional emails/ })
+  const value = input.value.replace(email, '').replaceAll(',,', ',')
+  fireEvent.change(input, { target: { value } })
 }
 
 describe('BillingEmail', () => {
@@ -132,7 +126,7 @@ describe('BillingEmail', () => {
     customRender(<BillingEmail />)
 
     expect(await screen.findByPlaceholderText('Email')).toBeDisabled()
-    expect(await screen.findByPlaceholderText('Add additional recipients')).toBeDisabled()
+    expect(await screen.findByRole('textbox', { name: /Additional emails/ })).toBeDisabled()
     expect(
       screen.getByText('You need additional permissions to update billing emails')
     ).toBeInTheDocument()
@@ -149,7 +143,7 @@ describe('BillingEmail', () => {
 
     const emailInput = await screen.findByPlaceholderText('Email')
     await userEvent.clear(emailInput)
-    await userEvent.type(emailInput, 'new-billing@example.com')
+    await userEvent.paste('new-billing@example.com')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
 
@@ -239,7 +233,7 @@ describe('BillingEmail', () => {
     await waitFor(() => expect(emailInput).toHaveValue('initial@example.com'))
 
     await userEvent.clear(emailInput)
-    await userEvent.type(emailInput, 'edited@example.com')
+    await userEvent.paste('edited@example.com')
 
     // Simulate an unrelated refetch of the same shared customer-profile query (e.g. triggered
     // by another section, or a background refetch) returning newer server data.

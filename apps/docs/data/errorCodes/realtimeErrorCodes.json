@@ -44,6 +44,15 @@
   "ClientJoinRateLimitReached": {
     "description": "The rate of joins per second from your clients has reached the channel limits."
   },
+  "SocketJoinRateLimitReached": {
+    "description": "The rate of joins on a single connection reached its limit. Realtime refuses each join over the limit, and the connection stays open.",
+    "references": [
+      {
+        "href": "/docs/guides/realtime/limits#socketjoinratelimitreached",
+        "description": "Realtime limit errors"
+      }
+    ]
+  },
   "DatabaseConnectionRateLimitReached": {
     "description": "The rate of attempts to connect to the database has reached the limit."
   },
@@ -209,13 +218,7 @@
     "description": "Error when trying to broadcast database changes (realtime.messages) to subscribers."
   },
   "WarnSendingBroadcastMessage": {
-    "description": "Warning when `realtime.send` or `realtime.send_binary` cannot insert the message.",
-    "references": [
-      {
-        "href": "/docs/guides/realtime/troubleshooting",
-        "description": "Realtime troubleshooting guide"
-      }
-    ]
+    "description": "Warning when `realtime.send` or `realtime.send_binary` cannot insert the message."
   },
   "UnexpectedMessageReceived": {
     "description": "An unexpected message was received by the replication connection process."

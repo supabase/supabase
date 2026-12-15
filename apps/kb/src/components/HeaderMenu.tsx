@@ -1,23 +1,20 @@
-import { House, LifeBuoy, Menu } from 'lucide-react'
+import { logOut, useUser } from 'common/auth'
+import { House, LifeBuoy } from 'lucide-react'
 import { useState } from 'react'
+import { DropdownMenuItem, DropdownMenuSeparator, GithubIcon } from 'ui'
 import {
-  buttonVariants,
-  cn,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  GithubIcon,
-  singleThemes,
-} from 'ui'
+  TopNavAccountItems,
+  TopNavDropdown,
+  TopNavSignOutItem,
+  TopNavThemeGroup,
+} from 'ui-patterns/TopNav/TopNavDropdown'
 
 export interface HeaderMenuProps {
   className?: string
+}
+
+interface SignOutItemProps {
+  onSignOut: () => void
 }
 
 type ThemeChoice = 'system' | 'dark' | 'light'
@@ -34,9 +31,9 @@ const isThemeChoice = (value: string | null): value is ThemeChoice =>
 const readStoredChoice = (): ThemeChoice => {
   try {
     const stored = localStorage.getItem('theme')
-    return isThemeChoice(stored) ? stored : 'dark'
+    return isThemeChoice(stored) ? stored : 'system'
   } catch {
-    return 'dark'
+    return 'system'
   }
 }
 
@@ -73,24 +70,17 @@ export const useThemeChoice = () => {
 
 export const HeaderMenu = ({ className }: HeaderMenuProps) => {
   const { choice, onChoiceChange } = useThemeChoice()
+  const [statusMessage, setStatusMessage] = useState('')
+
+  const handleSignOut = async () => {
+    await logOut()
+    setStatusMessage('Signed out')
+  }
 
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            buttonVariants({ variant: 'default' }),
-            'size-7.5 min-w-7.5 space-x-0 border-default bg-transparent px-0 text-foreground-light',
-            'hover:border-strong hover:bg-overlay-hover/50! data-open:border-stronger data-open:bg-overlay-hover/30',
-            className
-          )}
-        >
-          <Menu aria-hidden className="size-4.5" strokeWidth={1} />
-          <span className="sr-only">Open menu</span>
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="bottom" align="end" className="w-52">
+    <>
+      <TopNavDropdown className={className}>
+        <AccountItems />
         {EXTERNAL_LINKS.map(({ label, href, Icon }) => (
           <DropdownMenuItem key={href} asChild className="gap-2">
             <a href={href} target="_blank" rel="noreferrer noopener">
@@ -100,17 +90,36 @@ export const HeaderMenu = ({ className }: HeaderMenuProps) => {
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Theme</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={choice} onValueChange={onChoiceChange}>
-            {singleThemes.map((theme) => (
-              <DropdownMenuRadioItem key={theme.value} value={theme.value}>
-                {theme.name}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <TopNavThemeGroup value={choice} onValueChange={onChoiceChange} />
+        <SignOutItem onSignOut={handleSignOut} />
+      </TopNavDropdown>
+      <span role="status" className="sr-only">
+        {statusMessage}
+      </span>
+    </>
+  )
+}
+
+const AccountItems = () => {
+  const user = useUser()
+  if (!user) return null
+
+  return (
+    <>
+      <TopNavAccountItems email={user.email} />
+      <DropdownMenuSeparator />
+    </>
+  )
+}
+
+const SignOutItem = ({ onSignOut }: SignOutItemProps) => {
+  const user = useUser()
+  if (!user) return null
+
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <TopNavSignOutItem onSelect={onSignOut} />
+    </>
   )
 }

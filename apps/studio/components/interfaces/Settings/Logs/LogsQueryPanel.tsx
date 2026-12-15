@@ -7,7 +7,6 @@ import {
   CopyIcon,
   ExternalLinkIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { ReactNode, useEffect, useState } from 'react'
 import { logConstants } from 'shared-data'
 import {
@@ -56,6 +55,7 @@ import {
 import { DatePickerValue, LogsDatePicker } from './Logs.DatePickers'
 import { otelFieldsFromKeys, toOtelFieldSchemas } from './Logs.fieldReference'
 import { LogsWarning, LogTemplate } from './Logs.types'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useOtelLogKeysQuery } from '@/data/logs/otel-log-keys-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useShowMultigresLogs } from '@/hooks/misc/useShowMultigresLogs'
@@ -201,7 +201,8 @@ export const LogsQueryPanel = ({
               <Tooltip>
                 <TooltipTrigger className="flex items-start">
                   <Badge variant="warning">
-                    {warnings.length} {warnings.length > 1 ? 'warnings' : 'warning'}
+                    {warnings.length}{' '}
+                    {warnings.length > 1 ? <span>warnings</span> : <span>warning</span>}
                   </Badge>
                   <TooltipContent className="p-0 divide-y max-w-xs" side="bottom">
                     {warnings.map((warning, index) => (
@@ -211,7 +212,9 @@ export const LogsQueryPanel = ({
                       >
                         {warning.text}{' '}
                         {warning.link && (
-                          <Link href={warning.link}>{warning.linkText || 'View'}</Link>
+                          <DynamicLink href={warning.link}>
+                            {warning.linkText || 'View'}
+                          </DynamicLink>
                         )}
                       </p>
                     ))}
@@ -263,10 +266,10 @@ export const LogsQueryPanel = ({
                       The following table shows all the available paths that can be queried from
                       each respective source. Do note that to access nested keys, you would need to
                       perform the necessary{' '}
-                      <Link
+                      <a
                         href={`${DOCS_URL}/guides/platform/logs#unnesting-arrays`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noreferrer noopener"
                         className="text-primary"
                       >
                         unnesting joins
@@ -275,7 +278,7 @@ export const LogsQueryPanel = ({
                           className="ml-1 inline translate-y-[-2px]"
                           strokeWidth={1.5}
                         />
-                      </Link>
+                      </a>
                     </SheetDescription>
                   )}
                 </SheetHeader>

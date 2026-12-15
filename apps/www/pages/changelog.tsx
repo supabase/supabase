@@ -73,16 +73,14 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async ({ res })
 
   // Serialized independently so one entry's MDX failure doesn't drop the others.
   const featuredResults = await Promise.allSettled(
-    firstEntries.map(
-      async (entry): Promise<FeaturedEntry> => ({
-        slug: entry.slug,
-        title: entry.frontmatter.title,
-        created_at: entry.sortDate,
-        source: await mdxSerialize(entry.bodySection),
-        changeType: entry.frontmatter.change_type,
-        affectedProducts: entry.frontmatter.affected_products ?? [],
-      })
-    )
+    firstEntries.map(async (entry): Promise<FeaturedEntry> => ({
+      slug: entry.slug,
+      title: entry.frontmatter.title,
+      created_at: entry.sortDate,
+      source: await mdxSerialize(entry.bodySection),
+      changeType: entry.frontmatter.change_type,
+      affectedProducts: entry.frontmatter.affected_products ?? [],
+    }))
   )
   const featured = featuredResults.flatMap((result) => {
     if (result.status === 'rejected') {
@@ -265,6 +263,12 @@ function ChangelogIndex({ featured, restIndex, allIndex }: PageProps) {
     <>
       <Head>
         <link rel="alternate" type="text/markdown" href="/changelog.md" />
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="RSS feed for the Supabase changelog"
+          href="/changelog-rss.xml"
+        />
       </Head>
       <NextSeo
         title={TITLE}

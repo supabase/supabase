@@ -105,12 +105,7 @@ export async function waitForGridDataToLoad(page: Page, ref: string) {
 
 export async function waitForDatabaseToLoad(page: Page, ref: string, schema?: string) {
   const databaseSchema = schema || 'public'
-  return await waitForApiResponse(
-    page,
-    'pg-meta',
-    ref,
-    `query?key=project:default-schema:${databaseSchema}-infinite_tables`
-  )
+  return await waitForApiResponse(page, 'pg-meta', ref, `query?key=entity-types-${databaseSchema}-`)
 }
 
 export async function waitForSchemaVisualizerToLoad(page: Page, ref: string, schema?: string) {

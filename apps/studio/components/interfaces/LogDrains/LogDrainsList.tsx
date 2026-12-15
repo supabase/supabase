@@ -25,7 +25,7 @@ import { useEnabledLogDrainTypes } from './useEnabledLogDrainTypes'
 import { VoteLink } from './VoteLink'
 import { AlertError } from '@/components/ui/AlertError'
 import { LogDrainData } from '@/data/log-drains/log-drains-query'
-import type { ResponseError } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
 
 export function LogDrainsList({
   logDrains,
@@ -40,7 +40,7 @@ export function LogDrainsList({
   logDrains: LogDrainData[] | undefined
   isLoading: boolean
   isError: boolean
-  error: ResponseError | null
+  error: StudioError | null
   isDeleting?: boolean
   onNewDrainClick: (src: LogDrainType) => void
   onDeleteDrain: (drain: LogDrainData) => void
@@ -123,7 +123,7 @@ export function LogDrainsList({
                       'truncate max-w-96',
                       drain.description ? 'text-foreground-light' : 'text-foreground-muted'
                     )}
-                    title={drain.description}
+                    title={drain.description ?? ''}
                   >
                     {drain.description || '-'}
                   </TableCell>
@@ -148,6 +148,7 @@ export function LogDrainsList({
                         <Button
                           variant="text"
                           className="px-1 opacity-50 hover:opacity-100 bg-transparent! shrink-0"
+                          aria-label="More options"
                           icon={<MoreHorizontalIcon />}
                         />
                       </DropdownMenuTrigger>

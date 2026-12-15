@@ -20,9 +20,9 @@ import {
 import { GithubIcon } from 'ui'
 
 import { CATEGORY_OPTIONS, type ExtendedSupportCategories } from './Support.constants'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { getProjectDetail } from '@/data/projects/project-detail-query'
 import { DOCS_URL } from '@/lib/constants'
-import type { Organization } from '@/types'
 
 export const NO_PROJECT_MARKER = 'no-project'
 export const NO_ORG_MARKER = 'no-org'

@@ -70,7 +70,7 @@ export const JsonEditor = ({
         const newJsonStr = removeJSONTrailingComma(nextValue)
         const minifiedJSON = minifyJSON(newJsonStr)
         if (onSaveJSON) onSaveJSON(minifiedJSON, resolve)
-      } catch (error: any) {
+      } catch (error) {
         resolve()
         toast.error('JSON seems to have an invalid structure.')
       }
@@ -152,7 +152,8 @@ export const JsonEditor = ({
         <div className="flex items-center justify-between">
           {view === 'edit' ? (
             <p>
-              {readOnly ? 'Viewing' : 'Editing'} value of: <code>{column}</code>
+              {readOnly ? <span>Viewing</span> : <span>Editing</span>} <span>value of:</span>{' '}
+              <code>{column}</code>
             </p>
           ) : (
             <p>

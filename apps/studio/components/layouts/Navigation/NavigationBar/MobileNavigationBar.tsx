@@ -1,19 +1,19 @@
 import { useParams } from 'common'
 import { ChevronLeftIcon, MenuIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { Button, cn } from 'ui'
 import { MobileSheetNav } from 'ui-patterns/MobileSheetNav'
 
 import { HomeIcon } from '../LayoutHeader/HomeIcon'
+import { MobileProjectSwitcher } from './MobileProjectSwitcher'
 import { useMobileSheet } from './MobileSheetContext'
 import { OrgSelector } from './OrgSelector'
-import { ProjectBranchSelector } from './ProjectBranchSelector'
 import { ConnectButton } from '@/components/interfaces/ConnectButton/ConnectButton'
 import { LocalDropdown } from '@/components/interfaces/LocalDropdown'
 import { SidebarContent } from '@/components/interfaces/Sidebar'
 import { UserDropdown } from '@/components/interfaces/UserDropdown'
 import { FloatingMobileToolbar } from '@/components/layouts/Navigation/FloatingMobileToolbar/FloatingMobileToolbar'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -49,18 +49,18 @@ export const MobileNavigationBar = ({
         <div className={cn('flex min-w-0 shrink items-center gap-2', !IS_PLATFORM && 'pl-2')}>
           {backToDashboardURL && (
             <div className="flex items-center justify-center ml-1 flex-0 md:hidden h-full aspect-square">
-              <Link
+              <DynamicLink
                 href={backToDashboardURL}
                 className="flex items-center justify-center bg-transparent! rounded-md min-w-[30px] w-[30px] h-[30px] border text-foreground-lighter hover:text-foreground transition-colors"
               >
                 <ChevronLeftIcon strokeWidth={1.5} size={16} />
-              </Link>
+              </DynamicLink>
             </div>
           )}
           {!IS_PLATFORM && <HomeIcon />}
           {isProjectScope ? (
             <>
-              <ProjectBranchSelector />
+              <MobileProjectSwitcher />
               <ConnectButton iconOnly className="w-8 h-8" />
             </>
           ) : IS_PLATFORM && showOrgSelection ? (

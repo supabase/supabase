@@ -294,7 +294,7 @@ auth:
 
 ## Other supported providers
 
-Supabase Auth supports the following OAuth providers:
+[Supabase Auth](/docs/guides/auth) supports the following OAuth providers:
 
 | Provider          | Env prefix       | Additional variables            | Docs                                                                      |
 | ----------------- | ---------------- | ------------------------------- | ------------------------------------------------------------------------- |
@@ -405,13 +405,15 @@ After a successful OAuth sign-in, the Auth service redirects to `SITE_URL` or a 
 - `SITE_URL` in `.env` is set to your **application's URL**
 - If your app uses a different redirect URL, add it to `ADDITIONAL_REDIRECT_URLS` (comma-separated)
 
+If users are still redirected to the wrong URL, see [Redirected to the wrong URL](/kb/troubleshooting/why-am-i-being-redirected-to-the-wrong-url-when-using-auth-redirectto-option-_vqIeO).
+
 ### Nonce check failure on mobile (Google Sign In)
 
 When using Google Sign In on mobile with ID tokens, nonce verification may fail because mobile SDKs don't always support the nonce flow that the Auth service expects.
 
 <Admonition type="caution">
 
-`GOTRUE_EXTERNAL_SKIP_NONCE_CHECK` disables nonce validation on ID tokens, which weakens replay-attack protection. Treat it as a **short-lived troubleshooting workaround**, not a permanent fix:
+`GOTRUE_EXTERNAL_GOOGLE_SKIP_NONCE_CHECK` disables nonce validation on Google ID tokens, which weakens replay-attack protection. Treat it as a **short-lived troubleshooting workaround**, not a permanent fix:
 
 - Enable it only in the environment where you're debugging the issue.
 - Revert it as soon as the issue is resolved.
@@ -425,8 +427,10 @@ To enable it, uncomment the following line in `docker-compose.yml`:
 auth:
   environment:
     # ... existing variables ...
-    GOTRUE_EXTERNAL_SKIP_NONCE_CHECK: 'true'
+    GOTRUE_EXTERNAL_GOOGLE_SKIP_NONCE_CHECK: 'true'
 ```
+
+The setting is per provider and only applies to sign-in with an ID token. For another provider that supports ID token sign-in, replace `GOOGLE` with the provider's name, for example `GOTRUE_EXTERNAL_APPLE_SKIP_NONCE_CHECK`.
 
 ### Auth service fails to start
 

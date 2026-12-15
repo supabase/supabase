@@ -38,6 +38,7 @@ import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 
 interface NewPublicationPanelProps {
   visible: boolean
+  clusterId?: string
   onClose: (newPublication?: string) => void
 }
 
@@ -61,9 +62,9 @@ const defaultValues: FormValues = {
   publishViaPartitionRoot: true,
 }
 
-export const NewPublicationPanel = ({ visible, onClose }: NewPublicationPanelProps) => {
+export const NewPublicationPanel = ({ visible, clusterId, onClose }: NewPublicationPanelProps) => {
   const { ref: projectRef } = useParams()
-  const sourceId = useReplicationSourceId({ projectRef })
+  const sourceId = useReplicationSourceId({ projectRef, clusterId })
   const [shouldLoadTables, setShouldLoadTables] = useState(false)
 
   const {
@@ -72,7 +73,10 @@ export const NewPublicationPanel = ({ visible, onClose }: NewPublicationPanelPro
     isFetching,
     isError,
     refetch: refetchTables,
-  } = useReplicationTablesQuery({ projectRef, sourceId }, { enabled: visible && shouldLoadTables })
+  } = useReplicationTablesQuery(
+    { projectRef, clusterId, sourceId },
+    { enabled: visible && shouldLoadTables }
+  )
   const isLoadingTables = isMetadataListLoading(isPending || isFetching, tables.length)
   const { handleOpenChange: handleRefreshTablesOnOpen } = useRefreshOnOpen({
     isEnabled: shouldLoadTables,
@@ -118,6 +122,7 @@ export const NewPublicationPanel = ({ visible, onClose }: NewPublicationPanelPro
 
     createPublication({
       projectRef,
+      clusterId,
       sourceId,
       name: data.name,
       tableIds: data.tableIds.map(Number),

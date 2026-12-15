@@ -161,12 +161,6 @@ export const useIsSqlEditorManualSaveEnabled = () => {
   return flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_SQL_EDITOR_MANUAL_SAVE]
 }
 
-export const useIsMarketplaceEnabled = () => {
-  const { flags } = useFeaturePreviewContext()
-  const isMarketplaceEnabled = useFlag('marketplaceIntegrations')
-  return isMarketplaceEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_MARKETPLACE]
-}
-
 export const useIsExplorerEnabled = () => {
   const { flags } = useFeaturePreviewContext()
   const isExplorerEnabled = useFlag('explorer')
@@ -186,6 +180,13 @@ export const useIsStorageVersioningEnabled = () => {
     isObjectVersioningAvailable &&
     flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_STORAGE_VERSIONING]
   )
+}
+
+/** Two gates: the ConfigCat kill switch and the user's opt-in. */
+export const useIsTracesEnabled = () => {
+  const { flags } = useFeaturePreviewContext()
+  const isTracesEnabled = useFlag('enableTracesWaterfall')
+  return isTracesEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_TRACES]
 }
 
 export const useFeaturePreviewModal = () => {

@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ArrowRightIcon, CheckIcon, ChevronRightIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
 import { memo, useMemo } from 'react'
 import {
   Badge,
@@ -86,7 +86,10 @@ export const MemberRow = memo(function MemberRow({
       role="row"
       aria-rowindex={index + 2}
       style={style}
-      className={cn(MEMBERS_GRID_CLASS, 'border-b hover:bg-surface-200 transition-colors')}
+      className={cn(
+        MEMBERS_GRID_CLASS,
+        'border-b last:border-0 hover:bg-surface-200 transition-colors'
+      )}
     >
       <div role="cell" className="min-w-0">
         <div className="flex items-center gap-x-4 min-w-0">
@@ -233,7 +236,8 @@ export const MemberRow = memo(function MemberRow({
                                   {projectsApplied.map(({ ref, name }) => (
                                     <Link
                                       key={ref}
-                                      href={`/project/${ref}`}
+                                      to="/project/$ref"
+                                      params={{ ref }}
                                       className="px-2 py-1 group hover:bg-surface-300 hover:text-foreground transition flex items-center justify-between"
                                     >
                                       <span className="text-xs truncate max-w-[60%]">{name}</span>

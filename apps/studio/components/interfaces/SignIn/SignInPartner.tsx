@@ -1,5 +1,5 @@
+import { useNavigate } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { useEffect } from 'react'
 
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -10,11 +10,13 @@ import { useTrack } from '@/lib/telemetry/track'
 import { useTrackFunnelError } from '@/lib/telemetry/use-track-funnel-error'
 
 export const SignInPartner = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const track = useTrack()
   const trackFunnelError = useTrackFunnelError()
 
   useEffect(() => {
+    let isMounted = true
+
     ;(async () => {
       const params = new URLSearchParams(window.location.hash.substring(1))
 
@@ -22,6 +24,7 @@ export const SignInPartner = () => {
       const token = params.get('id_token')
 
       const { data } = await auth.getSession()
+      if (!isMounted) return
 
       if (!data.session && partner && token) {
         // partner comes from the URL hash unauthenticated; only registry-known values may
@@ -38,12 +41,18 @@ export const SignInPartner = () => {
             trackFunnelError('signin', classifyApiError('signin', error), 'form')
           }
         } finally {
-          router.replace({ pathname: '/sign-in-mfa', query: { method } })
+          if (isMounted) {
+            navigate({ to: '/sign-in-mfa', search: { method }, replace: true })
+          }
         }
       } else {
-        router.replace({ pathname: '/sign-in' })
+        navigate({ to: '/sign-in', replace: true })
       }
     })()
+
+    return () => {
+      isMounted = false
+    }
   }, [])
 
   return (
