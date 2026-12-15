@@ -176,12 +176,8 @@ export const ProjectUpgradeAlert = () => {
                       Postgres {currentPgVersion}.
                     </p>
                     {isDiskSizeUpdated && (
-                      <Markdown
-                        extLinks
-                        className="text-foreground"
-                        content={`Your current disk size of ${diskAttributes?.attributes.size_gb}GB will also be
-                      [right-sized](${DOCS_URL}/guides/platform/upgrading#disk-sizing) with the upgrade.`}
-                      />
+                      <Markdown className="text-foreground">{`Your current disk size of ${diskAttributes?.attributes.size_gb}GB will also be
+                      [right-sized](${DOCS_URL}/guides/platform/upgrading#disk-sizing) with the upgrade.`}</Markdown>
                     )}
                     {showCollationNotice && (
                       <Admonition

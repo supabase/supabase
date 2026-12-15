@@ -1,4 +1,5 @@
 import type {
+  MutationTelemetryName,
   TelemetryEntrySource,
   TelemetryEvent,
   TelemetryFeatureArea,
@@ -49,6 +50,18 @@ const ACTION_RESOURCE_TYPES: Partial<Record<TelemetryEvent['action'], TelemetryR
   database_schema_visualizer_find_table_clicked: 'table',
   start_project_button_clicked: 'project',
 }
+
+const RESOURCE_ACTION_RESOURCE_TYPES: Partial<Record<string, TelemetryResourceType>> = {
+  api_key_create: 'key',
+  api_key_delete: 'key',
+  project_update: 'project',
+  project_pause: 'project',
+  project_resume: 'project',
+  project_restart: 'project',
+  project_restart_services: 'project',
+  project_transfer: 'project',
+  replica_restart: 'project',
+} satisfies Record<MutationTelemetryName, TelemetryResourceType>
 
 const ACTION_RESOURCE_PREFIXES: ReadonlyArray<readonly [string, TelemetryResourceType]> = [
   ['api_key_', 'key'],
@@ -156,6 +169,12 @@ export function getTelemetryResourceType(
 ): TelemetryResourceType {
   const explicit = ACTION_RESOURCE_TYPES[action]
   if (explicit) return explicit
+
+  if (action === 'resource_action_completed') {
+    const resourceAction = readStringProperty(properties, 'resourceAction')
+    const resourceType = resourceAction && RESOURCE_ACTION_RESOURCE_TYPES[resourceAction]
+    if (resourceType) return resourceType
+  }
 
   if (
     action === 'table_editor_new_item_clicked' &&

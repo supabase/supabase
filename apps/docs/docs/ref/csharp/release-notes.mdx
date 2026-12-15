@@ -3,6 +3,99 @@ id: release-notes
 title: Release Notes
 ---
 
+## 8.17.0 - 2026-12-09
+
+**Features**
+
+- Run the SDK on single-threaded hosts such as Unity WebGL. Supply a `TimeProvider` driven by the host's loop where OS timers never fire ([#1110](https://github.com/supabase/supabase-csharp/issues/1110)).
+- Auth: cancel admin requests with a `CancellationToken` through new `*Async` members of `AdminClient`: `GetUserByIdAsync`, `GetUserAsync`, `InviteUserByEmailAsync`, `DeleteUserAsync`, `CreateUserAsync`, `ListUsersAsync`, `UpdateUserByIdAsync`, `GenerateLinkAsync`, `ListFactorsAsync`, and `DeleteFactorAsync`. The members without the suffix are deprecated and will be removed in v9. `InviteUserByEmailAsync` returns the invited user, and `DeleteUserAsync` returns a `Task` ([#1118](https://github.com/supabase/supabase-csharp/issues/1118)).
+- Auth: cancel stateless requests through new `StatelessClient` members `SettingsAsync`, `CreateUserAsync`, `GetUserByIdAsync`, `ListUsersAsync`, `UpdateUserByIdAsync`, and `DeleteUserAsync`. The members without the suffix are deprecated ([#1113](https://github.com/supabase/supabase-csharp/issues/1113)).
+- Postgrest: narrow the columns read from each row of a to-many relation, with `Select` inside `GetAsync(selection)` ([#1104](https://github.com/supabase/supabase-csharp/issues/1104)).
+- Postgrest: write the database server's time into a date or time column with `ServerTime.Now` ([#1106](https://github.com/supabase/supabase-csharp/issues/1106), [#1114](https://github.com/supabase/supabase-csharp/issues/1114)).
+- Realtime: receive the server's system messages with `AddSystemMessageHandler()`, and ask for one when replication is ready with `BroadcastOptions.ReplicationReady` ([#1119](https://github.com/supabase/supabase-csharp/issues/1119)).
+- Storage: retry downloads that fail transiently, following `StorageClientOptions.MaxAttempts` ([#1100](https://github.com/supabase/supabase-csharp/issues/1100)).
+
+**Fixes**
+
+- Auth: send a secret key (`sb_secret_`) as the `apikey` header on admin calls, so `AdminAuth()` works with a secret key. The legacy `service_role` key is still sent as the bearer token ([#1111](https://github.com/supabase/supabase-csharp/issues/1111)).
+
+## 8.16.0 - 2026-12-07
+
+**Features**
+
+- Read the trace ID of a failed request with `GetTraceId()` or the `TraceId` property of each client's exception, and forward an incoming trace without starting one with `TracePropagation.ForwardOnly` ([#1082](https://github.com/supabase/supabase-csharp/issues/1082)).
+- Auth: drive the OAuth 2.1 server consent flow for the signed-in user with `GetAuthorizationDetailsAsync`, `ApproveAuthorizationAsync`, and `DenyAuthorizationAsync`, and manage the user's grants with `ListGrantsAsync` and `RevokeGrantAsync` ([#1058](https://github.com/supabase/supabase-csharp/issues/1058), [#1095](https://github.com/supabase/supabase-csharp/issues/1095)).
+- Auth: refresh a session from a stored refresh token alone with `RefreshToken(refreshToken)` on the client and `StatelessClient.RefreshToken(refreshToken, options)` ([#1014](https://github.com/supabase/supabase-csharp/issues/1014), [#1096](https://github.com/supabase/supabase-csharp/issues/1096)).
+- Postgrest: retry reads that fail transiently, with backoff. This is on by default. Turn it off with `SupabaseOptions.PostgrestAutoRetry = AutoRetry.Disabled`, or per request with `Retry()`. `SupabaseOptions.PostgrestRetry` is deprecated in favor of `PostgrestAutoRetry` ([#1016](https://github.com/supabase/supabase-csharp/issues/1016)).
+- Postgrest: filter rows matching any or all of several patterns with `Operator.LikeAny`, `LikeAll`, `ILikeAny`, and `ILikeAll` ([#989](https://github.com/supabase/supabase-csharp/issues/989), [#991](https://github.com/supabase/supabase-csharp/issues/991), [#992](https://github.com/supabase/supabase-csharp/issues/992), [#993](https://github.com/supabase/supabase-csharp/issues/993)).
+- Postgrest: filter rows matching a regular expression with `Operator.RegexMatch` and `Operator.RegexIMatch` ([#1007](https://github.com/supabase/supabase-csharp/issues/1007), [#1008](https://github.com/supabase/supabase-csharp/issues/1008)), and rows whose column is distinct from a value with `Operator.IsDistinct` ([#1009](https://github.com/supabase/supabase-csharp/issues/1009)).
+- Postgrest: apply a raw PostgREST filter with `Filter(column, op, criterion)` ([#1010](https://github.com/supabase/supabase-csharp/issues/1010)).
+- Postgrest: chain filters and modifiers on a database function call with `CallFunction` ([#1001](https://github.com/supabase/supabase-csharp/issues/1001)).
+- Postgrest: embed related rows with a typed builder, `Embed` and `RelatedRows` ([#1004](https://github.com/supabase/supabase-csharp/issues/1004)), and read rows narrowed to a selection with `GetAsync(selection)` ([#1025](https://github.com/supabase/supabase-csharp/issues/1025)).
+- Postgrest: write rows from values that set only some columns with `InsertAsync`, `InsertManyAsync`, `UpsertAsync`, `UpsertManyAsync`, and `UpdateAsync` ([#1039](https://github.com/supabase/supabase-csharp/issues/1039)).
+- Postgrest: target another schema from a derived client with `WithSchema`, or from the model with `[Table(..., Schema = ...)]`, and read it back from `Table.Schema` ([#1022](https://github.com/supabase/supabase-csharp/issues/1022), [#1030](https://github.com/supabase/supabase-csharp/issues/1030), [#1035](https://github.com/supabase/supabase-csharp/issues/1035)).
+- Postgrest: run requests as a user from a client scoped to their access token, with `WithAccessToken` ([#1024](https://github.com/supabase/supabase-csharp/issues/1024)), and renew an access token rejected with `401` from its callback, then send the request again ([#1028](https://github.com/supabase/supabase-csharp/issues/1028)).
+- Postgrest: report an embed without a relationship as `FailureHint.Reason.UndefinedRelationship` ([#1031](https://github.com/supabase/supabase-csharp/issues/1031)).
+- Realtime: send HTTP broadcasts through `SupabaseOptions.HttpClient` or `ClientOptions.HttpClient` ([#1081](https://github.com/supabase/supabase-csharp/issues/1081)), with trace context ([#1087](https://github.com/supabase/supabase-csharp/issues/1087)), and read the trace ID of a rejected one from `RealtimeException.TraceId` ([#1089](https://github.com/supabase/supabase-csharp/issues/1089)).
+- Storage: cancel any bucket or file request with a `CancellationToken` through new `*Async` methods, such as `ListBucketsAsync()`, `ListAsync()`, `MoveAsync()`, and `RemoveAsync()`. The methods without the suffix are deprecated ([#1066](https://github.com/supabase/supabase-csharp/issues/1066)).
+- Storage: retry reads that fail transiently, with backoff. `StorageClientOptions.MaxAttempts` defaults to 3, so reads are retried by default. Set it to 1 to send each request once. `StorageClientOptions.Retry` is deprecated ([#1080](https://github.com/supabase/supabase-csharp/issues/1080)).
+- Storage: upload a large file in chunks that can be paused, resumed, cancelled, and recovered after a restart with `StartResumableUpload()`, `ListResumableUploadsAsync()`, and `ResumeResumableUploadAsync()`. `UploadOrResume()` is deprecated ([#1076](https://github.com/supabase/supabase-csharp/issues/1076), [#1094](https://github.com/supabase/supabase-csharp/issues/1094)).
+- Storage: download a file as a stream with `DownloadStreamAsync()` ([#1062](https://github.com/supabase/supabase-csharp/issues/1062)).
+- Storage: report how many bytes an upload or a download has moved through `FileOptions.Progress` and `DownloadRequestOptions.Progress`, with the new `DownloadAsync()`, `DownloadToFileAsync()`, `DownloadPublicAsync()`, and `DownloadPublicToFileAsync()` ([#1072](https://github.com/supabase/supabase-csharp/issues/1072)).
+- Storage: check whether a file exists with `ExistsAsync()` ([#821](https://github.com/supabase/supabase-csharp/issues/821)).
+- Storage: retrieve the details of a specific version of a file with `GetVersionInfoAsync()` ([#1019](https://github.com/supabase/supabase-csharp/issues/1019)), delete one with `RemoveVersionAsync()` ([#1046](https://github.com/supabase/supabase-csharp/issues/1046)), and move or copy one with `DestinationOptions.SourceVersionId` ([#941](https://github.com/supabase/supabase-csharp/issues/941)).
+- Storage: `DownloadVersionAsync()` is deprecated in favor of `DownloadSpecificVersionAsync()`, which also takes `DownloadRequestOptions` ([#1093](https://github.com/supabase/supabase-csharp/issues/1093)).
+
+**Fixes**
+
+- Avoid creating `HttpClient`s at startup and working on background threads, and stop hanging on single-threaded hosts ([#923](https://github.com/supabase/supabase-csharp/issues/923), [#1032](https://github.com/supabase/supabase-csharp/issues/1032)).
+- Send W3C `baggage` on every runtime, whatever propagator the app configured ([#965](https://github.com/supabase/supabase-csharp/issues/965)), and record a client span and a duration for each retry attempt ([#1085](https://github.com/supabase/supabase-csharp/issues/1085)).
+- Keep an `Authorization` header set in `SupabaseOptions.Headers` on the Realtime handshake ([#1055](https://github.com/supabase/supabase-csharp/issues/1055)).
+- `From<T>().On()` listens to changes in the table's own schema instead of always `public` ([#1035](https://github.com/supabase/supabase-csharp/issues/1035)).
+- Postgrest: count rows in the configured schema ([#1021](https://github.com/supabase/supabase-csharp/issues/1021)), keep the cache of a table separate per schema ([#1029](https://github.com/supabase/supabase-csharp/issues/1029)), and stop sending the API key in the query string ([#1036](https://github.com/supabase/supabase-csharp/issues/1036)).
+- Realtime: send HTTP broadcasts through `SupabaseOptions.Proxy` ([#1086](https://github.com/supabase/supabase-csharp/issues/1086)).
+- Storage: close the local file after a failed upload ([#1067](https://github.com/supabase/supabase-csharp/issues/1067)), and render the image when downloading bytes with transform options ([#1063](https://github.com/supabase/supabase-csharp/issues/1063)).
+
+## 8.15.0 - 2026-11-30
+
+**Features**
+
+- Add `SupabaseOptions.TimeProvider` and a `TimeProvider` option on each client, the clock the SDK's timers, delays, and timeouts wait on ([#844](https://github.com/supabase/supabase-csharp/issues/844)).
+- Use lowercase names for the diagnostics sources, meters, and log categories (`supabase.gotrue`, `supabase.postgrest`, `supabase.storage`, `supabase.functions`, `supabase.realtime`), and record `http.client.request.duration` in every client. Update any listener that subscribes to the old names, such as `Supabase.Gotrue` ([#842](https://github.com/supabase/supabase-csharp/issues/842), [#916](https://github.com/supabase/supabase-csharp/issues/916), [#840](https://github.com/supabase/supabase-csharp/issues/840)).
+- Identify the SDK and its environment (platform, architecture, runtime, framework) in a structured `X-Client-Info` header ([#937](https://github.com/supabase/supabase-csharp/issues/937)).
+- Postgrest: read the rows of a query as CSV with `GetCsvAsync` ([#928](https://github.com/supabase/supabase-csharp/issues/928)) or as GeoJSON features with `GetGeoJsonAsync` ([#935](https://github.com/supabase/supabase-csharp/issues/935)).
+- Postgrest: get the execution plan of a read with `ExplainAsync` ([#929](https://github.com/supabase/supabase-csharp/issues/929)), and run a request as a dry run that rolls its changes back with `DryRun` ([#930](https://github.com/supabase/supabase-csharp/issues/930)).
+- Realtime: store a broadcast for replay with `SendPersistedAsync()` and `HttpSendPersistedAsync()` on a private channel ([#850](https://github.com/supabase/supabase-csharp/issues/850), [#914](https://github.com/supabase/supabase-csharp/issues/914)).
+- Realtime: complete `Subscribe()` only once the database change listeners are streaming, with `WaitForPostgresChanges()` ([#942](https://github.com/supabase/supabase-csharp/issues/942)).
+- Storage: create, list, and delete analytics buckets with `Storage.Analytics` ([#848](https://github.com/supabase/supabase-csharp/issues/848), [#856](https://github.com/supabase/supabase-csharp/issues/856), [#829](https://github.com/supabase/supabase-csharp/issues/829)).
+- Storage: manage the namespaces of an analytics bucket through its Iceberg catalog, `Storage.Analytics.From()`: create, list, load, check, and delete ([#887](https://github.com/supabase/supabase-csharp/issues/887), [#888](https://github.com/supabase/supabase-csharp/issues/888), [#921](https://github.com/supabase/supabase-csharp/issues/921), [#883](https://github.com/supabase/supabase-csharp/issues/883), [#885](https://github.com/supabase/supabase-csharp/issues/885)).
+- Storage: manage Iceberg tables: create, list, load, check, delete, and commit a new schema or partition spec ([#895](https://github.com/supabase/supabase-csharp/issues/895), [#905](https://github.com/supabase/supabase-csharp/issues/905), [#897](https://github.com/supabase/supabase-csharp/issues/897), [#899](https://github.com/supabase/supabase-csharp/issues/899), [#900](https://github.com/supabase/supabase-csharp/issues/900), [#906](https://github.com/supabase/supabase-csharp/issues/906)).
+- Storage: create, list, retrieve, and delete vector buckets with `Storage.Vectors` ([#874](https://github.com/supabase/supabase-csharp/issues/874), [#875](https://github.com/supabase/supabase-csharp/issues/875), [#926](https://github.com/supabase/supabase-csharp/issues/926), [#830](https://github.com/supabase/supabase-csharp/issues/830)).
+- Storage: create, list, retrieve, and delete vector indexes, and scope vector operations to an index with `Vectors.From().Index()` ([#845](https://github.com/supabase/supabase-csharp/issues/845), [#862](https://github.com/supabase/supabase-csharp/issues/862), [#860](https://github.com/supabase/supabase-csharp/issues/860), [#836](https://github.com/supabase/supabase-csharp/issues/836), [#847](https://github.com/supabase/supabase-csharp/issues/847)).
+- Storage: put, get, list, query, and delete vectors in a vector index, and scan an index in parallel segments ([#876](https://github.com/supabase/supabase-csharp/issues/876), [#863](https://github.com/supabase/supabase-csharp/issues/863), [#866](https://github.com/supabase/supabase-csharp/issues/866), [#877](https://github.com/supabase/supabase-csharp/issues/877), [#858](https://github.com/supabase/supabase-csharp/issues/858), [#878](https://github.com/supabase/supabase-csharp/issues/878), [#869](https://github.com/supabase/supabase-csharp/issues/869)).
+- Storage: set a bucket's versioning status with `BucketUpsertOptions.VersioningStatus` and read it from `Bucket.VersioningStatus` ([#924](https://github.com/supabase/supabase-csharp/issues/924)), and list earlier versions and delete markers with `NoncurrentVersions` and `DeleteMarkers` on `SearchOptions` and `SearchV2Options` ([#939](https://github.com/supabase/supabase-csharp/issues/939)).
+- Storage: download a specific version of a file ([#940](https://github.com/supabase/supabase-csharp/issues/940)).
+- Storage: get, update, and delete a bucket's lifecycle policy with `GetBucketLifecycleAsync()`, `UpdateBucketLifecycleAsync()`, and `DeleteBucketLifecycleAsync()` ([#890](https://github.com/supabase/supabase-csharp/issues/890), [#904](https://github.com/supabase/supabase-csharp/issues/904), [#852](https://github.com/supabase/supabase-csharp/issues/852)).
+
+**Fixes**
+
+- Postgrest: report missing functions and tables under the right failure reason ([#931](https://github.com/supabase/supabase-csharp/issues/931)).
+- Storage: encode object keys in request URLs ([#892](https://github.com/supabase/supabase-csharp/issues/892)), replace the local file on download ([#851](https://github.com/supabase/supabase-csharp/issues/851)), and never resume on the caller's synchronization context when reading a response ([#868](https://github.com/supabase/supabase-csharp/issues/868)).
+- Storage: keep the metadata of a resumable upload from a local file ([#891](https://github.com/supabase/supabase-csharp/issues/891)), and send its cache control ([#920](https://github.com/supabase/supabase-csharp/issues/920)).
+- Storage: set `SupabaseStorageException.Code` to the Iceberg error type for Iceberg catalog errors ([#882](https://github.com/supabase/supabase-csharp/issues/882)).
+
+## 8.14.0 - 2026-11-23
+
+**Features**
+
+- Send a new unsampled `traceparent` with each request when no trace is active, so the Supabase logs of every request carry a trace ID ([#815](https://github.com/supabase/supabase-csharp/issues/815)).
+- Realtime: use protocol 2.0.0 with `ClientOptions.ProtocolVersion = ProtocolVersion.V2`, and broadcast bytes with `SendBinary()`, read from `BaseBroadcast.BinaryPayload` ([#814](https://github.com/supabase/supabase-csharp/issues/814)).
+- Storage: purge the CDN cache of every bucket in the project with `PurgeProjectCacheAsync()` ([#822](https://github.com/supabase/supabase-csharp/issues/822)).
+
+**Fixes**
+
+- Realtime: `Send()` returns `false` when the server replies with an error ([#816](https://github.com/supabase/supabase-csharp/issues/816)), completes when the reply is already in ([#817](https://github.com/supabase/supabase-csharp/issues/817)), and keeps a message that arrives before the first heartbeat ([#820](https://github.com/supabase/supabase-csharp/issues/820)).
+
 ## 8.13.0 - 2026-11-19
 
 **Features**
@@ -223,7 +316,7 @@ Major release. All `Supabase.*` packages are versioned in lockstep. See the [mig
 
 **Features**
 
-- Add the `Supabase.Extensions.DependencyInjection` package for DI registration. See [`AddSupabase()`](/docs/reference/csharp/initializing) ([#387](https://github.com/supabase/supabase-csharp/issues/387)).
+- Add the `Supabase.Extensions.DependencyInjection` package for DI registration. See [`AddSupabase()`](/docs/reference/csharp/initializing-dependency-injection) ([#387](https://github.com/supabase/supabase-csharp/issues/387)).
 - Add retry/backoff and injectable `HttpClient` support across all services ([#383](https://github.com/supabase/supabase-csharp/issues/383)).
 - Support publishable and secret API keys ([#397](https://github.com/supabase/supabase-csharp/issues/397)).
 - Gotrue: support async session persistence ([#399](https://github.com/supabase/supabase-csharp/issues/399)) and soft-delete on admin `DeleteUser` ([#402](https://github.com/supabase/supabase-csharp/issues/402)).

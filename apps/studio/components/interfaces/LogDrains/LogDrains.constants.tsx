@@ -70,8 +70,6 @@ export const LOG_DRAIN_TYPES = [
   },
 ] as const
 
-export const LOG_DRAIN_SOURCE_VALUES = LOG_DRAIN_TYPES.map((source) => source.value)
-
 export const DATADOG_REGIONS = [
   {
     label: 'AP1',
@@ -122,20 +120,4 @@ export const LAST9_REGIONS = [
   },
 ] as const
 
-export type LogDrainDatadogConfig = {
-  api_key: string
-  region: string
-}
-
-export type LogDrainWebhookConfig = {
-  url: string
-}
-
 export const OTLP_PROTOCOLS = [{ label: 'HTTP/Protobuf', value: 'http/protobuf' }] as const
-
-export type LogDrainOtlpConfig = {
-  endpoint: string
-  protocol?: string
-  gzip?: boolean
-  headers?: Record<string, string>
-}

@@ -108,6 +108,7 @@ const getPipelineData = (): PipelineResponse => ({
   destination_id: 7,
   destination_name: 'Analytics',
   replicator_id: 9,
+  lifecycle_state: 'ready',
   config: {
     publication_name: 'analytics',
     table_sync_copy: { type: 'include_tables', table_ids: pipelineTableIds },

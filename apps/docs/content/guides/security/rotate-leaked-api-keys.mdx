@@ -4,7 +4,7 @@ title: 'Rotate a leaked API key'
 description: 'Stop a leaked or compromised API key from granting access to your project without breaking the components that use it: create a new key, retire the old one.'
 ---
 
-Replace a leaked secret key or `service_role` key with a new secret key, then retire the compromised key so it stops granting access to your project. To learn what each key type can access, see [API keys](/docs/guides/getting-started/api-keys).
+Replace a leaked secret key or `service_role` key with a new secret key, then retire the compromised key so it stops granting access to your project.
 
 ## Prerequisites
 
@@ -17,7 +17,7 @@ To follow the Management API path, you also need:
 
 ## Procedure
 
-To rotate the key, create a new secret key, replace the compromised key with it, then retire the compromised key.
+To rotate the key, work through the stages below in order.
 
 If someone is actively using the leaked key, retire it right away with the steps in [Retire the compromised key](#retire-the-compromised-key), even though components that still use it stop working until you replace it.
 
@@ -140,10 +140,3 @@ To finish the move off the old keys, see these pages:
 - [API keys](/docs/guides/getting-started/api-keys): check what each key type can access.
 - [Migrating to new API keys](/docs/guides/getting-started/migrating-to-new-api-keys): move your clients to publishable and secret keys.
 - [JWT signing keys](/docs/guides/auth/signing-keys#getting-started): revoke the legacy JWT secret.
-
-## Related resources
-
-To read more about how keys reach your services, see these pages:
-
-- [Service-to-service calls](/docs/guides/functions/auth#service-to-service-calls): name the secret key an Edge Function accepts.
-- [Personal access tokens](/docs/guides/platform/personal-access-tokens): scope the token you use to manage keys.

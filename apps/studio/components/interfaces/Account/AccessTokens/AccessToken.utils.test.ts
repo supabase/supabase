@@ -9,7 +9,6 @@ import {
   getRealAccess,
   getResourcePermissions,
   handleSortChange,
-  mapPermissionToFGA,
 } from './AccessToken.utils'
 
 // Mock PERMISSION_LIST so tests are deterministic and don't break when shared-types updates
@@ -212,25 +211,6 @@ describe('filterAndSortTokens', () => {
     const original = [...tokens]
     filterAndSortTokens(tokens, '', 'created_at:asc')
     expect(tokens).toEqual(original)
-  })
-})
-
-// --- mapPermissionToFGA ---
-
-describe('mapPermissionToFGA', () => {
-  it('should return the permission id for a matching scope:resource + action', () => {
-    const result = mapPermissionToFGA('organization:billing', 'read')
-    expect(result).toEqual(['org-billing-read'])
-  })
-
-  it('should return empty array when no permission matches', () => {
-    const result = mapPermissionToFGA('nonexistent:resource', 'read')
-    expect(result).toEqual([])
-  })
-
-  it('should return empty array when action does not match', () => {
-    const result = mapPermissionToFGA('organization:billing', 'delete')
-    expect(result).toEqual([])
   })
 })
 
