@@ -111,6 +111,28 @@ describe('SmtpForm', () => {
     expect(screen.getByDisplayValue('Renamed sender')).toBeInTheDocument()
   })
 
+  test('treats the saved port as the baseline, so editing it back to the saved value is clean', async () => {
+    mockAuthConfig(SMTP_CONFIGURED_CONFIG)
+    mockUpdateAuthConfig(() => {})
+
+    customRender(<SmtpForm />)
+
+    const senderName = await screen.findByDisplayValue('Example')
+    await userEvent.clear(senderName)
+    await userEvent.type(senderName, 'Renamed sender')
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull())
+
+    const port = screen.getByDisplayValue('587')
+    await userEvent.clear(port)
+    await userEvent.type(port, '588')
+    expect(await screen.findByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+
+    await userEvent.clear(port)
+    await userEvent.type(port, '587')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull())
+  })
+
   test('locks the fields while a save is in flight', async () => {
     mockAuthConfig(SMTP_CONFIGURED_CONFIG)
     let releaseSave: () => void = () => {}

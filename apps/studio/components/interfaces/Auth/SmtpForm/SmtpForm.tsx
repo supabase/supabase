@@ -175,10 +175,12 @@ export const SmtpForm = () => {
         onSuccess: () => {
           toast.success('Successfully updated settings')
           // Treat what was just saved as the new baseline, otherwise the form stays dirty.
-          // The password is write-only, so it always resets to empty.
+          // The password is write-only, so it always resets to empty. The port input holds strings
+          // but the schema coerces it to a number, so convert it back or editing the port away
+          // and back to its saved value would stay dirty.
           form.reset(
             (ENABLE_SMTP
-              ? { ...values, SMTP_PASS: '' }
+              ? { ...values, SMTP_PASS: '', SMTP_PORT: String(values.SMTP_PORT) }
               : { ...generateFormValues(), ENABLE_SMTP: false }) as SmtpFormValues
           )
           onSuccess?.()
