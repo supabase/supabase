@@ -13,8 +13,8 @@
 # (accepts either a short name like 'pg17' or 'docker-compose.pg17.yml')
 #
 # Usage:
-#   sh run.sh start                  # docker compose up -d --wait
-#   sh run.sh stop                   # docker compose down
+#   sh run.sh start                  # docker compose up -d --wait --remove-orphans
+#   sh run.sh stop                   # docker compose down --remove-orphans
 #   sh run.sh restart [service]      # restart the stack (or named services)
 #   sh run.sh restart --except <svc>...  # restart all services except the named ones
 #   sh run.sh recreate [service]     # stop then start (or force-recreate one service)
@@ -130,11 +130,15 @@ CMD="${1:-help}"
 [ "$#" -gt 0 ] && shift
 
 case "$CMD" in
+    # --remove-orphans: 'config add' and 'config remove' can take a service out
+    # of the stack (the pgbouncer override drops supavisor, for example).
+    # Without the flag, the container of that service keeps running and holds
+    # its host ports.
     start|up)
-        exec docker compose up -d --wait "$@"
+        exec docker compose up -d --wait --remove-orphans "$@"
         ;;
     stop|down)
-        exec docker compose down "$@"
+        exec docker compose down --remove-orphans "$@"
         ;;
     restart)
         if [ "${1:-}" = "--except" ]; then
@@ -155,8 +159,8 @@ case "$CMD" in
             exec docker compose up -d --wait --force-recreate --no-deps $services
         fi
         if [ $# -eq 0 ]; then
-            docker compose down
-            exec docker compose up -d --wait
+            docker compose down --remove-orphans
+            exec docker compose up -d --wait --remove-orphans
         fi
         # Single-service recreate: force-recreate the named services only,
         # leave their dependencies running.
@@ -268,8 +272,8 @@ case "$CMD" in
 Usage: $(basename "$0") <command>
 
 Commands:
-  start                 Start the stack (docker compose up -d --wait)
-  stop                  Stop the stack (docker compose down)
+  start                 Start the stack (docker compose up -d --wait --remove-orphans)
+  stop                  Stop the stack (docker compose down --remove-orphans)
   restart [service]     Restart the stack (or named services)
   restart --except <svc>...
                         Restart all services except the named ones
