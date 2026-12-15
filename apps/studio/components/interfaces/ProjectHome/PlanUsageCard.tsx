@@ -1,5 +1,5 @@
-import { ChevronRight } from 'lucide-react'
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
+import { ChevronRightIcon } from 'lucide-react'
 import { cn } from 'ui'
 
 import { UpgradePlanButton } from '@/components/ui/UpgradePlanButton'
@@ -133,7 +133,9 @@ const CompactMetricRow = ({
 
   return (
     <Link
-      href={`/org/${orgSlug}/usage#${config.anchor}`}
+      to="/org/$slug/usage"
+      params={{ slug: orgSlug ?? '_' }}
+      hash={config.anchor}
       className="group/row block hover:bg-surface-200 transition-colors"
     >
       <div className="flex items-center justify-between gap-2 py-2 border-0">
@@ -149,7 +151,7 @@ const CompactMetricRow = ({
             <span className="text-muted"> / </span>
             <span className="text-foreground-lighter">{formatted.limit}</span>
           </span>
-          <ChevronRight
+          <ChevronRightIcon
             size={12}
             strokeWidth={1.5}
             className="text-foreground w-0 ml-0 opacity-0 overflow-hidden group-hover/row:w-3 group-hover/row:ml-1 group-hover/row:opacity-100 transition-all"

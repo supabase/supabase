@@ -1,5 +1,4 @@
 import { useParams } from 'common'
-import Image from 'next/image'
 import { Alert, AlertDescription, AlertTitle, WarningIcon } from 'ui'
 
 import { Markdown } from '@/components/interfaces/Markdown'
@@ -15,19 +14,17 @@ export const CLSPreview = () => {
   return (
     <div className="flex flex-col gap-2">
       <div className="mb-4 flex flex-col gap-y-2">
-        <Markdown
-          className="text-foreground-light max-w-full"
-          content={`[Postgres Column-Level Privileges](${DOCS_URL}/guides/auth/column-level-security) is a feature of Postgres that allows you to grant or revoke privileges on tables and columns based on user roles.`}
-        />
-        <Markdown
-          className="text-foreground-light max-w-full"
-          content={`This is an advanced feature and should be used with caution. Unless you have a very specific use case, we recommend just using [Row-Level Security](${DOCS_URL}${docsRowLevelSecurityGuidePath}).`}
-        />
+        <Markdown className="text-foreground-light max-w-full">
+          {`[Postgres Column-Level Privileges](${DOCS_URL}/guides/auth/column-level-security) is a feature of Postgres that allows you to grant or revoke privileges on tables and columns based on user roles.`}
+        </Markdown>
+        <Markdown className="text-foreground-light max-w-full">
+          {`This is an advanced feature and should be used with caution. Unless you have a very specific use case, we recommend just using [Row-Level Security](${DOCS_URL}${docsRowLevelSecurityGuidePath}).`}
+        </Markdown>
         <Alert variant="warning" className="mt-2">
           <WarningIcon />
           <AlertTitle>
             Changes to column privileges will not be reflected in migrations when running{' '}
-            <code className="text-code-inline">supabase db diff</code>.
+            <code>supabase db diff</code>.
           </AlertTitle>
           <AlertDescription>
             Column privileges are not supported in the current version of the Supabase CLI.
@@ -36,11 +33,11 @@ export const CLSPreview = () => {
           </AlertDescription>
         </Alert>
       </div>
-      <Image
+      <img
         src={`${BASE_PATH}/img/previews/cls-preview.png`}
         width={1860}
         height={970}
-        alt="api-docs-side-panel-preview"
+        alt="Column-level privileges table with Select, Insert, Update, and Delete toggles per column"
         className="rounded-sm border"
       />
       <div className="space-y-2 mt-4!">

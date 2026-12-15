@@ -1,17 +1,15 @@
 import { ident, safeSql } from '@supabase/pg-meta'
-import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { databaseKeys } from './keys'
-import { executeSql } from '@/data/sql/execute-sql-mutation'
-import type { ResponseError } from '@/types'
+import { grantedQueryOptions } from '@/data/granted-query-options'
+import { executeSql, type PgMetaReadGrant } from '@/data/sql/execute-sql-mutation'
 
-export type OrioleDbUndoSizeVariables = {
-  projectRef?: string
+type OrioleDbUndoSizeVariables = {
+  projectRef: string
+  grant: PgMetaReadGrant
   connectionString?: string | null
 }
-
-export type OrioleDbUndoSizeError = ResponseError
 
 const functionSchema = z.array(z.object({ schema: z.string() })).max(1)
 const undoSizeSchema = z.tuple([
@@ -23,11 +21,9 @@ const undoSizeSchema = z.tuple([
 ])
 
 async function getOrioleDbUndoSize(
-  { projectRef, connectionString }: OrioleDbUndoSizeVariables,
+  { projectRef, connectionString, grant }: OrioleDbUndoSizeVariables,
   signal?: AbortSignal
 ) {
-  if (!projectRef) throw new Error('projectRef is required')
-
   const { result: functions } = await executeSql<unknown>(
     {
       projectRef,
@@ -48,6 +44,9 @@ async function getOrioleDbUndoSize(
           AND proc.pronargs = 0
           AND proc.prokind = 'f'
       `,
+      sqlOrigin: 'studio',
+      queryName: 'orioledb-undo-size-function',
+      grant,
       queryKey: ['orioledb-undo-size-function'],
     },
     signal
@@ -64,6 +63,9 @@ async function getOrioleDbUndoSize(
         SELECT COALESCE(SUM(undo_size), 0)::bigint AS undo_size
         FROM ${ident(undoFunction.schema)}.orioledb_undo_size()
       `,
+      sqlOrigin: 'studio',
+      queryName: 'orioledb-undo-size',
+      grant,
       queryKey: ['orioledb-undo-size'],
     },
     signal
@@ -72,14 +74,14 @@ async function getOrioleDbUndoSize(
   return undoSizeSchema.parse(result)[0].undo_size
 }
 
-export type OrioleDbUndoSizeData = Awaited<ReturnType<typeof getOrioleDbUndoSize>>
-
 export const orioleDbUndoSizeQueryOptions = ({
   projectRef,
   connectionString,
-}: OrioleDbUndoSizeVariables) =>
-  queryOptions({
+  grant,
+}: Omit<OrioleDbUndoSizeVariables, 'grant'> & { grant?: PgMetaReadGrant }) =>
+  grantedQueryOptions<number | null, Error>({
     queryKey: databaseKeys.orioleDbUndoSize(projectRef, connectionString),
-    queryFn: ({ signal }) => getOrioleDbUndoSize({ projectRef, connectionString }, signal),
-    enabled: !!projectRef,
+    queryFn: grant
+      ? ({ signal }) => getOrioleDbUndoSize({ projectRef, connectionString, grant }, signal)
+      : undefined,
   })

@@ -5,6 +5,7 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { AlertError } from '@/components/ui/AlertError'
 import { orioleDbUndoSizeQueryOptions } from '@/data/database/orioledb-undo-size-query'
+import { useGrant } from '@/lib/grants'
 import { formatBytes } from '@/lib/helpers'
 
 type OrioleDbUndoLogSizeProps = {
@@ -13,13 +14,24 @@ type OrioleDbUndoLogSizeProps = {
 }
 
 export const OrioleDbUndoLogSize = ({ projectRef, connectionString }: OrioleDbUndoLogSizeProps) => {
+  const readGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef },
+    { variant: 'read' }
+  )
   const { data, isPending, isError, error } = useQuery(
-    orioleDbUndoSizeQueryOptions({ projectRef, connectionString })
+    orioleDbUndoSizeQueryOptions({ projectRef, connectionString, grant: readGrant.grant })
   )
 
-  if (isError) {
+  if (readGrant.status === 'denied') return null
+
+  if (isError || readGrant.status === 'error') {
     return (
-      <AlertError projectRef={projectRef} error={error} subject="Failed to load undo log size" />
+      <AlertError
+        projectRef={projectRef}
+        error={readGrant.status === 'error' ? readGrant.error : error}
+        subject="Failed to load undo log size"
+      />
     )
   }
 

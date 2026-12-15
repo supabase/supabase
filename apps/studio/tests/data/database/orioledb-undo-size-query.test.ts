@@ -5,8 +5,16 @@ import { z } from 'zod'
 
 import { orioleDbUndoSizeQueryOptions } from '@/data/database/orioledb-undo-size-query'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+import { testGrant } from '@/tests/lib/test-grant'
 
-const variables = { projectRef: 'default', connectionString: 'encrypted-connection' }
+const variables = {
+  projectRef: 'default',
+  grant: testGrant('POST /platform/pg-meta/{ref}/query', {
+    projectRef: 'default',
+    variant: 'read',
+  }),
+  connectionString: 'encrypted-connection',
+}
 
 const fetchUndoSize = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })

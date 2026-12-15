@@ -3,19 +3,14 @@ import { toast } from 'sonner'
 
 import { sslEnforcementKeys } from './keys'
 import { configKeys } from '@/data/config/keys'
-import { handleError, put } from '@/data/fetchers'
+import { handleError, put, unguarded } from '@/data/fetchers'
 import { jitDbAccessKeys } from '@/data/jit-db-access/keys'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type SSLEnforcementUpdateVariables = {
   projectRef: string
   requestedConfig: { database: boolean }
-}
-
-export type SSLEnforcementUpdateResponse = {
-  appliedSuccessfully: boolean
-  currentConfig: { database: boolean }
-  error?: any
 }
 
 export async function updateSSLEnforcement({
@@ -27,6 +22,7 @@ export async function updateSSLEnforcement({
   const { data, error } = await put(`/v1/projects/{ref}/ssl-enforcement`, {
     params: { path: { ref: projectRef } },
     body: { requestedConfig },
+    grant: unguarded.migrating,
   })
 
   if (error) handleError(error)
@@ -40,12 +36,12 @@ export const useSSLEnforcementUpdateMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<SSLEnforcementUpdateData, ResponseError, SSLEnforcementUpdateVariables>,
+  UseCustomMutationOptions<SSLEnforcementUpdateData, StudioError, SSLEnforcementUpdateVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<SSLEnforcementUpdateData, ResponseError, SSLEnforcementUpdateVariables>({
+  return useMutation<SSLEnforcementUpdateData, StudioError, SSLEnforcementUpdateVariables>({
     mutationFn: (vars) => updateSSLEnforcement(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables

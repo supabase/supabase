@@ -47,8 +47,8 @@ export const useIsAwsNimbusCloudProvider = () => {
   return isAwsNimbus
 }
 
-export const useIsOrioleDb = () => {
-  const { data: project } = useSelectedProjectQuery()
+export const useIsOrioleDb = ({ enabled = true } = {}) => {
+  const { data: project } = useSelectedProjectQuery({ enabled })
   const isOrioleDb = isOrioleDbVersion(project?.dbVersion)
   return isOrioleDb
 }

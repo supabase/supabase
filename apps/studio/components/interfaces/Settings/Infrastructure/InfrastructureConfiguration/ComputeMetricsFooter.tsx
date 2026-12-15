@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { metricColor } from './InstanceNode.utils'
@@ -28,20 +28,20 @@ export const ComputeMetricsFooter = ({
     projectRef: ref,
   })
 
-  const observabilityUrl = `/project/${ref}/observability/database`
   const hasConnectionMetrics = isConnectionsAvailable && connections !== null && connections.max > 0
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Link
-          href={observabilityUrl}
+          to="/project/$ref/observability/database"
+          params={{ ref: ref ?? '_' }}
           className="border-t px-3 py-2 hover:bg-surface-200 transition flex items-center gap-x-3 text-xs"
         >
           {/* Stable live region: announces loading/unavailability, never the polled values */}
           <span role="status" className="sr-only">
-            {isMetricsLoading && 'Loading metrics'}
-            {!isMetricsLoading && isMetricsError && 'Metrics unavailable'}
+            {isMetricsLoading && <span>Loading metrics</span>}
+            {!isMetricsLoading && isMetricsError && <span>Metrics unavailable</span>}
             {!isMetricsLoading && !isMetricsError && (
               <>
                 {cpu === null && 'CPU unavailable. '}

@@ -1,5 +1,5 @@
 import { useParams } from 'common'
-import { Table2, Trash2 } from 'lucide-react'
+import { Table2Icon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { useFieldArray, useFormState, useWatch, type Control } from 'react-hook-form'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Button, cn } from 'ui'
@@ -73,11 +73,13 @@ const TableOptionsSkeleton = () => (
 
 interface TableOptionsProps {
   control: Control<DestinationPanelSchemaType>
+  clusterId?: string
+  showLoadError?: boolean
 }
 
-export const TableOptions = ({ control }: TableOptionsProps) => {
+export const TableOptions = ({ control, clusterId, showLoadError = true }: TableOptionsProps) => {
   const { ref: projectRef } = useParams()
-  const sourceId = useReplicationSourceId({ projectRef })
+  const sourceId = useReplicationSourceId({ projectRef, clusterId })
   const publicationName = useWatch({ control, name: 'publicationName' })
   const tableOptions = useWatch({ control, name: 'tableOptions' }) ?? []
   const [expandedTableId, setExpandedTableId] = useState<number>()
@@ -90,6 +92,7 @@ export const TableOptions = ({ control }: TableOptionsProps) => {
     isSuccess: isPublicationSuccess,
   } = useReplicationPublicationQuery({
     projectRef,
+    clusterId,
     sourceId,
     publicationName,
   })
@@ -133,7 +136,7 @@ export const TableOptions = ({ control }: TableOptionsProps) => {
   const shouldResolvePartitionAncestry =
     selectedPublication?.config.type === 'tables' && tablesNeedingPartitionAncestry.size > 0
   const { data: sourceTables = [], isPending: isSourceTablesPending } = useReplicationTablesQuery(
-    { projectRef, sourceId },
+    { projectRef, clusterId, sourceId },
     {
       enabled: unavailableTableOptions.length > 0 || shouldResolvePartitionAncestry,
     }
@@ -158,6 +161,8 @@ export const TableOptions = ({ control }: TableOptionsProps) => {
   }
 
   if (isPublicationError) {
+    if (!showLoadError) return null
+
     return (
       <Admonition
         type="warning"
@@ -204,6 +209,7 @@ export const TableOptions = ({ control }: TableOptionsProps) => {
               isPublicationColumnsPending,
               publishedColumnNames,
               tableId: table.id,
+              clusterId,
             }
 
             return (
@@ -213,7 +219,7 @@ export const TableOptions = ({ control }: TableOptionsProps) => {
                   className="px-3.5 py-3 font-normal hover:bg-surface-200 hover:no-underline [&>svg]:text-foreground-lighter"
                 >
                   <span className="flex min-w-0 items-center gap-3.5">
-                    <Table2
+                    <Table2Icon
                       size={16}
                       strokeWidth={1.5}
                       className="shrink-0 text-foreground-lighter"
@@ -271,7 +277,11 @@ export const TableOptions = ({ control }: TableOptionsProps) => {
               className="flex items-center justify-between gap-3 border-t px-3.5 py-3"
             >
               <span className="flex min-w-0 items-center gap-3.5">
-                <Table2 size={16} strokeWidth={1.5} className="shrink-0 text-foreground-lighter" />
+                <Table2Icon
+                  size={16}
+                  strokeWidth={1.5}
+                  className="shrink-0 text-foreground-lighter"
+                />
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="truncate text-sm font-medium text-foreground">
                     {sourceTable ? tableLabel(sourceTable) : 'Previously configured table'}
@@ -282,7 +292,7 @@ export const TableOptions = ({ control }: TableOptionsProps) => {
               <Button
                 type="button"
                 variant="default"
-                icon={<Trash2 size={14} />}
+                icon={<Trash2Icon size={14} />}
                 onClick={() => remove(index)}
               >
                 Remove

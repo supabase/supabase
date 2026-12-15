@@ -16,14 +16,14 @@ Push notifications are an important part of any mobile app. They allow you to se
   <TabPanel id="expo" label="Expo Push Notifications">
     [Expo](https://docs.expo.dev/push-notifications/overview/) makes implementing push notifications easy. All the hassle with device information and communicating with Firebase Cloud Messaging (FCM) or Apple Push Notification Service (APNs) is done behind the scenes. This allows you to treat Android and iOS notifications in the same way and save time both on the frontend and backend.
 
-    Find the example code on [GitHub](https://github.com/supabase/supabase/blob/master/examples/user-management/expo-push-notifications/).
+    Find the example code on [GitHub](https://github.com/supabase/supabase/tree/master/examples/user-management/expo-push-notifications).
 
     ## Supabase setup
 
     - [Create a new Supabase project](https://database.new).
     - Link your project: `supabase link --project-ref your-supabase-project-ref`
     - Start Supabase locally: `supabase start`
-    - Push up the schema: `supabase db push` (schema is defined in [supabase/migrations](https://github.com/supabase/supabase/blob/master/examples/user-management/expo-push-notifications/supabase/migrations/))
+    - Push up the schema: `supabase db push --remote` (schema is defined in [supabase/migrations](https://github.com/supabase/supabase/blob/master/examples/user-management/expo-push-notifications/supabase/migrations/))
 
     ## Expo setup
 
@@ -35,7 +35,7 @@ Push notifications are an important part of any mobile app. They allow you to se
     1. [Create a build for your physical device](https://docs.expo.dev/develop/development-builds/create-a-build/#create-a-build-for-the-device)
     1. Start the development server for your project: `npx expo start --dev-client`
     1. Scan the QR code shown in the terminal with your physical device.
-    1. Sign up/in to create a user in Supabase Auth.
+    1. Sign up/in to create a user in [Supabase Auth](/docs/guides/auth).
 
     ## Enhanced security for push notifications
 
@@ -123,7 +123,7 @@ Push notifications are an important part of any mobile app. They allow you to se
 
     This guide will show you how to send push notifications to your app when a new row is inserted into a table using FCM, Supabase Edge Functions, and database web hooks.
 
-    ## Supabase setup
+    ## Supabase setup [#supabase-setup-fcm]
 
     We will create two tables. One to store the user's FCM token and a `notifications` table. The edge function will be triggered when a new row is inserted into the `notifications` table and sends a push notification to the user.
 
@@ -269,7 +269,7 @@ Push notifications are an important part of any mobile app. They allow you to se
     supabase functions deploy push --no-verify-jwt
     ```
 
-    ## Create the database webhook
+    ## Create the database webhook [#create-the-database-webhook-fcm]
 
     Navigate to the [Database Webhooks settings](/dashboard/project/_/integrations/webhooks/overview) in your Supabase Dashboard.
 
@@ -279,7 +279,7 @@ Push notifications are an important part of any mobile app. They allow you to se
     1. Edge Function: Select the `push` edge function and leave the method as `POST` and timeout as `1000`.
     1. Click "Create webhook".
 
-    ## Send push notification
+    ## Send push notification [#send-push-notification-fcm]
 
     1. Make sure you have a user with an FCM token in the `profiles` table.
     1. Navigate to the [table editor](/dashboard/project/_/editor) in your Supabase Dashboard.

@@ -1,12 +1,11 @@
+import { Link } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { useParams } from 'common/hooks'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { ComputeBadge } from 'ui-patterns/ComputeBadge'
 
 import { BannerCard } from '../BannerCard'
 import { BANNER_ID, useBannerStack } from '../BannerStackProvider'
-import { getInfrastructurePath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { ChevronsUpAnimated } from '@/components/ui/ComputeBadgeWrapper'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useTrack } from '@/lib/telemetry/track'
@@ -15,15 +14,15 @@ export const BannerFreeMicroUpgrade = () => {
   const { ref } = useParams()
   const track = useTrack()
   const { dismissBanner } = useBannerStack()
-  const [, setIsDismissed] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.FREE_MICRO_UPGRADE_BANNER_DISMISSED(ref ?? ''),
-    false
+  const [, setDismissedAt] = useLocalStorageQuery<string | null>(
+    LOCAL_STORAGE_KEYS.FREE_MICRO_UPGRADE_BANNER_DISMISSED_AT(ref ?? ''),
+    null
   )
 
   return (
     <BannerCard
       onDismiss={() => {
-        setIsDismissed(true)
+        setDismissedAt(new Date().toISOString())
         dismissBanner(BANNER_ID.FREE_MICRO_UPGRADE)
         track('free_micro_upgrade_banner_dismissed')
       }}
@@ -42,10 +41,10 @@ export const BannerFreeMicroUpgrade = () => {
           </div>
         </div>
         <div className="flex flex-col gap-y-1 mb-2">
-          <p className="text-sm font-medium">Project low on resources</p>
+          <p className="text-sm font-medium">Compute Upgrade available</p>
           <p className="text-xs text-foreground-lighter text-balance">
-            Your Nano compute is approaching its limits. Your Pro plan includes a free upgrade to
-            Micro — double the memory at no extra cost.
+            Your plan includes an upgrade from Nano to Micro compute at no additional costs, which
+            doubles the memory
           </p>
         </div>
         <div className="flex gap-2">
@@ -54,12 +53,18 @@ export const BannerFreeMicroUpgrade = () => {
             size="tiny"
             asChild
             onClick={() => {
-              setIsDismissed(true)
+              setDismissedAt(new Date().toISOString())
               dismissBanner(BANNER_ID.FREE_MICRO_UPGRADE)
               track('free_micro_upgrade_banner_cta_clicked')
             }}
           >
-            <Link href={`${getInfrastructurePath(ref)}?upgrade=micro`}>Upgrade for free</Link>
+            <Link
+              to="/project/$ref/settings/infrastructure"
+              params={{ ref: ref ?? '_' }}
+              search={{ upgrade: 'micro' }}
+            >
+              Upgrade for free
+            </Link>
           </Button>
         </div>
       </div>

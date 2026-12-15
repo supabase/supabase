@@ -23,6 +23,7 @@ jobs:
             apps/design-system
             apps/ui-library
             apps/learn
+            apps/kb
             packages
             patches
 
@@ -49,7 +50,7 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - name: Decrease ESLint ratchet baselines and open PR
+      - name: Decrease Oxlint ratchet baselines and open PR
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -71,7 +72,7 @@ jobs:
           # Keep going past an app that regressed so the others still get decreased;
           # the job fails at the end if any app did.
           failed=""
-          APPS="www docs design-system ui-library learn"
+          APPS="www docs design-system ui-library learn kb"
           for app in $APPS; do
             pnpm --filter "./apps/$app" run lint:ratchet --decrease-baselines || failed="$failed $app"
           done
@@ -88,7 +89,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
 
-          for app in $APPS; do git add "apps/$app/.github/eslint-rule-baselines.json"; done
+          for app in $APPS; do git add "apps/$app/.github/oxlint-rule-baselines.json"; done
           git commit --message "chore: decrease lint ratchet baselines"
           git -c credential.helper= push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${BRANCH}"
 

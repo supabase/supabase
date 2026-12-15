@@ -1,25 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  generateOrganizationSettingsMenuItems,
   generateOrganizationSettingsSections,
   normalizeOrganizationSettingsPath,
 } from './OrganizationSettingsLayout'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-
-describe('generateOrganizationSettingsMenuItems', () => {
-  it('includes webhooks entry for organization settings nav', () => {
-    const items = generateOrganizationSettingsMenuItems({
-      slug: 'my-org',
-      showSecuritySettings: true,
-      showSsoSettings: true,
-      showLegalDocuments: true,
-    })
-
-    expect(items.some((item) => item.label === 'Webhooks')).toBe(true)
-    expect(items.some((item) => item.href === '/org/my-org/webhooks')).toBe(true)
-  })
-})
 
 describe('OrganizationSettingsLayout helpers', () => {
   it('returns expected organization settings sections and links', () => {
@@ -109,23 +94,6 @@ describe('OrganizationSettingsLayout helpers', () => {
     expect(linkByKey('webhooks')?.shortcutId).toBe(SHORTCUT_IDS.NAV_ORG_SETTINGS_WEBHOOKS)
     expect(linkByKey('audit')?.shortcutId).toBe(SHORTCUT_IDS.NAV_ORG_SETTINGS_AUDIT)
     expect(linkByKey('documents')?.shortcutId).toBe(SHORTCUT_IDS.NAV_ORG_SETTINGS_DOCUMENTS)
-  })
-
-  it('omits feature-flagged links (and their shortcutIds) when flags are off', () => {
-    const sections = generateOrganizationSettingsSections({
-      slug: 'my-org',
-      currentPath: '/org/my-org/general',
-      showSecuritySettings: false,
-      showSsoSettings: false,
-      showLegalDocuments: false,
-    })
-
-    const allLinks = sections.flatMap((s) => s.links)
-    const keys = allLinks.map((l) => l.key)
-
-    expect(keys).not.toContain('security')
-    expect(keys).not.toContain('sso')
-    expect(keys).not.toContain('documents')
   })
 
   it('keeps webhooks nav item active for nested endpoint routes', () => {

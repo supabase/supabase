@@ -4,7 +4,7 @@ title: 'Metrics API with Prometheus & Grafana (self-hosted)'
 description: 'Deploy Prometheus and Grafana yourself to monitor Supabase metrics'
 ---
 
-Self-hosting [Prometheus](https://prometheus.io/docs/prometheus/latest/installation/) and Grafana gives you full control over retention, alert routing, and dashboards. The Supabase Metrics API slots into any standard Prometheus scrape job, so you can run everything locally, on a VM, or inside Kubernetes.
+Self-hosting [Prometheus](https://prometheus.io/docs/prometheus/latest/installation/) and Grafana gives you full control over retention, alert routing, and dashboards. The Supabase [Metrics API](/docs/guides/observability/metrics) slots into any standard Prometheus scrape job, so you can run everything locally, on a VM, or inside Kubernetes.
 
 <Admonition type="caution">
 
@@ -16,35 +16,36 @@ Otherwise, use the [Grafana Cloud integration](/docs/guides/observability/metric
 
 ## Architecture
 
-1. **Prometheus** scrapes `https://<project-ref>.supabase.co/customer/v1/privileged/metrics` every minute using HTTP Basic Auth.
+1. **Prometheus** scrapes `https://api.supabase.com/v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics` every minute using a scoped access token.
 2. **Grafana** reads from Prometheus and renders dashboards/alerts.
 3. **Prometheus Alertmanager** or your preferred system sends notifications when Prometheus rules fire (optional) .
 
 ## 1. Deploy Prometheus
 
-Install [Prometheus](https://prometheus.io/docs/prometheus/latest/installation/) using your preferred method (Docker, Helm, binaries). Then add a Supabase-specific job to `prometheus.yml`:
+Install [Prometheus](https://prometheus.io/docs/prometheus/latest/installation/) using your preferred method (Docker, Helm, binaries). Then add a Supabase-specific job to `prometheus.yml`. Replace `YOUR_PROJECT_REF` with your project ref, and `YOUR_ACCESS_TOKEN` with a scoped access token. To create the token, see [Scrape metrics through the Management API](/docs/guides/observability/metrics#scrape-metrics-through-the-management-api).
 
 ```yaml
 scrape_configs:
   - job_name: 'supabase'
     scrape_interval: 60s
-    metrics_path: /customer/v1/privileged/metrics
+    scrape_timeout: 15s
+    metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics
     scheme: https
-    basic_auth:
-      username: username
-      password: '<secret API key (sb_secret_...)>'
+    authorization:
+      type: Bearer
+      credentials: 'YOUR_ACCESS_TOKEN'
     static_configs:
       - targets:
-          - '<project-ref>.supabase.co:443'
+          - 'api.supabase.com:443'
         labels:
-          project: '<project-ref>'
+          project: 'YOUR_PROJECT_REF'
 ```
 
 <Admonition type="note">
 
 - Keep the scrape interval at 60 seconds to match Supabase’s refresh cadence.
-- If you run Prometheus behind a proxy, make sure it can establish outbound HTTPS connections to `*.supabase.co`.
-- Store secrets (Secret API key) with your secret manager or inject them via environment variables.
+- If you run Prometheus behind a proxy, make sure it can establish outbound HTTPS connections to `api.supabase.com`.
+- Store the access token in a secret manager, or in a file that Prometheus reads through `authorization.credentials_file`.
 
 </Admonition>
 
@@ -80,4 +81,4 @@ You now have over 200 production-ready panels covering CPU, IO, WAL, replication
 
 - **Multiple projects:** add one scrape job per project ref so you can separate metrics and labels cleanly.
 - **Right-sizing guidance:** pair the dashboards with Supabase’s [Query Performance report](/dashboard/project/_/observability/query-performance) and [Advisors](/dashboard/project/_/observability/database) to decide when to optimize vs upgrade.
-- **Security:** rotate Secret API keys on a regular cadence and update the Prometheus config accordingly.
+- **Security:** rotate the access token on a regular schedule and update the Prometheus configuration.

@@ -1,15 +1,18 @@
 import { QueryClient } from '@tanstack/react-query'
 import { screen, waitFor } from '@testing-library/react'
 import { HttpResponse } from 'msw'
-import { describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test } from 'vitest'
 import { z } from 'zod'
 
 import { OrioleDbUndoLogSize } from './OrioleDbUndoLogSize'
 import { databaseKeys } from '@/data/database/keys'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
+import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 describe('OrioleDbUndoLogSize', () => {
+  beforeEach(() => mockProjectGrantContext({ ref: 'default' }))
+
   test.each([
     { size: 0, formattedSize: '0 bytes' },
     { size: 1048576, formattedSize: '1 MB' },

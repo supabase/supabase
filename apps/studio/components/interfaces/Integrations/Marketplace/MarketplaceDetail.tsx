@@ -1,4 +1,5 @@
-import { ArrowUpRight, BookOpen, Gauge, Settings } from 'lucide-react'
+import { ArrowUpRightIcon, BookOpenIcon, GaugeIcon, SettingsIcon } from 'lucide-react'
+import { Suspense } from 'react'
 import { Button, cn } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -9,6 +10,7 @@ import { OverviewTab } from './OverviewTab'
 import { IntegrationDetailTabShortcuts } from '@/components/interfaces/Integrations/Integration/IntegrationDetailTabShortcuts'
 import { InstallIntegrationSheet } from '@/components/interfaces/Integrations/Integration/IntegrationOverviewTabV2/InstallIntegrationSheet/InstallIntegrationSheet'
 import { InstallOAuthIntegrationButton } from '@/components/interfaces/Integrations/Integration/IntegrationOverviewTabV2/InstallIntegrationSheet/InstallOAuthIntegrationButton'
+import { Loading } from '@/components/interfaces/Integrations/Landing/Integrations.constants'
 import { useIntegrationDetail } from '@/components/interfaces/Integrations/Landing/useIntegrationDetail'
 import { AddWrapperButton } from '@/components/interfaces/Integrations/Wrappers/AddWrapperButton'
 import { UnknownInterface } from '@/components/ui/UnknownInterface'
@@ -22,7 +24,6 @@ export const MarketplaceDetail = () => {
     isKnownRoute,
     layout,
     tabs,
-    isReady,
     isWrapperBlocked,
     pageTitle,
     pageSubTitle,
@@ -37,7 +38,6 @@ export const MarketplaceDetail = () => {
     Component,
   } = useIntegrationDetail()
 
-  if (!isReady) return null
   if (isWrapperBlocked) return <UnknownInterface urlBack={`/project/${ref}/integrations`} />
 
   if (isAvailableLoading || isInstalledLoading || isIntegrationStatusLoading) {
@@ -102,15 +102,14 @@ export const MarketplaceDetail = () => {
       <IntegrationDetailTabShortcuts tabs={tabs} />
       <MarketplaceDetailBreadrumbs
         title={integration.name}
-        isInstalled={isInstalled}
         actions={
           <>
             {isInstalled && integrationStatus?.partner_links?.dashboard && (
               <Button
                 variant="text"
                 size="tiny"
-                icon={<Gauge size={13} />}
-                iconRight={<ArrowUpRight size={13} />}
+                icon={<GaugeIcon size={13} />}
+                iconRight={<ArrowUpRightIcon size={13} />}
                 asChild
               >
                 <a
@@ -126,8 +125,8 @@ export const MarketplaceDetail = () => {
               <Button
                 variant="text"
                 size="tiny"
-                icon={<Settings size={13} />}
-                iconRight={<ArrowUpRight size={13} />}
+                icon={<SettingsIcon size={13} />}
+                iconRight={<ArrowUpRightIcon size={13} />}
                 asChild
               >
                 <a href={integrationStatus.partner_links.manage} target="_blank" rel="noreferrer">
@@ -139,8 +138,8 @@ export const MarketplaceDetail = () => {
               <Button
                 variant="text"
                 size="tiny"
-                icon={<BookOpen size={13} />}
-                iconRight={<ArrowUpRight size={13} />}
+                icon={<BookOpenIcon size={13} />}
+                iconRight={<ArrowUpRightIcon size={13} />}
                 asChild
               >
                 <a href={integration.docsUrl} target="_blank" rel="noreferrer">
@@ -163,17 +162,25 @@ export const MarketplaceDetail = () => {
       {activeRoute === 'overview' ? (
         <div className={centeredContentClass}>
           <OverviewTab integration={integration} isInstalled={isInstalled}>
-            {OverviewComponent && <OverviewComponent />}
+            {OverviewComponent && (
+              <Suspense fallback={<Loading />}>
+                <OverviewComponent key={integration.id} />
+              </Suspense>
+            )}
           </OverviewTab>
         </div>
       ) : CustomPageComponent ? (
         layout === 'constrained' ? (
           <div className={centeredContentClass}>
-            <CustomPageComponent />
+            <Suspense fallback={<Loading />}>
+              <CustomPageComponent key={integration.id} />
+            </Suspense>
           </div>
         ) : (
           <div className="flex-1 min-h-0">
-            <CustomPageComponent />
+            <Suspense fallback={<Loading />}>
+              <CustomPageComponent key={integration.id} />
+            </Suspense>
           </div>
         )
       ) : null}
