@@ -3,7 +3,6 @@ import { queryOptions } from '@tanstack/react-query'
 import { configKeys } from './keys'
 import { get, handleError, unguarded } from '@/data/fetchers'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type ProjectConfigV2Variables = {
   projectRef?: string
@@ -26,9 +25,6 @@ export async function getProjectConfig(
   if (error) handleError(error)
   return (data || { data: undefined }).data
 }
-
-export type ProjectConfigV2Data = Awaited<ReturnType<typeof getProjectConfig>>
-export type ProjectConfigV2Error = StudioError
 
 export const projectConfigV2QueryOptions = (
   { projectRef }: ProjectConfigV2Variables,

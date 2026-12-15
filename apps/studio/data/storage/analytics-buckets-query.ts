@@ -11,7 +11,6 @@ import type { UseCustomQueryOptions } from '@/types'
 
 export type AnalyticsBucketsVariables = { projectRef?: string }
 export type AnalyticsBucket = components['schemas']['StorageAnalyticsBucketResponse_Output']
-export type AnalyticsBuckets = components['schemas'][]
 
 export async function getAnalyticsBuckets(
   { projectRef }: AnalyticsBucketsVariables,

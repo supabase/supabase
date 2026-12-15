@@ -336,5 +336,3 @@ export const useOptionalTableEditorTableStateSnapshot = (): TableEditorTableStat
   const snap = useSnapshot(state ?? FALLBACK_TABLE_STATE)
   return state != undefined ? (snap as TableEditorTableState) : undefined
 }
-
-export type TableEditorTableStateSnapshot = ReturnType<typeof useTableEditorTableStateSnapshot>

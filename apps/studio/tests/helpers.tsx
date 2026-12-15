@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterContextProvider } from '@tanstack/react-router'
-import { fireEvent, getByText, render as originalRender, screen } from '@testing-library/react'
+import { fireEvent, render as originalRender } from '@testing-library/react'
 import { platformComponents as components } from 'api-types'
 import type React from 'react'
 import { useState } from 'react'
@@ -9,37 +9,11 @@ import { CommandProvider } from 'ui-patterns/CommandMenu'
 
 import type { Organization } from '@/data/organizations/organizations-query'
 import type { OrgProject } from '@/data/projects/org-projects-infinite-query'
-import { ProjectInfoInfinite } from '@/data/projects/projects-infinite-query'
 import { createTestRouter } from '@/tests/lib/custom-render'
 
 type OrganizationResponse = components['schemas']['OrganizationResponse_Output']
-
-interface SelectorOptions {
-  container?: HTMLElement
-}
-
-/**
- * Returns the toggle button given a text matcher
- *
- * Defaults to screen if container option is not provided
- */
-export const getToggleByText = (
-  text: string | RegExp,
-  options: SelectorOptions = {}
-): HTMLElement | null => {
-  const container = options?.container
-  let textNode
-  if (container) {
-    textNode = getByText(container as HTMLElement, text)
-  } else {
-    textNode = screen.getByText(text)
-  }
-  if (textNode && textNode.parentElement) {
-    return textNode.parentElement.querySelector('button')
-  } else {
-    return textNode
-  }
-}
+type ProjectInfoInfinite =
+  components['schemas']['ListProjectsPaginatedResponse_Output']['projects'][number]
 
 export const clickDropdown = (elem: HTMLElement) => {
   fireEvent.pointerDown(
