@@ -11,7 +11,9 @@ function parentTitlesBySlug(
   titles = new Map<string, string>()
 ) {
   for (const section of sections) {
-    if (section.slug && parentTitle && !titles.has(section.slug)) {
+    // An overview child can share its node's slug, so the closer parent wins, unless it only
+    // repeats the page's own title.
+    if (section.slug && parentTitle && parentTitle.toLowerCase() !== section.title?.toLowerCase()) {
       titles.set(section.slug, parentTitle)
     }
     if (section.items) parentTitlesBySlug(section.items, section.title, titles)

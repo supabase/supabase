@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildLlmsIndexes } from './llms-indexes'
+import { buildDocsIndex, buildLlmsIndexes } from './llms-indexes'
 
 const BASE_URL = 'https://supabase.com'
 
@@ -41,25 +41,25 @@ describe('buildLlmsIndexes', () => {
   })
 
   it('titles a guide section index after its landing page, with an llms.txt structure', () => {
-    const [auth] = buildLlmsIndexes(
+    const [ai] = buildLlmsIndexes(
       [
-        { link: 'guides/auth', title: 'Auth' },
-        { link: 'guides/auth/passwords', title: 'Password-based Auth' },
+        { link: 'guides/ai', title: 'AI & Vectors' },
+        { link: 'guides/ai/concepts', title: 'Concepts' },
       ],
-      { baseUrl: BASE_URL, areaTitles: {}, markdownGuides: new Set(['auth', 'auth/passwords']) }
+      { baseUrl: BASE_URL, areaTitles: {}, markdownGuides: new Set(['ai', 'ai/concepts']) }
     )
 
-    expect(auth.title).toBe('Supabase Auth guides')
-    expect(auth.content).toBe(
+    expect(ai.title).toBe('Supabase AI & Vectors guides')
+    expect(ai.content).toBe(
       [
-        '# Supabase Auth guides',
+        '# Supabase AI & Vectors guides',
         '',
-        '> Every page in the Supabase Auth guides.',
+        '> Every page in the Supabase AI & Vectors guides.',
         '',
         '## Pages',
         '',
-        '- [Auth](https://supabase.com/docs/guides/auth.md)',
-        '- [Password-based Auth](https://supabase.com/docs/guides/auth/passwords.md)',
+        '- [AI & Vectors](https://supabase.com/docs/guides/ai.md)',
+        '- [Concepts](https://supabase.com/docs/guides/ai/concepts.md)',
         '',
       ].join('\n')
     )
@@ -85,7 +85,7 @@ describe('buildLlmsIndexes', () => {
     expect(database.title).toBe('Supabase Database guides')
   })
 
-  it('titles reference indexes from the area titles, naming older versions', () => {
+  it('gives each older SDK version its own reference index, titled from the area titles', () => {
     const indexes = buildLlmsIndexes(
       [
         { link: 'reference/javascript/select', title: 'Fetch data' },
@@ -98,12 +98,18 @@ describe('buildLlmsIndexes', () => {
       }
     )
 
-    expect(indexes.map((index) => index.title)).toEqual([
-      'Supabase JavaScript reference',
-      'Supabase JavaScript reference v1',
+    expect(indexes.map((index) => [index.path, index.title])).toEqual([
+      ['reference/javascript', 'Supabase JavaScript reference'],
+      ['reference/javascript/v1', 'Supabase JavaScript reference v1'],
     ])
+    expect(indexes[0].content).toContain(
+      '- [Fetch data](https://supabase.com/docs/reference/javascript/select)\n'
+    )
     expect(indexes[1].content).toMatch(
       /^# Supabase JavaScript reference v1\n\n> Every section of the Supabase JavaScript reference v1\.\n/
+    )
+    expect(indexes[1].content).toContain(
+      '- [Fetch data](https://supabase.com/docs/reference/javascript/v1/select)\n'
     )
   })
 
@@ -133,29 +139,49 @@ describe('buildLlmsIndexes', () => {
       ].join('\n')
     )
   })
+})
 
-  it('gives each older SDK version its own reference index', () => {
-    const indexes = buildLlmsIndexes(
+describe('buildDocsIndex', () => {
+  const index = (path: string, title: string) => ({ path, title, content: '' })
+
+  it('links each area index as .txt under its heading, sorted by path', () => {
+    const root = buildDocsIndex(
       [
-        { link: 'reference/javascript/select', title: 'Fetch data' },
-        { link: 'reference/javascript/v1/select', title: 'Fetch data', version: 'v1' },
+        index('reference/javascript', 'Supabase JavaScript reference'),
+        index('guides/storage', 'Supabase Storage guides'),
+        index('reference/cli', 'Supabase CLI reference'),
+        index('guides/auth', 'Supabase Auth guides'),
       ],
-      { baseUrl: BASE_URL, areaTitles: {}, markdownGuides: new Set() }
+      [
+        {
+          title: 'Supabase CLI Reference',
+          url: 'https://supabase.com/docs/markdown/reference/cli.md',
+        },
+      ],
+      BASE_URL
     )
 
-    expect(indexes.map((index) => [index.path, index.content])).toEqual([
+    expect(root).toMatch(/^# Supabase Documentation\n\n> /)
+    expect(root).toContain(
       [
-        'reference/javascript',
-        expect.stringContaining(
-          '- [Fetch data](https://supabase.com/docs/reference/javascript/select)\n'
-        ),
-      ],
-      [
-        'reference/javascript/v1',
-        expect.stringContaining(
-          '- [Fetch data](https://supabase.com/docs/reference/javascript/v1/select)\n'
-        ),
-      ],
-    ])
+        '## Guides',
+        '',
+        '- [Supabase Auth guides](https://supabase.com/docs/llms/guides/auth.txt)',
+        '- [Supabase Storage guides](https://supabase.com/docs/llms/guides/storage.txt)',
+        '',
+        '## Reference',
+        '',
+        '- [Supabase CLI reference](https://supabase.com/docs/llms/reference/cli.txt)',
+        '- [Supabase JavaScript reference](https://supabase.com/docs/llms/reference/javascript.txt)',
+        '',
+      ].join('\n')
+    )
+    expect(root).toContain(
+      '- [Supabase CLI Reference](https://supabase.com/docs/markdown/reference/cli.md)\n'
+    )
+  })
+
+  it('refuses an index that has no heading in the root', () => {
+    expect(() => buildDocsIndex([index('blog/posts', 'Blog')], [], BASE_URL)).toThrow('blog/posts')
   })
 })

@@ -5,7 +5,7 @@ import { REFERENCES } from '../content/navigation.references'
 import { buildDocsIndex, buildLlmsIndexes } from './files/llms-indexes'
 import { getSitemapPages } from './files/sitemap-pages'
 import { getInternalLinkBaseUrl, withDocsBasePath } from './internal-links'
-import { listMarkdownFiles, MARKDOWN_DIR, SITEMAP_FILE } from './markdown-files'
+import { listMarkdownFiles, MANIFEST_FILE, MARKDOWN_DIR, SITEMAP_FILE } from './markdown-files'
 
 const INDEX_DIR = 'public/llms'
 
@@ -13,7 +13,7 @@ async function generate() {
   const baseUrl = getInternalLinkBaseUrl()
   const [pages, manifest, markdownFiles] = await Promise.all([
     getSitemapPages(),
-    fs.readFile(`${MARKDOWN_DIR}/manifest.json`, 'utf8'),
+    fs.readFile(`${MARKDOWN_DIR}/${MANIFEST_FILE}`, 'utf8'),
     listMarkdownFiles(),
   ])
 
@@ -30,7 +30,7 @@ async function generate() {
   const indexes = buildLlmsIndexes(pages, {
     baseUrl,
     areaTitles,
-    markdownGuides: new Set(JSON.parse(manifest)),
+    markdownGuides: new Set(JSON.parse(manifest) as string[]),
   })
 
   await fs.rm(INDEX_DIR, { recursive: true, force: true })
