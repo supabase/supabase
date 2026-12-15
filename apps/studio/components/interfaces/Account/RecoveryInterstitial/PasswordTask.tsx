@@ -20,7 +20,7 @@ export const PasswordTask = ({
   return (
     <>
       <RecoveryTaskRow
-        title={isComplete ? 'Password added' : 'Add a password'}
+        title={isComplete ? 'Password added' : 'Only one way to sign in'}
         description={
           isComplete
             ? 'You can now sign in with your email and password.'
