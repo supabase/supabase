@@ -291,8 +291,18 @@ describe('ReplicationPipelineLayout', () => {
     client.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
       default_cluster_id: '1',
       regions: [
-        { cluster_id: '1', region_name: 'Singapore', region_code: 'ap-southeast-1' },
-        { cluster_id: 'target', region_name: 'Frankfurt', region_code: 'eu-central-1' },
+        {
+          accepts_new_pipelines: true,
+          cluster_id: '1',
+          region_name: 'Singapore',
+          region_code: 'ap-southeast-1',
+        },
+        {
+          accepts_new_pipelines: true,
+          cluster_id: 'target',
+          region_name: 'Frankfurt',
+          region_code: 'eu-central-1',
+        },
       ],
     })
     addAPIMock({
@@ -333,8 +343,18 @@ describe('ReplicationPipelineLayout', () => {
     client.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
       default_cluster_id: '1',
       regions: [
-        { cluster_id: '1', region_name: 'Singapore', region_code: 'ap-southeast-1' },
-        { cluster_id: 'target', region_name: 'Frankfurt', region_code: 'eu-central-1' },
+        {
+          accepts_new_pipelines: true,
+          cluster_id: '1',
+          region_name: 'Singapore',
+          region_code: 'ap-southeast-1',
+        },
+        {
+          accepts_new_pipelines: true,
+          cluster_id: 'target',
+          region_name: 'Frankfurt',
+          region_code: 'eu-central-1',
+        },
       ],
     })
     addAPIMock({

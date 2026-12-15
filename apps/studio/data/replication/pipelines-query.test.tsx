@@ -32,8 +32,18 @@ test('refreshes both move participants and the target destination when a move fi
   client.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
     default_cluster_id: 'source',
     regions: [
-      { cluster_id: 'source', region_name: 'Singapore', region_code: 'ap-southeast-1' },
-      { cluster_id: 'target', region_name: 'Frankfurt', region_code: 'eu-central-1' },
+      {
+        accepts_new_pipelines: true,
+        cluster_id: 'source',
+        region_name: 'Singapore',
+        region_code: 'ap-southeast-1',
+      },
+      {
+        accepts_new_pipelines: true,
+        cluster_id: 'target',
+        region_name: 'Frankfurt',
+        region_code: 'eu-central-1',
+      },
     ],
   })
   let completed = false
