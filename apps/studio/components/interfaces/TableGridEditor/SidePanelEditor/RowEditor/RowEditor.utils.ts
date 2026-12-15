@@ -22,8 +22,11 @@ const getRowValue = ({ column, row }: { column: PGColumn; row?: SupaRow }) => {
     if (TEXT_TYPES.includes(column.format)) {
       return undefined
     } else if (column.format === 'bool') {
-      if (column.default_value) {
-        return column.default_value
+      if (column.default_value !== null && column.default_value !== undefined) {
+        // Only literal booleans can be represented in the select; let Postgres evaluate other defaults.
+        return column.default_value === 'true' || column.default_value === 'false'
+          ? column.default_value
+          : undefined
       } else if (column.is_nullable) {
         return 'null'
       } else return null
