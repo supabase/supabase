@@ -207,7 +207,9 @@ const fieldSchema = z
     default: z
       .unknown()
       .optional()
-      .describe('Value used when none is provided. Any type; shown as written.'),
+      .describe(
+        'Value used when none is provided. Any type; shown as written. A TSDoc `@default` goes here, not in `description`.'
+      ),
     allowed_values: z
       .array(z.union([z.string(), z.number(), z.boolean()]))
       .optional()

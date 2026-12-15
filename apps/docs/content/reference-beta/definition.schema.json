@@ -420,7 +420,7 @@
           "type": "string"
         },
         "default": {
-          "description": "Value used when none is provided. Any type; shown as written."
+          "description": "Value used when none is provided. Any type; shown as written. A TSDoc `@default` goes here, not in `description`."
         },
         "allowed_values": {
           "description": "The only values accepted, when the parameter or property is an enumeration.",
