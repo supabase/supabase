@@ -227,6 +227,22 @@ describe('offsetRoleImpersonationErrorLines', () => {
     expect(result.formattedError).toContain('\nLINE 1: select')
   })
 
+  it('does not rewrite a quoted identifier with text before the marker-like part', () => {
+    const result = offsetRoleImpersonationErrorLines(
+      {
+        formattedError:
+          'ERROR:  42703: column "bad LINE 99:" does not exist\nLINE 10: select "bad LINE 99:";\n        ^',
+        message: 'Failed to run sql query: ERROR: column "bad LINE 99:" does not exist LINE 10: x',
+      },
+      OFFSET
+    )
+
+    expect(result.formattedError).toContain('column "bad LINE 99:" does not exist')
+    expect(result.formattedError).toContain('\nLINE 1: select')
+    expect(result.message).toContain('column "bad LINE 99:" does not exist')
+    expect(result.message).toContain(' LINE 1: x')
+  })
+
   it('leaves errors without a LINE marker, and non-object errors, unchanged', () => {
     const noMarker = { message: 'permission denied' }
     expect(offsetRoleImpersonationErrorLines(noMarker, OFFSET)).toEqual(noMarker)

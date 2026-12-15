@@ -19,12 +19,29 @@ export function getSqlErrorLines(error: { message?: string; formattedError?: str
   return messageLines.length > 1 ? messageLines : []
 }
 
+const SQL_ERROR_LINE_MARKER = /(^|\s)LINE (\d+):/gm
+
 /**
- * Matches the `LINE n:` marker Postgres adds to an error. It must start a line or follow
- * whitespace, so an identifier Postgres echoes back in the message (`column "LINE 99:"`) isn't
- * mistaken for it. Capture group 2 is the line number.
+ * Finds the `LINE n:` marker Postgres adds to an error. Postgres echoes identifiers back in the
+ * message in double quotes (`column "bad LINE 99:" does not exist`), so a match inside quotes is
+ * skipped; the marker must also start a line or follow whitespace. `index` is where `LINE` starts
+ * and `length` is the length of `LINE n:`.
  */
-export const SQL_ERROR_LINE_MARKER = /(^|\s)LINE (\d+):/m
+export function findSqlErrorLineMarker(
+  text: string
+): { index: number; length: number; line: number } | undefined {
+  for (const match of text.matchAll(SQL_ERROR_LINE_MARKER)) {
+    const quoteCount = (text.slice(0, match.index).match(/"/g) ?? []).length
+    if (quoteCount % 2 === 1) continue
+
+    const boundaryLength = match[1].length
+    return {
+      index: match.index + boundaryLength,
+      length: match[0].length - boundaryLength,
+      line: Number(match[2]),
+    }
+  }
+}
 
 /**
  * With role impersonation the user's SQL runs after a block of wrapper SQL, so Postgres reports
@@ -35,11 +52,11 @@ export const SQL_ERROR_LINE_MARKER = /(^|\s)LINE (\d+):/m
 export function offsetRoleImpersonationErrorLines<T>(error: T, lineOffset: number): T {
   if (typeof error !== 'object' || error === null || error instanceof Error) return error
 
-  const offsetLine = (text: string) =>
-    text.replace(
-      SQL_ERROR_LINE_MARKER,
-      (_, boundary, line) => `${boundary}LINE ${Number(line) - lineOffset}:`
-    )
+  const offsetLine = (text: string) => {
+    const marker = findSqlErrorLineMarker(text)
+    if (!marker) return text
+    return `${text.slice(0, marker.index)}LINE ${marker.line - lineOffset}:${text.slice(marker.index + marker.length)}`
+  }
 
   const updated = { ...(error as Record<string, unknown>) }
   // `msg` is read before `message` when the error is classified
