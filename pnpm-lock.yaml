@@ -1323,8 +1323,8 @@ importers:
         specifier: ^0.10.3
         version: 0.10.7(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(csstype@3.2.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(solid-js@1.9.17)
       '@tanstack/react-hotkeys':
-        specifier: ^0.32.0
-        version: 0.32.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+        specifier: ^0.38.0
+        version: 0.38.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@tanstack/react-query':
         specifier: ~5.104.3
         version: 5.104.3(react@19.2.6)
@@ -9727,8 +9727,8 @@ packages:
     resolution: {integrity: sha512-w1+YvwmTkwt5n8yUqEH3IWZ9DsmorCZW/EQ3KYHnqEgIkOZpH54NvW6/Epq3Dzb8H0ifIeYX8PExvrNLIH5FIA==}
     engines: {node: '>=20.19'}
 
-  '@tanstack/hotkeys@0.44.0':
-    resolution: {integrity: sha512-ckyr+6EcPXeo/qWn5pU5V0IK5Oq1b7AFp52NVtnOXEmfnyImcQTdZnUWRJPPv+EDE+H3LiH7D9F/NKT8dVjACQ==}
+  '@tanstack/hotkeys@0.50.0':
+    resolution: {integrity: sha512-2FUWZHFOz9GC3WjM49jajQwbAVHZU+/lJiDxlebw3IOgO0sXu3AJucy6hsLdVHA6yj+m8fJD09E6VTppwc53jg==}
     engines: {node: '>=20'}
 
   '@tanstack/match-sorter-utils@9.2.6':
@@ -9753,8 +9753,8 @@ packages:
       react: '>=16.8'
       react-dom: '>=16.8'
 
-  '@tanstack/react-hotkeys@0.32.0':
-    resolution: {integrity: sha512-cHMKyN3JxZx5BscpyjTXKt8CJq6RbMty9b38Fz2xACXITLh5wagShh/jw/KcaBvC6FjmVq/02CbkUKKur0oC4A==}
+  '@tanstack/react-hotkeys@0.38.0':
+    resolution: {integrity: sha512-Rx9v6jFv3osmdrOp3owiSyfk2MlHRHdQwNNW2EnyTpShlDuup6lwqkht4MjuTRLLcx0/VkGAHGQioqvUXLN3bg==}
     engines: {node: '>=20'}
     peerDependencies:
       react: '>=18.0.0'
@@ -26340,7 +26340,7 @@ snapshots:
 
   '@tanstack/history@1.162.5': {}
 
-  '@tanstack/hotkeys@0.44.0': {}
+  '@tanstack/hotkeys@0.50.0': {}
 
   '@tanstack/match-sorter-utils@9.2.6':
     dependencies:
@@ -26379,9 +26379,9 @@ snapshots:
       - solid-js
       - utf-8-validate
 
-  '@tanstack/react-hotkeys@0.32.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
+  '@tanstack/react-hotkeys@0.38.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
     dependencies:
-      '@tanstack/hotkeys': 0.44.0
+      '@tanstack/hotkeys': 0.50.0
       react: 19.2.6
       react-dom: 19.2.6(react@19.2.6)
 
