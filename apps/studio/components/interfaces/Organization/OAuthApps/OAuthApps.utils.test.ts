@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 import {
   findTrustedPartnerByRedirectUri,
   getOAuthImpersonationWarning,
+  getRedirectDisplayOrigin,
   getRedirectHostname,
   getRequesterLogo,
   hostMatchesAllowlist,
@@ -45,6 +46,30 @@ describe('getRedirectHostname', () => {
   test('returns null for invalid URIs', () => {
     expect(getRedirectHostname('not-a-url')).toBe(null)
     expect(getRedirectHostname(null)).toBe(null)
+  })
+})
+
+describe('getRedirectDisplayOrigin', () => {
+  test('drops path and query but keeps scheme and port', () => {
+    expect(getRedirectDisplayOrigin('https://www.cursor.com/v1/redirect?query=param')).toBe(
+      'https://www.cursor.com'
+    )
+    expect(getRedirectDisplayOrigin('https://example.com:8443/cb')).toBe('https://example.com:8443')
+  })
+
+  test('shows the real host when userinfo is used to look like another host', () => {
+    expect(getRedirectDisplayOrigin('https://www.cursor.com@evil.com/cb')).toBe('https://evil.com')
+  })
+
+  test('rebuilds the origin for custom schemes', () => {
+    expect(getRedirectDisplayOrigin('cursor://anysphere.cursor-mcp/oauth/callback')).toBe(
+      'cursor://anysphere.cursor-mcp'
+    )
+  })
+
+  test('falls back to the raw URI without a host, and null when unparseable', () => {
+    expect(getRedirectDisplayOrigin('myapp:/cb')).toBe('myapp:/cb')
+    expect(getRedirectDisplayOrigin('not-a-url')).toBe(null)
   })
 })
 
