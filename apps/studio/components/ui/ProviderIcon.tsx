@@ -66,7 +66,12 @@ export const IdentityProviderIcon = ({
       return display.hasMonochromeIcon ? (
         <ProviderIcon src={display.iconPath} alt={`${display.displayName} icon`} size={size} />
       ) : (
-        <img src={display.iconPath} width={size} height={size} alt={`${display.displayName} icon`} />
+        <img
+          src={display.iconPath}
+          width={size}
+          height={size}
+          alt={`${display.displayName} icon`}
+        />
       )
   }
 }
