@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { KeyRoundIcon } from 'lucide-react'
 import { Button, CardFooter } from 'ui'
+import { InfoIcon } from 'ui-patterns/Admonition'
 
 import { RecoveryTaskRow } from './RecoveryInterstitial/RecoveryTaskRow'
 import {
@@ -8,30 +8,37 @@ import {
   InterstitialLogoBadge,
   SupabaseLogo,
 } from '@/components/layouts/InterstitialLayout'
+import { getProviderDisplay } from '@/lib/external-identity-providers'
 
 export const ACCOUNT_SECURITY_SUGGESTION_TITLE = 'Add a backup sign-in'
 
-export const AccountSecuritySuggestion = ({ onDismiss }: { onDismiss: () => void }) => (
+export const AccountSecuritySuggestion = ({
+  provider,
+  onDismiss,
+}: {
+  provider?: string
+  onDismiss: () => void
+}) => (
   <InterstitialLayout
     logo={
       <SupabaseLogo
         badge={
           <InterstitialLogoBadge>
-            <KeyRoundIcon aria-hidden="true" />
+            <InfoIcon />
           </InterstitialLogoBadge>
         }
       />
     }
     title={ACCOUNT_SECURITY_SUGGESTION_TITLE}
-    description="Keep a way into your account if you lose access to your sign-in provider."
+    description={`Keep access to your Supabase account if you lose access to ${provider ? getProviderDisplay(provider).displayName : 'your sign-in provider'}.`}
     widthClassName="max-w-md"
-    containerClassName="relative before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-64 before:bg-gradient-to-b before:from-brand-600/10 before:to-transparent"
+    containerClassName="relative before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-64 before:bg-gradient-to-b before:from-warning-600/10 before:to-transparent"
     cardClassName="relative"
   >
     <div className="border-t">
       <RecoveryTaskRow
-        title="Email and password"
-        description="Use the email address already on your account."
+        title="Add a password"
+        description="Sign in with the email address already on your account."
         isComplete={false}
       >
         <Button asChild variant="primary" size="tiny" className="w-full">

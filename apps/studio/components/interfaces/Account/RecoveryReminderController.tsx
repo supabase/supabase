@@ -153,7 +153,10 @@ export const RecoveryReminderController = ({
           restoreFocusTo={previousFocus.current}
           onDismiss={dismissSuggestion}
         >
-          <AccountSecuritySuggestion onDismiss={dismissSuggestion} />
+          <AccountSecuritySuggestion
+            provider={recovery.singleIdentityProvider}
+            onDismiss={dismissSuggestion}
+          />
         </RecoveryTakeover>
       )}
       {isShowing && reminder && reminder.gap !== 'password' && (

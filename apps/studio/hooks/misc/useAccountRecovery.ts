@@ -68,6 +68,10 @@ export const useAccountRecovery = ({ enabled = true }: { enabled?: boolean } = {
 
   return {
     findings,
+    singleIdentityProvider:
+      shouldReadAccount && identities.isSuccess && identities.data.identities.length === 1
+        ? identities.data.identities[0].provider
+        : undefined,
     isPending,
     isFetching,
     isError,

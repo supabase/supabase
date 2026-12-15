@@ -270,6 +270,9 @@ describe('RecoveryReminderController', () => {
       mock.listFactors.mockResolvedValue({ data: { all: [] }, error: null })
       const view = renderController()
       expect(await screen.findByRole('dialog', { name: suggestionTitle })).toBeInTheDocument()
+      expect(
+        screen.getByText('Keep access to your Supabase account if you lose access to GitHub.')
+      ).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Add password' })).toHaveAttribute(
         'href',
         '/account/security?securityAction=set-password'
