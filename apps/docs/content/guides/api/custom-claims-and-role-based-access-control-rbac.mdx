@@ -195,16 +195,29 @@ For more options, see the [local development](/docs/guides/auth/auth-hooks#devel
 
 Confirm the claim is in a token before you move on to the policies:
 
-1. Sign in as a user who has a row in `user_roles`, then decode the access token:
+1. Assign a role to an existing Auth user. Replace `YOUR_USER_ID` with the user's `id` from the `auth.users` table. Run the following SQL the same way:
+
+   ```sql
+   insert into public.user_roles (user_id, role)
+   values ('YOUR_USER_ID', 'moderator');
+   ```
+
+2. Sign in as that user, then decode the access token. Replace `YOUR_EMAIL` and `YOUR_PASSWORD` with the user's credentials:
 
    ```js
+   import { createClient } from '@supabase/supabase-js'
    import { jwtDecode } from 'jwt-decode'
 
-   const { data } = await supabase.auth.signInWithPassword({ email, password })
+   const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+
+   const { data } = await supabase.auth.signInWithPassword({
+     email: 'YOUR_EMAIL',
+     password: 'YOUR_PASSWORD',
+   })
    console.log(jwtDecode(data.session.access_token).user_role)
    ```
 
-2. Check the logged value. `undefined` means the hook isn't enabled. `null` means the user has no row in `user_roles`.
+3. Check the logged value. `moderator` means the claim works. `undefined` means the hook isn't enabled. `null` means the user has no row in `user_roles`.
 
 A role change reaches a user's next token, so users with an existing session see it after their token refreshes or they sign in again.
 
@@ -264,8 +277,6 @@ const { subscription: authListener } = supabase.auth.onAuthStateChange(async (ev
 For server-side logic, use a JWT library such as [`express-jwt`](https://github.com/auth0/express-jwt), [`koa-jwt`](https://github.com/stiang/koa-jwt), [`PyJWT`](https://github.com/jpadilla/pyjwt), [dart_jsonwebtoken](https://pub.dev/packages/dart_jsonwebtoken), or [Microsoft.AspNetCore.Authentication.JwtBearer](https://www.nuget.org/packages/Microsoft.AspNetCore.Authentication.JwtBearer).
 
 ## Next steps
-
-Your database now manages roles and permissions, and the auth hook adds each user's role to every access token it issues. A role change takes effect the next time that user's token is issued.
 
 To keep going, use these pages:
 
