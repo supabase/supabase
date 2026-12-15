@@ -12,7 +12,7 @@ Routes live under `apps/studio/routes/**` using TanStack Start file-based routin
 
 ## File Routes & Layouts (`routes/**`)
 
-- Use native TanStack Router APIs (`createFileRoute`, `Link`, `useNavigate`, `Route.useParams()` inside route files, `useSearch`) — never import from `next/*`. Inside shared components under `components/**`, use `useParams()` from `'common'` (do not mix `useParams()` and `Route.useParams()` in the same file).
+- Use native TanStack Router APIs (`createFileRoute`, `Link`, `useNavigate`, `Route.useParams()` / `Route.useSearch()` inside route files, `useParams` / `useSearch` / `getRouteApi`) — never import from `next/*`. Outside `routes/**`, use `useParams({ from: '/project/$ref', select })` / `useParams({ from: '/_app/org/$slug', select })` (or `useParams({ strict: false, shouldThrow: false, select })` in global/multi-route chrome) for route params, and `getRouteApi(from).useSearch({ select })` + `useUpdateSearch(from?)` for search params.
 - Route files export only `Route`. Shared components live in `components/**`; avoid trivial pass-through wrappers (`function FooPage() { return <FooContent /> }`).
 - Layouts are pathless (`routes/_app.tsx`, `routes/_auth.tsx`) or sibling-file shells (`routes/project/$ref/database.tsx` wraps `routes/project/$ref/database/**`); layouts like `routes/_app.tsx` and section shells read route metadata via `staticData`.
 - In layout shells, always pass `select` to `useMatches({ select })` — calling `useMatches()` without `select` returns a fresh array on every router tick and re-renders the entire shell subtree.

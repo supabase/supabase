@@ -28,10 +28,15 @@ import { DiskCountdownRadial } from './ui/DiskCountdownRadial'
 import { DiskSpaceBar } from './ui/DiskSpaceBar'
 import { NoticeBar } from './ui/NoticeBar'
 import { SpendCapDisabledSection } from './ui/SpendCapDisabledSection'
+import { useIsDiskConfigurationSupported } from './useIsDiskConfigurationSupported'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvailability/HighAvailabilityDisabledSectionNotice'
 import { RequestUpgradeToBillingOwners } from '@/components/ui/RequestUpgradeToBillingOwners'
-import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
+import {
+  useIsAwsK8sCloudProvider,
+  useIsHighAvailability,
+  useSelectedProjectQuery,
+} from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
 interface ComputeSectionProps {
@@ -91,9 +96,6 @@ interface DiskSectionProps {
   showBillingBadge: boolean
   beforePrice: number
   afterPrice: number
-  isAws: boolean
-  isAwsK8s: boolean
-  isBranch: boolean
   isNoticeVisible: boolean
   isReadOnlyMode: boolean
   usedPercentage: number
@@ -105,7 +107,10 @@ interface DiskSectionProps {
 function getDiskNoticeDescription({
   isAwsK8s,
   isBranch,
-}: Pick<DiskSectionProps, 'isAwsK8s' | 'isBranch'>) {
+}: {
+  isAwsK8s: boolean
+  isBranch: boolean
+}) {
   if (isAwsK8s) {
     return 'Configuring your disk for AWS (Revamped) projects is unavailable for now.'
   }
@@ -121,9 +126,6 @@ export function DiskSection({
   showBillingBadge,
   beforePrice,
   afterPrice,
-  isAws,
-  isAwsK8s,
-  isBranch,
   isNoticeVisible,
   isReadOnlyMode,
   usedPercentage,
@@ -131,6 +133,10 @@ export function DiskSection({
   currentDiskSizeGb,
   disableDiskSizeInput,
 }: DiskSectionProps) {
+  const { data: project } = useSelectedProjectQuery()
+  const isDiskConfigSupported = useIsDiskConfigurationSupported()
+  const isBranch = project?.parent_project_ref !== undefined
+  const isAwsK8s = useIsAwsK8sCloudProvider()
   const noticeDescription = getDiskNoticeDescription({ isAwsK8s, isBranch })
 
   return (
@@ -155,7 +161,7 @@ export function DiskSection({
       <HighAvailabilityDisabledSectionNotice title="Disk management is unavailable for High Availability projects" />
 
       <PageSectionContent ref={settingsRef} className="flex flex-col gap-4 scroll-mt-24">
-        {isAws && <DiskSpaceBar form={form} />}
+        {isDiskConfigSupported && <DiskSpaceBar form={form} />}
 
         <SpendCapDisabledSection currentDiskSizeGb={currentDiskSizeGb} />
 
@@ -166,7 +172,7 @@ export function DiskSection({
           description={noticeDescription}
         />
 
-        {isAws && (
+        {isDiskConfigSupported && (
           <>
             <div className="flex flex-col gap-y-3">
               <DiskCountdownRadial />
@@ -219,6 +225,7 @@ interface AdvancedSectionProps {
   afterPrice: number
   disableIopsThroughputConfig?: boolean
   canUpdateDiskConfiguration: boolean
+  isAutoscaleSupported: boolean
   disableAutoscaleInputs: boolean
   isDiskTooSmallForCustomIops: boolean
   disableDiskInputs: boolean
@@ -235,6 +242,7 @@ export function AdvancedSection({
   afterPrice,
   disableIopsThroughputConfig,
   canUpdateDiskConfiguration,
+  isAutoscaleSupported,
   disableAutoscaleInputs,
   isDiskTooSmallForCustomIops,
   disableDiskInputs,
@@ -249,7 +257,9 @@ export function AdvancedSection({
         <PageSectionSummary>
           <PageSectionTitle className="heading-default text-base">Advanced</PageSectionTitle>
           <PageSectionDescription>
-            Configure autoscaling, storage type, IOPS, and throughput.
+            {isAutoscaleSupported
+              ? 'Configure autoscaling, storage type, IOPS, and throughput.'
+              : 'Configure storage type, IOPS, and throughput.'}
           </PageSectionDescription>
         </PageSectionSummary>
         <PageSectionAside>
@@ -261,14 +271,16 @@ export function AdvancedSection({
         </PageSectionAside>
       </PageSectionMeta>
       <PageSectionContent className="flex flex-col gap-4">
-        <Card ref={autoscaleSettingsRef} className="scroll-mt-24">
-          <CardContent className="flex flex-col gap-y-8">
-            <AutoScaleFields
-              form={form}
-              disableInput={isHighAvailability || disableAutoscaleInputs}
-            />
-          </CardContent>
-        </Card>
+        {isAutoscaleSupported && (
+          <Card ref={autoscaleSettingsRef} className="scroll-mt-24">
+            <CardContent className="flex flex-col gap-y-8">
+              <AutoScaleFields
+                form={form}
+                disableInput={isHighAvailability || disableAutoscaleInputs}
+              />
+            </CardContent>
+          </Card>
+        )}
 
         <Card ref={storageSettingsRef} className="scroll-mt-24">
           <CardContent className="flex flex-col gap-y-8">

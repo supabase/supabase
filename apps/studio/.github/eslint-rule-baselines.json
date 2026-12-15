@@ -7,9 +7,7 @@
     "react/no-unstable-nested-components": 33,
     "jsx-a11y/control-has-associated-label": 163,
     "jsx-a11y/label-has-associated-control": 33,
-    "jsx-a11y/no-redundant-roles": 1,
     "jsx-a11y/anchor-is-valid": 5,
-    "valtio/state-snapshot-rule": 1,
     "shadcn/no-arbitrary-values": 191,
     "shadcn/no-unknown-classes": 144,
     "shadcn/no-raw-colors": 57,
@@ -813,17 +811,11 @@
       "components/ui/Charts/ComposedChart.tsx": 1,
       "components/ui/Charts/ComposedChart.utils.tsx": 2
     },
-    "jsx-a11y/no-redundant-roles": {
-      "components/interfaces/Organization/BillingSettings/Subscription/EnterpriseCard.tsx": 1
-    },
     "jsx-a11y/anchor-is-valid": {
       "components/interfaces/Organization/ProjectClaim/confirm.tsx": 1,
       "components/interfaces/Settings/Database/DatabaseReadOnlyAlert.tsx": 2,
       "components/interfaces/TableGridEditor/GridHeaderActions.tsx": 1,
       "components/layouts/Navigation/LayoutHeader/BreadcrumbsView.tsx": 1
-    },
-    "valtio/state-snapshot-rule": {
-      "state/storage-explorer.tsx": 1
     },
     "shadcn/no-arbitrary-values": {
       "components/grid/components/editor/DateTimeEditor.tsx": 2,

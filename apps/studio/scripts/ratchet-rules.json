@@ -6,8 +6,6 @@
   "react/no-unstable-nested-components",
   "jsx-a11y/control-has-associated-label",
   "jsx-a11y/label-has-associated-control",
-  "jsx-a11y/no-redundant-roles",
   "jsx-a11y/anchor-is-valid",
-  "valtio/state-snapshot-rule",
   "fga/no-unguarded-migrating"
 ]
