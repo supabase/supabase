@@ -69,7 +69,7 @@ export function latestStatusPerContext(statuses: GitHubStatus[]): GitHubStatus[]
   return [...latest.values()]
 }
 
-export function statusesToAuthorize(statuses: GitHubStatus[]): GitHubStatus[] {
+export function pendingDeploymentStatuses(statuses: GitHubStatus[]): GitHubStatus[] {
   return latestStatusPerContext(statuses).filter(
     (status) =>
       status.description === AUTHORIZATION_REQUIRED && !SKIPPED_CONTEXTS.has(status.context)
@@ -130,8 +130,8 @@ async function authorizeVercelJob(
   console.log('✓ Vercel job authorized successfully!')
 }
 
-/** Authorizes each status and returns the contexts that failed. */
-export async function authorizeStatuses(
+/** Approves the Vercel job behind each status and returns the contexts that failed. */
+export async function approveDeployments(
   statuses: GitHubStatus[],
   vercelToken: string,
   fetchImpl: typeof fetch = fetch
@@ -141,7 +141,6 @@ export async function authorizeStatuses(
   for (const status of statuses) {
     try {
       console.log(`\nProcessing status: ${status.context}`)
-      console.log(`Target URL: ${status.target_url}`)
 
       const request = extractAuthorizationRequest(status.target_url)
       await authorizeVercelJob(request, vercelToken, fetchImpl)
@@ -171,15 +170,15 @@ async function main() {
   const statuses = await fetchGitHubStatuses(sha)
   console.log(`Found ${statuses.length} statuses`)
 
-  const toAuthorize = statusesToAuthorize(statuses)
-  if (toAuthorize.length === 0) {
+  const pendingStatuses = pendingDeploymentStatuses(statuses)
+  if (pendingStatuses.length === 0) {
     console.log('No authorization-required statuses found. Nothing to authorize.')
     return
   }
 
-  console.log(`Found ${toAuthorize.length} authorization-required status(es)`)
+  console.log(`Found ${pendingStatuses.length} authorization-required status(es)`)
 
-  const failed = await authorizeStatuses(toAuthorize, vercelToken)
+  const failed = await approveDeployments(pendingStatuses, vercelToken)
   if (failed.length > 0) {
     // Fail the run so a broken token or API change shows up as a red check.
     throw new Error(`Failed to authorize ${failed.length} status(es): ${failed.join(', ')}`)

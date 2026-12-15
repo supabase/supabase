@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
-  authorizeStatuses,
+  approveDeployments,
   extractAuthorizationRequest,
-  statusesToAuthorize,
+  pendingDeploymentStatuses,
   type GitHubStatus,
 } from './authorizeVercelDeploys'
 
@@ -46,7 +46,7 @@ test('keeps only the latest status per context', () => {
   ]
 
   assert.deepEqual(
-    statusesToAuthorize(statuses).map((s) => s.context),
+    pendingDeploymentStatuses(statuses).map((s) => s.context),
     ['Vercel – docs']
   )
 })
@@ -68,7 +68,7 @@ test('sends the team ID and the job to Vercel, and reports failed contexts', asy
     return new Response(ok ? '{}' : 'forbidden', { status: ok ? 200 : 403 })
   }) as typeof fetch
 
-  const failed = await authorizeStatuses(
+  const failed = await approveDeployments(
     [
       status('Vercel – docs', 'Authorization required to deploy.', 'job_docs'),
       status('Vercel – kb', 'Authorization required to deploy.', 'job_kb'),
