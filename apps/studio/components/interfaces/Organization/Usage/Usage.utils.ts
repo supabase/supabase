@@ -1,5 +1,6 @@
 import dayjs from 'dayjs'
 import { groupBy } from 'lodash'
+import { parseAsString } from 'nuqs'
 
 import { DataPoint } from '@/data/analytics/constants'
 import type { OrgDailyUsageResponse, PricingMetric } from '@/data/analytics/org-daily-stats-query'
@@ -7,16 +8,9 @@ import type { Branch } from '@/data/branches/branches-query'
 import type { OrgSubscription } from '@/data/subscriptions/types'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 
-// [Joshen] This is just for development to generate some test data for chart rendering
-export const generateUsageData = (attribute: string, days: number): DataPoint[] => {
-  const tempArray = new Array(days).fill(0)
-  return tempArray.map((_x, idx) => {
-    return {
-      loopId: (idx + 1).toString(),
-      period_start: `${idx + 1}`,
-      [attribute]: Math.floor(Math.random() * 100).toString(),
-    }
-  })
+export const usageFilterParsers = {
+  projectRef: parseAsString,
+  branchRef: parseAsString,
 }
 
 export function getUsageBranchOptions(branches: Branch[] | undefined) {

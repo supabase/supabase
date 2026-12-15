@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -30,7 +30,13 @@ export const SendEmailHookActiveAdmonition = () => {
       }
       actions={
         <Button asChild>
-          <Link href={`/project/${projectRef}/auth/hooks?hook=send-email`}>Manage hook</Link>
+          <Link
+            to="/project/$ref/auth/hooks"
+            params={{ ref: projectRef ?? '_' }}
+            search={{ hook: 'send-email' }}
+          >
+            Manage hook
+          </Link>
         </Button>
       }
     />

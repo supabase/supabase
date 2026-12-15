@@ -1,12 +1,13 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { ChevronDownIcon } from 'lucide-react'
-import Link from 'next/link'
 import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  SplitButtonGroup,
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
@@ -24,25 +25,26 @@ export const CustomEmailTemplateRestrictionAdmonition = () => {
       title="Set up custom SMTP to edit templates"
       description="Emails will be sent using the default templates. Set up custom SMTP to edit their subject and body."
       actions={
-        <div className="flex w-full @lg:w-auto">
-          <Button
-            asChild
-            className="flex-1 rounded-r-none px-3 @lg:flex-none hover:z-10 focus-visible:z-10 focus-visible:rounded-r-sm"
-          >
-            <Link href={`/project/${projectRef}/auth/smtp`}>Set up SMTP</Link>
+        <SplitButtonGroup className="w-full @lg:w-auto">
+          <Button asChild className="flex-1 px-3 @lg:flex-none">
+            <Link to="/project/$ref/auth/smtp" params={{ ref: projectRef ?? '_' }}>
+              Set up SMTP
+            </Link>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 aria-label="More email template editing options"
-                className="shrink-0 rounded-l-none px-[4px] py-[5px] -ml-px focus-visible:z-10 focus-visible:rounded-l-sm"
+                className="shrink-0 px-1 py-1.25"
                 icon={<ChevronDownIcon />}
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuItem asChild>
                 <Link
-                  href={`/org/${organizationSlug}/billing?panel=subscriptionPlan&source=authEmailTemplates`}
+                  to="/org/$slug/billing"
+                  params={{ slug: organizationSlug }}
+                  search={{ panel: 'subscriptionPlan', source: 'authEmailTemplates' }}
                 >
                   <div className="flex flex-col gap-y-0.5">
                     <p className="block text-foreground">Upgrade to Pro</p>
@@ -53,7 +55,11 @@ export const CustomEmailTemplateRestrictionAdmonition = () => {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href={`/project/${projectRef}/auth/hooks?hook=send-email`}>
+                <Link
+                  to="/project/$ref/auth/hooks"
+                  params={{ ref: projectRef ?? '_' }}
+                  search={{ hook: 'send-email' }}
+                >
                   <div className="flex flex-col gap-y-0.5">
                     <p className="block text-foreground">Configure Send Email hook</p>
                     <p className="block text-foreground-lighter text-balance">
@@ -64,7 +70,7 @@ export const CustomEmailTemplateRestrictionAdmonition = () => {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </SplitButtonGroup>
       }
     />
   )

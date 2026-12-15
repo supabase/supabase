@@ -22,8 +22,6 @@ export type BucketsVariables = { projectRef?: string }
 
 export type Bucket = components['schemas']['StorageBucketResponse_Output']
 
-export type BucketType = Bucket['type']
-
 type GetBucketParams = {
   projectRef?: string
   bucketId?: string
@@ -36,20 +34,6 @@ async function getBucket({ projectRef, bucketId }: GetBucketParams, signal?: Abo
   const { data, error } = await get('/platform/storage/{ref}/buckets/{id}', {
     params: {
       path: { ref: projectRef, id: bucketId },
-    },
-    signal,
-  })
-
-  if (error) handleError(error)
-  return data
-}
-
-export async function getBuckets({ projectRef }: BucketsVariables, signal?: AbortSignal) {
-  if (!projectRef) throw new Error('projectRef is required')
-
-  const { data, error } = await get('/platform/storage/{ref}/buckets', {
-    params: {
-      path: { ref: projectRef },
     },
     signal,
   })
@@ -111,7 +95,6 @@ const getBucketsPaginated = async (
 }
 
 type BucketData = Awaited<ReturnType<typeof getBucket>>
-export type BucketsData = Awaited<ReturnType<typeof getBuckets>>
 export type BucketsWithPaginationData = Awaited<ReturnType<typeof getBucketsPaginated>>
 export type BucketsError = StudioError
 
@@ -222,10 +205,11 @@ export const useBucketInfoQueryPreferCached = (bucketId?: string, projectRef?: s
   return cachedBucketInfo ?? remoteBucketInfo
 }
 
-const shouldRetryBucketsQuery = (failureCount: number, error: unknown) => {
+export const shouldRetryBucketsQuery = (failureCount: number, error: unknown) => {
   if (isStudioError(error)) {
-    // If the bucket doesn't exist or was deleted, don't retry — it will never succeed.
-    if (error.code === 404) {
+    // Client errors (e.g. 402 for a restricted project, 404 for a deleted bucket) will never
+    // succeed on retry. Rate limits (429) are still retried.
+    if (error.code !== undefined && error.code >= 400 && error.code < 500 && error.code !== 429) {
       return false
     }
 

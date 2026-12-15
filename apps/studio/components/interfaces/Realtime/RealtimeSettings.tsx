@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -419,15 +419,19 @@ export const RealtimeSettings = () => {
                                 title="No Realtime RLS policies found"
                                 description={
                                   <p className="prose max-w-full text-sm">
-                                    Private mode is {isSettingToPrivate ? 'being ' : ''}
-                                    enabled, but no RLS policies exist on the{' '}
-                                    <code>realtime.messages</code> table. No messages will be
-                                    received by users.
+                                    Private mode is{' '}
+                                    {isSettingToPrivate ? <span>{'being '}</span> : ''}
+                                    <span>enabled, but no RLS policies exist on the</span>{' '}
+                                    <code>realtime.messages</code>{' '}
+                                    <span>table. No messages will be received by users.</span>
                                   </p>
                                 }
                                 actions={
                                   <Button asChild>
-                                    <Link href={`/project/${projectRef}/realtime/policies`}>
+                                    <Link
+                                      to="/project/$ref/realtime/policies"
+                                      params={{ ref: projectRef ?? '_' }}
+                                    >
                                       Create policy
                                     </Link>
                                   </Button>

@@ -1,5 +1,5 @@
 import { safeSql } from '@supabase/pg-meta/src/pg-format'
-import { QueryClient, useQuery, UseQueryOptions } from '@tanstack/react-query'
+import { useQuery, UseQueryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { stripeSyncKeys } from './keys'
@@ -33,6 +33,8 @@ export async function getStripeSyncState(
     {
       projectRef,
       connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'stripe-sync-state',
       sql: safeSql`
        SELECT started_at, closed_at, status FROM stripe.sync_runs WHERE status != 'pending' ORDER BY started_at DESC LIMIT 1;
       `,
@@ -61,8 +63,4 @@ export const useStripeSyncingState = <TData = StripeSyncStateData>(
     enabled: enabled && typeof projectRef !== 'undefined',
     ...options,
   })
-}
-
-export function invalidateStripeSyncStateQuery(client: QueryClient, projectRef: string) {
-  return client.invalidateQueries({ queryKey: stripeSyncKeys.syncState(projectRef) })
 }

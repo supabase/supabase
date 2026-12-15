@@ -41,7 +41,15 @@ export async function getTables(
   const queryKey = ['tables', schema]
 
   const { result } = await executeSql(
-    { projectRef, connectionString, sql, queryKey, grant: unguarded.migrating },
+    {
+      projectRef,
+      connectionString,
+      sql,
+      sqlOrigin: 'studio',
+      queryName: 'tables',
+      queryKey,
+      grant: unguarded.migrating,
+    },
     signal
   )
   // Sort the data if the sortByName option is true
@@ -64,28 +72,6 @@ export const useTablesQuery = <TData = TablesData>(
     enabled: enabled && typeof projectRef !== 'undefined',
     ...options,
   })
-}
-
-/**
- * useGetTables
- * Tries to get tables from the react-query cache, or loads it from the server if it's not cached.
- */
-export function useGetTables({
-  projectRef,
-  connectionString,
-}: Pick<TablesVariables, 'projectRef' | 'connectionString'>) {
-  const queryClient = useQueryClient()
-
-  return useCallback(
-    (schema?: TablesVariables['schema'], includeColumns?: TablesVariables['includeColumns']) => {
-      return queryClient.fetchQuery({
-        queryKey: tableKeys.list(projectRef, schema, { includeColumns }),
-        queryFn: ({ signal }) =>
-          getTables({ projectRef, connectionString, schema, includeColumns }, signal),
-      })
-    },
-    [connectionString, projectRef, queryClient]
-  )
 }
 
 export function usePrefetchTables({
@@ -140,6 +126,8 @@ export async function getTablesPage(
     {
       projectRef,
       connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'tables-infinite',
       sql,
       queryKey: [
         `project:${projectRef}`,

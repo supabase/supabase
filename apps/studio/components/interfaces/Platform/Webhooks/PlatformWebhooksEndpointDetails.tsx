@@ -30,6 +30,13 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { DELIVERIES_PAGE_SIZE } from './PlatformWebhooks.constants'
 import type { WebhookDelivery, WebhookEndpoint } from './PlatformWebhooks.types'
+import { isTestDelivery } from './PlatformWebhooks.utils'
+import { PlatformWebhooksDeliveryFilters } from './PlatformWebhooksDeliveryFilters'
+import {
+  hasActiveDeliveryFilters,
+  type DeliveryEventTypeFilter,
+  type DeliveryFilters,
+} from './PlatformWebhooksDeliveryFilters.utils'
 import { statusBadgeVariant } from './PlatformWebhooksView.utils'
 import { getStatusLevel } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
 import { AlertError } from '@/components/ui/AlertError'
@@ -55,16 +62,21 @@ const DetailItem = ({ label, children, ddClassName = 'text-sm' }: DetailItemProp
 interface PlatformWebhooksEndpointDetailsProps {
   deliveries: WebhookDelivery[]
   deliveriesError: StudioError | null
+  eventTypeOptions: DeliveryEventTypeFilter[]
+  filters: DeliveryFilters
   hasNextPage: boolean
   hasPreviousPage: boolean
   hasRefreshError: boolean
   isLive: boolean
   isLoadingDeliveries: boolean
   isRefetchingDeliveries: boolean
+  // 1-based. The API pages by cursor and sends no total, so only the current page can be shown
+  pageNumber: number
   orgSlug?: string
   projectRef?: string
   selectedEndpoint: WebhookEndpoint
   onCopyUrl: () => void
+  onFiltersChange: (filters: DeliveryFilters) => void
   onLiveChange: (isLive: boolean) => void
   onRefetchDeliveries: () => void
   onNextPage: () => void
@@ -100,7 +112,12 @@ const DELIVERY_COLUMNS: ColumnDef<WebhookDelivery>[] = [
   {
     accessorKey: 'eventType',
     header: 'Event',
-    cell: ({ row }) => <code className="text-xs">{row.original.eventType}</code>,
+    cell: ({ row }) => (
+      <div className="flex items-center gap-x-2">
+        <code className="text-xs">{row.original.eventType}</code>
+        {isTestDelivery(row.original) && <Badge variant="success">Test</Badge>}
+      </div>
+    ),
   },
   {
     accessorKey: 'responseCode',
@@ -167,16 +184,20 @@ const DELIVERY_COLUMNS: ColumnDef<WebhookDelivery>[] = [
 export const PlatformWebhooksEndpointDetails = ({
   deliveries,
   deliveriesError,
+  eventTypeOptions,
+  filters,
   hasNextPage,
   hasPreviousPage,
   hasRefreshError,
   isLive,
   isLoadingDeliveries,
   isRefetchingDeliveries,
+  pageNumber,
   orgSlug,
   projectRef,
   selectedEndpoint,
   onCopyUrl,
+  onFiltersChange,
   onLiveChange,
   onRefetchDeliveries,
   onNextPage,
@@ -196,6 +217,7 @@ export const PlatformWebhooksEndpointDetails = ({
   })
 
   const deliveryRows = table.getRowModel().rows
+  const areFiltersActive = hasActiveDeliveryFilters(filters)
 
   const tryAgainButton = (
     <Button loading={isRefetchingDeliveries} onClick={onRefetchDeliveries}>
@@ -270,8 +292,13 @@ export const PlatformWebhooksEndpointDetails = ({
       </div>
 
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-foreground text-xl">Deliveries</h2>
+        <h2 className="text-foreground text-xl">Deliveries</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <PlatformWebhooksDeliveryFilters
+            eventTypes={eventTypeOptions}
+            filters={filters}
+            onFiltersChange={onFiltersChange}
+          />
           <div className="flex items-center gap-2">
             <ButtonTooltip
               size="tiny"
@@ -394,9 +421,15 @@ export const PlatformWebhooksEndpointDetails = ({
               ) : (
                 <TableRow className="[&>td]:hover:bg-inherit">
                   <TableCell colSpan={DELIVERY_COLUMNS.length}>
-                    <p className="text-sm text-foreground">No deliveries found</p>
+                    <p className="text-sm text-foreground">
+                      {areFiltersActive
+                        ? 'No deliveries match these filters'
+                        : 'No deliveries found'}
+                    </p>
                     <p className="text-sm text-foreground-lighter">
-                      Webhook attempts will show up here once this endpoint receives events.
+                      {areFiltersActive
+                        ? 'Try a different status, response, or time range.'
+                        : 'Webhook attempts will show up here once this endpoint receives events.'}
                     </p>
                   </TableCell>
                 </TableRow>
@@ -408,10 +441,7 @@ export const PlatformWebhooksEndpointDetails = ({
               {isLoadingDeliveries ? (
                 <ShimmeringLoader className="w-28" />
               ) : (
-                <p className="text-foreground-muted text-sm">
-                  Showing {deliveryRows.length}{' '}
-                  {deliveryRows.length === 1 ? 'delivery' : 'deliveries'}
-                </p>
+                <p className="text-foreground-muted text-sm">{`Page ${pageNumber}`}</p>
               )}
               <div className="flex items-center gap-x-2" aria-label="Pagination">
                 <Button

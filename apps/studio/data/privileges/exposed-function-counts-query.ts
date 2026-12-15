@@ -5,7 +5,6 @@ import { privilegeKeys } from './keys'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import { INTERNAL_SCHEMAS } from '@/hooks/useProtectedSchemas'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 const IGNORED_SCHEMAS = [...INTERNAL_SCHEMAS, 'pg_catalog']
 
@@ -33,6 +32,8 @@ export async function getExposedFunctionCounts(
     {
       projectRef,
       connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'exposed-function-counts',
       sql,
       queryKey: ['exposed-function-counts', selectedSchemas],
       grant: unguarded.migrating,
@@ -42,9 +43,6 @@ export async function getExposedFunctionCounts(
 
   return result[0] as ExposedFunctionCountsResponse
 }
-
-export type ExposedFunctionCountsData = Awaited<ReturnType<typeof getExposedFunctionCounts>>
-export type ExposedFunctionCountsError = StudioError
 
 export const exposedFunctionCountsQueryOptions = (
   { projectRef, connectionString, selectedSchemas }: ExposedFunctionCountsVariables,

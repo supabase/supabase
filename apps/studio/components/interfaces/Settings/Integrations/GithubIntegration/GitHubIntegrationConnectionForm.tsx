@@ -78,6 +78,9 @@ export const GitHubIntegrationConnectionForm = ({
 
   const {
     gitHubAuthorization,
+    gitHubAuthorizationError,
+    retryGitHubAuthorization,
+    isRetryingGitHubAuthorization,
     githubRepos,
     hasPartialResponseDueToSSO,
     isLoading: isLoadingRepositoryOptions,
@@ -110,10 +113,12 @@ export const GitHubIntegrationConnectionForm = ({
     data: existingBranches,
     error: branchesError,
     isSuccess: isSuccessBranches,
-  } = useQuery({
-    ...branchesQueryOptions({ projectRef: selectedProject?.ref, grant: branchesGrant.grant }),
-    enabled: !!selectedProject?.ref,
-  })
+  } = useQuery(
+    branchesQueryOptions(
+      { projectRef: selectedProject?.ref, grant: branchesGrant.grant },
+      { enabled: !!selectedProject?.ref }
+    )
+  )
 
   const { mutateAsync: checkGithubBranchValidity, isPending: isCheckingBranch } =
     useCheckGithubBranchValidity({ onError: () => {} })
@@ -505,6 +510,9 @@ export const GitHubIntegrationConnectionForm = ({
                 selectedRepositoryName={connection?.repository.name}
                 repositories={githubRepos}
                 gitHubAuthorization={gitHubAuthorization}
+                gitHubAuthorizationError={gitHubAuthorizationError}
+                onRetryGitHubAuthorization={retryGitHubAuthorization}
+                isRetryingGitHubAuthorization={isRetryingGitHubAuthorization}
                 hasPartialResponseDueToSSO={hasPartialResponseDueToSSO}
                 isLoading={isLoadingRepositoryOptions}
                 refetch={refetchRepositoryOptions}

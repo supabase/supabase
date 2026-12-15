@@ -1,6 +1,8 @@
 import { keepPreviousData } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { IS_PLATFORM } from 'common'
 import { useParams } from 'common/hooks/useParams'
+import type { SqlEditorSnippetActionClickedEvent } from 'common/telemetry-constants'
 import {
   CopyIcon,
   DownloadIcon,
@@ -13,8 +15,6 @@ import {
   ShareIcon,
   TrashIcon,
 } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { ComponentProps, useEffect } from 'react'
 import {
   Button,
@@ -39,7 +39,9 @@ import {
 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { navigateToUrl } from '@/lib/navigation'
 import { useProfile } from '@/lib/profile'
+import { useTrack } from '@/lib/telemetry/track'
 import {
   isFolderEditing,
   isFolderSaving,
@@ -104,13 +106,21 @@ export const SQLEditorTreeViewItem = ({
   onFolderContentsChange,
   ...props
 }: SQLEditorTreeViewItemProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { id, ref: projectRef } = useParams()
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
   const { className, onClick } = getNodeProps()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const { saveFavorite } = useSqlEditorSaveCoordinator()
+  const track = useTrack()
+
+  const trackAction = (
+    action: SqlEditorSnippetActionClickedEvent['properties']['action'],
+    isBulk = false
+  ) => {
+    track('sql_editor_snippet_action_clicked', { action, isBulk })
+  }
 
   const isOwner = profile?.id === element?.metadata.owner_id
   const isSharedSnippet = element.metadata.visibility === 'project'
@@ -236,7 +246,7 @@ export const SQLEditorTreeViewItem = ({
 
     snapV2.addSnippet({ projectRef, snippet: snippetCopy })
     snapV2.addNeedsSaving(snippetCopy.id!)
-    router.push(`/project/${projectRef}/sql/${snippetCopy.id}`)
+    void navigateToUrl(navigate, `/project/${projectRef}/sql/${snippetCopy.id}`)
   }
 
   return (
@@ -266,11 +276,11 @@ export const SQLEditorTreeViewItem = ({
             onClick={(e) => {
               if (!isBranch) {
                 if (!e.shiftKey) {
-                  router.push(`/project/${projectRef}/sql/${element.id}`)
+                  void navigateToUrl(navigate, `/project/${projectRef}/sql/${element.id}`)
                 } else if (id !== 'new') {
                   onMultiSelect?.(element.id)
                 } else {
-                  router.push(`/project/${projectRef}/sql/${element.id}`)
+                  void navigateToUrl(navigate, `/project/${projectRef}/sql/${element.id}`)
                 }
               } else {
                 // Prevent expanding folder while editing text
@@ -295,7 +305,10 @@ export const SQLEditorTreeViewItem = ({
               {onSelectCreate !== undefined && (
                 <ContextMenuItem
                   className="gap-x-2"
-                  onSelect={() => onSelectCreate()}
+                  onSelect={() => {
+                    trackAction('folder_create_snippet')
+                    onSelectCreate()
+                  }}
                   onFocusCapture={(e) => e.stopPropagation()}
                 >
                   <PlusIcon size={14} />
@@ -305,7 +318,10 @@ export const SQLEditorTreeViewItem = ({
               {onSelectRename !== undefined && isOwner && (
                 <ContextMenuItem
                   className="gap-x-2"
-                  onSelect={() => onSelectRename()}
+                  onSelect={() => {
+                    trackAction('folder_rename')
+                    onSelectRename()
+                  }}
                   onFocusCapture={(e) => e.stopPropagation()}
                 >
                   <EditIcon size={14} />
@@ -317,7 +333,10 @@ export const SQLEditorTreeViewItem = ({
                   <ContextMenuSeparator />
                   <ContextMenuItem
                     className="gap-x-2"
-                    onSelect={() => onSelectDelete()}
+                    onSelect={() => {
+                      trackAction('folder_delete')
+                      onSelectDelete()
+                    }}
                     onFocusCapture={(e) => e.stopPropagation()}
                   >
                     <TrashIcon size={14} />
@@ -331,7 +350,10 @@ export const SQLEditorTreeViewItem = ({
               {onSelectMove !== undefined && (
                 <ContextMenuItem
                   className="gap-x-2"
-                  onSelect={() => onSelectMove()}
+                  onSelect={() => {
+                    trackAction('move', true)
+                    onSelectMove()
+                  }}
                   onFocusCapture={(e) => e.stopPropagation()}
                 >
                   <MoveIcon size={14} />
@@ -342,7 +364,10 @@ export const SQLEditorTreeViewItem = ({
               {onSelectDelete !== undefined && (
                 <ContextMenuItem
                   className="gap-x-2"
-                  onSelect={() => onSelectDelete()}
+                  onSelect={() => {
+                    trackAction('delete', true)
+                    onSelectDelete()
+                  }}
                   onFocusCapture={(e) => e.stopPropagation()}
                 >
                   <TrashIcon size={14} />
@@ -355,12 +380,14 @@ export const SQLEditorTreeViewItem = ({
               <ContextMenuItem
                 asChild
                 className="gap-x-2"
+                onSelect={() => trackAction('open_new_tab')}
                 onFocusCapture={(e) => e.stopPropagation()}
               >
                 <Link
                   target="_self"
                   rel="noreferrer"
-                  href={`/project/${projectRef}/sql/${element.id}`}
+                  to="/project/$ref/sql/$id"
+                  params={{ ref: projectRef ?? '_', id: String(element.id) }}
                 >
                   <ExternalLinkIcon size={14} />
                   Open in new tab
@@ -370,7 +397,10 @@ export const SQLEditorTreeViewItem = ({
               {onSelectRename !== undefined && isOwner && (
                 <ContextMenuItem
                   className="gap-x-2"
-                  onSelect={() => onSelectRename()}
+                  onSelect={() => {
+                    trackAction('rename')
+                    onSelectRename()
+                  }}
                   onFocusCapture={(e) => e.stopPropagation()}
                 >
                   <EditIcon size={14} />
@@ -380,7 +410,10 @@ export const SQLEditorTreeViewItem = ({
               {onSelectMove !== undefined && isOwner && (
                 <ContextMenuItem
                   className="gap-x-2"
-                  onSelect={() => onSelectMove()}
+                  onSelect={() => {
+                    trackAction('move')
+                    onSelectMove()
+                  }}
                   onFocusCapture={(e) => e.stopPropagation()}
                 >
                   <MoveIcon size={14} />
@@ -393,7 +426,10 @@ export const SQLEditorTreeViewItem = ({
                 IS_PLATFORM && (
                   <ContextMenuItem
                     className="gap-x-2"
-                    onSelect={() => onSelectShare()}
+                    onSelect={() => {
+                      trackAction('share')
+                      onSelectShare()
+                    }}
                     onFocusCapture={(e) => e.stopPropagation()}
                   >
                     <ShareIcon size={14} />
@@ -403,7 +439,10 @@ export const SQLEditorTreeViewItem = ({
               {onSelectUnshare !== undefined && isSharedSnippet && isOwner && (
                 <ContextMenuItem
                   className="gap-x-2"
-                  onSelect={() => onSelectUnshare()}
+                  onSelect={() => {
+                    trackAction('unshare')
+                    onSelectUnshare()
+                  }}
                   onFocusCapture={(e) => e.stopPropagation()}
                 >
                   <LockIcon size={14} />
@@ -413,7 +452,10 @@ export const SQLEditorTreeViewItem = ({
               {onSelectDuplicate !== undefined && canCreateSQLSnippet && (
                 <ContextMenuItem
                   className="gap-x-2"
-                  onSelect={() => onSelectDuplicate()}
+                  onSelect={() => {
+                    trackAction('duplicate')
+                    onSelectDuplicate()
+                  }}
                   onFocusCapture={(e) => e.stopPropagation()}
                 >
                   <CopyIcon size={14} />
@@ -423,7 +465,10 @@ export const SQLEditorTreeViewItem = ({
               {IS_PLATFORM && (
                 <ContextMenuItem
                   className="gap-x-2"
-                  onSelect={() => onToggleFavorite()}
+                  onSelect={() => {
+                    trackAction(isFavorite ? 'unfavorite' : 'favorite')
+                    onToggleFavorite()
+                  }}
                   onFocusCapture={(e) => e.stopPropagation()}
                 >
                   <HeartIcon
@@ -434,7 +479,10 @@ export const SQLEditorTreeViewItem = ({
                         : 'fill-none stroke-foreground-light'
                     )}
                   />
-                  {isFavorite ? 'Remove from' : 'Add to'} favorites
+                  <span>
+                    {isFavorite ? <span>Remove from</span> : <span>Add to</span>}{' '}
+                    <span>favorites</span>
+                  </span>
                 </ContextMenuItem>
               )}
               {onSelectDownload !== undefined &&
@@ -442,7 +490,10 @@ export const SQLEditorTreeViewItem = ({
                 getSnippetSource(element.metadata) !== 'logs' && (
                   <ContextMenuItem
                     className="gap-x-2"
-                    onSelect={() => onSelectDownload()}
+                    onSelect={() => {
+                      trackAction('export')
+                      onSelectDownload()
+                    }}
                     onFocusCapture={(e) => e.stopPropagation()}
                   >
                     <DownloadIcon size={14} />
@@ -452,7 +503,13 @@ export const SQLEditorTreeViewItem = ({
               {onSelectDelete !== undefined && isOwner && (
                 <>
                   <ContextMenuSeparator />
-                  <ContextMenuItem className="gap-x-2" onSelect={() => onSelectDelete()}>
+                  <ContextMenuItem
+                    className="gap-x-2"
+                    onSelect={() => {
+                      trackAction('delete')
+                      onSelectDelete()
+                    }}
+                  >
                     <TrashIcon size={14} />
                     Delete query
                   </ContextMenuItem>

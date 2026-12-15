@@ -7,19 +7,19 @@ import { describe, expect, it, vi } from 'vitest'
 import { BatchRestartDialog } from './BatchRestartDialog'
 import { getStatusName } from './Pipeline.utils'
 import { PipelineStatePill } from './PipelineStatePill'
+import { PipelineStatusName } from './Replication.constants'
 import { RestartTableDialog } from './RestartTableDialog'
 import { replicationKeys } from '@/data/replication/keys'
 import type { ReplicationPipelineTableStatus } from '@/data/replication/pipeline-replication-status-query'
-import {
-  useReplicationPipelineStatusQuery,
-  type ReplicationPipelineStatusResponse,
-} from '@/data/replication/pipeline-status-query'
+import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import {
   PipelineRequestStatusProvider,
   usePipelineRequestStatus,
 } from '@/state/replication-pipeline-request-status'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+
+type PipelineStatusResponse = components['schemas']['PipelineStatusResponse_Output']
 
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
@@ -62,7 +62,7 @@ describe('BatchRestartDialog', () => {
       method: 'get',
       path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
       response: () =>
-        HttpResponse.json<ReplicationPipelineStatusResponse>({
+        HttpResponse.json<PipelineStatusResponse>({
           pipeline_id: '9',
           status: { name: 'stopped' },
         }),
@@ -84,6 +84,7 @@ describe('BatchRestartDialog', () => {
     customRender(
       <PipelineRequestStatusProvider>
         <BatchRestartDialog
+          clusterId={undefined}
           open
           onOpenChange={onOpenChange}
           mode="errored"
@@ -93,10 +94,10 @@ describe('BatchRestartDialog', () => {
       </PipelineRequestStatusProvider>
     )
 
-    expect(screen.getByText(/This resets 3 failed tables/)).toBeInTheDocument()
+    expect(screen.getByText(/saved replication progress for 3 failed tables/)).toBeInTheDocument()
     expect(
       screen.getByText(
-        /Existing rows sync again for 2 of 3 tables, while the remaining table skips initial sync/
+        /Existing source rows are copied again for 2 of 3 tables\. The remaining table skips initial sync/
       )
     ).toBeInTheDocument()
     expect(screen.getByTestId('copy-targets')).toHaveTextContent('public.table_1,public.table_2')
@@ -113,6 +114,7 @@ describe('BatchRestartDialog', () => {
     customRender(
       <PipelineRequestStatusProvider>
         <BatchRestartDialog
+          clusterId={undefined}
           open
           onOpenChange={vi.fn()}
           mode="all"
@@ -122,11 +124,31 @@ describe('BatchRestartDialog', () => {
       </PipelineRequestStatusProvider>
     )
 
-    expect(
-      screen.getByText(
-        'This resets the table, deletes its destination data, and syncs existing rows again.'
-      )
-    ).toBeInTheDocument()
+    const dialog = screen.getByRole('alertdialog')
+    expect(dialog).toHaveTextContent('saved replication progress for the table')
+    expect(dialog).toHaveTextContent('When replication resumes, its destination data is deleted.')
+    expect(dialog).toHaveTextContent('Existing source rows are copied again.')
+  })
+
+  it('explains that skipping initial sync still deletes destination data after a reset', () => {
+    customRender(
+      <PipelineRequestStatusProvider>
+        <RestartTableDialog
+          clusterId={undefined}
+          open
+          table={table(1, { name: 'following_wal' })}
+          tableSyncCopy={{ type: 'skip_all_tables' }}
+          pipelineStatusName={PipelineStatusName.STOPPED}
+          onOpenChange={vi.fn()}
+        />
+      </PipelineRequestStatusProvider>
+    )
+
+    const dialog = screen.getByRole('alertdialog')
+    expect(dialog).toHaveTextContent('When replication resumes, its destination data is deleted.')
+    expect(dialog).toHaveTextContent('Initial sync is skipped, so only new changes are replicated.')
+    expect(dialog).toHaveTextContent('A stopped pipeline stays stopped until you start it.')
+    expect(screen.getByTestId('copy-targets')).toBeEmptyDOMElement()
   })
 
   it.each([
@@ -166,7 +188,7 @@ describe('BatchRestartDialog', () => {
       const onResetComplete = vi.fn()
       const requests: unknown[] = []
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      let backendStatus: ReplicationPipelineStatusResponse['status']['name'] = initialStatus
+      let backendStatus: PipelineStatusResponse['status']['name'] = initialStatus
       let complete = () => {}
       const response = new Promise<void>((resolve) => {
         complete = resolve
@@ -175,7 +197,7 @@ describe('BatchRestartDialog', () => {
         method: 'get',
         path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
         response: () =>
-          HttpResponse.json<ReplicationPipelineStatusResponse>({
+          HttpResponse.json<PipelineStatusResponse>({
             pipeline_id: '9',
             status: { name: backendStatus },
           }),
@@ -204,13 +226,17 @@ describe('BatchRestartDialog', () => {
         { queryClient }
       )
       await screen.findByText(initialStatus === 'started' ? 'Running' : 'Stopped')
-      expect(
-        screen.getByText(
-          initialStatus === 'started'
-            ? 'This resets the table, deletes its destination data, and syncs existing rows again. The pipeline restarts automatically to apply the reset.'
-            : 'This resets the table, deletes its destination data, and syncs existing rows again.'
-        )
-      ).toBeInTheDocument()
+      const dialog = screen.getByRole('alertdialog')
+      expect(dialog).toHaveTextContent('saved replication progress')
+      expect(dialog).toHaveTextContent('When replication resumes, its destination data is deleted')
+      expect(dialog).toHaveTextContent('source rows are copied again')
+      if (initialStatus === 'started') {
+        expect(dialog).toHaveTextContent('The pipeline restarts automatically.')
+        expect(dialog).toHaveTextContent("Other tables' unfinished initial syncs also start over.")
+      } else {
+        expect(dialog).toHaveTextContent('A stopped pipeline stays stopped until you start it.')
+        expect(dialog).not.toHaveTextContent('The pipeline restarts automatically.')
+      }
       fireEvent.click(
         screen.getByRole('button', {
           name: target === 'all' ? 'Reset all tables' : 'Reset table',
@@ -252,7 +278,7 @@ describe('BatchRestartDialog', () => {
         method: 'get',
         path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
         response: () =>
-          HttpResponse.json<ReplicationPipelineStatusResponse>({
+          HttpResponse.json<PipelineStatusResponse>({
             pipeline_id: '9',
             status: { name: 'started' },
           }),
@@ -324,6 +350,7 @@ const RestartDialogWithStatus = ({
       />
       {target === 'all' ? (
         <BatchRestartDialog
+          clusterId={undefined}
           open
           mode="all"
           tables={[table(1, { name: 'following_wal' })]}
@@ -334,6 +361,7 @@ const RestartDialogWithStatus = ({
         />
       ) : (
         <RestartTableDialog
+          clusterId={undefined}
           open
           table={table(1, { name: 'following_wal' })}
           pipelineStatusName={pipelineStatusName}

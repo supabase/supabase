@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest'
 
-import { formatRowsForInsert, getRowFromSidePanel } from './SidePanelEditor.utils'
+import {
+  formatRowsForInsert,
+  getPrimaryKeyChange,
+  getRowFromSidePanel,
+} from './SidePanelEditor.utils'
 import type { SupaRow } from '@/components/grid/types'
 import type { SidePanel } from '@/state/table-editor'
 
@@ -186,5 +190,96 @@ describe('getRowFromSidePanel', () => {
     { type: 'operation-queue' },
   ])('returns undefined for $type side panel', (sidePanel) => {
     expect(getRowFromSidePanel(sidePanel)).toBeUndefined()
+  })
+})
+
+describe('getPrimaryKeyChange', () => {
+  const tableColumns = [
+    { id: '1.1', name: 'tenant_id' },
+    { id: '1.2', name: 'user_id' },
+    { id: '1.3', name: 'note' },
+  ]
+  const primaryKeys = (...names: string[]) =>
+    names.map((name) => ({ table_id: 1, name, schema: 'public', table_name: 't' }))
+  const table = { columns: tableColumns, primary_keys: primaryKeys('tenant_id', 'user_id') } as any
+
+  test('is unchanged when the key columns are untouched', () => {
+    const columns = [
+      { id: '1.1', name: 'tenant_id', isPrimaryKey: true },
+      { id: '1.2', name: 'user_id', isPrimaryKey: true },
+      { id: '1.3', name: 'note', isPrimaryKey: false },
+    ]
+    expect(getPrimaryKeyChange({ table, columns })).toEqual({
+      isUpdated: false,
+      columnNames: ['tenant_id', 'user_id'],
+    })
+  })
+
+  test('is unchanged when a key column is only renamed', () => {
+    const columns = [
+      { id: '1.1', name: 'org_id', isPrimaryKey: true },
+      { id: '1.2', name: 'user_id', isPrimaryKey: true },
+    ]
+    expect(getPrimaryKeyChange({ table, columns }).isUpdated).toBe(false)
+  })
+
+  test('is unchanged when the form lists key columns in a different order', () => {
+    const columns = [
+      { id: '1.2', name: 'user_id', isPrimaryKey: true },
+      { id: '1.1', name: 'tenant_id', isPrimaryKey: true },
+    ]
+    expect(getPrimaryKeyChange({ table, columns })).toEqual({
+      isUpdated: false,
+      columnNames: ['tenant_id', 'user_id'],
+    })
+  })
+
+  test('detects a column added to the key and keeps the existing order first', () => {
+    const columns = [
+      { id: '1.3', name: 'note', isPrimaryKey: true },
+      { id: '1.2', name: 'user_id', isPrimaryKey: true },
+      { id: '1.1', name: 'tenant_id', isPrimaryKey: true },
+    ]
+    expect(getPrimaryKeyChange({ table, columns })).toEqual({
+      isUpdated: true,
+      columnNames: ['tenant_id', 'user_id', 'note'],
+    })
+  })
+
+  test('returns trimmed column names for the key', () => {
+    const columns = [
+      { id: '1.1', name: 'tenant_id ', isPrimaryKey: true },
+      { id: '1.2', name: 'user_id', isPrimaryKey: true },
+    ]
+    expect(getPrimaryKeyChange({ table, columns }).columnNames).toEqual(['tenant_id', 'user_id'])
+  })
+
+  test('detects a column removed from the key', () => {
+    const columns = [
+      { id: '1.1', name: 'tenant_id', isPrimaryKey: true },
+      { id: '1.2', name: 'user_id', isPrimaryKey: false },
+    ]
+    expect(getPrimaryKeyChange({ table, columns })).toEqual({
+      isUpdated: true,
+      columnNames: ['tenant_id'],
+    })
+  })
+
+  test('detects a new column that is flagged as key', () => {
+    const noKeyTable = { columns: tableColumns, primary_keys: [] } as any
+    const columns = [
+      { id: '1.3', name: 'note', isPrimaryKey: false },
+      { id: 'a-new-uuid', name: 'id', isPrimaryKey: true },
+    ]
+    expect(getPrimaryKeyChange({ table: noKeyTable, columns })).toEqual({
+      isUpdated: true,
+      columnNames: ['id'],
+    })
+  })
+
+  test('treats a key it cannot map to column ids as changed', () => {
+    const unmapped = { columns: tableColumns, primary_keys: primaryKeys('gone') } as any
+    const columns = [{ id: '1.1', name: 'tenant_id', isPrimaryKey: true }]
+    expect(getPrimaryKeyChange({ table: unmapped, columns }).isUpdated).toBe(true)
   })
 })

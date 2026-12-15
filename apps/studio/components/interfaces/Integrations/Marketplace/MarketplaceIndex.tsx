@@ -1,8 +1,7 @@
 import { useParams } from 'common'
 import { parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
 import { useMemo, useRef } from 'react'
-import { Button, Card, ShadowScrollArea, Table, TableBody, TableHeader } from 'ui'
-import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
+import { Card, ShadowScrollArea, Table, TableBody, TableHeader } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -21,18 +20,19 @@ import {
   INTEGRATION_TYPES,
   MARKETPLACE_SOURCES,
   type MarketplaceIntegrationType,
-  type MarketplaceSource,
 } from './Marketplace.constants'
 import { MarketplaceCard } from './MarketplaceCard'
 import { MarketplaceFeaturedHeroGrid } from './MarketplaceFeaturedHeroGrid'
 import { MarketplaceFilterBar, type ViewMode } from './MarketplaceFilterBar'
 import { MarketplaceListHeader, MarketplaceListRow } from './MarketplaceListRow'
 import { IntegrationLoadingCard } from '@/components/interfaces/Integrations/Landing/IntegrationCard'
+import type { MarketplaceSource } from '@/components/interfaces/Integrations/Landing/Integrations.constants'
 import { useAvailableIntegrations } from '@/components/interfaces/Integrations/Landing/useAvailableIntegrations'
 import { useInstalledIntegrations } from '@/components/interfaces/Integrations/Landing/useInstalledIntegrations'
 import { useIntegrationFilteringAndSort } from '@/components/interfaces/Integrations/Landing/useIntegrationFilteringAndSort'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useMarketplaceCategoriesQuery } from '@/data/marketplace/integration-categories-query'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { DOCS_URL } from '@/lib/constants'
@@ -286,9 +286,7 @@ export const MarketplaceIndex = () => {
             />
 
             {filtered.length === 0 && (
-              <EmptyStatePresentational title="No results found">
-                <Button onClick={clearAll}>Clear filters</Button>
-              </EmptyStatePresentational>
+              <NoSearchResults searchString={search} onResetFilter={clearAll} />
             )}
 
             {filtered.length > 0 &&

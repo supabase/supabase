@@ -48,6 +48,8 @@ export async function getExposedTables(
     {
       projectRef,
       connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'exposed-tables',
       sql,
       queryKey: ['exposed-tables', page],
       grant: unguarded.migrating,
@@ -58,7 +60,6 @@ export async function getExposedTables(
   return result[0] as ExposedTablesResponse
 }
 
-export type ExposedTablesData = Awaited<ReturnType<typeof getExposedTables>>
 export type ExposedTablesError = StudioError
 
 export const exposedTablesInfiniteQueryOptions = (

@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import {
@@ -9,7 +10,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { ComponentProps, ReactNode, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, cn, Separator } from 'ui'
@@ -240,12 +240,16 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                   <p className="capitalize">{providerName}</p>
                   <p className="text-xs text-foreground-light">
                     Signed in with a {providerName} account via{' '}
-                    {providerName === 'SAML' ? 'SSO' : 'OAuth'}
+                    {providerName === 'SAML' ? <span>SSO</span> : <span>OAuth</span>}
                   </p>
                   {authenticationSignInProviders && (
                     <Button asChild className="mt-2">
                       <Link
-                        href={`/project/${projectRef}/auth/providers?provider=${provider.name === 'SAML' ? 'SAML 2.0' : provider.name}`}
+                        to="/project/$ref/auth/providers"
+                        params={{ ref: projectRef ?? '_' }}
+                        search={{
+                          provider: provider.name === 'SAML' ? 'SAML 2.0' : provider.name,
+                        }}
                       >
                         Configure {providerName} provider
                       </Link>

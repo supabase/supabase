@@ -1,12 +1,8 @@
 import pgMeta, { type SafeSqlFragment } from '@supabase/pg-meta'
 import type { ColumnTypeRef } from '@supabase/pg-meta/src/pg-meta-columns'
-import { useMutation } from '@tanstack/react-query'
-import { toast } from 'sonner'
 
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import type { StudioError } from '@/lib/errors/studio-errors'
-import type { UseCustomMutationOptions } from '@/types'
 
 export type CreateColumnBody = {
   schema: string
@@ -54,36 +50,12 @@ export async function createDatabaseColumn({
   const { result } = await executeSql({
     projectRef,
     connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'column-create',
     sql,
     queryKey: ['column', 'create'],
     grant: unguarded.migrating,
   })
 
   return result
-}
-
-type DatabaseColumnCreateData = Awaited<ReturnType<typeof createDatabaseColumn>>
-
-export const useDatabaseColumnCreateMutation = ({
-  onSuccess,
-  onError,
-  ...options
-}: Omit<
-  UseCustomMutationOptions<DatabaseColumnCreateData, StudioError, DatabaseColumnCreateVariables>,
-  'mutationFn'
-> = {}) => {
-  return useMutation<DatabaseColumnCreateData, StudioError, DatabaseColumnCreateVariables>({
-    mutationFn: (vars) => createDatabaseColumn(vars),
-    async onSuccess(data, variables, context) {
-      await onSuccess?.(data, variables, context)
-    },
-    async onError(data, variables, context) {
-      if (onError === undefined) {
-        toast.error(`Failed to create database column: ${data.message}`)
-      } else {
-        onError(data, variables, context)
-      }
-    },
-    ...options,
-  })
 }

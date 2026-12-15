@@ -1,5 +1,6 @@
-import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useIsLoggedIn } from 'common'
+import { useCallback } from 'react'
 
 import { permissionKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
@@ -61,6 +62,10 @@ export const usePermissionsQueryV2 = <TData = PermissionsV2Data>({
   })
 }
 
-export function invalidatePermissionsQueryV2(client: QueryClient) {
-  return client.invalidateQueries({ queryKey: permissionKeys.listV2() })
+export const useInvalidatePermissionsV2Query = () => {
+  const queryClient = useQueryClient()
+  const invalidatePermissionsQuery = useCallback(() => {
+    return queryClient.invalidateQueries({ queryKey: permissionKeys.listV2() })
+  }, [queryClient])
+  return { invalidatePermissionsQuery }
 }

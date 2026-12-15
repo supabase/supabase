@@ -1,10 +1,7 @@
-import { COMPUTE_DISK, COMPUTE_MAX_IOPS } from 'shared-data'
+import { COMPUTE_DISK, hasBurstableDiskIO, type InstanceDiskLimits } from 'shared-data'
 
 import { getMemoryCommitmentRanges } from './database-charts.utils'
-import {
-  hasBurstableIO,
-  mapComputeSizeNameToAddonVariantId,
-} from '@/components/interfaces/DiskManagement/DiskManagement.utils'
+import { mapComputeSizeNameToAddonVariantId } from '@/components/interfaces/DiskManagement/DiskManagement.utils'
 import { compactNumberFormatter } from '@/components/ui/Charts/Charts.utils'
 import { ReportAttributes } from '@/components/ui/Charts/ComposedChart.utils'
 import { DiskAttributesData } from '@/data/config/disk-attributes-query'
@@ -18,9 +15,9 @@ import { formatBytes, formatBytesMinMB } from '@/lib/helpers'
 // Disk IO Burst Balance chart has no data to show for them.
 export const shouldShowDiskIOBurstBalanceChart = (
   project: Project | undefined,
-  isFlagEnabled: boolean
-): boolean =>
-  isFlagEnabled && hasBurstableIO(project?.infra_compute_size) && !resolveHighAvailability(project)
+  isFlagEnabled: boolean,
+  diskLimits: InstanceDiskLimits | undefined
+): boolean => isFlagEnabled && hasBurstableDiskIO(diskLimits) && !resolveHighAvailability(project)
 
 export const getReportAttributesV2: (
   entitledFeatures: string[],
@@ -31,7 +28,8 @@ export const getReportAttributesV2: (
   isSpendCapEnabled?: boolean,
   showDiskIOBurstBalanceChart?: boolean,
   showMemoryCommitmentChart?: boolean,
-  showMemoryCommitmentRiskZones?: boolean
+  showMemoryCommitmentRiskZones?: boolean,
+  projectDiskLimits?: InstanceDiskLimits
 ) => ReportAttributes[] = (
   entitledFeatures,
   project,
@@ -41,31 +39,44 @@ export const getReportAttributesV2: (
   isSpendCapEnabled,
   showDiskIOBurstBalanceChart,
   showMemoryCommitmentChart,
-  showMemoryCommitmentRiskZones = true
+  showMemoryCommitmentRiskZones = true,
+  projectDiskLimits
 ) => {
   const computeVariantId = mapComputeSizeNameToAddonVariantId(project?.infra_compute_size)
   // High Availability projects run Multigres, whose dedicated pooler is multipooler rather
   // than PgBouncer. Multipooler docs aren't published yet, so the docs link is dropped for now.
   const isHighAvailability = resolveHighAvailability(project)
   const provisionedDiskIops = diskConfig?.attributes?.iops
-  const computeIopsLimit = COMPUTE_MAX_IOPS[computeVariantId]
+  const diskLimits = projectDiskLimits ?? COMPUTE_DISK[computeVariantId]
+  const computeIopsLimit = diskLimits?.maxIops
   const effectiveMaxIops =
     typeof provisionedDiskIops === 'number' && typeof computeIopsLimit === 'number'
       ? Math.min(provisionedDiskIops, computeIopsLimit)
       : provisionedDiskIops
+  const provisionedThroughputMBps =
+    diskConfig?.attributes?.type === 'gp3' &&
+    typeof diskConfig.attributes.throughput_mbps === 'number'
+      ? diskConfig.attributes.throughput_mbps
+      : undefined
+  const computeThroughputLimit = diskLimits?.maxThroughputMBps
+  const effectiveMaxThroughputMBps =
+    typeof provisionedThroughputMBps === 'number' && typeof computeThroughputLimit === 'number'
+      ? Math.min(provisionedThroughputMBps, computeThroughputLimit)
+      : provisionedThroughputMBps
   const showBurstBalanceChart = shouldShowDiskIOBurstBalanceChart(
     project,
-    !!showDiskIOBurstBalanceChart
+    !!showDiskIOBurstBalanceChart,
+    diskLimits
   )
-  const baselineThroughputMBps = COMPUTE_DISK[computeVariantId]?.baselineThroughputMBps
+  const baselineThroughputMBps = diskLimits?.baselineThroughputMBps
   const baselineThroughputLabel =
     typeof baselineThroughputMBps === 'number' ? `${baselineThroughputMBps} MB/s` : 'its baseline'
 
   return [
     {
       id: 'ram-usage',
-      label: 'Memory usage',
-      docsUrl: `${DOCS_URL}/guides/telemetry/reports#memory-usage`,
+      label: 'Memory and swap usage',
+      docsUrl: `${DOCS_URL}/guides/observability/reports#memory-usage`,
       hide: false,
       showTooltip: true,
       showLegend: true,
@@ -87,7 +98,7 @@ export const getReportAttributesV2: (
           color: 'var(--chart-1)',
           fill: 'var(--chart-1-fill)',
           tooltip:
-            'RAM in use by Postgres and the operating system. Sustained high usage may indicate memory pressure',
+            'RAM in use by Postgres and the operating system. Sustained high usage may indicate memory pressure. If usage grows steadily, check for workload changes. If the workload is stable, investigate a possible memory leak.',
         },
         {
           attribute: 'ram_usage_cache_and_buffers',
@@ -96,7 +107,7 @@ export const getReportAttributesV2: (
           color: 'var(--chart-2)',
           fill: 'var(--chart-2-fill)',
           tooltip:
-            'RAM used by the operating system page cache and PostgreSQL buffers to accelerate disk reads/writes',
+            'RAM used by the operating system page cache and Postgres buffers. Cache size alone cannot tell you how often reads hit the cache. Check the Postgres cache hit rate in Query Performance.',
         },
         {
           attribute: 'ram_usage_total',
@@ -109,7 +120,7 @@ export const getReportAttributesV2: (
         {
           attribute: 'ram_usage_swap',
           provider: 'infra-monitoring',
-          label: 'Swap',
+          label: 'Swap used',
           omitFromTotal: true,
           color: 'var(--chart-3)',
           tooltip:
@@ -228,7 +239,7 @@ export const getReportAttributesV2: (
     {
       id: 'cpu-usage',
       label: 'CPU usage',
-      docsUrl: `${DOCS_URL}/guides/telemetry/reports#cpu-usage`,
+      docsUrl: `${DOCS_URL}/guides/observability/reports#cpu-usage`,
       syncId: 'database-reports',
       format: '%',
       valuePrecision: 2,
@@ -441,11 +452,10 @@ export const getReportAttributesV2: (
           label: 'Max throughput',
           color: 'var(--chart-reference)',
           value:
-            diskConfig?.attributes?.type === 'gp3' &&
-            typeof diskConfig.attributes.throughput_mbps === 'number'
-              ? diskConfig.attributes.throughput_mbps * 1024 * 1024
+            typeof effectiveMaxThroughputMBps === 'number'
+              ? effectiveMaxThroughputMBps * 1024 * 1024
               : undefined,
-          tooltip: 'Maximum disk throughput for your current compute size',
+          tooltip: 'Maximum disk throughput for your disk and compute configuration',
           isMaxValue: true,
         },
       ],

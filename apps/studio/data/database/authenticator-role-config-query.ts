@@ -5,7 +5,6 @@ import { getAuthenticatorDbSchemasOverride } from './authenticator-role-config-q
 import { databaseKeys } from './keys'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type AuthenticatorRoleConfigVariables = {
   projectRef?: string
@@ -26,6 +25,8 @@ export async function getAuthenticatorRoleConfig(
     {
       projectRef,
       connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'authenticator-role-config',
       sql: getAuthenticatorRoleConfigSql,
       queryKey: ['authenticator-role-config'],
       grant: unguarded.migrating,
@@ -37,9 +38,6 @@ export async function getAuthenticatorRoleConfig(
 
   return getAuthenticatorDbSchemasOverride(rolconfig)
 }
-
-export type AuthenticatorRoleConfigData = Awaited<ReturnType<typeof getAuthenticatorRoleConfig>>
-export type AuthenticatorRoleConfigError = StudioError
 
 export const authenticatorRoleConfigQueryOptions = ({
   projectRef,

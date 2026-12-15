@@ -1,6 +1,7 @@
 import { components } from 'api-types'
 import { HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
+import type * as z from 'zod'
 
 import { createTool as createCreateNotebookTool } from './create-notebook.server'
 import { createTool as createDeleteNotebookTool } from './delete-notebook.server'
@@ -16,8 +17,10 @@ import {
 import { createTool as createRunNotebookTool } from './run-notebook.server'
 import type { ToolContext } from './types'
 import { createTool as createUpdateNotebookTool } from './update-notebook.server'
-import type { AgentNotebook } from '@/data/content/notebooks/notebook-schema'
+import type { agentNotebookSchema } from '@/data/content/notebooks/notebook-schema'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+
+type AgentNotebook = z.infer<typeof agentNotebookSchema>
 
 type DatabaseDetailResponse = components['schemas']['DatabaseDetailResponse_Output']
 

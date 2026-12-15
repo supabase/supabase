@@ -47,6 +47,8 @@ export async function getExposedFunctions(
     {
       projectRef,
       connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'exposed-functions',
       sql,
       queryKey: ['exposed-functions', page],
       grant: unguarded.migrating,
@@ -57,7 +59,6 @@ export async function getExposedFunctions(
   return result[0] as ExposedFunctionsResponse
 }
 
-export type ExposedFunctionsData = Awaited<ReturnType<typeof getExposedFunctions>>
 export type ExposedFunctionsError = StudioError
 
 export const exposedFunctionsInfiniteQueryOptions = (

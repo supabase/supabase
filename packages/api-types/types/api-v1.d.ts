@@ -544,18 +544,31 @@ export interface paths {
      * Gets all project's logs in a single log stream
      * @description Executes an SQL or LQL query on the project's unified logs stream.
      *
-     *     Either the `iso_timestamp_start` and `iso_timestamp_end` parameters must be provided.
-     *     If both are not provided, only the last 1 minute of logs will be queried.
-     *     The timestamp range must be no more than 24 hours and is rounded to the nearest minute. If the range is more than 24 hours, a validation error will be thrown.
+     *       Either the `iso_timestamp_start` and `iso_timestamp_end` parameters must be provided.
+     *       If both are not provided, only the last 1 minute of logs will be queried.
+     *       The timestamp range must be no more than 24 hours and is rounded to the nearest minute. If the range is more than 24 hours, a validation error will be thrown.
      *
-     *     Filter by the `source` column to specify specific log sources, such as edge_logs, postgres_logs, etc.
+     *       Filter by the `source` column to specify specific log sources, such as edge_logs, postgres_logs, etc.
      *
-     *     Note: SQL must be written in **ClickHouse SQL dialect**.
+     *       Note: SQL must be written in **ClickHouse SQL dialect**.
      *
      */
     get: operations['v1-get-project-logs']
     put?: never
-    post?: never
+    /**
+     * Gets all project's logs in a single log stream
+     * @description Executes an SQL or LQL query on the project's unified logs stream.
+     *
+     *       Either the `iso_timestamp_start` and `iso_timestamp_end` parameters must be provided.
+     *       If both are not provided, only the last 1 minute of logs will be queried.
+     *       The timestamp range must be no more than 24 hours and is rounded to the nearest minute. If the range is more than 24 hours, a validation error will be thrown.
+     *
+     *       Filter by the `source` column to specify specific log sources, such as edge_logs, postgres_logs, etc.
+     *
+     *       Note: SQL must be written in **ClickHouse SQL dialect**.
+     *
+     */
+    post: operations['v1-post-project-logs']
     delete?: never
     options?: never
     head?: never
@@ -592,7 +605,50 @@ export interface paths {
     }
     /**
      * Scrape a project's metrics
-     * @description Prometheus scrape endpoint. Returns metrics of a customer project in the Prometheus open exposition format.
+     * @description This Prometheus scrape endpoint returns the metrics of a project in the Prometheus or OpenMetrics text format. It accepts a Management API access token.
+     *
+     *     Use a scoped access token with **Logs** set to **Read only**. By default, this endpoint accepts up to 10 requests per minute for each user and project. All the scrape jobs that use your tokens for the same project share this limit, so keep the scrapes of one project at 10 requests per minute or fewer.
+     *
+     *     Without `instance_id`, the response contains the metrics of the primary database. Set `instance_id` to the project ref for the primary database, or to the identifier of an active read replica of the project. Any other value returns a 404.
+     *
+     *     The endpoint returns the full set of metrics on each request, so scrape once per minute.
+     *
+     *     Example Prometheus scrape configuration:
+     *
+     *     ```yaml
+     *     scrape_configs:
+     *       - job_name: supabase
+     *         scrape_interval: 60s
+     *         scrape_timeout: 15s
+     *         scheme: https
+     *         metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics
+     *         authorization:
+     *           type: Bearer
+     *           credentials: 'YOUR_ACCESS_TOKEN'
+     *         static_configs:
+     *           - targets: ['api.supabase.com:443']
+     *       # To scrape a read replica, uncomment this job:
+     *       # - job_name: supabase-read-replica
+     *       #   scrape_interval: 60s
+     *       #   scrape_timeout: 15s
+     *       #   scheme: https
+     *       #   metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics
+     *       #   params:
+     *       #     instance_id: ['YOUR_READ_REPLICA_ID']
+     *       #   authorization:
+     *       #     type: Bearer
+     *       #     credentials: 'YOUR_ACCESS_TOKEN'
+     *       #   static_configs:
+     *       #     - targets: ['api.supabase.com:443']
+     *     ```
+     *
+     *     Replace `YOUR_PROJECT_REF` with your project ref, and `YOUR_ACCESS_TOKEN` with your token.
+     *
+     *     The request to the project times out after 10 seconds, so set `scrape_timeout` to more than 10 seconds.
+     *
+     *     To scrape a read replica, uncomment the `supabase-read-replica` job and replace `YOUR_READ_REPLICA_ID` with the identifier of the read replica. The job sends it as the `instance_id` query parameter.
+     *
+     *     For setup guides and dashboards, see the [Metrics API documentation](https://supabase.com/docs/guides/observability/metrics).
      */
     get: operations['v1-scrape-project-metrics']
     put?: never
@@ -1027,7 +1083,8 @@ export interface paths {
     delete?: never
     options?: never
     head?: never
-    patch?: never
+    /** Partially updates project's Postgres config */
+    patch: operations['v1-patch-postgres-config']
     trace?: never
   }
   '/v1/projects/{ref}/config/disk': {
@@ -1648,7 +1705,8 @@ export interface paths {
      * @description This endpoint is deprecated - use the deploy endpoint. Creates a function and adds it to the specified project.
      */
     post: operations['v1-create-a-function']
-    delete?: never
+    /** Deletes all Edge Functions from a project */
+    delete: operations['v1-delete-all-functions']
     options?: never
     head?: never
     patch?: never
@@ -1746,19 +1804,9 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /**
-     * Get project's temporary access configuration.
-     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
-     *
-     *     This endpoint is currently in its **Beta** stage.
-     */
+    /** Get project's temporary access configuration. */
     get: operations['v1-get-jit-access-config']
-    /**
-     * Update project's temporary access configuration.
-     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
-     *
-     *     This endpoint is currently in its **Beta** stage.
-     */
+    /** Update project's temporary access configuration. */
     put: operations['v1-update-jit-access-config']
     post?: never
     delete?: never
@@ -1877,6 +1925,28 @@ export interface paths {
      *     This endpoint is currently in its **Beta** stage.
      */
     post: operations['v1-update-network-restrictions']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/projects/{ref}/network-restrictions/review': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Applies or rejects the change in review in a project's network restrictions
+     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    post: operations['v1-review-network-restrictions']
     delete?: never
     options?: never
     head?: never
@@ -2376,6 +2446,14 @@ export interface components {
       email: string
       token: string
     }
+    ActionRunApiError: {
+      method: string
+      path: string
+      /** @description HTTP status code of the response, or 0 if the request timed out */
+      status_code: number
+      /** @enum {string} */
+      step: 'clone' | 'pull' | 'health' | 'configure' | 'migrate' | 'seed' | 'deploy'
+    }
     ActionRunResponse_Output: {
       branch_id: string
       check_run_id: number | null
@@ -2498,6 +2576,7 @@ export interface components {
       external_discord_enabled: boolean | null
       external_discord_secret: string | null
       external_email_enabled: boolean | null
+      external_email_magic_link_disabled: boolean | null
       external_facebook_client_id: string | null
       external_facebook_email_optional: boolean | null
       external_facebook_enabled: boolean | null
@@ -2766,6 +2845,8 @@ export interface components {
         | 'RESTARTING'
         | 'PAUSE_FAILED'
         | 'RESIZING'
+        | 'PROMOTING'
+        | 'RIGHTSIZING'
     }
     BranchResponse_Output: {
       /** Format: date-time */
@@ -2805,6 +2886,8 @@ export interface components {
         | 'RESTARTING'
         | 'PAUSE_FAILED'
         | 'RESIZING'
+        | 'PROMOTING'
+        | 'RIGHTSIZING'
       project_ref: string
       /** Format: date-time */
       review_requested_at?: string
@@ -2870,6 +2953,7 @@ export interface components {
         import_map_path?: string
         name: string
         slug: string
+        source_sha256?: string
         /** @enum {string} */
         status: 'ACTIVE' | 'REMOVED' | 'THROTTLED'
         /** Format: int64 */
@@ -2992,6 +3076,8 @@ export interface components {
           }
         }
       }
+      /** @description When `true`, the provider's SAML ACS URL and entity ID are scoped to its own provider ID instead of the ones shared by all SAML providers in the project. The same signing key is still used. This cannot be changed once the provider is created. */
+      dedicated_scope?: boolean
       domains?: string[]
       metadata_url?: string
       metadata_xml?: string
@@ -3026,6 +3112,7 @@ export interface components {
             }
           }
         }
+        dedicated_scope?: boolean | null
         entity_id: string
         metadata_url?: string
         metadata_xml?: string
@@ -3152,6 +3239,10 @@ export interface components {
      *       "jwks_url": "https://login.acme.com/.well-known/jwks.json"
      *     } */
     CreateThirdPartyAuthBody: {
+      /**
+       * @deprecated
+       * @description Deprecated: has no effect. Signing keys are only resolved from `jwks_url` or `oidc_issuer_url`.
+       */
       custom_jwks?: unknown
       jwks_url?: string
       oidc_issuer_url?: string
@@ -3207,6 +3298,7 @@ export interface components {
             }
           }
         }
+        dedicated_scope?: boolean | null
         entity_id: string
         metadata_url?: string
         metadata_xml?: string
@@ -3237,6 +3329,7 @@ export interface components {
       import_map_path?: string
       name: string
       slug: string
+      source_sha256?: string
       /** @enum {string} */
       status: 'ACTIVE' | 'REMOVED' | 'THROTTLED'
       /** Format: int64 */
@@ -3331,6 +3424,7 @@ export interface components {
       import_map_path?: string
       name: string
       slug: string
+      source_sha256?: string
       /** @enum {string} */
       status: 'ACTIVE' | 'REMOVED' | 'THROTTLED'
       /** Format: int64 */
@@ -3348,6 +3442,7 @@ export interface components {
       import_map_path?: string
       name: string
       slug: string
+      source_sha256?: string
       /** @enum {string} */
       status: 'ACTIVE' | 'REMOVED' | 'THROTTLED'
       /** Format: int64 */
@@ -3391,6 +3486,7 @@ export interface components {
             }
           }
         }
+        dedicated_scope?: boolean | null
         entity_id: string
         metadata_url?: string
         metadata_xml?: string
@@ -3708,6 +3804,7 @@ export interface components {
               }
             }
           }
+          dedicated_scope?: boolean | null
           entity_id: string
           metadata_url?: string
           metadata_xml?: string
@@ -3800,10 +3897,46 @@ export interface components {
         dbAllowedCidrs?: string[]
         dbAllowedCidrsV6?: string[]
       }
+      /**
+       * @description Present when a change that was never applied is waiting for review. `config` is the list the project enforces. Apply or reject the change with `POST /v1/projects/{ref}/network-restrictions/review`; submitting a new config also replaces it.
+       * @example {
+       *       "dbAllowedCidrs": [
+       *         "203.0.113.0/24"
+       *       ],
+       *       "dbAllowedCidrsV6": [
+       *         "2001:db8::/32"
+       *       ]
+       *     }
+       */
+      pending_config?: {
+        dbAllowedCidrs?: string[]
+        dbAllowedCidrsV6?: string[]
+      }
+      /**
+       * Format: date-time
+       * @description When the change in `pending_config` was requested. Send it as `requested_at` to the review endpoint.
+       */
+      pending_requested_at?: string
       /** @enum {string} */
       status: 'stored' | 'applied'
       /** Format: date-time */
       updated_at?: string
+    }
+    /** @example {
+     *       "action": "apply",
+     *       "requested_at": "2026-10-21T20:31:51.116+00:00"
+     *     } */
+    NetworkRestrictionsReviewRequest: {
+      /**
+       * @description `apply` replaces the enforced list with the pending one and applies it. `reject` discards the pending one and keeps the enforced list.
+       * @enum {string}
+       */
+      action: 'apply' | 'reject'
+      /**
+       * Format: date-time
+       * @description The `pending_requested_at` of the change being reviewed. Only that change is resolved: if another one has replaced it, the request gets a 409.
+       */
+      requested_at: string
     }
     NetworkRestrictionsV2Response_Output: {
       /** Format: date-time */
@@ -3876,8 +4009,15 @@ export interface components {
     OAuthTokenResponse_Output: {
       access_token: string
       expires_in: number
+      /** @description Project refs the token is limited to. `null` means all projects. */
+      project_refs: string[] | null
       /** @description The `urn:ietf:params:oauth:grant-type:jwt-bearer` grant type issues access tokens only, no refresh token is returned and the token cannot be revoked via `/v1/oauth/revoke`. */
       refresh_token?: string
+      /**
+       * @description Space-delimited scopes granted to the token. Omitted when no scopes were granted.
+       * @example projects:read projects:write
+       */
+      scope?: string
       /** @enum {string} */
       token_type: 'Bearer'
     }
@@ -3995,6 +4135,8 @@ export interface components {
           | 'RESTARTING'
           | 'PAUSE_FAILED'
           | 'RESIZING'
+          | 'PROMOTING'
+          | 'RIGHTSIZING'
       }[]
     }
     OrganizationResponseV1_Output: {
@@ -4027,7 +4169,7 @@ export interface components {
         code: 'entitlement_required'
         /** @description Entitlement feature key that failed the check */
         feature: string
-        /** @description Billing page URL for the organization, present when the org is resolvable */
+        /** @description Dashboard URL where the feature can be unlocked: the organization billing page, or the project add-ons page when a per-project add-on is missing. Present when the organization or project is resolvable */
         upgrade_url?: string
       }
       /** @description Human-readable explanation of the plan gate */
@@ -4191,6 +4333,22 @@ export interface components {
             type: 'active_replication_slot'
           }
         | {
+            column_name: string
+            schema_name: string
+            table_name: string
+            /** @enum {string} */
+            type: 'table_using_reg_type'
+            type_name: string
+          }
+        | {
+            column_name: string
+            schema_name: string
+            table_name: string
+            /** @enum {string} */
+            type: 'table_using_aclitem_type'
+            type_name: string
+          }
+        | {
             /** @enum {string} */
             type: 'x86_architecture'
           }
@@ -4215,6 +4373,10 @@ export interface components {
         | {
             /** @enum {string} */
             type: 'btree_gist_nan_reindex'
+          }
+        | {
+            /** @enum {string} */
+            type: 'collation_reindex_required'
           }
       )[]
     }
@@ -4289,7 +4451,7 @@ export interface components {
             | 'sa-east-1'
           name: string
           /** @enum {string} */
-          provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
+          provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS' | 'AWS_SPARK'
           /** @enum {string} */
           status?: 'capacity' | 'other'
           /** @enum {string} */
@@ -4327,7 +4489,7 @@ export interface components {
             | 'sa-east-1'
           name: string
           /** @enum {string} */
-          provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
+          provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS' | 'AWS_SPARK'
           /** @enum {string} */
           status?: 'capacity' | 'other'
           /** @enum {string} */
@@ -4552,6 +4714,10 @@ export interface components {
       pool_mode: 'transaction' | 'session'
     }
     ThirdPartyAuth_Output: {
+      /**
+       * @deprecated
+       * @description Deprecated: has no effect. Signing keys are only resolved from `jwks_url` or `oidc_issuer_url`.
+       */
       custom_jwks?: unknown
       /** Format: uuid */
       id: string
@@ -4609,6 +4775,7 @@ export interface components {
       external_discord_enabled?: boolean | null
       external_discord_secret?: string | null
       external_email_enabled?: boolean | null
+      external_email_magic_link_disabled?: boolean
       external_facebook_client_id?: string | null
       external_facebook_email_optional?: boolean | null
       external_facebook_enabled?: boolean | null
@@ -5102,9 +5269,19 @@ export interface components {
      *       "clone": "RUNNING",
      *       "configure": "RUNNING",
      *       "migrate": "RUNNING",
-     *       "deploy": "CREATED"
+     *       "deploy": "CREATED",
+     *       "api_errors": [
+     *         {
+     *           "step": "configure",
+     *           "method": "PUT",
+     *           "path": "/v1/projects/abcdefghijklmnopqrst/config/auth",
+     *           "status_code": 503
+     *         }
+     *       ]
      *     } */
     UpdateRunStatusBody: {
+      /** @description Management API errors of the run so far. For each step whose status is in the request, these replace its stored errors, or clear them if none are listed. Errors of a step without a status in the request are ignored. */
+      api_errors?: components['schemas']['ActionRunApiError'][]
       /** @enum {string} */
       clone?: 'CREATED' | 'DEAD' | 'EXITED' | 'PAUSED' | 'REMOVING' | 'RESTARTING' | 'RUNNING'
       /** @enum {string} */
@@ -5252,8 +5429,21 @@ export interface components {
      *       "region": "us-east-1"
      *     } */
     V1CreateProjectBody: {
+      /**
+       * Format: uri
+       * @description URL of the authentication site.
+       */
+      auth_site_url?: string
+      /** @description Schemas exposed by the data API. */
+      data_api_exposed_schemas?: string[]
+      /** @description Force revoke default privileges for the data API. This flag will be ignored if the organization enforces `true` by default, and cannot be overridden. */
+      data_api_revoke_default_privileges?: boolean
+      /** @description Whether to use the API schema for the data API. */
+      data_api_use_api_schema?: boolean
       /** @description Database password */
       db_pass: string
+      /** @description Initial SQL to run on the database. Limited to 1024 characters (1 KiB). For complex database changes, please use migrations https://supabase.com/docs/guides/deployment/database-migrations */
+      db_sql?: string
       /**
        * @description Desired instance size. Omit this field to always default to the smallest possible size.
        * @enum {string}
@@ -5278,6 +5468,10 @@ export interface components {
         | '48xlarge_optimized_memory'
         | '48xlarge_optimized_cpu'
         | '48xlarge_high_memory'
+      /** @description GitHub installation ID for linkage. Must first grant access to the repository on the Dashboard. */
+      github_installation_id?: number
+      /** @description GitHub repository ID for linkage. Must first grant access to the repository on the Dashboard. */
+      github_repository_id?: number
       /** @description [Experimental] Whether to enable high availability for the project. */
       high_availability?: boolean
       /**
@@ -5399,7 +5593,6 @@ export interface components {
             status: string
           }
       result?: {
-        /** Format: date-time */
         timestamp: string
         total_auth_requests: number
         total_realtime_requests: number
@@ -5574,9 +5767,39 @@ export interface components {
       db_schema: string
       max_rows: number
     }
+    /**
+     * @description Request body for searching project logs with POST body
+     * @example {
+     *       "sql": "select event_message from edge_logs limit 10",
+     *       "iso_timestamp_start": "2025-03-01T00:00:00Z",
+     *       "iso_timestamp_end": "2025-03-01T23:59:59Z"
+     *     }
+     */
+    V1PostProjectLogsBody: {
+      /**
+       * Format: date-time
+       * @example 2025-03-01T23:59:59Z
+       */
+      iso_timestamp_end?: string
+      /**
+       * Format: date-time
+       * @example 2025-03-01T00:00:00Z
+       */
+      iso_timestamp_start?: string
+      /**
+       * @description Custom LQL query to execute on the logs. See [querying logs](https://supabase.com/docs/guides/monitoring-and-debugging/logs#querying-with-the-logs-explorer) for more details.
+       * @example s:event_message
+       */
+      lql?: string
+      /**
+       * @description Custom SQL query to execute on the logs. See [querying logs](https://supabase.com/docs/guides/monitoring-and-debugging/logs#querying-with-the-logs-explorer) for more details.
+       * @example select event_message from edge_logs limit 10
+       */
+      sql?: string
+    }
     V1ProfileResponse_Output: {
       gotrue_id: string
-      primary_email: string
+      primary_email: string | null
       username: string
     }
     V1ProjectAdvisorsResponse_Output: {
@@ -5709,6 +5932,8 @@ export interface components {
         | 'RESTARTING'
         | 'PAUSE_FAILED'
         | 'RESIZING'
+        | 'PROMOTING'
+        | 'RIGHTSIZING'
     }
     V1ProjectWithDatabaseResponse_Output: {
       /** @description Creation timestamp */
@@ -5764,11 +5989,20 @@ export interface components {
         | 'RESTARTING'
         | 'PAUSE_FAILED'
         | 'RESIZING'
+        | 'PROMOTING'
+        | 'RIGHTSIZING'
     }
     /** @example {
-     *       "query": "select * from pg_stat_activity limit 1;"
+     *       "query": "select * from pg_stat_activity limit 1;",
+     *       "disable_statement_timeout": false
      *     } */
     V1ReadOnlyQueryBody: {
+      /**
+       * @description Disable statement timeout for the query. Role-based or global timeout
+       *             still apply https://supabase.com/docs/guides/database/postgres/timeouts
+       * @default true
+       */
+      disable_statement_timeout?: boolean
       parameters?: unknown[]
       query: string
     }
@@ -5800,9 +6034,16 @@ export interface components {
     }
     /** @example {
      *       "query": "select * from pg_stat_activity limit 1;",
-     *       "read_only": true
+     *       "read_only": true,
+     *       "disable_statement_timeout": false
      *     } */
     V1RunQueryBody: {
+      /**
+       * @description Disable statement timeout for the query. Role-based or global timeout
+       *             still apply https://supabase.com/docs/guides/database/postgres/timeouts
+       * @default true
+       */
+      disable_statement_timeout?: boolean
       parameters?: unknown[]
       query: string
       read_only?: boolean
@@ -6106,6 +6347,15 @@ export interface operations {
         }
         content?: never
       }
+      /** @description Persistent branches are not available on the organization plan */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
+      }
       /** @description Forbidden action */
       403: {
         headers: {
@@ -6408,6 +6658,8 @@ export interface operations {
         code_challenge_method?: 'plain' | 'sha256' | 'S256'
         /** @description Organization slug */
         organization_slug?: string
+        /** @description Project ref */
+        project_ref?: string
         redirect_uri: string
         /** @description Resource indicator for MCP (Model Context Protocol) clients */
         resource?: string
@@ -6663,6 +6915,13 @@ export interface operations {
       }
       /** @description Forbidden action */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description User not found */
+      404: {
         headers: {
           [name: string]: unknown
         }
@@ -7048,6 +7307,15 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description The instance size is not available on the organization plan, or the organization has overdue invoices */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
       }
       /** @description Forbidden action */
       403: {
@@ -7621,6 +7889,8 @@ export interface operations {
       query?: {
         iso_timestamp_end?: string
         iso_timestamp_start?: string
+        /** @description Custom LQL query to execute on the logs. See [querying logs](https://supabase.com/docs/guides/monitoring-and-debugging/logs#querying-with-the-logs-explorer) for more details. */
+        lql?: string
         /** @description Custom SQL query to execute on the logs. See [querying logs](https://supabase.com/docs/guides/monitoring-and-debugging/logs#querying-with-the-logs-explorer) for more details. */
         sql?: string
       }
@@ -7632,6 +7902,60 @@ export interface operations {
       cookie?: never
     }
     requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AnalyticsResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Usage exceeded. Enable additional usage to continue querying */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  'v1-post-project-logs': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['V1PostProjectLogsBody']
+      }
+    }
     responses: {
       200: {
         headers: {
@@ -7715,7 +8039,10 @@ export interface operations {
   }
   'v1-scrape-project-metrics': {
     parameters: {
-      query?: never
+      query?: {
+        /** @description Identifier of the instance to scrape, either the project ref/primary database identifier or a read replica identifier. Defaults to the project ref. */
+        instance_id?: string
+      }
       header?: never
       path: {
         /** @description Project ref */
@@ -7751,6 +8078,13 @@ export interface operations {
       }
       /** @description Forbidden action */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description `instance_id` is not the project ref or an active read replica of the project */
+      404: {
         headers: {
           [name: string]: unknown
         }
@@ -7962,6 +8296,15 @@ export interface operations {
         }
         content?: never
       }
+      /** @description Custom JWT templates for secret API keys are not available on the organization plan */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
+      }
       /** @description Forbidden action */
       403: {
         headers: {
@@ -8131,6 +8474,15 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Custom JWT templates for secret API keys are not available on the organization plan */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
       }
       /** @description Forbidden action */
       403: {
@@ -8502,6 +8854,15 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Branching or persistent branches are not available on the organization plan */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
       }
       /** @description Forbidden action */
       403: {
@@ -8937,6 +9298,15 @@ export interface operations {
         }
         content?: never
       }
+      /** @description An auth setting in the request is not available on the organization plan */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
+      }
       /** @description Forbidden action */
       403: {
         headers: {
@@ -9353,6 +9723,15 @@ export interface operations {
         }
         content?: never
       }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
+      }
       /** @description Forbidden action */
       403: {
         headers: {
@@ -9458,6 +9837,15 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description This feature requires the Pro, Team, or Enterprise organization plan. */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
       }
       /** @description Forbidden action */
       403: {
@@ -9969,6 +10357,60 @@ export interface operations {
       }
     }
   }
+  'v1-patch-postgres-config': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdatePostgresConfigBody']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PostgresConfigResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to update project's Postgres config */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   'v1-get-database-disk': {
     parameters: {
       query?: never
@@ -10047,6 +10489,15 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Disk modifications are not available on the organization plan */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
       }
       /** @description Forbidden action */
       403: {
@@ -10387,6 +10838,15 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description A storage feature or file size limit in the request is not available on the organization plan */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
       }
       /** @description Forbidden action */
       403: {
@@ -10782,6 +11242,15 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description The project does not have the PITR add-on, or the request cannot be fulfilled */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
       }
       /** @description Unauthorized */
       401: {
@@ -12189,7 +12658,9 @@ export interface operations {
         headers: {
           [name: string]: unknown
         }
-        content?: never
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
       }
       /** @description Forbidden action */
       403: {
@@ -12223,6 +12694,7 @@ export interface operations {
         import_map_path?: string
         name?: string
         slug?: string
+        source_sha256?: string
         verify_jwt?: string
       }
       header?: never
@@ -12259,7 +12731,9 @@ export interface operations {
         headers: {
           [name: string]: unknown
         }
-        content?: never
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
       }
       /** @description Forbidden action */
       403: {
@@ -12276,6 +12750,54 @@ export interface operations {
         content?: never
       }
       /** @description Failed to create project's function */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  'v1-delete-all-functions': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to delete project's functions */
       500: {
         headers: {
           [name: string]: unknown
@@ -12395,6 +12917,7 @@ export interface operations {
         import_map_path?: string
         name?: string
         slug?: string
+        source_sha256?: string
         verify_jwt?: string
       }
       header?: never
@@ -12507,6 +13030,12 @@ export interface operations {
     parameters: {
       query?: {
         bundleOnly?: string
+        /** @description forces bundle generation regardless of source changes
+         *
+         *     Truthy values: `true`, `1`, `yes`, `on`, `y`, `enabled`
+         *
+         *     Falsy values: `false`, `0`, `no`, `off`, `n`, `disabled` */
+        forceBundle?: string
         slug?: string
       }
       header?: never
@@ -12542,7 +13071,9 @@ export interface operations {
         headers: {
           [name: string]: unknown
         }
-        content?: never
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
       }
       /** @description Forbidden action */
       403: {
@@ -13068,6 +13599,60 @@ export interface operations {
         content?: never
       }
       /** @description Failed to update project network restrictions */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  'v1-review-network-restrictions': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NetworkRestrictionsReviewRequest']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NetworkRestrictionsResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to resolve the network restrictions review */
       500: {
         headers: {
           [name: string]: unknown
@@ -13644,6 +14229,15 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description The restore is not available on the organization plan, or the organization has overdue invoices or a service restriction */
+      402: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
       }
       /** @description Forbidden action */
       403: {
