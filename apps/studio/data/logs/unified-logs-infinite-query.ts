@@ -143,7 +143,7 @@ export async function getUnifiedLogs(
   }
   const fetchPage = async (cursor?: RowCursor) => {
     signal?.throwIfAborted()
-    if (refreshThrough && refreshBudget.remaining-- <= 0) {
+    if ((refreshThrough || cursorDirection === 'prev') && refreshBudget.remaining-- <= 0) {
       throw new Error('Too many logs to refresh. Narrow the time range or filters and try again.')
     }
     let paginationFilter
@@ -245,8 +245,10 @@ export const useUnifiedLogsInfiniteQuery = <TData = UnifiedLogsData>(
       const refreshThrough = isRefreshingFirstPage
         ? getRefreshBoundary(getLoadedPages(), 0)
         : effectivePageParam?.refreshThrough
-      if (refreshThrough && !refreshBudgets.has(signal)) {
-        refreshBudgets.set(signal, createRefreshBudget(getLoadedPages().length))
+      const isLivePoll = effectivePageParam?.direction === 'prev'
+      if ((refreshThrough || isLivePoll) && !refreshBudgets.has(signal)) {
+        const retainedPageCount = refreshThrough ? getLoadedPages().length : 1
+        refreshBudgets.set(signal, createRefreshBudget(retainedPageCount))
       }
       return getUnifiedLogs(
         {
