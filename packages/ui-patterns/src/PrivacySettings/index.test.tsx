@@ -81,10 +81,16 @@ describe('PrivacySettings', () => {
     ])
   })
 
-  it('treats a missing country as US', async () => {
+  it.each([
+    ['an unknown country', undefined],
+    ['an EU country', 'DE'],
+    ['the UK', 'GB'],
+  ])('shows per-category settings for %s', async (_, country) => {
+    if (country) document.cookie = `_sb_country=${country}`
     await openModal()
 
-    expect(screen.getByRole('heading', { name: 'Your privacy choices' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Privacy settings' })).toBeInTheDocument()
+    expect(screen.queryByText(/allow sale and sharing/i)).not.toBeInTheDocument()
   })
 
   it('keeps per-category settings for non-US visitors', async () => {

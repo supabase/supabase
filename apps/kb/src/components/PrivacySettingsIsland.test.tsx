@@ -28,6 +28,7 @@ describe('PrivacySettingsIsland', () => {
   })
 
   it('opens the privacy settings dialog from the footer link', async () => {
+    document.cookie = '_sb_country=US'
     const container = document.createElement('div')
     document.body.append(container)
     root = createRoot(container)

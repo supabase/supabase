@@ -3,8 +3,8 @@
 import { useConsentState } from 'common/consent-state'
 import { FrameworkLink } from 'common/framework'
 import { useGlobalPrivacyControl } from 'common/global-privacy-control'
-import { getPrivacyLinkLabel, isUsOptOutVisitor, readVisitorCountry } from 'common/visitor-country'
-import { PropsWithChildren, useEffect, useState } from 'react'
+import { getPrivacyLinkLabel, isUSCountry, readVisitorCountry } from 'common/visitor-country'
+import { PropsWithChildren, useEffect, useMemo, useState } from 'react'
 import {
   Button,
   cn,
@@ -40,7 +40,7 @@ export const PrivacySettingsLabel = () => {
     setHasReadCountry(true)
   }, [])
 
-  // Hidden until the country cookie is read, so non-US visitors never see the US label flash.
+  // Hidden until the country cookie is read, so US visitors never see the default label flash.
   return (
     <span className={hasReadCountry ? undefined : 'invisible'}>{getPrivacyLinkLabel(country)}</span>
   )
@@ -62,14 +62,22 @@ export const PrivacySettings = ({
 
   const [categoryChoices, setCategoryChoices] = useState(() => new Map<string, boolean>())
 
-  const categorySettings = (categories ?? []).map((category) => {
-    const savedChecked = category.services.every((service) => service.consent.status)
-    const choice = categoryChoices.get(category.slug)
-    const checked = choice ?? savedChecked
-    const hasChanged =
-      choice !== undefined && category.services.some((service) => service.consent.status !== choice)
-    return { category, checked, hasChanged }
-  })
+  const categorySettings = useMemo(() => {
+    if (!categories) return []
+    return categories.map((category) => {
+      const savedChecked = category.services.every((service) => service.consent.status)
+      const choice = categoryChoices.get(category.slug)
+      const checked = choice ?? savedChecked
+      const hasChanged =
+        choice !== undefined &&
+        category.services.some((service) => service.consent.status !== choice)
+      return { category, checked, hasChanged }
+    })
+  }, [categories, categoryChoices])
+  const displayedCategorySettings = useMemo(
+    () => [...categorySettings].reverse(),
+    [categorySettings]
+  )
   const servicesToSave = categorySettings
     .filter(({ category, hasChanged }) => !category.isEssential && hasChanged)
     .flatMap(({ category, checked }) =>
@@ -77,8 +85,12 @@ export const PrivacySettings = ({
     )
 
   const handleOpenChange = (open: boolean) => {
-    if (open) setIsUsVisitor(isUsOptOutVisitor(readVisitorCountry(document.cookie)))
-    else setCategoryChoices(new Map())
+    if (open) {
+      const country = readVisitorCountry(document.cookie)
+      setIsUsVisitor(isUSCountry(country))
+    } else {
+      setCategoryChoices(new Map())
+    }
     setIsOpen(open)
   }
 
@@ -149,7 +161,7 @@ export const PrivacySettings = ({
                     }
                   />
                 ) : (
-                  [...categorySettings].reverse().map(({ category, checked }) => (
+                  displayedCategorySettings.map(({ category, checked }) => (
                     <Category
                       key={category.slug}
                       category={category}
