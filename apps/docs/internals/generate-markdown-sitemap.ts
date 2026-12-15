@@ -1,35 +1,66 @@
 import fs from 'node:fs/promises'
+import path from 'node:path'
 
+import { REFERENCES } from '../content/navigation.references'
+import { buildDocsIndex, buildLlmsIndexes } from './files/llms-indexes'
+import { getSitemapPages } from './files/sitemap-pages'
 import { getInternalLinkBaseUrl, withDocsBasePath } from './internal-links'
 import { listMarkdownFiles, MARKDOWN_DIR, SITEMAP_FILE } from './markdown-files'
 
-// Lists every generated markdown file (guides, references) as a link to its `.md` URL.
-// Pages without a markdown export are simply absent, nothing is patched here.
+const INDEX_DIR = 'public/llms'
+
 async function generate() {
   const baseUrl = getInternalLinkBaseUrl()
-  const files = await listMarkdownFiles()
+  const [pages, manifest, markdownFiles] = await Promise.all([
+    getSitemapPages(),
+    fs.readFile(`${MARKDOWN_DIR}/manifest.json`, 'utf8'),
+    listMarkdownFiles(),
+  ])
 
-  const links = await Promise.all(
-    files.map(async (file) => {
-      const content = await fs.readFile(`${MARKDOWN_DIR}/${file}`, 'utf8')
-      const title = content.match(/^# (.+)$/m)?.[1] ?? file.slice(0, -'.md'.length)
-      // Only guides are routed (and negotiated) at `<page>.md`; the rest are served as static files.
-      const route = file.startsWith('guides/') ? `/${file}` : `/markdown/${file}`
-      return `- [${title}](${baseUrl}${withDocsBasePath(route)})`
+  const areaTitles = {
+    ...Object.fromEntries(
+      Object.values(REFERENCES).map((reference) => [
+        `reference/${reference.libPath}`,
+        reference.name,
+      ])
+    ),
+    // REFERENCES names it "API", which reads like the Data REST API.
+    'reference/api': 'Management API',
+  }
+  const indexes = buildLlmsIndexes(pages, {
+    baseUrl,
+    areaTitles,
+    markdownGuides: new Set(JSON.parse(manifest)),
+  })
+
+  await fs.rm(INDEX_DIR, { recursive: true, force: true })
+  await Promise.all(
+    indexes.map(async (index) => {
+      const filePath = path.join(INDEX_DIR, `${index.path}.txt`)
+      await fs.mkdir(path.dirname(filePath), { recursive: true })
+      await fs.writeFile(filePath, index.content)
     })
   )
 
-  const sitemap = [
-    '# Supabase Documentation',
-    '',
-    '> Supabase is a Postgres development platform. Each index below lists every page in one area of the docs: a guide section, an SDK, the CLI, or the Management API.',
-    '',
-    'For the complete documentation in a single file, see https://supabase.com/llms-full.txt. For product overviews and pricing, see the site-wide index at https://supabase.com/llms.txt.',
-    '',
-    links.join('\n'),
-  ].join('\n')
-  await fs.writeFile(`${MARKDOWN_DIR}/${SITEMAP_FILE}`, sitemap)
-  console.log(`Created ${MARKDOWN_DIR}/${SITEMAP_FILE} with ${links.length} links`)
+  const referenceFiles = await Promise.all(
+    markdownFiles
+      .filter((file) => /^reference\/[^/]+\.md$/.test(file))
+      .map(async (file) => {
+        const content = await fs.readFile(`${MARKDOWN_DIR}/${file}`, 'utf8')
+        return {
+          title: content.match(/^# (.+)$/m)?.[1] ?? file,
+          url: `${baseUrl}${withDocsBasePath(`/markdown/${file}`)}`,
+        }
+      })
+  )
+
+  await fs.writeFile(
+    `${MARKDOWN_DIR}/${SITEMAP_FILE}`,
+    buildDocsIndex(indexes, referenceFiles, baseUrl)
+  )
+  console.log(
+    `Created ${MARKDOWN_DIR}/${SITEMAP_FILE} and ${indexes.length} indexes in ${INDEX_DIR} covering ${pages.length} pages`
+  )
 }
 
 generate()

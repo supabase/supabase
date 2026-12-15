@@ -33,6 +33,8 @@ public/sitemap.xml
 # even when build:markdown hasn't run (e.g. in local dev, which skips it).
 public/markdown/*
 !public/markdown/manifest.json
+# Generated llms.txt indexes, one per docs area.
+public/llms/
 public/docs.tar.gz
 public/docs/
 

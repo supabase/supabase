@@ -5,7 +5,7 @@ How `apps/docs` exposes machine-readable content and how that relates to
 [`llm-agent-parity.md`](./llm-agent-parity.md). For the markdown export
 pipeline itself, see [`app-map.md`](./app-map.md) "The two pipelines."
 
-Verified at: 3089aa3f67 (2026-11-25).
+Verified at: 6a5bfe30cb (2026-12-14).
 
 **Verify against live code** — several pieces here span two apps and
 change independently.
@@ -17,23 +17,31 @@ change independently.
 | **`apps/docs`** | Produces markdown exports, serves per-guide `.md`, reference static files, GraphQL search, agent onboarding guides |
 | **`apps/www`**  | Serves discovery indexes (`/llms.txt`, `/llms-full.txt`) and product-page `.md` negotiation                        |
 
-`llms.txt` is **not** a route in `apps/docs`. It is assembled at runtime
-by `apps/www/app/llms.txt/route.ts`, reading guide directory names from
-`apps/docs/content/guides/` and linking to docs + reference exports.
-There is no static `llms.txt` file in the repo — the www route handler
-builds it on each request.
+`llms.txt` is **not** a route in `apps/docs`: `/docs/llms.txt` redirects to
+`/llms.txt`. The www route handler builds it on each request. It fetches
+the docs root index (`/docs/markdown/sitemap.md`) from the docs deployment
+and adds product overviews, pricing, and agent resources.
+
+The docs root index links one index per docs area at
+`/docs/llms/<area>.txt`: each guide section, each SDK version, the CLI,
+and the Management API. Each area index lists every sitemap page in that
+area. `build:markdown-sitemap` writes both from `getSitemapPages()`, the
+same page list as `sitemap.xml`, so the root stays small and the indexes
+can't drift from the sitemap. The area indexes are `.txt` because AFDocs
+walks only `.txt` links as nested indexes.
 
 ### Key source files
 
-| What                  | Monorepo path                                    | Public URL (prod)                                 |
-| --------------------- | ------------------------------------------------ | ------------------------------------------------- |
-| `llms.txt` route      | `apps/www/app/llms.txt/route.ts`                 | `https://supabase.com/llms.txt`                   |
-| `llms-full.txt` route | `apps/www/app/llms-full.txt/route.ts`            | `https://supabase.com/llms-full.txt`              |
-| Guide proxy           | `apps/docs/proxy.ts`                             | Negotiates markdown, rewrites to guides-md        |
-| WWW proxy             | `apps/www/proxy.ts`                              | Product-page markdown negotiation                 |
-| Negotiation logic     | `packages/common/markdown-negotiation.ts`        | Shared by both proxy files                        |
-| Guides markdown API   | `apps/docs/app/api/guides-md/[...slug]/route.ts` | Reads `public/markdown/guides/` at runtime        |
-| Markdown manifest     | `apps/docs/public/markdown/manifest.json`        | Slugs eligible for `.md` negotiation              |
+| What                  | Monorepo path                                      | Public URL (prod)                                    |
+| --------------------- | -------------------------------------------------- | ---------------------------------------------------- |
+| `llms.txt` route      | `apps/www/app/llms.txt/route.ts`                   | `https://supabase.com/llms.txt`                      |
+| `llms-full.txt` route | `apps/www/app/llms-full.txt/route.ts`              | `https://supabase.com/llms-full.txt`                 |
+| Docs index generator  | `apps/docs/internals/generate-markdown-sitemap.ts` | `/docs/markdown/sitemap.md`, `/docs/llms/<area>.txt` |
+| Guide proxy           | `apps/docs/proxy.ts`                               | Negotiates markdown, rewrites to guides-md           |
+| WWW proxy             | `apps/www/proxy.ts`                                | Product-page markdown negotiation                    |
+| Negotiation logic     | `packages/common/markdown-negotiation.ts`          | Shared by both proxy files                           |
+| Guides markdown API   | `apps/docs/app/api/guides-md/[...slug]/route.ts`   | Reads `public/markdown/guides/` at runtime           |
+| Markdown manifest     | `apps/docs/public/markdown/manifest.json`          | Slugs eligible for `.md` negotiation                 |
 
 ## Build outputs → serving paths
 
@@ -72,7 +80,8 @@ flowchart TB
 
 | URL                                      | Owner       | Source                                                                                        |
 | ---------------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
-| `/llms.txt`                              | `apps/www`  | `app/llms.txt/route.ts` — index of guide sections + reference links                           |
+| `/llms.txt`                              | `apps/www`  | `app/llms.txt/route.ts` — embeds the docs root index, links one index per docs area           |
+| `/docs/llms/<area>.txt`                  | `apps/docs` | Static file from `public/llms/` — every page in one guide section or reference                |
 | `/llms-full.txt`                         | `apps/www`  | `app/llms-full.txt/route.ts` — concatenated guides + reference + product overviews            |
 | `/docs/guides/<path>.md`                 | `apps/docs` | Proxy → `app/api/guides-md/[...slug]/route.ts` reads `public/markdown/guides/`                |
 | `/docs/markdown/reference/<lib>.md`      | `apps/docs` | Static file from `public/markdown/reference/` (build output)                                  |
@@ -127,7 +136,8 @@ tools read the pre-generated `.md` transcript — not the live HTML DOM.
 
 Agents that don't know a specific URL can start from:
 
-- `/llms.txt` — section index with links to `.md` paths
+- `/llms.txt` — links one index per docs area; guide entries link `.md`,
+  reference entries link HTML
 - `/llms-full.txt` — concatenated guides + reference + product overviews
 - `rel="alternate" type="text/markdown"` on each guide page
   (`GuidesMdx.utils.tsx` → `${BASE_PATH}${pathname}.md`)
@@ -158,13 +168,13 @@ Each guide page advertises its markdown alternate in metadata via
 
 ## Bulk vs per-page retrieval
 
-| Strategy                            | Best for                                          |
-| ----------------------------------- | ------------------------------------------------- |
-| `/llms.txt`                         | Discovering available sections and reference libs |
-| `/llms-full.txt`                    | One-shot full ingest                              |
-| `/docs/docs.tar.gz`                 | Offline/batch ingest of all generated markdown    |
-| `/docs/guides/<path>.md`            | Single guide page                                 |
-| `/docs/markdown/reference/<lib>.md` | Single reference lib export                       |
+| Strategy                            | Best for                                       |
+| ----------------------------------- | ---------------------------------------------- |
+| `/llms.txt`                         | Finding any page through its area index        |
+| `/llms-full.txt`                    | One-shot full ingest                           |
+| `/docs/docs.tar.gz`                 | Offline/batch ingest of all generated markdown |
+| `/docs/guides/<path>.md`            | Single guide page                              |
+| `/docs/markdown/reference/<lib>.md` | Single reference lib export                    |
 
 Reference pages do **not** use the same `Accept: text/markdown`
 negotiation as guides. Reference markdown comes from the static export

@@ -123,12 +123,24 @@
         "build:reference-beta-markdown",
       ],
     },
-    // Lists every file generated above in public/markdown/sitemap.md.
+    // Writes one index per docs area to public/llms/, from the same page list as the sitemap,
+    // and the root index that links them to public/markdown/sitemap.md.
     "build:markdown-sitemap": {
-      "dependsOn": ["build:markdown"],
-      "inputs": ["$TURBO_DEFAULT$", { "mode": "jit", "globs": ["public/markdown/**"] }],
-      "env": ["NEXT_PUBLIC_BASE_PATH", "VERCEL_ENV", "VERCEL_URL"],
-      "outputs": ["public/markdown/sitemap.md"],
+      "dependsOn": ["build:markdown", "codegen:references"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        {
+          "mode": "jit",
+          "globs": ["public/markdown/**", "content/guides/**", "features/docs/generated/**"],
+        },
+      ],
+      "env": [
+        "ENABLED_FEATURES_OVERRIDE_DISABLE_ALL",
+        "NEXT_PUBLIC_BASE_PATH",
+        "VERCEL_ENV",
+        "VERCEL_URL",
+      ],
+      "outputs": ["public/markdown/sitemap.md", "public/llms/**"],
     },
     // Concatenates every file listed in the sitemap into public/markdown/full.md.
     "build:markdown-full": {

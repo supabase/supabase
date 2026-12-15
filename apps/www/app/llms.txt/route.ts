@@ -4,8 +4,8 @@ import { fetchDocsMarkdown } from '@/lib/docs-markdown'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  // The docs sitemap's own title is dropped, its links sit under "## Documentation" here.
-  const docsLinks = (await fetchDocsMarkdown('sitemap.md'))?.replace(/^# .*\n+/, '').trim()
+  // The docs index's own title is dropped, so its blockquote summary sits right under this H1.
+  const docsIndex = (await fetchDocsMarkdown('sitemap.md'))?.replace(/^# .*\n+/, '').trim()
 
   const agentResourceLinks = AGENT_RESOURCES.map(
     (resource) => `- [${resource.title}](${resource.url}): ${resource.description}`
@@ -14,11 +14,15 @@ export async function GET() {
   const content = [
     '# Supabase Docs',
     '',
-    'For the complete documentation in a single file, see [Full Documentation](https://supabase.com/llms-full.txt).',
+    docsIndex ??
+      [
+        '> Supabase is a Postgres development platform.',
+        '',
+        'For the complete documentation in a single file, see [Full Documentation](https://supabase.com/llms-full.txt).',
+      ].join('\n'),
     '',
-    '## Documentation',
+    '## More resources',
     '',
-    ...(docsLinks ? [docsLinks, ''] : []),
     '- [Knowledge Base](https://supabase.com/kb/sitemap.md)',
     '- [Customer Stories](https://supabase.com/customers.md)',
     '',
