@@ -1,4 +1,3 @@
-/* eslint-disable turbo/no-undeclared-env-vars */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'path'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'

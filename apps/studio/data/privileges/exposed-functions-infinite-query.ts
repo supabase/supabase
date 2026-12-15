@@ -59,7 +59,6 @@ export async function getExposedFunctions(
   return result[0] as ExposedFunctionsResponse
 }
 
-export type ExposedFunctionsData = Awaited<ReturnType<typeof getExposedFunctions>>
 export type ExposedFunctionsError = StudioError
 
 export const exposedFunctionsInfiniteQueryOptions = (

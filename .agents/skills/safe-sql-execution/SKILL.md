@@ -160,7 +160,6 @@ The same provenance model applies to analytics queries targeting `/platform/proj
 - `safeSql` — tagged template accepting only `SafeLogSqlFragment` interpolations (rejects plain strings and Postgres `SafeSqlFragment`)
 - `analyticsLiteral(value)` — escapes string (`''`, `\\`), number, or boolean literals
 - `quotedIdent(value)` — validates `[A-Za-z_][A-Za-z0-9_]*` segments and backtick-quotes dotted identifiers
-- `keyword(value, allowed)` — resolves against an allow-list of pre-branded fragments (e.g. `AND`/`OR`); never returns raw input
 - `joinSqlFragments(fragments, separator)` — composes branded fragments with fixed structural separators
 
 ```ts

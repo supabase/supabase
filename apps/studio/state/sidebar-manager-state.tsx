@@ -1,5 +1,5 @@
 import { ReactNode, useEffect } from 'react'
-import { proxy, snapshot, useSnapshot } from 'valtio'
+import { proxy, useSnapshot } from 'valtio'
 
 import { useLatest } from '@/hooks/misc/useLatest'
 
@@ -166,8 +166,6 @@ const createSidebarManagerState = () => {
 }
 
 export const sidebarManagerState = createSidebarManagerState()
-
-export const getSidebarManagerSnapshot = () => snapshot(sidebarManagerState)
 
 export const useSidebarManagerSnapshot = (options?: Parameters<typeof useSnapshot>[1]) =>
   useSnapshot(sidebarManagerState, options)

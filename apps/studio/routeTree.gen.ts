@@ -58,6 +58,7 @@ import { Route as AppAccountMeRouteImport } from './routes/_app/account/me'
 import { Route as AppAccountSecurityRouteImport } from './routes/_app/account/security'
 import { Route as AppNewIndexRouteImport } from './routes/_app/new/index'
 import { Route as AppOrgIndexRouteImport } from './routes/_app/org/index'
+import { Route as AppOrgSlugRouteImport } from './routes/_app/org/$slug'
 import { Route as AppSupportLinkRouteImport } from './routes/_app/support/link'
 import { Route as AppSupportNewRouteImport } from './routes/_app/support/new'
 import { Route as AuthCliLoginRouteImport } from './routes/_auth/cli/login'
@@ -564,6 +565,11 @@ const AppOrgIndexRoute = AppOrgIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppOrgRoute,
 } as any)
+const AppOrgSlugRoute = AppOrgSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => AppOrgRoute,
+} as any)
 const AppSupportLinkRoute = AppSupportLinkRouteImport.update({
   id: '/support/link',
   path: '/support/link',
@@ -735,65 +741,65 @@ const AppAccountTokensScopedRoute = AppAccountTokensScopedRouteImport.update({
   getParentRoute: () => AppAccountRoute,
 } as any)
 const AppOrgSlugIndexRoute = AppOrgSlugIndexRouteImport.update({
-  id: '/$slug/',
-  path: '/$slug/',
-  getParentRoute: () => AppOrgRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppOrgSlugRoute,
 } as any)
 const AppOrgSlugAppsRoute = AppOrgSlugAppsRouteImport.update({
-  id: '/$slug/apps',
-  path: '/$slug/apps',
-  getParentRoute: () => AppOrgRoute,
+  id: '/apps',
+  path: '/apps',
+  getParentRoute: () => AppOrgSlugRoute,
 } as any)
 const AppOrgSlugAuditRoute = AppOrgSlugAuditRouteImport.update({
-  id: '/$slug/audit',
-  path: '/$slug/audit',
-  getParentRoute: () => AppOrgRoute,
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AppOrgSlugRoute,
 } as any)
 const AppOrgSlugAuditLogDrainsRoute =
   AppOrgSlugAuditLogDrainsRouteImport.update({
-    id: '/$slug/audit-log-drains',
-    path: '/$slug/audit-log-drains',
-    getParentRoute: () => AppOrgRoute,
+    id: '/audit-log-drains',
+    path: '/audit-log-drains',
+    getParentRoute: () => AppOrgSlugRoute,
   } as any)
 const AppOrgSlugBillingRoute = AppOrgSlugBillingRouteImport.update({
-  id: '/$slug/billing',
-  path: '/$slug/billing',
-  getParentRoute: () => AppOrgRoute,
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => AppOrgSlugRoute,
 } as any)
 const AppOrgSlugDocumentsRoute = AppOrgSlugDocumentsRouteImport.update({
-  id: '/$slug/documents',
-  path: '/$slug/documents',
-  getParentRoute: () => AppOrgRoute,
+  id: '/documents',
+  path: '/documents',
+  getParentRoute: () => AppOrgSlugRoute,
 } as any)
 const AppOrgSlugGeneralRoute = AppOrgSlugGeneralRouteImport.update({
-  id: '/$slug/general',
-  path: '/$slug/general',
-  getParentRoute: () => AppOrgRoute,
+  id: '/general',
+  path: '/general',
+  getParentRoute: () => AppOrgSlugRoute,
 } as any)
 const AppOrgSlugIntegrationsRoute = AppOrgSlugIntegrationsRouteImport.update({
-  id: '/$slug/integrations',
-  path: '/$slug/integrations',
-  getParentRoute: () => AppOrgRoute,
+  id: '/integrations',
+  path: '/integrations',
+  getParentRoute: () => AppOrgSlugRoute,
 } as any)
 const AppOrgSlugSecurityRoute = AppOrgSlugSecurityRouteImport.update({
-  id: '/$slug/security',
-  path: '/$slug/security',
-  getParentRoute: () => AppOrgRoute,
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => AppOrgSlugRoute,
 } as any)
 const AppOrgSlugSsoRoute = AppOrgSlugSsoRouteImport.update({
-  id: '/$slug/sso',
-  path: '/$slug/sso',
-  getParentRoute: () => AppOrgRoute,
+  id: '/sso',
+  path: '/sso',
+  getParentRoute: () => AppOrgSlugRoute,
 } as any)
 const AppOrgSlugTeamRoute = AppOrgSlugTeamRouteImport.update({
-  id: '/$slug/team',
-  path: '/$slug/team',
-  getParentRoute: () => AppOrgRoute,
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => AppOrgSlugRoute,
 } as any)
 const AppOrgSlugUsageRoute = AppOrgSlugUsageRouteImport.update({
-  id: '/$slug/usage',
-  path: '/$slug/usage',
-  getParentRoute: () => AppOrgRoute,
+  id: '/usage',
+  path: '/usage',
+  getParentRoute: () => AppOrgSlugRoute,
 } as any)
 const ApiAiCodeCompleteRoute = ApiAiCodeCompleteRouteImport.update({
   id: '/api/ai/code/complete',
@@ -1396,20 +1402,20 @@ const ProjectRefStorageSigningKeysRoute =
   } as any)
 const AppOrgSlugPrivateAppsIndexRoute =
   AppOrgSlugPrivateAppsIndexRouteImport.update({
-    id: '/$slug/private-apps/',
-    path: '/$slug/private-apps/',
-    getParentRoute: () => AppOrgRoute,
+    id: '/private-apps/',
+    path: '/private-apps/',
+    getParentRoute: () => AppOrgSlugRoute,
   } as any)
 const AppOrgSlugWebhooksIndexRoute = AppOrgSlugWebhooksIndexRouteImport.update({
-  id: '/$slug/webhooks/',
-  path: '/$slug/webhooks/',
-  getParentRoute: () => AppOrgRoute,
+  id: '/webhooks/',
+  path: '/webhooks/',
+  getParentRoute: () => AppOrgSlugRoute,
 } as any)
 const AppOrgSlugWebhooksEndpointIdRoute =
   AppOrgSlugWebhooksEndpointIdRouteImport.update({
-    id: '/$slug/webhooks/$endpointId',
-    path: '/$slug/webhooks/$endpointId',
-    getParentRoute: () => AppOrgRoute,
+    id: '/webhooks/$endpointId',
+    path: '/webhooks/$endpointId',
+    getParentRoute: () => AppOrgSlugRoute,
   } as any)
 const AuthPartnersStripeProjectsLoginRoute =
   AuthPartnersStripeProjectsLoginRouteImport.update({
@@ -2074,6 +2080,7 @@ export interface FileRoutesByFullPath {
   '/account/audit': typeof AppAccountAuditRoute
   '/account/me': typeof AppAccountMeRoute
   '/account/security': typeof AppAccountSecurityRoute
+  '/org/$slug': typeof AppOrgSlugRouteWithChildren
   '/support/link': typeof AppSupportLinkRoute
   '/support/new': typeof AppSupportNewRoute
   '/cli/login': typeof AuthCliLoginRoute
@@ -2675,6 +2682,7 @@ export interface FileRoutesById {
   '/_app/account/audit': typeof AppAccountAuditRoute
   '/_app/account/me': typeof AppAccountMeRoute
   '/_app/account/security': typeof AppAccountSecurityRoute
+  '/_app/org/$slug': typeof AppOrgSlugRouteWithChildren
   '/_app/support/link': typeof AppSupportLinkRoute
   '/_app/support/new': typeof AppSupportNewRoute
   '/_auth/cli/login': typeof AuthCliLoginRoute
@@ -2984,6 +2992,7 @@ export interface FileRouteTypes {
     | '/account/audit'
     | '/account/me'
     | '/account/security'
+    | '/org/$slug'
     | '/support/link'
     | '/support/new'
     | '/cli/login'
@@ -3584,6 +3593,7 @@ export interface FileRouteTypes {
     | '/_app/account/audit'
     | '/_app/account/me'
     | '/_app/account/security'
+    | '/_app/org/$slug'
     | '/_app/support/link'
     | '/_app/support/new'
     | '/_auth/cli/login'
@@ -4296,6 +4306,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrgIndexRouteImport
       parentRoute: typeof AppOrgRoute
     }
+    '/_app/org/$slug': {
+      id: '/_app/org/$slug'
+      path: '/$slug'
+      fullPath: '/org/$slug'
+      preLoaderRoute: typeof AppOrgSlugRouteImport
+      parentRoute: typeof AppOrgRoute
+    }
     '/_app/support/link': {
       id: '/_app/support/link'
       path: '/support/link'
@@ -4529,87 +4546,87 @@ declare module '@tanstack/react-router' {
     }
     '/_app/org/$slug/': {
       id: '/_app/org/$slug/'
-      path: '/$slug'
+      path: '/'
       fullPath: '/org/$slug/'
       preLoaderRoute: typeof AppOrgSlugIndexRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/apps': {
       id: '/_app/org/$slug/apps'
-      path: '/$slug/apps'
+      path: '/apps'
       fullPath: '/org/$slug/apps'
       preLoaderRoute: typeof AppOrgSlugAppsRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/audit': {
       id: '/_app/org/$slug/audit'
-      path: '/$slug/audit'
+      path: '/audit'
       fullPath: '/org/$slug/audit'
       preLoaderRoute: typeof AppOrgSlugAuditRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/audit-log-drains': {
       id: '/_app/org/$slug/audit-log-drains'
-      path: '/$slug/audit-log-drains'
+      path: '/audit-log-drains'
       fullPath: '/org/$slug/audit-log-drains'
       preLoaderRoute: typeof AppOrgSlugAuditLogDrainsRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/billing': {
       id: '/_app/org/$slug/billing'
-      path: '/$slug/billing'
+      path: '/billing'
       fullPath: '/org/$slug/billing'
       preLoaderRoute: typeof AppOrgSlugBillingRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/documents': {
       id: '/_app/org/$slug/documents'
-      path: '/$slug/documents'
+      path: '/documents'
       fullPath: '/org/$slug/documents'
       preLoaderRoute: typeof AppOrgSlugDocumentsRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/general': {
       id: '/_app/org/$slug/general'
-      path: '/$slug/general'
+      path: '/general'
       fullPath: '/org/$slug/general'
       preLoaderRoute: typeof AppOrgSlugGeneralRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/integrations': {
       id: '/_app/org/$slug/integrations'
-      path: '/$slug/integrations'
+      path: '/integrations'
       fullPath: '/org/$slug/integrations'
       preLoaderRoute: typeof AppOrgSlugIntegrationsRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/security': {
       id: '/_app/org/$slug/security'
-      path: '/$slug/security'
+      path: '/security'
       fullPath: '/org/$slug/security'
       preLoaderRoute: typeof AppOrgSlugSecurityRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/sso': {
       id: '/_app/org/$slug/sso'
-      path: '/$slug/sso'
+      path: '/sso'
       fullPath: '/org/$slug/sso'
       preLoaderRoute: typeof AppOrgSlugSsoRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/team': {
       id: '/_app/org/$slug/team'
-      path: '/$slug/team'
+      path: '/team'
       fullPath: '/org/$slug/team'
       preLoaderRoute: typeof AppOrgSlugTeamRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/usage': {
       id: '/_app/org/$slug/usage'
-      path: '/$slug/usage'
+      path: '/usage'
       fullPath: '/org/$slug/usage'
       preLoaderRoute: typeof AppOrgSlugUsageRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/api/ai/code/complete': {
       id: '/api/ai/code/complete'
@@ -5362,24 +5379,24 @@ declare module '@tanstack/react-router' {
     }
     '/_app/org/$slug/private-apps/': {
       id: '/_app/org/$slug/private-apps/'
-      path: '/$slug/private-apps'
+      path: '/private-apps'
       fullPath: '/org/$slug/private-apps/'
       preLoaderRoute: typeof AppOrgSlugPrivateAppsIndexRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/webhooks/': {
       id: '/_app/org/$slug/webhooks/'
-      path: '/$slug/webhooks'
+      path: '/webhooks'
       fullPath: '/org/$slug/webhooks/'
       preLoaderRoute: typeof AppOrgSlugWebhooksIndexRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_app/org/$slug/webhooks/$endpointId': {
       id: '/_app/org/$slug/webhooks/$endpointId'
-      path: '/$slug/webhooks/$endpointId'
+      path: '/webhooks/$endpointId'
       fullPath: '/org/$slug/webhooks/$endpointId'
       preLoaderRoute: typeof AppOrgSlugWebhooksEndpointIdRouteImport
-      parentRoute: typeof AppOrgRoute
+      parentRoute: typeof AppOrgSlugRoute
     }
     '/_auth/partners/stripe/projects/login': {
       id: '/_auth/partners/stripe/projects/login'
@@ -6127,8 +6144,7 @@ const AppAccountRouteWithChildren = AppAccountRoute._addFileChildren(
   AppAccountRouteChildren,
 )
 
-interface AppOrgRouteChildren {
-  AppOrgIndexRoute: typeof AppOrgIndexRoute
+interface AppOrgSlugRouteChildren {
   AppOrgSlugAppsRoute: typeof AppOrgSlugAppsRoute
   AppOrgSlugAuditRoute: typeof AppOrgSlugAuditRoute
   AppOrgSlugAuditLogDrainsRoute: typeof AppOrgSlugAuditLogDrainsRoute
@@ -6146,8 +6162,7 @@ interface AppOrgRouteChildren {
   AppOrgSlugWebhooksIndexRoute: typeof AppOrgSlugWebhooksIndexRoute
 }
 
-const AppOrgRouteChildren: AppOrgRouteChildren = {
-  AppOrgIndexRoute: AppOrgIndexRoute,
+const AppOrgSlugRouteChildren: AppOrgSlugRouteChildren = {
   AppOrgSlugAppsRoute: AppOrgSlugAppsRoute,
   AppOrgSlugAuditRoute: AppOrgSlugAuditRoute,
   AppOrgSlugAuditLogDrainsRoute: AppOrgSlugAuditLogDrainsRoute,
@@ -6163,6 +6178,20 @@ const AppOrgRouteChildren: AppOrgRouteChildren = {
   AppOrgSlugWebhooksEndpointIdRoute: AppOrgSlugWebhooksEndpointIdRoute,
   AppOrgSlugPrivateAppsIndexRoute: AppOrgSlugPrivateAppsIndexRoute,
   AppOrgSlugWebhooksIndexRoute: AppOrgSlugWebhooksIndexRoute,
+}
+
+const AppOrgSlugRouteWithChildren = AppOrgSlugRoute._addFileChildren(
+  AppOrgSlugRouteChildren,
+)
+
+interface AppOrgRouteChildren {
+  AppOrgSlugRoute: typeof AppOrgSlugRouteWithChildren
+  AppOrgIndexRoute: typeof AppOrgIndexRoute
+}
+
+const AppOrgRouteChildren: AppOrgRouteChildren = {
+  AppOrgSlugRoute: AppOrgSlugRouteWithChildren,
+  AppOrgIndexRoute: AppOrgIndexRoute,
 }
 
 const AppOrgRouteWithChildren =

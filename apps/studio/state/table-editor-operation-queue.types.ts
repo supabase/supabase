@@ -39,8 +39,6 @@ export interface DeleteRowPayload {
   table: Entity
 }
 
-export type QueuedOperationPayload = EditCellContentPayload | AddRowPayload | DeleteRowPayload
-
 interface QueuedOperationBase {
   id: string
   tableId: number // Which table this operation belongs to
