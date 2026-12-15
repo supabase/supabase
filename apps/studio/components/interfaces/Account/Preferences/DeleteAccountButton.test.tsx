@@ -14,7 +14,8 @@ import { createMockProfile, createMockProfileContext } from '@/tests/lib/profile
 
 mockAnimationsApi()
 
-const profile = createMockProfile({ primary_email: 'account@example.com' })
+const PRIMARY_EMAIL = 'account@example.com'
+const profile = createMockProfile({ primary_email: PRIMARY_EMAIL })
 
 function openDeletionDialog() {
   customRender(<DeleteAccountButton />, { profileContext: createMockProfileContext({ profile }) })
@@ -53,7 +54,7 @@ describe('DeleteAccountButton', () => {
     })
     fireEvent.click(retry)
     const confirmation = await screen.findByRole('textbox', {
-      name: `Type ${profile.primary_email} to confirm.`,
+      name: `Type ${PRIMARY_EMAIL} to confirm.`,
     })
     expect(confirmation).toHaveAttribute('placeholder', 'Type your email address in here')
 
@@ -76,7 +77,7 @@ describe('DeleteAccountButton', () => {
     ).toBeInTheDocument()
     expect(submitSpy).not.toHaveBeenCalled()
 
-    fireEvent.change(confirmation, { target: { value: profile.primary_email } })
+    fireEvent.change(confirmation, { target: { value: PRIMARY_EMAIL } })
     fireEvent.click(submit)
     await waitForElementToBeRemoved(() =>
       screen.queryByRole('dialog', { name: 'Request account deletion' })
@@ -112,14 +113,14 @@ describe('DeleteAccountButton', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Request deletion' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Request account deletion' }))
-    const copy = await dialog.findByRole('button', { name: profile.primary_email })
+    const copy = await dialog.findByRole('button', { name: PRIMARY_EMAIL })
     expect(copy).toHaveAttribute('type', 'button')
     const confirmation = dialog.getByRole('textbox')
     const draft = 'account@'
     await user.type(confirmation, draft)
     await user.click(copy)
 
-    expect(await navigator.clipboard.readText()).toBe(profile.primary_email)
+    expect(await navigator.clipboard.readText()).toBe(PRIMARY_EMAIL)
     expect(confirmation).toHaveValue(draft)
   })
 

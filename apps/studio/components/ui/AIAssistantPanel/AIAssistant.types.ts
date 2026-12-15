@@ -1,6 +1,3 @@
-export type SupportedAssistantEntities = 'rls-policies' | 'functions'
-export type SupportedAssistantQuickPromptTypes = 'suggest' | 'examples' | 'ask'
-
 export interface AssistantSnippetProps {
   id?: string
   title?: string

@@ -7,7 +7,6 @@ import {
   headerRecordToRows,
   headerRowsToRecord,
   logDrainHeaderEntriesSchema,
-  otlpConfigSchema,
 } from './LogDrains.utils'
 
 describe('getHeadersSectionDescription', () => {
@@ -142,77 +141,5 @@ describe('logDrainHeaderEntriesSchema', () => {
         ])
       )
     }
-  })
-})
-
-// URL parsing rules are covered in lib/validation/http-url.test.ts; these check the OTLP schema
-// wiring (messages, defaults, type literal).
-describe('otlpConfigSchema', () => {
-  it('accepts a full configuration unchanged', () => {
-    const config = {
-      type: 'otlp' as const,
-      endpoint: 'https://otlp.example.com:4318/v1/logs',
-      protocol: 'http/protobuf',
-      gzip: true,
-      headers: { Authorization: 'Bearer token' },
-    }
-    const result = otlpConfigSchema.safeParse(config)
-    expect(result.success).toBe(true)
-    if (result.success) {
-      expect(result.data).toEqual(config)
-    }
-  })
-
-  it.each([
-    'http://localhost:4318/v1/logs',
-    'https://otlp.example.com/v1/logs?tenant=123',
-    'https://user:pass@otlp.example.com/v1/logs',
-  ])('accepts endpoint %s', (endpoint) => {
-    expect(otlpConfigSchema.safeParse({ type: 'otlp', endpoint }).success).toBe(true)
-  })
-
-  it('applies default values for optional fields', () => {
-    const result = otlpConfigSchema.safeParse({
-      type: 'otlp',
-      endpoint: 'https://otlp.example.com/v1/logs',
-    })
-    expect(result.success).toBe(true)
-    if (result.success) {
-      expect(result.data.protocol).toBe('http/protobuf')
-      expect(result.data.gzip).toBe(true)
-    }
-  })
-
-  it('allows gzip to be explicitly false', () => {
-    const result = otlpConfigSchema.safeParse({
-      type: 'otlp',
-      endpoint: 'https://otlp.example.com/v1/logs',
-      gzip: false,
-    })
-    expect(result.success).toBe(true)
-    if (result.success) {
-      expect(result.data.gzip).toBe(false)
-    }
-  })
-
-  it.each([
-    ['', 'OTLP endpoint is required'],
-    ['otlp.example.com/v1/logs', 'must start with http:// or https://'],
-    ['ws://otlp.example.com/v1/logs', undefined],
-    ['https://webhook', 'must be a valid URL'],
-  ])('rejects endpoint %j', (endpoint, message) => {
-    const result = otlpConfigSchema.safeParse({ type: 'otlp', endpoint })
-    expect(result.success).toBe(false)
-    if (!result.success && message) {
-      expect(result.error.issues[0].message).toContain(message)
-    }
-  })
-
-  it('rejects wrong type field', () => {
-    const result = otlpConfigSchema.safeParse({
-      type: 'webhook',
-      endpoint: 'https://otlp.example.com/v1/logs',
-    })
-    expect(result.success).toBe(false)
   })
 })

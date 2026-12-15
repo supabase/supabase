@@ -103,7 +103,6 @@ function mockWarehouse({
   const status: WarehouseSetupStatusResponse = {
     setup_status: setupStatus,
     pipeline_id: hasPipeline ? PIPELINE_ID : undefined,
-    fdw_status: null,
     steps: [],
     tables: [],
   }

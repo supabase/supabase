@@ -84,16 +84,41 @@ export const lw16Days: LW16Day[] = [
     id: 'day-4',
     label: 'Thu 10 Dec',
     launchAt: '2026-12-10T15:00:00Z',
-    shipped: false,
-    posts: [],
-    stickers: [],
+    shipped: true,
+    posts: [
+      {
+        title: 'Supabase CLI v3 with agentic debugging',
+        blog: '/blog/supabase-cli-v3-agentic-debugging',
+      },
+      { title: 'Connected Logs', blog: '/blog/connected-logs-find-the-root-cause-faster' },
+    ],
+    stickers: [
+      { file: 'day-4-bug-catcher.webp', width: 56, height: 53 },
+      { file: 'day-4-terminal.svg', width: 52, height: 52 },
+      { file: 'day-4-matching-ids.svg', width: 78, height: 26 },
+      { file: 'day-4-live-logs.svg', width: 42, height: 53 },
+    ],
   },
   {
     id: 'day-5',
     label: 'Fri 11 Dec',
     launchAt: '2026-12-11T15:00:00Z',
-    shipped: false,
-    posts: [],
-    stickers: [],
+    shipped: true,
+    posts: [
+      {
+        title: 'Official Supabase SDKs for Flutter, Swift, Python, Kotlin, Go, and Terraform',
+        blog: '/blog/official-supabase-sdks',
+      },
+      {
+        title: 'Realtime Replay is now generally available',
+        blog: '/blog/realtime-replay-generally-available',
+      },
+    ],
+    stickers: [
+      { file: 'day-5-official-sdk.svg', width: 78, height: 29 },
+      { file: 'day-5-go.svg', width: 42, height: 54 },
+      { file: 'day-5-cassette.svg', width: 72, height: 43 },
+      { file: 'day-5-ga-seal.svg', width: 50, height: 44 },
+    ],
   },
 ]
