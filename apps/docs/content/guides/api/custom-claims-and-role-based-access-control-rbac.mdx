@@ -13,7 +13,7 @@ A [Custom Access Token Auth Hook](/docs/guides/auth/auth-hooks/custom-access-tok
 - When a user signs in, Auth runs the hook. The hook looks up the user's role in `user_roles` and adds it to the token.
 - When the user deletes a row, an RLS policy calls `authorize`. The function reads the role from the token and checks it against `role_permissions`.
 
-This guide builds that for the [Slack Clone example](https://github.com/supabase/supabase/tree/master/examples/slack-clone/nextjs-slack-clone) with two roles:
+This guide builds that for the [Slack Clone example](https://github.com/supabase/supabase/tree/master/examples/slack-clone/nextjs-slack-clone) with two roles. The example's own migrations already create everything this guide builds, so don't apply them to the project you follow along with.
 
 - `moderator`: A moderator can delete all messages but not channels.
 - `admin`: An admin can delete all messages and channels.
@@ -23,7 +23,7 @@ This guide builds that for the [Slack Clone example](https://github.com/supabase
 Before you start, you need:
 
 - A Supabase project, hosted or local. For a local project, install the [Supabase CLI](/docs/guides/local-development/cli/getting-started).
-- The `channels` and `messages` tables from the [Slack Clone example](https://github.com/supabase/supabase/blob/master/examples/slack-clone/nextjs-slack-clone/README.md). The policies in this guide apply to them.
+- `channels` and `messages` tables in the `public` schema. The policies in this guide apply to them.
 
 ## Add role-based access control
 
@@ -63,7 +63,7 @@ Create the tables that store each user's role and what each role can do:
    alter table public.role_permissions enable row level security;
    ```
 
-2. Add the permissions for each role. Run the following SQL the same way:
+2. Add the permissions for each role. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
    ```sql supabase/seed.sql
    insert into public.role_permissions (role, permission)
@@ -85,7 +85,7 @@ Neither table gets a policy for `anon` or `authenticated`, because nothing shoul
 
 Create a Postgres function that reads the user's role and adds it to the token's claims. Auth calls it before it issues each token.
 
-1. Create the function. Run the following SQL the same way:
+1. Create the function. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
    ```sql supabase/migrations/auth_hook.sql
    -- Create the auth hook function
@@ -119,7 +119,7 @@ Create a Postgres function that reads the user's role and adds it to the token's
    $$;
    ```
 
-2. Let `supabase_auth_admin` run the function and read `user_roles`. Run the following SQL the same way:
+2. Let `supabase_auth_admin` run the function and read `user_roles`. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
    ```sql supabase/migrations/auth_hook.sql
    grant usage on schema public to supabase_auth_admin;
@@ -195,20 +195,23 @@ For more options, see the [local development](/docs/guides/auth/auth-hooks#devel
 
 Confirm the claim is in a token before you move on to the policies:
 
-1. Assign a role to an existing Auth user. Replace `YOUR_USER_ID` with the user's `id` from the `auth.users` table. Run the following SQL the same way:
+1. Assign a role to an existing Auth user. Replace `YOUR_USER_ID` with the user's `id` from the `auth.users` table. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
    ```sql
    insert into public.user_roles (user_id, role)
    values ('YOUR_USER_ID', 'moderator');
    ```
 
-2. Sign in as that user, then decode the access token. Replace `YOUR_EMAIL` and `YOUR_PASSWORD` with the user's credentials:
+2. Sign in as that user, then decode the access token. Replace `YOUR_EMAIL` and `YOUR_PASSWORD` with the user's credentials, and replace `YOUR_PROJECT_URL` and `YOUR_PUBLISHABLE_KEY` with your project's values:
+
+   <ProjectConfigVariables variable="url" />
+   <ProjectConfigVariables variable="publishable" />
 
    ```js
    import { createClient } from '@supabase/supabase-js'
    import { jwtDecode } from 'jwt-decode'
 
-   const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+   const supabase = createClient('YOUR_PROJECT_URL', 'YOUR_PUBLISHABLE_KEY')
 
    const { data } = await supabase.auth.signInWithPassword({
      email: 'YOUR_EMAIL',
@@ -225,7 +228,7 @@ A role change reaches a user's next token, so users with an existing session see
 
 To use RBAC in RLS policies, create an `authorize` function that reads the user's role from their JWT and checks the role's permissions, then add a delete policy to each table. For more on functions in RLS policies, see the [RLS guide](/docs/guides/database/postgres/row-level-security#use-security-definer-functions).
 
-1. Create the `authorize` function. Run the following SQL the same way:
+1. Create the `authorize` function. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
    ```sql supabase/migrations/init.sql
    create or replace function public.authorize(
@@ -250,7 +253,7 @@ To use RBAC in RLS policies, create an `authorize` function that reads the user'
    $$ language plpgsql stable security definer set search_path = '';
    ```
 
-2. Add the delete policies the example needs. Run the following SQL the same way:
+2. Add the delete policies the example needs. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
    ```sql
    create policy "Allow authorized delete access" on public.channels for delete to authenticated using ( (SELECT authorize('channels.delete')) );
