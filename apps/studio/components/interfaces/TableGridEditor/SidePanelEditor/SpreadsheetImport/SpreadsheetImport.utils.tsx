@@ -187,6 +187,46 @@ export const revertSpreadsheet = (headers: string[], rows: any[]) => {
 
 export type InferredColumnType = 'int8' | 'float8' | 'bool' | 'jsonb' | 'timestamptz' | 'text'
 
+// A conservative ISO-style subset for newly inferred epoch-first columns.
+// Day.js's non-strict parser can silently roll invalid calendar dates over.
+const isValidEpochColumnDate = (value: unknown) => {
+  if (typeof value !== 'string') return false
+
+  const match = value.trim().match(
+    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,6})?)?(?:Z| UTC|[+-](\d{2}):(\d{2}))?)?$/
+  )
+  if (!match) return false
+
+  const [
+    ,
+    year,
+    month,
+    day,
+    hour = '0',
+    minute = '0',
+    second = '0',
+    offsetHour = '0',
+    offsetMinute = '0',
+  ] = match
+  const y = Number(year)
+  const m = Number(month)
+  const d = Number(day)
+  if (y === 0 || m < 1 || m > 12 || d < 1) return false
+
+  const lastDay = new Date(0)
+  lastDay.setUTCFullYear(y, m, 0)
+
+  return (
+    d <= lastDay.getUTCDate() &&
+    Number(hour) <= 23 &&
+    Number(minute) <= 59 &&
+    Number(second) <= 59 &&
+    Number(offsetHour) <= 15 &&
+    Number(offsetMinute) <= 59 &&
+    !Number.isNaN(Date.parse(value))
+  )
+}
+
 export const inferColumnType = (column: string, rows: unknown[]): InferredColumnType => {
   // General strategy is to check the first row first, before checking across all the rows
   // to ensure uniformity in data type. Thinking we do this as an optimization instead of
@@ -244,9 +284,12 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
   }
 
   // Infer datetime type
-  if (!Number.isNaN(Date.parse(String(columnData)))) {
+  const parsedDate = Date.parse(String(columnData))
+  if (!Number.isNaN(parsedDate)) {
     const isAllTimestamptz = columnDataAcrossRows.every((item) =>
-      dayjs(String(item), 'YYYY-MM-DD hh:mm:ss').isValid()
+      parsedDate === 0
+        ? isValidEpochColumnDate(item)
+        : dayjs(String(item), 'YYYY-MM-DD hh:mm:ss').isValid()
     )
 
     if (isAllTimestamptz) {
