@@ -59,7 +59,7 @@ import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useIsHighAvailability, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { DOCS_URL } from '@/lib/constants'
+import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 import { useFormatDateTime } from '@/lib/datetime'
 import { formatBytes } from '@/lib/helpers'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
@@ -112,14 +112,17 @@ const DatabaseUsage = () => {
 
   const report = useDatabaseReport()
   const { data, params, largeObjectsSql, isPending: isLoading, refresh } = report
-  const summaryQuery = useInfraMonitoringAttributesQuery({
-    projectRef: ref,
-    attributes: DATABASE_REPORT_SUMMARY_ATTRIBUTES,
-    startDate: selectedDateRange?.period_start.date,
-    endDate: selectedDateRange?.period_end.date,
-    interval: selectedDateRange?.interval,
-    databaseIdentifier: state.selectedDatabaseId,
-  })
+  const summaryQuery = useInfraMonitoringAttributesQuery(
+    {
+      projectRef: ref,
+      attributes: DATABASE_REPORT_SUMMARY_ATTRIBUTES,
+      startDate: selectedDateRange?.period_start.date,
+      endDate: selectedDateRange?.period_end.date,
+      interval: selectedDateRange?.interval,
+      databaseIdentifier: state.selectedDatabaseId,
+    },
+    { enabled: IS_PLATFORM }
+  )
 
   const { data: databaseSizeData } = useDatabaseSizeQuery({
     projectRef: project?.ref,
@@ -307,7 +310,7 @@ const DatabaseUsage = () => {
           </div>
         }
       >
-        {selectedDateRange && (
+        {IS_PLATFORM && selectedDateRange && (
           <DatabaseReportSummary
             data={summaryQuery.data}
             isLoading={summaryQuery.isLoading}

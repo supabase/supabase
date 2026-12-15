@@ -6,7 +6,7 @@ import {
   MetricCardValue,
 } from 'ui-patterns/MetricCard'
 
-import { getDatabaseReportSummary } from './DatabaseReportSummary.utils'
+import { getDatabaseReportSummary, SUMMARY_ATTRIBUTES } from './DatabaseReportSummary.utils'
 import type { InfraMonitoringResponse } from '@/data/analytics/infra-monitoring-query'
 
 const METRICS = {
@@ -45,17 +45,25 @@ export function DatabaseReportSummary({
   const values = getDatabaseReportSummary(data)
   const metrics = ['cpu', 'memory', 'disk', 'connections'] as const
 
+  const errors = data && 'errors' in data ? data.errors : undefined
   return (
     <section aria-labelledby="database-report-summary" className="flex flex-col gap-2">
       <h2 id="database-report-summary" className="text-sm text-foreground-light">
         Selected time range summary
       </h2>
-      <div className="grid grid-cols-2 gap-2 @6xl:grid-cols-4">
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        aria-busy={isLoading}
+        className="grid grid-cols-2 gap-2 @6xl:grid-cols-4"
+      >
         {metrics.map((metric) => {
           const value = values[metric]
           const { label, tooltip } = METRICS[metric]
           const formattedValue = value !== undefined && formatMetricValue(metric, value)
-          const canShowValue = !isError && value !== undefined
+          const hasError =
+            isError || SUMMARY_ATTRIBUTES[metric].some((attribute) => !!errors?.[attribute])
+          const canShowValue = !hasError && value !== undefined
 
           return (
             <MetricCard key={metric} isLoading={isLoading}>
@@ -66,7 +74,7 @@ export function DatabaseReportSummary({
                 {(isLoading || canShowValue) && <MetricCardValue>{formattedValue}</MetricCardValue>}
                 {!isLoading && !canShowValue && (
                   <p className="text-sm text-foreground-light">
-                    {isError ? 'Unable to load' : 'No data'}
+                    {hasError ? 'Unable to load' : 'No data'}
                   </p>
                 )}
               </MetricCardContent>
