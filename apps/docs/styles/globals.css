@@ -20,6 +20,7 @@
 @source '../pages/**/*.{tsx,mdx}';
 @source './../../../packages/ui/src/**/*.{tsx,ts,js}';
 @source './../../../packages/ui-patterns/src/**/*.{tsx,ts,js}';
+@source './../../../packages/dev-tools/*.tsx';
 @source './../../../packages/docs-search/src/**/*.{tsx,ts}';
 
 @custom-variant layout-v2 (&:is([data-ia-nav='option-1'] *));

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import {
@@ -12,6 +13,10 @@ import { cn, HoverCard, HoverCardContent, HoverCardTrigger, InfoIcon } from 'ui'
 
 import { useUnifiedLogsPreview } from '../App/FeaturePreview/FeaturePreviewContext'
 import type { ProjectServiceStatus } from './ServiceStatus.utils'
+import {
+  SHOW_PROJECT_UPDATES_PREVIEW,
+  useUpdatePreview,
+} from '@/components/interfaces/ProjectUpdates/preview'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { SingleStat } from '@/components/ui/SingleStat'
@@ -322,6 +327,23 @@ export const ServiceStatus = () => {
   }
 
   const overallStatusLabel = getOverallStatusLabel()
+  const preview = useUpdatePreview(SHOW_PROJECT_UPDATES_PREVIEW ? (ref ?? '') : '')
+  const isUpdateRunning =
+    SHOW_PROJECT_UPDATES_PREVIEW &&
+    !!ref &&
+    (preview.scenario === 'running' || preview.scenario === 'emergency')
+
+  if (isUpdateRunning && !isProjectComingUp && !isLoadingChecks && !anyUnhealthy && ref) {
+    return (
+      <Link to="/project/$ref/settings/updates" params={{ ref }}>
+        <SingleStat
+          icon={<Loader2Icon className="motion-safe:animate-spin" size={18} />}
+          label={<span>Status</span>}
+          value={<span>Update in progress</span>}
+        />
+      </Link>
+    )
+  }
 
   return (
     <HoverCard openDelay={200} closeDelay={100}>

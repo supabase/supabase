@@ -184,6 +184,9 @@ export const runAndManage: NavMenuConstant = {
       id: 'backups-and-upgrades',
       items: [
         { name: 'Database backups', url: '/guides/platform/backups' },
+        ...(process.env.NODE_ENV === 'development'
+          ? [{ name: 'Maintenance windows', url: '/guides/platform/maintenance-windows' as const }]
+          : []),
         { name: 'Restore to a new project', url: '/guides/platform/clone-project' },
         {
           name: 'Upgrading Postgres',
