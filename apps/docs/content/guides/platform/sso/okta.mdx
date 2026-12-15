@@ -169,3 +169,10 @@ Before rolling out SSO to your organization, we strongly recommend thorough test
 **Testing in Okta sandbox:** If your organization has an Okta sandbox environment, consider testing your SSO configuration there first before applying to production.
 
 </Admonition>
+
+## Issue ID-JAGs for MCP clients [#id-jag-issuer]
+
+To use Okta as the issuer for [enterprise-managed authorization for MCP](/docs/guides/platform/sso/enterprise-mcp-authorization):
+
+1. Follow [Configure your ID-JAG issuer](/docs/guides/platform/sso/enterprise-mcp-authorization#configure-your-id-jag-issuer) and enter your Okta org URL, such as `https://YOUR_OKTA_DOMAIN.okta.com`. Replace `YOUR_OKTA_DOMAIN` with your Okta subdomain.
+2. In Okta, register the client ID that your MCP client's setup instructions give.
