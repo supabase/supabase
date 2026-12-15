@@ -11,6 +11,7 @@ import {
   getDefinitions,
   getLibrary,
   getLibrarySlugs,
+  getNeighborLinks,
   getReferenceBetaStaticParams,
   groupByCategory,
   parameterLabels,
@@ -372,5 +373,28 @@ describe('splitDeprecationNotice', () => {
   it('keeps notes that do not start with a notice', () => {
     const content = 'A note.\n\n> **Deprecated:** Something else is.'
     expect(splitDeprecationNotice(content)).toMatchObject({ notice: undefined, notes: content })
+  })
+})
+
+describe('getNeighborLinks', () => {
+  const menu = {
+    title: 'Server',
+    url: '/server',
+    items: [
+      { name: 'Introduction', url: '/server' },
+      { name: 'Auth', items: [{ name: 'ident', url: '/server/ident' }] },
+      {
+        name: 'Middleware',
+        items: [{ name: 'Postgres', items: [{ name: 'PostgresApi', url: '/server/postgres' }] }],
+      },
+    ],
+  }
+
+  it('follows the sidebar order across categories, from the introduction to the last page', () => {
+    expect(getNeighborLinks({ menu, url: '/server/ident' })).toMatchObject({
+      previous: { url: '/server' },
+      next: { url: '/server/postgres' },
+    })
+    expect(getNeighborLinks({ menu, url: '/server/postgres' }).next).toBeUndefined()
   })
 })

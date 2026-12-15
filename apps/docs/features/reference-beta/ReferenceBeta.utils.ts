@@ -6,7 +6,7 @@ import { fromMarkdown } from 'mdast-util-from-markdown'
 import { notFound } from 'next/navigation'
 import { z } from 'zod/v4'
 
-import type { ReferenceBetaNavMenu } from './ReferenceBeta.navigation'
+import type { ReferenceBetaNavItem, ReferenceBetaNavMenu } from './ReferenceBeta.navigation'
 import {
   definitionFrontmatterSchema,
   libraryIndexFrontmatterSchema,
@@ -263,6 +263,30 @@ export function buildNavigationMenu(
       ),
     ],
   }
+}
+
+interface MenuLink {
+  name: string
+  url: string
+}
+
+const menuLinks = (items: ReferenceBetaNavItem[]): MenuLink[] =>
+  items.flatMap((item) => [
+    ...(item.url ? [{ name: item.name, url: item.url }] : []),
+    ...menuLinks(item.items ?? []),
+  ])
+
+/** The pages before and after `url`, in the order the sidebar lists them. */
+export const getNeighborLinks = ({
+  menu,
+  url,
+}: {
+  menu: ReferenceBetaNavMenu
+  url: string
+}): { previous?: MenuLink; next?: MenuLink } => {
+  const links = menuLinks(menu.items)
+  const index = links.findIndex((link) => link.url === url)
+  return { previous: links[index - 1], next: links[index + 1] }
 }
 
 type LabelPair = [id: string, text: string]
