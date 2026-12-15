@@ -60,9 +60,24 @@ vi.mock('./DestinationPanel/DestinationPanel', () => ({
     return type ? <h2>Creation sheet: {type}</h2> : null
   },
 }))
-const SINGAPORE = { cluster_id: '1', region_code: 'ap-southeast-1', region_name: 'Singapore' }
-const FRANKFURT = { cluster_id: '2', region_code: 'eu-central-1', region_name: 'Frankfurt' }
-const VIRGINIA = { cluster_id: '3', region_code: 'us-east-1', region_name: 'Virginia' }
+const SINGAPORE = {
+  cluster_id: '1',
+  region_code: 'ap-southeast-1',
+  region_name: 'Singapore',
+  accepts_new_pipelines: true,
+}
+const FRANKFURT = {
+  cluster_id: '2',
+  region_code: 'eu-central-1',
+  region_name: 'Frankfurt',
+  accepts_new_pipelines: true,
+}
+const VIRGINIA = {
+  cluster_id: '3',
+  region_code: 'us-east-1',
+  region_name: 'Virginia',
+  accepts_new_pipelines: true,
+}
 const regionsResponse = (regions: (typeof SINGAPORE)[]) =>
   HttpResponse.json<components['schemas']['PipelineRegionsResponse_Output']>({
     default_cluster_id: '1',
@@ -424,6 +439,7 @@ describe('regions', () => {
               destination_id: 1,
               destination_name: `${regionName(cluster)} sync`,
               replicator_id: 1,
+              lifecycle_state: 'ready',
               config: { publication_name: 'publication' },
             },
           ],
@@ -594,8 +610,18 @@ describe('regions', () => {
     mockRegions([
       SINGAPORE,
       FRANKFURT,
-      { cluster_id: '3', region_code: 'ap-southeast-2', region_name: 'Sydney' },
-      { cluster_id: '4', region_code: 'us-east-1', region_name: 'Virginia' },
+      {
+        cluster_id: '3',
+        region_code: 'ap-southeast-2',
+        region_name: 'Sydney',
+        accepts_new_pipelines: true,
+      },
+      {
+        cluster_id: '4',
+        region_code: 'us-east-1',
+        region_name: 'Virginia',
+        accepts_new_pipelines: true,
+      },
     ])
     mockRegionResources()
     const pending = Promise.withResolvers<void>()
@@ -1071,6 +1097,7 @@ test('sorts populated pipeline rows by name and status and filters them by name'
           destination_id: id,
           destination_name: name,
           replicator_id: id,
+          lifecycle_state: 'ready',
           config: { publication_name: 'publication' },
         })),
       }),

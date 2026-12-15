@@ -5,12 +5,6 @@ import { Badge, cn } from 'ui'
 import { OrganizationsData } from '@/data/organizations/organizations-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 
-export interface ResourceAccessPillItem {
-  key: string
-  label: string
-  isInaccessible?: boolean
-}
-
 export const OrganizationAccessPill = ({
   slug,
   organization,

@@ -31,7 +31,6 @@ export async function getOAuthAppMemberGrants(
 }
 
 export type OAuthAppMemberGrantsData = Awaited<ReturnType<typeof getOAuthAppMemberGrants>>
-export type OAuthAppMemberGrant = OAuthAppMemberGrantsData['data'][number]
 export type OAuthAppMemberGrantsError = StudioError
 
 export const useOAuthAppMemberGrantsQuery = <TData = OAuthAppMemberGrantsData>(

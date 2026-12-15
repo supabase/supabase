@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Button } from 'ui'
 
+import { AuthenticationError } from '@/components/interfaces/SignIn/AuthenticationError'
 import { SignInForm } from '@/components/interfaces/SignIn/SignInForm'
 import { SignInOptions } from '@/components/interfaces/SignIn/SignInOptions'
 import { SignInWithExternalProvider } from '@/components/interfaces/SignIn/SignInWithExternalProvider'
@@ -12,6 +13,7 @@ import { useEnabledIdentityProviders } from '@/hooks/misc/useEnabledIdentityProv
 import { useHydratedQuery } from '@/hooks/misc/useHydratedQuery'
 import { useInboundBranding } from '@/hooks/misc/useInboundBranding'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useSiwclaudeQueryParamOptIn } from '@/hooks/misc/useSiwclaudeQueryParamOptIn'
 import { IS_PLATFORM } from '@/lib/constants'
 import { getSignUpReturnTo } from '@/lib/gotrue'
 import { buildStudioPageTitle } from '@/lib/page-title'
@@ -44,6 +46,8 @@ function SignIn() {
 }
 
 function SignInPage() {
+  useSiwclaudeQueryParamOptIn()
+
   const navigate = useNavigate()
   const query = useHydratedQuery()
   const [showOtherOptions, setShowOtherOptions] = useState(false)
@@ -89,8 +93,8 @@ function SignInPage() {
 
     return (
       <div className="flex flex-col gap-5">
+        <AuthenticationError />
         <SignInWithExternalProvider provider={focusProvider} />
-
         {hasOtherOptions &&
           (showOtherOptions ? (
             <>
@@ -115,6 +119,7 @@ function SignInPage() {
   return (
     <>
       <div className="flex flex-col gap-5">
+        <AuthenticationError />
         <SignInOptions providers={signInProviders} />
         {signInWithEmailEnabled && <SignInForm />}
       </div>

@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { errorBoundaryHandler, reportGlobalCrashMetric } from './globalErrorBoundaryHandler'
 import { sendFrontendMetric } from '@/lib/frontend-metrics'
 
-const mocks = vi.hoisted(() => ({ isEnabled: true }))
+const mocks = vi.hoisted(() => ({
+  environment: 'production' as 'production' | 'staging' | undefined,
+}))
 
 vi.mock('@/lib/constants', () => ({
-  get IS_STAGING_OR_PREVIEW() {
-    return mocks.isEnabled
+  get METRICS_ENVIRONMENT() {
+    return mocks.environment
   },
 }))
 
@@ -25,7 +27,7 @@ describe('errorBoundaryHandler', () => {
   const originalLocation = window.location
 
   beforeEach(() => {
-    mocks.isEnabled = true
+    mocks.environment = 'production'
     window.sessionStorage.clear()
     vi.mocked(sendFrontendMetric).mockReset()
     reload.mockClear()
@@ -48,8 +50,16 @@ describe('errorBoundaryHandler', () => {
     expect(sendFrontendMetric).toHaveBeenCalledWith('global_crash')
   })
 
-  it('sends nothing when the gate is off', () => {
-    mocks.isEnabled = false
+  it('sends a global_crash metric in staging', () => {
+    mocks.environment = 'staging'
+
+    errorBoundaryHandler(new Error('boom'), info)
+
+    expect(sendFrontendMetric).toHaveBeenCalledWith('global_crash')
+  })
+
+  it('sends nothing when metrics are disabled', () => {
+    mocks.environment = undefined
 
     errorBoundaryHandler(new Error('boom'), info)
 
@@ -74,7 +84,7 @@ describe('errorBoundaryHandler', () => {
 
 describe('reportGlobalCrashMetric', () => {
   beforeEach(() => {
-    mocks.isEnabled = true
+    mocks.environment = 'production'
     vi.mocked(sendFrontendMetric).mockReset()
   })
 

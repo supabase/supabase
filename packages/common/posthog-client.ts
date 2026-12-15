@@ -44,6 +44,31 @@ interface PostHogInitOptions {
   sessionReplay?: SessionRecordingOptions
 }
 
+const STAGING_POSTHOG_HOSTNAME = 'ph.supabase.green'
+
+function isStagingPostHogHost(apiHost?: string): boolean {
+  if (!apiHost) return false
+
+  try {
+    return new URL(apiHost).hostname === STAGING_POSTHOG_HOSTNAME
+  } catch {
+    return false
+  }
+}
+
+// Allow headless browsers (e.g. Playwright QA) to capture events on staging, preview, and
+// local deployments without weakening bot filtering in production. Requires both a non-prod
+// env signal and the staging PostHog host because NEXT_PUBLIC_VERCEL_ENV is 'production' on
+// staging's main deployment (supabase.green).
+function shouldOptOutUserAgentFilter(apiHost?: string): boolean {
+  if (!isStagingPostHogHost(apiHost)) return false
+
+  const env = process.env.NEXT_PUBLIC_ENVIRONMENT
+  if (env === 'prod') return false
+
+  return env === 'staging' || env === 'local' || process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview'
+}
+
 /**
  * Enables session recording when given a masking config, and disables it when
  * given nothing.
@@ -109,6 +134,7 @@ class PostHogClient {
       // Feature flag requests send the first URL the SDK stored, and skip before_send.
       disable_capture_url_hashes: true,
       opt_out_persistence_by_default: true,
+      opt_out_useragent_filter: shouldOptOutUserAgentFilter(this.config.apiHost),
       // Despite the name, 0 turns off the 5-minute and tab-focus flag reloads. Flags still
       // load on init, identify and group changes.
       remote_config_refresh_interval_ms: 0,
