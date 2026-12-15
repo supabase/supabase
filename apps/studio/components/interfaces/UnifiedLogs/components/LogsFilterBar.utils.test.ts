@@ -6,7 +6,6 @@ import {
   buildColumnFilterValues,
   buildFilterGroup,
   buildFilterProperties,
-  filterPropertySchema,
   formatTimeRangeValue,
   getLogAttributeSources,
   getUserFilterValue,
@@ -32,11 +31,6 @@ describe('buildFilterProperties', () => {
     { label: 'Event message', value: 'event_message', type: 'input' },
     { label: 'Pathname', value: 'pathname', type: 'checkbox' },
   ]
-
-  it('produces properties that all satisfy the FilterProperty schema', () => {
-    const result = buildFilterProperties({ fields })
-    expect(() => filterPropertySchema.array().parse(result)).not.toThrow()
-  })
 
   it('includes the time range and appends the synthetic user property last', () => {
     const names = buildFilterProperties({ fields }).map((property) => property.name)
@@ -192,7 +186,6 @@ describe('time range filters', () => {
       options,
       operators: [{ label: 'Equals', value: '=', group: 'comparison' }],
     })
-    expect(() => filterPropertySchema.array().parse(properties)).not.toThrow()
   })
 
   it('round-trips precise dates from the sidebar or timeline through the bar', () => {

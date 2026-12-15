@@ -115,8 +115,6 @@ export const PASSWORD_STRENGTH_PERCENTAGE = {
   4: 100,
 }
 
-export const DEFAULT_PROJECT_API_SERVICE_ID = 1
-
 export type InstanceSpecs = {
   baseline_disk_io_mbs: number
   connections_direct: number

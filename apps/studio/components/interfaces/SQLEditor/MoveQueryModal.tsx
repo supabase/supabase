@@ -206,7 +206,7 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
       )
 
       onClose()
-    } catch (error: any) {
+    } catch (error) {
       // error will be handled by the mutation's onError callback
       console.error('Error moving snippets:', error)
     }

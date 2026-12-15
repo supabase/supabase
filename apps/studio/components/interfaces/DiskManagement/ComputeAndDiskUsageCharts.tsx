@@ -251,7 +251,7 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
             <ChartHeader align="start" className="min-h-[5.5rem]">
               <ChartMetric
                 label="Disk"
-                tooltip="Provisioned disk and used disk split by database, WAL, and system usage over the last 7 days."
+                tooltip="Database, WAL, and system usage as a share of provisioned disk. The percentage uses the latest complete daily sample from the last 7 days."
                 value={formatUsagePercent(latestDiskUsage)}
                 status={diskUsageStatus}
               />

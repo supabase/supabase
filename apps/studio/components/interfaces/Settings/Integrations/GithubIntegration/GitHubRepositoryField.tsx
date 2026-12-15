@@ -19,6 +19,7 @@ import {
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { ConnectGitHubButton } from './ConnectGitHubButton'
+import { AlertError } from '@/components/ui/AlertError'
 import { useGitHubAuthorizationQuery } from '@/data/integrations/github-authorization-query'
 import { useGitHubRepositoriesQuery } from '@/data/integrations/github-repositories-query'
 import { openInstallGitHubIntegrationWindow } from '@/lib/github'
@@ -34,13 +35,15 @@ export type GitHubRepository = {
 export const useGitHubRepositoryOptions = () => {
   const {
     data: gitHubAuthorization,
+    error: gitHubAuthorizationError,
     isPending: isLoadingGitHubAuthorization,
+    isFetching: isFetchingGitHubAuthorization,
     refetch: refetchGitHubAuthorization,
   } = useGitHubAuthorizationQuery()
 
   const {
     data: githubReposData,
-    isPending: isLoadingGitHubRepos,
+    isPending: isPendingGitHubRepos,
     refetch: refetchGitHubRepositories,
   } = useGitHubRepositoriesQuery({
     enabled: Boolean(gitHubAuthorization),
@@ -57,6 +60,9 @@ export const useGitHubRepositoryOptions = () => {
     [githubReposData]
   )
 
+  // A disabled query with no cached data stays pending, so only count it once it can run
+  const isLoadingGitHubRepos = Boolean(gitHubAuthorization) && isPendingGitHubRepos
+
   const refetchGitHubAuthorizationAndRepositories = () => {
     setTimeout(() => {
       refetchGitHubAuthorization()
@@ -66,6 +72,9 @@ export const useGitHubRepositoryOptions = () => {
 
   return {
     gitHubAuthorization,
+    gitHubAuthorizationError,
+    retryGitHubAuthorization: refetchGitHubAuthorization,
+    isRetryingGitHubAuthorization: isFetchingGitHubAuthorization,
     githubRepos,
     hasPartialResponseDueToSSO: githubReposData?.partial_response_due_to_sso ?? false,
     isLoading: isLoadingGitHubAuthorization || isLoadingGitHubRepos,
@@ -85,6 +94,9 @@ interface GitHubRepositoryFieldProps<TFormValues extends FieldValues> {
   repositoryNameField?: Path<TFormValues>
   repositories: GitHubRepository[]
   gitHubAuthorization: unknown | null
+  gitHubAuthorizationError?: { message: string } | null
+  onRetryGitHubAuthorization?: () => void
+  isRetryingGitHubAuthorization?: boolean
   hasPartialResponseDueToSSO?: boolean
   isLoading?: boolean
   placeholder?: string
@@ -105,6 +117,9 @@ export const GitHubRepositoryField = <TFormValues extends FieldValues>({
   repositoryNameField,
   repositories,
   gitHubAuthorization,
+  gitHubAuthorizationError,
+  onRetryGitHubAuthorization,
+  isRetryingGitHubAuthorization = false,
   hasPartialResponseDueToSSO = false,
   isLoading = false,
   placeholder = 'Choose GitHub repository',
@@ -123,7 +138,23 @@ export const GitHubRepositoryField = <TFormValues extends FieldValues>({
       name={name}
       render={({ field }) => (
         <FormItemLayout id={name} label={label} layout={layout} description={description}>
-          {gitHubAuthorization === null && !currentRepositoryId ? (
+          {gitHubAuthorizationError && !gitHubAuthorization ? (
+            <AlertError
+              subject="Failed to retrieve GitHub authorization"
+              error={gitHubAuthorizationError}
+              additionalActions={
+                onRetryGitHubAuthorization && (
+                  <Button
+                    size="tiny"
+                    loading={isRetryingGitHubAuthorization}
+                    onClick={onRetryGitHubAuthorization}
+                  >
+                    Try again
+                  </Button>
+                )
+              }
+            />
+          ) : gitHubAuthorization === null && !currentRepositoryId ? (
             <FormControl>
               <ConnectGitHubButton id={name} onConnectClick={onConnectClick} refetch={refetch} />
             </FormControl>
