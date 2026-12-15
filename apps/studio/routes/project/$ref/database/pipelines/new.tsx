@@ -6,6 +6,7 @@ import { usePipelineCreationPreview } from '@/components/interfaces/App/FeatureP
 import { PipelineCreationFlow } from '@/components/interfaces/Database/Replication/CreatePipeline/PipelineCreationFlow'
 import { PipelineCreationHeader } from '@/components/interfaces/Database/Replication/CreatePipeline/PipelineCreationHeader'
 import { PipelineCreationSkeleton } from '@/components/interfaces/Database/Replication/CreatePipeline/PipelineCreationSkeleton'
+import { useUrlReplicationClusterId } from '@/components/interfaces/Database/Replication/PipelineClusterScope'
 import {
   useIsPipelinesBigQueryEnabled,
   useIsPipelinesClickHouseEnabled,
@@ -32,6 +33,7 @@ function PipelineCreationRoute() {
 
 function PipelineCreationPage() {
   const { ref } = useParams()
+  const clusterId = useUrlReplicationClusterId()
   const navigate = useNavigate()
   const { hasLoaded } = useFeatureFlags()
   const { isPending: isOrganizationPending } = useSelectedOrganizationQuery()
@@ -46,7 +48,7 @@ function PipelineCreationPage() {
     isLoading || (isEnabled && (!hasLoaded || isOrganizationPending || isPending))
   const canAccessFlow = isEnabled && !isHighAvailability && canUseReplication
   const sources = useReplicationSourcesQuery(
-    { projectRef: ref },
+    { projectRef: ref, clusterId },
     { enabled: !isProjectAccessLoading && canAccessFlow, refetchOnMount: 'always' }
   )
   const hasSource = sources.data?.sources.some((source) => source.name === ref) === true
@@ -65,7 +67,10 @@ function PipelineCreationPage() {
   }, [isAccessLoading, canOpenFlow, isEnabled, ref, navigate])
   const handleClose = () => {
     if (!ref) return
-    void navigate({ to: '/project/$ref/database/pipelines', params: { ref } })
+    void navigate({
+      to: '/project/$ref/database/pipelines',
+      params: { ref },
+    })
   }
   // header links resolve to absolute URLs: keep same-app ones as client-side navigations
   const handleNavigate = (href: string) => {
@@ -108,6 +113,7 @@ function PipelineCreationPage() {
       {status}
       <title>New Pipeline | Supabase</title>
       <PipelineCreationFlow
+        clusterId={clusterId}
         availableDestinations={[
           ...(bigQuery ? ['BigQuery' as const] : []),
           ...(duckLake ? ['DuckLake' as const] : []),

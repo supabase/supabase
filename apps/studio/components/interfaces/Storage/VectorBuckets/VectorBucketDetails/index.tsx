@@ -1,8 +1,7 @@
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { SqlEditor, TableEditor } from 'icons'
 import { MoreVerticalIcon, SearchIcon, Trash2Icon } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import {
@@ -49,9 +48,10 @@ import { AlertError } from '@/components/ui/AlertError'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useVectorBucketQuery } from '@/data/storage/vector-bucket-query'
 import { useVectorBucketsIndexesQuery } from '@/data/storage/vector-buckets-indexes-query'
+import { navigateToUrl } from '@/lib/navigation'
 
 export const VectorBucketDetails = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref: projectRef, bucketId } = useParams()
   const { data: _bucket, isSuccess } = useSelectedVectorBucket()
 
@@ -238,7 +238,11 @@ export const VectorBucketDetails = () => {
                                           asChild
                                         >
                                           <Link
-                                            href={`/project/${projectRef}/sql/new?content=${encodeURIComponent(`select * from "${foreignTable.schema}"."${foreignTable.name}";`)}`}
+                                            to="/project/$ref/sql/$id"
+                                            params={{ ref: projectRef ?? '_', id: 'new' }}
+                                            search={{
+                                              content: `select * from "${foreignTable.schema}"."${foreignTable.name}";`,
+                                            }}
                                             onClick={(e) => e.stopPropagation()}
                                           >
                                             <SqlEditor
@@ -253,7 +257,12 @@ export const VectorBucketDetails = () => {
                                           asChild
                                         >
                                           <Link
-                                            href={`/project/${projectRef}/editor/${foreignTable.id}?schema=${foreignTable.schema}`}
+                                            to="/project/$ref/editor/$id"
+                                            params={{
+                                              ref: projectRef ?? '_',
+                                              id: String(foreignTable.id),
+                                            }}
+                                            search={{ schema: foreignTable.schema }}
                                             onClick={(e) => e.stopPropagation()}
                                           >
                                             <TableEditor
@@ -326,7 +335,7 @@ export const VectorBucketDetails = () => {
         onCancel={() => setShowDeleteModal(false)}
         onSuccess={() => {
           setShowDeleteModal(false)
-          router.push(`/project/${projectRef}/storage/vectors`)
+          void navigateToUrl(navigate, `/project/${projectRef}/storage/vectors`)
         }}
       />
     </>

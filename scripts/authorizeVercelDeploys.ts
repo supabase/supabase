@@ -3,11 +3,12 @@
  *
  * Gets the current SHA from environment variable, fetches GitHub statuses,
  * finds authorization-required statuses, and authorizes them via Vercel API.
+ * Each Vercel job is tied to that one commit, so a later commit needs a new approval.
  */
 
 import { z } from 'zod'
 
-interface GitHubStatus {
+export interface GitHubStatus {
   url: string
   avatar_url: string
   id: number
@@ -19,6 +20,9 @@ interface GitHubStatus {
   created_at: string
   updated_at: string
 }
+
+const AUTHORIZATION_REQUIRED = 'Authorization required to deploy.'
+const SKIPPED_CONTEXTS = new Set(['Vercel - studio'])
 
 const jobInfoSchema = z.object({
   job: z.object({
@@ -32,10 +36,17 @@ const jobInfoSchema = z.object({
   }),
 })
 
-type JobInfo = z.infer<typeof jobInfoSchema>
+export type JobInfo = z.infer<typeof jobInfoSchema>
+
+export interface AuthorizationRequest {
+  jobInfo: JobInfo
+  teamId: string | null
+}
 
 async function fetchGitHubStatuses(sha: string): Promise<GitHubStatus[]> {
-  const url = `https://api.github.com/repos/supabase/supabase/statuses/${sha}`
+  // Every status update is a new entry, so a commit with many Vercel projects
+  // can pass the default page size of 30.
+  const url = `https://api.github.com/repos/supabase/supabase/statuses/${sha}?per_page=100`
   console.log(`Fetching GitHub statuses for SHA: ${sha}`)
 
   const response = await fetch(url)
@@ -46,7 +57,26 @@ async function fetchGitHubStatuses(sha: string): Promise<GitHubStatus[]> {
   return response.json()
 }
 
-function extractJobInfoFromTargetUrl(targetUrl: string): JobInfo {
+/**
+ * GitHub returns statuses newest first. Keeps the latest status per context, so a
+ * deployment that someone already authorized isn't authorized again.
+ */
+export function latestStatusPerContext(statuses: GitHubStatus[]): GitHubStatus[] {
+  const latest = new Map<string, GitHubStatus>()
+  for (const status of statuses) {
+    if (!latest.has(status.context)) latest.set(status.context, status)
+  }
+  return [...latest.values()]
+}
+
+export function pendingDeploymentStatuses(statuses: GitHubStatus[]): GitHubStatus[] {
+  return latestStatusPerContext(statuses).filter(
+    (status) =>
+      status.description === AUTHORIZATION_REQUIRED && !SKIPPED_CONTEXTS.has(status.context)
+  )
+}
+
+export function extractAuthorizationRequest(targetUrl: string): AuthorizationRequest {
   const url = new URL(targetUrl)
   const jobParam = url.searchParams.get('job')
 
@@ -56,8 +86,8 @@ function extractJobInfoFromTargetUrl(targetUrl: string): JobInfo {
 
   try {
     const jobData = JSON.parse(jobParam)
-    const parsed = jobInfoSchema.parse({ job: jobData })
-    return parsed
+    const jobInfo = jobInfoSchema.parse({ job: jobData })
+    return { jobInfo, teamId: url.searchParams.get('teamId') }
   } catch (e) {
     if (e instanceof z.ZodError) {
       throw new Error(
@@ -68,10 +98,19 @@ function extractJobInfoFromTargetUrl(targetUrl: string): JobInfo {
   }
 }
 
-async function authorizeVercelJob(jobInfo: JobInfo, vercelToken: string): Promise<void> {
-  const url = 'https://vercel.com/api/v1/integrations/authorize-job'
+export function authorizeJobUrl(teamId: string | null): string {
+  const url = new URL('https://vercel.com/api/v1/integrations/authorize-job')
+  // A full-account token reaches a team's resources only when the request names the team.
+  if (teamId) url.searchParams.set('teamId', teamId)
+  return url.toString()
+}
 
-  const response = await fetch(url, {
+async function authorizeVercelJob(
+  { jobInfo, teamId }: AuthorizationRequest,
+  vercelToken: string,
+  fetchImpl: typeof fetch
+): Promise<void> {
+  const response = await fetchImpl(authorizeJobUrl(teamId), {
     method: 'POST',
     headers: {
       Accept: '*/*',
@@ -91,6 +130,30 @@ async function authorizeVercelJob(jobInfo: JobInfo, vercelToken: string): Promis
   console.log('✓ Vercel job authorized successfully!')
 }
 
+/** Approves the Vercel job behind each status and returns the contexts that failed. */
+export async function approveDeployments(
+  statuses: GitHubStatus[],
+  vercelToken: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<string[]> {
+  const failed: string[] = []
+
+  for (const status of statuses) {
+    try {
+      console.log(`\nProcessing status: ${status.context}`)
+
+      const request = extractAuthorizationRequest(status.target_url)
+      await authorizeVercelJob(request, vercelToken, fetchImpl)
+    } catch (error) {
+      console.error(`Failed to process status ${status.context}:`, error)
+      // Continue with other statuses even if one fails
+      failed.push(status.context)
+    }
+  }
+
+  return failed
+}
+
 async function main() {
   const sha = process.env.HEAD_COMMIT_SHA
   if (!sha) {
@@ -104,48 +167,29 @@ async function main() {
 
   console.log(`Starting authorization process for SHA: ${sha}`)
 
-  // Fetch GitHub statuses
   const statuses = await fetchGitHubStatuses(sha)
   console.log(`Found ${statuses.length} statuses`)
 
-  // Filter for authorization-required statuses
-  const authRequiredStatuses = statuses.filter(
-    (status) => status.description === 'Authorization required to deploy.'
-  )
-
-  if (authRequiredStatuses.length === 0) {
+  const pendingStatuses = pendingDeploymentStatuses(statuses)
+  if (pendingStatuses.length === 0) {
     console.log('No authorization-required statuses found. Nothing to authorize.')
     return
   }
 
-  console.log(`Found ${authRequiredStatuses.length} authorization-required status(es)`)
+  console.log(`Found ${pendingStatuses.length} authorization-required status(es)`)
 
-  // Process each authorization-required status
-  for (const status of authRequiredStatuses) {
-    if (status.context === 'Vercel - studio') {
-      console.log(`\nSkipping status: ${status.context}`)
-      continue
-    }
-
-    try {
-      console.log(`\nProcessing status: ${status.context}`)
-      console.log(`Target URL: ${status.target_url}`)
-
-      // Extract job info from target URL
-      const jobInfo = extractJobInfoFromTargetUrl(status.target_url)
-
-      // Authorize the job
-      await authorizeVercelJob(jobInfo, vercelToken)
-    } catch (error) {
-      console.error(`Failed to process status ${status.context}:`, error)
-      // Continue with other statuses even if one fails
-    }
+  const failed = await approveDeployments(pendingStatuses, vercelToken)
+  if (failed.length > 0) {
+    // Fail the run so a broken token or API change shows up as a red check.
+    throw new Error(`Failed to authorize ${failed.length} status(es): ${failed.join(', ')}`)
   }
 
   console.log('\n✓ Authorization process completed!')
 }
 
-main().catch((error) => {
-  console.error('Fatal error:', error)
-  process.exit(1)
-})
+if (require.main === module) {
+  main().catch((error) => {
+    console.error('Fatal error:', error)
+    process.exit(1)
+  })
+}

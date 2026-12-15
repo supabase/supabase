@@ -8,7 +8,6 @@ import {
   ListIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { logConstants } from 'shared-data'
 import {
@@ -119,7 +118,7 @@ const LogsExplorerHeader = ({ subtitle }: LogsExplorerHeaderProps) => {
                   The following table shows all the available paths that can be queried from each
                   respective source. Do note that to access nested keys, you would need to perform
                   the necessary{' '}
-                  <Link
+                  <a
                     href={`${DOCS_URL}/guides/platform/logs#unnesting-arrays`}
                     target="_blank"
                     rel="noreferrer"
@@ -131,7 +130,7 @@ const LogsExplorerHeader = ({ subtitle }: LogsExplorerHeaderProps) => {
                       className="ml-1 inline translate-y-[-2px]"
                       strokeWidth={1.5}
                     />
-                  </Link>
+                  </a>
                 </p>
               )}
             </div>

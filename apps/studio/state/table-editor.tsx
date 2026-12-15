@@ -21,19 +21,18 @@ import { ForeignKey } from '@/components/interfaces/TableGridEditor/SidePanelEdi
 import type { EditValue } from '@/components/interfaces/TableGridEditor/SidePanelEditor/RowEditor/RowEditor.types'
 import type { TableField } from '@/components/interfaces/TableGridEditor/SidePanelEditor/TableEditor/TableEditor.types'
 import type { SafePostgresColumn } from '@/lib/postgres-types'
-import type { Dictionary } from '@/types'
 
 export const TABLE_EDITOR_DEFAULT_ROWS_PER_PAGE = 100
 
 type ForeignKeyState = {
   foreignKey: ForeignKey
-  row: Dictionary<any>
+  row: SupaRow
   column: PGColumn
 }
 
 export type SidePanel =
-  | { type: 'cell'; value?: { column: string; row: Dictionary<any> } }
-  | { type: 'row'; row?: Dictionary<any>; duplicateFrom?: Dictionary<any> }
+  | { type: 'cell'; value?: { column: string; row: SupaRow } }
+  | { type: 'row'; row?: SupaRow; duplicateFrom?: SupaRow }
   | { type: 'column'; column?: SafePostgresColumn }
   | { type: 'table'; mode: 'new'; templateData?: Partial<TableField> }
   | { type: 'table'; mode: 'edit' | 'duplicate'; tableId: number }
@@ -178,13 +177,13 @@ export const createTableEditorState = () => {
         sidePanel: { type: 'row' },
       }
     },
-    onEditRow: (row: Dictionary<any>) => {
+    onEditRow: (row: SupaRow) => {
       state.ui = {
         open: 'side-panel',
         sidePanel: { type: 'row', row },
       }
     },
-    onDuplicateRow: (row: Dictionary<any>) => {
+    onDuplicateRow: (row: SupaRow) => {
       state.ui = {
         open: 'side-panel',
         sidePanel: { type: 'row', duplicateFrom: row },
@@ -212,7 +211,7 @@ export const createTableEditorState = () => {
         sidePanel: { type: 'json', jsonValue },
       }
     },
-    onExpandTextEditor: (column: string, row: Dictionary<any>) => {
+    onExpandTextEditor: (column: string, row: SupaRow) => {
       state.ui = {
         open: 'side-panel',
         sidePanel: { type: 'cell', value: { column, row } },
@@ -358,7 +357,7 @@ export const createTableEditorState = () => {
 
     hasPendingCellChange: (
       tableId: number,
-      rowIdentifiers: Dictionary<unknown>,
+      rowIdentifiers: Record<string, unknown>,
       columnName: string
     ): boolean => {
       const key = generateTableChangeKey({

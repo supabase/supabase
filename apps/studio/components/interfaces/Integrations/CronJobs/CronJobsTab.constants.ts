@@ -1,4 +1,3 @@
-export const JOB_RUN_DETAILS_THRESHOLD = 200_000
 export const CRON_JOBS_THRESHOLD = 200_000
 
 export const CLEANUP_INTERVALS = [

@@ -15,6 +15,7 @@ import {
   formatMs,
   getSpanBounds,
   getTimingPlacement,
+  getTraceDepth,
   MAX_COLLAPSED_MARKS,
   niceTickStep,
   resizeWindow,
@@ -61,6 +62,28 @@ describe('buildTraceIndex', () => {
   it('slowestId is null when no span has finished', () => {
     expect(buildTraceIndex([span('a', 0, null)]).slowestId).toBeNull()
     expect(buildTraceIndex([]).slowestId).toBeNull()
+  })
+})
+
+describe('getTraceDepth', () => {
+  it('is 0 for an empty trace', () => {
+    expect(getTraceDepth(buildTraceIndex([]))).toBe(0)
+  })
+
+  it('is 1 for a single root with no children', () => {
+    expect(getTraceDepth(buildTraceIndex([span('a', 0, 10)]))).toBe(1)
+  })
+
+  it('counts the deepest chain, not just the longest sibling list', () => {
+    const spans = [
+      span('root', 0, 100),
+      span('a', 0, 50, 'root'),
+      span('b', 0, 50, 'root'),
+      span('c', 0, 50, 'root'),
+      span('a1', 0, 25, 'a'),
+      span('a2', 0, 25, 'a1'),
+    ]
+    expect(getTraceDepth(buildTraceIndex(spans))).toBe(4)
   })
 })
 
@@ -118,6 +141,20 @@ describe('ticks', () => {
     expect(createTimeScale([5, 5], 800, 5).ticks).toEqual([])
     expect(createTimeScale([0, 100], 0, 0).ticks).toEqual([])
   })
+
+  it('subdivides each major step into evenly spaced minor ticks', () => {
+    const { minorTicks } = createTimeScale([100, 1100], 800, 100)
+    // 11 major ticks at every 100ms, 4 minor ticks per 100ms gap, none overlapping a major tick.
+    expect(minorTicks).toHaveLength(40)
+    expect(minorTicks[0]).toBeCloseTo(0.02)
+    expect(minorTicks).not.toContainEqual(expect.closeTo(0, 5))
+    expect(minorTicks).not.toContainEqual(expect.closeTo(0.1, 5))
+  })
+
+  it('has no minor ticks for an empty window or zero width', () => {
+    expect(createTimeScale([5, 5], 800, 5).minorTicks).toEqual([])
+    expect(createTimeScale([0, 100], 0, 0).minorTicks).toEqual([])
+  })
 })
 
 describe('flattenTree', () => {
@@ -138,8 +175,17 @@ describe('flattenTree', () => {
       ['a1', 2],
       ['b', 1],
     ])
-    expect(rows[1]).toMatchObject({ hasChildren: true, isExpanded: true })
-    expect(rows[2]).toMatchObject({ hasChildren: false, isExpanded: false })
+    expect(rows[1]).toMatchObject({ hasChildren: true, isExpanded: true, childCount: 1 })
+    expect(rows[2]).toMatchObject({ hasChildren: false, isExpanded: false, childCount: 0 })
+  })
+
+  it('counts direct children regardless of collapse state', () => {
+    const rows = flattenTree(buildTraceIndex(spans), new Set(['a']))
+    expect(rows.map((row) => [row.span.id, row.childCount])).toEqual([
+      ['root', 2],
+      ['a', 1],
+      ['b', 0],
+    ])
   })
 
   it('hides descendants of a collapsed span', () => {

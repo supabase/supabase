@@ -1,15 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 
+import { parseDate } from './format-date'
+
 export interface TroubleshootingEntryMetadata {
   githubUrl?: string
   dateUpdated?: Date
-}
-
-// Undefined when the row has no date or the value doesn't parse.
-function parseDateUpdated(value: string | null): Date | undefined {
-  if (!value) return undefined
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? undefined : date
 }
 
 /**
@@ -36,7 +31,7 @@ export async function getEntryMetadataBySlug(
         row.slug,
         {
           githubUrl: row.github_url ?? undefined,
-          dateUpdated: parseDateUpdated(row.date_updated),
+          dateUpdated: parseDate(row.date_updated),
         },
       ])
     )

@@ -22,12 +22,70 @@ If you depend on any of these overrides, plan to migrate before they are removed
 
 ---
 
-## Unreleased
+## [0.8.6](https://github.com/supabase/supabase/releases/tag/self-hosted/v0.8.6) - 2026-11-30
 
-- Updated Auth, Realtime, Storage, Supavisor, Analytics (Logflare) and imgproxy images with security and bug fixes. Full notes will follow with the next release.
+⚠️ **Note:** This update includes **important changes**. Please check the details below:
+- Includes **security fixes** for Analytics (Logflare), Supavisor and nginx, and an Auth sign-up fix - updating is **strongly recommended**
+- With the logs override, Logflare database migrations in this release are one-way. **Back up your database** before updating. See the **Analytics (Logflare)** section below
+
+### Configuration
+- Fixed timed-out health checks leaving zombie processes in the Studio and Postgres Meta containers (requires `docker-compose.yml` update) - PR [#53934](https://github.com/supabase/supabase/pull/53934) (via [@sudhi76](https://github.com/sudhi76))
+
+### Documentation
+- Updated the [Edge Functions guide](https://supabase.com/docs/guides/self-hosting/self-hosted-functions) with the supported sync Deno APIs and how workers are reused - PRs [#53971](https://github.com/supabase/supabase/pull/53971), [#53996](https://github.com/supabase/supabase/pull/53996), [#54013](https://github.com/supabase/supabase/pull/54013)
+- Fixed details in the SAML SSO, auth hooks and phone MFA guides - PRs [#54065](https://github.com/supabase/supabase/pull/54065), [#54063](https://github.com/supabase/supabase/pull/54063), [#54061](https://github.com/supabase/supabase/pull/54061) (via [@sudhi76](https://github.com/sudhi76))
+- Added imgproxy to the macOS Storage volume fix in the [Docker guide](https://supabase.com/docs/guides/self-hosting/docker) - PR [#53004](https://github.com/supabase/supabase/pull/53004) (via [@24tiy](https://github.com/24tiy))
+- Updated [CONFIG.md](./CONFIG.md) for the current image versions - PRs [#54126](https://github.com/supabase/supabase/pull/54126), [#54129](https://github.com/supabase/supabase/pull/54129)
+
+### Utils and tests
+- Changed `add-new-auth-keys.sh` and `rotate-new-api-keys.sh` to use `node:26-alpine` when Node.js isn't installed - PR [#53589](https://github.com/supabase/supabase/pull/53589)
+
+### API gateway
+- Fixed `/functions/v1` returning 503 for about 2 minutes after startup on some hosts (requires `docker-compose.yml` and `volumes/api/envoy/cds.yaml` update) - PR [#54197](https://github.com/supabase/supabase/pull/54197) (reported by [@luizfelmach](https://github.com/luizfelmach))
+- Fixed WebSockets and streamed responses from Edge Functions with the nginx override (requires `volumes/proxy/nginx/supabase-nginx.conf.tpl` update) - PR [#54067](https://github.com/supabase/supabase/pull/54067) (via [@sudhi76](https://github.com/sudhi76))
+- Updated [nginx-certbot](https://github.com/JonasAlfredsson/docker-nginx-certbot) to `6.2.0-nginx1.31.10` (requires `docker-compose.nginx.yml` update)
+  - Fixed a **security** issue in nginx with `ssl_early_data`, not used by the bundled configuration (CVE-2026-132779) - [nginx advisories](https://nginx.org/en/security_advisories.html)
+
+### Studio
+- Updated to `2026.11.30-sha-2135b29`
+
+### Auth
+- Updated to `v2.199.0` - [Changelog](https://github.com/supabase/auth/blob/master/CHANGELOG.md) | [Release](https://github.com/supabase/auth/releases/tag/v2.199.0)
+  - Fixed sign-up returning a session for an existing user who had confirmed only their email or only their phone number - [auth#2964](https://github.com/supabase/auth/pull/2964)
+- Fixed Auth opening a new database connection for every query (requires `docker-compose.yml` update) - PR [#54134](https://github.com/supabase/supabase/pull/54134)
+
+### PostgREST
+- Removed `PGRST_DB_USE_LEGACY_GUCS`, which PostgREST no longer reads - PR [#54133](https://github.com/supabase/supabase/pull/54133)
+
+### Realtime
+- Updated to `v2.177.1` - [Release](https://github.com/supabase/realtime/releases/tag/v2.177.1)
+  - Removed the per-tenant join rate limit: `TENANT_MAX_JOINS_PER_SECOND` is no longer enforced - [realtime#2651](https://github.com/supabase/realtime/pull/2651)
+  - Changed: clients can replay up to 200 stored broadcast messages, up from 25 (`BROADCAST_REPLAY_MAX_MESSAGES`, see [CONFIG.md](./CONFIG.md)) - [realtime#2572](https://github.com/supabase/realtime/pull/2572)
+
+### Storage
+- Updated to `v1.98.7` - [Release](https://github.com/supabase/storage/releases/tag/v1.98.7)
+- Changed: signed upload URLs now expire after 2 hours instead of 60 seconds (requires `docker-compose.yml` update) - PR [#54142](https://github.com/supabase/supabase/pull/54142)
+- Removed `POSTGREST_URL` and `GLOBAL_S3_PROTOCOL`, which Storage doesn't read, and Storage's startup dependency on PostgREST - PR [#54132](https://github.com/supabase/supabase/pull/54132)
+- Fixed RustFS not restarting after it exits or the host reboots (requires `docker-compose.rustfs.yml` update) - PR [#54155](https://github.com/supabase/supabase/pull/54155) (via [@sudhi76](https://github.com/sudhi76))
+
+### imgproxy
+- Updated to `v4.0.25` - [Release](https://github.com/imgproxy/imgproxy/releases/tag/v4.0.25)
+- Changed: imgproxy limits source files to 50 MB, keeps animations (up to 150 frames) and uses the same quality settings as the Supabase CLI (requires `docker-compose.yml` update) - PR [#54142](https://github.com/supabase/supabase/pull/54142)
 
 ### Edge Runtime
-- Added structured request and runtime logs for Edge Functions - PR [#53134](https://github.com/supabase/supabase/pull/53134) (via [@luizfelmach](https://github.com/luizfelmach))
+- Added structured request and runtime logs for Edge Functions (requires `volumes/functions/main/` and `volumes/logs/vector.yml` update) - PR [#53134](https://github.com/supabase/supabase/pull/53134) (via [@luizfelmach](https://github.com/luizfelmach))
+
+### Supavisor
+- Updated to `2.10.2` - [Release](https://github.com/supabase/supavisor/releases/tag/v2.10.2)
+  - Fixed **security** issues in dependencies (Phoenix, Plug, Mint, JOSE); the affected endpoints aren't exposed by default - [supavisor#1289](https://github.com/supabase/supavisor/pull/1289)
+  - Fixed clients that send an empty connection parameter, such as pgx with an empty `application_name`, being rejected - [supavisor#1295](https://github.com/supabase/supavisor/pull/1295)
+
+### Analytics (Logflare)
+- Updated to `1.56.0` - [Release](https://github.com/Logflare/logflare/releases/tag/v1.56.0)
+  - ⚠️ Fixed a **security** issue: unauthenticated remote code execution via BERT request bodies. The Analytics port isn't exposed outside the Docker network by default - [GHSA-9vrw-v58h-6x3j](https://github.com/Logflare/logflare/security/advisories/GHSA-9vrw-v58h-6x3j)
+  - Fixed **security** issues in the Erlang/OTP and Elixir runtime - [GHSA-gr2q-vcfm-7c49](https://github.com/Logflare/logflare/security/advisories/GHSA-gr2q-vcfm-7c49)
+  - ⚠️ Changed: adds one-way database migrations; Logflare's job tables are now created in the `_analytics` schema. Rolling back to `1.50.15` isn't tested
+- Fixed `docker compose stop` killing Analytics before it finished shutting down (requires `docker-compose.logs.yml` update) - PR [#54193](https://github.com/supabase/supabase/pull/54193)
 
 ---
 

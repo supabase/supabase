@@ -29,6 +29,7 @@ import SectionContainer from '@/components/Layouts/SectionContainer'
 import Panel from '@/components/Panel'
 import { features } from '@/data/features'
 import { breadcrumbs } from '@/lib/breadcrumbs'
+import { FEATURES_PAGE_META as meta } from '@/lib/features-meta'
 import { breadcrumbListSchema, serializeJsonLd } from '@/lib/json-ld'
 
 type ViewMode = 'grid' | 'matrix'
@@ -159,23 +160,9 @@ function FeaturesPage() {
       return a.title > b.title ? 1 : -1
     })
 
-  const meta = {
-    title: 'Supabase Features',
-    description:
-      'From authentication to storage, everything you need to build and ship your next project.',
-  }
-
   return (
     <>
-      <NextSeo
-        title={meta.title}
-        description={meta.description}
-        openGraph={{
-          title: meta.title,
-          description: meta.description,
-          url: '/customers',
-        }}
-      />
+      <NextSeo title={meta.title} description={meta.description} openGraph={meta.openGraph} />
       <Head>
         <script
           type="application/ld+json"

@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import {
   Button,
   cn,
@@ -14,7 +14,7 @@ import {
 
 import { OrgCommandItem } from './OrgCommandItem'
 import { CommandItemLink } from '@/components/ui/CommandItemLink'
-import type { Organization } from '@/types'
+import type { Organization } from '@/data/organizations/organizations-query'
 
 export interface OrganizationDropdownCommandContentProps {
   embedded: boolean
@@ -58,7 +58,7 @@ export function OrganizationDropdownCommandContent({
         <div className="flex items-center gap-2 shrink-0 border-b p-2">
           <Button variant="outline" block size="small" asChild>
             <Link
-              href="/organizations"
+              to="/organizations"
               className="text-xs text-foreground-light hover:text-foreground"
               onClick={onClose}
             >
@@ -68,7 +68,7 @@ export function OrganizationDropdownCommandContent({
           {organizationCreationEnabled && (
             <Button block size="small" asChild icon={<PlusIcon size={14} strokeWidth={1.5} />}>
               <Link
-                href="/new"
+                to="/new"
                 className="text-xs text-foreground-light hover:text-foreground"
                 onClick={onClose}
               >

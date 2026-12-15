@@ -23,6 +23,7 @@ import { CommandProvider } from 'ui-patterns/CommandMenu'
 import { useConsentToast } from 'ui-patterns/consent'
 
 import useDarkLaunchWeeks from '../hooks/useDarkLaunchWeeks'
+import { usePageviewMetric } from '../hooks/usePageviewMetric'
 import { useWwwCommandMenuTelemetry } from '../hooks/useWwwCommandMenuTelemetry'
 import { MD_PAGES } from '@/app/api-v2/md/content.generated'
 import { Toaster } from '@/app/toaster'
@@ -41,6 +42,7 @@ export default function App({ Component, pageProps }: AppProps) {
   const { onTelemetry } = useWwwCommandMenuTelemetry()
 
   useThemeSandbox()
+  usePageviewMetric()
 
   const site_title = `${APP_NAME} | The Postgres Development Platform.`
   const { basePath } = useRouter()
@@ -103,7 +105,7 @@ export default function App({ Component, pageProps }: AppProps) {
         }}
       />
 
-      <div className={`${manrope.variable} ${inter.variable} ${sourceCodePro.variable}`}>
+      <div className={`${manrope.variable} ${inter.variable} ${sourceCodePro.variable} font-sans`}>
         <WwwPagesFrameworkProvider>
           <AuthProvider>
             {/* [TODO] I think we need to deconflict with the providers in layout.tsx? */}
