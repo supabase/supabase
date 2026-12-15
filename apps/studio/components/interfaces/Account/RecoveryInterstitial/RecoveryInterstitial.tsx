@@ -28,17 +28,26 @@ import {
 } from '@/lib/account-recovery/recovery-reminder'
 import { useTrack } from '@/lib/telemetry/track'
 
+function getCodesDescription(isExhausted: boolean, areCodesSaved: boolean) {
+  if (areCodesSaved) return 'Keep your recovery codes somewhere safe.'
+  return isExhausted
+    ? 'Generate a new set for future use.'
+    : 'Save codes in case you lose access to your MFA methods.'
+}
+
 export const RecoveryInterstitial = ({ onDismiss }: { onDismiss: () => void }) => {
   return <LiveRecoveryReminder onDismiss={onDismiss} />
 }
 
 const LiveRecoveryReminder = ({ onDismiss }: { onDismiss: () => void }) => {
   const user = useUser()
-  const queryClient = useQueryClient()
   const track = useTrack()
+  const queryClient = useQueryClient()
+
+  const isEnabled = useFlag('enableAuthRecoveryCodes')
   const { hasLoaded, isConfigCatStale } = useFeatureFlags()
   const flagsReady = hasLoaded === true && !isConfigCatStale
-  const isEnabled = useFlag('enableAuthRecoveryCodes')
+
   const { findings, email, isPending, isFetching, isError, verifiedFactorCount } =
     useAccountRecovery({
       enabled: flagsReady && isEnabled,
@@ -46,11 +55,13 @@ const LiveRecoveryReminder = ({ onDismiss }: { onDismiss: () => void }) => {
   const isLoading = !flagsReady || isPending || isFetching
   const isUnavailable = flagsReady && !isEnabled
   const gap = isError || !flagsReady || isPending || isUnavailable ? null : getRecoveryGap(findings)
+
   let announcement = 'Account recovery check complete'
   if (gap) announcement = 'Account recovery action needed'
   if (isUnavailable) announcement = 'Account recovery check unavailable'
   if (isLoading) announcement = 'Checking account recovery'
   if (isError) announcement = ''
+
   return (
     <>
       <span className="sr-only" role="status">
@@ -139,11 +150,13 @@ export const RecoveryReminder = ({
   const [isFactorComplete, setIsFactorComplete] = useState(false)
   // Preserve all task dialogs and completed rows during background status updates.
   const activeGap = startedGap ?? gap
+
   useEffect(() => {
     if (isUnavailable || (!activeGap && !isLoading && !isError)) onDismiss()
   }, [activeGap, isLoading, isError, isUnavailable, onDismiss])
 
   if (isUnavailable || (!activeGap && !isLoading && !isError)) return null
+
   if (!activeGap && isError) {
     return (
       <InterstitialLayout
@@ -162,6 +175,7 @@ export const RecoveryReminder = ({
       </InterstitialLayout>
     )
   }
+
   if (!activeGap) {
     return (
       <InterstitialLayout
@@ -178,17 +192,22 @@ export const RecoveryReminder = ({
       </InterstitialLayout>
     )
   }
+
   const isExhausted = activeGap === 'exhausted'
+  const hasCompletedTask = areCodesSaved || isFactorComplete || isPasswordComplete
+
   const handleStart = () => {
     setStartedGap(activeGap)
     setStartedPasswordEmail(startedPasswordEmail ?? passwordEmail)
     setStartedHasAuthenticatorTask(startedHasAuthenticatorTask ?? hasAuthenticatorTask)
   }
+
   const handleCodesSaved = () => {
     setAreCodesSaved(true)
     onCodesComplete?.()
     onTaskComplete?.('recovery_codes')
   }
+
   const flowProps = {
     surface: 'recovery_interstitial' as const,
     showSecurityLink: true,
@@ -200,6 +219,7 @@ export const RecoveryReminder = ({
     variant: 'primary' as const,
     size: 'tiny' as const,
   }
+
   const activePasswordEmail = startedPasswordEmail ?? passwordEmail
   let codesTitle = isExhausted ? 'Recovery codes used up' : 'No recovery codes'
   if (areCodesSaved) codesTitle = 'Recovery codes saved'
@@ -275,25 +295,12 @@ export const RecoveryReminder = ({
             onExit?.({ gap: activeGap, areCodesSaved, isFactorComplete, isPasswordComplete })
             onDismiss()
           }}
-          className={
-            areCodesSaved || isFactorComplete || isPasswordComplete ? '' : 'text-foreground-lighter'
-          }
-          iconRight={
-            areCodesSaved || isFactorComplete || isPasswordComplete ? (
-              <ArrowRightIcon size={14} aria-hidden="true" />
-            ) : undefined
-          }
+          className={hasCompletedTask ? '' : 'text-foreground-lighter'}
+          iconRight={hasCompletedTask ? <ArrowRightIcon size={14} aria-hidden="true" /> : undefined}
         >
-          {areCodesSaved || isFactorComplete || isPasswordComplete ? 'Continue' : 'Skip for now'}
+          {hasCompletedTask ? 'Continue' : 'Skip for now'}
         </Button>
       </CardFooter>
     </InterstitialLayout>
   )
-}
-
-function getCodesDescription(isExhausted: boolean, areCodesSaved: boolean) {
-  if (areCodesSaved) return 'Keep your recovery codes somewhere safe.'
-  return isExhausted
-    ? 'Generate a new set for future use.'
-    : 'Save codes in case you lose access to your MFA methods.'
 }
