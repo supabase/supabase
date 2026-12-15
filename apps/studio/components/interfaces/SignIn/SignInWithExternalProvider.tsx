@@ -65,6 +65,7 @@ export const SignInWithExternalProvider = ({ provider }: SignInWithExternalProvi
         size="large"
         variant="outline"
         loading={loading}
+        className="[&>div>svg]:h-auto [&>div>svg]:w-auto"
       >
         Continue with {provider.displayName}
       </Button>

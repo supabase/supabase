@@ -46,7 +46,7 @@ const noUnguardedMigrating = {
     docs: { description: 'Track call sites not yet migrated to FGA grants' },
     messages: {
       migrating:
-        'Pass a grant from useGrant/getGrant/ensureGrant instead of `unguarded.migrating`. New call sites must not add to the migration backlog.',
+        'Pass a grant from useGrant/getGrant instead of `unguarded.migrating`. New call sites must not add to the migration backlog.',
     },
     schema: [],
   },

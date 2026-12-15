@@ -3,7 +3,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import {
   buildSentryClientOptions,
-  getTracePropagationTargets,
   isBrowserWalletExtensionError,
   isCancellationRejection,
   isChallengeExpiredError,
@@ -492,51 +491,17 @@ describe('buildSentryClientOptions', () => {
   })
 })
 
-describe('getTracePropagationTargets', () => {
-  const matches = (targets: RegExp[], url: string) => targets.some((t) => t.test(url))
-
-  it('propagates to the platform API origin and same-origin relative requests only', () => {
-    const targets = getTracePropagationTargets('https://api.supabase.com/platform', true)
-
-    expect(matches(targets, 'https://api.supabase.com/platform/projects')).toBe(true)
-    expect(matches(targets, 'https://api.supabase.com/v1/projects?x=1')).toBe(true)
-    expect(matches(targets, '/api/ai/sql')).toBe(true)
-  })
-
-  it('does not propagate to third parties or look-alike hosts', () => {
-    const targets = getTracePropagationTargets('https://api.supabase.com/platform', true)
-
-    expect(matches(targets, 'https://api.supabase.com.evil.com/platform')).toBe(false)
-    expect(matches(targets, 'https://evil.com/?u=https://api.supabase.com/')).toBe(false)
-    expect(matches(targets, 'https://apixsupabase.com/')).toBe(false)
-    expect(matches(targets, 'https://us.i.posthog.com/e')).toBe(false)
-    expect(matches(targets, '//evil.com/path')).toBe(false)
-  })
-
-  it('falls back to same-origin only when the API URL is missing or malformed', () => {
-    expect(getTracePropagationTargets('', true)).toHaveLength(1)
-    expect(getTracePropagationTargets('not a url', true)).toHaveLength(1)
-  })
-
-  it('falls back to same-origin only when self-hosted', () => {
-    expect(getTracePropagationTargets('https://api.supabase.com/platform', false)).toHaveLength(1)
-  })
-
-  it('is applied to the shared Sentry options', () => {
-    const { tracePropagationTargets } = buildSentryClientOptions()
-    expect(tracePropagationTargets).toEqual(getTracePropagationTargets())
-  })
-})
-
 describe('which errors Studio sends to Sentry', () => {
   let beforeSend: NonNullable<ReturnType<typeof buildSentryClientOptions>['beforeSend']>
+  let beforeSendMetric: NonNullable<ReturnType<typeof buildSentryClientOptions>['beforeSendMetric']>
+  let consentState: { hasConsented: boolean }
   let restoreConsent: () => void
 
   beforeAll(async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
     vi.stubEnv('NEXT_PUBLIC_IS_PLATFORM', 'true')
     vi.resetModules()
-    const { consentState } = await import('common')
+    ;({ consentState } = await import('common'))
     const previousConsent = consentState.hasConsented
     consentState.hasConsented = true
     restoreConsent = () => {
@@ -546,6 +511,8 @@ describe('which errors Studio sends to Sentry', () => {
     const options = buildSentryClientOptions()
     if (!options.beforeSend) throw new Error('Missing Sentry beforeSend')
     beforeSend = options.beforeSend
+    if (!options.beforeSendMetric) throw new Error('Missing Sentry beforeSendMetric')
+    beforeSendMetric = options.beforeSendMetric
   })
 
   beforeEach(() => {
@@ -557,6 +524,20 @@ describe('which errors Studio sends to Sentry', () => {
     restoreConsent?.()
     vi.unstubAllEnvs()
     vi.resetModules()
+  })
+
+  it('sends metrics only when the user has consented', () => {
+    const metric: Parameters<typeof beforeSendMetric>[0] = {
+      name: 'support.prefilled_landing',
+      type: 'counter',
+      value: 1,
+    }
+
+    expect(beforeSendMetric(metric)).toBe(metric)
+
+    consentState.hasConsented = false
+    expect(beforeSendMetric(metric)).toBeNull()
+    consentState.hasConsented = true
   })
 
   it('drops errors from outside the app', async () => {

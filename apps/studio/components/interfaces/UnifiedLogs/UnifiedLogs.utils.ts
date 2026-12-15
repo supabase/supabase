@@ -153,17 +153,6 @@ export const getFacetedUniqueValues = <TData>(facets?: Record<string, FacetMetad
   }
 }
 
-export const getFacetedMinMaxValues = <TData>(facets?: Record<string, FacetMetadataSchema>) => {
-  return (_table: TTable<TData>, columnId: string) => {
-    const min = facets?.[columnId]?.min
-    const max = facets?.[columnId]?.max
-    if (typeof min === 'number' && typeof max === 'number') return [min, max]
-    if (typeof min === 'number') return [min, min]
-    if (typeof max === 'number') return [max, max]
-    return undefined
-  }
-}
-
 export function getLogTypeSource(logType: string) {
   const sources: Partial<Record<string, string>> = LOG_TYPE_TO_SOURCE
   return sources[logType]
@@ -241,31 +230,6 @@ export function getLevelRowClassName(value: (typeof LEVELS)[number] | null | und
     default:
       return ''
   }
-}
-
-/**
- * Formats service type strings for display purposes
- * Handles special cases like "edge function" -> "Edge Function"
- * and applies proper capitalization to other service types
- */
-export function formatServiceTypeForDisplay(serviceType: string): string {
-  if (!serviceType) return ''
-
-  // Handle special cases
-  const specialCases: Record<string, string> = {
-    'edge function': 'Edge Function',
-    postgrest: 'PostgREST',
-    postgres: 'Postgres',
-    auth: 'Auth',
-    storage: 'Storage',
-    realtime: 'Realtime',
-    supavisor: 'Supavisor',
-    pgbouncer: 'PgBouncer',
-    multigres: 'Multigres',
-    pipelines: 'Pipelines',
-  }
-
-  return specialCases[serviceType.toLowerCase()] || serviceType
 }
 
 /**
