@@ -156,12 +156,8 @@ export const DbIntegritySnapshotSchema = z
   .transform(({ parameters: _parameters, ...snapshot }) => snapshot)
 
 export type DbIntegritySnapshot = z.output<typeof DbIntegritySnapshotSchema>
-export type DbIntegrityResult = NonNullable<DbIntegritySnapshot['result']>
 export type DbIntegrityDatabase = z.output<typeof DbIntegrityDatabaseSchema>
 export type DbIntegrityDatabaseResult = z.output<typeof DbIntegrityDatabaseResultSchema>
-export type DbIntegrityItem = z.output<typeof DbIntegrityItemSchema>
-export type DbIntegrityReindexTarget = z.output<typeof DbIntegrityReindexTargetSchema>
-export type DbIntegrityHostLockYield = z.output<typeof DbIntegrityHostLockYieldSchema>
 
 /** Returns `null` when the payload does not match the snapshot shape. */
 export const parseDbIntegritySnapshot = (value: unknown): DbIntegritySnapshot | null => {
