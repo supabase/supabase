@@ -1,4 +1,6 @@
 import dayjs from 'dayjs'
+import customParseFormat from 'dayjs/plugin/customParseFormat'
+import utc from 'dayjs/plugin/utc'
 import { has } from 'lodash'
 import { ExternalLinkIcon } from 'lucide-react'
 import Papa from 'papaparse'
@@ -183,6 +185,104 @@ export const parseSpreadsheet = (
 
 export type InferredColumnType = 'int8' | 'float8' | 'bool' | 'jsonb' | 'timestamptz' | 'text'
 
+// Column type inference must not depend on which dayjs plugins happen to be loaded: the dashboard
+// extends customParseFormat at boot, unit tests do not. Parsing against explicit formats, with a
+// strict round-trip, keeps both on the same answer and stops Date.parse (which accepts strings
+// such as "Room 1") from turning a text column into a timestamp. Everything is parsed in UTC so a
+// browser's timezone and DST changes cannot change the inferred type.
+dayjs.extend(customParseFormat)
+dayjs.extend(utc)
+
+// Check ISO-style dates and timestamps by their components to avoid local-time round-trips.
+const ISO_TIMESTAMP_PATTERN =
+  /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(?:Z|\s*(?:[+-](\d{2})(?::?(\d{2}))?|UTC|GMT))?)?$/i
+
+// Month names are matched independently of Day.js's active locale.
+const MONTH_NAMES = [
+  ['january', 'jan'],
+  ['february', 'feb'],
+  ['march', 'mar'],
+  ['april', 'apr'],
+  ['may', 'may'],
+  ['june', 'jun'],
+  ['july', 'jul'],
+  ['august', 'aug'],
+  ['september', 'sep'],
+  ['october', 'oct'],
+  ['november', 'nov'],
+  ['december', 'dec'],
+]
+
+const daysInMonth = (year: number, month: number) =>
+  [
+    31,
+    (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 29 : 28,
+    31,
+    30,
+    31,
+    30,
+    31,
+    31,
+    30,
+    31,
+    30,
+    31,
+  ][month - 1]
+
+const isNamedMonthDate = (value: string): boolean => {
+  const match =
+    value.match(
+      /^(?:(\d{1,2}) ([A-Za-z]{3,9})[ ,]+(\d{4})|([A-Za-z]{3,9}) (\d{1,2})(?:, *| +|-)(\d{4}))$/
+    ) ?? value.match(/^(?:(\d{1,2})-([A-Za-z]{3,9})-(\d{4})|([A-Za-z]{3,9})-(\d{1,2})-(\d{4}))$/)
+  if (!match) return false
+  const day = Number(match[1] ?? match[5])
+  const name = (match[2] ?? match[4]).toLowerCase()
+  const year = Number(match[3] ?? match[6])
+  const monthIndex = MONTH_NAMES.findIndex(([full, short]) => name === full || name === short)
+  if (monthIndex === -1) return false
+  return year >= 1 && day >= 1 && day <= daysInMonth(year, monthIndex + 1)
+}
+
+const isValidIsoTimestamp = (value: string): boolean => {
+  const match = value.match(ISO_TIMESTAMP_PATTERN)
+  if (!match) return false
+  const [, year, month, day, hour, minute, second, fraction, offsetHour, offsetMinute] = match
+  const yearNumber = Number(year)
+  const monthNumber = Number(month)
+  const dayNumber = Number(day)
+  if (yearNumber < 1) return false
+  if (monthNumber < 1 || monthNumber > 12) return false
+  if (dayNumber < 1 || dayNumber > daysInMonth(yearNumber, monthNumber)) return false
+  if (hour === undefined) return true
+  const hourNumber = Number(hour)
+  const minuteNumber = Number(minute)
+  const secondNumber = Number(second ?? 0)
+  if (hourNumber > 24 || minuteNumber > 59 || secondNumber > 59) return false
+  if (hourNumber === 24) {
+    // PostgreSQL rounds to microseconds, with an exact half microsecond rounding to zero.
+    const fractionalMicroseconds = Number('0.' + (fraction ?? '0')) * 1_000_000
+    if (minuteNumber !== 0 || secondNumber !== 0 || fractionalMicroseconds > 0.5) return false
+  }
+  if (offsetHour !== undefined && Number(offsetHour) > 15) return false
+  if (offsetMinute !== undefined && Number(offsetMinute) > 59) return false
+  return true
+}
+
+const isTimestampValue = (value: unknown): boolean => {
+  if (value instanceof Date) return !Number.isNaN(value.getTime())
+  if (typeof value === 'number') return Number.isFinite(value)
+  const input = String(value)
+  // PostgreSQL does not treat Unicode spaces as timestamp delimiters.
+  if (/[^\t\n\v\f\r -~]/.test(input)) return false
+  const valueAsString = input.trim()
+  // Leave room for field separators in PostgreSQL's timestamp parsing buffer.
+  if (valueAsString.length > 128) return false
+  if (ISO_TIMESTAMP_PATTERN.test(valueAsString)) return isValidIsoTimestamp(valueAsString)
+  if (isNamedMonthDate(valueAsString)) return true
+  // PostgreSQL interprets year-last numeric dates according to the session's DateStyle.
+  return dayjs.utc(valueAsString, 'YYYY/MM/DD', true).isValid()
+}
+
 export const inferColumnType = (column: string, rows: unknown[]): InferredColumnType => {
   // General strategy is to check the first row first, before checking across all the rows
   // to ensure uniformity in data type. Thinking we do this as an optimization instead of
@@ -240,14 +340,8 @@ export const inferColumnType = (column: string, rows: unknown[]): InferredColumn
   }
 
   // Infer datetime type
-  if (Date.parse(String(columnData))) {
-    const isAllTimestamptz = columnDataAcrossRows.every((item) =>
-      dayjs(String(item), 'YYYY-MM-DD hh:mm:ss').isValid()
-    )
-
-    if (isAllTimestamptz) {
-      return 'timestamptz'
-    }
+  if (isTimestampValue(columnData) && columnDataAcrossRows.every(isTimestampValue)) {
+    return 'timestamptz'
   }
 
   return 'text'
