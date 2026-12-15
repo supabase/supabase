@@ -649,6 +649,12 @@ export const libraryIndexFrontmatterSchema = z
           '`beta` and `experimental`: the stability of a definition. ' +
           '`static`, `inherited`, `abstract`, `async`, `readonly` and `extension`: what kind of member or method it is.'
       ),
+    type_links: z
+      .record(z.string(), z.string().url())
+      .optional()
+      .describe(
+        'Links for types that come from outside the library, keyed by the type name as written in the definitions, e.g. `Request: https://developer.mozilla.org/en-US/docs/Web/API/Request`. A definition with the same name links to its own page instead.'
+      ),
   })
   .describe(
     "Frontmatter of a library's `index.md`. The Markdown body below it is the introduction, followed by the list of definitions."

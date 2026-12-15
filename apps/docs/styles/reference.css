@@ -17,3 +17,62 @@
 @utility reference-details-item {
   @apply px-5 py-3 border-t border-default first:border-t-0 flex flex-col gap-3;
 }
+
+@utility reference-description {
+  @apply text-tertiary-foreground *:first:mt-3;
+
+  /* docs prose sets these sizes outside any layer, so only !important overrides them */
+  & :where(p, li, a) {
+    font-size: 0.875rem !important;
+    line-height: 1.75rem !important;
+  }
+}
+
+[data-property-tree] > li {
+  --tree-bleed: 8px;
+  --tree-x: calc(var(--tree-spine) + var(--tree-bleed));
+  --tree-seam: 4px;
+  --tree-rise: var(--tree-seam);
+  --tree-sink: var(--tree-seam);
+  --tree-head: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' fill='none' stroke='%23000'%3E%3Cpath d='M6.5 0C6.5 3 .5 4 .5 8'/%3E%3C/svg%3E");
+  --tree-head-height: 8px;
+  --tree-foot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' fill='none' stroke='%23000'%3E%3Cpath d='M.5 0C.5 4 6.5 5 6.5 8'/%3E%3C/svg%3E");
+  --tree-foot-height: 8px;
+}
+
+[data-property-tree] > li:first-child {
+  --tree-rise: 0px;
+  --tree-head: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 10' fill='none' stroke='%23000'%3E%3Cpath d='M6.5 .2L2.5 3.4Q.5 5 .5 7V10'/%3E%3C/svg%3E");
+  --tree-head-height: 10px;
+}
+
+[data-property-tree] > li:last-child {
+  --tree-sink: -8px;
+  --tree-foot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 10' fill='none' stroke='%23000'%3E%3Cpath d='M.5 0V3Q.5 5 2.5 6.6L6.5 9.8'/%3E%3C/svg%3E");
+  --tree-foot-height: 10px;
+}
+
+[data-property-tree] > li::before {
+  @apply absolute m-0 h-auto rounded-none border-0 bg-border-strong mask-no-repeat transition-colors;
+  content: '';
+  inset: calc(var(--tree-rise) * -1) auto var(--tree-sink)
+    calc(var(--tree-indent) * -1 - var(--tree-bleed));
+  width: calc(var(--tree-indent) + var(--tree-bleed));
+  mask-image: var(--tree-head), linear-gradient(#000 0 0), var(--tree-foot);
+  mask-size:
+    8px var(--tree-head-height),
+    1px calc(100% - var(--tree-head-height) - var(--tree-foot-height)),
+    8px var(--tree-foot-height);
+  mask-position:
+    var(--tree-x) 0,
+    var(--tree-x) var(--tree-head-height),
+    left var(--tree-x) bottom 0;
+}
+
+button[aria-expanded]:is(:hover, :focus-visible) ~ [data-property-tree] > li::before {
+  @apply bg-tertiary-foreground;
+}
+
+[data-property-tree] > li:last-child > [data-property-tree] {
+  padding-bottom: 8px;
+}

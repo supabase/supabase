@@ -6,6 +6,10 @@ icon: reference-javascript
 description: Authenticate requests in server-side JavaScript environments.
 code_lang: ts
 category_order: [Middleware, Primitives]
+type_links:
+  Request: https://developer.mozilla.org/en-US/docs/Web/API/Request
+  Response: https://developer.mozilla.org/en-US/docs/Web/API/Response
+  URL: https://developer.mozilla.org/en-US/docs/Web/API/URL
 ---
 
 `@supabase/server` is a framework-agnostic library for authenticating requests in server-side JavaScript environments. It verifies JWTs, resolves Supabase API keys, and creates pre-configured Supabase clients — exposing everything through a single `SupabaseContext` that is identical regardless of which adapter or primitive produced it.
