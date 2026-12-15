@@ -1,5 +1,6 @@
 import {
   asWriteSql,
+  getImpersonationSQL,
   joinSqlFragments,
   safeSql,
   type SafeSqlFragment,
@@ -119,5 +120,42 @@ describe('SQL composition keeps the write brand', () => {
   it('preserves the brand at runtime', () => {
     expect(safeSql`a ${write} b`).toBe('a drop table t b')
     expect(joinSqlFragments([plain, write], ',')).toBe('select 1,drop table t')
+  })
+})
+
+describe('executeSql error lines with role impersonation', () => {
+  const runWrapped = async (role: { type: 'postgrest' | 'custom'; role: string }) => {
+    const wrapped = getImpersonationSQL({
+      role,
+      unexpiredClaims: role.type === 'postgrest' ? { sub: 'user-id' } : undefined,
+      sql: safeSql`selec 1;`,
+    })
+    const wrapperLines = wrapped.split('\n').findIndex((line) => line.includes('selec 1;')) + 1
+
+    let message: string | undefined
+    await executeSql(
+      {
+        ...base,
+        sql: wrapped,
+        grant: unguarded.migrating,
+        // Mirrors `isRoleImpersonationEnabled()`, which is true only for postgrest roles
+        isRoleImpersonationEnabled: role.type === 'postgrest',
+        handleError: (error) => {
+          message = error.message
+          return { result: [] }
+        },
+      },
+      undefined,
+      undefined,
+      async () => ({ error: { message: `ERROR: 42601\nLINE ${wrapperLines}: selec 1;` } as never })
+    )
+    return message
+  }
+
+  it.each([
+    { type: 'postgrest' as const, role: 'authenticated' },
+    { type: 'custom' as const, role: 'my_role' },
+  ])('reports the line in the user SQL for a $type role', async (role) => {
+    expect(await runWrapped(role)).toContain('LINE 1:')
   })
 })

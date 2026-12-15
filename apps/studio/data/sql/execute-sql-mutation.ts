@@ -243,8 +243,11 @@ export async function executeSql<T = any>(
   }
 
   if (error) {
-    if (isRoleImpersonationEnabled) {
-      error = offsetRoleImpersonationErrorLines(error, getRoleImpersonationLineOffset(sql))
+    // Not gated on `isRoleImpersonationEnabled`: that flag is PostgREST-only, but custom-role SQL
+    // is wrapped too. The offset is 0 when the SQL isn't wrapped.
+    const lineOffset = getRoleImpersonationLineOffset(sql)
+    if (lineOffset > 0) {
+      error = offsetRoleImpersonationErrorLines(error, lineOffset)
     }
 
     const classified = classifySqlResponseError(error, {
