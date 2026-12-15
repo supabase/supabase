@@ -1,4 +1,4 @@
-import type { InferUITools, Tool, ToolUIPart, UIDataTypes, UIMessage } from 'ai'
+import type { ToolUIPart } from 'ai'
 
 import { contract as createNotebook } from './create-notebook'
 import { contract as deleteNotebook } from './delete-notebook'
@@ -30,8 +30,6 @@ import type {
   RemoteToolContract,
   ToolAvailability,
   ToolContract,
-  ToolContractInput,
-  ToolContractOutput,
   ToolEnvironment,
   ToolRequirement,
 } from './types'
@@ -68,22 +66,6 @@ export const TOOL_CONTRACTS = {
 
 export type ContractToolName = keyof typeof TOOL_CONTRACTS
 
-type ContractTools = {
-  [K in ContractToolName]: Tool<
-    ToolContractInput<(typeof TOOL_CONTRACTS)[K]>,
-    ToolContractOutput<(typeof TOOL_CONTRACTS)[K]>
-  >
-}
-
-export type ContractUITools = InferUITools<ContractTools>
-
-/**
- * A message whose `tool-<name>` parts are typed for every contract tool. The first two type
- * parameters are the SDK defaults, since the assistant types neither message metadata nor
- * custom data parts.
- */
-export type StudioUIMessage = UIMessage<unknown, UIDataTypes, ContractUITools>
-
 /** The contract for a migrated tool, or `undefined` if the tool hasn't been migrated. */
 export function getToolContract(toolName: string): ToolContract | undefined {
   return Object.hasOwn(TOOL_CONTRACTS, toolName)
@@ -92,8 +74,7 @@ export function getToolContract(toolName: string): ToolContract | undefined {
 }
 
 /**
- * Remote MCP tools whose access Studio declares. Their parts stay `dynamic-tool`, so they aren't
- * part of `StudioUIMessage`.
+ * Remote MCP tools whose access Studio declares. Their parts stay `dynamic-tool`.
  */
 export const REMOTE_TOOL_CONTRACTS = {
   get_advisors: getAdvisors,

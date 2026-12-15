@@ -200,65 +200,6 @@ export const WAL_STATUS_META: Record<SlotWalStatus, WalStatusMeta> = {
 export const getWalStatusMeta = (status?: SlotWalStatus | null): WalStatusMeta =>
   WAL_STATUS_META[status ?? 'unknown']
 
-// Legend entries from healthiest to most severe, ending with the unknown/unavailable case.
-export const WAL_STATUS_LEGEND: WalStatusMeta[] = [
-  WAL_STATUS_META.reserved,
-  WAL_STATUS_META.extended,
-  WAL_STATUS_META.unreserved,
-  WAL_STATUS_META.lost,
-  WAL_STATUS_META.unknown,
-]
-
-export const getWalStatusSeverity = (status?: SlotWalStatus | null): LagSeverity =>
-  getWalStatusMeta(status).severity
-
-// Slot-loss risk from how much of the slot's WAL budget has been consumed, rather than fixed byte
-// thresholds: max_slot_wal_keep_size ≈ retained WAL (restart_lsn_bytes) + remaining headroom
-// (safe_wal_size_bytes), so the consumed fraction is how close the slot is to the "lost" state.
-// Missing headroom alone cannot establish whether retention is unlimited or unavailable.
-export const SLOT_LOSS_WARNING_RATIO = 0.75
-export const SLOT_LOSS_CRITICAL_RATIO = 0.9
-
-export const getSlotBudgetSeverity = (
-  retainedBytes?: number | null,
-  safeWalSizeBytes?: number | null
-): LagSeverity => {
-  if (typeof safeWalSizeBytes !== 'number' || !Number.isFinite(safeWalSizeBytes)) return 'normal'
-  if (safeWalSizeBytes <= 0) return 'critical'
-
-  if (typeof retainedBytes !== 'number' || !Number.isFinite(retainedBytes)) {
-    return 'normal'
-  }
-
-  const total = retainedBytes + safeWalSizeBytes
-  // A positive budget is needed to calculate its consumed fraction.
-  if (total <= 0) return 'normal'
-
-  const consumedRatio = retainedBytes / total
-  if (consumedRatio >= SLOT_LOSS_CRITICAL_RATIO) return 'critical'
-  if (consumedRatio >= SLOT_LOSS_WARNING_RATIO) return 'warning'
-  return 'normal'
-}
-
-const SEVERITY_RANK: Record<LagSeverity, number> = { normal: 0, warning: 1, critical: 2 }
-
-const maxSeverity = (a: LagSeverity, b: LagSeverity): LagSeverity =>
-  SEVERITY_RANK[a] >= SEVERITY_RANK[b] ? a : b
-
-// Overall slot health = the worse of the reported WAL status and how close the WAL budget is to
-// running out. Used to color/flag the lag value in the destinations list.
-export const getSlotHealthSeverity = (slot?: {
-  restart_lsn_bytes?: number | null
-  safe_wal_size_bytes?: number | null
-  wal_status?: SlotWalStatus | null
-}): LagSeverity => {
-  if (!slot) return 'normal'
-  return maxSeverity(
-    getWalStatusSeverity(slot.wal_status),
-    getSlotBudgetSeverity(slot.restart_lsn_bytes, slot.safe_wal_size_bytes)
-  )
-}
-
 /**
  * A table's own replication slot, as a short list of phrases for one table cell. Skips anything
  * that carries no signal, such as a zero backlog or a reserved WAL status, so the line only ever

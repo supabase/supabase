@@ -1,8 +1,9 @@
 import { ClientLibHeader } from '~/features/docs/Reference.header'
+import { PageCrumbs } from '~/layouts/PageCrumbs'
 
 import { ReferenceBetaMdx } from './ReferenceBeta.markdown'
 import { ReferenceBetaPageTemplate } from './ReferenceBeta.pageTemplate'
-import { type Library } from './ReferenceBeta.utils'
+import { referenceBetaHref, type Library } from './ReferenceBeta.utils'
 
 /**
  * A library's landing page: the same header as the SDK reference pages, the
@@ -16,6 +17,12 @@ export async function ReferenceBetaIndexLayout({ library }: { library: Library }
       title={meta.title}
       header={
         <div className="not-prose">
+          <PageCrumbs
+            crumbs={[
+              { name: 'Reference', url: '/reference-beta' },
+              { name: meta.title, url: referenceBetaHref(library.slug), icon: meta.icon },
+            ]}
+          />
           <ClientLibHeader
             menuData={{
               title: meta.title,

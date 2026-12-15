@@ -45,7 +45,7 @@ Older Studio code predates these conventions. Follow them in new or modified cod
 
 ## Non-deducible repo traps
 
-- **CI-only gates** — `pnpm --filter studio run lint:ratchet` (warning counts cannot increase) and `pnpm knip --workspace apps/studio` (dead files/deps; no inline `knip-ignore` — add unimported entry files to `knip.jsonc` `entry`, or temporary stacked-PR files to `ignoreIssues` with `used from #NNN`).
+- **CI-only gates** — `pnpm --filter studio run lint:ratchet` (warning counts cannot increase) and `pnpm knip --workspace apps/studio` plus `--production` (dead files/deps/exports/types, including code only imported by tests; no inline `knip-ignore` — add unimported production entry files to `knip.jsonc` `entry` with a trailing `!`, tag genuine test-only runtime hooks `/** @internal */`, or add temporary stacked-PR files to `ignoreIssues` with `used from #NNN`).
 - **`?error=` query param** — Never use `?error=` as a custom URL param: `auth-js` in `AuthProvider` intercepts it across all Studio pages and fires a spurious error toast.
 - **`copyToClipboard`** (`ui`) — Never `await` before calling it (Safari gesture rule, lint-enforced — pass a `Promise<string>` as the 1st arg). It catches errors internally, so run post-copy feedback (`toast.success`, `setCopied`) in its 2nd callback arg, never after `await`.
 - **Params & permissions** — Inside `components/**`, `useParams()` comes from `'common'` (camelCases kebab-case keys, merges search + route params, returns `string | undefined`); inside `routes/**`, use `Route.useParams()` (don't mix both in the same file). `useAsyncCheckPermissions` (`hooks/misc/useCheckPermissions`) returns `can: true` self-hosted.

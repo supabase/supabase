@@ -1,5 +1,4 @@
 import type { JwtPayload } from '@supabase/supabase-js'
-import { type User } from 'common/auth'
 import { gotrueClient } from 'common/gotrue'
 
 export const auth = gotrueClient
@@ -87,21 +86,6 @@ export const getUserClaims = async (
   } catch (err) {
     console.error(err)
     return { claims: null, error: err }
-  }
-}
-
-export const getAuth0Id = (provider: String, providerId: String): String => {
-  return `${provider}|${providerId}`
-}
-
-export const getIdentity = (gotrueUser: User) => {
-  try {
-    if (gotrueUser !== undefined && gotrueUser.identities !== undefined) {
-      return { identity: gotrueUser.identities[0], error: null }
-    }
-    throw 'Missing identity'
-  } catch (err) {
-    return { identity: null, error: err }
   }
 }
 
