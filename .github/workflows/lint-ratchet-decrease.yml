@@ -50,7 +50,7 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - name: Decrease ESLint ratchet baselines and open PR
+      - name: Decrease Oxlint ratchet baselines and open PR
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -89,7 +89,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
 
-          for app in $APPS; do git add "apps/$app/.github/eslint-rule-baselines.json"; done
+          for app in $APPS; do git add "apps/$app/.github/oxlint-rule-baselines.json"; done
           git commit --message "chore: decrease lint ratchet baselines"
           git -c credential.helper= push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${BRANCH}"
 
