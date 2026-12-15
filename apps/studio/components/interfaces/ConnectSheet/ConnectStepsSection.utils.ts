@@ -87,6 +87,7 @@ export function shouldShowIpv4AddonNotice({
   mode,
   connectionMethod,
   useSharedPooler,
+  hasDedicatedPooler,
   hasIpv4Addon,
   isHighAvailability,
 }: {
@@ -96,6 +97,7 @@ export function shouldShowIpv4AddonNotice({
   mode: ConnectMode
   connectionMethod: FieldValue
   useSharedPooler: FieldValue
+  hasDedicatedPooler: boolean
   hasIpv4Addon: boolean
   isHighAvailability: boolean
 }): boolean {
@@ -109,7 +111,10 @@ export function shouldShowIpv4AddonNotice({
     isHighAvailability
   )
     return false
-  return connectionMethod === 'direct' || (connectionMethod === 'transaction' && !useSharedPooler)
+  if (connectionMethod === 'direct') return true
+  // Projects without a dedicated pooler (e.g. Nano) get the shared pooler's connection string
+  // regardless of the toggle, and that endpoint is already IPv4.
+  return connectionMethod === 'transaction' && hasDedicatedPooler && !useSharedPooler
 }
 
 export function shouldShowSessionPoolerNotice({

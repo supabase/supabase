@@ -212,6 +212,7 @@ describe('shouldShowIpv4AddonNotice', () => {
     mode: 'direct',
     connectionMethod: 'direct',
     useSharedPooler: false,
+    hasDedicatedPooler: true,
     hasIpv4Addon: false,
     isHighAvailability: false,
   }
@@ -234,6 +235,10 @@ describe('shouldShowIpv4AddonNotice', () => {
     [
       'the transaction pooler via the shared pooler (already IPv4)',
       { connectionMethod: 'transaction', useSharedPooler: true },
+    ],
+    [
+      'the transaction pooler when there is no dedicated pooler (shared pooler is IPv4)',
+      { connectionMethod: 'transaction', hasDedicatedPooler: false },
     ],
     ['the session pooler (has its own notice)', { connectionMethod: 'session' }],
     ['the IPv4 addon is already enabled', { hasIpv4Addon: true }],

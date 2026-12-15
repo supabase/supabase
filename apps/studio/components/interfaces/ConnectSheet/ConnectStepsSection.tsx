@@ -255,6 +255,7 @@ export function ConnectStepsSection({ steps, state, projectKeys }: ConnectStepsS
     mode: state.mode,
     connectionMethod: state.connectionMethod,
     useSharedPooler: state.useSharedPooler,
+    hasDedicatedPooler: !!connectionStringPooler.transactionDedicated,
     hasIpv4Addon: !!ipv4Addon,
     isHighAvailability,
   })
