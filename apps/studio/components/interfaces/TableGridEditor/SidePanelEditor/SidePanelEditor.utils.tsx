@@ -811,6 +811,14 @@ const getForeignKeysToRewrite = ({
     })
 
 /**
+ * Returns a name that one renamed column is moving to while another renamed column still holds it,
+ * as when two columns swap names. Columns are renamed one at a time, so whether the save works
+ * depends on the order of the columns in the form, and a failure leaves earlier renames written.
+ */
+export const findRenameConflict = (renamedColumns: ReadonlyMap<string, string>) =>
+  [...renamedColumns.values()].find((newName) => renamedColumns.has(newName))
+
+/**
  * Returns a source column name that cannot be resolved: it matches the existing constraint, which
  * would make it an original name that was renamed, but it is also the current name of a column in
  * the form, so it could equally be a column picked from the form. Names alone cannot tell the two
@@ -948,10 +956,20 @@ const performTableUpdate = async ({
 
   // Check before writing anything, so a save that has to stop leaves the table untouched
   const plannedRenames = getRenamedColumns({ table, columns })
-  for (const { foreignKey, existing } of getForeignKeysToRewrite({
+  const foreignKeysToRewrite = getForeignKeysToRewrite({
     foreignKeys: foreignKeyRelations,
     existingForeignKeyRelations,
-  })) {
+  })
+  // Whichever column the key was picked from, a key rewritten after renames that run into each
+  // other can end up half-applied, so stop here instead of relying on the source matching below
+  const renameConflict =
+    foreignKeysToRewrite.length > 0 ? findRenameConflict(plannedRenames) : undefined
+  if (renameConflict !== undefined) {
+    throw new Error(
+      `Can't update a foreign key while columns are being renamed to each other's names ("${renameConflict}"). Save the column renames first, then edit the foreign key.`
+    )
+  }
+  for (const { foreignKey, existing } of foreignKeysToRewrite) {
     const ambiguousColumn = findAmbiguousForeignKeyColumn({
       foreignKey,
       existing,

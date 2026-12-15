@@ -4,6 +4,7 @@ import type { ForeignKey } from './ForeignKeySelector/ForeignKeySelector.types'
 import {
   applyRenamesToForeignKey,
   findAmbiguousForeignKeyColumn,
+  findRenameConflict,
   formatRowsForInsert,
   getPrimaryKeyChange,
   getRenamedColumns,
@@ -447,5 +448,44 @@ describe('findAmbiguousForeignKeyColumn', () => {
 
   test('does not flag anything when no column was renamed', () => {
     expect(find('a', 'a', new Map(), ['a', 'b'])).toBeUndefined()
+  })
+})
+
+describe('findRenameConflict', () => {
+  test('flags two columns that swap names', () => {
+    expect(
+      findRenameConflict(
+        new Map([
+          ['name', 'parent_id'],
+          ['parent_id', 'name'],
+        ])
+      )
+    ).toBe('parent_id')
+  })
+
+  test('flags a rename into the name another renamed column is leaving', () => {
+    expect(
+      findRenameConflict(
+        new Map([
+          ['a', 'b'],
+          ['b', 'c'],
+        ])
+      )
+    ).toBe('b')
+  })
+
+  test('does not flag renames that do not run into each other', () => {
+    expect(
+      findRenameConflict(
+        new Map([
+          ['a', 'x'],
+          ['b', 'y'],
+        ])
+      )
+    ).toBeUndefined()
+  })
+
+  test('does not flag when nothing was renamed', () => {
+    expect(findRenameConflict(new Map())).toBeUndefined()
   })
 })

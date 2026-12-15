@@ -558,6 +558,75 @@ describe('SidePanelEditor.utils telemetry', () => {
       })
     })
 
+    describe("rewriting a foreign key while columns are renamed to each other's names", () => {
+      const labelColumn: SafePostgresColumn = {
+        ...idColumn,
+        id: '10.4',
+        name: 'label',
+        format: 'text',
+        data_type: 'text',
+        is_identity: false,
+        identity_generation: null,
+      }
+      const tableWithLabel: RetrieveTableResult = {
+        ...baseTable,
+        columns: [idColumn, orgIdColumn, labelColumn],
+      }
+      const field = (column: SafePostgresColumn, name: string): ColumnField => ({
+        ...idField,
+        id: column.id,
+        name,
+        isPrimaryKey: false,
+        isIdentity: false,
+      })
+      const swappedColumns = [idField, field(orgIdColumn, 'label'), field(labelColumn, 'org_id')]
+
+      it.each([
+        // The key still names the column as it was saved
+        ['left on the saved source column', 'org_id'],
+        // The key was picked again from the form, which already shows the new names
+        ['picked again from the renamed column', 'label'],
+      ])('stops before writing anything when the key is %s', async (_, source) => {
+        const queries: string[] = []
+        mockPgMeta({ table: tableWithLabel, queries })
+
+        await expect(
+          updateTable({
+            ...updateTableArgs,
+            table: tableWithLabel,
+            payload: {},
+            columns: swappedColumns,
+            existingForeignKeyRelations: [existingOrgFk],
+            foreignKeyRelations: [
+              {
+                ...activeOrgFk,
+                columns: [{ source, target: 'id' }],
+                deletionAction: FOREIGN_KEY_CASCADE_ACTION.CASCADE,
+              },
+            ],
+          })
+        ).rejects.toThrow(/renamed to each other's names/)
+
+        expect(queries).toEqual([])
+      })
+
+      it('still saves the swap when no foreign key is being rewritten', async () => {
+        const queries: string[] = []
+        mockPgMeta({ table: tableWithLabel, queries })
+
+        await updateTable({
+          ...updateTableArgs,
+          table: tableWithLabel,
+          payload: {},
+          columns: swappedColumns,
+          existingForeignKeyRelations: [existingOrgFk],
+          foreignKeyRelations: [activeOrgFk],
+        })
+
+        expect(queries.some((query) => query.includes('RENAME COLUMN'))).toBe(true)
+      })
+    })
+
     it('reports hasError when adding a column fails', async () => {
       mockPgMeta({ failAddColumn: true })
 
