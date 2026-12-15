@@ -6,6 +6,7 @@ type LiveLogSession = {
   scope: string
   generation: symbol
   batches: LiveLogBatch[]
+  olderBatches: LiveLogBatch[]
   baselineIds: string[]
 }
 
@@ -18,6 +19,7 @@ const createSession = (scope: string): LiveLogSession => ({
   scope,
   generation: Symbol(),
   batches: [],
+  olderBatches: [],
   baselineIds: [],
 })
 
@@ -105,12 +107,31 @@ export function useLiveLogBatches<T extends { id: string }>({
     return response
   }, [])
 
+  const loadOlderLogs = async (fetchNextPage: FetchLogs<T>) => {
+    const previous = latest.current
+    if (previous.isPlaceholderData) return
+    const response = await fetchNextPage()
+    const page = response.data?.pages.at(-1)
+    if (response.isError || !page) return
+    const batch = getNewLiveLogBatch(page.data, previous.rows, Date.now())
+    if (!batch) return
+    setSession((current) => {
+      if (current.generation !== previous.session.generation) return current
+      const marked = new Set(current.olderBatches.flatMap((older) => older.ids))
+      const ids = batch.ids.filter((id) => !marked.has(id))
+      if (!ids.length) return current
+      return { ...current, olderBatches: [...current.olderBatches, { ...batch, ids }] }
+    })
+  }
+
   const fetchLiveLogs = useCallback(() => fetchLogs('live'), [fetchLogs])
   const refreshLogs = useCallback(() => fetchLogs('manual'), [fetchLogs])
 
   return {
     rows: orderedRows,
     batches: currentSession.batches,
+    olderBatches: currentSession.olderBatches,
+    loadOlderLogs,
     fetchLiveLogs,
     refreshLogs,
   }

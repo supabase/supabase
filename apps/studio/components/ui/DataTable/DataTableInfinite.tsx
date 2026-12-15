@@ -30,6 +30,8 @@ export interface DataTableInfiniteProps<TData, TValue, _TMeta> {
   emptyStateMessage?: string | ReactNode
   /** Overrides the subject shown in the error state, e.g. "Failed to retrieve X" */
   errorSubject?: string
+  onLoadMoreClick?: () => Promise<unknown>
+  beforeRowDecorations?: ReadonlyMap<string, ReactNode>
   rowDecorations?: ReadonlyMap<string, ReactNode>
   footer?: ReactNode
   skeletonRowCount?: number
@@ -48,6 +50,8 @@ export function DataTableInfinite<TData, TValue, TMeta>({
   setColumnVisibility,
   emptyStateMessage = 'No results found',
   errorSubject = 'Failed to retrieve data',
+  onLoadMoreClick,
+  beforeRowDecorations,
   rowDecorations,
   footer,
   skeletonRowCount = 15,
@@ -152,6 +156,7 @@ export function DataTableInfinite<TData, TValue, TMeta>({
           {rows.length ? (
             rows.map((row) => (
               <Fragment key={row.id}>
+                {beforeRowDecorations?.get(row.id)}
                 <DataTableRow
                   row={row}
                   table={table}
@@ -241,7 +246,7 @@ export function DataTableInfinite<TData, TValue, TMeta>({
                     <>
                       <Button
                         disabled={isFetching}
-                        onClick={() => fetchNextPage()}
+                        onClick={() => (onLoadMoreClick ?? fetchNextPage)()}
                         size="tiny"
                         icon={
                           isFetching ? (

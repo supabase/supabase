@@ -697,7 +697,7 @@ describe('UnifiedLogs', () => {
     })
     try {
       expect(await screen.findByText('No results found')).toBeInTheDocument()
-      const status = screen.getByRole('status')
+      const status = screen.getByRole('status', { name: 'Log attribute discovery' })
       expect(status).toBeEmptyDOMElement()
       expect(status).toHaveAttribute('aria-live', 'polite')
       expect(status).toHaveAttribute('aria-atomic', 'true')
@@ -708,7 +708,7 @@ describe('UnifiedLogs', () => {
       expect(status).toHaveTextContent('Loading log attributes.')
       edgeResponse.resolve()
       await waitFor(() => expect(status).toHaveTextContent(completion))
-      expect(screen.getByRole('status')).toBe(status)
+      expect(screen.getByRole('status', { name: 'Log attribute discovery' })).toBe(status)
     } finally {
       postgresResponse.resolve()
       edgeResponse.resolve()
@@ -926,6 +926,75 @@ describe('UnifiedLogs', () => {
       )
     ).toBe(true)
   })
+
+  it.each([false, true])(
+    'marks the first older row after each Load more click unless explicitly sorted (sorted=%s)',
+    async (sorted) => {
+      let start = 0
+      let live = false
+      const now = Date.now()
+      addAPIMock({
+        method: 'post',
+        path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+        response: async ({ request }) => {
+          const { sql } = z.object({ sql: z.string() }).parse(await request.json())
+          if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
+          const offset = live ? -1 : start
+          const page = Array.from({ length: live || start >= 100 ? 1 : 50 }, (_, index) => ({
+            id: `log-${offset + index}`,
+            log_type: 'edge function runtime',
+            timestamp: (now - offset - index) * 1000,
+            event_message: `Invocation ${offset + index}`,
+            level: 'success',
+            status: null,
+            pathname: null,
+            method: null,
+            logs: null,
+            log_count: null,
+          }))
+          start += page.length
+          return HttpResponse.json<AnalyticsResponse>({ result: page })
+        },
+      })
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      customRender(
+        <UnifiedLogs
+          scope={FUNCTION_SCOPE}
+          hasFilterSideBar={false}
+          {...EDGE_FUNCTION_LOGS_VIEW}
+        />,
+        { queryClient, nuqs: { hasMemory: true, searchParams: sorted ? '?sort=date.asc' : '' } }
+      )
+      await screen.findByText('Invocation 49')
+      for (const index of [50, 100]) {
+        fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+        const row = (await screen.findByText(`Invocation ${index}`)).closest('tr')
+        if (sorted) {
+          const labels = within(screen.getByRole('table')).queryAllByText('Load more')
+          expect(labels.filter((label) => !label.closest('button'))).toEqual([])
+          continue
+        }
+        const marker = row?.previousElementSibling
+        expect(marker).toHaveTextContent(/\d{2}:\d{2}:\d{2}Load more/)
+        expect(marker?.previousElementSibling).toHaveTextContent(`Invocation ${index - 1}`)
+        expect(marker).not.toHaveAttribute('tabindex')
+        if (!marker) throw new Error('Missing pagination divider')
+        fireEvent.click(marker)
+        expect(screen.getByRole('table').querySelector('tr[aria-selected="true"]')).toBeNull()
+      }
+      if (sorted) return
+      live = true
+      fireEvent.click(screen.getByRole('button', { name: 'Live' }))
+      const arrival = (await screen.findByText('Invocation -1')).closest('tr')
+      expect(arrival?.nextElementSibling).toHaveTextContent('Refresh')
+      expect(arrival?.nextElementSibling?.nextElementSibling).toHaveTextContent('Invocation 0')
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+      fireEvent.click(screen.getByRole('button', { name: /Live|Pause/ }))
+      expect(
+        screen.getByText('Invocation 50').closest('tr')?.previousElementSibling
+      ).toHaveTextContent('Load more')
+    }
+  )
 
   it('keeps loaded logs readable without claiming zero matches when counts fail', async () => {
     let releaseCount: () => void = () => {}

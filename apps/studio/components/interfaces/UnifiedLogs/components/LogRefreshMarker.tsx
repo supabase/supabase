@@ -5,8 +5,10 @@ import { HoverCardTimestamp } from './HoverCardTimestamp'
 export function LogRefreshMarker({
   refreshedAt,
   columnIds,
+  label = 'Refresh',
 }: {
   refreshedAt: number
+  label?: 'Refresh' | 'Load more'
   columnIds: string[]
 }) {
   const dateColumnIndex = columnIds.indexOf('date')
@@ -32,7 +34,7 @@ export function LogRefreshMarker({
       >
         <div className="flex items-center gap-3 font-mono tracking-tight">
           {!hasSeparateTimestampCell && <HoverCardTimestamp date={new Date(refreshedAt)} />}
-          <span className="uppercase">Refresh</span>
+          <span className="uppercase">{label}</span>
           <div aria-hidden="true" className="h-px flex-1 bg-border" />
         </div>
       </TableCell>
