@@ -6,6 +6,7 @@ import { ColumnFilterSchema, ColumnSchema } from '../UnifiedLogs.schema'
 import { getEventMessageDisplay } from '../UnifiedLogs.utils'
 import { HoverCardTimestamp } from './HoverCardTimestamp'
 import { LogLevelDot } from './LogLevelDot'
+import { LogsCellFilter } from './LogsCellFilter'
 import { LogTypeIcon } from './LogTypeIcon'
 import { DataTableColumnStatusCode } from '@/components/ui/DataTable/DataTableColumn/DataTableColumnStatusCode'
 import { useDataTable } from '@/components/ui/DataTable/providers/DataTableProvider'
@@ -124,7 +125,7 @@ export function generateDynamicColumns({
     {
       accessorKey: 'status',
       header: '',
-      cell: ({ row }) => {
+      cell: ({ row, table }) => {
         const value = row.getValue<ColumnSchema['status']>('status')
         const label =
           value != null
@@ -132,32 +133,34 @@ export function generateDynamicColumns({
               'Unknown status')
             : null
         return (
-          <div className="flex items-center gap-1">
-            {/* {row.original.auth_user && (
+          <LogsCellFilter table={table} fieldValue="status" value={value} label="status">
+            <div className="flex items-center gap-1">
+              {/* {row.original.auth_user && (
             // to do: add auth user hover card
               <div>
                 <AuthUserHoverCard authUser={row.original.auth_user} />
               </div>
             )} */}
-            {label ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span>
-                    <DataTableColumnStatusCode
-                      value={value ?? undefined}
-                      level={row.getValue<ColumnSchema['level']>('level') ?? undefined}
-                    />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>{label}</TooltipContent>
-              </Tooltip>
-            ) : (
-              <DataTableColumnStatusCode
-                value={value ?? undefined}
-                level={row.getValue<ColumnSchema['level']>('level') ?? undefined}
-              />
-            )}
-          </div>
+              {label ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <DataTableColumnStatusCode
+                        value={value ?? undefined}
+                        level={row.getValue<ColumnSchema['level']>('level') ?? undefined}
+                      />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{label}</TooltipContent>
+                </Tooltip>
+              ) : (
+                <DataTableColumnStatusCode
+                  value={value ?? undefined}
+                  level={row.getValue<ColumnSchema['level']>('level') ?? undefined}
+                />
+              )}
+            </div>
+          </LogsCellFilter>
         )
       },
       filterFn: () => true,
@@ -211,9 +214,13 @@ export function generateDynamicColumns({
         cellClassName: 'font-mono tracking-tight w-[250px] hidden md:table-cell',
         headerClassName: 'w-[250px] hidden md:table-cell',
       },
-      cell: ({ row }) => {
+      cell: ({ row, table }) => {
         const value = row.getValue<ColumnFilterSchema['pathname']>('pathname') ?? ''
-        return value
+        return (
+          <LogsCellFilter table={table} fieldValue="pathname" value={value} label="pathname">
+            {value}
+          </LogsCellFilter>
+        )
       },
     },
     {
@@ -223,10 +230,17 @@ export function generateDynamicColumns({
       enableSorting: false,
       size: 105,
       minSize: 105,
-      cell: ({ row }) => (
-        <span className="font-mono text-xs" title={row.original.pipeline_id ?? undefined}>
-          {row.original.pipeline_id}
-        </span>
+      cell: ({ row, table }) => (
+        <LogsCellFilter
+          table={table}
+          fieldValue="pipeline_id"
+          value={row.original.pipeline_id}
+          label="pipeline ID"
+        >
+          <span className="font-mono text-xs" title={row.original.pipeline_id ?? undefined}>
+            {row.original.pipeline_id}
+          </span>
+        </LogsCellFilter>
       ),
       meta: {
         cellClassName: 'w-[105px] hidden md:table-cell',
