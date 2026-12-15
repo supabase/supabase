@@ -8,6 +8,7 @@ const arrivalPage = { data: [{ id: 'arrival' }, ...initialPage.data] }
 const successfulPoll = { isError: false, data: { pages: [arrivalPage, initialPage] } }
 
 function setup(firstPage: typeof initialPage | undefined = initialPage) {
+  const fetchNextPage = vi.fn(async () => successfulPoll)
   const fetchPreviousPage = vi.fn(async () => successfulPoll)
   const refetchLogs = vi.fn(async () => successfulPoll)
   const refetchCounts = vi.fn(async () => ({ isError: false }))
@@ -21,13 +22,42 @@ function setup(firstPage: typeof initialPage | undefined = initialPage) {
     isPlaceholderData: false,
   }
   const hook = renderHook(
-    (current) => useLiveLogBatches({ ...current, fetchPreviousPage, refetchLogs, refetchCounts }),
+    (current) =>
+      useLiveLogBatches({
+        ...current,
+        fetchNextPage,
+        fetchPreviousPage,
+        refetchLogs,
+        refetchCounts,
+      }),
     { initialProps: props }
   )
-  return { ...hook, props, fetchPreviousPage, refetchLogs, refetchCounts }
+  return { ...hook, props, fetchNextPage, fetchPreviousPage, refetchLogs, refetchCounts }
 }
 
 describe('useLiveLogBatches', () => {
+  it('ignores failed, empty, duplicate and stale older pages', async () => {
+    const { result, props, rerender, fetchNextPage: fetch } = setup()
+    const older = { data: [{ id: 'initial' }, { id: 'older' }] }
+    fetch.mockResolvedValue({ isError: false, data: { pages: [initialPage, older] } })
+    fetch.mockResolvedValueOnce({ isError: true, data: { pages: [older] } })
+    fetch.mockResolvedValueOnce({ isError: false, data: { pages: [initialPage, { data: [] }] } })
+    await act(async () => result.current.loadOlderLogs())
+    await act(async () => result.current.loadOlderLogs())
+    expect(result.current.olderBatches).toEqual([])
+    await act(async () => result.current.loadOlderLogs())
+    rerender({ ...props, rows: older.data })
+    await act(async () => result.current.loadOlderLogs())
+    expect(result.current.olderBatches).toEqual([
+      { ids: ['older'], refreshedAt: expect.any(Number) },
+    ])
+    fetch.mockResolvedValueOnce({ isError: false, data: { pages: [{ data: [{ id: 'stale' }] }] } })
+    const pending = result.current.loadOlderLogs()
+    rerender({ ...props, scope: 'changed' })
+    await act(async () => pending)
+    expect(result.current.olderBatches).toEqual([])
+  })
+
   it('treats a joined initial load as the baseline and marks the following arrival', async () => {
     const { result, rerender, props, fetchPreviousPage } = setup()
     rerender({ ...props, rows: [], firstPage: undefined })

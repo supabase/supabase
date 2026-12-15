@@ -219,7 +219,13 @@ export const LogsFilterBar = ({ offeredFilters }: LogsFilterBarProps) => {
 
   return (
     <div onFocusCapture={() => setHasFocusedFilterBar(true)}>
-      <span role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+      <span
+        role="status"
+        aria-label="Log attribute discovery"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
         {attributeDiscoveryStatus}
       </span>
       <FilterBar

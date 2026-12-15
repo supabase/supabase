@@ -373,6 +373,8 @@ export const UnifiedLogs = ({
   )
   const {
     rows: flatData,
+    olderBatches,
+    loadOlderLogs,
     batches,
     fetchLiveLogs,
     refreshLogs,
@@ -382,6 +384,7 @@ export const UnifiedLogs = ({
     firstPage: unifiedLogsData?.pages[0],
     isPlaceholderData,
     fetchPreviousPage,
+    fetchNextPage,
     refetchLogs,
     refetchCounts,
   })
@@ -471,7 +474,9 @@ export const UnifiedLogs = ({
   const selectedRows = table.getSelectedRowModel().rows
   const visibleBatches = sorting.length === 0 ? batches : []
   const visibleRowIds = new Set(
-    visibleBatches.length ? table.getRowModel().rows.map((row) => row.id) : []
+    sorting.length === 0 && (visibleBatches.length || olderBatches.length)
+      ? table.getRowModel().rows.map((row) => row.id)
+      : []
   )
   const visibleColumnIds = table
     .getVisibleLeafColumns()
@@ -490,6 +495,23 @@ export const UnifiedLogs = ({
           lastVisibleId,
           <LogRefreshMarker
             key={lastVisibleId}
+            refreshedAt={batch.refreshedAt}
+            columnIds={visibleColumnIds}
+          />,
+        ] as const,
+      ]
+    })
+  )
+  const beforeRowDecorations = new Map(
+    olderBatches.flatMap((batch) => {
+      const firstVisibleId = batch.ids.find((id) => visibleRowIds.has(id))
+      if (firstVisibleId === undefined) return []
+      return [
+        [
+          firstVisibleId,
+          <LogRefreshMarker
+            key={firstVisibleId}
+            label="Load more"
             refreshedAt={batch.refreshedAt}
             columnIds={visibleColumnIds}
           />,
@@ -1050,12 +1072,13 @@ export const UnifiedLogs = ({
                       `${visibleBatches[0].ids.length} new logs in the latest refresh`}
                   </span>
                   <LogsTable
+                    beforeRowDecorations={beforeRowDecorations}
                     rowDecorations={rowDecorations}
                     columns={UNIFIED_LOGS_COLUMNS}
                     totalRows={totalDBRowCount}
                     filterRows={filterDBRowCount}
                     totalRowsFetched={totalFetched}
-                    fetchNextPage={fetchNextPage}
+                    fetchNextPage={loadOlderLogs}
                     hasNextPage={hasNextPage}
                     setColumnOrder={setColumnOrder}
                     setColumnVisibility={setColumnVisibility}
