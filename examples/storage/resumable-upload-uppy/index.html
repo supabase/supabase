@@ -76,6 +76,7 @@
           bucketName: STORAGE_BUCKET,
           objectName: folder ? `${folder}/${file.name}` : file.name,
           contentType: file.type,
+          cacheControl: '3600',
         }
 
         uppy.setFileMeta(file.id, supabaseMetadata)

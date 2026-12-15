@@ -171,6 +171,7 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
                     bucketName, // Bucket specified by the user of the hook
                     objectName: file.name, // Use file name as object name
                     contentType: file.type, // Set content type based on file MIME type
+                    cacheControl: "3600", // Cache-Control max-age in seconds
                     metadata: JSON.stringify({ // custom metadata passed to the user_metadata column
                         yourCustomMetadata: true,
                     }),
