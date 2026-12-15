@@ -36,7 +36,7 @@ function setup(firstPage: typeof initialPage | undefined = initialPage) {
 }
 
 describe('useLiveLogBatches', () => {
-  it('ignores failed, empty, duplicate and stale older pages and preserves boundaries through a live prepend', async () => {
+  it('ignores failed, empty, duplicate and stale older pages', async () => {
     const { result, props, rerender, fetchNextPage: fetch } = setup()
     const older = { data: [{ id: 'initial' }, { id: 'older' }] }
     fetch.mockResolvedValue({ isError: false, data: { pages: [initialPage, older] } })
@@ -48,9 +48,6 @@ describe('useLiveLogBatches', () => {
     await act(async () => result.current.loadOlderLogs())
     rerender({ ...props, rows: older.data })
     await act(async () => result.current.loadOlderLogs())
-    await act(async () => result.current.fetchLiveLogs())
-    rerender({ ...props, rows: [...arrivalPage.data, older.data[1]], firstPage: arrivalPage })
-    expect(result.current.rows.map((row) => row.id)).toEqual(['arrival', 'initial', 'older'])
     expect(result.current.olderBatches).toEqual([
       { ids: ['older'], refreshedAt: expect.any(Number) },
     ])

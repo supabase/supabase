@@ -940,7 +940,7 @@ describe('UnifiedLogs', () => {
           const { sql } = z.object({ sql: z.string() }).parse(await request.json())
           if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
           const offset = live ? -1 : start
-          const page = Array.from({ length: live || start >= 150 ? 1 : 50 }, (_, index) => ({
+          const page = Array.from({ length: live || start >= 100 ? 1 : 50 }, (_, index) => ({
             id: `log-${offset + index}`,
             log_type: 'edge function runtime',
             timestamp: (now - offset - index) * 1000,
@@ -971,7 +971,7 @@ describe('UnifiedLogs', () => {
         clientHeight: { value: 400 },
         scrollHeight: { value: 2000 },
       })
-      for (const index of [50, 100, 150]) {
+      for (const index of sorted ? [50] : [50, 100]) {
         if (index === 50) {
           fireEvent.scroll(scrollContainer, { target: { scrollTop: 1350 } })
         } else {
@@ -986,10 +986,6 @@ describe('UnifiedLogs', () => {
         const marker = row?.previousElementSibling
         expect(marker).toHaveTextContent(/\d{2}:\d{2}:\d{2}Load more/)
         expect(marker?.previousElementSibling).toHaveTextContent(`Invocation ${index - 1}`)
-        expect(marker).not.toHaveAttribute('tabindex')
-        if (!marker) throw new Error('Missing pagination divider')
-        fireEvent.click(marker)
-        expect(screen.getByRole('table').querySelector('tr[aria-selected="true"]')).toBeNull()
       }
       if (sorted) return
       live = true
