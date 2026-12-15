@@ -73,8 +73,10 @@ class RateLimitError extends AppError {
   retryAfterSec: number
 }
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+// Validate UUID syntax only. Do not restrict the version/variant nibbles:
+// UUIDv7 and fixed example IDs such as 00000000-0000-0000-0000-000000000001
+// are valid organization identifiers in the companion schema.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // ---------------------------------------------------------------------
 // Consistent error response writer
@@ -155,7 +157,19 @@ serve(async (req: Request) => {
     // Resolve the authenticated user so owner_user_id references a real
     // auth.users(id) instead of a hard-coded placeholder.
     const { data: userData, error: userError } = await supabase.auth.getUser(jwt)
-    if (userError || !userData?.user) throw new AuthError('Invalid or expired token')
+    if (userError) {
+      // With the non-throwing client, an Auth HTTP 503 surfaces as
+      // AuthRetryableFetchError. Do not turn a temporary Auth outage into a
+      // 401 that makes clients discard a perfectly valid session.
+      const status = (userError as { status?: number }).status
+      const retryableAuthFailure =
+        status === undefined || status === 502 || status === 503 || status === 504
+      if (retryableAuthFailure) {
+        throw new DownstreamError('Authentication service unavailable')
+      }
+      throw new AuthError('Invalid or expired token')
+    }
+    if (!userData?.user) throw new AuthError('Invalid or expired token')
 
     // 4. Insert - RLS will reject if org_id doesn't match JWT claim
     const { data, error } = await supabase
