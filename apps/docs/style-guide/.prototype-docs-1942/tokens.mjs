@@ -1,7 +1,7 @@
 // PROTOTYPE (DOCS-1942): estimate the style-guide tokens a subagent run read, from its transcript.
 // A tool-result line counts as guide content if it matches a line of the full or trimmed guide,
 // however the agent read it (cat, sed, grep, Read). Linter output counts separately.
-// Tokens are estimated as chars / 4. Usage: node tokens.mjs <agent.jsonl>
+// Tokens are estimated as chars / 4. Usage: node tokens.mjs <agent.jsonl> [guide-dir ...]
 import { execSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 
@@ -10,13 +10,13 @@ const guideLines = new Set()
 const add = (txt) => txt.split('\n').map((l) => l.trim()).filter((l) => l.length >= 25).forEach((l) => guideLines.add(l))
 const files = execSync(`git -C ${REPO} ls-tree -r --name-only 6cc00c57bb apps/docs/style-guide`).toString().trim().split('\n')
 for (const f of files) add(execSync(`git -C ${REPO} show 6cc00c57bb:${f}`).toString())
-// Every variant branch, plus any extra guide directory named in GUIDE_DIRS.
+// Every variant branch, plus any extra guide directories passed after the transcript path.
 const refs = execSync(`git -C ${REPO} for-each-ref '--format=%(refname:short)' refs/heads/docs/style-guide-prototype-*`).toString().trim().split("\n").filter(Boolean)
 for (const ref of refs) {
   const fs2 = execSync(`git -C ${REPO} ls-tree -r --name-only ${ref} apps/docs/style-guide`).toString().trim().split("\n").filter((f) => f.endsWith(".md") && !f.includes(".prototype"))
   for (const f of fs2) add(execSync(`git -C ${REPO} show ${ref}:${f}`).toString())
 }
-for (const d of (process.env.GUIDE_DIRS ?? "").split(":").filter(Boolean)) {
+for (const d of process.argv.slice(3)) {
   const walk = (p) => readdirSync(p, { withFileTypes: true }).forEach((e) => e.isDirectory() ? walk(`${p}/${e.name}`) : e.name.endsWith(".md") && add(readFileSync(`${p}/${e.name}`, "utf8")))
   walk(d)
 }

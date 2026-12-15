@@ -1,602 +1,602 @@
 {
- "page-1": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule"
+  "page-1": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J2": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J4": {
+      "score": 2,
+      "why": "Minor compound steps: 'Copy the bot token ..., and store it securely'"
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions"
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J8": {
+      "score": 1,
+      "why": "Bare-URL link text '[t.me/ElevenLabsScribeBot]'"
+    },
+    "J9": {
+      "score": 1,
+      "why": "Step 5 deploy embeds why: 'The --no-verify-jwt flag lets Telegram call...'"
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule"
+    }
   },
-  "J2": {
-   "score": 2,
-   "why": "Follows the rule"
+  "page-2": {
+    "J1": {
+      "score": 1,
+      "why": "'In this tutorial you will learn how to build...' under '## Introduction'; 'will'"
+    },
+    "J2": {
+      "score": 0,
+      "why": "No Tutorial prefix, Introduction/Requirements/Setup, no numbered phases, Result, Next steps"
+    },
+    "J3": {
+      "score": 1,
+      "why": "Requirements list has no lead-in"
+    },
+    "J4": {
+      "score": 0,
+      "why": "Actions are prose paragraphs, not numbered steps"
+    },
+    "J5": {
+      "score": 1,
+      "why": "Note admonition 'Find the example project on GitHub' is not something a reader might miss"
+    },
+    "J6": {
+      "score": 0,
+      "why": "'you will learn', 'This will create', 'you should see', 'you'll need it later'"
+    },
+    "J7": {
+      "score": 0,
+      "why": "'To check out what the end result will look like, you can test out'; 'Note it down securely'"
+    },
+    "J8": {
+      "score": 1,
+      "why": "Bare-URL link text '[t.me/ElevenLabsScribeBot]'; '[import]'"
+    },
+    "J9": {
+      "score": 1,
+      "why": "Webhook step mixes context: 'Note that the FUNCTION_SECRET is the secret you set'"
+    },
+    "J10": {
+      "score": 0,
+      "why": "'(you can sign up for a free account via database.new)', '(Replacing <...> with respective values)'"
+    },
+    "J11": {
+      "score": 0,
+      "why": "your_api_key, <TELEGRAM_BOT_TOKEN> instead of YOUR_ uppercase"
+    },
+    "J12": {
+      "score": 0,
+      "why": "Alt text just 'BotFather', 'Empty table', 'Set webhook'"
+    }
   },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule"
+  "page-3": {
+    "J1": {
+      "score": 2,
+      "why": "Opens by stating the bot the reader builds and what it does"
+    },
+    "J2": {
+      "score": 0,
+      "why": "No Tutorial prefix, Introduction/Setup, no numbered phases, Result, or Next steps"
+    },
+    "J3": {
+      "score": 1,
+      "why": "Prerequisites list has no lead-in"
+    },
+    "J4": {
+      "score": 0,
+      "why": "Actions are prose paragraphs, not numbered steps"
+    },
+    "J5": {
+      "score": 1,
+      "why": "Note admonition 'Find the example project on GitHub' is not something a reader might miss"
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J7": {
+      "score": 1,
+      "why": "Headings echoed by first sentence: 'Create a Supabase project on your machine'"
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[import]' link text is not descriptive"
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J11": {
+      "score": 0,
+      "why": "your_api_key, <TELEGRAM_BOT_TOKEN> instead of YOUR_ uppercase"
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule"
+    }
   },
-  "J4": {
-   "score": 2,
-   "why": "Minor compound steps: 'Copy the bot token ..., and store it securely'"
+  "page-4": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J2": {
+      "score": 1,
+      "why": "Missing timeEstimate, Result, and Next steps"
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J4": {
+      "score": 1,
+      "why": "Most steps are prose, not numbered; compound step 'Send..., and follow the prompts'"
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions"
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J7": {
+      "score": 1,
+      "why": "'Run the following command to...' lead-ins; 'BotFather, the Telegram bot that registers other bots'"
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J9": {
+      "score": 1,
+      "why": "'The --no-verify-jwt flag lets Telegram... because' sits in the deploy action"
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule"
+    }
   },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions"
+  "page-5": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J2": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J4": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions"
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J9": {
+      "score": 1,
+      "why": "Step 3 and 4 embed why: 'It enables Row Level Security with no policies, so only...'"
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J11": {
+      "score": 1,
+      "why": ".env uses lowercase your_api_key, random_secret; URL uses YOUR_"
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule"
+    }
   },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule"
+  "page-6": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J2": {
+      "score": 1,
+      "why": "Missing timeEstimate, Result, and Next steps"
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J4": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions"
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule"
+    }
   },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule"
+  "page-7": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J2": {
+      "score": 0,
+      "why": "No description/timeEstimate, no Learn how to, What you'll build, numbered phases, Result, Next steps"
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J4": {
+      "score": 1,
+      "why": "Only the BotFather step is numbered; other procedures are prose"
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions"
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J9": {
+      "score": 1,
+      "why": "Deploy lead-in embeds why: 'Telegram calls the function without a Supabase JWT, so...'"
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule"
+    }
   },
-  "J8": {
-   "score": 1,
-   "why": "Bare-URL link text '[t.me/ElevenLabsScribeBot]'"
+  "page-8": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J2": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J4": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions"
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J9": {
+      "score": 1,
+      "why": "Step 4 appends why: 'Telegram doesn't send a Supabase JWT, so --no-verify-jwt turns off...'"
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule"
+    }
   },
-  "J9": {
-   "score": 1,
-   "why": "Step 5 deploy embeds why: 'The --no-verify-jwt flag lets Telegram call...'"
+  "page-9": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J2": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J4": {
+      "score": 0,
+      "why": "No numbered steps anywhere; all procedures are prose"
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions"
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J9": {
+      "score": 1,
+      "why": "Deploy lead-in embeds why: 'Telegram calls the function without a Supabase JWT, so...'"
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule"
+    }
   },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule"
+  "page-10": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J2": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J4": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions"
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J9": {
+      "score": 1,
+      "why": "Step 5 embeds why: 'Telegram sends it with each request, so the function can reject...'"
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule"
+    }
   },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule"
+  "page-11": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J2": {
+      "score": 1,
+      "why": "Test steps sit inside '## Result'; no test phase"
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J4": {
+      "score": 1,
+      "why": "Test actions in Result are prose, not numbered steps"
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions"
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J7": {
+      "score": 1,
+      "why": "Text repeats image: 'BotFather replies with Done!...' ; Result restates earlier points"
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule"
+    }
   },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule"
+  "page-12": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J2": {
+      "score": 1,
+      "why": "Missing timeEstimate, Result, and Next steps"
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J4": {
+      "score": 1,
+      "why": "Deploy and webhook procedures are prose, not numbered steps"
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions"
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J9": {
+      "score": 1,
+      "why": "Deploy lead-in embeds why: 'Telegram calls the function without a Supabase JWT, so...'"
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule"
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule"
+    }
   }
- },
- "page-2": {
-  "J1": {
-   "score": 1,
-   "why": "'In this tutorial you will learn how to build...' under '## Introduction'; 'will'"
-  },
-  "J2": {
-   "score": 0,
-   "why": "No Tutorial prefix, Introduction/Requirements/Setup, no numbered phases, Result, Next steps"
-  },
-  "J3": {
-   "score": 1,
-   "why": "Requirements list has no lead-in"
-  },
-  "J4": {
-   "score": 0,
-   "why": "Actions are prose paragraphs, not numbered steps"
-  },
-  "J5": {
-   "score": 1,
-   "why": "Note admonition 'Find the example project on GitHub' is not something a reader might miss"
-  },
-  "J6": {
-   "score": 0,
-   "why": "'you will learn', 'This will create', 'you should see', 'you'll need it later'"
-  },
-  "J7": {
-   "score": 0,
-   "why": "'To check out what the end result will look like, you can test out'; 'Note it down securely'"
-  },
-  "J8": {
-   "score": 1,
-   "why": "Bare-URL link text '[t.me/ElevenLabsScribeBot]'; '[import]'"
-  },
-  "J9": {
-   "score": 1,
-   "why": "Webhook step mixes context: 'Note that the FUNCTION_SECRET is the secret you set'"
-  },
-  "J10": {
-   "score": 0,
-   "why": "'(you can sign up for a free account via database.new)', '(Replacing <...> with respective values)'"
-  },
-  "J11": {
-   "score": 0,
-   "why": "your_api_key, <TELEGRAM_BOT_TOKEN> instead of YOUR_ uppercase"
-  },
-  "J12": {
-   "score": 0,
-   "why": "Alt text just 'BotFather', 'Empty table', 'Set webhook'"
-  }
- },
- "page-3": {
-  "J1": {
-   "score": 2,
-   "why": "Opens by stating the bot the reader builds and what it does"
-  },
-  "J2": {
-   "score": 0,
-   "why": "No Tutorial prefix, Introduction/Setup, no numbered phases, Result, or Next steps"
-  },
-  "J3": {
-   "score": 1,
-   "why": "Prerequisites list has no lead-in"
-  },
-  "J4": {
-   "score": 0,
-   "why": "Actions are prose paragraphs, not numbered steps"
-  },
-  "J5": {
-   "score": 1,
-   "why": "Note admonition 'Find the example project on GitHub' is not something a reader might miss"
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J7": {
-   "score": 1,
-   "why": "Headings echoed by first sentence: 'Create a Supabase project on your machine'"
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[import]' link text is not descriptive"
-  },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J11": {
-   "score": 0,
-   "why": "your_api_key, <TELEGRAM_BOT_TOKEN> instead of YOUR_ uppercase"
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule"
-  }
- },
- "page-4": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J2": {
-   "score": 1,
-   "why": "Missing timeEstimate, Result, and Next steps"
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J4": {
-   "score": 1,
-   "why": "Most steps are prose, not numbered; compound step 'Send..., and follow the prompts'"
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions"
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J7": {
-   "score": 1,
-   "why": "'Run the following command to...' lead-ins; 'BotFather, the Telegram bot that registers other bots'"
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J9": {
-   "score": 1,
-   "why": "'The --no-verify-jwt flag lets Telegram... because' sits in the deploy action"
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule"
-  }
- },
- "page-5": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J2": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J4": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions"
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J9": {
-   "score": 1,
-   "why": "Step 3 and 4 embed why: 'It enables Row Level Security with no policies, so only...'"
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J11": {
-   "score": 1,
-   "why": ".env uses lowercase your_api_key, random_secret; URL uses YOUR_"
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule"
-  }
- },
- "page-6": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J2": {
-   "score": 1,
-   "why": "Missing timeEstimate, Result, and Next steps"
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J4": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions"
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule"
-  }
- },
- "page-7": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J2": {
-   "score": 0,
-   "why": "No description/timeEstimate, no Learn how to, What you'll build, numbered phases, Result, Next steps"
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J4": {
-   "score": 1,
-   "why": "Only the BotFather step is numbered; other procedures are prose"
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions"
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J9": {
-   "score": 1,
-   "why": "Deploy lead-in embeds why: 'Telegram calls the function without a Supabase JWT, so...'"
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule"
-  }
- },
- "page-8": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J2": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J4": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions"
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J9": {
-   "score": 1,
-   "why": "Step 4 appends why: 'Telegram doesn't send a Supabase JWT, so --no-verify-jwt turns off...'"
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule"
-  }
- },
- "page-9": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J2": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J4": {
-   "score": 0,
-   "why": "No numbered steps anywhere; all procedures are prose"
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions"
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J9": {
-   "score": 1,
-   "why": "Deploy lead-in embeds why: 'Telegram calls the function without a Supabase JWT, so...'"
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule"
-  }
- },
- "page-10": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J2": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J4": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions"
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J9": {
-   "score": 1,
-   "why": "Step 5 embeds why: 'Telegram sends it with each request, so the function can reject...'"
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule"
-  }
- },
- "page-11": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J2": {
-   "score": 1,
-   "why": "Test steps sit inside '## Result'; no test phase"
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J4": {
-   "score": 1,
-   "why": "Test actions in Result are prose, not numbered steps"
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions"
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J7": {
-   "score": 1,
-   "why": "Text repeats image: 'BotFather replies with Done!...' ; Result restates earlier points"
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule"
-  }
- },
- "page-12": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J2": {
-   "score": 1,
-   "why": "Missing timeEstimate, Result, and Next steps"
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J4": {
-   "score": 1,
-   "why": "Deploy and webhook procedures are prose, not numbered steps"
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions"
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J9": {
-   "score": 1,
-   "why": "Deploy lead-in embeds why: 'Telegram calls the function without a Supabase JWT, so...'"
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule"
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule"
-  }
- }
 }

@@ -55,6 +55,7 @@ Linted: Address the reader as `you`, Don't refer to the position of something on
   ```mdx
   Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
   ```
+
 - **Model an example on the page's other examples**: Match their names, setup, and length.
 - **Show a file that the reader copies in full**: Use a partial or `$CodeSample`, never a `// ...` stub.
 - **Keep code lines short so the reader doesn't scroll**: Split long shell commands with `\`, and run `pnpm format`.
@@ -93,13 +94,13 @@ Linted: Format headings in sentence case, Put at least one sentence under every 
 - **Document types**: Choose one type first; keep procedures out of explainers, alternatives out of tutorials, and background out of guides.
 - **Choose a template**: Follow the one matching template; if none fits, ask the requester.
 
-| Page purpose | Information type | Template |
-| --- | --- | --- |
-| Learn a topic (explainer) | Concept | `explainer.md` |
-| Finish one task (guide) | Procedure | `how-to-guide.md` |
-| Set up a framework (quickstart) | Procedure | `quickstart.md` |
-| Look up a value (reference) | Fact | `reference.md` |
-| Learn by building (tutorial) | Procedure | `tutorial.md` |
+| Page purpose                    | Information type         | Template             |
+| ------------------------------- | ------------------------ | -------------------- |
+| Learn a topic (explainer)       | Concept                  | `explainer.md`       |
+| Finish one task (guide)         | Procedure                | `how-to-guide.md`    |
+| Set up a framework (quickstart) | Procedure                | `quickstart.md`      |
+| Look up a value (reference)     | Fact                     | `reference.md`       |
+| Learn by building (tutorial)    | Procedure                | `tutorial.md`        |
 | Fix a problem (troubleshooting) | Fact, Process, Procedure | `troubleshooting.md` |
 
 - **Open a guide with a value statement**: Name what the reader can do and why, and move background to an explainer.

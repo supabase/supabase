@@ -25,6 +25,36 @@ const REPLACE = [
   [/\b(Please note that|Note that|Keep in mind that) (\w)/g, (m, p, c) => c.toUpperCase()],
   [/\b(please note that|note that|keep in mind that) /g, ''],
   [/([^!\s[\]])!(\s|$)/g, '$1.$2'],
+  // WORD_LIST spellings with one correct form in prose
+  [/\b([Bb])ack[- ]end(s?)\b/g, '$1ackend$2'],
+  [/\b([Ff])ront[- ]end(s?)\b/g, '$1rontend$2'],
+  [/\b([Cc])ode base(s?)\b/g, '$1odebase$2'],
+  [/\b([Dd])atacenter(s?)\b/g, '$1ata center$2'],
+  [/\b([Dd])atatype(s?)\b/g, '$1ata type$2'],
+  [/\b([Ee])-mail(s?)\b/g, '$1mail$2'],
+  [/\b([Ee])nd point(s?)\b/g, '$1ndpoint$2'],
+  [/\b([Ff])ile name(s?)\b/g, '$1ilename$2'],
+  [/\b([Ff])ilesystem(s?)\b/g, '$1ile system$2'],
+  [/\b([Hh])ard[- ]cod(e|ed|es|ing)\b/g, '$1ardcod$2'],
+  [/\bHTTPs\b/g, 'HTTPS'],
+  [/\b([Ii])n-line\b/g, '$1nline'],
+  [/\b([Kk])ey[/ ]value pair/g, '$1ey-value pair'],
+  [/\b([Ll])ife[- ]cycle(s?)\b/g, '$1ifecycle$2'],
+  [/\b([Mm])icro-services\b/g, '$1icroservices'],
+  [/\b(OAuth2|OAuth 2(?!\.\d)|Oauth)\b/g, 'OAuth 2.0'],
+  [/\b([Tt])ime stamp(s?)\b/g, '$1imestamp$2'],
+  [/\b([Dd])rop-down(s?)\b/g, '$1ropdown$2'],
+  [/\b([Cc])lick on\b/g, '$1lick'],
+  [/\bSupabase dashboard\b/g, 'Supabase Dashboard'],
+  [/\bSupabase platform\b/g, 'Supabase Platform'],
+  [/\b(Shared|Dedicated) Pooler\b/g, (m, k) => `${k} pooler`],
+  [/([a-z,] )(Shared|Dedicated) pooler/g, (m, pre, k) => `${pre}${k.toLowerCase()} pooler`],
+  [/\ban SQL\b/g, 'a SQL'],
+  [/\b([Aa])llows you to\b/g, (m, a) => (a === 'A' ? 'Lets you' : 'lets you')],
+  [/\ballow you to\b/g, 'let you'],
+  [/\bconcurrent clients\b/g, 'concurrent connections'],
+  [/\b(\d+(\.\d+)+)\+(?=[\s.,)]|$)/g, '$1 or later'],
+  [/\b(\d+(\.\d+)*) or (higher|newer|above)\b/g, '$1 or later'],
 ]
 
 const changes = []
@@ -44,9 +74,11 @@ const out = lines.map((line, i) => {
     return fixed
   }
   // Split around inline code so replacements never touch it.
-  const parts = line.split(/(`[^`]*`)/)
+  const parts = line.split(/(`[^`]*`|\]\([^)]*\)|<[^>]*>)/)
   const fixed = parts.map((p) => {
     if (p.startsWith('`')) return p.replace(PH, toPlaceholder)
+    if (p.startsWith('](')) return p.replace(/\]\(https?:\/\/(www\.)?supabase\.com(\/[^)]*)?\)/g, (m, w, path) => `](${path ?? '/'})`)
+    if (p.startsWith('<')) return p
     for (const [re, rep] of REPLACE) p = p.replace(re, rep)
     return p
   }).join('')

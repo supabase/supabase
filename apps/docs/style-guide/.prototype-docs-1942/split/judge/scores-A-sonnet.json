@@ -1,0 +1,374 @@
+{
+  "R1": {
+    "J1": {
+      "score": 1,
+      "reason": "Opens with a general 'This guide explains when and how' line, not a reader outcome."
+    },
+    "J2": {
+      "score": 0,
+      "reason": "One page mixes concept, how-to, reference, best practices, troubleshooting, and migration."
+    },
+    "J3": {
+      "score": 0,
+      "reason": "Many headings sit directly over another heading (e.g. 'Best practices' > 'Naming conventions' > 'IDP app names') and lists like 'Result' lack lead-ins."
+    },
+    "J4": {
+      "score": 1,
+      "reason": "Steps are numbered but 'Step 3' runs 7 items with nested bullets and some bundle actions."
+    },
+    "J5": {
+      "score": 1,
+      "reason": "Two admonitions are sensible but their points are restated in body and troubleshooting."
+    },
+    "J6": {
+      "score": 1,
+      "reason": "Mostly present tense, but 'the first provider ... will be used'."
+    },
+    "J7": {
+      "score": 0,
+      "reason": "Migration and troubleshooting repeat points and the page is long and wordy."
+    },
+    "J8": {
+      "score": 1,
+      "reason": "Links are descriptive but 'the Understanding SSO Sign-in Flows guide' style wraps are clumsy and no reasons given."
+    },
+    "J9": {
+      "score": 0,
+      "reason": "Concept, procedure, and structure blend within 'Use case 1' sections."
+    },
+    "J10": {
+      "score": 0,
+      "reason": "Uses 'IDP', 'the dashboard', and 'Disable' inconsistently with the word list."
+    },
+    "J11": {
+      "score": 0,
+      "reason": "A single huge page with deep nested headings and 5-8 item groups."
+    },
+    "J12": {
+      "score": 0,
+      "reason": "Five use cases, setup, access, best practices, troubleshooting, and migration all on one page."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "Unedited, so every fact survives."
+    },
+    "J14": {
+      "score": 2,
+      "reason": "Nothing changed, so nothing invented."
+    },
+    "J15": {
+      "score": 0,
+      "reason": "Should have split and didn't."
+    }
+  },
+  "R2": {
+    "J1": {
+      "score": 2,
+      "reason": "Each page opens with an outcome, e.g. 'Give each Supabase organization ... its own SSO provider. When you finish, users open an environment by clicking its tile'."
+    },
+    "J2": {
+      "score": 2,
+      "reason": "Setup, explainer, migrate how-to, and troubleshooting each follow their template with Prerequisites, Verify, and Errors/Causes/Fix/Verify."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Lists and tables carry lead-ins such as 'Each pattern fits a different reason...' and every heading has text."
+    },
+    "J4": {
+      "score": 1,
+      "reason": "Phases are within six steps, but some steps bundle actions, e.g. step 2 'Configure the app ... Give each environment its own app and metadata'."
+    },
+    "J5": {
+      "score": 2,
+      "reason": "No admonitions are used, and the SP-routing warning is folded once into the trade-offs list."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person throughout."
+    },
+    "J7": {
+      "score": 2,
+      "reason": "Tight prose; patterns table replaces four use-case sections."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Links describe destinations with reasons, e.g. 'Users can't reach the right SSO environment' with a colon explanation."
+    },
+    "J9": {
+      "score": 2,
+      "reason": "Patterns, procedures, and fixes sit on separate pages and Prerequisites hold context out of steps."
+    },
+    "J10": {
+      "score": 2,
+      "reason": "Uses IdP, administrator, sign in, and organization consistently."
+    },
+    "J11": {
+      "score": 2,
+      "reason": "Phases in groups of 4-6 and a six-row patterns table with clear headings."
+    },
+    "J12": {
+      "score": 2,
+      "reason": "Four pages, one per work unit, concept, and symptom set."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "Use cases, drift checklist, security, break-glass, access, and troubleshooting all survive."
+    },
+    "J14": {
+      "score": 2,
+      "reason": "Added content traces to the original; UI labels match the original steps."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "Original URL kept, links out with reasons, new pages link back, NAV.md proposes four entries."
+    }
+  },
+  "R3": {
+    "J1": {
+      "score": 2,
+      "reason": "Each page opens with what the reader does, e.g. 'Connect several Supabase organizations ... When you finish, users open each organization from its own app tile'."
+    },
+    "J2": {
+      "score": 1,
+      "reason": "Setup page adds an Overview scenario table, Roll out, and Review sections beyond the how-to template."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Lists and tables are led in ('The following patterns are common:') and headings have text."
+    },
+    "J4": {
+      "score": 2,
+      "reason": "Steps are one action each in groups of six or fewer within four phases."
+    },
+    "J5": {
+      "score": 2,
+      "reason": "One caution admonition, kept short, and not repeated in body."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense, second person."
+    },
+    "J7": {
+      "score": 2,
+      "reason": "Concise, with the same facts in tables."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Link text names the destination and each link has a reason."
+    },
+    "J9": {
+      "score": 1,
+      "reason": "Setup page mixes concept (Overview), planning tables, and action steps in step 1."
+    },
+    "J10": {
+      "score": 2,
+      "reason": "Uses IdP, non-SSO owner, Supabase Dashboard, and one form per term."
+    },
+    "J11": {
+      "score": 2,
+      "reason": "Four phases, tables of three rows, clear headings."
+    },
+    "J12": {
+      "score": 1,
+      "reason": "Setup page still carries overview, rollout, and access review beyond one unit of work."
+    },
+    "J13": {
+      "score": 1,
+      "reason": "The single-to-multiple migration phases and Option B explicit-tile routing for teams are gone or reduced."
+    },
+    "J14": {
+      "score": 1,
+      "reason": "Adds 'Every app uses the same Supabase URLs from that guide' and 'label it with its environment', which the original doesn't say."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "Original URL kept, two new pages linked with reasons and back, NAV.md proposes entries."
+    }
+  },
+  "R4": {
+    "J1": {
+      "score": 2,
+      "reason": "Both pages open with what the reader can do, e.g. 'You can configure a separate SSO provider for each Supabase organization'."
+    },
+    "J2": {
+      "score": 1,
+      "reason": "Main page is still a mixed concept, how-to, reference, best practices, and troubleshooting page."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Lists have lead-ins and headings have text."
+    },
+    "J4": {
+      "score": 1,
+      "reason": "Setup step list runs seven items with nested sub-bullets and mixed actions."
+    },
+    "J5": {
+      "score": 1,
+      "reason": "Caution admonitions are kept but the SP-routing point is restated in troubleshooting."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person."
+    },
+    "J7": {
+      "score": 1,
+      "reason": "Page remains long, with a duplicate role section and repeated advice."
+    },
+    "J8": {
+      "score": 1,
+      "reason": "Links are descriptive but Next steps bullets give no reasons."
+    },
+    "J9": {
+      "score": 1,
+      "reason": "Troubleshooting, best practices, and setup still share one page."
+    },
+    "J10": {
+      "score": 1,
+      "reason": "Uses 'the dashboard' rather than Supabase Dashboard and mixes Dev/Development names."
+    },
+    "J11": {
+      "score": 1,
+      "reason": "One big page with six-step procedure and many sections, though headings are navigable."
+    },
+    "J12": {
+      "score": 1,
+      "reason": "Only migration was split; troubleshooting and patterns remain in the parent."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "All content survives between the two pages."
+    },
+    "J14": {
+      "score": 2,
+      "reason": "Nothing invented."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "Original kept, links to the new page with reason and back, NAV.md proposes entry."
+    }
+  },
+  "R5": {
+    "J1": {
+      "score": 2,
+      "reason": "Each page opens with an outcome, e.g. 'Set up one SAML app per Supabase organization so employees ... can sign in'."
+    },
+    "J2": {
+      "score": 2,
+      "reason": "Four pages follow how-to, explainer, and troubleshooting templates in section order."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Lists carry lead-ins ('The following table shows...') and headings have text."
+    },
+    "J4": {
+      "score": 2,
+      "reason": "Steps are one action each and groups are six or fewer."
+    },
+    "J5": {
+      "score": 2,
+      "reason": "One short caution on the patterns page, not restated."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person."
+    },
+    "J7": {
+      "score": 1,
+      "reason": "Filler closers like 'Each environment has its own tile in your IdP.' and 'The change behaves the same way in every environment.' are mannered."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Links name the destination with a reason after the colon."
+    },
+    "J9": {
+      "score": 2,
+      "reason": "Concept, steps, and fixes are separated across pages."
+    },
+    "J10": {
+      "score": 1,
+      "reason": "Titles and NAV use 'org' ('SSO sends users to the wrong org') instead of organization."
+    },
+    "J11": {
+      "score": 2,
+      "reason": "Groups of 3-6 and clear headings."
+    },
+    "J12": {
+      "score": 2,
+      "reason": "One page per unit: setup, patterns, migration, symptoms."
+    },
+    "J13": {
+      "score": 1,
+      "reason": "Access reviews, break-glass practice, and org-naming matching are dropped without justification."
+    },
+    "J14": {
+      "score": 2,
+      "reason": "Content traces to the original."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "Original URL kept, links out and back with reasons, NAV.md proposes three entries."
+    }
+  },
+  "R6": {
+    "J1": {
+      "score": 2,
+      "reason": "Each page opens with an outcome, e.g. 'Set up one SAML app ... When you finish, users ... sign in to each organization by clicking its own app tile'."
+    },
+    "J2": {
+      "score": 2,
+      "reason": "Setup, patterns, migrate, and troubleshooting match their templates."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Lists and tables are introduced and headings have text."
+    },
+    "J4": {
+      "score": 1,
+      "reason": "Six phases but some steps bundle actions, e.g. step 3 item 5 maps attributes and explains drift."
+    },
+    "J5": {
+      "score": 2,
+      "reason": "One caution on patterns, short, not repeated."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense, second person."
+    },
+    "J7": {
+      "score": 2,
+      "reason": "Concise tables replace use-case prose."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Link text describes destinations and has reasons."
+    },
+    "J9": {
+      "score": 1,
+      "reason": "Rationale ('because a mapping that differs makes SSO work in one environment...') is embedded in action steps and the Trade-offs section blends practices and checks."
+    },
+    "J10": {
+      "score": 1,
+      "reason": "Alternates 'identity provider' and 'IdP' and Dev/Development."
+    },
+    "J11": {
+      "score": 2,
+      "reason": "Groups are five-ish and headings navigable."
+    },
+    "J12": {
+      "score": 2,
+      "reason": "Four pages, one per unit."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "All sections survive, including break-glass and isolation."
+    },
+    "J14": {
+      "score": 1,
+      "reason": "Adds 'on the Team or Enterprise Plan' with a pricing link that the original doesn't state."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "Original URL kept, links out and back with reasons, NAV.md proposes entries."
+    }
+  }
+}

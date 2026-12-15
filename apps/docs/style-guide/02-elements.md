@@ -235,10 +235,10 @@ meta="name=display/path.ts"
 
 Wrap two or more code blocks in `<$CodeTabs>` to show them as tabs:
 
-````mdx
+``````mdx
 <$CodeTabs>
 
-```js name=a.js
+`````js name=a.js
 
 #### Make JavaScript and TypeScript compile so type hints show
 
@@ -257,7 +257,7 @@ signed-in reader sees their own values:
 ```mdx
 <ProjectConfigVariables variable="url" />
 <ProjectConfigVariables variable="publishable" />
-```
+`````
 
 ### Tabs
 
@@ -442,3 +442,4 @@ A content listing holds a curated set of links, such as "Get started", "Next ste
 ```mdx
 <ContentListings id="storage-get-started" />
 ```
+``````

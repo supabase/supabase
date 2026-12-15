@@ -1,352 +1,352 @@
 {
- "page-1": {
-  "J1": {
-   "score": 2,
-   "why": "Meets the rule throughout."
+  "page-1": {
+    "J1": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J2": {
+      "score": 1,
+      "why": "Missing timeEstimate, ## Result, ## Next steps; has Learn how to, numbered phases with IDs."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J4": {
+      "score": 1,
+      "why": "'Copy ... and store it securely'; deploy actions are unnumbered prose; 'Replace' bundled into the webhook step."
+    },
+    "J5": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[imports them]' is vague link text; database.new and Deno linked twice."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    }
   },
-  "J2": {
-   "score": 1,
-   "why": "Missing timeEstimate, ## Result, ## Next steps; has Learn how to, numbered phases with IDs."
+  "page-2": {
+    "J1": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J2": {
+      "score": 1,
+      "why": "Missing timeEstimate, ## Result, ## Next steps; otherwise follows the outline."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J4": {
+      "score": 1,
+      "why": "Steps bundle actions: 'find scribe-bot, and copy its URL'; 'Create a .env ... Replace ...'."
+    },
+    "J5": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[imports them]' vague link text; Table Editor linked twice."
+    },
+    "J9": {
+      "score": 1,
+      "why": "Explanation of --no-verify-jwt sits inside the deploy step, mid-procedure."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    }
   },
-  "J3": {
-   "score": 2,
-   "why": "Meets the rule throughout."
+  "page-3": {
+    "J1": {
+      "score": 1,
+      "why": "Opens under 'Introduction' with 'In this tutorial you will learn how to build...'; no value-first restatement or list."
+    },
+    "J2": {
+      "score": 0,
+      "why": "Title lacks 'Tutorial:', no description, unnumbered phases, no What you'll build, Result, Next steps."
+    },
+    "J3": {
+      "score": 1,
+      "why": "'## Requirements' goes straight to a list with no lead-in sentence."
+    },
+    "J4": {
+      "score": 0,
+      "why": "Not numbered: 'run a GET request ... Note that ...'; 'Open the file and add the following SQL'."
+    },
+    "J5": {
+      "score": 1,
+      "why": "Note holds only a GitHub link, nothing a reader might miss."
+    },
+    "J6": {
+      "score": 0,
+      "why": "'you will learn', 'This will create', 'you will receive', 'you should see'."
+    },
+    "J7": {
+      "score": 1,
+      "why": "'Note it down securely for the next step', 'Lastly', 'rather you can', 'Now that you have all your secrets set locally'."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[import]', bare '[t.me/ElevenLabsScribeBot]' text, and 'setup in your favourite IDE'."
+    },
+    "J9": {
+      "score": 1,
+      "why": "Explanations like 'Since Supabase Edge Function uses Deno...' sit inside the action path."
+    },
+    "J10": {
+      "score": 0,
+      "why": "'(you can sign up for a free account via database.new)' and '(Replacing <...> with respective values)'."
+    },
+    "J11": {
+      "score": 0,
+      "why": "'your_api_key', '<TELEGRAM_BOT_TOKEN>', '<PROJECT_REFERENCE>' not YOUR_ uppercase."
+    },
+    "J12": {
+      "score": 0,
+      "why": "Alt text 'BotFather', 'Empty table', 'Set webhook' does not describe the images."
+    }
   },
-  "J4": {
-   "score": 1,
-   "why": "'Copy ... and store it securely'; deploy actions are unnumbered prose; 'Replace' bundled into the webhook step."
+  "page-4": {
+    "J1": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J2": {
+      "score": 1,
+      "why": "Missing timeEstimate, ## Result, ## Next steps; adds knowledge prerequisite."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J4": {
+      "score": 1,
+      "why": "Step 1 puts condition after instruction; step 5 bundles create, replace; webhook step has several actions."
+    },
+    "J5": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[import them]' is vague link text; Table Editor linked twice."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    }
   },
-  "J5": {
-   "score": 2,
-   "why": "Meets the rule throughout."
+  "page-5": {
+    "J1": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J2": {
+      "score": 1,
+      "why": "Missing timeEstimate, ## Result, ## Next steps; otherwise follows the outline."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J4": {
+      "score": 1,
+      "why": "Mostly single-action subsections, but 'Open the migration file, and add' and webhook bundle actions."
+    },
+    "J5": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[import them]' is vague link text."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    }
   },
-  "J6": {
-   "score": 2,
-   "why": "Meets the rule throughout."
+  "page-6": {
+    "J1": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J2": {
+      "score": 0,
+      "why": "No description or timeEstimate, no Learn how to list, no What you'll build, unnumbered phases ('## Setup'), no Result."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J4": {
+      "score": 1,
+      "why": "Only the BotFather list is numbered; 'Open the file and add the following SQL' bundles two actions."
+    },
+    "J5": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J8": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    }
   },
-  "J7": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[imports them]' is vague link text; database.new and Deno linked twice."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Meets the rule throughout."
+  "page-7": {
+    "J1": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J2": {
+      "score": 1,
+      "why": "Missing timeEstimate, Result, Next steps; description is 145 characters, under 150."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J4": {
+      "score": 1,
+      "why": "'Copy the bot token ... and store it securely'; webhook step has replace after the instruction."
+    },
+    "J5": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[import them]' is vague link text."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Meets the rule throughout."
+    }
   }
- },
- "page-2": {
-  "J1": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J2": {
-   "score": 1,
-   "why": "Missing timeEstimate, ## Result, ## Next steps; otherwise follows the outline."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J4": {
-   "score": 1,
-   "why": "Steps bundle actions: 'find scribe-bot, and copy its URL'; 'Create a .env ... Replace ...'."
-  },
-  "J5": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[imports them]' vague link text; Table Editor linked twice."
-  },
-  "J9": {
-   "score": 1,
-   "why": "Explanation of --no-verify-jwt sits inside the deploy step, mid-procedure."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  }
- },
- "page-3": {
-  "J1": {
-   "score": 1,
-   "why": "Opens under 'Introduction' with 'In this tutorial you will learn how to build...'; no value-first restatement or list."
-  },
-  "J2": {
-   "score": 0,
-   "why": "Title lacks 'Tutorial:', no description, unnumbered phases, no What you'll build, Result, Next steps."
-  },
-  "J3": {
-   "score": 1,
-   "why": "'## Requirements' goes straight to a list with no lead-in sentence."
-  },
-  "J4": {
-   "score": 0,
-   "why": "Not numbered: 'run a GET request ... Note that ...'; 'Open the file and add the following SQL'."
-  },
-  "J5": {
-   "score": 1,
-   "why": "Note holds only a GitHub link, nothing a reader might miss."
-  },
-  "J6": {
-   "score": 0,
-   "why": "'you will learn', 'This will create', 'you will receive', 'you should see'."
-  },
-  "J7": {
-   "score": 1,
-   "why": "'Note it down securely for the next step', 'Lastly', 'rather you can', 'Now that you have all your secrets set locally'."
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[import]', bare '[t.me/ElevenLabsScribeBot]' text, and 'setup in your favourite IDE'."
-  },
-  "J9": {
-   "score": 1,
-   "why": "Explanations like 'Since Supabase Edge Function uses Deno...' sit inside the action path."
-  },
-  "J10": {
-   "score": 0,
-   "why": "'(you can sign up for a free account via database.new)' and '(Replacing <...> with respective values)'."
-  },
-  "J11": {
-   "score": 0,
-   "why": "'your_api_key', '<TELEGRAM_BOT_TOKEN>', '<PROJECT_REFERENCE>' not YOUR_ uppercase."
-  },
-  "J12": {
-   "score": 0,
-   "why": "Alt text 'BotFather', 'Empty table', 'Set webhook' does not describe the images."
-  }
- },
- "page-4": {
-  "J1": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J2": {
-   "score": 1,
-   "why": "Missing timeEstimate, ## Result, ## Next steps; adds knowledge prerequisite."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J4": {
-   "score": 1,
-   "why": "Step 1 puts condition after instruction; step 5 bundles create, replace; webhook step has several actions."
-  },
-  "J5": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[import them]' is vague link text; Table Editor linked twice."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  }
- },
- "page-5": {
-  "J1": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J2": {
-   "score": 1,
-   "why": "Missing timeEstimate, ## Result, ## Next steps; otherwise follows the outline."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J4": {
-   "score": 1,
-   "why": "Mostly single-action subsections, but 'Open the migration file, and add' and webhook bundle actions."
-  },
-  "J5": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[import them]' is vague link text."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  }
- },
- "page-6": {
-  "J1": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J2": {
-   "score": 0,
-   "why": "No description or timeEstimate, no Learn how to list, no What you'll build, unnumbered phases ('## Setup'), no Result."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J4": {
-   "score": 1,
-   "why": "Only the BotFather list is numbered; 'Open the file and add the following SQL' bundles two actions."
-  },
-  "J5": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J8": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  }
- },
- "page-7": {
-  "J1": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J2": {
-   "score": 1,
-   "why": "Missing timeEstimate, Result, Next steps; description is 145 characters, under 150."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J4": {
-   "score": 1,
-   "why": "'Copy the bot token ... and store it securely'; webhook step has replace after the instruction."
-  },
-  "J5": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[import them]' is vague link text."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Meets the rule throughout."
-  }
- }
 }

@@ -42,14 +42,14 @@ The linter in [README](./README.md#lint-the-page) enforces mechanical rules.
 
 - Choose one template from the following table; if none fits, ask the requester.
 
-| Purpose | Template |
-| --- | --- |
-| Learn a topic | [explainer](./templates/explainer.md) |
-| Finish one task | [how-to-guide](./templates/how-to-guide.md) |
-| Set up a framework | [quickstart](./templates/quickstart.md) |
-| Look up a value | [reference](./templates/reference.md) |
-| Learn by building | [tutorial](./templates/tutorial.md) |
-| Fix a problem | [troubleshooting](./templates/troubleshooting.md) |
+| Purpose            | Template                                          |
+| ------------------ | ------------------------------------------------- |
+| Learn a topic      | [explainer](./templates/explainer.md)             |
+| Finish one task    | [how-to-guide](./templates/how-to-guide.md)       |
+| Set up a framework | [quickstart](./templates/quickstart.md)           |
+| Look up a value    | [reference](./templates/reference.md)             |
+| Learn by building  | [tutorial](./templates/tutorial.md)               |
+| Fix a problem      | [troubleshooting](./templates/troubleshooting.md) |
 
 - Keep procedures out of explainers and background out of guides.
 - Open a guide by naming what the reader can do and why.

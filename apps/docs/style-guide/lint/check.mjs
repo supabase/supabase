@@ -1,9 +1,10 @@
 // PROTOTYPE (DOCS-1942): throwaway compliance checker for mechanical style-guide rules.
 // Usage: node check.mjs <file.mdx> [--json]
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { checkV3, V3 } from './rules-v3.mjs'
 
-const src = readFileSync(process.argv[2], 'utf8')
-const asJson = process.argv.includes('--json')
+export function checkSource(src, file = '') {
 
 const fm = (src.match(/^---\n[\s\S]*?\n---\n/) ?? [''])[0]
 const body = src.slice(fm.length)
@@ -82,7 +83,7 @@ if (title) {
   const bare = title.replace(/^Tutorial:\s*/, "")
   const tcaps = bare.split(/\s+/).slice(1).filter((t) => /^[A-Z][a-z]/.test(t) && !KEEP_CAPS.test(t.replace(/[^\w.]/g, "")))
   if (tcaps.length) findings.push({ rule: "sentence-case", cite: "03-page-structure#title", line: 2, match: title })
-  if (bare.length > 35) findings.push({ rule: "title-length", cite: "03-page-structure#title", line: 2, match: title })
+  if (bare.length > 35 && !/topics:[\s\S]*?troubleshooting/i.test(fm) && !/^##\s+(Diagnose|Errors)\s*$/m.test(body)) findings.push({ rule: "title-length", cite: "03-page-structure#title", line: 2, match: title })
 }
 // How-to template: optional section is ## Prerequisites
 for (const h of headingIdx) if (/^##\s+(Before you begin|Requirements)\b/i.test(h.raw))
@@ -181,15 +182,24 @@ if (title && /^Tutorial:/.test(title)) {
   for (const need of ['Result', 'Next steps']) if (!h2.some((l) => new RegExp(`^##\\s+${need}\\s*$`).test(l))) push('tutorial-template', T, 0, `missing ## ${need}`)
 }
 
+const v3 = checkV3(src, prose)
+findings.push(...v3.findings)
+
 const V1 = ['filler', 'marketing', 'first-person', 'concise', 'abbreviations', 'timeless', 'position', 'link-origin', 'bare-url-link', 'link-text', 'no-blockquote', 'image-alt', 'sentence-case', 'text-under-heading', 'single-item-list', 'lowercase-sql', 'diagram-a11y', 'title-length', 'prerequisites-heading']
 const V2 = ['present-tense', 'exclamation', 'filler-phrase', 'long-parenthetical', 'second-person', 'placeholder-heading', 'list-lead-in', 'table-lead-in', 'placeholder-format', 'frontmatter-description', 'title-gerund', 'tutorial-template']
-const ALL = [...V1, ...V2]
+const ALL = [...V1, ...V2, ...V3]
 const byRule = Object.fromEntries(ALL.map((r) => [r, findings.filter((f) => f.rule === r).length]))
 const passed = (set) => `${set.filter((r) => byRule[r] === 0).length}/${set.length}`
-const summary = { file: process.argv[2], violations: findings.length, rulesPassed: passed(ALL), v1Passed: passed(V1), v2Passed: passed(V2), byRule }
+const summary = { file, type: v3.type, violations: findings.length, rulesPassed: passed(ALL), v1Passed: passed(V1), v2Passed: passed(V2), v3Passed: passed(V3), byRule }
+return { summary, findings }
+}
 
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const { summary, findings } = checkSource(readFileSync(process.argv[2], 'utf8'), process.argv[2])
+const asJson = process.argv.includes('--json')
 if (asJson) console.log(JSON.stringify({ summary, findings }, null, 2))
 else {
   for (const f of findings) console.log(`${f.line}\t${f.rule}\t${f.match}`)
   console.log(JSON.stringify(summary))
+}
 }

@@ -1,552 +1,552 @@
 {
- "page-1": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule throughout."
+  "page-1": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J2": {
+      "score": 1,
+      "why": "No timeEstimate, no Result or Next steps sections; ends at test."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J4": {
+      "score": 1,
+      "why": "Many actions unnumbered: 'supabase init', function creation, .env, deploy as prose."
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[imports them]' link text doesn't describe destination."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    }
   },
-  "J2": {
-   "score": 1,
-   "why": "No timeEstimate, no Result or Next steps sections; ends at test."
+  "page-2": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J2": {
+      "score": 0,
+      "why": "No 'Tutorial:' title, Learn how to, What you'll build, numbered phases, Result, Next steps."
+    },
+    "J3": {
+      "score": 0,
+      "why": "Prerequisites, BotFather steps, migration steps, Test the bot lists follow headings with no lead-in."
+    },
+    "J4": {
+      "score": 1,
+      "why": "Mix of numbered steps and unnumbered prose actions; step 2 bundles two actions."
+    },
+    "J5": {
+      "score": 1,
+      "why": "Note admonition only holds a GitHub link; nothing a reader might miss."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[import them]' link text is not descriptive."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J11": {
+      "score": 0,
+      "why": "'your_api_key', '<TELEGRAM_BOT_TOKEN>', '<PROJECT_REFERENCE>' use lowercase or angle brackets."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    }
   },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule throughout."
+  "page-3": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J2": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J4": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J5": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    }
   },
-  "J4": {
-   "score": 1,
-   "why": "Many actions unnumbered: 'supabase init', function creation, .env, deploy as prose."
+  "page-4": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J2": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J4": {
+      "score": 1,
+      "why": "Phase 1 step 1 bundles open BotFather, run command, follow prompts, copy and store token."
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    }
   },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions."
+  "page-5": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J2": {
+      "score": 0,
+      "why": "No Tutorial: title, Learn how to, numbered phases, Result or Next steps; uses 'Introduction'/'Requirements'."
+    },
+    "J3": {
+      "score": 1,
+      "why": "'Requirements' list follows heading with no lead-in."
+    },
+    "J4": {
+      "score": 0,
+      "why": "Actions in prose: 'Next, create...', 'Lastly, run the following command'."
+    },
+    "J5": {
+      "score": 1,
+      "why": "Note admonition holds only a GitHub link."
+    },
+    "J6": {
+      "score": 0,
+      "why": "'you will learn', 'you will receive', 'This will create'."
+    },
+    "J7": {
+      "score": 0,
+      "why": "'you can test out', 'Now that you have all your secrets set locally, you can run'."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[t.me/ElevenLabsScribeBot]' URL as link text; 'import' link."
+    },
+    "J9": {
+      "score": 1,
+      "why": "Function URL note and webhook explanation mixed into action prose."
+    },
+    "J10": {
+      "score": 0,
+      "why": "'(you can sign up for a free account via database.new)', '(Replacing <...> with respective values)'."
+    },
+    "J11": {
+      "score": 0,
+      "why": "'your_api_key', '<TELEGRAM_BOT_TOKEN>' placeholders."
+    },
+    "J12": {
+      "score": 0,
+      "why": "Alt text is just 'BotFather', 'Empty table', 'Set webhook'."
+    }
   },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule throughout."
+  "page-6": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J2": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J4": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J5": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    }
   },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule throughout."
+  "page-7": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J2": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J4": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J7": {
+      "score": 1,
+      "why": "Row Level Security point stated twice; 'You see the code run when you deploy it.' is filler."
+    },
+    "J8": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    }
   },
-  "J8": {
-   "score": 1,
-   "why": "'[imports them]' link text doesn't describe destination."
+  "page-8": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J2": {
+      "score": 2,
+      "why": "Redundant subtitle alongside description; otherwise matches template."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J4": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[import them]' link text is not descriptive."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J11": {
+      "score": 1,
+      "why": ".env uses 'your_api_key', 'your_bot_token', 'random_secret' without YOUR_ prefix."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    }
   },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule throughout."
+  "page-9": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J2": {
+      "score": 1,
+      "why": "No timeEstimate, no Result or Next steps sections."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J4": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[imports them]' link text is not descriptive."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    }
   },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule throughout."
+  "page-10": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J2": {
+      "score": 1,
+      "why": "No timeEstimate, no Result or Next steps; phase 1 is only h3 prose subsections."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J4": {
+      "score": 1,
+      "why": "Setup, deploy and secrets actions are unnumbered prose sections."
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[import them]' link text is not descriptive."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    }
   },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule throughout."
+  "page-11": {
+    "J1": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J2": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J3": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J4": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J5": {
+      "score": 2,
+      "why": "No admonitions."
+    },
+    "J6": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J7": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J8": {
+      "score": 1,
+      "why": "'[import them]' link text is not descriptive."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J10": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J11": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    },
+    "J12": {
+      "score": 2,
+      "why": "Follows the rule throughout."
+    }
   }
- },
- "page-2": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J2": {
-   "score": 0,
-   "why": "No 'Tutorial:' title, Learn how to, What you'll build, numbered phases, Result, Next steps."
-  },
-  "J3": {
-   "score": 0,
-   "why": "Prerequisites, BotFather steps, migration steps, Test the bot lists follow headings with no lead-in."
-  },
-  "J4": {
-   "score": 1,
-   "why": "Mix of numbered steps and unnumbered prose actions; step 2 bundles two actions."
-  },
-  "J5": {
-   "score": 1,
-   "why": "Note admonition only holds a GitHub link; nothing a reader might miss."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[import them]' link text is not descriptive."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J11": {
-   "score": 0,
-   "why": "'your_api_key', '<TELEGRAM_BOT_TOKEN>', '<PROJECT_REFERENCE>' use lowercase or angle brackets."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  }
- },
- "page-3": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J2": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J4": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J5": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  }
- },
- "page-4": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J2": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J4": {
-   "score": 1,
-   "why": "Phase 1 step 1 bundles open BotFather, run command, follow prompts, copy and store token."
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  }
- },
- "page-5": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J2": {
-   "score": 0,
-   "why": "No Tutorial: title, Learn how to, numbered phases, Result or Next steps; uses 'Introduction'/'Requirements'."
-  },
-  "J3": {
-   "score": 1,
-   "why": "'Requirements' list follows heading with no lead-in."
-  },
-  "J4": {
-   "score": 0,
-   "why": "Actions in prose: 'Next, create...', 'Lastly, run the following command'."
-  },
-  "J5": {
-   "score": 1,
-   "why": "Note admonition holds only a GitHub link."
-  },
-  "J6": {
-   "score": 0,
-   "why": "'you will learn', 'you will receive', 'This will create'."
-  },
-  "J7": {
-   "score": 0,
-   "why": "'you can test out', 'Now that you have all your secrets set locally, you can run'."
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[t.me/ElevenLabsScribeBot]' URL as link text; 'import' link."
-  },
-  "J9": {
-   "score": 1,
-   "why": "Function URL note and webhook explanation mixed into action prose."
-  },
-  "J10": {
-   "score": 0,
-   "why": "'(you can sign up for a free account via database.new)', '(Replacing <...> with respective values)'."
-  },
-  "J11": {
-   "score": 0,
-   "why": "'your_api_key', '<TELEGRAM_BOT_TOKEN>' placeholders."
-  },
-  "J12": {
-   "score": 0,
-   "why": "Alt text is just 'BotFather', 'Empty table', 'Set webhook'."
-  }
- },
- "page-6": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J2": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J4": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J5": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  }
- },
- "page-7": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J2": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J4": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J7": {
-   "score": 1,
-   "why": "Row Level Security point stated twice; 'You see the code run when you deploy it.' is filler."
-  },
-  "J8": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  }
- },
- "page-8": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J2": {
-   "score": 2,
-   "why": "Redundant subtitle alongside description; otherwise matches template."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J4": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[import them]' link text is not descriptive."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J11": {
-   "score": 1,
-   "why": ".env uses 'your_api_key', 'your_bot_token', 'random_secret' without YOUR_ prefix."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  }
- },
- "page-9": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J2": {
-   "score": 1,
-   "why": "No timeEstimate, no Result or Next steps sections."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J4": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[imports them]' link text is not descriptive."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  }
- },
- "page-10": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J2": {
-   "score": 1,
-   "why": "No timeEstimate, no Result or Next steps; phase 1 is only h3 prose subsections."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J4": {
-   "score": 1,
-   "why": "Setup, deploy and secrets actions are unnumbered prose sections."
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[import them]' link text is not descriptive."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  }
- },
- "page-11": {
-  "J1": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J2": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J3": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J4": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J5": {
-   "score": 2,
-   "why": "No admonitions."
-  },
-  "J6": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J7": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J8": {
-   "score": 1,
-   "why": "'[import them]' link text is not descriptive."
-  },
-  "J9": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J10": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J11": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  },
-  "J12": {
-   "score": 2,
-   "why": "Follows the rule throughout."
-  }
- }
 }
