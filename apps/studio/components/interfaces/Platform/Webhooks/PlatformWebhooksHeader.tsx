@@ -7,10 +7,10 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from 'ui'
+import { PageBreadcrumbs } from 'ui-patterns/PageBreadcrumbs'
 import {
   PageHeader,
   PageHeaderAside,
-  PageHeaderBreadcrumb,
   PageHeaderDescription,
   PageHeaderMeta,
   PageHeaderSummary,
@@ -43,9 +43,9 @@ export const PlatformWebhooksHeader = ({
   featureKey,
 }: PlatformWebhooksHeaderProps) => {
   return (
-    <PageHeader size="default" className="pb-6">
+    <>
       {hasSelectedEndpoint && (
-        <PageHeaderBreadcrumb>
+        <PageBreadcrumbs slotClassName="sticky top-0 z-20 bg-sidebar">
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
@@ -57,30 +57,37 @@ export const PlatformWebhooksHeader = ({
               <BreadcrumbPage>Endpoint</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
-        </PageHeaderBreadcrumb>
+        </PageBreadcrumbs>
       )}
-      <PageHeaderMeta>
-        <PageHeaderSummary className="min-w-0">
-          <PageHeaderTitle className="min-w-0 w-full">
-            <span className="flex w-full min-w-0 items-center gap-x-4">
-              <span className="block min-w-0 truncate leading-tight">{headerTitle}</span>
-              {hasSelectedEndpoint && endpointStatus && (
-                <Badge
-                  className="shrink-0 self-center"
-                  variant={endpointStatus === 'enabled' ? 'success' : 'default'}
-                >
+      <PageHeader size="default" className={hasSelectedEndpoint ? 'border-b py-4' : 'pb-6'}>
+        <PageHeaderMeta>
+          <PageHeaderSummary className="min-w-0">
+            <PageHeaderTitle className="flex min-w-0 items-center gap-x-4">
+              <span className="min-w-0 truncate leading-tight" title={headerTitle}>
+                {headerTitle}
+              </span>
+              {!hasSelectedEndpoint && <FeaturePreviewBadge featureKey={featureKey} />}
+            </PageHeaderTitle>
+            {headerDescription && (
+              <PageHeaderDescription>{headerDescription}</PageHeaderDescription>
+            )}
+            {endpointStatus && (
+              <PageHeaderDescription>
+                <Badge variant={endpointStatus === 'enabled' ? 'success' : 'default'}>
                   {endpointStatus === 'enabled' ? 'Enabled' : 'Disabled'}
                 </Badge>
-              )}
-              {!hasSelectedEndpoint && <FeaturePreviewBadge featureKey={featureKey} />}
-            </span>
-          </PageHeaderTitle>
-          <PageHeaderDescription>{headerDescription}</PageHeaderDescription>
-        </PageHeaderSummary>
-        <PageHeaderAside>
-          {hasSelectedEndpoint ? endpointActions : <DocsButton href="https://supabase.com/docs" />}
-        </PageHeaderAside>
-      </PageHeaderMeta>
-    </PageHeader>
+              </PageHeaderDescription>
+            )}
+          </PageHeaderSummary>
+          <PageHeaderAside>
+            {hasSelectedEndpoint ? (
+              endpointActions
+            ) : (
+              <DocsButton href="https://supabase.com/docs" />
+            )}
+          </PageHeaderAside>
+        </PageHeaderMeta>
+      </PageHeader>
+    </>
   )
 }

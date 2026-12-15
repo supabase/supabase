@@ -106,7 +106,7 @@ export const PlatformWebhooksDeliveryDetailsSheet = ({
                         className="text-xs"
                       />
                     ) : (
-                      <span className="text-xs text-foreground-muted">–</span>
+                      <span className="text-xs text-foreground-muted">No response</span>
                     )}
                   </div>
                 </CardContent>
@@ -132,7 +132,7 @@ export const PlatformWebhooksDeliveryDetailsSheet = ({
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm text-foreground-light">Event ID</p>
-                    <code>{selectedDelivery.id}</code>
+                    <code>{selectedDelivery.eventId}</code>
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm text-foreground-light">Event timestamp</p>
@@ -178,7 +178,7 @@ export const PlatformWebhooksDeliveryDetailsSheet = ({
                         className="text-xs"
                       />
                     ) : (
-                      <span className="text-xs text-foreground-muted">–</span>
+                      <span className="text-xs text-foreground-muted">No response</span>
                     )}
                   </div>
                   <div className="space-y-2">
