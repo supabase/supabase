@@ -481,11 +481,13 @@ test.describe('SQL Editor', () => {
     // anything, so stub the failing query with the platform's error shape. `LINE` is derived from
     // the SQL the editor actually sent, as Postgres does, so a selection reports a relative line.
     const typoQuery = 'selec 3;'
+    const sentQueries: string[] = []
     const handleQuery = async (route: Route) => {
       const sent: string | undefined = route.request().postDataJSON()?.query
       if (!sent?.includes(typoQuery) || sent.trim().toLowerCase().startsWith('explain')) {
         return route.continue()
       }
+      sentQueries.push(sent)
       const line = sent.split('\n').findIndex((l) => l.includes(typoQuery)) + 1
       const message = 'syntax error at or near "selec"'
       await route.fulfill({
@@ -535,6 +537,14 @@ test.describe('SQL Editor', () => {
       })
       await page.getByTestId('sql-run-button').click()
       await runSelectionPromise
+      expect(sentQueries, 'Both runs should reach the stubbed query').toHaveLength(2)
+      expect(sentQueries[1], 'The second run should submit the selected lines').toContain(
+        `select 2;\n${typoQuery}\nselect 4;`
+      )
+      expect(
+        sentQueries[1],
+        'The second run should not submit the unselected first line'
+      ).not.toContain('select 1;')
       await expect(
         highlightedLine,
         'Running a selection should highlight the error line, not the line below it'
