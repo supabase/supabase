@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/react'
 import type { ErrorInfo } from 'react'
 
 import { getChunkLoadReloadDecision, isChunkLoadError } from '@/lib/chunk-load-error'
-import { IS_STAGING_OR_PREVIEW } from '@/lib/constants'
+import { METRICS_ENVIRONMENT } from '@/lib/constants'
 import { sendFrontendMetric } from '@/lib/frontend-metrics'
 
 const countedErrors = new WeakSet<object>()
@@ -12,7 +12,7 @@ const countedErrors = new WeakSet<object>()
  * that reach the crash screen, not for ones recovered by an automatic reload.
  */
 export function reportGlobalCrashMetric(error: unknown) {
-  if (!IS_STAGING_OR_PREVIEW) return
+  if (METRICS_ENVIRONMENT === undefined) return
   try {
     if (typeof error === 'object' && error !== null) {
       if (countedErrors.has(error)) return

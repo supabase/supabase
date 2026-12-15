@@ -13,7 +13,6 @@ import {
 import { useChartHighlight } from '@/components/ui/Charts/useChartHighlight'
 
 export type BaseChartSchema = { timestamp: number; [key: string]: number }
-export const description = 'A stacked bar chart'
 
 interface TimelineChartProps<TChart extends BaseChartSchema> {
   className?: string

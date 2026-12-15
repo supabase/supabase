@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { components } from 'api-types'
 
 import { replicaKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
@@ -14,7 +13,6 @@ export enum ReplicaInitializationStatus {
   Failed = 'failed',
 }
 
-export type DatabaseStatus = components['schemas']['DatabaseStatusResponse_Output']
 export type DatabaseInitEstimations = {
   baseBackupDownloadEstimateSeconds: number
   walArchiveReplayEstimateSeconds: number

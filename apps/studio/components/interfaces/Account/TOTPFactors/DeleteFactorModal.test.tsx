@@ -207,7 +207,7 @@ describe('DeleteFactorModal identity verification', () => {
       screen.getByRole('textbox', { name: 'Authentication code' })
     ).not.toHaveAccessibleDescription(/From your authenticator app/)
   })
-  test('verification comes before explicit confirmation and removal deletes codes first', async () => {
+  test('verification comes before explicit confirmation and removal', async () => {
     const assurance = vi.spyOn(auth.mfa, 'getAuthenticatorAssuranceLevel')
     assurance.mockResolvedValueOnce({
       data: { currentLevel: 'aal1', nextLevel: 'aal2', currentAuthenticationMethods: [] },
@@ -236,9 +236,6 @@ describe('DeleteFactorModal identity verification', () => {
     expect(auth.mfa.recoveryCodes.unenroll).not.toHaveBeenCalled()
     await clickRemove()
     await waitFor(() => expect(auth.mfa.unenroll).toHaveBeenCalledOnce())
-    expect(vi.mocked(auth.mfa.recoveryCodes.unenroll).mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(auth.mfa.unenroll).mock.invocationCallOrder[0]
-    )
   })
   test('failed verification shows an error and does not delete anything', async () => {
     vi.spyOn(auth.mfa, 'challengeAndVerify').mockResolvedValue({
@@ -311,7 +308,7 @@ describe('DeleteFactorModal identity verification', () => {
   })
 })
 
-describe('authenticator removal failures', () => {
+describe('last authenticator removal', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     vi.spyOn(auth.mfa, 'getAuthenticatorAssuranceLevel').mockResolvedValue({
@@ -319,52 +316,40 @@ describe('authenticator removal failures', () => {
       error: null,
     })
   })
-  test('keeps the dialog open if recovery code removal fails', async () => {
+  // The API removes recovery codes with the last authenticator and refuses to delete them from a
+  // session verified with a recovery code, which is how a user who lost their authenticator signs in
+  test('removes the last authenticator without deleting recovery codes first', async () => {
     vi.spyOn(auth.mfa.recoveryCodes, 'getStatus').mockResolvedValue(availableCodes)
-    const unenroll = vi.spyOn(auth.mfa, 'unenroll')
-    vi.spyOn(auth.mfa.recoveryCodes, 'unenroll').mockResolvedValue({
+    const unenroll = vi
+      .spyOn(auth.mfa, 'unenroll')
+      .mockResolvedValue({ data: { id: 'factor-a' }, error: null })
+    const unenrollCodes = vi.spyOn(auth.mfa.recoveryCodes, 'unenroll').mockResolvedValue({
       data: null,
-      error: new AuthApiError('Codes could not be removed', 500, 'unexpected_failure'),
+      error: new AuthApiError('Recovery codes in use', 422, 'mfa_recovery_codes_in_use'),
     })
     const { onClose } = renderDeletion({
       factorId: 'factor-a',
       seededFactors: [{ ...authenticator, id: 'factor-a' }],
     })
+    expect(await screen.findByText('Your recovery codes will be removed too')).toBeInTheDocument()
     await clickRemove()
-    expect(await screen.findByText(/Codes could not be removed/)).toBeInTheDocument()
-    expect(unenroll).not.toHaveBeenCalled()
-    expect(onClose).not.toHaveBeenCalled()
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(unenroll).toHaveBeenCalledWith({ factorId: 'factor-a' })
+    expect(unenrollCodes).not.toHaveBeenCalled()
   })
 
-  test('retries factor removal without removing recovery codes a second time', async () => {
-    // Removing the codes invalidates their status, which then reports them as gone
-    vi.spyOn(auth.mfa.recoveryCodes, 'getStatus')
-      .mockResolvedValueOnce(availableCodes)
-      .mockResolvedValue(unenrolledCodes)
-    const unenroll = vi
-      .spyOn(auth.mfa, 'unenroll')
-      .mockResolvedValueOnce({
-        data: null,
-        error: new AuthApiError('Authenticator could not be removed', 500, 'unexpected_failure'),
-      })
-      .mockResolvedValueOnce({ data: { id: 'factor-a' }, error: null })
-    const unenrollCodes = vi
-      .spyOn(auth.mfa.recoveryCodes, 'unenroll')
-      .mockResolvedValue({ data: { id: 'codes-a' }, error: null })
+  test('keeps the dialog open if removal fails', async () => {
+    vi.spyOn(auth.mfa.recoveryCodes, 'getStatus').mockResolvedValue(availableCodes)
+    vi.spyOn(auth.mfa, 'unenroll').mockResolvedValue({
+      data: null,
+      error: new AuthApiError('Authenticator could not be removed', 500, 'unexpected_failure'),
+    })
     const { onClose } = renderDeletion({
       factorId: 'factor-a',
       seededFactors: [{ ...authenticator, id: 'factor-a' }],
     })
     await clickRemove()
     expect(await screen.findByText(/Authenticator could not be removed/)).toBeInTheDocument()
-    expect(
-      screen.getByText(/Your recovery codes were removed, but your MFA method is still active/)
-    ).toBeInTheDocument()
-    expect(screen.getByText('Your recovery codes will be removed too')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'contact support' })).toBeInTheDocument()
-    await clickRemove()
-    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
-    expect(unenrollCodes).toHaveBeenCalledOnce()
-    expect(unenroll).toHaveBeenCalledTimes(2)
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

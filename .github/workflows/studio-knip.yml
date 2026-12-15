@@ -61,5 +61,11 @@ jobs:
 
       # `symbols` keeps the readable table in the job log, `github-actions` adds
       # the same findings as inline PR annotations.
-      - name: Run knip
+      # Run both modes: default catches unused test helpers and devDependencies;
+      # `--production` excludes tests so dead production code kept alive only by
+      # tests is caught too.
+      - name: Run knip (default)
         run: pnpm knip --workspace apps/studio --no-progress --reporter symbols --reporter github-actions
+
+      - name: Run knip (production)
+        run: pnpm knip --workspace apps/studio --production --no-progress --reporter symbols --reporter github-actions
