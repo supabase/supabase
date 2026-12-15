@@ -40,10 +40,12 @@ function PipelineCreationPage() {
   const { isEnabled, isLoading } = usePipelineCreationPreview()
   const { isHighAvailability, isPending } = useHighAvailability()
   const canUseReplication = useIsFeatureEnabled('database:replication')
+
   const bigQuery = useIsPipelinesBigQueryEnabled()
   const duckLake = useIsPipelinesDuckLakeEnabled()
   const snowflake = useIsPipelinesSnowflakeEnabled()
   const clickHouse = useIsPipelinesClickHouseEnabled()
+
   const [admittedProjectRef, setAdmittedProjectRef] = useState<string>()
 
   const isProjectAccessLoading =
@@ -65,6 +67,7 @@ function PipelineCreationPage() {
 
   const isAccessLoading = !ref || isProjectAccessLoading || isSourceAvailabilityPending
   const canOpenFlow = canAccessFlow && hasSource
+
   // A project lookup retry must not discard an open wizard's form.
   if (canOpenFlow && ref !== admittedProjectRef) setAdmittedProjectRef(ref)
 

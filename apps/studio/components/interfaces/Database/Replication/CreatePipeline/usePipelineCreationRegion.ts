@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { usePreferredPipelineClusterId } from '../usePreferredPipelineClusterId'
 import { useSetUpPipelineRegionSource } from './useSetUpPipelineRegionSource'
@@ -36,28 +36,15 @@ export const usePipelineCreationRegion = (projectRef: string | undefined) => {
     return (await setUpRegionSource(clusterId)) && canUseRegion()
   }, [canUseRegion, placement, clusterId, databaseRegion, setUpRegionSource])
 
-  return useMemo(
-    () => ({
-      preferred,
-      clusterId,
-      databaseRegion,
-      isRegionReady,
-      canUseRegion,
-      sourceId,
-      prepareRegion,
-      isCreatingSource,
-      regionError,
-    }),
-    [
-      preferred,
-      clusterId,
-      databaseRegion,
-      isRegionReady,
-      canUseRegion,
-      sourceId,
-      prepareRegion,
-      isCreatingSource,
-      regionError,
-    ]
-  )
+  return {
+    preferred,
+    clusterId,
+    databaseRegion,
+    isRegionReady,
+    canUseRegion,
+    sourceId,
+    prepareRegion,
+    isCreatingSource,
+    regionError,
+  }
 }

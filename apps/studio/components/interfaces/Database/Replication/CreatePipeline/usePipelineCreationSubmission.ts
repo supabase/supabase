@@ -30,10 +30,13 @@ export const usePipelineCreationSubmission = ({
     pipelineValidationFailures,
     resetValidation,
   } = useDestinationForm({ selectedType: type, clusterId })
+
   const [isSubmitting, setIsSubmitting] = useState(false)
+
   const isSubmittingRef = useRef(false)
   const hasCreated = useRef(false)
   const warningSnapshot = useRef<string | undefined>(undefined)
+
   const values = useWatch({
     control: form.control,
     name: DestinationPanelFormSchema.keyof().options,
@@ -68,6 +71,7 @@ export const usePipelineCreationSubmission = ({
       }
     }
   }
+
   const handleSubmit = () =>
     runSubmission(async () => {
       const data = form.getValues()

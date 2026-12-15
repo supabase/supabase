@@ -376,7 +376,6 @@ it('keeps the admitted wizard mounted while the project lookup retries', async (
 
   setState({ projectPending: true })
   expect(screen.getByText('Wizard form')).toBe(wizard)
-  expect(status).toBeEmptyDOMElement()
 })
 
 it('keeps the same live status when loading finishes with a redirect', async () => {

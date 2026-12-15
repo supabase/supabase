@@ -189,7 +189,7 @@ export const PipelineCreationFlow = ({
   let statusMessage = 'Pipeline creation ready'
   if (preferred.hasDatabaseRegionLookupFailed) statusMessage = 'Couldn’t load your database region.'
   else if (!isRegionReady) statusMessage = 'Loading pipeline creation…'
-  else if (isCreatingSource) statusMessage = 'Preparing pipeline region'
+  else if (isCreatingSource) statusMessage = 'Preparing pipeline region…'
   else if (regionError) statusMessage = 'Failed to prepare pipeline region.'
 
   const status = (
