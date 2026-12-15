@@ -11,7 +11,14 @@ import {
   Heading,
 } from 'ui'
 
-import { FieldList, TypeText, type HiddenLabels, type TypeLinks } from './ReferenceBeta.fieldList'
+import {
+  FieldList,
+  TypeText,
+  type HiddenLabels,
+  type SummaryOf,
+  type TypeLinks,
+} from './ReferenceBeta.fieldList'
+import { HoverDetails } from './ReferenceBeta.hoverDetails'
 import { ReferenceBetaMarkdown } from './ReferenceBeta.markdown'
 import { ReferenceBetaPageTemplate } from './ReferenceBeta.pageTemplate'
 import type { Method } from './ReferenceBeta.schema'
@@ -127,6 +134,7 @@ function DefinitionBody({
   library,
   hidden,
   typeLinks,
+  summaryOf,
   level,
   children,
 }: {
@@ -134,6 +142,7 @@ function DefinitionBody({
   library: Definition['library']
   hidden: HiddenLabels
   typeLinks: TypeLinks
+  summaryOf: SummaryOf
   level: Level
   children?: React.ReactNode
 }) {
@@ -205,34 +214,55 @@ function DefinitionBody({
 
       {groupParameters(body).map(({ label, parameters }) => (
         <Section key={label} title={label} level={level}>
-          <FieldList fields={parameters} hidden={hidden} typeLinks={typeLinks} />
+          <FieldList
+            fields={parameters}
+            hidden={hidden}
+            typeLinks={typeLinks}
+            summaryOf={summaryOf}
+          />
         </Section>
       ))}
 
       {properties.length > 0 && (
         <Section title="Properties" level={level}>
-          <FieldList fields={properties} hidden={hidden} typeLinks={typeLinks} />
+          <FieldList
+            fields={properties}
+            hidden={hidden}
+            typeLinks={typeLinks}
+            summaryOf={summaryOf}
+          />
         </Section>
       )}
 
       {cases.length > 0 && (
         <Section title="Cases" level={level}>
-          <FieldList fields={cases} hidden={hidden} typeLinks={typeLinks} />
+          <FieldList fields={cases} hidden={hidden} typeLinks={typeLinks} summaryOf={summaryOf} />
         </Section>
       )}
 
       {body.returns && (
         <Section title="Returns" level={level}>
-          <p>
-            <TypeText type={body.returns.type} typeLinks={typeLinks} />
-          </p>
+          <HoverDetails>
+            <p>
+              <TypeText
+                type={body.returns.type}
+                summary={summaryOf(body.returns.type)}
+                typeLinks={typeLinks}
+              />
+            </p>
+          </HoverDetails>
           {body.returns.description && (
             <div className="reference-description">
               <ReferenceBetaMarkdown>{body.returns.description}</ReferenceBetaMarkdown>
             </div>
           )}
           {body.returns.children && body.returns.children.length > 0 && (
-            <FieldList fields={body.returns.children} hidden={hidden} typeLinks={typeLinks} />
+            <FieldList
+              fields={body.returns.children}
+              hidden={hidden}
+              typeLinks={typeLinks}
+              summaryOf={summaryOf}
+            />
           )}
         </Section>
       )}
@@ -317,6 +347,8 @@ export async function ReferenceBetaDefinitionLayout({ definition }: { definition
       { href: referenceBetaHref(library.slug, other.meta.id), summary: other.meta.summary },
     ]),
   ])
+  const summaries = new Map(Object.entries(library.meta.type_summaries ?? {}))
+  const summaryOf: SummaryOf = (type) => summaries.get(type)
   const symbolLabel = meta.symbol && meta.symbol !== meta.title
   const labels = definitionLabels(meta, hidden)
   // Where the definition comes from. Each entry is shown only when it has a value.
@@ -401,6 +433,7 @@ export async function ReferenceBetaDefinitionLayout({ definition }: { definition
         library={library}
         hidden={hidden}
         typeLinks={typeLinks}
+        summaryOf={summaryOf}
         level={PAGE_LEVEL}
       >
         {meta.methods.length > 0 && (
@@ -422,6 +455,7 @@ export async function ReferenceBetaDefinitionLayout({ definition }: { definition
                     library={library}
                     hidden={hidden}
                     typeLinks={typeLinks}
+                    summaryOf={summaryOf}
                     level={{ section: 'h4', sub: 'h5', prefix: `method-${id}-` }}
                   />
                 </div>
