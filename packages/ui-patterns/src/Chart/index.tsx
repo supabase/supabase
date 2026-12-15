@@ -1,8 +1,8 @@
 'use client'
 
+import { FrameworkLink } from 'common'
 import dayjs from 'dayjs'
 import { HelpCircle, Loader2 } from 'lucide-react'
-import Link from 'next/link'
 import { Slot } from 'radix-ui'
 import * as React from 'react'
 import { useContext, useMemo, useRef, useState } from 'react'
@@ -195,10 +195,10 @@ const ChartActions = React.forwardRef<HTMLDivElement, ChartActionsProps>(
                     asChild={isLink}
                   >
                     {isLink ? (
-                      <Link href={action.href!}>
+                      <FrameworkLink href={action.href!}>
                         {action.icon}
                         <span className="sr-only">{action.label}</span>
-                      </Link>
+                      </FrameworkLink>
                     ) : (
                       <>
                         {action.icon}
@@ -448,7 +448,7 @@ const ChartDisabledState = ({ icon, label, description, actions }: ChartDisabled
             {
               demo: {
                 label: 'Demo',
-                color: 'hsl(var(--brand-default))',
+                color: 'var(--primary-bright)',
               },
             } satisfies ChartConfig
           }
@@ -457,7 +457,7 @@ const ChartDisabledState = ({ icon, label, description, actions }: ChartDisabled
           <BarChart data={demoData}>
             <XAxis dataKey="period_start" hide />
             <YAxis hide />
-            <Bar dataKey="demo" fill="hsl(var(--brand-default))" />
+            <Bar dataKey="demo" fill="var(--primary-bright)" />
           </BarChart>
         </ChartContainer>
       </div>
@@ -482,7 +482,11 @@ const ChartDisabledState = ({ icon, label, description, actions }: ChartDisabled
                 onMouseEnter={() => setIsHoveringButton(true)}
                 onMouseLeave={() => setIsHoveringButton(false)}
               >
-                {action.href ? <Link href={action.href}>{action.label}</Link> : <>{action.label}</>}
+                {action.href ? (
+                  <FrameworkLink href={action.href}>{action.label}</FrameworkLink>
+                ) : (
+                  <>{action.label}</>
+                )}
               </Button>
             ))}
           </div>
@@ -584,8 +588,8 @@ const ChartSparkline = React.forwardRef<HTMLDivElement, ChartSparklineProps>(
           <AreaChart data={data} margin={{ top: 5, left: 0, right: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="sparklineGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="hsl(var(--brand-default))" stopOpacity={0.8} />
-                <stop offset="95%" stopColor="hsl(var(--brand-default))" stopOpacity={0} />
+                <stop offset="5%" stopColor="var(--primary-bright)" stopOpacity={0.8} />
+                <stop offset="95%" stopColor="var(--primary-bright)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <RechartsTooltip content={<ChartSparklineTooltip />} />
@@ -594,7 +598,7 @@ const ChartSparkline = React.forwardRef<HTMLDivElement, ChartSparklineProps>(
               dataKey={dataKey || 'value'}
               fill="url(#sparklineGradient)"
               fillOpacity={0.1}
-              stroke="hsl(var(--brand-default))"
+              stroke="var(--primary-bright)"
               strokeWidth={1.5}
             />
           </AreaChart>

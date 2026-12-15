@@ -1,17 +1,19 @@
-import { Activity, BookOpen, ChevronRight, Mail, Wrench } from 'lucide-react'
-import { useRouter } from 'next/router'
-import type { ReactNode } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { ActivityIcon, BookOpenIcon, ChevronRightIcon, MailIcon, WrenchIcon } from 'lucide-react'
+import type { MouseEvent, ReactNode } from 'react'
 import SVG from 'react-inlinesvg'
 import { AiIconAnimation } from 'ui'
 
-import type { HelpOptionId } from './HelpPanel.constants'
+import type { HelpOptionId, HelpOptionsSource } from './HelpPanel.constants'
 import { HELP_OPTION_IDS } from './HelpPanel.constants'
 import type { SupportFormUrlKeys } from '@/components/interfaces/Support/SupportForm.utils'
 import { createSupportFormUrl } from '@/components/interfaces/Support/SupportForm.utils'
 import { ResourceItem } from '@/components/ui/Resource/ResourceItem'
 import { ResourceList } from '@/components/ui/Resource/ResourceList'
 import { takeBreadcrumbSnapshot } from '@/lib/breadcrumbs'
-import { DOCS_URL } from '@/lib/constants'
+import { BASE_PATH, DOCS_URL } from '@/lib/constants'
+import { navigateToUrl } from '@/lib/navigation'
+import { useTrack } from '@/lib/telemetry/track'
 
 const DISCORD_URL = 'https://discord.supabase.com'
 const STATUS_URL = 'https://status.supabase.com'
@@ -19,6 +21,7 @@ const STATUS_URL = 'https://status.supabase.com'
 type HelpOptionsListProps = {
   excludeIds?: HelpOptionId[]
   isPlatform: boolean
+  source: HelpOptionsSource
   projectRef: string | undefined
   supportLinkQueryParams: Partial<SupportFormUrlKeys> | undefined
   onAssistantClick?: () => void
@@ -36,13 +39,14 @@ type HelpOption = {
 export const HelpOptionsList = ({
   excludeIds = [],
   isPlatform,
+  source,
   projectRef,
   supportLinkQueryParams,
   onAssistantClick,
   onSupportClick,
 }: HelpOptionsListProps) => {
-  const router = useRouter()
-  const basePath = router.basePath ?? ''
+  const navigate = useNavigate()
+  const track = useTrack()
 
   const ids = HELP_OPTION_IDS.filter((id) => !excludeIds.includes(id))
 
@@ -61,7 +65,7 @@ export const HelpOptionsList = ({
     }
 
     takeBreadcrumbSnapshot()
-    router.push(createSupportFormUrl(supportLinkQueryParams ?? {}))
+    void navigateToUrl(navigate, createSupportFormUrl(supportLinkQueryParams ?? {}))
   }
 
   const renderOption = (title: string, description: string) => (
@@ -79,31 +83,31 @@ export const HelpOptionsList = ({
       onClick: onAssistantClick,
     },
     docs: {
-      media: <BookOpen strokeWidth={1.5} size={14} />,
+      media: <BookOpenIcon strokeWidth={1.5} size={14} />,
       title: 'Docs',
       description: 'Browse guides, references, and product documentation.',
       href: `${DOCS_URL}/`,
     },
     troubleshooting: {
-      media: <Wrench strokeWidth={1.5} size={14} />,
+      media: <WrenchIcon strokeWidth={1.5} size={14} />,
       title: 'Troubleshooting',
       description: 'Find fixes for common platform issues and errors.',
       href: `${DOCS_URL}/guides/troubleshooting?products=platform`,
     },
     discord: {
-      media: <SVG src={`${basePath}/img/discord-icon.svg`} className="h-4 w-4" />,
+      media: <SVG src={`${BASE_PATH}/img/discord-icon.svg`} className="h-4 w-4" />,
       title: 'Ask on Discord',
       description: 'Get help from the community on code-related questions.',
       href: DISCORD_URL,
     },
     status: {
-      media: <Activity strokeWidth={1.5} size={14} />,
+      media: <ActivityIcon strokeWidth={1.5} size={14} />,
       title: 'Supabase status',
       description: 'Check incidents, maintenance, and uptime updates.',
       href: STATUS_URL,
     },
     support: {
-      media: <Mail strokeWidth={1.5} size={14} />,
+      media: <MailIcon strokeWidth={1.5} size={14} />,
       title: 'Contact support',
       description: 'Reach support for account and platform issues.',
       onClick: handleSupportClick,
@@ -114,6 +118,15 @@ export const HelpOptionsList = ({
     <ResourceList className="rounded-none border-0 bg-transparent shadow-none">
       {filteredIds.map((id) => {
         const option = options[id]
+        const trackClick = () => track('help_option_clicked', { option: id, source })
+        const handleClick = () => {
+          trackClick()
+          option.onClick?.()
+        }
+        // Middle-clicking a link opens it in a new tab without firing `click`
+        const handleAuxClick = (event: MouseEvent<HTMLElement>) => {
+          if (event.button === 1) trackClick()
+        }
 
         if (option.href) {
           return (
@@ -121,10 +134,12 @@ export const HelpOptionsList = ({
               key={id}
               className="!border-b"
               media={option.media}
-              meta={<ChevronRight strokeWidth={1.5} size={16} />}
+              meta={<ChevronRightIcon strokeWidth={1.5} size={16} />}
               href={option.href}
               target="_blank"
               rel="noreferrer noopener"
+              onClick={handleClick}
+              onAuxClick={handleAuxClick}
             >
               {renderOption(option.title, option.description)}
             </ResourceItem>
@@ -136,7 +151,7 @@ export const HelpOptionsList = ({
             key={id}
             className="!border-b"
             media={option.media}
-            onClick={option.onClick}
+            onClick={option.onClick && handleClick}
           >
             {renderOption(option.title, option.description)}
           </ResourceItem>

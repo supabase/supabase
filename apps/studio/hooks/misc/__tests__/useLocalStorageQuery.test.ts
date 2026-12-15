@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import React from 'react'
@@ -109,5 +110,22 @@ describe('useLocalStorageQuery', () => {
 
     await waitFor(() => expect(result.current[0]).toBe(20))
     expect(window.localStorage.getItem('new-key')).toBe(JSON.stringify(20))
+  })
+
+  it('succeeds with an undefined initialValue when localStorage has no entry', async () => {
+    const { result } = customRenderHook(() =>
+      useLocalStorageQuery<string | undefined>('unset-key', undefined)
+    )
+
+    await waitFor(() => expect(result.current[2].isSuccess).toBe(true))
+    expect(result.current[2].isError).toBe(false)
+    expect(result.current[0]).toBeUndefined()
+
+    act(() => {
+      result.current[1]('1d')
+    })
+
+    await waitFor(() => expect(result.current[0]).toBe('1d'))
+    expect(window.localStorage.getItem('unset-key')).toBe(JSON.stringify('1d'))
   })
 })

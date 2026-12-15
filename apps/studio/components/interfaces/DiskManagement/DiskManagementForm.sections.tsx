@@ -31,6 +31,7 @@ import { SpendCapDisabledSection } from './ui/SpendCapDisabledSection'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvailability/HighAvailabilityDisabledSectionNotice'
 import { RequestUpgradeToBillingOwners } from '@/components/ui/RequestUpgradeToBillingOwners'
+import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
 interface ComputeSectionProps {
@@ -218,6 +219,7 @@ interface AdvancedSectionProps {
   afterPrice: number
   disableIopsThroughputConfig?: boolean
   canUpdateDiskConfiguration: boolean
+  disableAutoscaleInputs: boolean
   isDiskTooSmallForCustomIops: boolean
   disableDiskInputs: boolean
   disableDiskSizeInput: boolean
@@ -233,13 +235,16 @@ export function AdvancedSection({
   afterPrice,
   disableIopsThroughputConfig,
   canUpdateDiskConfiguration,
+  disableAutoscaleInputs,
   isDiskTooSmallForCustomIops,
   disableDiskInputs,
   disableDiskSizeInput,
   suggestedDiskSizeForCustomIops,
 }: AdvancedSectionProps) {
+  const isHighAvailability = useIsHighAvailability()
+
   return (
-    <PageSection>
+    <PageSection id="advanced" className="scroll-mt-24">
       <PageSectionMeta>
         <PageSectionSummary>
           <PageSectionTitle className="heading-default text-base">Advanced</PageSectionTitle>
@@ -258,7 +263,10 @@ export function AdvancedSection({
       <PageSectionContent className="flex flex-col gap-4">
         <Card ref={autoscaleSettingsRef} className="scroll-mt-24">
           <CardContent className="flex flex-col gap-y-8">
-            <AutoScaleFields form={form} disableInput={disableDiskInputs && disableDiskSizeInput} />
+            <AutoScaleFields
+              form={form}
+              disableInput={isHighAvailability || disableAutoscaleInputs}
+            />
           </CardContent>
         </Card>
 
@@ -267,11 +275,13 @@ export function AdvancedSection({
             <NoticeBar
               type="default"
               visible={!!disableIopsThroughputConfig}
-              title="Adjusting disk configuration requires LARGE Compute size or above"
-              description={`Increase your compute size to adjust your disk's storage type, ${form.getValues('storageType') === 'gp3' ? 'IOPS, ' : ''} and throughput`}
+              title="Adjusting disk configuration requires large compute size or above"
+              description={`Increase your compute size to adjust your disk’s storage type, ${form.getValues('storageType') === 'gp3' ? 'IOPS, ' : ''} and throughput.`}
               actions={
                 canUpdateDiskConfiguration ? (
                   <Button
+                    type="button"
+                    size="tiny"
                     onClick={() => {
                       form.setValue('computeSize', 'ci_large', {
                         shouldDirty: true,
@@ -281,13 +291,16 @@ export function AdvancedSection({
                       form.trigger('throughput')
                     }}
                   >
-                    Change to LARGE Compute
+                    Use Large
                   </Button>
                 ) : (
                   <RequestUpgradeToBillingOwners
                     addon="computeSize"
                     featureProposition="adjust disk configuration"
-                  />
+                    size="tiny"
+                  >
+                    Request resize
+                  </RequestUpgradeToBillingOwners>
                 )
               }
             />
@@ -297,10 +310,12 @@ export function AdvancedSection({
                 isDiskTooSmallForCustomIops && !disableIopsThroughputConfig && !disableDiskInputs
               }
               title="Increase disk size to adjust IOPS or throughput"
-              description={`This disk is too small to update IOPS or throughput, since gp3 volumes are capped at 500 IOPS per GB with a 3,000 IOPS minimum. Resizing to ${suggestedDiskSizeForCustomIops} GB unlocks custom IOPS and throughput, and leaves headroom for further adjustments (disk config changes are limited to 4 within a rolling 24-hour window).`}
+              description={`This disk is too small to update IOPS or throughput, since gp3 volumes are capped at 500 IOPS per GB with a 3,000 IOPS minimum. Resizing to ${suggestedDiskSizeForCustomIops} GB unlocks custom IOPS and throughput, and leaves headroom for further adjustments (disk config changes are locked for 4 hours after each resize).`}
               actions={
                 !disableDiskSizeInput ? (
                   <Button
+                    type="button"
+                    size="tiny"
                     onClick={() => {
                       form.setValue('totalSize', suggestedDiskSizeForCustomIops, {
                         shouldDirty: true,
@@ -308,7 +323,7 @@ export function AdvancedSection({
                       })
                     }}
                   >
-                    Increase to {suggestedDiskSizeForCustomIops} GB
+                    Set to {suggestedDiskSizeForCustomIops} GB
                   </Button>
                 ) : undefined
               }

@@ -1,7 +1,7 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { AnalyticsBucket as AnalyticsBucketIcon } from 'icons'
-import { ChevronRight, Search } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { ChevronRightIcon, SearchIcon } from 'lucide-react'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import {
@@ -34,7 +34,7 @@ import { createNavigationHandler } from '@/lib/navigation'
 
 export const AnalyticsBuckets = () => {
   const { ref } = useParams()
-  const router = useRouter()
+  const navigate = useNavigate()
 
   const [filterString, setFilterString] = useState('')
 
@@ -111,7 +111,7 @@ export const AnalyticsBuckets = () => {
                         placeholder="Search for a bucket"
                         value={filterString}
                         onChange={(e) => setFilterString(e.target.value)}
-                        icon={<Search />}
+                        icon={<SearchIcon />}
                       />
                       <CreateBucketButton onClick={() => setVisible(true)} />
                     </div>
@@ -146,7 +146,7 @@ export const AnalyticsBuckets = () => {
                             {analyticsBuckets.map((bucket) => {
                               const handleBucketNavigation = createNavigationHandler(
                                 `/project/${ref}/storage/analytics/buckets/${encodeURIComponent(bucket.name)}`,
-                                router
+                                navigate
                               )
 
                               return (
@@ -181,7 +181,7 @@ export const AnalyticsBuckets = () => {
 
                                   <TableCell>
                                     <div className="flex justify-end items-center h-full">
-                                      <ChevronRight
+                                      <ChevronRightIcon
                                         size={14}
                                         className="text-foreground-muted/60"
                                       />

@@ -1,5 +1,5 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
-import { useRouter } from 'next/router'
+import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Alert, AlertDescription, AlertTitle, CriticalIcon } from 'ui'
 import {
@@ -14,13 +14,15 @@ import {
 import { DeleteBranchModal } from '../../BranchManagement/DeleteBranchModal'
 import { SwitchToPreviewModal } from '../../BranchManagement/SwitchToPreviewModal'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { useBranchesQuery } from '@/data/branches/branches-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { branchesQueryOptions } from '@/data/branches/branches-query'
+import { useBranchGrant } from '@/hooks/branches/useBranchGrant'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useGrant } from '@/lib/grants'
+import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const DeleteBranchPanel = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const track = useTrack()
   const { data: project } = useSelectedProjectQuery()
 
@@ -30,13 +32,16 @@ export const DeleteBranchPanel = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showSwitchToPreviewModal, setShowSwitchToPreviewModal] = useState(false)
 
-  const { can: canDeleteBranches } = useAsyncCheckPermissions(
-    PermissionAction.DELETE,
-    'preview_branches'
+  const branchesGrant = useGrant('GET /v1/projects/{ref}/branches', { projectRef })
+  const { data: branches } = useQuery(
+    branchesQueryOptions({ projectRef, grant: branchesGrant.grant })
   )
-
-  const { data: branches } = useBranchesQuery({ projectRef })
   const branch = branches?.find((b) => b.project_ref === branchRef)
+  const deleteBranchGrant = useBranchGrant('DELETE /v1/branches/{branch_id_or_ref}', {
+    projectRef,
+    isDefault: branch?.is_default,
+  })
+  const canDeleteBranches = deleteBranchGrant.status === 'granted'
   const isBranchMetadataReady =
     branchRef !== undefined && projectRef !== undefined && branch !== undefined
   const isPersistentBranch = Boolean(branch?.persistent)
@@ -51,6 +56,19 @@ export const DeleteBranchPanel = () => {
     }
   }
 
+  const getDeleteDisabledReason = () => {
+    const error =
+      (branchesGrant.status === 'error' && branchesGrant.error) ||
+      (deleteBranchGrant.status === 'error' && deleteBranchGrant.error)
+    if (error) return `Failed to check permissions`
+    if (branchesGrant.status === 'denied' || deleteBranchGrant.status === 'denied') {
+      return 'You need additional permissions to delete this branch'
+    }
+    if (!canDeleteBranches || !isBranchMetadataReady) return 'Branch details are still loading'
+    return undefined
+  }
+  const deleteDisabledReason = getDeleteDisabledReason()
+
   if (project === undefined) return null
 
   return (
@@ -59,7 +77,7 @@ export const DeleteBranchPanel = () => {
         <PageSectionSummary>
           <PageSectionTitle>Delete branch</PageSectionTitle>
           <PageSectionDescription>
-            Permanently remove this branch and its database
+            Permanently remove this branch and its database.
           </PageSectionDescription>
         </PageSectionSummary>
       </PageSectionMeta>
@@ -79,11 +97,7 @@ export const DeleteBranchPanel = () => {
               tooltip={{
                 content: {
                   side: 'bottom',
-                  text: !canDeleteBranches
-                    ? 'You need additional permissions to delete this branch'
-                    : !isBranchMetadataReady
-                      ? 'Branch details are still loading'
-                      : undefined,
+                  text: deleteDisabledReason,
                 },
               }}
             >
@@ -107,7 +121,7 @@ export const DeleteBranchPanel = () => {
             },
             { project: projectRef }
           )
-          router.push(`/project/${projectRef}/branches`)
+          navigateToUrl(navigate, `/project/${projectRef}/branches`)
         }}
       />
 

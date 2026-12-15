@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router'
+import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent, useState } from 'react'
 
 import { useNotebookQuery } from '@/data/content/notebooks/notebook-query'
@@ -6,7 +6,6 @@ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganizati
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { generateUuid } from '@/lib/api/snippets.browser'
 import { useProfile } from '@/lib/profile'
-import type { AssistantModel } from '@/state/ai-assistant-state'
 import { useAiAssistantState, whenAiAssistantInitialized } from '@/state/ai-assistant-state'
 import { useExplorerQueryStateSnapshot } from '@/state/explorer-query'
 import { readNotebookDraft } from '@/state/notebooks/notebook-drafts'
@@ -86,7 +85,7 @@ export const useLoadNotebook = ({ id, projectRef }: { id?: string; projectRef?: 
 }
 
 export const useCreateNotebook = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
   const notebooksSnap = useNotebooksStateSnapshot()
@@ -119,14 +118,17 @@ export const useCreateNotebook = () => {
     notebooksSnap.addNotebook({ projectRef: project.ref, notebook })
     notebooksSnap.addNeedsSaving(notebook.id)
 
-    router.push(`/project/${project.ref}/explorer/notebook/${notebook.id}`)
+    void navigate({
+      to: '/project/$ref/explorer/notebook/$id',
+      params: { ref: project.ref, id: notebook.id },
+    })
   }
 
   return { createNotebook }
 }
 
 export const useCreateChat = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { data: project } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()
   const aiAssistantState = useAiAssistantState()
@@ -139,17 +141,18 @@ export const useCreateChat = () => {
       return undefined
     }
 
-    router.push(`/project/${project.ref}/explorer/chat/${id}`)
+    void navigate({
+      to: '/project/$ref/explorer/chat/$id',
+      params: { ref: project.ref, id },
+    })
   }
 
   const createChat = async ({
     name,
     initialMessage,
-    model,
   }: {
     name?: string
     initialMessage?: string
-    model?: AssistantModel
   } = {}) => {
     if (!project) {
       console.error('Project is required')
@@ -159,8 +162,7 @@ export const useCreateChat = () => {
     setIsCreating(true)
 
     try {
-      // Hydration replaces the chat map and the selected model wholesale, so wait it out before
-      // creating anything — otherwise the new chat is dropped as soon as the persisted state lands.
+      // Wait for hydration so the persisted chat map does not overwrite the new chat.
       await whenAiAssistantInitialized(aiAssistantState)
 
       aiAssistantState.setContext({
@@ -168,11 +170,13 @@ export const useCreateChat = () => {
         orgSlug: organization?.slug,
         connectionString: project.connectionString ?? '',
       })
-      if (model) aiAssistantState.setModel(model)
 
       const id = aiAssistantState.createChat({ name, initialMessage })
 
-      router.push(`/project/${project.ref}/explorer/chat/${id}`)
+      void navigate({
+        to: '/project/$ref/explorer/chat/$id',
+        params: { ref: project.ref, id },
+      })
       return id
     } finally {
       setIsCreating(false)
@@ -182,8 +186,21 @@ export const useCreateChat = () => {
   return { createChat, openChat, isCreating }
 }
 
+/** Opens a new Explorer chat that asks the assistant to run a saved notebook and summarize its results */
+export const useAnalyzeNotebook = () => {
+  const { createChat, isCreating } = useCreateChat()
+
+  const analyzeNotebook = ({ id, name }: { id?: string; name?: string }) =>
+    createChat({
+      name: `Analyze ${name} notebook`,
+      initialMessage: `Run the notebook "${name}" (id: ${id}) and analyze the results. Summarize the key findings per cell, calling out anomalies or trends, and use any markdown cells for context. Skip or flag any cell that would mutate data rather than running it.`,
+    })
+
+  return { analyzeNotebook, isCreating }
+}
+
 export const useCreateQuery = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { data: project } = useSelectedProjectQuery()
   const querySnap = useExplorerQueryStateSnapshot()
 
@@ -198,9 +215,11 @@ export const useCreateQuery = () => {
     const id = generateUuid()
     querySnap.createDraft({ id, projectRef: project.ref, sql, name, autoRun })
 
-    const url = `/project/${project.ref}/explorer/query/${id}`
-    if (replace) router.replace(url)
-    else router.push(url)
+    void navigate({
+      to: '/project/$ref/explorer/query/$id',
+      params: { ref: project.ref, id },
+      replace,
+    })
 
     return id
   }

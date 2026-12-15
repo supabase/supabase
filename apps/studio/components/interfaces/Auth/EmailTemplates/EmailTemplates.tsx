@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { ChevronRight } from 'lucide-react'
-import Link from 'next/link'
+import { ChevronRightIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -31,7 +30,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
@@ -57,9 +56,8 @@ export const EmailTemplates = () => {
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const { data: selectedProject } = useSelectedProjectQuery()
 
-  const { can: canUpdateConfig } = useAsyncCheckPermissions(
-    PermissionAction.UPDATE,
-    'custom_config_gotrue'
+  const { can: canUpdateConfig } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.AUTH_CONFIG_WRITE
   )
 
   const {
@@ -174,7 +172,9 @@ export const EmailTemplates = () => {
                 layout="horizontal"
                 actions={
                   <Button asChild>
-                    <Link href={`/project/${projectRef}/auth/smtp`}>Set up SMTP</Link>
+                    <Link to="/project/$ref/auth/smtp" params={{ ref: projectRef ?? '_' }}>
+                      Set up SMTP
+                    </Link>
                   </Button>
                 }
               />
@@ -194,7 +194,8 @@ export const EmailTemplates = () => {
                   return (
                     <CardContent key={`${template.id}`} className="p-0">
                       <Link
-                        href={`/project/${projectRef}/auth/templates/${templateSlug}`}
+                        to="/project/$ref/auth/templates/$templateId"
+                        params={{ ref: projectRef ?? '_', templateId: templateSlug }}
                         className="flex items-center justify-between hover:bg-surface-200 transition-colors py-4 px-6 w-full h-full"
                       >
                         <div className="flex flex-col">
@@ -205,7 +206,7 @@ export const EmailTemplates = () => {
                         </div>
 
                         <div className="flex items-center gap-4">
-                          <ChevronRight size={16} className="text-foreground-muted" />
+                          <ChevronRightIcon size={16} className="text-foreground-muted" />
                         </div>
                       </Link>
                     </CardContent>
@@ -237,7 +238,8 @@ export const EmailTemplates = () => {
                             className="p-0 flex items-center justify-between hover:bg-surface-200 transition-colors w-full h-full"
                           >
                             <Link
-                              href={`/project/${projectRef}/auth/templates/${templateSlug}`}
+                              to="/project/$ref/auth/templates/$templateId"
+                              params={{ ref: projectRef ?? '_', templateId: templateSlug }}
                               className="flex flex-col flex-1 py-4 px-6"
                             >
                               <h3 className="text-sm text-foreground">{template.title}</h3>
@@ -264,10 +266,11 @@ export const EmailTemplates = () => {
                               />
 
                               <Link
-                                href={`/project/${projectRef}/auth/templates/${templateSlug}`}
+                                to="/project/$ref/auth/templates/$templateId"
+                                params={{ ref: projectRef ?? '_', templateId: templateSlug }}
                                 className="py-6 pr-6"
                               >
-                                <ChevronRight size={16} className="text-foreground-muted" />
+                                <ChevronRightIcon size={16} className="text-foreground-muted" />
                               </Link>
                             </div>
                           </CardContent>

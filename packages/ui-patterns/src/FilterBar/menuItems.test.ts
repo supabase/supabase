@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildOperatorItems, buildPropertyItems, buildValueItems } from './menuItems'
+import {
+  buildOperatorItems,
+  buildPropertyChangeItems,
+  buildPropertyItems,
+  buildValueItems,
+} from './menuItems'
 import { FilterGroup, FilterProperty } from './types'
 
 const stringProperty: FilterProperty = {
@@ -47,6 +52,32 @@ const pathProperty: FilterProperty = {
 }
 
 const filterProperties: FilterProperty[] = [stringProperty, booleanProperty, pathProperty]
+
+describe('consumer-controlled property availability', () => {
+  it.each([true, false, undefined])(
+    'respects isAvailable=%s in add and change menus',
+    (isAvailable) => {
+      const timeRange: FilterProperty = {
+        label: 'Time range',
+        name: 'date',
+        type: 'date',
+        isAvailable,
+      }
+      const params = { filterProperties: [...filterProperties, timeRange], inputValue: '' }
+      const addItems = buildPropertyItems(params)
+      const changeItems = buildPropertyChangeItems({ ...params, currentPropertyName: 'name' })
+      expect(addItems.some((item) => item.value === 'date')).toBe(isAvailable !== false)
+      expect(changeItems.some((item) => item.value === 'date')).toBe(isAvailable !== false)
+      expect(addItems.some((item) => item.value === 'name')).toBe(true)
+      const searchItems = buildPropertyItems({
+        ...params,
+        inputValue: 'range',
+        freeformDefaultProperty: timeRange,
+      })
+      expect(searchItems.some((item) => item.isFreeformSearch)).toBe(isAvailable !== false)
+    }
+  )
+})
 
 describe('buildOperatorItems', () => {
   it('returns matching operators for operator draft text', () => {
@@ -232,6 +263,28 @@ describe('buildValueItems', () => {
 })
 
 describe('buildPropertyItems', () => {
+  it('preserves property groups and distinct IDs in add and change menus after searching', () => {
+    const params = {
+      filterProperties: [
+        { label: 'status', name: 'status', type: 'string' as const },
+        {
+          label: 'status',
+          name: 'attribute.status',
+          type: 'string' as const,
+          propertyGroupLabel: 'Attributes',
+        },
+      ],
+      inputValue: 'stat',
+    }
+    const expected = [
+      { value: 'status', label: 'status' },
+      { value: 'attribute.status', label: 'status', propertyGroupLabel: 'Attributes' },
+    ]
+
+    expect(buildPropertyItems(params)).toEqual(expected)
+    expect(buildPropertyChangeItems({ ...params, currentPropertyName: 'user' })).toEqual(expected)
+  })
+
   const properties: FilterProperty[] = [
     { label: 'Name', name: 'name', type: 'string', operators: ['='] },
     { label: 'Status', name: 'status', type: 'string', operators: ['='] },
@@ -246,26 +299,85 @@ describe('buildPropertyItems', () => {
     expect(items).toEqual([{ value: 'name', label: 'Name' }])
   })
 
-  it('uses a sentinel value for the "New Group" action when supportsOperators is true', () => {
+  it('hides topLevelOnly properties in nested groups only', () => {
+    const withTopLevelOnly: FilterProperty[] = [
+      ...properties,
+      { label: 'Date', name: 'date', type: 'date', operators: ['='], topLevelOnly: true },
+    ]
+
+    const rootItems = buildPropertyItems({ filterProperties: withTopLevelOnly, inputValue: '' })
+    const nestedItems = buildPropertyItems({
+      filterProperties: withTopLevelOnly,
+      inputValue: '',
+      isNested: true,
+    })
+
+    expect(rootItems.map((item) => item.value)).toEqual(['name', 'status', 'date'])
+    expect(nestedItems.map((item) => item.value)).toEqual(['name', 'status'])
+  })
+
+  it('hides topLevelOnly properties when changing a nested condition property', () => {
+    const withTopLevelOnly: FilterProperty[] = [
+      ...properties,
+      { label: 'Date', name: 'date', type: 'date', operators: ['='], topLevelOnly: true },
+    ]
+    const params = {
+      filterProperties: withTopLevelOnly,
+      currentPropertyName: 'name',
+      inputValue: '',
+    }
+
+    expect(buildPropertyChangeItems(params).map((item) => item.value)).toEqual(['status', 'date'])
+    expect(
+      buildPropertyChangeItems({ ...params, isNested: true }).map((item) => item.value)
+    ).toEqual(['status'])
+  })
+
+  it('uses a sentinel value for the "New filter group" action when supportsOperators is true', () => {
     const items = buildPropertyItems({
       filterProperties: properties,
       inputValue: '',
       supportsOperators: true,
     })
 
-    const groupItem = items.find((item) => item.label === 'New Group')
+    const groupItem = items.find((item) => item.label === 'New filter group')
     expect(groupItem).toBeDefined()
     expect(groupItem?.value).toBe('__new_group__')
   })
 
-  it('does not include "New Group" when supportsOperators is false', () => {
+  it('places "New filter group" after the freeform item and before the properties when positioned at the top', () => {
+    const freeformDefaultProperty = properties[0]
+    const values = (newGroupPosition: 'top' | 'bottom') =>
+      buildPropertyItems({
+        filterProperties: properties,
+        inputValue: 'x',
+        supportsOperators: true,
+        newGroupPosition,
+        freeformDefaultProperty,
+      }).map((item) => item.value)
+
+    const top = values('top')
+    expect(top.slice(0, 2)).toEqual(['__freeform_search__', '__new_group__'])
+    expect(values('bottom').at(-1)).toBe('__new_group__')
+  })
+
+  it('defaults "New filter group" to the bottom of the menu', () => {
+    const items = buildPropertyItems({
+      filterProperties: properties,
+      inputValue: '',
+      supportsOperators: true,
+    })
+    expect(items.at(-1)?.value).toBe('__new_group__')
+  })
+
+  it('does not include "New filter group" when supportsOperators is false', () => {
     const items = buildPropertyItems({
       filterProperties: properties,
       inputValue: '',
       supportsOperators: false,
     })
 
-    expect(items.find((item) => item.label === 'New Group')).toBeUndefined()
+    expect(items.find((item) => item.label === 'New filter group')).toBeUndefined()
   })
 
   it('does not collide with a property named "group"', () => {
@@ -281,7 +393,7 @@ describe('buildPropertyItems', () => {
     })
 
     const groupPropertyItem = items.find((item) => item.label === 'group')
-    const newGroupItem = items.find((item) => item.label === 'New Group')
+    const newGroupItem = items.find((item) => item.label === 'New filter group')
 
     expect(groupPropertyItem).toBeDefined()
     expect(groupPropertyItem?.value).toBe('group')

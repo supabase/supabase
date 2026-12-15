@@ -1,9 +1,6 @@
 import { DOCS_URL } from '@/lib/constants'
 
 interface ResourceWarningMessage {
-  // should match pathnames, ex: ('/', 'project/[ref]/auth', 'project/[ref]/database', '/project/[ref]/settings/api')
-  restrictToRoutes?: string[]
-
   bannerContent: {
     warning: { title: string; description: string }
     critical: { title?: string; description?: string }
@@ -21,6 +18,11 @@ interface ResourceWarningMessage {
 }
 
 type ResourceWarningMessages = Record<string, ResourceWarningMessage>
+
+export const DISK_SPACE_EXHAUSTION_DESCRIPTION = {
+  free: "Free Plan disks don't expand automatically. Free up space, or upgrade to the Pro Plan for a disk that expands as it fills up.",
+  paid: 'Your disk expands automatically as it fills up. The Infrastructure page shows its current size and any limits on resizing it.',
+}
 
 const RESOURCE_WARNING_MESSAGE_CONFIG = {
   is_readonly_mode_enabled: {
@@ -57,13 +59,13 @@ const RESOURCE_WARNING_MESSAGE_CONFIG = {
       warning: {
         title: 'Your project is about to deplete its Disk IO Budget',
         description:
-          'Once exhausted, disk throughput will return to its baseline of {baseline} until the budget resets. Upgrade your compute or use the AI Assistant to identify and optimize disk-intensive queries.',
+          'Once exhausted, disk throughput will return to its baseline of {baseline}. The budget refills whenever disk IO demand is at or below baseline. Upgrade your compute or use the AI Assistant to identify and optimize disk-intensive queries.',
       },
       critical: {
         title:
           'Your project has depleted its Disk IO Budget. Disk throughput is at its baseline of {baseline}',
         description:
-          'Throughput will stay at baseline until the budget resets. Upgrade your compute to sustain higher throughput, or use the AI Assistant to identify and optimize disk-intensive queries.',
+          'Throughput stays at baseline until the budget refills. It refills whenever disk IO demand is at or below baseline. Upgrade your compute to sustain higher throughput, or use the AI Assistant to identify and optimize disk-intensive queries.',
       },
     },
     cardContent: {
@@ -90,12 +92,12 @@ const RESOURCE_WARNING_MESSAGE_CONFIG = {
         title:
           'Your project is about to exhaust its available disk space, and may become unresponsive once fully exhausted',
         description:
-          'You can opt to increase your disk size up to 200GB on the Database Settings page.',
+          "The Infrastructure page shows your disk's current size and any limits on resizing it.",
       },
       critical: {
         title: 'Your project has exhausted its available disk space, and may become unresponsive',
         description:
-          'You can opt to increase your disk size up to 200GB on the Database Settings page.',
+          "The Infrastructure page shows your disk's current size and any limits on resizing it.",
       },
     },
     cardContent: {

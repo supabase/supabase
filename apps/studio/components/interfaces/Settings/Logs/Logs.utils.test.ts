@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'vitest'
+import dayjs from 'dayjs'
+import { describe, expect, test, vi } from 'vitest'
 
 import { LogsTableName } from './Logs.constants'
 import type { Filters, LogData } from './Logs.types'
@@ -11,9 +12,10 @@ import {
   formatLogsAsJson,
   formatLogsAsMarkdown,
   genChartQuery,
+  genCountQuery,
   genDefaultQuery,
   getAuthLogSeverity,
-  getShiftClickSelection,
+  isStartOutsideRetention,
   parseMultigresEventMessage,
 } from './Logs.utils'
 
@@ -25,6 +27,24 @@ const createLog = (overrides: Partial<LogData> = {}): LogData => ({
 })
 
 describe('Logs.utils', () => {
+  describe('isStartOutsideRetention', () => {
+    const hoursAgo = (hours: number) => dayjs().subtract(hours, 'hour').toISOString()
+
+    test('prompts for a start 36 hours ago with a one-day entitlement', () => {
+      expect(isStartOutsideRetention(hoursAgo(36), 1)).toBe(true)
+    })
+
+    test('does not prompt within the entitlement, including presets computed just before the check', () => {
+      expect(isStartOutsideRetention(hoursAgo(12), 1)).toBe(false)
+      expect(isStartOutsideRetention(hoursAgo(24), 1)).toBe(false)
+      expect(isStartOutsideRetention(hoursAgo(24 * 7), 7)).toBe(false)
+    })
+
+    test('does not prompt without an entitlement value', () => {
+      expect(isStartOutsideRetention(hoursAgo(24 * 30), undefined)).toBe(false)
+    })
+  })
+
   describe('formatLogsAsJson', () => {
     test('formats single log as JSON', () => {
       const rows: LogData[] = [createLog({ id: '1', event_message: 'test message' })]
@@ -123,8 +143,59 @@ describe('Logs.utils', () => {
       const result = formatLogsAsMarkdown(rows)
       expect(result).toContain('## Log 1')
       expect(result).toContain('**Timestamp:**')
-      expect(result).toContain('**Message:** Test error')
+      expect(result).toContain('**Message:**\n```text\nTest error\n```')
       expect(result).toContain('**Details:**')
+    })
+
+    test('fences an HTML event message', () => {
+      const result = formatLogsAsMarkdown([
+        {
+          id: '1',
+          timestamp: '2026-10-27T10:15:00Z',
+          event_message: 'GET | 401 | <iframe srcdoc="<script>alert(1)</script>"></iframe>',
+        },
+      ])
+      expect(result).toBe(
+        [
+          '## Log 1',
+          '**Timestamp:** 2026-10-27T10:15:00.000Z',
+          '**Message:**',
+          '```text',
+          'GET | 401 | <iframe srcdoc="<script>alert(1)</script>"></iframe>',
+          '```',
+        ].join('\n')
+      )
+    })
+
+    test('keeps an event message containing a fence inside a longer fence', () => {
+      const message = 'oops\n```\n# Injected heading\n<img src=x onerror=alert(1)>\n```'
+      const result = formatLogsAsMarkdown([
+        { id: '1', timestamp: '2026-10-27T10:15:00Z', event_message: message },
+      ])
+      expect(result).toBe(
+        [
+          '## Log 1',
+          '**Timestamp:** 2026-10-27T10:15:00.000Z',
+          '**Message:**',
+          '````text',
+          message,
+          '````',
+        ].join('\n')
+      )
+    })
+
+    test('fences an unparseable timestamp', () => {
+      const result = formatLogsAsMarkdown([
+        { id: '1', timestamp: 'not a date <b>x</b>', event_message: 'm' },
+      ])
+      expect(result).toContain('**Timestamp:**\n```text\nnot a date <b>x</b>\n```')
+    })
+
+    test('keeps details containing a fence inside a longer fence', () => {
+      const result = formatLogsAsMarkdown([
+        { id: '1', timestamp: '2026-10-27T10:15:00Z', event_message: 'm', path: '/```' },
+      ])
+      expect(result).toContain('**Details:**\n````json\n{\n  "path": "/```"\n}\n````')
     })
 
     test('formats multiple logs with separators', () => {
@@ -140,12 +211,34 @@ describe('Logs.utils', () => {
   })
 
   describe('buildLogsPrompt', () => {
+    test.each([
+      '2026-10-27T10:15:00.000000',
+      '2026-10-27 10:15:00.000000',
+      '2026-10-27T10:15:00Z',
+      '2026-10-27T11:15:00+01:00',
+    ])(
+      'preserves the UTC log time in Assistant prompts regardless of the local timezone: %s',
+      (timestamp) => {
+        vi.stubEnv('TZ', 'Europe/Madrid')
+        try {
+          expect(new Date('2026-10-27T10:15:00').getTimezoneOffset()).toBe(-60)
+          const prompt = buildLogsPrompt([
+            { id: 'log', timestamp, event_message: 'Function failed' },
+          ])
+          expect(prompt).toContain('**Timestamp:** 2026-10-27T10:15:00.000Z')
+        } finally {
+          vi.unstubAllEnvs()
+        }
+      }
+    )
+
     test('builds prompt with single log', () => {
       const rows: LogData[] = [createLog({ id: '1', event_message: 'error occurred' })]
       const result = buildLogsPrompt(rows)
       expect(result).toContain('1 Supabase log entry')
       expect(result).toContain('error occurred')
       expect(result).toContain('What do these logs indicate')
+      expect(result).not.toContain('more matching log')
     })
 
     test('builds prompt with multiple logs', () => {
@@ -157,10 +250,30 @@ describe('Logs.utils', () => {
       expect(result).toContain('2 Supabase log entries')
     })
 
-    test('handles singular correctly', () => {
-      const rows: LogData[] = [createLog({ id: '1', event_message: 'single error' })]
-      const result = buildLogsPrompt(rows)
-      expect(result).toContain('1 Supabase log entry')
+    test.each([
+      [1, '+1 more matching log entry not included.'],
+      [45, '+45 more matching log entries not included.'],
+      [1234, '+1,234 more matching log entries not included.'],
+    ])('tells the assistant that %i matching preview logs were omitted', (omittedCount, note) => {
+      const rows: LogData[] = [createLog({ id: '1', event_message: 'latest error' })]
+      const result = buildLogsPrompt(rows, {
+        queryType: 'functions',
+        sqlQuery: 'select event_message from function_logs limit 1',
+        omittedCount,
+      })
+      expect(result).toContain('from the **Edge Functions** service')
+      expect(result).toContain('latest error')
+      expect(result.indexOf('latest error')).toBeLessThan(result.indexOf(note))
+      expect(result).toContain(note)
+      expect(result).toContain(
+        '**Query used:**\n```sql\nselect event_message from function_logs limit 1\n```'
+      )
+    })
+
+    test('fences a query containing backticks with a longer fence', () => {
+      const sqlQuery = "select '```' as fence from edge_logs"
+      const result = buildLogsPrompt([createLog({ id: '1', event_message: 'm' })], { sqlQuery })
+      expect(result).toContain(`**Query used:**\n\`\`\`\`sql\n${sqlQuery}\n\`\`\`\``)
     })
   })
 
@@ -169,18 +282,12 @@ describe('Logs.utils', () => {
       expect(extractEdgeFunctionName('/functions/v1/hello-world-1')).toBe('hello-world-1')
     })
 
-    test('returns empty string for null', () => {
-      expect(extractEdgeFunctionName(null)).toBe('')
-    })
-
-    test('returns empty string for undefined', () => {
-      expect(extractEdgeFunctionName(undefined)).toBe('')
-    })
-
-    test('returns empty string for non-string values', () => {
-      expect(extractEdgeFunctionName(42)).toBe('')
-      expect(extractEdgeFunctionName({})).toBe('')
-    })
+    test.each([null, undefined, 42, {}])(
+      'returns empty string for non-string value %o',
+      (value) => {
+        expect(extractEdgeFunctionName(value)).toBe('')
+      }
+    )
 
     test('handles pathname with no slashes', () => {
       expect(extractEdgeFunctionName('my-function')).toBe('my-function')
@@ -334,6 +441,31 @@ describe('Logs.utils', () => {
   })
 
   describe('genChartQuery', () => {
+    test.each([150, '00150', '03dg2o5teb2eucxr9ggh3uie6', "opaque' OR '1'='1"])(
+      'reads only pipeline_id_v2 for pipeline %s in every legacy query',
+      (pipelineId) => {
+        const params = {
+          iso_timestamp_start: '2026-10-30T10:00:00Z',
+          iso_timestamp_end: '2026-10-30T11:00:00Z',
+        }
+        // Legacy links can carry numeric IDs in the JSON filters query parameter.
+        const filters: Filters = JSON.parse(JSON.stringify({ pipeline_id: pipelineId }))
+        const expectedId = String(pipelineId).replaceAll("'", "''")
+        for (const sql of [
+          genChartQuery(LogsTableName.PIPELINES, params, filters),
+          genDefaultQuery(LogsTableName.PIPELINES, filters),
+          genCountQuery(LogsTableName.PIPELINES, filters),
+        ]) {
+          expect(sql).toContain('etl_replication_logs t')
+          expect(sql).toContain("json_value(to_json_string(t), '$.pipeline_id_v2')")
+          expect(sql).not.toContain('cast(t.pipeline_id as string)')
+          expect(sql).not.toContain('etl_replication_logs.pipeline_id')
+          expect(sql).not.toContain('to_json_string(etl_replication_logs)')
+          expect(sql).toContain(`= '${expectedId}'`)
+        }
+      }
+    )
+
     // Regression: an unparseable iso_timestamp_start used to reach
     // startOffset.toISOString() as an Invalid Date and throw RangeError.
     test('falls back to minute buckets for an unparseable time range without throwing', () => {
@@ -350,122 +482,6 @@ describe('Logs.utils', () => {
       expect(() =>
         ensureNoTimestampConflict(['not-a-date', 'also-bad'], ['', '2024-01-01T00:00:00.000Z'])
       ).not.toThrow()
-    })
-  })
-
-  describe('getShiftClickSelection', () => {
-    const orderedKeys = ['a', 'b', 'c', 'd', 'e']
-
-    test('selects the range downward from the anchor', () => {
-      const result = getShiftClickSelection({
-        orderedKeys,
-        selectedKeys: new Set(['b']),
-        anchorKey: 'b',
-        targetKey: 'd',
-      })
-      expect([...result].sort()).toEqual(['b', 'c', 'd'])
-    })
-
-    test('selects the range upward from the anchor', () => {
-      const result = getShiftClickSelection({
-        orderedKeys,
-        selectedKeys: new Set(['d']),
-        anchorKey: 'd',
-        targetKey: 'b',
-      })
-      expect([...result].sort()).toEqual(['b', 'c', 'd'])
-    })
-
-    test('toggles just the anchor when it is also the target', () => {
-      const added = getShiftClickSelection({
-        orderedKeys,
-        selectedKeys: new Set(),
-        anchorKey: 'c',
-        targetKey: 'c',
-      })
-      expect([...added]).toEqual(['c'])
-
-      const removed = getShiftClickSelection({
-        orderedKeys,
-        selectedKeys: new Set(['c']),
-        anchorKey: 'c',
-        targetKey: 'c',
-      })
-      expect([...removed]).toEqual([])
-    })
-
-    test('removes the range when it is already fully selected, keeping keys outside it', () => {
-      const result = getShiftClickSelection({
-        orderedKeys,
-        selectedKeys: new Set(['a', 'b', 'c', 'd']),
-        anchorKey: 'b',
-        targetKey: 'd',
-      })
-      expect([...result].sort()).toEqual(['a'])
-    })
-
-    test('selects the whole range when it is only partially selected', () => {
-      const result = getShiftClickSelection({
-        orderedKeys,
-        selectedKeys: new Set(['c']),
-        anchorKey: 'b',
-        targetKey: 'd',
-      })
-      expect([...result].sort()).toEqual(['b', 'c', 'd'])
-    })
-
-    test('falls back to adding the target when there is no anchor', () => {
-      const result = getShiftClickSelection({
-        orderedKeys,
-        selectedKeys: new Set(['a']),
-        anchorKey: null,
-        targetKey: 'c',
-      })
-      expect([...result].sort()).toEqual(['a', 'c'])
-    })
-
-    test('falls back to removing the target when there is no anchor and it is selected', () => {
-      const result = getShiftClickSelection({
-        orderedKeys,
-        selectedKeys: new Set(['a', 'c']),
-        anchorKey: null,
-        targetKey: 'c',
-      })
-      expect([...result].sort()).toEqual(['a'])
-    })
-
-    test('falls back to a plain toggle when the anchor is no longer in the rows', () => {
-      const result = getShiftClickSelection({
-        orderedKeys,
-        selectedKeys: new Set(),
-        anchorKey: 'gone',
-        targetKey: 'd',
-      })
-      expect([...result]).toEqual(['d'])
-    })
-
-    test('falls back to a plain toggle when the target is not in the rows', () => {
-      const result = getShiftClickSelection({
-        orderedKeys,
-        selectedKeys: new Set(['a']),
-        anchorKey: 'a',
-        targetKey: 'gone',
-      })
-      expect([...result].sort()).toEqual(['a', 'gone'])
-    })
-
-    test('does not mutate its inputs', () => {
-      const selectedKeys = new Set(['b'])
-      const keys = [...orderedKeys]
-      const result = getShiftClickSelection({
-        orderedKeys: keys,
-        selectedKeys,
-        anchorKey: 'b',
-        targetKey: 'd',
-      })
-      expect(result).not.toBe(selectedKeys)
-      expect([...selectedKeys]).toEqual(['b'])
-      expect(keys).toEqual(orderedKeys)
     })
   })
 })

@@ -4,7 +4,9 @@ import { toast } from 'sonner'
 
 import { stripeAtlasKeys } from './keys'
 import { handleError, post } from '@/data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
+import { IS_PLATFORM } from '@/lib/constants'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type StripeAtlasApplicationVariables = {
   stripeAtlasToken?: string
@@ -38,7 +40,7 @@ export const stripeAtlasApplicationQueryOptions = ({
   queryOptions({
     queryKey: stripeAtlasKeys.application(stripeAtlasToken),
     queryFn: ({ signal }) => getStripeAtlasApplication({ stripeAtlasToken }, signal),
-    enabled: typeof stripeAtlasToken !== 'undefined',
+    enabled: IS_PLATFORM && typeof stripeAtlasToken !== 'undefined',
   })
 
 export type CompleteStripeAtlasApplicationVariables =
@@ -70,14 +72,14 @@ export const useStripeAtlasApplicationCompleteMutation = ({
 }: Omit<
   UseCustomMutationOptions<
     CompleteStripeAtlasApplicationData,
-    ResponseError,
+    StudioError,
     CompleteStripeAtlasApplicationVariables
   >,
   'mutationFn'
 > = {}) =>
   useMutation<
     CompleteStripeAtlasApplicationData,
-    ResponseError,
+    StudioError,
     CompleteStripeAtlasApplicationVariables
   >({
     mutationFn: (args) => completeStripeAtlasApplication(args),

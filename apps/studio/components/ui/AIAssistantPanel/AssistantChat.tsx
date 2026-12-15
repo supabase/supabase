@@ -3,8 +3,8 @@ import { useChat } from '@ai-sdk/react'
 import { lastAssistantMessageIsCompleteWithApprovalResponses } from 'ai'
 import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
 import { useParams, useSearchParamsShallow } from 'common/hooks'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Eraser, Pencil, X } from 'lucide-react'
+import { EraserIcon, PencilIcon, XIcon } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button, cn, KeyboardShortcut } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -22,6 +22,7 @@ import {
 } from './AIAssistant.utils'
 import { AIOnboarding } from './AIOnboarding'
 import { AssistantAgentHarnessFooter } from './AssistantAgentHarnessFooter'
+import { getToolTypeForApproval } from './AssistantChat.utils'
 import { AssistantChatForm } from './AssistantChatForm'
 import {
   Conversation,
@@ -29,15 +30,22 @@ import {
   ConversationScrollButton,
 } from './elements/Conversation'
 import { Message } from './Message'
+import type { AddToolApprovalResponse } from './Message.Context'
+import { groupMessageParts } from './Message.Parts.utils'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { useCheckOpenAIKeyQuery } from '@/data/ai/check-api-key-query'
 import { useRateMessageMutation } from '@/data/ai/rate-message-mutation'
 import { useTablesQuery } from '@/data/tables/tables-query'
+import { useLatest } from '@/hooks/misc/useLatest'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useOrgAiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import type { AssistantMessageMetadata } from '@/lib/ai/assistant-message-metadata'
+import {
+  isTimedOutMessage,
+  type AssistantMessageMetadata,
+} from '@/lib/ai/assistant-message-metadata'
+import { ASSISTANT_TIMEOUT_MESSAGE } from '@/lib/ai/assistant-timeout'
 import { getParallelApprovalIdsToReject } from '@/lib/ai/message-utils'
 import { IS_PLATFORM } from '@/lib/constants'
 import { uuidv4 } from '@/lib/helpers'
@@ -172,6 +180,8 @@ export const AssistantChat = ({
     regenerate,
   } = useChat<MessageType>({
     id: chatId,
+    // Batch token updates without throttling the SDK's tool execution or approval state.
+    throttle: 50,
     ...(chatInstance ? { chat: chatInstance } : {}),
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
     onError: onErrorChat,
@@ -186,32 +196,75 @@ export const AssistantChat = ({
   const isChatInputDisabled =
     !isApiKeySet || disablePrompts || isLoadingOrganization || isSupportChatClosed
 
+  const messagesRef = useLatest(chatMessages)
+  const isChatLoadingRef = useLatest(isChatLoading)
+
   const branchedFrom = currentChat?.branchedFrom
   const branchedConversation = branchedFrom ? snap.chats[branchedFrom.chatId] : undefined
 
   const deleteMessageFromHere = useCallback(
     (messageId: string) => {
-      // Find the message index in current chatMessages
-      const messageIndex = chatMessages.findIndex((msg) => msg.id === messageId)
+      const messages = messagesRef.current
+      const messageIndex = messages.findIndex((msg) => msg.id === messageId)
       if (messageIndex === -1) return
 
-      if (isChatLoading) stop()
+      if (isChatLoadingRef.current) stop()
 
-      snap.deleteMessagesAfter(messageId, { includeSelf: true, chatId })
+      state.deleteMessagesAfter(messageId, { includeSelf: true, chatId })
 
-      const updatedMessages = chatMessages.slice(0, messageIndex)
+      const updatedMessages = messages.slice(0, messageIndex)
       setMessages(updatedMessages)
     },
-    [snap, setMessages, chatMessages, isChatLoading, stop, chatId]
+    [state, setMessages, messagesRef, isChatLoadingRef, stop, chatId]
   )
+
+  // Read through a ref so the message callbacks stay stable and memoized messages don't rerender
+  const trackRef = useLatest(track)
+
+  const handleDeleteMessage = useCallback(
+    (messageId: string) => {
+      trackRef.current('assistant_message_action_clicked', { action: 'delete' })
+      deleteMessageFromHere(messageId)
+    },
+    [trackRef, deleteMessageFromHere]
+  )
+
+  const handleBranchMessage = useCallback(
+    (messageId: string) => {
+      trackRef.current('assistant_message_action_clicked', { action: 'branch' })
+      onBranchChat(messageId)
+    },
+    [trackRef, onBranchChat]
+  )
+
+  // The one place approve and skip clicks are tracked. Auto-denials of parallel tool calls
+  // call `addToolApprovalResponse` directly, so they aren't counted as user decisions.
+  const handleToolApprovalResponse = useCallback<AddToolApprovalResponse>(
+    (args) => {
+      const toolType = getToolTypeForApproval(messagesRef.current, args.id)
+      if (toolType) {
+        trackRef.current('assistant_tool_confirmation_clicked', {
+          toolType,
+          decision: args.approved ? 'approve' : 'deny',
+        })
+      }
+      return addToolApprovalResponse(args)
+    },
+    [messagesRef, trackRef, addToolApprovalResponse]
+  )
+
+  const handleCopyMessage = useCallback(() => {
+    trackRef.current('assistant_message_action_clicked', { action: 'copy' })
+  }, [trackRef])
 
   const editMessage = useCallback(
     (messageId: string) => {
-      const messageIndex = chatMessages.findIndex((msg) => msg.id === messageId)
+      const messages = messagesRef.current
+      const messageIndex = messages.findIndex((msg) => msg.id === messageId)
       if (messageIndex === -1) return
 
       // Target message
-      const messageToEdit = chatMessages[messageIndex]
+      const messageToEdit = messages[messageIndex]
 
       // Activate editing mode
       setEditingMessageId(messageId)
@@ -233,7 +286,7 @@ export const AssistantChat = ({
         }
       }, 100)
     },
-    [chatMessages, setValue]
+    [messagesRef, setValue]
   )
 
   const cancelEdit = useCallback(() => {
@@ -251,7 +304,7 @@ export const AssistantChat = ({
       try {
         const result = await rateMessage({
           rating,
-          messages: chatMessages,
+          messages: messagesRef.current,
           messageId,
           projectRef: project.ref,
           orgSlug: selectedOrganization.slug,
@@ -274,7 +327,7 @@ export const AssistantChat = ({
         })
       }
     },
-    [chatMessages, project?.ref, selectedOrganization?.slug, rateMessage, track, state, chatId]
+    [messagesRef, project?.ref, selectedOrganization?.slug, rateMessage, track, state, chatId]
   )
 
   const isContextExceededError =
@@ -282,13 +335,27 @@ export const AssistantChat = ({
     (error.message?.includes('context_length_exceeded') ||
       error.message?.includes('exceeds the context window'))
 
+  const lastMessage = chatMessages.at(-1)
+  // A running tool group shimmers already, so the cursor would be a second loading indicator
+  const isToolGroupRunning =
+    isChatLoading &&
+    lastMessage?.role === 'assistant' &&
+    groupMessageParts(lastMessage.parts).at(-1)?.type === 'tool-group'
+
+  const isTimedOut = !error && !isChatLoading && isTimedOutMessage(lastMessage)
+  let displayError = IS_PLATFORM ? ASSISTANT_ERRORS['default'] : error
+  if (isContextExceededError) displayError = ASSISTANT_ERRORS['context-exceeded']
+  if (isTimedOut) displayError = { message: ASSISTANT_TIMEOUT_MESSAGE }
+
+  const editedMessageIndex = editingMessageId
+    ? chatMessages.findIndex((message) => message.id === editingMessageId)
+    : -1
+
   const renderedMessages = useMemo(
     () =>
       chatMessages.map((message, index) => {
         const isBeingEdited = editingMessageId === message.id
-        const isAfterEditedMessage = editingMessageId
-          ? chatMessages.findIndex((m) => m.id === editingMessageId) < index
-          : false
+        const isAfterEditedMessage = !!editingMessageId && editedMessageIndex < index
         const isLastMessage = index === chatMessages.length - 1
 
         return (
@@ -298,8 +365,8 @@ export const AssistantChat = ({
               message={message}
               isLoading={chatStatus === 'submitted' || chatStatus === 'streaming'}
               readOnly={message.role === 'user'}
-              addToolApprovalResponse={addToolApprovalResponse}
-              onDelete={deleteMessageFromHere}
+              addToolApprovalResponse={handleToolApprovalResponse}
+              onDelete={handleDeleteMessage}
               onEdit={editMessage}
               isAfterEditedMessage={isAfterEditedMessage}
               isBeingEdited={isBeingEdited}
@@ -307,7 +374,8 @@ export const AssistantChat = ({
               isLastMessage={isLastMessage}
               onRate={handleRateMessage}
               rating={messageRatings[message.id] ?? null}
-              onBranch={onBranchChat}
+              onBranch={handleBranchMessage}
+              onCopy={handleCopyMessage}
             />
             {branchedConversation && branchedFrom?.messageId === message.id && (
               <div className="flex items-center gap-2 mt-6">
@@ -330,18 +398,20 @@ export const AssistantChat = ({
       }),
     [
       chatMessages,
-      deleteMessageFromHere,
+      handleDeleteMessage,
       editMessage,
       cancelEdit,
       editingMessageId,
+      editedMessageIndex,
       chatStatus,
-      addToolApprovalResponse,
+      handleToolApprovalResponse,
       handleRateMessage,
       messageRatings,
       branchedConversation,
       branchedFrom,
       onSelectChat,
-      onBranchChat,
+      handleBranchMessage,
+      handleCopyMessage,
     ]
   )
 
@@ -488,11 +558,9 @@ export const AssistantChat = ({
             type="default"
             title="OpenAI API key not set"
             description={
-              <Markdown
-                content={
-                  'Add your `OPENAI_API_KEY` to your environment variables to use the AI Assistant.'
-                }
-              />
+              <Markdown>
+                {'Add your `OPENAI_API_KEY` to your environment variables to use the AI Assistant.'}
+              </Markdown>
             }
           />
         )}
@@ -514,9 +582,12 @@ export const AssistantChat = ({
               sendMessageToAssistant(finalMessage)
             }}
             onStop={() => {
+              track('assistant_stop_button_clicked')
               stop()
               // to save partial responses from the AI
-              const lastMessage = chatMessages[chatMessages.length - 1]
+              // Read the live SDK state: the rendered snapshot may trail the stream by 50ms.
+              const messages = chatInstance?.messages ?? chatMessages
+              const lastMessage = messages[messages.length - 1]
               if (lastMessage && lastMessage.role === 'assistant') {
                 state.updateMessage(lastMessage, chatId)
               }
@@ -565,18 +636,16 @@ export const AssistantChat = ({
             <ConversationContent className="w-full py-8 mb-10">
               {renderedMessages}
               <div className="w-full max-w-3xl mx-auto">
-                {error && (
+                {(error || isTimedOut) && (
                   <AlertError
-                    error={
-                      isContextExceededError
-                        ? ASSISTANT_ERRORS['context-exceeded']
-                        : IS_PLATFORM
-                          ? ASSISTANT_ERRORS['default']
-                          : error
-                    }
+                    error={displayError}
                     showErrorPrefix={false}
                     showInstructions={false}
-                    subject="Sorry, I'm having trouble responding right now."
+                    subject={
+                      isTimedOut
+                        ? 'Assistant response timed out'
+                        : "Sorry, I'm having trouble responding right now."
+                    }
                     additionalActions={
                       <div className="flex items-center gap-x-2 mr-auto">
                         {isContextExceededError ? (
@@ -592,7 +661,7 @@ export const AssistantChat = ({
                               size="tiny"
                               onClick={handleClearMessages}
                               className="w-7 h-7"
-                              icon={<Eraser />}
+                              icon={<EraserIcon />}
                               tooltip={{ content: { side: 'bottom', text: 'Clear messages' } }}
                             />
                           </>
@@ -601,7 +670,7 @@ export const AssistantChat = ({
                     }
                   />
                 )}
-                {isChatLoading && (
+                {isChatLoading && !isToolGroupRunning && (
                   <motion.span
                     animate={shouldReduceMotion ? { opacity: 1 } : { opacity: [1, 0] }}
                     transition={
@@ -644,13 +713,13 @@ export const AssistantChat = ({
                 >
                   <div className="-translate-x-1/2 bg-alternative dark:bg-muted border rounded-md px-3 py-2 min-w-[180px] flex items-center justify-between gap-x-2">
                     <div className="flex items-center gap-x-2 text-sm text-foreground">
-                      <Pencil size={14} />
+                      <PencilIcon size={14} />
                       <span>Editing message</span>
                     </div>
                     <ButtonTooltip
                       variant="outline"
                       size="tiny"
-                      icon={<X size={14} />}
+                      icon={<XIcon size={14} />}
                       onClick={cancelEdit}
                       className="w-6 h-6 p-0"
                       title="Cancel editing"

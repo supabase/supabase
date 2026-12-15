@@ -1,6 +1,5 @@
-import { ChevronLeft, ChevronRight, RefreshCw, Terminal } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { ChevronLeftIcon, ChevronRightIcon, RefreshCwIcon, TerminalIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
   Badge,
@@ -31,6 +30,7 @@ import { filterComputeInstances, formatResources, getPage } from './Compute.util
 import { ComputeInstanceStatePill } from './ComputeInstanceStatePill'
 import { RuntimeBadge } from './RuntimeBadge'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { navigateToUrl } from '@/lib/navigation'
 
 interface ComputeListProps {
   projectRef: string
@@ -68,7 +68,7 @@ export const ComputeList = ({
   onRefresh,
   isRefreshing,
 }: ComputeListProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [stateFilter, setStateFilter] = useState<ComputeInstanceBuildState | 'all'>('all')
   const [accessFilter, setAccessFilter] = useState<ComputeInstanceAccess | 'all'>('all')
@@ -136,10 +136,10 @@ export const ComputeList = ({
         </Select>
 
         <div className="flex items-center gap-3 md:ml-auto">
-          <Button icon={<RefreshCw />} loading={isRefreshing} onClick={onRefresh}>
+          <Button icon={<RefreshCwIcon />} loading={isRefreshing} onClick={onRefresh}>
             Refresh
           </Button>
-          <Button variant="primary" icon={<Terminal />} onClick={onDeploy}>
+          <Button variant="primary" icon={<TerminalIcon />} onClick={onDeploy}>
             Deploy
           </Button>
         </div>
@@ -169,11 +169,12 @@ export const ComputeList = ({
               <TableRow
                 key={instance.name}
                 className="cursor-pointer"
-                onClick={() => router.push(computeInstancePagePath(instance.name))}
+                onClick={() => void navigateToUrl(navigate, computeInstancePagePath(instance.name))}
               >
                 <TableCell className="max-w-0 font-medium text-foreground">
                   <Link
-                    href={computeInstancePagePath(instance.name)}
+                    to="/project/$ref/compute/$name"
+                    params={{ ref: projectRef, name: instance.name }}
                     className="block truncate"
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -208,11 +209,11 @@ export const ComputeList = ({
           <CardFooter className="flex items-center justify-between border-t p-4">
             <p className="text-sm text-foreground-muted">
               Showing {startIndex + 1} to {startIndex + paged.length} of {filtered.length} instance
-              {filtered.length === 1 ? '' : 's'}
+              {filtered.length === 1 ? '' : <span>s</span>}
             </p>
             <div className="flex items-center gap-x-2" aria-label="Pagination">
               <ButtonTooltip
-                icon={<ChevronLeft />}
+                icon={<ChevronLeftIcon />}
                 aria-label="Previous page"
                 size="tiny"
                 disabled={currentPage === 1}
@@ -228,7 +229,7 @@ export const ComputeList = ({
                 Page {currentPage} of {totalPages}
               </span>
               <ButtonTooltip
-                icon={<ChevronRight />}
+                icon={<ChevronRightIcon />}
                 aria-label="Next page"
                 size="tiny"
                 disabled={currentPage >= totalPages}

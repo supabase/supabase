@@ -1,6 +1,7 @@
 // GENERAL
 
 export * from './src/components/Button'
+export * from './src/components/Button/SplitButtonGroup'
 export * from './src/components/FloatingPlate'
 export * from './src/components/Icon/IconBackground'
 
@@ -20,6 +21,8 @@ export {
   removeAnchor,
   highlightSelectedNavItem,
 } from './src/components/CustomHTMLElements'
+export { CopyHeadingLinkButton } from './src/components/CustomHTMLElements/CopyHeadingLinkButton'
+export { CrossfadeIcon } from './src/components/CrossfadeIcon/CrossfadeIcon'
 
 // UTILITIES
 
@@ -27,6 +30,7 @@ export * from './src/components/Loading'
 export * from './src/components/LogoLoader'
 export * from './src/components/AnimatedCounter'
 export * from './src/lib/utils'
+export { controlRadiusBySize } from './src/lib/raised-control-surface'
 
 // DATA ENTRY
 export * from './src/components/ExpandingTextArea'
@@ -148,6 +152,7 @@ export * from './src/components/Icon/icons/IconDatabaseChanges'
 export * from './src/components/Icon/icons/IconDiscord'
 export * from './src/components/Icon/icons/IconDiscussions'
 export * from './src/components/Icon/icons/IconDocumentation'
+export * from './src/components/Icon/icons/GithubIcon'
 export * from './src/components/Icon/icons/IconGitHubSolid'
 export * from './src/components/Icon/icons/IconInstagram'
 export * from './src/components/Icon/icons/IconIntegrations'
