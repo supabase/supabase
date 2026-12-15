@@ -1,6 +1,11 @@
-import { useAuth, useFeatureFlags, useFlag, useUser } from 'common'
+import { safeLocalStorage, useAuth, useFeatureFlags, useFlag, useUser } from 'common'
+import dayjs from 'dayjs'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
+import {
+  AccountSecuritySuggestion,
+  ACCOUNT_SECURITY_SUGGESTION_TITLE,
+} from './AccountSecuritySuggestion'
 import { RecoveryInterstitial } from './RecoveryInterstitial/RecoveryInterstitial'
 import { getRecoveryGap, type RecoveryGap } from './RecoveryInterstitial/RecoveryInterstitial.utils'
 import { RecoveryTakeover } from './RecoveryTakeover'
@@ -15,6 +20,8 @@ import {
 import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 
+const getSuggestionSnoozeKey = (userId: string) => `account-security-suggestion:${userId}`
+
 export const RecoveryReminderController = ({
   href,
   children,
@@ -24,7 +31,7 @@ export const RecoveryReminderController = ({
 }) => {
   const user = useUser()
   const { session, isLoading } = useAuth()
-  const { hasLoaded, isConfigCatStale } = useFeatureFlags()
+  const { configcat, hasLoaded, isConfigCatStale } = useFeatureFlags()
   const isRolloutEnabled = useFlag('enableAccountRecoveryInterstitial')
   const internalHref =
     BASE_PATH && href.startsWith(`${BASE_PATH}/`) ? href.slice(BASE_PATH.length) : href
@@ -42,8 +49,17 @@ export const RecoveryReminderController = ({
     isEnabled && assurance.isSuccess && assurance.data.currentLevel === assurance.data.nextLevel
   const recovery = useAccountRecovery({ enabled: hasVerifiedSession })
   const gap = getRecoveryGap(recovery.findings)
+  const canSuggestPassword =
+    configcat?.enableAccountSecuritySuggestion === true &&
+    !!user?.created_at &&
+    dayjs(user.created_at).add(6, 'month').valueOf() <= Date.now() &&
+    recovery.findings.some((finding) => finding.id === 'single-oauth-identity')
+  const candidate = gap ?? (canSuggestPassword ? 'password' : null)
   const track = useTrack()
-  const [reminder, setReminder] = useState<{ userId: string; gap: RecoveryGap } | null>(null)
+  const [reminder, setReminder] = useState<{
+    userId: string
+    gap: RecoveryGap | 'password'
+  } | null>(null)
   const dismissedGap = useRef<string | null>(null)
   const previousFocus = useRef<HTMLElement | null>(null)
   const isShowing = hasVerifiedSession && reminder?.userId === user?.id
@@ -54,22 +70,29 @@ export const RecoveryReminderController = ({
       dismissedGap.current = null
       return
     }
-    if (!gap) dismissedGap.current = null
+    if (!candidate) dismissedGap.current = null
     if (
       reminder ||
       recovery.isPending ||
       recovery.isFetching ||
       recovery.isError ||
-      !gap ||
+      !candidate ||
       !user?.id
     )
       return
     const userId = user.id
-    if (isRecoveryReminderSnoozed(readRecoveryReminderSnooze(userId), gap)) return
+    const isSnoozed = () => {
+      if (candidate !== 'password') {
+        return isRecoveryReminderSnoozed(readRecoveryReminderSnooze(userId), candidate)
+      }
+      const expiresAt = Number(safeLocalStorage.getItem(getSuggestionSnoozeKey(userId)))
+      return Number.isFinite(expiresAt) && expiresAt > Date.now()
+    }
+    if (isSnoozed()) return
     const show = () => {
       if (
-        dismissedGap.current === `${userId}:${gap}` ||
-        isRecoveryReminderSnoozed(readRecoveryReminderSnooze(userId), gap) ||
+        dismissedGap.current === `${userId}:${candidate}` ||
+        isSnoozed() ||
         document.querySelector(
           '[role="dialog"]:not([data-state="closed"]), [role="alertdialog"]:not([data-state="closed"]), [role="menu"][data-state="open"]'
         )
@@ -78,8 +101,8 @@ export const RecoveryReminderController = ({
       observer.disconnect()
       previousFocus.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null
-      setReminder({ userId, gap })
-      track('account_recovery_reminder_exposed', { gap })
+      setReminder({ userId, gap: candidate })
+      if (candidate !== 'password') track('account_recovery_reminder_exposed', { gap: candidate })
     }
     const observer = new MutationObserver(show)
     observer.observe(document.body, {
@@ -93,7 +116,7 @@ export const RecoveryReminderController = ({
   }, [
     hasVerifiedSession,
     href,
-    gap,
+    candidate,
     reminder,
     recovery.isPending,
     recovery.isFetching,
@@ -109,12 +132,31 @@ export const RecoveryReminderController = ({
     }
   }, [user?.id])
 
+  const dismissSuggestion = () => {
+    if (reminder?.gap !== 'password') return
+    dismissedGap.current = `${reminder.userId}:password`
+    safeLocalStorage.setItem(
+      getSuggestionSnoozeKey(reminder.userId),
+      String(dayjs().add(30, 'day').valueOf())
+    )
+    setReminder(null)
+  }
+
   return (
     <>
       <div className="contents" inert={isShowing}>
         {children}
       </div>
-      {isShowing && reminder && (
+      {isShowing && reminder?.gap === 'password' && (
+        <RecoveryTakeover
+          title={ACCOUNT_SECURITY_SUGGESTION_TITLE}
+          restoreFocusTo={previousFocus.current}
+          onDismiss={dismissSuggestion}
+        >
+          <AccountSecuritySuggestion onDismiss={dismissSuggestion} />
+        </RecoveryTakeover>
+      )}
+      {isShowing && reminder && reminder.gap !== 'password' && (
         <RecoveryTakeover restoreFocusTo={previousFocus.current}>
           <RecoveryInterstitial
             onDismiss={() => {
