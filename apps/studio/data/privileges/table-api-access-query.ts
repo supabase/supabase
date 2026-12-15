@@ -67,8 +67,6 @@ export type UseTableApiAccessQueryParams = Prettify<
   }
 >
 
-export type DataApiAccessType = 'none' | 'exposed-schema-no-grants' | 'access'
-
 /**
  * Mirrors the "granted | custom | revoked" classification used by the Data API
  * settings page (see getTableGrantsCTEs in packages/pg-meta privileges.ts).
@@ -150,7 +148,7 @@ export const useTableApiAccessQuery = (
 
   const enablePrivilegesQuery = enabled && hasTables
   const privilegeStatus = useTablePrivilegesQuery(
-    { projectRef, connectionString },
+    { projectRef, connectionString, includedSchemas: [schemaName] },
     { enabled: enablePrivilegesQuery, ...options }
   )
 

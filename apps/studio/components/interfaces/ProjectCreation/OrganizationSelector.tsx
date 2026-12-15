@@ -1,7 +1,6 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { useRouter } from 'next/router'
 import { useEffect } from 'react'
 import { UseFormReturn } from 'react-hook-form'
 import {
@@ -23,19 +22,23 @@ import { NoPermission } from '@/components/ui/NoPermission'
 import Panel from '@/components/ui/Panel'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { permissionKeys } from '@/data/permissions/keys'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 
 interface OrganizationSelectorProps {
   form: UseFormReturn<CreateProjectForm>
+  disableOrganizationSelection: boolean
 }
 
-export const OrganizationSelector = ({ form }: OrganizationSelectorProps) => {
-  const router = useRouter()
+export const OrganizationSelector = ({
+  form,
+  disableOrganizationSelection,
+}: OrganizationSelectorProps) => {
+  const navigate = useNavigate()
   const { slug } = useParams()
   const queryClient = useQueryClient()
   const { data: currentOrg } = useSelectedOrganizationQuery()
-  const { can: isAdmin } = useAsyncCheckPermissions(PermissionAction.CREATE, 'projects')
+  const { can: isAdmin } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.ORGANIZATION.PROJECTS_CREATE)
 
   // Permissions may be stale for newly created accounts due to replication lag between
   // org setup and the permissions endpoint. Invalidate in the background on mount so the
@@ -59,10 +62,11 @@ export const OrganizationSelector = ({ form }: OrganizationSelectorProps) => {
               <Select
                 onValueChange={(slug) => {
                   field.onChange(slug)
-                  router.push(`/new/${slug}`)
+                  navigate({ to: '/new/$slug', params: { slug } })
                 }}
                 value={field.value}
                 defaultValue={field.value}
+                disabled={disableOrganizationSelection}
               >
                 <FormControl>
                   <SelectTrigger>

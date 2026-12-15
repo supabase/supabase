@@ -4,9 +4,12 @@ import * as Sentry from '@sentry/nextjs'
 import NextError from 'next/error'
 import { useEffect } from 'react'
 
+import { reportGlobalCrashMetric } from '@/lib/frontend-metrics'
+
 export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => {
-    Sentry.captureException(error)
+    Sentry.captureException(error, { tags: { globalErrorBoundary: true } })
+    reportGlobalCrashMetric(error)
   }, [error])
 
   return (

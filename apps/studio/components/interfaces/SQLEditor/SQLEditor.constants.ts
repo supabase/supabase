@@ -38,7 +38,28 @@ export const generateSnippetTitle = () => {
 }
 
 export const destructiveSqlRegex = [
+  // Direct destructive statements at top level or after semicolon
   /^(.*;)?\s*(drop|delete|truncate|alter\s+table\s+.*\s+drop\s+column)\s/is,
+  // EXECUTE with string literal: EXECUTE 'DROP TABLE ...' or EXECUTE 'ALTER TABLE ... DROP COLUMN ...'
+  /execute\s+(?:format\s*\([^)]*\)\s*\|\||[^;]*['"])\s*(?:(drop|delete|truncate)\b|alter\s+table[^;]*\bdrop\s+column\b)/is,
+  // EXECUTE format(): EXECUTE format('DROP TABLE %I', ...)
+  /execute\s+format\s*\([^)]*['"]\s*(?:(drop|delete|truncate)\b|alter\s+table[^;]*\bdrop\s+column\b)/is,
+  // EXECUTE IMMEDIATE (Oracle compatibility via orafce)
+  /execute\s+immediate\s+['"]\s*(?:(drop|delete|truncate)\b|alter\s+table[^;]*\bdrop\s+column\b)/is,
+  // OPEN cursor FOR EXECUTE
+  /open\s+\w+\s+for\s+execute\s+(?:format\s*\([^)]*\)\s*\|\||[^;]*['"])\s*(?:(drop|delete|truncate)\b|alter\s+table[^;]*\bdrop\s+column\b)/is,
+  // OPEN cursor FOR EXECUTE format()
+  /open\s+\w+\s+for\s+execute\s+format\s*\([^)]*['"]\s*(?:(drop|delete|truncate)\b|alter\s+table[^;]*\bdrop\s+column\b)/is,
+  // RETURN QUERY EXECUTE
+  /return\s+query\s+execute\s+(?:format\s*\([^)]*\)\s*\|\||[^;]*['"])\s*(?:(drop|delete|truncate)\b|alter\s+table[^;]*\bdrop\s+column\b)/is,
+  // RETURN QUERY EXECUTE format()
+  /return\s+query\s+execute\s+format\s*\([^)]*['"]\s*(?:(drop|delete|truncate)\b|alter\s+table[^;]*\bdrop\s+column\b)/is,
+  // EXECUTE with dollar-quoted string: EXECUTE $tag$DROP TABLE$tag$
+  /execute\s+\$\w*\$\s*(?:(drop|delete|truncate)\b|alter\s+table[^;]*\bdrop\s+column\b)/is,
+  // EXECUTE concat() / concat_ws()
+  /execute\s+concat(?:_ws)?\s*\([^)]*\b(?:(drop|delete|truncate)|alter\s+table[^)]*\bdrop\s+column\b)/i,
+  // EXECUTE with E'' escape strings: EXECUTE E'DROP TABLE ...'
+  /execute\s+e['"]\s*(?:(drop|delete|truncate)\b|alter\s+table[^;]*\bdrop\s+column\b)/is,
 ]
 
 // Matches `UPDATE <table> SET ...` where <table> is any combination of bareword
@@ -51,31 +72,6 @@ export const updateWithoutWhereRegex =
 export const alterDatabasePreventConnectionStatements = [
   'alter database postgres connection limit 0',
   'alter database postgres allow_connections false',
-]
-
-export const ASSISTANT_TEMPLATES = [
-  {
-    name: 'Twitter clone',
-    description: 'Simplified schema that mimics the Twitter application',
-    prompt: 'Create a twitter clone',
-  },
-  {
-    name: 'Chat application',
-    description: 'Send messages through channels or direct messages',
-    prompt:
-      'Create a chat application that supports sending messages either through channels or directly between users',
-  },
-  {
-    name: 'User management schema',
-    description: 'With role based access control',
-    prompt: 'Create a simple user management schema that supports role based access control',
-  },
-  {
-    name: 'Countries and Cities',
-    description: 'With each city belonging to a country',
-    prompt:
-      'Create a table of countries and a table of cities, with each city belonging to a country',
-  },
 ]
 
 export const ROWS_PER_PAGE_OPTIONS = [

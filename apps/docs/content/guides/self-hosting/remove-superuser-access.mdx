@@ -1,5 +1,5 @@
 ---
-title: 'Remove superuser access from Studio'
+title: 'Remove Superuser Access from Studio'
 description: 'Learn how to switch from the supabase_admin to postgres role in self-hosted Supabase.'
 subtitle: 'Learn how to switch from the supabase_admin to postgres role in self-hosted Supabase.'
 ---
@@ -11,11 +11,13 @@ You can read more about it in the [official announcement](https://github.com/org
 
 However, this migration was never automatically applied to self-hosted Supabase instances.
 
+Since self-hosted v0.6.0, the default `docker-compose.yml` connects Studio and `postgres-meta` to Postgres as `postgres`. Deployments created with an earlier configuration still need to [change the configuration](#changing-the-configuration).
+
 As a result:
 
 - Objects created via the dashboard may still be owned by `supabase_admin`
 - Behavior differs from the Supabase platform
-- Some migrations may fail when run as `postgres`
+- [Some migrations may fail](/kb/troubleshooting/resolving-permission-denied-for-database-postgres-during-migrations-78f33a) when run as `postgres`
 
 This guide explains how to align your self-hosted Supabase instance with the security enhancements and ownership model used on the Supabase platform.
 
@@ -29,13 +31,15 @@ Use the provided script to reassign ownership of database objects in the `public
 sh utils/reassign-owner.sh
 ```
 
-<Admonition type="tip">
+<Admonition type="note">
 
 This script only updates ownership for database objects in the `public` schema. Supabase-managed and custom schemas are not affected.
 
 </Admonition>
 
 ### Step 2: Update environment variables in docker-compose.yml
+
+Skip this step if both variables are already set to `postgres` in your `docker-compose.yml`, which is the default since self-hosted v0.6.0.
 
 - In your `docker-compose.yml` configuration, uncomment the following line for the `studio` service to use the `postgres` role for read/write operations:
 
@@ -53,7 +57,7 @@ This script only updates ownership for database objects in the `public` schema. 
       PG_META_DB_USER: postgres
   ```
 
-<Admonition type="tip">
+<Admonition type="note">
 
 Studio uses its own credentials to access Postgres via `postgres-meta`, so this change is only needed for backward compatibility and consistency.
 
@@ -62,7 +66,7 @@ Studio uses its own credentials to access Postgres via `postgres-meta`, so this 
 ### Step 3: Restart Supabase
 
 ```sh
-docker compose down && docker compose up -d
+sh run.sh recreate
 ```
 
 ## Verify roles

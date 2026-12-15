@@ -3,20 +3,22 @@ import { toast } from 'sonner'
 
 import { replicationKeys } from './keys'
 import { del, handleError } from '@/data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type DeleteReplicationTenantParams = {
   projectRef: string
+  clusterId?: string
 }
 
 export async function deleteReplicationTenant(
-  { projectRef }: DeleteReplicationTenantParams,
+  { projectRef, clusterId }: DeleteReplicationTenantParams,
   signal?: AbortSignal
 ) {
   if (!projectRef) throw new Error('projectRef is required')
 
   const { data, error } = await del('/platform/replication/{ref}/tenants', {
-    params: { path: { ref: projectRef } },
+    params: { path: { ref: projectRef }, query: { cluster_id: clusterId } },
     signal,
   })
   if (error) handleError(error)
@@ -31,31 +33,33 @@ export const useDeleteReplicationTenantMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<
-    DeleteReplicationTenantData,
-    ResponseError,
-    DeleteReplicationTenantParams
-  >,
+  UseCustomMutationOptions<DeleteReplicationTenantData, StudioError, DeleteReplicationTenantParams>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<DeleteReplicationTenantData, ResponseError, DeleteReplicationTenantParams>({
+  return useMutation<DeleteReplicationTenantData, StudioError, DeleteReplicationTenantParams>({
     mutationFn: (vars) => deleteReplicationTenant(vars),
     async onSuccess(data, variables, context) {
       const { projectRef } = variables
 
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: replicationKeys.sources(projectRef) }),
-        queryClient.invalidateQueries({ queryKey: replicationKeys.destinations(projectRef) }),
-        queryClient.invalidateQueries({ queryKey: replicationKeys.pipelines(projectRef) }),
+        queryClient.invalidateQueries({
+          queryKey: replicationKeys.sources(projectRef, variables.clusterId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: replicationKeys.destinations(projectRef, variables.clusterId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: replicationKeys.pipelines(projectRef, variables.clusterId),
+        }),
       ])
 
       await onSuccess?.(data, variables, context)
     },
     async onError(data, variables, context) {
       if (onError === undefined) {
-        toast.error(`Failed to disable external replication: ${data.message}`)
+        toast.error(`Failed to disable Pipelines: ${data.message}`)
       } else {
         onError(data, variables, context)
       }

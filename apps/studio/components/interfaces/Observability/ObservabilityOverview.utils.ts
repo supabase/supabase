@@ -1,13 +1,14 @@
-import {
-  computeSuccessAndNonSuccessRates,
-  sumErrors,
-  sumTotal,
-  sumWarnings,
-} from '../ProjectHome/ProjectUsage.metrics'
 import type { LogsBarChartDatum } from '../ProjectHome/ProjectUsage.metrics'
 import { useServiceHealthMetrics } from './useServiceHealthMetrics'
 
-export type ServiceKey = 'db' | 'functions' | 'auth' | 'storage' | 'realtime' | 'postgrest'
+export type ServiceKey =
+  | 'db'
+  | 'functions'
+  | 'auth'
+  | 'storage'
+  | 'realtime'
+  | 'data_api'
+  | 'postgrest'
 
 export type HealthStatus = 'healthy' | 'error' | 'unknown'
 
@@ -34,20 +35,6 @@ export type OverviewData = {
     overallSuccessRate: number
   }
   isLoading: boolean
-}
-
-export const calculateErrorRate = (data: LogsBarChartDatum[]): number => {
-  const total = sumTotal(data)
-  const errors = sumErrors(data)
-  return total > 0 ? (errors / total) * 100 : 0
-}
-
-export const calculateSuccessRate = (data: LogsBarChartDatum[]): number => {
-  const total = sumTotal(data)
-  const warnings = sumWarnings(data)
-  const errors = sumErrors(data)
-  const { successRate } = computeSuccessAndNonSuccessRates(total, warnings, errors)
-  return successRate
 }
 
 /**

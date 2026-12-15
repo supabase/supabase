@@ -9,7 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from 'ui'
-import { Admonition } from 'ui-patterns/admonition'
+import { Admonition } from 'ui-patterns/Admonition'
 
 import type { JitUserRule } from './JitDbAccess.types'
 
@@ -34,15 +34,15 @@ export function JitDbAccessDeleteDialog({
     <AlertDialog open={!!user} onOpenChange={(open) => !open && !isDeleting && onClose()}>
       <AlertDialogContent size="small">
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete temporary access rule</AlertDialogTitle>
+          <AlertDialogTitle>Delete member access rule</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-2 text-sm">
               <p>
-                Remove the temporary access rule for{' '}
+                Remove the member access rule for{' '}
                 <strong className="text-foreground">{userDisplayName}</strong>?
               </p>
               <p>
-                This revokes any assigned database roles for this member and removes their temporary
+                This revokes any assigned database roles for this member and removes their member
                 access configuration.
               </p>
             </div>
@@ -52,7 +52,7 @@ export function JitDbAccessDeleteDialog({
           <AlertDialogBody>
             <Admonition
               type="destructive"
-              title="Unable to delete temporary access rule"
+              title="Unable to delete member access rule"
               description={error}
             />
           </AlertDialogBody>

@@ -1,11 +1,10 @@
-import { ExternalLink, HelpCircle } from 'lucide-react'
-import Link from 'next/link'
+import { ExternalLinkIcon, HelpCircleIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
 
 export const IPV4SuggestionAlert = () => {
   return (
     <Alert variant="default">
-      <HelpCircle strokeWidth={2} />
+      <HelpCircleIcon strokeWidth={2} />
       <AlertTitle>Connection issues?</AlertTitle>
       <AlertDescription className="grid gap-3">
         <p>
@@ -17,14 +16,14 @@ export const IPV4SuggestionAlert = () => {
           questions.
         </p>
         <p>
-          <Button asChild type="default" icon={<ExternalLink strokeWidth={1.5} />}>
-            <Link
+          <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />}>
+            <a
               target="_blank"
-              rel="noreferrer"
+              rel="noreferrer noopener"
               href="https://github.com/orgs/supabase/discussions/17817"
             >
               PGBouncer and IPv4 Deprecation #17817
-            </Link>
+            </a>
           </Button>
         </p>
       </AlertDescription>

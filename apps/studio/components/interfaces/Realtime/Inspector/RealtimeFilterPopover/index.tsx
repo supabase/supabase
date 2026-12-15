@@ -1,6 +1,5 @@
 import { useParams } from 'common'
-import { PlusCircle } from 'lucide-react'
-import Link from 'next/link'
+import { PlusCircleIcon } from 'lucide-react'
 import { Dispatch, SetStateAction, useEffect, useState } from 'react'
 import {
   Badge,
@@ -23,10 +22,9 @@ import { FilterTable } from './FilterTable'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useDatabasePublicationsQuery } from '@/data/database-publications/database-publications-query'
-import { useSendEventMutation } from '@/data/telemetry/send-event-mutation'
-import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 type ControlledOpenProps =
@@ -60,8 +58,7 @@ export const RealtimeFilterPopover = ({
 
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
-  const { data: org } = useSelectedOrganizationQuery()
-  const { mutate: sendEvent } = useSendEventMutation()
+  const track = useTrack()
 
   const { data: publications } = useDatabasePublicationsQuery({
     projectRef: project?.ref,
@@ -90,8 +87,8 @@ export const RealtimeFilterPopover = ({
   const filterPopoverTrigger = (
     <PopoverTrigger asChild>
       <Button
-        icon={<PlusCircle size="16" />}
-        type={isFiltered ? 'primary' : 'dashed'}
+        icon={<PlusCircleIcon size="16" />}
+        variant={isFiltered ? 'primary' : 'dashed'}
         className={cn('rounded-full px-1 text-xs h-[26px]')}
         size="small"
       >
@@ -241,23 +238,20 @@ export const RealtimeFilterPopover = ({
                 </div>
                 <p className="text-xs text-foreground-light pl-[80px]">
                   Learn more about realtime filtering in{' '}
-                  <Link
-                    className="underline"
-                    target="_blank"
-                    rel="noreferrer"
+                  <InlineLink
                     href={`${DOCS_URL}/guides/realtime/postgres-changes#available-filters`}
                   >
                     our docs
-                  </Link>
+                  </InlineLink>
                 </p>
               </div>
             </>
           )}
           <div className="px-4 py-2 gap-2 flex justify-end">
-            <Button type="default" onClick={() => setOpen(false)}>
-              Cancel
+            <Button onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="primary" onClick={() => setApplyConfigOpen(true)}>
+              Apply
             </Button>
-            <Button onClick={() => setApplyConfigOpen(true)}>Apply</Button>
           </div>
         </PopoverContent>
       </Popover>
@@ -269,10 +263,7 @@ export const RealtimeFilterPopover = ({
         visible={applyConfigOpen}
         onCancel={() => setApplyConfigOpen(false)}
         onConfirm={() => {
-          sendEvent({
-            action: 'realtime_inspector_filters_applied',
-            groups: { project: ref ?? 'Unknown', organization: org?.slug ?? 'Unknown' },
-          })
+          track('realtime_inspector_filters_applied')
           onChangeConfig(tempConfig)
           setApplyConfigOpen(false)
           setOpen(false)

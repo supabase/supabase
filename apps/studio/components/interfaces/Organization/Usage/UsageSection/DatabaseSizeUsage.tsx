@@ -1,10 +1,11 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { Alert, AlertDescription, AlertTitle, Button, CriticalIcon } from 'ui'
 import { InfoTooltip } from 'ui-patterns/info-tooltip'
 
 import { SectionContent } from '../SectionContent'
 import { CategoryAttribute } from '../Usage.constants'
+import { UsageProjectName } from '../UsageProjectName'
 import Panel from '@/components/ui/Panel'
 import { PricingMetric } from '@/data/analytics/org-daily-stats-query'
 import type { OrgSubscription } from '@/data/subscriptions/types'
@@ -22,6 +23,7 @@ export interface DatabaseSizeUsageProps {
 }
 
 const DatabaseSizeUsage = ({
+  projectRef,
   attribute,
   subscription,
   usage,
@@ -110,11 +112,17 @@ const DatabaseSizeUsage = ({
                   >
                     <div className="flex justify-between">
                       <span className="text-foreground-light flex items-center gap-2">
-                        {project.name}
+                        <UsageProjectName
+                          name={project.name}
+                          projectRef={project.ref}
+                          selectedProjectRef={projectRef}
+                        />
                       </span>
-                      <Button asChild type="default" size={'tiny'}>
+                      <Button asChild size={'tiny'}>
                         <Link
-                          href={`/project/${project.ref}/observability/database#database-size-report`}
+                          to="/project/$ref/observability/database"
+                          params={{ ref: project.ref }}
+                          hash="database-size-report"
                         >
                           Manage Database Size
                         </Link>

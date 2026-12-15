@@ -16,6 +16,80 @@
     "title": "Initializing",
     "id": "initializing",
     "slug": "initializing",
+    "type": "function",
+    "items": [
+      {
+        "id": "initializing-dependency-injection",
+        "title": "Use dependency injection",
+        "slug": "initializing-dependency-injection",
+        "type": "function"
+      },
+      {
+        "id": "initializing-auth",
+        "title": "Configure Auth",
+        "slug": "initializing-auth",
+        "type": "function"
+      },
+      {
+        "id": "initializing-http-client",
+        "title": "Use your own HttpClient",
+        "slug": "initializing-http-client",
+        "type": "function"
+      },
+      {
+        "id": "initializing-clock",
+        "title": "Set the clock",
+        "slug": "initializing-clock",
+        "type": "function"
+      },
+      {
+        "id": "initializing-logging-tracing",
+        "title": "Logging and tracing",
+        "slug": "initializing-logging-tracing",
+        "type": "function"
+      }
+    ]
+  },
+  {
+    "id": "third-party-auth",
+    "title": "Third-party auth",
+    "slug": "third-party-auth",
+    "product": "auth",
+    "type": "function"
+  },
+  {
+    "id": "access-token-callback",
+    "title": "Access token callback",
+    "slug": "access-token-callback",
+    "product": "auth",
+    "type": "function"
+  },
+  {
+    "id": "request-timeout",
+    "title": "Set a request timeout",
+    "slug": "db-request-timeout",
+    "product": "database",
+    "type": "function"
+  },
+  {
+    "id": "auto-retry",
+    "title": "Retry transient failures",
+    "slug": "db-auto-retry",
+    "product": "database",
+    "type": "function"
+  },
+  {
+    "id": "third-party-access-token",
+    "title": "Supply an access token from a callback",
+    "slug": "third-party-access-token",
+    "product": "database",
+    "type": "function"
+  },
+  {
+    "id": "with-access-token",
+    "title": "Run requests as a user",
+    "slug": "db-with-access-token",
+    "product": "database",
     "type": "function"
   },
   {
@@ -30,11 +104,14 @@
       "reference_python_v2",
       "reference_csharp_v0",
       "reference_csharp_v1",
+      "reference_csharp_v8",
       "reference_swift_v1",
       "reference_swift_v2",
+      "reference_swift_v3",
       "reference_kotlin_v1",
       "reference_kotlin_v2",
-      "reference_kotlin_v3"
+      "reference_kotlin_v3",
+      "reference_kotlin_v4"
     ]
   },
   {
@@ -47,7 +124,7 @@
       "reference_dart_v1",
       "reference_python_v2",
       "reference_csharp_v0",
-      "reference_csharp_v1",
+      "reference_csharp_v8",
       "reference_swift_v1",
       "reference_swift_v2",
       "reference_kotlin_v1",
@@ -95,9 +172,23 @@
         "type": "function"
       },
       {
+        "id": "max-affected",
+        "title": "Limit the rows an update or delete affects",
+        "slug": "db-max-affected",
+        "product": "database",
+        "type": "function"
+      },
+      {
         "id": "rpc",
         "title": "Call a Postgres function",
         "slug": "rpc",
+        "product": "database",
+        "type": "function"
+      },
+      {
+        "id": "db-schema",
+        "title": "Query another schema",
+        "slug": "db-schema",
         "product": "database",
         "type": "function"
       },
@@ -174,6 +265,14 @@
             "type": "function"
           },
           {
+            "id": "regex-match",
+            "title": "Column matches a regular expression",
+            "slug": "regexmatch",
+            "product": "database",
+            "parent": "filters",
+            "type": "function"
+          },
+          {
             "id": "is",
             "title": "Column is a value",
             "slug": "is",
@@ -182,9 +281,25 @@
             "type": "function"
           },
           {
+            "id": "is-distinct",
+            "title": "Column is distinct from a value",
+            "slug": "isdistinct",
+            "product": "database",
+            "parent": "filters",
+            "type": "function"
+          },
+          {
             "id": "in",
             "title": "Column is in an array",
             "slug": "in",
+            "product": "database",
+            "parent": "filters",
+            "type": "function"
+          },
+          {
+            "id": "notin",
+            "title": "Column is not in an array",
+            "slug": "notin",
             "product": "database",
             "parent": "filters",
             "type": "function"
@@ -353,6 +468,14 @@
             "type": "function"
           },
           {
+            "id": "single-or-throw",
+            "title": "Retrieve exactly one row of data",
+            "slug": "db-single-or-throw",
+            "product": "database",
+            "parent": "modifiers",
+            "type": "function"
+          },
+          {
             "id": "maybe-single",
             "title": "Retrieve zero or one row of data",
             "slug": "maybesingle",
@@ -364,6 +487,14 @@
             "id": "csv",
             "title": "Retrieve as a CSV",
             "slug": "db-csv",
+            "product": "database",
+            "parent": "modifiers",
+            "type": "function"
+          },
+          {
+            "id": "geojson",
+            "title": "Retrieve as GeoJSON",
+            "slug": "db-geojson",
             "product": "database",
             "parent": "modifiers",
             "type": "function"
@@ -399,6 +530,14 @@
             "product": "database",
             "parent": "modifiers",
             "type": "function"
+          },
+          {
+            "id": "dry-run",
+            "title": "Test a mutation without committing it",
+            "slug": "dryrun",
+            "product": "database",
+            "parent": "modifiers",
+            "type": "function"
           }
         ]
       }
@@ -429,6 +568,13 @@
         "type": "function"
       },
       {
+        "id": "sign-out-reason",
+        "title": "SignOutReason",
+        "slug": "auth-signoutreason",
+        "product": "auth",
+        "type": "function"
+      },
+      {
         "id": "sign-in",
         "title": "Sign in a user",
         "slug": "auth-signin",
@@ -453,6 +599,13 @@
         "id": "sign-in-with-password",
         "title": "Sign in a user",
         "slug": "auth-signinwithpassword",
+        "product": "auth",
+        "type": "function"
+      },
+      {
+        "id": "sign-in-with-password-options",
+        "title": "SignInWithPassword() with options",
+        "slug": "auth-signinwithpassword-options",
         "product": "auth",
         "type": "function"
       },
@@ -688,6 +841,20 @@
         "type": "function"
       },
       {
+        "id": "auth-flow-type",
+        "title": "AuthFlowType",
+        "slug": "auth-flowtype",
+        "product": "auth",
+        "type": "function"
+      },
+      {
+        "id": "session-persistence-disabled",
+        "title": "SessionPersistence.Disabled",
+        "slug": "auth-sessionpersistence-disabled",
+        "product": "auth",
+        "type": "function"
+      },
+      {
         "id": "auth-mfa-api",
         "title": "Auth MFA",
         "slug": "auth-mfa-api",
@@ -739,6 +906,41 @@
             "id": "auth-js-gotruemfaapi-listfactors",
             "title": "List all factors for current user",
             "slug": "auth-mfa-listfactors",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-get-recovery-codes-status",
+            "title": "GetRecoveryCodesStatusAsync()",
+            "slug": "auth-mfa-getrecoverycodesstatus",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-generate-recovery-codes",
+            "title": "GenerateRecoveryCodesAsync()",
+            "slug": "auth-mfa-generaterecoverycodes",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-regenerate-recovery-codes",
+            "title": "RegenerateRecoveryCodesAsync()",
+            "slug": "auth-mfa-regeneraterecoverycodes",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-verify-recovery-code",
+            "title": "VerifyRecoveryCodeAsync()",
+            "slug": "auth-mfa-verifyrecoverycode",
+            "product": "auth",
+            "type": "function"
+          },
+          {
+            "id": "mfa-unenroll-recovery-codes",
+            "title": "UnenrollRecoveryCodesAsync()",
+            "slug": "auth-mfa-unenrollrecoverycodes",
             "product": "auth",
             "type": "function"
           }
@@ -925,6 +1127,13 @@
             "type": "function"
           },
           {
+            "id": "admin-update-factor",
+            "title": "AdminAuth().UpdateFactorAsync()",
+            "slug": "auth-admin-mfa-updatefactor",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
             "id": "admin-passkey-api",
             "isFunc": false,
             "title": "Passkey Admin",
@@ -947,6 +1156,76 @@
                 "type": "function"
               }
             ]
+          },
+          {
+            "id": "admin-create-custom-provider",
+            "title": "AdminAuth().CreateCustomProviderAsync()",
+            "slug": "auth-admin-customprovider-create",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-get-custom-provider",
+            "title": "AdminAuth().GetCustomProviderAsync()",
+            "slug": "auth-admin-customprovider-get",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-list-custom-providers",
+            "title": "AdminAuth().ListCustomProvidersAsync()",
+            "slug": "auth-admin-customprovider-list",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-update-custom-provider",
+            "title": "AdminAuth().UpdateCustomProviderAsync()",
+            "slug": "auth-admin-customprovider-update",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-delete-custom-provider",
+            "title": "AdminAuth().DeleteCustomProviderAsync()",
+            "slug": "auth-admin-customprovider-delete",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-create-sso-provider",
+            "title": "AdminAuth().CreateSsoProviderAsync()",
+            "slug": "auth-admin-ssoprovider-create",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-get-sso-provider",
+            "title": "AdminAuth().GetSsoProviderAsync()",
+            "slug": "auth-admin-ssoprovider-get",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-list-sso-providers",
+            "title": "AdminAuth().ListSsoProvidersAsync()",
+            "slug": "auth-admin-ssoprovider-list",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-update-sso-provider",
+            "title": "AdminAuth().UpdateSsoProviderAsync()",
+            "slug": "auth-admin-ssoprovider-update",
+            "product": "auth-admin",
+            "type": "function"
+          },
+          {
+            "id": "admin-delete-sso-provider",
+            "title": "AdminAuth().DeleteSsoProviderAsync()",
+            "slug": "auth-admin-ssoprovider-delete",
+            "product": "auth-admin",
+            "type": "function"
           },
           {
             "id": "oauth-admin-api",
@@ -1058,6 +1337,13 @@
         "type": "function"
       },
       {
+        "id": "invoke-stream",
+        "title": "Invoke a Supabase Edge Function and stream the response",
+        "slug": "functions-invoke-stream",
+        "product": "functions",
+        "type": "function"
+      },
+      {
         "id": "cors-headers",
         "title": "CORS headers for Edge Functions",
         "slug": "functions-cors-headers",
@@ -1094,6 +1380,41 @@
         "id": "subscribe",
         "title": "Subscribe to channel",
         "slug": "subscribe",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-wait-for-postgres-changes",
+        "title": "Wait for database change listeners",
+        "slug": "realtime-waitforpostgreschanges",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-private-channel",
+        "title": "Private channel",
+        "slug": "realtime-privatechannel",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-presence-options",
+        "title": "Presence options",
+        "slug": "realtime-presenceoptions",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-presence-join-leave",
+        "title": "Presence join and leave handlers",
+        "slug": "realtime-presencejoinleave",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-system-messages",
+        "title": "System messages",
+        "slug": "realtime-systemmessages",
         "product": "realtime",
         "type": "function"
       },
@@ -1140,9 +1461,51 @@
         "type": "function"
       },
       {
+        "id": "realtime-connection-state",
+        "title": "Connection state",
+        "slug": "realtime-connectionstate",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-heartbeat-handlers",
+        "title": "Heartbeat handlers",
+        "slug": "realtime-heartbeat",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-probe-connection",
+        "title": "Probe the connection",
+        "slug": "realtime-probeconnection",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-disconnect-when-empty",
+        "title": "Disconnect when idle",
+        "slug": "realtime-disconnectwhenempty",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
         "id": "broadcast-message",
         "title": "Broadcast a message",
         "slug": "broadcastmessage",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-protocol-version",
+        "title": "Protocol version and binary broadcast",
+        "slug": "realtime-protocolversion",
+        "product": "realtime",
+        "type": "function"
+      },
+      {
+        "id": "realtime-persisted-broadcast",
+        "title": "Store a broadcast for replay",
+        "slug": "realtime-persistedbroadcast",
         "product": "realtime",
         "type": "function"
       },
@@ -1152,6 +1515,13 @@
         "slug": "realtime-setauth",
         "product": "realtime",
         "type": "function"
+      },
+      {
+        "id": "realtime-access-token-callback",
+        "title": "Realtime access token callback",
+        "slug": "realtime-accesstokencallback",
+        "product": "realtime",
+        "type": "function"
       }
     ]
   },
@@ -1159,6 +1529,20 @@
     "type": "category",
     "title": "Storage",
     "items": [
+      {
+        "id": "storage-client-options",
+        "title": "Configure the Storage client",
+        "slug": "storage-client-options",
+        "type": "function",
+        "product": "storage"
+      },
+      {
+        "id": "storage-errors",
+        "title": "Handle Storage errors",
+        "slug": "storage-errors",
+        "type": "function",
+        "product": "storage"
+      },
       {
         "id": "file-buckets",
         "isFunc": false,
@@ -1217,11 +1601,39 @@
             "type": "function"
           },
           {
+            "id": "get-bucket-lifecycle",
+            "title": "Retrieve a bucket lifecycle policy",
+            "slug": "storage-getbucketlifecycle",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "update-bucket-lifecycle",
+            "title": "Update a bucket lifecycle policy",
+            "slug": "storage-updatebucketlifecycle",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "delete-bucket-lifecycle",
+            "title": "Delete a bucket lifecycle policy",
+            "slug": "storage-deletebucketlifecycle",
+            "type": "function",
+            "product": "storage"
+          },
+          {
             "id": "from-upload",
             "title": "Upload a file",
             "slug": "storage-from-upload",
             "product": "storage",
             "type": "function"
+          },
+          {
+            "id": "storagefile-resumable-upload",
+            "title": "Upload a large file in resumable chunks",
+            "slug": "storage-from-startresumableupload",
+            "type": "function",
+            "product": "storage"
           },
           {
             "id": "from-update",
@@ -1287,6 +1699,13 @@
             "type": "function"
           },
           {
+            "id": "storagefile-download-stream",
+            "title": "Download a file as a stream",
+            "slug": "storage-from-downloadstream",
+            "type": "function",
+            "product": "storage"
+          },
+          {
             "id": "from-remove",
             "title": "Delete files in a bucket",
             "slug": "storage-from-remove",
@@ -1318,6 +1737,13 @@
             "id": "storagefile-list-v2",
             "title": "List files (v2)",
             "slug": "storage-from-listv2",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "storage-purge-cache",
+            "title": "Purge the CDN cache",
+            "slug": "storage-purgecache",
             "type": "function",
             "product": "storage"
           },
@@ -1363,6 +1789,83 @@
             "id": "storageanalytics-deletebucket",
             "title": "Delete an analytics bucket",
             "slug": "storageanalytics-deletebucket",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-createnamespace",
+            "title": "Create an Iceberg namespace",
+            "slug": "icebergcatalog-createnamespace",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-listnamespaces",
+            "title": "List Iceberg namespaces",
+            "slug": "icebergcatalog-listnamespaces",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-loadnamespace",
+            "title": "Load an Iceberg namespace",
+            "slug": "icebergcatalog-loadnamespace",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-namespaceexists",
+            "title": "Check whether an Iceberg namespace exists",
+            "slug": "icebergcatalog-namespaceexists",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-deletenamespace",
+            "title": "Delete an Iceberg namespace",
+            "slug": "icebergcatalog-deletenamespace",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-createtable",
+            "title": "Create an Iceberg table",
+            "slug": "icebergcatalog-createtable",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-listtables",
+            "title": "List Iceberg tables",
+            "slug": "icebergcatalog-listtables",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-loadtable",
+            "title": "Load an Iceberg table",
+            "slug": "icebergcatalog-loadtable",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-updatetable",
+            "title": "Update an Iceberg table",
+            "slug": "icebergcatalog-updatetable",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-tableexists",
+            "title": "Check whether an Iceberg table exists",
+            "slug": "icebergcatalog-tableexists",
+            "type": "function",
+            "product": "storage"
+          },
+          {
+            "id": "icebergcatalog-deletetable",
+            "title": "Delete an Iceberg table",
+            "slug": "icebergcatalog-deletetable",
             "type": "function",
             "product": "storage"
           }
@@ -1498,7 +2001,8 @@
       "reference_python_v2",
       "reference_swift_v1",
       "reference_swift_v2",
-      "reference_kotlin_v3"
+      "reference_kotlin_v3",
+      "reference_kotlin_v4"
     ],
     "items": [
       {

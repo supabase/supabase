@@ -1,15 +1,17 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { platformComponents as components } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { RedeemCreditsScreen } from './RedeemCredits'
 import type { ProfileContextType } from '@/lib/profile'
-import { createMockOrganization } from '@/tests/helpers'
+import { createMockOrganizationResponse } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
-import { routerMock } from '@/tests/lib/route-mock'
+
+type OrganizationResponse = components['schemas']['OrganizationResponse_Output']
 
 const { creditRedemptionProps } = vi.hoisted(() => ({
   creditRedemptionProps: vi.fn(),
@@ -52,40 +54,37 @@ const DEFAULT_PROFILE_CONTEXT: ProfileContextType = {
   isSuccess: true,
 }
 
-const ORGANIZATION = createMockOrganization({
+const ORGANIZATION = createMockOrganizationResponse({
   id: 1,
   name: 'Acme Production',
   slug: 'acme-production',
   plan: { id: 'pro', name: 'Pro' },
 })
 
-function renderScreen() {
+function renderScreen(initialUrl = '/redeem') {
   return customRender(
     <FeatureFlagContext.Provider value={{ configcat: {}, posthog: {}, hasLoaded: true }}>
       <RedeemCreditsScreen />
     </FeatureFlagContext.Provider>,
-    { profileContext: DEFAULT_PROFILE_CONTEXT }
+    { profileContext: DEFAULT_PROFILE_CONTEXT, initialUrl }
   )
 }
 
 describe('RedeemCreditsScreen', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
     creditRedemptionQueryCode.current = undefined
-    routerMock.setCurrentUrl('/redeem')
   })
 
   test('renders ready state from organizations query and opens redemption for selected organization', async () => {
     const user = userEvent.setup()
-    routerMock.setCurrentUrl('/redeem?code=SUPA-CREDIT-123')
     creditRedemptionQueryCode.current = 'SUPA-CREDIT-123'
     addAPIMock({
       method: 'get',
       path: '/platform/organizations',
-      response: () => HttpResponse.json([ORGANIZATION]),
+      response: () => HttpResponse.json<OrganizationResponse[]>([ORGANIZATION]),
     })
 
-    renderScreen()
+    renderScreen('/redeem?code=SUPA-CREDIT-123')
 
     await user.click(await screen.findByRole('button', { name: /Acme Production/ }))
     await user.click(screen.getByRole('button', { name: 'Redeem credits' }))
@@ -102,14 +101,13 @@ describe('RedeemCreditsScreen', () => {
   })
 
   test('routes new organization creation back to the current redeem URL', async () => {
-    routerMock.setCurrentUrl('/redeem?code=SUPA-CREDIT-123')
     addAPIMock({
       method: 'get',
       path: '/platform/organizations',
-      response: () => HttpResponse.json([ORGANIZATION]),
+      response: () => HttpResponse.json<OrganizationResponse[]>([ORGANIZATION]),
     })
 
-    renderScreen()
+    renderScreen('/redeem?code=SUPA-CREDIT-123')
 
     const createOrganizationLink = await screen.findByRole('link', {
       name: /Create new organization/,
@@ -123,15 +121,14 @@ describe('RedeemCreditsScreen', () => {
 
   test('preselects an organization returned from new organization creation', async () => {
     const user = userEvent.setup()
-    routerMock.setCurrentUrl('/redeem?code=SUPA-CREDIT-123&selected_org=acme-production')
     creditRedemptionQueryCode.current = 'SUPA-CREDIT-123'
     addAPIMock({
       method: 'get',
       path: '/platform/organizations',
-      response: () => HttpResponse.json([ORGANIZATION]),
+      response: () => HttpResponse.json<OrganizationResponse[]>([ORGANIZATION]),
     })
 
-    renderScreen()
+    renderScreen('/redeem?code=SUPA-CREDIT-123&selected_org=acme-production')
 
     const redeemButton = await screen.findByRole('button', { name: 'Redeem credits' })
 

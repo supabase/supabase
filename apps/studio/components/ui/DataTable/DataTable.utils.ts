@@ -25,16 +25,6 @@ export function isArrayOfDates(arr: any): arr is Date[] {
   return arr.every((item) => item instanceof Date)
 }
 
-export function isArrayOfStrings(arr: any): arr is string[] {
-  if (!Array.isArray(arr)) return false
-  return arr.every((item) => typeof item === 'string')
-}
-
-export function isArrayOfBooleans(arr: any): arr is boolean[] {
-  if (!Array.isArray(arr)) return false
-  return arr.every((item) => typeof item === 'boolean')
-}
-
 export const inDateRange: FilterFn<any> = (row, columnId, value) => {
   const date = new Date(row.getValue(columnId))
   const [start, end] = value as Date[]
@@ -63,8 +53,9 @@ export function getLevelColor(
     case 'success':
       return {
         text: 'text-muted',
-        bg: 'bg-muted group-data-[state=selected]/row:bg-foreground-lighter',
-        border: 'border-muted group-data-[state=selected]/row:border-foreground-lighter',
+        bg: 'bg-[var(--chart-muted)] group-data-[state=selected]/row:bg-foreground-lighter',
+        border:
+          'border-[var(--chart-muted)] group-data-[state=selected]/row:border-foreground-lighter',
       }
     case 'warning':
       return {

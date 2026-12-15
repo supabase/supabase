@@ -1,7 +1,7 @@
 import { useBreakpoint } from 'common'
-import { AnimatePresence, motion } from 'framer-motion'
 import { startCase } from 'lib/helpers'
 import { ChevronDown, X as CloseIcon, Search } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useRouter } from 'next/compat/router'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -103,7 +103,10 @@ function EventFilters({ allEvents, setEvents, categories, onDemandEvents }: Prop
     setSearchTerm(text)
     searchParams?.has('q') &&
       router?.replace('/events', undefined, { shallow: true, scroll: false })
-    router?.replace(`/events?q=${text}`, undefined, { shallow: true, scroll: false })
+    router?.replace(`/events?q=${text}`, undefined, {
+      shallow: true,
+      scroll: false,
+    })
     if (text.length < 1) router?.replace('/events', undefined, { shallow: true, scroll: false })
 
     const matches = allEvents.filter((event: any) => {
@@ -149,7 +152,7 @@ function EventFilters({ allEvents, setEvents, categories, onDemandEvents }: Prop
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  type="outline"
+                  variant="outline"
                   size="medium"
                   iconRight={<ChevronDown />}
                   className="w-full min-w-[200px] flex [&_span]:flex [&_span]:items-center [&_span]:gap-2 justify-between items-center py-2"
@@ -193,7 +196,7 @@ function EventFilters({ allEvents, setEvents, categories, onDemandEvents }: Prop
           {Object.entries(categories).map(([category, count]) => (
             <Button
               key={category}
-              type={
+              variant={
                 category === 'all' && !searchTerm && !activeCategory
                   ? 'default'
                   : category === activeCategory
@@ -215,7 +218,7 @@ function EventFilters({ allEvents, setEvents, categories, onDemandEvents }: Prop
           {!!onDemandEvents?.length && (
             <Button
               key="on-demand"
-              type="outline"
+              variant="outline"
               size={is2XL ? 'tiny' : 'small'}
               className="rounded-full"
               iconRight={
@@ -240,7 +243,7 @@ function EventFilters({ allEvents, setEvents, categories, onDemandEvents }: Prop
           <Button
             className="px-2 w-9 h-9"
             size="large"
-            type="default"
+            aria-label="Search events"
             onClick={() => setShowSearchInput(true)}
           >
             <Search size="14" />
@@ -269,6 +272,7 @@ function EventFilters({ allEvents, setEvents, categories, onDemandEvents }: Prop
             {isMobile && (
               <InputGroupAddon align="inline-end">
                 <InputGroupButton
+                  aria-label="Clear search"
                   onClick={() => {
                     handleSearchByText('')
                     setShowSearchInput(false)

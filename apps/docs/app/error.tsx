@@ -5,9 +5,12 @@ import Link from 'next/link'
 import { useEffect } from 'react'
 import { Button } from 'ui'
 
+import { reportGlobalCrashMetric } from '@/lib/frontend-metrics'
+
 const ErrorPage = ({ error }) => {
   useEffect(() => {
-    Sentry.captureException(error)
+    Sentry.captureException(error, { tags: { globalErrorBoundary: true } })
+    reportGlobalCrashMetric(error)
   }, [error])
 
   return (
@@ -16,10 +19,10 @@ const ErrorPage = ({ error }) => {
         Sorry, something went wrong
       </span>
       <div className="flex flex-row items-center gap-4">
-        <Button asChild type="secondary" className="w-fit p-4 text-lg">
+        <Button asChild variant="secondary" className="w-fit p-4 text-lg">
           <Link href="/">Return to homepage</Link>
         </Button>
-        <Button type="secondary" className="w-fit p-4 text-lg" onClick={() => location.reload()}>
+        <Button variant="secondary" className="w-fit p-4 text-lg" onClick={() => location.reload()}>
           Refresh page
         </Button>
       </div>

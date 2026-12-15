@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PropsWithChildren, useState } from 'react'
+import { ComponentProps, PropsWithChildren, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -48,7 +48,8 @@ interface RequestUpgradeToBillingOwnersProps {
   /** Used in the default message template, e.g: "Upgrade to ..." */
   featureProposition?: string
   className?: string
-  type?: 'primary' | 'default'
+  variant?: 'primary' | 'default'
+  size?: ComponentProps<typeof Button>['size']
 }
 
 export const RequestUpgradeToBillingOwners = ({
@@ -58,7 +59,8 @@ export const RequestUpgradeToBillingOwners = ({
   featureProposition,
   children,
   className,
-  type = 'primary',
+  variant = 'primary',
+  size,
 }: PropsWithChildren<RequestUpgradeToBillingOwnersProps>) => {
   const [open, setOpen] = useState(false)
   const track = useTrack()
@@ -162,7 +164,7 @@ export const RequestUpgradeToBillingOwners = ({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button block={block} type={type} className={className}>
+        <Button block={block} variant={variant} size={size} className={className}>
           {buttonText}
         </Button>
       </DialogTrigger>
@@ -236,10 +238,10 @@ export const RequestUpgradeToBillingOwners = ({
             </DialogSection>
 
             <DialogFooter>
-              <Button type="default" disabled={isSubmitting} onClick={() => setOpen(false)}>
+              <Button disabled={isSubmitting} onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button htmlType="submit" form={formId} loading={isSubmitting}>
+              <Button variant="primary" type="submit" form={formId} loading={isSubmitting}>
                 Submit request
               </Button>
             </DialogFooter>

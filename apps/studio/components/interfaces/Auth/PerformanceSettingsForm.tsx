@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
   Button,
@@ -21,19 +20,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'ui'
-import { GenericSkeletonLoader, ShimmeringLoader } from 'ui-patterns'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
+import {
+  PageSection,
+  PageSectionMeta,
+  PageSectionSummary,
+  PageSectionTitle,
+} from 'ui-patterns/PageSection'
+import { GenericSkeletonLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import * as z from 'zod'
 
-import { ScaffoldSection, ScaffoldSectionTitle } from '@/components/layouts/Scaffold'
-import AlertError from '@/components/ui/AlertError'
-import NoPermission from '@/components/ui/NoPermission'
+import { convertPoolSize, isAllocationUnit } from './PerformanceSettingsForm.utils'
+import { AlertError } from '@/components/ui/AlertError'
+import { NoPermission } from '@/components/ui/NoPermission'
 import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
 import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 
@@ -67,13 +72,11 @@ export const PerformanceSettingsForm = () => {
   const { data: project } = useSelectedProjectQuery()
   const { hasAccess: hasAccessToPerformance, isLoading: isLoadingEntitlement } =
     useCheckEntitlements('auth.performance_settings')
-  const { can: canReadConfig } = useAsyncCheckPermissions(
-    PermissionAction.READ,
-    'custom_config_gotrue'
+  const { can: canReadConfig } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.AUTH_CONFIG_READ
   )
-  const { can: canUpdateConfig } = useAsyncCheckPermissions(
-    PermissionAction.UPDATE,
-    'custom_config_gotrue'
+  const { can: canUpdateConfig } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.AUTH_CONFIG_WRITE
   )
 
   const [isUpdatingRequestDurationForm, setIsUpdatingRequestDurationForm] = useState(false)
@@ -103,7 +106,7 @@ export const PerformanceSettingsForm = () => {
     defaultValues: { API_MAX_REQUEST_DURATION: 10 },
   })
 
-  const databaseForm = useForm({
+  const databaseForm = useForm<z.infer<typeof DatabaseFormSchema>>({
     resolver: zodResolver(DatabaseFormSchema),
     defaultValues: {
       DB_MAX_POOL_SIZE: 10,
@@ -111,7 +114,7 @@ export const PerformanceSettingsForm = () => {
     },
   })
 
-  const chosenUnit = databaseForm.watch('DB_MAX_POOL_SIZE_UNIT')
+  const chosenUnit = useWatch({ control: databaseForm.control, name: 'DB_MAX_POOL_SIZE_UNIT' })
 
   const onSubmitRequestDurationForm = (values: any) => {
     if (!project?.ref) return console.error('Project ref is required')
@@ -181,43 +184,47 @@ export const PerformanceSettingsForm = () => {
 
   if (isError) {
     return (
-      <ScaffoldSection isFullWidth>
+      <PageSection>
         <AlertError error={authConfigError} subject="Failed to retrieve auth configuration" />
-      </ScaffoldSection>
+      </PageSection>
     )
   }
 
   if (!canReadConfig) {
     return (
-      <ScaffoldSection isFullWidth>
+      <PageSection>
         <NoPermission resourceText="view auth configuration settings" />
-      </ScaffoldSection>
+      </PageSection>
     )
   }
 
   if (isLoadingAuthConfig || isLoadingEntitlement) {
     return (
-      <ScaffoldSection isFullWidth>
+      <PageSection>
         <GenericSkeletonLoader />
-      </ScaffoldSection>
+      </PageSection>
     )
   }
 
   return (
     <>
-      <ScaffoldSection isFullWidth>
-        {promptUpgrade && (
+      {promptUpgrade && (
+        <PageSection>
           <UpgradeToPro
             source="authPerformance"
             featureProposition="configure advanced Auth server settings"
             primaryText="Only available on the Pro Plan and above"
             secondaryText="Upgrade to the Pro Plan to configure Auth server performance settings."
           />
-        )}
-      </ScaffoldSection>
+        </PageSection>
+      )}
 
-      <ScaffoldSection isFullWidth>
-        <ScaffoldSectionTitle className="mb-4">Request duration</ScaffoldSectionTitle>
+      <PageSection>
+        <PageSectionMeta>
+          <PageSectionSummary>
+            <PageSectionTitle>Request duration</PageSectionTitle>
+          </PageSectionSummary>
+        </PageSectionMeta>
 
         <Form {...requestDurationForm}>
           <form onSubmit={requestDurationForm.handleSubmit(onSubmitRequestDurationForm)}>
@@ -266,13 +273,11 @@ export const PerformanceSettingsForm = () => {
 
               <CardFooter className="justify-end space-x-2">
                 {requestDurationForm.formState.isDirty && (
-                  <Button type="default" onClick={() => requestDurationForm.reset()}>
-                    Cancel
-                  </Button>
+                  <Button onClick={() => requestDurationForm.reset()}>Cancel</Button>
                 )}
                 <Button
-                  type={promptUpgrade ? 'default' : 'primary'}
-                  htmlType="submit"
+                  variant={promptUpgrade ? 'default' : 'primary'}
+                  type="submit"
                   disabled={
                     !canUpdateConfig ||
                     isUpdatingRequestDurationForm ||
@@ -287,10 +292,14 @@ export const PerformanceSettingsForm = () => {
             </Card>
           </form>
         </Form>
-      </ScaffoldSection>
+      </PageSection>
 
-      <ScaffoldSection isFullWidth>
-        <ScaffoldSectionTitle className="mb-4">Connection management</ScaffoldSectionTitle>
+      <PageSection>
+        <PageSectionMeta>
+          <PageSectionSummary>
+            <PageSectionTitle>Connection management</PageSectionTitle>
+          </PageSectionSummary>
+        </PageSectionMeta>
 
         <Form {...databaseForm}>
           <form onSubmit={databaseForm.handleSubmit(onSubmitDatabaseForm)} className="space-y-4">
@@ -315,28 +324,22 @@ export const PerformanceSettingsForm = () => {
                         <Select
                           value={field.value}
                           onValueChange={(value) => {
+                            if (!isAllocationUnit(value)) return
+
                             const values = databaseForm.getValues()
+                            const currentUnit = values.DB_MAX_POOL_SIZE_UNIT
                             field.onChange(value)
 
-                            if (values.DB_MAX_POOL_SIZE_UNIT !== value) {
-                              const currentValue = values.DB_MAX_POOL_SIZE!
-
-                              let preservedPoolSize: number
-                              if (value === 'percent') {
-                                // convert from absolute number to roughly the same percentage
-                                preservedPoolSize = Math.ceil(
-                                  (Math.min(maxConnectionLimit, currentValue) /
-                                    maxConnectionLimit) *
-                                    100
-                                )
-                              } else {
-                                // convert from percentage to roughly the same connection number
-                                preservedPoolSize = Math.floor(
-                                  maxConnectionLimit * (Math.min(100, currentValue) / 100)
-                                )
-                              }
-
-                              databaseForm.setValue('DB_MAX_POOL_SIZE', preservedPoolSize)
+                            if (currentUnit !== value) {
+                              databaseForm.setValue(
+                                'DB_MAX_POOL_SIZE',
+                                convertPoolSize({
+                                  fromUnit: currentUnit,
+                                  toUnit: value,
+                                  currentValue: values.DB_MAX_POOL_SIZE!,
+                                  maxConnectionLimit,
+                                })
+                              )
                             }
                           }}
                         >
@@ -416,13 +419,11 @@ export const PerformanceSettingsForm = () => {
 
               <CardFooter className="justify-end space-x-2">
                 {databaseForm.formState.isDirty && (
-                  <Button type="default" onClick={() => databaseForm.reset()}>
-                    Cancel
-                  </Button>
+                  <Button onClick={() => databaseForm.reset()}>Cancel</Button>
                 )}
                 <Button
-                  type={promptUpgrade ? 'default' : 'primary'}
-                  htmlType="submit"
+                  variant={promptUpgrade ? 'default' : 'primary'}
+                  type="submit"
                   disabled={
                     !canUpdateConfig || isUpdatingDatabaseForm || !databaseForm.formState.isDirty
                   }
@@ -434,7 +435,7 @@ export const PerformanceSettingsForm = () => {
             </Card>
           </form>
         </Form>
-      </ScaffoldSection>
+      </PageSection>
     </>
   )
 }

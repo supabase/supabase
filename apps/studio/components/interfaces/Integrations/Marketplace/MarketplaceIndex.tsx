@@ -1,16 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
+import { useParams } from 'common'
 import { parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
-import { useMemo } from 'react'
-import { Button, Card, ShadowScrollArea, Table, TableBody, TableHeader } from 'ui'
+import { useMemo, useRef } from 'react'
+import { Card, ShadowScrollArea, Table, TableBody, TableHeader } from 'ui'
+import { PageContainer } from 'ui-patterns/PageContainer'
 import {
-  EmptyStatePresentational,
-  PageContainer,
   PageHeader,
   PageHeaderDescription,
   PageHeaderMeta,
   PageHeaderSummary,
   PageHeaderTitle,
-} from 'ui-patterns'
+} from 'ui-patterns/PageHeader'
 
 import {
   EXCLUDED_CATEGORY_SLUGS,
@@ -21,25 +20,29 @@ import {
   INTEGRATION_TYPES,
   MARKETPLACE_SOURCES,
   type MarketplaceIntegrationType,
-  type MarketplaceSource,
 } from './Marketplace.constants'
 import { MarketplaceCard } from './MarketplaceCard'
-import { MarketplaceFeaturedHero } from './MarketplaceFeaturedHero'
+import { MarketplaceFeaturedHeroGrid } from './MarketplaceFeaturedHeroGrid'
 import { MarketplaceFilterBar, type ViewMode } from './MarketplaceFilterBar'
 import { MarketplaceListHeader, MarketplaceListRow } from './MarketplaceListRow'
 import { IntegrationLoadingCard } from '@/components/interfaces/Integrations/Landing/IntegrationCard'
+import type { MarketplaceSource } from '@/components/interfaces/Integrations/Landing/Integrations.constants'
 import { useAvailableIntegrations } from '@/components/interfaces/Integrations/Landing/useAvailableIntegrations'
 import { useInstalledIntegrations } from '@/components/interfaces/Integrations/Landing/useInstalledIntegrations'
 import { useIntegrationFilteringAndSort } from '@/components/interfaces/Integrations/Landing/useIntegrationFilteringAndSort'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
-import { marketplaceCategoriesQueryOptions } from '@/data/marketplace/integration-categories-query'
+import { NoSearchResults } from '@/components/ui/NoSearchResults'
+import { useMarketplaceCategoriesQuery } from '@/data/marketplace/integration-categories-query'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { DOCS_URL } from '@/lib/constants'
+import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 const MARKETPLACE_VIEW_MODE_STORAGE_KEY = 'supabase.marketplace.viewMode'
 
 export const MarketplaceIndex = () => {
+  const { ref } = useParams()
   const [search, setSearch] = useQueryState(
     'search',
     parseAsString.withDefault('').withOptions({ clearOnDefault: true })
@@ -71,23 +74,27 @@ export const MarketplaceIndex = () => {
 
   const {
     data: availableIntegrations,
-    error,
+    error: availableIntegrationsError,
     isPending: isLoadingAvailable,
-    isError,
+    isError: isErrorAvailableIntegrations,
     isSuccess: isSuccessAvailable,
   } = useAvailableIntegrations()
 
   const {
     installedIntegrations,
+    error: installedError,
     isLoading: isLoadingInstalled,
+    isError: isErrorInstalled,
     isSuccess: isSuccessInstalled,
   } = useInstalledIntegrations()
 
   const installedIds = installedIntegrations.map((i) => i.id)
+  const error = availableIntegrationsError || installedError
+  const isError = isErrorAvailableIntegrations || isErrorInstalled
   const isLoading = isLoadingAvailable || isLoadingInstalled
   const isSuccess = isSuccessAvailable && isSuccessInstalled
 
-  const { data: marketplaceCategories = [] } = useQuery(marketplaceCategoriesQueryOptions())
+  const { data: marketplaceCategories = [] } = useMarketplaceCategoriesQuery()
 
   const categoryOptions = useMemo(() => {
     // Start with marketplace DB categories
@@ -193,16 +200,27 @@ export const MarketplaceIndex = () => {
     setSearch('')
   }
 
+  const searchInputRef = useRef<HTMLInputElement>(null)
+
+  useShortcut(
+    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+    () => {
+      searchInputRef.current?.focus()
+      searchInputRef.current?.select()
+    },
+    { label: 'Search integrations' }
+  )
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, clearAll)
+
   const activeFilters = [category, type, source].filter(Boolean)
   const pageTitle = useMemo(() => {
-    if (activeFilters.length !== 1) return 'Integrations Marketplace'
-    if (category)
-      return `Integrations Marketplace: ${formatCategoryLabel(category, categoryOptions)}`
+    if (activeFilters.length !== 1) return 'Extend your database'
+    if (category) return `Integrations: ${formatCategoryLabel(category, categoryOptions)}`
     if (type)
-      return `Integrations Marketplace: ${INTEGRATION_TYPES.find((t) => t.key === type)?.label ?? type}s`
+      return `Integrations: ${INTEGRATION_TYPES.find((t) => t.key === type)?.label ?? type}s`
     if (source)
-      return `Integrations Marketplace: ${MARKETPLACE_SOURCES.find((s) => s.key === source)?.label ?? source}`
-    return 'Integrations Marketplace'
+      return `Integrations: ${MARKETPLACE_SOURCES.find((s) => s.key === source)?.label ?? source}`
+    return 'Integrations'
   }, [activeFilters.length, category, type, source, categoryOptions])
 
   return (
@@ -217,7 +235,7 @@ export const MarketplaceIndex = () => {
             </PageHeaderDescription>
           </PageHeaderSummary>
           <div className="flex shrink-0 items-center gap-2">
-            <DocsButton href={`${DOCS_URL}/guides/integrations/supabase-marketplace`} />
+            <DocsButton href={`${DOCS_URL}/guides/integrations`} />
           </div>
         </PageHeaderMeta>
       </PageHeader>
@@ -226,28 +244,30 @@ export const MarketplaceIndex = () => {
         {isLoading && (
           <div className="grid gap-4 xl:grid-cols-3 2xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, idx) => (
-              <IntegrationLoadingCard key={`marketplace-loading-${idx}`} />
+              <IntegrationLoadingCard key={`integrations-loading-${idx}`} />
             ))}
           </div>
         )}
 
         {isError && (
-          <AlertError subject="Failed to retrieve available integrations" error={error} />
+          <AlertError subject="Failed to retrieve integrations" projectRef={ref} error={error} />
         )}
 
         {isSuccess && (
           <>
             {featured.length > 0 && (
-              <MarketplaceFeaturedHero
+              <MarketplaceFeaturedHeroGrid
                 integrations={featured}
                 installedIds={installedIds}
-                categoryOptions={categoryOptions}
+                primaryIntegrationId={featured[0].id}
+                secondaryIntegrationIds={featured.slice(1, 3).map((i) => i.id)}
               />
             )}
 
             <MarketplaceFilterBar
               resultCount={filtered.length}
               search={search}
+              searchInputRef={searchInputRef}
               onSearchChange={(v) => setSearch(v)}
               category={category}
               onCategoryChange={(v) => setCategory(v)}
@@ -266,11 +286,7 @@ export const MarketplaceIndex = () => {
             />
 
             {filtered.length === 0 && (
-              <EmptyStatePresentational title="No results found">
-                <Button type="default" onClick={clearAll}>
-                  Clear filters
-                </Button>
-              </EmptyStatePresentational>
+              <NoSearchResults searchString={search} onResetFilter={clearAll} />
             )}
 
             {filtered.length > 0 &&

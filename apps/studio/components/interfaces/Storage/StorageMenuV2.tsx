@@ -1,16 +1,18 @@
-import { IS_PLATFORM, useParams } from 'common'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useParams } from 'common'
 import { Badge, Menu } from 'ui'
 
 import { BUCKET_TYPES } from './Storage.constants'
 import { useStorageV2Page } from './Storage.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import {
   useIsAnalyticsBucketsEnabled,
   useIsVectorBucketsEnabled,
 } from '@/data/config/project-storage-config-query'
+import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { navigateToUrl } from '@/lib/navigation'
 import { SHORTCUT_IDS, type ShortcutId } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
@@ -21,9 +23,11 @@ const BUCKET_TYPE_SHORTCUTS: Record<keyof typeof BUCKET_TYPES, ShortcutId> = {
 }
 
 export const StorageMenuV2 = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref } = useParams()
   const page = useStorageV2Page()
+
+  const { isCli, isPlatform } = useDeploymentMode()
 
   const { storageAnalytics, storageVectors } = useIsFeatureEnabled([
     'storage:analytics',
@@ -33,23 +37,17 @@ export const StorageMenuV2 = () => {
   const isAnalyticsBucketsEnabled = useIsAnalyticsBucketsEnabled({ projectRef: ref })
   const isVectorBucketsEnabled = useIsVectorBucketsEnabled({ projectRef: ref })
 
-  const showAnalytics = IS_PLATFORM && storageAnalytics
-  const showVectors = IS_PLATFORM && storageVectors
+  const showAnalytics = isPlatform && storageAnalytics && isAnalyticsBucketsEnabled
+  const showVectors = (isPlatform && storageVectors && isVectorBucketsEnabled) || isCli
 
-  useShortcut(SHORTCUT_IDS.NAV_STORAGE_FILES, () => router.push(`/project/${ref}/storage/files`))
-  useShortcut(
-    SHORTCUT_IDS.NAV_STORAGE_ANALYTICS,
-    () => router.push(`/project/${ref}/storage/analytics`),
-    { enabled: showAnalytics }
-  )
-  useShortcut(
-    SHORTCUT_IDS.NAV_STORAGE_VECTORS,
-    () => router.push(`/project/${ref}/storage/vectors`),
-    { enabled: showVectors }
-  )
-  useShortcut(SHORTCUT_IDS.NAV_STORAGE_S3, () => router.push(`/project/${ref}/storage/s3`), {
-    enabled: IS_PLATFORM,
-  })
+  const goTo = (path: string) => () =>
+    void navigateToUrl(navigate, `/project/${ref}/storage/${path}`)
+
+  useShortcut(SHORTCUT_IDS.NAV_STORAGE_FILES, goTo('files'))
+  useShortcut(SHORTCUT_IDS.NAV_STORAGE_ANALYTICS, goTo('analytics'), { enabled: showAnalytics })
+  useShortcut(SHORTCUT_IDS.NAV_STORAGE_VECTORS, goTo('vectors'), { enabled: showVectors })
+  useShortcut(SHORTCUT_IDS.NAV_STORAGE_S3, goTo('s3'), { enabled: isPlatform })
+  useShortcut(SHORTCUT_IDS.NAV_STORAGE_SIGNING_KEYS, goTo('signing-keys'), { enabled: isPlatform })
 
   const bucketTypes = Object.entries(BUCKET_TYPES).filter(([key]) => {
     if (key === 'analytics') return showAnalytics
@@ -65,20 +63,18 @@ export const StorageMenuV2 = () => {
 
           {bucketTypes.map(([type, config]) => {
             const isSelected = page === type
-            const isAlphaEnabled =
-              (type === 'analytics' && isAnalyticsBucketsEnabled) ||
-              (type === 'vectors' && isVectorBucketsEnabled)
+            const isAlphaEnabled = type === 'analytics' && isAnalyticsBucketsEnabled
             const shortcutId = BUCKET_TYPE_SHORTCUTS[type as keyof typeof BUCKET_TYPES]
 
             const item = (
-              <Link href={`/project/${ref}/storage/${type}`}>
+              <DynamicLink href={`/project/${ref}/storage/${type}`}>
                 <Menu.Item rounded active={isSelected}>
                   <div className="flex items-center justify-between">
                     <p className="truncate">{config.displayName}</p>
                     {isAlphaEnabled && <Badge variant="success">New</Badge>}
                   </div>
                 </Menu.Item>
-              </Link>
+              </DynamicLink>
             )
 
             return (
@@ -95,7 +91,7 @@ export const StorageMenuV2 = () => {
           })}
         </div>
 
-        {IS_PLATFORM && (
+        {isPlatform && (
           <>
             <div className="h-px w-[calc(100%-1.5rem)] mx-auto md:w-full bg-border" />
             <div className="md:mx-3">
@@ -106,9 +102,21 @@ export const StorageMenuV2 = () => {
                 side="right"
                 delayDuration={1000}
               >
-                <Link href={`/project/${ref}/storage/s3`}>
+                <Link to="/project/$ref/storage/s3" params={{ ref: ref ?? '_' }}>
                   <Menu.Item rounded active={page === 's3'}>
                     <p className="truncate">S3</p>
+                  </Menu.Item>
+                </Link>
+              </ShortcutTooltip>
+
+              <ShortcutTooltip
+                shortcutId={SHORTCUT_IDS.NAV_STORAGE_SIGNING_KEYS}
+                side="right"
+                delayDuration={1000}
+              >
+                <Link to="/project/$ref/storage/signing-keys" params={{ ref: ref ?? '_' }}>
+                  <Menu.Item rounded active={page === 'signing-keys'}>
+                    <p className="truncate">URL signing keys</p>
                   </Menu.Item>
                 </Link>
               </ShortcutTooltip>

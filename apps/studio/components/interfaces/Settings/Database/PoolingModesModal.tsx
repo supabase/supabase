@@ -19,6 +19,7 @@ import {
 import { Markdown } from '@/components/interfaces/Markdown'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useSupavisorConfigurationQuery } from '@/data/database/supavisor-configuration-query'
+import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { DOCS_URL } from '@/lib/constants'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useDatabaseSettingsStateSnapshot } from '@/state/database-settings'
@@ -27,14 +28,20 @@ export const PoolingModesModal = () => {
   const { ref: projectRef } = useParams()
   const snap = useDatabaseSettingsStateSnapshot()
   const state = useDatabaseSelectorStateSnapshot()
+  const { isHighAvailability, isPending: isHighAvailabilityPending } = useHighAvailability()
 
-  const { data } = useSupavisorConfigurationQuery({ projectRef: projectRef })
+  const { data } = useSupavisorConfigurationQuery(
+    { projectRef: projectRef },
+    { enabled: !isHighAvailability && !isHighAvailabilityPending }
+  )
   const primaryConfig = data?.find((x) => x.identifier === state.selectedDatabaseId)
 
   const navigateToPoolerSettings = () => {
     const el = document.getElementById('connection-pooler')
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
+
+  if (isHighAvailability) return null
 
   return (
     <Dialog open={snap.showPoolingModeHelper} onOpenChange={snap.setShowPoolingModeHelper}>
@@ -44,7 +51,7 @@ export const PoolingModesModal = () => {
             <div className="w-full flex items-center justify-between">
               <p className="max-w-2xl">Which pooling mode should I use?</p>
               <DocsButton
-                href={`${DOCS_URL}/guides/database/connecting-to-postgres#how-connection-pooling-works`}
+                href={`${DOCS_URL}/guides/database/connecting-to-postgres/pooling-and-limits#how-connection-pooling-works`}
               />
             </div>
           </DialogTitle>
@@ -55,9 +62,7 @@ export const PoolingModesModal = () => {
         </DialogHeader>
         <DialogSectionSeparator />
         <DialogSection>
-          <Markdown
-            className="max-w-full [&>h3]:text-sm"
-            content={`
+          <Markdown className="max-w-full [&>h3]:text-sm">{`
 Each pooling mode handles connections differently.
 
 ### Transaction mode
@@ -72,8 +77,7 @@ This mode is similar to connecting to your database directly. There is full supp
      ? 'You can use the session mode connection string (port 5432) and transaction mode connection string (port 6543) in your application.'
      : 'To get the best of both worlds, as a starting point, we recommend using session mode just when you need support for prepared statements and transaction mode in other cases.'
  }
-`}
-          />
+`}</Markdown>
         </DialogSection>
         {primaryConfig?.pool_mode === 'session' && (
           <div className="px-6">
@@ -101,7 +105,7 @@ This mode is similar to connecting to your database directly. There is full supp
         )}
         <DialogFooter>
           <DialogClose onClick={() => snap.setShowPoolingModeHelper(false)}>
-            <Button type="default">Close</Button>
+            <Button>Close</Button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>

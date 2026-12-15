@@ -7,7 +7,6 @@ import { LayoutSidebarProvider, SIDEBAR_KEYS } from './LayoutSidebarProvider'
 import { MobileSheetProvider } from '@/components/layouts/Navigation/NavigationBar/MobileSheetContext'
 import { sidebarManagerState } from '@/state/sidebar-manager-state'
 import { render } from '@/tests/helpers'
-import { routerMock } from '@/tests/lib/route-mock'
 
 vi.mock('@/components/ui/AIAssistantPanel/AIAssistant', () => ({
   AIAssistant: () => <div data-testid="ai-assistant-sidebar">AI Assistant</div>,
@@ -75,14 +74,13 @@ vi.mock('@/hooks/misc/useSelectedOrganization', () => ({
       restriction_status: null,
       restriction_data: null,
       organization_missing_address: false,
+      requires_indirect_tax_declaration: false,
     },
   }),
 }))
 
-vi.mock('@/data/telemetry/send-event-mutation', () => ({
-  useSendEventMutation: () => ({
-    mutate: vi.fn(),
-  }),
+vi.mock('@/lib/telemetry/track', () => ({
+  useTrack: () => vi.fn(),
 }))
 
 const resetSidebarManagerState = () => {
@@ -93,14 +91,9 @@ const resetSidebarManagerState = () => {
 }
 
 describe('LayoutSidebar', () => {
-  beforeEach(() => {
-    routerMock.setCurrentUrl('/projects/default')
-  })
-
   afterEach(() => {
     resetSidebarManagerState()
     localStorage.clear()
-    vi.clearAllMocks()
   })
 
   const renderSidebar = () =>
@@ -140,7 +133,6 @@ describe('LayoutSidebar', () => {
 
   describe('at organization level', () => {
     beforeEach(() => {
-      routerMock.setCurrentUrl('/org/default')
       // Set project to undefined to simulate org-level (no project)
       mockProjectData = undefined
     })
@@ -150,25 +142,15 @@ describe('LayoutSidebar', () => {
       mockProjectData = mockProject
     })
 
-    it('does not register project-related sidebars when no project is available', async () => {
+    it('registers only the advisor panel, so project-related sidebars cannot be toggled', async () => {
       renderSidebar()
 
-      // Wait a bit to ensure sidebars have been registered
-      await waitFor(() => {
-        // Project-related sidebars should not be registered
-        expect(sidebarManagerState.sidebars[SIDEBAR_KEYS.AI_ASSISTANT]).toBeUndefined()
-        expect(sidebarManagerState.sidebars[SIDEBAR_KEYS.EDITOR_PANEL]).toBeUndefined()
-        // Advisor panel should still be available (doesn't require project)
-        expect(sidebarManagerState.sidebars[SIDEBAR_KEYS.ADVISOR_PANEL]).toBeDefined()
-      })
-    })
-
-    it('does not render project-related sidebars even when toggled', async () => {
-      renderSidebar()
-
+      // Advisor panel doesn't require a project, so it is still registered
       await waitFor(() => {
         expect(sidebarManagerState.sidebars[SIDEBAR_KEYS.ADVISOR_PANEL]).toBeDefined()
       })
+      expect(sidebarManagerState.sidebars[SIDEBAR_KEYS.AI_ASSISTANT]).toBeUndefined()
+      expect(sidebarManagerState.sidebars[SIDEBAR_KEYS.EDITOR_PANEL]).toBeUndefined()
 
       // Try to toggle AI_ASSISTANT - should not work since it's not registered
       act(() => {
@@ -190,7 +172,6 @@ describe('LayoutSidebar', () => {
 
   // [Joshen] JFYI temporarily commented this one out - I'm struggling to figure out the mocking to get this to work
   // it('auto-opens when sidebar query param matches a registered sidebar', async () => {
-  //   routerMock.setCurrentUrl(`/?sidebar=${SIDEBAR_KEYS.AI_ASSISTANT}`)
   //   renderSidebar()
   //   await screen.findByTestId('ai-assistant-sidebar')
   // })
