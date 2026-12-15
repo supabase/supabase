@@ -86,9 +86,11 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
   const originalConfiguration =
     allRoles !== undefined ? formatMemberRoleToProjectRoleConfiguration(member, allRoles) : []
+  const noAccessRoleId = getEmptyConfigurationNoAccessRoleId(member, allRoles)
   const projectsRoleConfiguration = draft?.configuration ?? originalConfiguration
   const hasExternalChanges =
-    draft !== null && hasRoleConfigurationChanges(draft.baseline, originalConfiguration)
+    draft !== null &&
+    hasRoleConfigurationChanges(draft.baseline, originalConfiguration, noAccessRoleId)
   const originalConfigurationType =
     originalConfiguration.length === 1 &&
     !!orgScopedRoles.find((r) => r.id === originalConfiguration[0].roleId)
@@ -97,7 +99,6 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
   const isApplyingRoleToAllProjects =
     projectsRoleConfiguration.length === 1 && projectsRoleConfiguration[0]?.ref === undefined
-  const noAccessRoleId = getEmptyConfigurationNoAccessRoleId(member, allRoles)
   const canSaveRoles = projectsRoleConfiguration.length > 0 || noAccessRoleId !== undefined
 
   const lowerPermissionsRole = orgScopedRoles.find((r) => r.name === 'Developer')?.id
@@ -131,7 +132,7 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
   const updateDraft = (next: ProjectRoleConfiguration[]) => {
     setDraft((current) => {
       const baseline = current?.baseline ?? originalConfiguration
-      if (!hasRoleConfigurationChanges(baseline, next)) {
+      if (!hasRoleConfigurationChanges(baseline, next, noAccessRoleId)) {
         return null
       }
       return { baseline, configuration: next }
