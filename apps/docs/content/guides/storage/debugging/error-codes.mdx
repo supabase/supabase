@@ -142,7 +142,8 @@ Here's a list of the most common error codes and their potential resolutions:
 
 ### 404 `not_found`
 
-Indicates that the resource is not found or you don't have the correct permission to access it
+Indicates that the resource is not found or you don't have the correct permission to access it.
+
 **Resolution:**
 
 - Add an RLS policy to grant permission to the resource. See our [Access Control docs](/docs/guides/storage/security/access-control) for more information.
@@ -152,6 +153,7 @@ Indicates that the resource is not found or you don't have the correct permissio
 ### 409 `already_exists`
 
 Indicates that the resource already exists.
+
 **Resolution:**
 
 - Use the `upsert` functionality in order to overwrite the file. Find out more [here](/docs/guides/storage/uploads/standard-uploads#overwriting-files).
@@ -159,6 +161,7 @@ Indicates that the resource already exists.
 ### 403 `unauthorized`
 
 You don't have permission to action this request.
+
 **Resolution:**
 
 - Add an RLS policy to grant permission. See our [Access Control docs](/docs/guides/storage/security/access-control) for more information.
@@ -185,6 +188,7 @@ This problem arises when a high number of clients are concurrently using the Sto
 ### 500 `internal_server_error`
 
 This issue occurs where there is an unhandled error.
+
 **Resolution:**
 
 - File a support ticket to the Storage team [here](/dashboard/support/new)
