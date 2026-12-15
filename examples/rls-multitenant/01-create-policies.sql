@@ -8,7 +8,7 @@
 --   1. Use a JWT claim (app_metadata.organization_id) for tenant isolation.
 --   2. CREATE POLICY with USING clause that filters by organization_id.
 --   3. Service_role bypasses RLS (for cron jobs / migrations).
---   4. Edge functions can impersonate a user with setCookie to gain access.
+--   4. Edge functions forward the caller's JWT to gain RLS-scoped access.
 -- =====================================================================
 
 -- Create the base table
@@ -26,13 +26,13 @@ alter table public.tenant_data enable row level security;
 -- ---------------------------------------------------------------------
 -- Helper: extract organization_id from JWT app_metadata
 -- ---------------------------------------------------------------------
+-- PostgREST exposes the verified claims as request.jwt.claims JSON, which
+-- auth.jwt() reads. Reading individual GUCs such as
+-- 'request.jwt.claim.organization_id' does not work with PostgREST v12+.
 create or replace function public.current_user_org_id() returns uuid
-language sql stable as 
-    select nullif(
-        current_setting('request.jwt.claim.organization_id', true),
-        ''
-    )::uuid;
-;
+language sql stable as $$
+    select nullif(auth.jwt() -> 'app_metadata' ->> 'organization_id', '')::uuid;
+$$;
 
 -- ---------------------------------------------------------------------
 -- Policy: users can read only their org's rows
@@ -43,7 +43,7 @@ create policy "tenant_data_select_isolation"
     for select
     using (
         -- Service_role can see everything (internal usage)
-        current_setting('request.jwt.claim.role', true) = 'service_role'
+        auth.jwt() ->> 'role' = 'service_role'
         -- Otherwise must match org_id from JWT
         or organization_id = public.current_user_org_id()
     );
@@ -56,7 +56,7 @@ create policy "tenant_data_insert_isolation"
     on public.tenant_data
     for insert
     with check (
-        current_setting('request.jwt.claim.role', true) = 'service_role'
+        auth.jwt() ->> 'role' = 'service_role'
         or organization_id = public.current_user_org_id()
     );
 
@@ -68,11 +68,11 @@ create policy "tenant_data_update_isolation"
     on public.tenant_data
     for update
     using (
-        current_setting('request.jwt.claim.role', true) = 'service_role'
+        auth.jwt() ->> 'role' = 'service_role'
         or organization_id = public.current_user_org_id()
     )
     with check (
-        current_setting('request.jwt.claim.role', true) = 'service_role'
+        auth.jwt() ->> 'role' = 'service_role'
         or organization_id = public.current_user_org_id()
     );
 
@@ -84,13 +84,21 @@ create policy "tenant_data_delete_isolation"
     on public.tenant_data
     for delete
     using (
-        current_setting('request.jwt.claim.role', true) = 'service_role'
+        auth.jwt() ->> 'role' = 'service_role'
         or organization_id = public.current_user_org_id()
     );
 
 -- ---------------------------------------------------------------------
--- Test query (run via psql with auth.role set for a real user)
---   set jwt.claim.organization_id = '00000000-0000-0000-0000-000000000001';
---   set jwt.claim.role = 'authenticated';
---   select * from public.tenant_data; -- should only see org 1 rows
+-- Test query (run via psql inside a transaction, switching to the
+-- authenticated role so RLS is actually applied; the table owner bypasses it)
+-- ---------------------------------------------------------------------
+-- begin;
+-- set local role authenticated;
+-- select set_config(
+--     'request.jwt.claims',
+--     '{"role":"authenticated","app_metadata":{"organization_id":"00000000-0000-0000-0000-000000000001"}}',
+--     true
+-- );
+-- select * from public.tenant_data; -- should only see org 1 rows
+-- rollback;
 -- =====================================================================
