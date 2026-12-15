@@ -8,11 +8,12 @@ import { useSQLEditorContext } from './SQLEditorContext'
 import { detectOS } from '@/lib/helpers'
 import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { navigateToUrl } from '@/lib/navigation'
+import { useTrack } from '@/lib/telemetry/track'
 
 type UseSqlEditorShortcutsArgs = {
   isDiffOpen: boolean
   isPromptOpen: boolean
-  prettifyQuery: () => void
+  prettifyQuery: () => Promise<boolean>
   acceptAiHandler: () => void
   discardAiHandler: () => void
   resetPrompt: () => void
@@ -35,6 +36,7 @@ export function useSqlEditorShortcuts({
   const navigate = useNavigate()
   const { ref } = useParams()
   const { editor, refocusEditor } = useSQLEditorContext()
+  const track = useTrack()
 
   const openNewSnippet = useCallback(() => {
     if (!ref) return
@@ -48,7 +50,13 @@ export function useSqlEditorShortcuts({
 
   useHotkey(appHotkeys['sql-editor.new-snippet'], openNewSnippet)
 
-  useHotkey(appHotkeys['sql-editor.format'], prettifyQuery)
+  const prettifyFromShortcut = useCallback(async () => {
+    if (await prettifyQuery()) {
+      track('sql_editor_prettify_clicked', { trigger: 'shortcut' })
+    }
+  }, [prettifyQuery, track])
+
+  useHotkey(appHotkeys['sql-editor.format'], prettifyFromShortcut)
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {

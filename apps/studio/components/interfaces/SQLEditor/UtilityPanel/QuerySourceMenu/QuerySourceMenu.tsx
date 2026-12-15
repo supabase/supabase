@@ -28,6 +28,7 @@ import {
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { IS_PLATFORM } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
+import { useTrack } from '@/lib/telemetry/track'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useSqlEditorSessionSnapshot } from '@/state/sql-editor/sql-editor-session-state'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
@@ -59,6 +60,7 @@ type QuerySourceMenuProps = {
 export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySourceMenuProps) => {
   const { ref } = useParams()
   const navigate = useNavigate()
+  const track = useTrack()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const sessionSnap = useSqlEditorSessionSnapshot()
   const databaseSelector = useDatabaseSelectorStateSnapshot()
@@ -91,12 +93,26 @@ export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySo
     const next = resolveSourceSwitch({ ref, target, currentSource, isBlankNewTab })
     if (next === null) return
     void navigateToUrl(navigate, next.url, { replace: next.replace })
+    track('sql_editor_query_source_updated', { querySource: target })
   }
 
   const updateDatabaseIdentifier = (identifier: string) => {
+    const isChanged = identifier !== databaseIdentifier
     databaseSelector.setSelectedDatabaseId(identifier)
     setLastSelectedDatabase(identifier)
     sessionSnap.resetResult(id)
+    if (isChanged) {
+      track('sql_editor_database_updated', {
+        databaseType: identifier === ref ? 'primary' : 'read_replica',
+      })
+    }
+  }
+
+  const updateRowLimit = (value: string) => {
+    const rowLimit = Number(value)
+    const isChanged = rowLimit !== sessionSnap.limit
+    sessionSnap.setLimit(rowLimit)
+    if (isChanged) track('sql_editor_row_limit_updated', { rowLimit })
   }
 
   return (
@@ -146,11 +162,8 @@ export const QuerySourceMenu = ({ id, runSource, canCreateLogsSnippet }: QuerySo
                   onIdentifierChange={updateDatabaseIdentifier}
                 />
               )}
-              <RunAsSubMenu />
-              <RowLimitSubMenu
-                value={sessionSnap.limit}
-                onValueChange={(val) => sessionSnap.setLimit(Number(val))}
-              />
+              <RunAsSubMenu telemetrySurface="sql_editor" />
+              <RowLimitSubMenu value={sessionSnap.limit} onValueChange={updateRowLimit} />
             </>
           )}
         </DropdownMenuContent>

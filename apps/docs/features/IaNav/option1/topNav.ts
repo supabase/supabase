@@ -91,17 +91,16 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
             enabled: integrationsEnabled,
           },
           {
+            label: 'Infrastructure as code',
+            icon: 'deployment',
+            href: '/guides/iac',
+            level: 'iac',
+          },
+          {
             label: 'Deploy to production',
             icon: 'git-branch',
             href: '/guides/deployment',
             level: 'deployment',
-          },
-          {
-            label: 'Terraform',
-            icon: 'deployment',
-            href: '/guides/deployment/terraform',
-            level: 'deployment',
-            group: 'terraform',
           },
         ],
       ],

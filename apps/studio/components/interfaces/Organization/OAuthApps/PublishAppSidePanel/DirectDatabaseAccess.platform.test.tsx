@@ -15,9 +15,7 @@ import { mockPermissions } from '@/tests/lib/msw-permissions'
 import { NO_PERMISSIONS } from '@/tests/lib/permissions-fixtures'
 import { renderRoute } from '@/tests/lib/route-render'
 
-type OrganizationResponse = platformComponents['schemas']['OrganizationSlugResponse_Output'] & {
-  is_trusted_partner?: boolean
-}
+type OrganizationResponse = platformComponents['schemas']['OrganizationSlugResponse_Output']
 type CreateResponse = platformComponents['schemas']['CreateOAuthAppResponse_Output']
 type UpdateResponse = Omit<
   platformComponents['schemas']['PutOAuthAppResponse_Output'],
@@ -69,7 +67,7 @@ const renderApp = async ({
         ...createMockOrganizationResponse({ slug: 'test-org' }),
         has_oriole_project: false,
         created_at: '2026-11-01T00:00:00Z',
-        ...(isTrustedPartner === undefined ? {} : { is_trusted_partner: isTrustedPartner }),
+        is_trusted_partner: isTrustedPartner ?? false,
       })
     },
   })

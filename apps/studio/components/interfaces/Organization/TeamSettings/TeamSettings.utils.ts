@@ -3,14 +3,17 @@ import {
   MEMBER_ROW_MIN_HEIGHT,
   type MfaFilter,
 } from './MembersList.constants'
+import { type OrganizationRole } from '@/data/organization-members/organization-roles-query'
 import type { OrganizationMember } from '@/data/organizations/organization-members-query'
 import { PermissionsV2Data } from '@/data/permissions/permissions-query-v2'
-import type { Role } from '@/types'
 
-export const hasMultipleOwners = (members: OrganizationMember[] = [], roles: Role[] = []) => {
+export const hasMultipleOwners = (
+  members: OrganizationMember[] = [],
+  roles: OrganizationRole[] = []
+) => {
   const membersWhoAreOwners = members.filter((member) => {
     const [memberRoleId] = member.role_ids ?? []
-    const role = roles.find((role: Role) => role.id === memberRoleId)
+    const role = roles.find((role) => role.id === memberRoleId)
     return role?.name === 'Owner' && !member.invited_at
   })
   return membersWhoAreOwners.length > 1

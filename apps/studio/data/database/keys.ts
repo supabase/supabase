@@ -35,6 +35,8 @@ export const databaseKeys = {
     ['projects', projectRef, 'view-definition', id, includeCreateStatement ?? false] as const,
   backups: (projectRef: string | undefined) =>
     ['projects', projectRef, 'database', 'backups'] as const,
+  downloadableBackups: (projectRef: string | undefined) =>
+    ['projects', projectRef, 'database', 'downloadable-backups'] as const,
   poolingConfiguration: (projectRef: string | undefined) =>
     ['projects', projectRef, 'database', 'pooling-configuration'] as const,
   indexesFromQuery: (projectRef: string | undefined, query: string) =>

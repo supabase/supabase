@@ -64,6 +64,10 @@ vi.mock('@/state/sidebar-manager-state', () => ({
   useSidebarManagerSnapshot: () => ({ activeSidebar: undefined, closeSidebar: vi.fn() }),
 }))
 
+vi.mock('@/lib/telemetry/track', () => ({
+  useTrack: () => vi.fn(),
+}))
+
 vi.mock('./AssistantChat', () => ({
   AssistantChat: () => null,
 }))

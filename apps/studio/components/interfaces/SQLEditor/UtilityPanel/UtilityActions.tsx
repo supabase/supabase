@@ -39,6 +39,7 @@ import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { type QuerySourceBinding } from '@/data/query-sources/query-source-registry'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { IS_PLATFORM } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 import { useSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { useSqlEditorSessionSnapshot } from '@/state/sql-editor/sql-editor-session-state'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
@@ -54,7 +55,7 @@ export type UtilityActionsProps = {
   isExecuting?: boolean
   isDisabled?: boolean
   hasSelection?: boolean
-  prettifyQuery: () => void
+  prettifyQuery: () => Promise<boolean>
   executeQuery: () => void
   className?: string
 }
@@ -70,6 +71,7 @@ export const UtilityActions = ({
   className,
 }: UtilityActionsProps) => {
   const { ref } = useParams()
+  const track = useTrack()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const sessionSnap = useSqlEditorSessionSnapshot()
   const isManualSaveEnabled = useIsSqlEditorManualSaveEnabled()
@@ -102,14 +104,44 @@ export const UtilityActions = ({
 
   const toggleIntellisense = () => {
     setIntellisenseEnabled(!intellisenseEnabled)
+    track('sql_editor_setting_updated', { setting: 'intellisense', enabled: !intellisenseEnabled })
     toast.success(
       `Successfully ${intellisenseEnabled ? 'disabled' : 'enabled'} intellisense. ${intellisenseEnabled ? 'Please refresh your browser for changes to take place.' : ''}`
     )
   }
 
+  const toggleConfirmUnsavedChanges = (checked: boolean) => {
+    setConfirmUnsavedChanges(checked)
+    track('sql_editor_setting_updated', { setting: 'confirm_unsaved_changes', enabled: checked })
+  }
+
+  const updateFavorite = (nextIsFavorite: boolean) => {
+    saveFavorite(id, nextIsFavorite)
+    track('sql_editor_snippet_favorite_updated', { isFavorite: nextIsFavorite })
+  }
+
+  const prettifyFromToolbar = async () => {
+    if (await prettifyQuery()) {
+      track('sql_editor_prettify_clicked', { trigger: 'toolbar' })
+    }
+  }
+
   const onSelectDatabase = (databaseId: string) => {
+    const isChanged = databaseId !== (lastSelectedDb || ref)
     sessionSnap.resetResult(id)
     setLastSelectedDb(databaseId)
+    if (isChanged) {
+      track('sql_editor_database_updated', {
+        databaseType: databaseId === ref ? 'primary' : 'read_replica',
+      })
+    }
+  }
+
+  const updateRowLimit = (value: string) => {
+    const rowLimit = Number(value)
+    const isChanged = rowLimit !== sessionSnap.limit
+    sessionSnap.setLimit(rowLimit)
+    if (isChanged) track('sql_editor_row_limit_updated', { rowLimit })
   }
 
   return (
@@ -146,7 +178,7 @@ export const UtilityActions = ({
             <DropdownMenuCheckboxItem
               className={CHECKBOX_ITEM_CHECK_ON_RIGHT}
               checked={confirmUnsavedChanges}
-              onCheckedChange={setConfirmUnsavedChanges}
+              onCheckedChange={toggleConfirmUnsavedChanges}
             >
               <TriangleAlertIcon size={14} className="text-foreground-light" />
               Confirm on discard
@@ -155,7 +187,7 @@ export const UtilityActions = ({
           {IS_PLATFORM && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="gap-x-2" onClick={() => saveFavorite(id, !isFavorite)}>
+              <DropdownMenuItem className="gap-x-2" onClick={() => updateFavorite(!isFavorite)}>
                 <HeartIcon
                   size={14}
                   strokeWidth={2}
@@ -174,7 +206,7 @@ export const UtilityActions = ({
           )}
           <DropdownMenuItemTooltip
             className="justify-between"
-            onClick={prettifyQuery}
+            onClick={prettifyFromToolbar}
             disabled={isLogs}
             tooltip={{
               content: {
@@ -220,7 +252,7 @@ export const UtilityActions = ({
               <DropdownMenuCheckboxItem
                 className={CHECKBOX_ITEM_CHECK_ON_RIGHT}
                 checked={confirmUnsavedChanges}
-                onCheckedChange={setConfirmUnsavedChanges}
+                onCheckedChange={toggleConfirmUnsavedChanges}
               >
                 <TriangleAlertIcon size={14} className="text-foreground-light" />
                 Confirm on discard
@@ -236,7 +268,7 @@ export const UtilityActions = ({
                 <Button
                   variant="text"
                   size="tiny"
-                  onClick={() => saveFavorite(id, false)}
+                  onClick={() => updateFavorite(false)}
                   className="px-1"
                   icon={<HeartIcon className="fill-primary-bright stroke-none" />}
                   aria-label="Remove from favorites"
@@ -245,7 +277,7 @@ export const UtilityActions = ({
                 <Button
                   variant="text"
                   size="tiny"
-                  onClick={() => saveFavorite(id, true)}
+                  onClick={() => updateFavorite(true)}
                   className="px-1"
                   icon={<HeartIcon className="fill-none stroke-foreground-light" />}
                   aria-label="Add to favorites"
@@ -260,7 +292,7 @@ export const UtilityActions = ({
 
         <ButtonTooltip
           variant="text"
-          onClick={prettifyQuery}
+          onClick={prettifyFromToolbar}
           disabled={isLogs}
           className="px-1"
           icon={<AlignLeftIcon strokeWidth={2} className="text-foreground-light" />}
@@ -303,6 +335,7 @@ export const UtilityActions = ({
                 serviceRoleLabel="postgres"
                 header="Run SQL query as a role"
                 variant={IS_PLATFORM ? 'connected-on-left' : 'regular'}
+                telemetrySurface="sql_editor"
               />
             </div>
 
@@ -316,7 +349,7 @@ export const UtilityActions = ({
               <DropdownMenuContent className="w-40" align="end">
                 <DropdownMenuRadioGroup
                   value={sessionSnap.limit.toString()}
-                  onValueChange={(val) => sessionSnap.setLimit(Number(val))}
+                  onValueChange={updateRowLimit}
                 >
                   {ROWS_PER_PAGE_OPTIONS.map((option) => (
                     <DropdownMenuRadioItem key={option.label} value={option.value.toString()}>

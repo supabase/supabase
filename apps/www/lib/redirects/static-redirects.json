@@ -41,6 +41,11 @@
   },
   {
     "permanent": true,
+    "source": "/features/realtime-broadcast-replay",
+    "destination": "/features/realtime-replay"
+  },
+  {
+    "permanent": true,
     "source": "/go/supabase-pipelines-new-destinations",
     "destination": "/docs/guides/database/replication#supported-destinations"
   },

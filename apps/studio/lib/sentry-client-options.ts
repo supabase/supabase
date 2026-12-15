@@ -170,6 +170,10 @@ export function buildSentryClientOptions({
       MIRRORED_BREADCRUMBS.pushBack(cleanedBreadcrumb)
       return cleanedBreadcrumb
     },
+    beforeSendMetric(metric) {
+      if (!IS_PLATFORM || !hasConsented()) return null
+      return metric
+    },
     beforeSend(rawEvent, hint) {
       const event = applyStudioErrorPolicy(rawEvent, hint.originalException)
       if (!event) return null

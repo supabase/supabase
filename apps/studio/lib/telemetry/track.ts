@@ -12,10 +12,11 @@ import { TelemetryEvent, TelemetryGroups } from 'common/telemetry-constants'
 import { buildTelemetryEventRequest } from 'common/telemetry-event'
 import { useCallback } from 'react'
 
+import { getStudioSharedTelemetryProperties } from './shared-properties'
 import { organizationKeys } from '@/data/organizations/keys'
 import { getOrganizations } from '@/data/organizations/organizations-query'
 import { projectKeys } from '@/data/projects/keys'
-import { getProjectDetail } from '@/data/projects/project-detail-query'
+import { getProjectDetail, type ProjectDetailData } from '@/data/projects/project-detail-query'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -36,9 +37,11 @@ async function attachOrgGroup(
     isLoggedIn,
     isAuthLoading,
     groupOverrides,
+    skipWake,
   }: {
     queryClient: QueryClient
     projectRef?: string
+    skipWake: boolean
     isLoggedIn: boolean
     isAuthLoading: boolean
     groupOverrides?: Partial<TelemetryGroups>
@@ -47,9 +50,6 @@ async function attachOrgGroup(
   if (!projectRef || request.keepalive) return request
   if (request.body.groups?.organization) return request
   if (groupOverrides && 'organization' in groupOverrides) return request
-  if (groupOverrides && 'project' in groupOverrides && groupOverrides.project !== projectRef) {
-    return request
-  }
 
   if (!isLoggedIn) {
     if (!isAuthLoading) return request
@@ -64,12 +64,15 @@ async function attachOrgGroup(
 
   try {
     const [project, orgs] = await Promise.all([
-      queryClient.ensureQueryData({
-        queryKey: projectKeys.detail(projectRef),
-        queryFn: ({ client, signal }) =>
-          getProjectDetail({ ref: projectRef }, signal, undefined, client),
-        staleTime: 30_000,
-      }),
+      skipWake
+        ? (queryClient.getQueryData<ProjectDetailData>(projectKeys.detail(projectRef)) ??
+          getProjectDetail({ ref: projectRef, skipWake }))
+        : queryClient.ensureQueryData({
+            queryKey: projectKeys.detail(projectRef),
+            queryFn: ({ client, signal }) =>
+              getProjectDetail({ ref: projectRef }, signal, undefined, client),
+            staleTime: 30_000,
+          }),
       queryClient.ensureQueryData({
         queryKey: organizationKeys.list(),
         queryFn: ({ signal }) => getOrganizations({ signal }),
@@ -148,10 +151,12 @@ export const useTrack = () => {
         pathname,
       } = latest.current
       const [properties, groupOverrides] = args
+      const isOtherProject =
+        groupOverrides?.project !== undefined && groupOverrides.project !== projectRef
 
       const groups = {
         ...(projectRef && { project: projectRef }),
-        ...(orgSlug && { organization: orgSlug }),
+        ...(orgSlug && !isOtherProject && { organization: orgSlug }),
         ...groupOverrides,
       }
 
@@ -161,15 +166,23 @@ export const useTrack = () => {
         ...(groups && { groups }),
       } as EventMap[A]
 
-      const request = buildTelemetryEventRequest(API_URL, event, pathname)
+      const sharedProperties = getStudioSharedTelemetryProperties({
+        pathname,
+        action,
+        properties,
+      })
+
+      const request = buildTelemetryEventRequest(API_URL, event, pathname, sharedProperties)
       if (!request) return
 
       void attachOrgGroup(request, {
         queryClient,
-        projectRef: urlProjectRef,
+        projectRef:
+          groupOverrides && 'project' in groupOverrides ? groupOverrides.project : urlProjectRef,
         isLoggedIn,
         isAuthLoading,
         groupOverrides,
+        skipWake: isOtherProject,
       }).then((finalRequest) => {
         if (!hasConsented()) return
         void post(finalRequest.url, finalRequest.body, {

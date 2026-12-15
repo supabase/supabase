@@ -19,6 +19,7 @@ import {
 } from 'ui'
 
 import { ShortcutTooltip } from '../ShortcutTooltip'
+import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
@@ -32,6 +33,7 @@ export const AIAssistantChatSelector = ({
   shortcutsEnabled = true,
 }: AIAssistantChatSelectorProps) => {
   const snap = useAiAssistantStateSnapshot()
+  const track = useTrack()
 
   const [chatSelectorOpen, setChatSelectorOpen] = useState(false)
   const [editingChatId, setEditingChatId] = useState<string | null>(null)
@@ -39,17 +41,32 @@ export const AIAssistantChatSelector = ({
 
   const chats = Object.entries(snap.chats)
 
-  useHotkey(appHotkeys['ai-assistant.toggle-history'], () => setChatSelectorOpen((prev) => !prev), {
+  const handleOpenChange = (open: boolean) => {
+    if (open && !chatSelectorOpen) {
+      track('assistant_chat_action_clicked', { action: 'history_opened' })
+    }
+    setChatSelectorOpen(open)
+  }
+
+  useHotkey(appHotkeys['ai-assistant.toggle-history'], () => handleOpenChange(!chatSelectorOpen), {
     enabled: shortcutsEnabled,
   })
 
   const handleSelectChat = (id: string) => {
+    track('assistant_chat_action_clicked', { action: 'history_selected' })
     snap.selectChat(id)
+    setChatSelectorOpen(false)
+  }
+
+  const handleNewChat = () => {
+    track('assistant_chat_action_clicked', { action: 'new_chat' })
+    snap.newChat()
     setChatSelectorOpen(false)
   }
 
   const handleDeleteChat = (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation()
+    track('assistant_chat_action_clicked', { action: 'delete' })
     snap.deleteChat(id)
   }
 
@@ -61,8 +78,12 @@ export const AIAssistantChatSelector = ({
 
   const handleSaveEditChat = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation()
-    if (editingChatId && editingChatName.trim()) {
-      snap.renameChat(editingChatId, editingChatName.trim())
+    const newName = editingChatName.trim()
+    if (editingChatId && newName) {
+      if (newName !== snap.chats[editingChatId]?.name) {
+        track('assistant_chat_action_clicked', { action: 'rename' })
+      }
+      snap.renameChat(editingChatId, newName)
       setEditingChatId(null)
       setEditingChatName('')
     }
@@ -87,7 +108,7 @@ export const AIAssistantChatSelector = ({
   }
 
   return (
-    <Popover open={chatSelectorOpen} onOpenChange={setChatSelectorOpen}>
+    <Popover open={chatSelectorOpen} onOpenChange={handleOpenChange}>
       <ShortcutTooltip side="bottom" label="History" shortcutId={'ai-assistant.toggle-history'}>
         <PopoverTrigger asChild>
           <Button
@@ -200,14 +221,8 @@ export const AIAssistantChatSelector = ({
             <CommandGroup>
               <CommandItem
                 className="cursor-pointer w-full gap-x-2"
-                onSelect={() => {
-                  snap.newChat()
-                  setChatSelectorOpen(false)
-                }}
-                onClick={() => {
-                  snap.newChat()
-                  setChatSelectorOpen(false)
-                }}
+                onSelect={handleNewChat}
+                onClick={handleNewChat}
                 disabled={disabled}
               >
                 <PlusIcon size={14} strokeWidth={1.5} />

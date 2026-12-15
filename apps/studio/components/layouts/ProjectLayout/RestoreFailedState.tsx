@@ -1,5 +1,5 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
+import { useFlag, useParams } from 'common'
 import { DownloadIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -19,6 +19,7 @@ import {
 import { DeleteProjectModal } from '@/components/interfaces/Settings/General/DeleteProjectPanel/DeleteProjectModal'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { LogicalBackupCliInstructions } from '@/components/layouts/ProjectLayout/LogicalBackupCliInstructions'
+import { RestoreFailedRecovery } from '@/components/layouts/ProjectLayout/RestoreFailedRecovery'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -32,6 +33,8 @@ export const RestoreFailedState = () => {
   const { data: project } = useSelectedProjectQuery()
   const [visible, setVisible] = useState(false)
   const [showCliBackup, setShowCliBackup] = useState(false)
+
+  const isRetryRecoveryEnabled = useFlag('enableDashboardRestoreFailedRecovery')
 
   const { can: canDeleteProject } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.ADMIN_WRITE)
 
@@ -66,90 +69,109 @@ export const RestoreFailedState = () => {
         ? 'No downloadable backup available — click to see CLI backup instructions'
         : undefined
 
+  const contactSupportButton = (
+    <Button asChild>
+      <SupportLink
+        queryParams={{
+          category: SupportCategories.DATABASE_UNRESPONSIVE,
+          projectRef: project?.ref,
+          subject: 'Restoration failed for project',
+        }}
+      >
+        Contact support
+      </SupportLink>
+    </Button>
+  )
+
+  const downloadButton = (
+    <ButtonTooltip
+      icon={<DownloadIcon />}
+      disabled={isLoadingBackups}
+      loading={isDownloading || isLoadingBackups}
+      tooltip={{
+        content: {
+          side: 'bottom',
+          text: downloadBackupTooltipText,
+        },
+      }}
+      onClick={onClickDownloadBackup}
+    >
+      Download backup
+    </ButtonTooltip>
+  )
+
+  const moreActionsMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button className="w-7" icon={<MoreVerticalIcon />} aria-label="More actions" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-72" align="end">
+        <DropdownMenuItemTooltip
+          onClick={() => setVisible(true)}
+          className="items-start gap-x-2"
+          disabled={!canDeleteProject}
+          tooltip={{
+            content: {
+              side: 'right',
+              text: !canDeleteProject
+                ? 'You need additional permissions to delete this project'
+                : undefined,
+            },
+          }}
+        >
+          <div className="translate-y-0.5">
+            <TrashIcon size={14} />
+          </div>
+          <div className="">
+            <p>Delete project</p>
+            <p className="text-foreground-lighter">Project cannot be restored once it is deleted</p>
+          </div>
+        </DropdownMenuItemTooltip>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
   return (
     <>
-      <div className="flex items-center justify-center h-full">
-        <div className="bg-surface-100 border border-overlay rounded-md w-3/4 lg:w-1/2">
-          <div className="space-y-6 pt-6">
-            <div className="flex px-8 space-x-8">
-              <div className="mt-1">
-                <CriticalIcon className="w-5 h-5" />
+      {isRetryRecoveryEnabled ? (
+        <RestoreFailedRecovery
+          contactSupportButton={contactSupportButton}
+          downloadButton={downloadButton}
+          moreActionsMenu={moreActionsMenu}
+        />
+      ) : (
+        <div className="flex items-center justify-center h-full">
+          <div className="bg-surface-100 border border-overlay rounded-md w-3/4 lg:w-1/2">
+            <div className="space-y-6 pt-6">
+              <div className="flex px-8 space-x-8">
+                <div className="mt-1">
+                  <CriticalIcon className="w-5 h-5" />
+                </div>
+                <div className="space-y-1">
+                  <p>Something went wrong while restoring your project</p>
+                  <p className="text-sm text-foreground-light">
+                    Your project's data is intact, but your project is inaccessible due to a
+                    restoration failure. Database backups for this project can still be accessed{' '}
+                    <InlineLink href={`/project/${ref}/database/backups/scheduled`}>
+                      here
+                    </InlineLink>
+                    .
+                  </p>
+                  <p className="text-sm text-foreground-light">
+                    Please contact support for assistance.
+                  </p>
+                </div>
               </div>
-              <div className="space-y-1">
-                <p>Something went wrong while restoring your project</p>
-                <p className="text-sm text-foreground-light">
-                  Your project's data is intact, but your project is inaccessible due to a
-                  restoration failure. Database backups for this project can still be accessed{' '}
-                  <InlineLink href={`/project/${ref}/database/backups/scheduled`}>here</InlineLink>.
-                </p>
-                <p className="text-sm text-foreground-light">
-                  Please contact support for assistance.
-                </p>
+
+              <div className="border-t border-overlay flex items-center justify-end py-4 px-8 gap-x-2">
+                {contactSupportButton}
+                {downloadButton}
+                {moreActionsMenu}
               </div>
-            </div>
-
-            <div className="border-t border-overlay flex items-center justify-end py-4 px-8 gap-x-2">
-              <Button asChild>
-                <SupportLink
-                  queryParams={{
-                    category: SupportCategories.DATABASE_UNRESPONSIVE,
-                    projectRef: project?.ref,
-                    subject: 'Restoration failed for project',
-                  }}
-                >
-                  Contact support
-                </SupportLink>
-              </Button>
-
-              <ButtonTooltip
-                icon={<DownloadIcon />}
-                disabled={isLoadingBackups}
-                loading={isDownloading || isLoadingBackups}
-                tooltip={{
-                  content: {
-                    side: 'bottom',
-                    text: downloadBackupTooltipText,
-                  },
-                }}
-                onClick={onClickDownloadBackup}
-              >
-                Download backup
-              </ButtonTooltip>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button className="w-7" icon={<MoreVerticalIcon />} />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-72" align="end">
-                  <DropdownMenuItemTooltip
-                    onClick={() => setVisible(true)}
-                    className="items-start gap-x-2"
-                    disabled={!canDeleteProject}
-                    tooltip={{
-                      content: {
-                        side: 'right',
-                        text: !canDeleteProject
-                          ? 'You need additional permissions to delete this project'
-                          : undefined,
-                      },
-                    }}
-                  >
-                    <div className="translate-y-0.5">
-                      <TrashIcon size={14} />
-                    </div>
-                    <div className="">
-                      <p>Delete project</p>
-                      <p className="text-foreground-lighter">
-                        Project cannot be restored once it is deleted
-                      </p>
-                    </div>
-                  </DropdownMenuItemTooltip>
-                </DropdownMenuContent>
-              </DropdownMenu>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       <Dialog open={showCliBackup} onOpenChange={setShowCliBackup}>
         <DialogContent size="medium" onOpenAutoFocus={(e) => e.preventDefault()}>

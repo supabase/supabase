@@ -70,7 +70,7 @@ export const JsonEditor = ({
         const newJsonStr = removeJSONTrailingComma(nextValue)
         const minifiedJSON = minifyJSON(newJsonStr)
         if (onSaveJSON) onSaveJSON(minifiedJSON, resolve)
-      } catch (error: any) {
+      } catch (error) {
         resolve()
         toast.error('JSON seems to have an invalid structure.')
       }

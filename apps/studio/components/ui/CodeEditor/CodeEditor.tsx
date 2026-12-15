@@ -280,7 +280,7 @@ export const CodeEditor = ({
             placeholderClassName
           )}
         >
-          <Markdown content={placeholder} />
+          <Markdown>{placeholder}</Markdown>
         </div>
       )}
     </>
