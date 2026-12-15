@@ -216,6 +216,24 @@ describe('OAuthAppsAuthorizeScreen', () => {
     expect(screen.queryByAltText('Stacksync')).not.toBeInTheDocument()
   })
 
+  test('offers to create an organization when the user has none', async () => {
+    addAPIMock({
+      path: '/platform/oauth/authorizations/:id',
+      method: 'get',
+      response: () => HttpResponse.json<OAuthAppsAuthorizeRequestData>(createMockRequest()),
+    })
+    addAPIMock({
+      path: '/platform/organizations',
+      method: 'get',
+      response: () => HttpResponse.json<Organization[]>([]),
+    })
+    renderScreen()
+
+    expect(await screen.findByText('No organizations found')).toBeVisible()
+    const link = screen.getByRole('link', { name: 'Create an organization' })
+    expect(link).toHaveAttribute('href', expect.stringContaining('/new'))
+  })
+
   test('sends users home with a toast, and never renders the consent, for an unsafe redirect URL', async () => {
     const toastError = vi.spyOn(toast, 'error').mockImplementation(() => '')
     mockConsent({ request: { redirect_uri: 'javascript:alert(document.domain)' } })
