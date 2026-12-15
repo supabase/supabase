@@ -28,6 +28,19 @@ type SourcesResponse = components['schemas']['SourcesResponse_Output']
 const FUNCTION_SCOPE = getEdgeFunctionLogsScope('fn-123')
 const PIPELINES_ENABLED_FLAGS = { etlEnableBigQueryPrivateAlpha: 'all' }
 
+const functionLog = (index: number, timestamp: number, event_message: string, level: string) => ({
+  id: `log-${index}`,
+  timestamp,
+  event_message,
+  level,
+  log_type: 'edge function runtime',
+  status: null,
+  pathname: null,
+  method: null,
+  logs: null,
+  log_count: null,
+})
+
 const mockReplicationSources = (sources: SourcesResponse['sources']) =>
   addAPIMock({
     method: 'get',
@@ -940,18 +953,14 @@ describe('UnifiedLogs', () => {
           const { sql } = z.object({ sql: z.string() }).parse(await request.json())
           if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
           const offset = live ? -1 : start
-          const page = Array.from({ length: live || start >= 100 ? 1 : 50 }, (_, index) => ({
-            id: `log-${offset + index}`,
-            log_type: 'edge function runtime',
-            timestamp: (now - offset - index) * 1000,
-            event_message: `Invocation ${offset + index}`,
-            level: 'success',
-            status: null,
-            pathname: null,
-            method: null,
-            logs: null,
-            log_count: null,
-          }))
+          const page = Array.from({ length: live || start >= 100 ? 1 : 50 }, (_, index) =>
+            functionLog(
+              offset + index,
+              (now - offset - index) * 1000,
+              `Invocation ${offset + index}`,
+              'success'
+            )
+          )
           start += page.length
           return HttpResponse.json<AnalyticsResponse>({ result: page })
         },
@@ -1018,18 +1027,9 @@ describe('UnifiedLogs', () => {
         }
         return HttpResponse.json<AnalyticsResponse>({
           result: sql.includes('row list')
-            ? [0, 1].map((index) => ({
-                id: `log-${index}`,
-                log_type: 'edge function runtime',
-                timestamp: Date.now() * 1000,
-                event_message: `Runtime error ${index}`,
-                level: 'error',
-                method: null,
-                pathname: null,
-                status: null,
-                log_count: null,
-                logs: null,
-              }))
+            ? [0, 1].map((index) =>
+                functionLog(index, Date.now() * 1000, `Runtime error ${index}`, 'error')
+              )
             : [],
         })
       },
