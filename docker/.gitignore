@@ -11,6 +11,10 @@ volumes/functions/main/**
 volumes/functions/hello/**
 !volumes/functions/hello/index.ts
 .env
+*.old
+*.bak
+*.bak.*
+*.tmp
 test.http
 docker-compose.override.yml
 .supabase-version

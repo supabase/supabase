@@ -9,10 +9,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { OAuthAppsAuthorizedList } from '@/components/interfaces/Organization/OAuthApps/OAuthAppsAuthorizedList'
 import { OAuthApproval, OAuthApprovalsData } from '@/data/oauth-apps/oauth-apps-approvals-query'
-import {
-  OAuthAppMemberGrant,
-  OAuthAppMemberGrantsData,
-} from '@/data/oauth-apps/oauth-apps-member-grants-query'
+import { OAuthAppMemberGrantsData } from '@/data/oauth-apps/oauth-apps-member-grants-query'
 import { API_URL } from '@/lib/constants'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody, mswServer } from '@/tests/lib/msw'
@@ -81,6 +78,8 @@ const createMockApprovals = (
   data: approvals,
   links: { next: null, prev: null },
 })
+
+type OAuthAppMemberGrant = OAuthAppMemberGrantsData['data'][number]
 
 const createMockMemberGrant = (data: PartialDeep<OAuthAppMemberGrant> = {}): OAuthAppMemberGrant =>
   merge(
@@ -163,7 +162,7 @@ describe('OAuthAppsAuthorizedList', () => {
       projects: [{ name: 'northwind-cms', ref: 'northwindcms1' }],
     },
   ])(
-    'shows $label direct database access for the approved projects',
+    'shows $label database token access for the approved projects',
     async ({ access, label, projects }) => {
       const approvedScopes = [`database_token_access:${access}`]
       const approval = createMockApproval({ attributes: { target: 'organization' } })
@@ -204,11 +203,11 @@ describe('OAuthAppsAuthorizedList', () => {
       )
       customRender(<OAuthAppsAuthorizedList />)
 
-      expect(await rowFor('Vercel')).toHaveTextContent(`Direct database access · ${label}`)
+      expect(await rowFor('Vercel')).toHaveTextContent(`Database token access · ${label}`)
       await userEvent.click(screen.getByRole('button', { name: 'Vercel' }))
       const sheet = await screen.findByRole('dialog', { name: 'Access for Vercel' })
       expect(await within(sheet).findByRole('heading', { name: label })).toBeVisible()
-      expect(within(sheet).getByRole('button', { name: 'Direct database access' })).toBeVisible()
+      expect(within(sheet).getByRole('button', { name: 'Database token access' })).toBeVisible()
       expect(sheet).toHaveTextContent('Read rows that your access rules normally hide')
       expect(sheet).not.toHaveTextContent('Run SQL as postgres')
       if (projects) {

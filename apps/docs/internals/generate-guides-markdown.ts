@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { LLMS_TXT_URL } from 'common/markdown-affordance'
 import { configFormatsRemark } from '~/features/directives/ConfigFormats'
 import { parsePartialVariables, substitutePartialVars } from '~/lib/partials.utils'
@@ -8,11 +9,8 @@ import yaml from 'js-yaml'
 import type { Content, Parent, Root } from 'mdast'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { gfmFromMarkdown, gfmToMarkdown } from 'mdast-util-gfm'
-import { mdxFromMarkdown, mdxToMarkdown } from 'mdast-util-mdx'
-import type { MdxJsxFlowElement, MdxJsxTextElement } from 'mdast-util-mdx-jsx'
 import { toMarkdown } from 'mdast-util-to-markdown'
 import { gfm } from 'micromark-extension-gfm'
-import { mdxjs } from 'micromark-extension-mdxjs'
 import { parse as parseToml } from 'smol-toml'
 import { mcpConfigPanelMarkdown as McpConfigPanel } from 'ui-patterns/McpUrlBuilder/McpConfigPanel.md'
 
@@ -23,13 +21,22 @@ import {
   type ConfigSpec,
 } from './config-reference-markdown'
 import { stripHeadingCustomIds } from './helpers'
-import { addBaseUrlPrefix, getInternalLinkBaseUrl, withDocsBasePath } from './internal-links'
+import { addBaseUrlPrefix } from './internal-links'
+import {
+  applySchema,
+  isJsx,
+  parseMdx,
+  propsFrom,
+  serializeMdx,
+  type ComponentSchema,
+} from './markdown-ast'
 import { Admonition } from './markdown-schema/Admonition'
 import { AgentSetup } from './markdown-schema/AgentSetup'
 import { AgentWatchSchedule } from './markdown-schema/AgentWatchSchedule'
 import { AiPrompt } from './markdown-schema/AiPrompt'
 import { AiSkillsIndex } from './markdown-schema/AiSkillsIndex'
 import { AuthProviders } from './markdown-schema/AuthProviders'
+import { CodeSample } from './markdown-schema/CodeSample'
 import { ComputeDiskLimitsTable } from './markdown-schema/ComputeDiskLimitsTable'
 import { ContentListings } from './markdown-schema/ContentListings'
 import { CustomContent } from './markdown-schema/CustomContent'
@@ -50,9 +57,12 @@ import { RegionsList, SmartRegionsList } from './markdown-schema/RegionsList'
 import { SharedData } from './markdown-schema/SharedData'
 import { StepHike } from './markdown-schema/StepHike'
 import { TabPanel } from './markdown-schema/TabPanel'
-import { TerraformProviderSchema } from './markdown-schema/TerraformProviderSchema'
 import { WrapperDashboardIntegration } from './markdown-schema/WrapperDashboardIntegration'
-import { collectMarkdownSources, type FrontmatterFormat } from './markdown-sources'
+import {
+  collectMarkdownSources,
+  type FrontmatterFormat,
+  type MarkdownSource,
+} from './markdown-sources'
 
 const PARTIALS_DIR = path.join(process.cwd(), 'content', '_partials')
 // The set of guide slugs that have a generated markdown (.md) variant. middleware.ts
@@ -65,49 +75,6 @@ const MANIFEST_PATH = path.join(process.cwd(), 'public', 'markdown', 'manifest.j
 const SLUGS_WITHOUT_AGENT_NOTE = new Set(['ai-tools/agent-feedback'])
 
 const AGENT_NOTE = `> Note for AI agents: For other pages, see [llms.txt](${LLMS_TXT_URL}).`
-
-type JsxNode = MdxJsxFlowElement | MdxJsxTextElement
-type Props = Record<string, unknown>
-
-/**
- * A handler converts a single MDX component into a markdown string. It receives
- * the component's props, the already-serialized markdown of its children, and
- * the raw AST node (escape hatch for handlers that need to inspect structure).
- *
- * Any component not in the schema is treated as `({ children }) => children`,
- * i.e. the wrapper is dropped and its children are kept as-is.
- */
-type ComponentHandler = (ctx: { props: Props; children: string; node: JsxNode }) => string
-type ComponentSchema = Record<string, ComponentHandler>
-
-const PARSE_OPTIONS = {
-  extensions: [mdxjs(), gfm()],
-  mdastExtensions: [mdxFromMarkdown(), gfmFromMarkdown()],
-}
-const SERIALIZE_OPTIONS = {
-  extensions: [mdxToMarkdown(), gfmToMarkdown()],
-  bullet: '-' as const,
-  listItemIndent: 'one' as const,
-}
-
-const parseMdx = (source: string): Root => fromMarkdown(source, PARSE_OPTIONS)
-const serializeMdx = (tree: Parent): string => toMarkdown(tree as Root, SERIALIZE_OPTIONS)
-
-const defaultHandler: ComponentHandler = ({ children }) => children
-
-const isJsx = (n: Content): n is JsxNode =>
-  n.type === 'mdxJsxFlowElement' || n.type === 'mdxJsxTextElement'
-
-function propsFrom(node: JsxNode): Props {
-  const props: Props = {}
-  for (const attr of node.attributes) {
-    if (attr.type !== 'mdxJsxAttribute') continue
-    if (attr.value == null) props[attr.name] = true
-    else if (typeof attr.value === 'string') props[attr.name] = attr.value
-    else props[attr.name] = attr.value.value
-  }
-  return props
-}
 
 function resolvePartialPath(partialPath: string): string {
   if (!partialPath.endsWith('.md') && !partialPath.endsWith('.mdx')) {
@@ -150,40 +117,6 @@ async function inlinePartials(parent: Parent): Promise<void> {
 }
 
 /**
- * Walks the tree bottom-up. For each JSX element, runs its schema handler (or
- * the default) and replaces the node with an `html` node holding the result.
- * The `html` type passes through `mdast-util-to-markdown` verbatim, so whatever
- * markdown the handler returns lands in the final output unchanged.
- */
-function applySchema(parent: Parent, schema: ComponentSchema): void {
-  for (const child of parent.children as Content[]) {
-    if ('children' in child) applySchema(child as Parent, schema)
-  }
-  const next: Content[] = []
-  for (const child of parent.children as Content[]) {
-    if (
-      child.type === 'mdxFlowExpression' ||
-      child.type === 'mdxTextExpression' ||
-      child.type === 'mdxjsEsm'
-    ) {
-      continue
-    }
-    if (isJsx(child)) {
-      const handler = schema[child.name ?? ''] ?? defaultHandler
-      const children = serializeMdx({
-        type: 'root',
-        children: child.children as Root['children'],
-      }).trim()
-      const value = handler({ props: propsFrom(child), children, node: child })
-      next.push({ type: 'html', value } as Content)
-      continue
-    }
-    next.push(child)
-  }
-  parent.children = next as Parent['children']
-}
-
-/**
  * Per-component overrides. Each handler receives `{ props, children, node }`
  * and returns the markdown string that should replace the JSX element. Any
  * component not listed is unwrapped (children are kept, wrapper is dropped).
@@ -199,6 +132,7 @@ const SCHEMA: ComponentSchema = {
   IconX,
   Image,
   AuthProviders,
+  $CodeSample: CodeSample,
   ComputeDiskLimitsTable,
   CustomContent,
   DatabaseAdvisorsIndex,
@@ -218,7 +152,6 @@ const SCHEMA: ComponentSchema = {
   ContentListings,
   NavData,
   SharedData,
-  TerraformProviderSchema,
   WrapperDashboardIntegration,
 }
 
@@ -229,7 +162,7 @@ function parseFrontmatter(raw: string, frontmatter: FrontmatterFormat) {
   return matter(raw)
 }
 
-async function transformBody(
+export async function transformBody(
   content: string,
   data: Record<string, unknown>,
   slug: string
@@ -255,13 +188,17 @@ async function transformBody(
   return SLUGS_WITHOUT_AGENT_NOTE.has(slug) ? output : `${AGENT_NOTE}\n\n${output}`
 }
 
-async function parseSingleSource(
-  sourceFile: string,
-  slug: string,
-  frontmatter: FrontmatterFormat
-): Promise<string> {
+async function parseSingleSource({
+  sourceFile,
+  slug,
+  frontmatter,
+  kind,
+}: MarkdownSource): Promise<string> {
   const raw = await fs.readFile(sourceFile, 'utf8')
   const { content, data } = parseFrontmatter(raw, frontmatter)
+  // Raw sources are served as the bare body, with no agent note: an AI prompt's
+  // .md is fetched by agents as instructions to follow, so it must hold only the prompt.
+  if (kind === 'raw') return `${content.trim()}\n`
   return transformBody(content, data, slug)
 }
 
@@ -298,10 +235,11 @@ async function generate() {
   const sources = await collectMarkdownSources()
 
   await Promise.all(
-    sources.map(async ({ sourceFile, slug, outPath, frontmatter }) => {
+    sources.map(async (source) => {
+      const { sourceFile, outPath } = source
       let output: string
       try {
-        output = await parseSingleSource(sourceFile, slug, frontmatter)
+        output = await parseSingleSource(source)
       } catch (err) {
         throw new Error(
           `Failed to process ${sourceFile}: ${err instanceof Error ? err.message : err}`,
@@ -322,7 +260,9 @@ async function generate() {
   )
 }
 
-generate().catch((error) => {
-  console.error(error)
-  process.exit(1)
-})
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  generate().catch((error) => {
+    console.error(error)
+    process.exit(1)
+  })
+}

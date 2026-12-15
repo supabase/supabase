@@ -7,9 +7,7 @@
     "react/no-unstable-nested-components": 33,
     "jsx-a11y/control-has-associated-label": 163,
     "jsx-a11y/label-has-associated-control": 33,
-    "jsx-a11y/no-redundant-roles": 1,
     "jsx-a11y/anchor-is-valid": 5,
-    "valtio/state-snapshot-rule": 1,
     "shadcn/no-arbitrary-values": 191,
     "shadcn/no-unknown-classes": 144,
     "shadcn/no-raw-colors": 57,
@@ -249,7 +247,6 @@
       "components/interfaces/ProjectAPIDocs/ProjectAPIDocs.constants.ts": 2,
       "components/interfaces/ProjectAPIDocs/ResourceContent.tsx": 1,
       "components/interfaces/ProjectCreation/PostgresVersionSelector.tsx": 2,
-      "components/interfaces/QueryInsights/QueryInsights.types.ts": 1,
       "components/interfaces/QueryPerformance/IndexAdvisor/EnableIndexAdvisorButton.tsx": 1,
       "components/interfaces/QueryPerformance/IndexAdvisor/IndexAdvisorDisabledState.tsx": 1,
       "components/interfaces/QueryPerformance/IndexAdvisor/index-advisor.utils.ts": 2,
@@ -465,7 +462,6 @@
       "lib/helpers.ts": 12,
       "lib/integration-utils.ts": 2,
       "lib/password-strength.ts": 1,
-      "lib/pg-format.ts": 6,
       "lib/profile.tsx": 1,
       "lib/role-impersonation.ts": 1,
       "lib/telemetry/track.ts": 1,
@@ -736,8 +732,6 @@
       "components/interfaces/Platform/Webhooks/PlatformWebhooksEndpointSheet.tsx": 1,
       "components/interfaces/Platform/Webhooks/PlatformWebhooksPage.tsx": 1,
       "components/interfaces/ProjectAPIDocs/SecondLevelNav.Layout.tsx": 1,
-      "components/interfaces/QueryInsights/QueryInsightsTable/QueryInsightsTable.tsx": 1,
-      "components/interfaces/QueryInsights/hooks/useQueryInsightsTableColumns.tsx": 1,
       "components/interfaces/QueryPerformance/QueryPerformanceGrid.tsx": 1,
       "components/interfaces/QueryPerformance/components/FilterInput.tsx": 1,
       "components/interfaces/Realtime/Inspector/ChooseChannelPopover.tsx": 1,
@@ -817,17 +811,11 @@
       "components/ui/Charts/ComposedChart.tsx": 1,
       "components/ui/Charts/ComposedChart.utils.tsx": 2
     },
-    "jsx-a11y/no-redundant-roles": {
-      "components/interfaces/Organization/BillingSettings/Subscription/EnterpriseCard.tsx": 1
-    },
     "jsx-a11y/anchor-is-valid": {
       "components/interfaces/Organization/ProjectClaim/confirm.tsx": 1,
       "components/interfaces/Settings/Database/DatabaseReadOnlyAlert.tsx": 2,
       "components/interfaces/TableGridEditor/GridHeaderActions.tsx": 1,
       "components/layouts/Navigation/LayoutHeader/BreadcrumbsView.tsx": 1
-    },
-    "valtio/state-snapshot-rule": {
-      "state/storage-explorer.tsx": 1
     },
     "shadcn/no-arbitrary-values": {
       "components/grid/components/editor/DateTimeEditor.tsx": 2,
@@ -873,8 +861,6 @@
       "components/interfaces/Organization/OAuthApps/AuthorizeRequesterDetails.tsx": 1,
       "components/interfaces/ProjectHome/HighAvailabilityBadge.tsx": 5,
       "components/interfaces/ProjectHome/ServerLightGrid.tsx": 1,
-      "components/interfaces/QueryInsights/QueryInsightsChart/QueryInsightsChart.tsx": 2,
-      "components/interfaces/QueryInsights/hooks/useQueryInsightsTableColumns.tsx": 2,
       "components/interfaces/Realtime/Inspector/RealtimeFilterPopover/index.tsx": 1,
       "components/interfaces/Reports/ReportBlock/ChartBlock.tsx": 2,
       "components/interfaces/Reports/ReportFilterBar.tsx": 3,
@@ -1072,7 +1058,6 @@
       "components/interfaces/Integrations/CronJobs/CronJobsTab.useCleanupActions.ts": 2,
       "components/interfaces/Integrations/GraphQL/useSetIntrospection.ts": 1,
       "components/interfaces/Linter/GraphqlExposureLintCTA.tsx": 1,
-      "components/interfaces/QueryInsights/QueryInsightsTable/QueryInsightsTable.tsx": 1,
       "components/interfaces/QueryPerformance/IndexAdvisor/index-advisor.utils.ts": 1,
       "components/interfaces/QueryPerformance/WithStatements/WithStatements.tsx": 1,
       "components/interfaces/QueryPerformance/useQueryPerformanceQuery.ts": 1,
@@ -1203,7 +1188,6 @@
       "data/database/retrieve-index-from-select-query.ts": 2,
       "data/database/schema-create-mutation.ts": 1,
       "data/database/schemas-query.ts": 1,
-      "data/database/supamonitor-enabled-query.ts": 1,
       "data/database/table-columns-query.ts": 1,
       "data/database/table-definition-query.ts": 1,
       "data/database/table-index-advisor-query.ts": 1,
@@ -1303,7 +1287,6 @@
       "data/table-rows/table-row-update-mutation.ts": 1,
       "data/table-rows/table-rows-count-query.ts": 1,
       "data/table-rows/table-rows-query.ts": 3,
-      "data/tables/table-create-mutation.ts": 1,
       "data/tables/table-delete-mutation.ts": 1,
       "data/tables/table-names-query.ts": 1,
       "data/tables/table-retrieve-query.ts": 1,

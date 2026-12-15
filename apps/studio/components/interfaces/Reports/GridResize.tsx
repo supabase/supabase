@@ -17,7 +17,6 @@ import {
 } from '@/data/content/content-upsert-mutation'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useProfile } from '@/lib/profile'
-import { useTrack } from '@/lib/telemetry/track'
 import type { Dashboards } from '@/types'
 
 const ReactGridLayout = WidthProvider(RGL)
@@ -55,7 +54,6 @@ export const GridResize = ({
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
 
-  const track = useTrack()
   const { mutate: upsertContent } = useContentUpsertMutation()
 
   const onUpdateLayout = (layout: RGL.Layout[]) => {
@@ -132,7 +130,6 @@ export const GridResize = ({
         },
       }
     )
-    track('custom_report_assistant_sql_block_added')
   }
 
   if (!editableReport) return null

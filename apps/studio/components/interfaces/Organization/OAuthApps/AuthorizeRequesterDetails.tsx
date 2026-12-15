@@ -25,7 +25,7 @@ import {
 import { InlineLink } from '@/components/ui/InlineLink'
 import { DOCS_URL } from '@/lib/constants'
 
-const OAUTH_SCOPES_DOCS_URL = `${DOCS_URL}/guides/platform/oauth-apps/oauth-scopes`
+const OAUTH_SCOPES_DOCS_URL = `${DOCS_URL}/guides/integrations/build-a-supabase-oauth-integration/oauth-scopes`
 const PERMISSION_DETAILS_TRIGGER_CLASSNAME =
   'mx-auto flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-xs text-foreground-lighter transition-colors hover:bg-surface-200 hover:text-foreground'
 
@@ -88,8 +88,8 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
         write: OAuthScope.DATABASE_WRITE,
       },
       {
-        label: 'Direct database access',
-        description: 'connect directly to Postgres as the app’s database role.',
+        label: 'Database token access',
+        description: 'connect to Postgres as the app’s database role with an access token.',
         read: OAuthScope.DATABASE_TOKEN_ACCESS_READ,
         write: OAuthScope.DATABASE_TOKEN_ACCESS_WRITE,
       },

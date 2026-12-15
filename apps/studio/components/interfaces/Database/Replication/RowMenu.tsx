@@ -10,7 +10,7 @@ import {
   RotateCcwIcon,
   TrashIcon,
 } from 'lucide-react'
-import { parseAsInteger, useQueryState } from 'nuqs'
+import { parseAsInteger, parseAsString, useQueryState } from 'nuqs'
 import { toast } from 'sonner'
 import {
   Button,
@@ -45,6 +45,8 @@ import {
 
 interface RowMenuProps {
   destinationId: number
+  /** The cluster this pipeline belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
   destinationType: ReplicationDestinationType | undefined
   pipeline: Pipeline | undefined
   pipelineStatus?: ReplicationPipelineStatusData['status']
@@ -58,6 +60,7 @@ interface RowMenuProps {
 
 export const RowMenu = ({
   destinationId,
+  clusterId,
   destinationType,
   pipeline,
   pipelineStatus,
@@ -75,11 +78,15 @@ export const RowMenu = ({
     'edit',
     parseAsInteger.withOptions({ history: 'push', clearOnDefault: true })
   )
+  // Destination IDs are only unique within a cluster, so the edit panel needs the row's cluster.
+  const [, setEditClusterId] = useQueryState('cluster_id', parseAsString)
 
   const { mutateAsync: startPipeline } = useStartPipelineMutation({ onError: () => {} })
   const { mutateAsync: stopPipeline } = useStopPipelineMutation({ onError: () => {} })
   const { mutateAsync: restartPipeline } = useRestartPipelineMutation()
-  const { getRequestStatus, isRequestPending, runWithRequestStatus } = usePipelineRequestStatus()
+  const { getRequestStatus, isRequestPending, runWithRequestStatus } = usePipelineRequestStatus({
+    clusterId,
+  })
   const requestStatus = pipeline?.id
     ? getRequestStatus(pipeline.id)
     : PipelineStatusRequestStatus.None
@@ -114,7 +121,7 @@ export const RowMenu = ({
 
     try {
       await runWithRequestStatus(pipeline.id, PipelineStatusRequestStatus.StartRequested, () =>
-        startPipeline({ projectRef, pipelineId: pipeline.id })
+        startPipeline({ projectRef, pipelineId: pipeline.id, clusterId })
       )
     } catch (error) {
       toast.error(`Failed to start pipeline: ${(error as StudioError).message}`)
@@ -127,7 +134,7 @@ export const RowMenu = ({
 
     try {
       await runWithRequestStatus(pipeline.id, PipelineStatusRequestStatus.StopRequested, () =>
-        stopPipeline({ projectRef, pipelineId: pipeline.id })
+        stopPipeline({ projectRef, pipelineId: pipeline.id, clusterId })
       )
     } catch (error) {
       toast.error(`Failed to stop pipeline: ${(error as StudioError).message}`)
@@ -140,7 +147,7 @@ export const RowMenu = ({
 
     try {
       await runWithRequestStatus(pipeline.id, PipelineStatusRequestStatus.StopRequested, () =>
-        restartPipeline({ projectRef, pipelineId: pipeline.id })
+        restartPipeline({ projectRef, pipelineId: pipeline.id, clusterId })
       )
     } catch (error) {
       toast.error(`Failed to restart pipeline: ${(error as StudioError).message}`)
@@ -190,6 +197,7 @@ export const RowMenu = ({
             <Link
               to="/project/$ref/database/pipelines/$pipelineId"
               params={{ ref: projectRef ?? '_', pipelineId: String(pipeline?.id ?? '') }}
+              search={clusterId ? { cluster_id: clusterId } : {}}
             >
               <EyeIcon size={14} />
               <p>View details</p>
@@ -251,7 +259,10 @@ export const RowMenu = ({
           {canModify && (
             <DropdownMenuItem
               className="gap-x-2"
-              onClick={() => setEdit(destinationId)}
+              onClick={() => {
+                void setEditClusterId(clusterId ?? null)
+                void setEdit(destinationId)
+              }}
               disabled={isPipelineRequestPending}
             >
               <EditIcon size={14} />

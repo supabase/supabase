@@ -75,8 +75,8 @@ export const getReportAttributesV2: (
   return [
     {
       id: 'ram-usage',
-      label: 'Memory usage',
-      docsUrl: `${DOCS_URL}/guides/telemetry/reports#memory-usage`,
+      label: 'Memory and swap usage',
+      docsUrl: `${DOCS_URL}/guides/observability/reports#memory-usage`,
       hide: false,
       showTooltip: true,
       showLegend: true,
@@ -98,7 +98,7 @@ export const getReportAttributesV2: (
           color: 'var(--chart-1)',
           fill: 'var(--chart-1-fill)',
           tooltip:
-            'RAM in use by Postgres and the operating system. Sustained high usage may indicate memory pressure',
+            'RAM in use by Postgres and the operating system. Sustained high usage may indicate memory pressure. If usage grows steadily, check for workload changes. If the workload is stable, investigate a possible memory leak.',
         },
         {
           attribute: 'ram_usage_cache_and_buffers',
@@ -107,7 +107,7 @@ export const getReportAttributesV2: (
           color: 'var(--chart-2)',
           fill: 'var(--chart-2-fill)',
           tooltip:
-            'RAM used by the operating system page cache and PostgreSQL buffers to accelerate disk reads/writes',
+            'RAM used by the operating system page cache and Postgres buffers. Cache size alone cannot tell you how often reads hit the cache. Check the Postgres cache hit rate in Query Performance.',
         },
         {
           attribute: 'ram_usage_total',
@@ -120,7 +120,7 @@ export const getReportAttributesV2: (
         {
           attribute: 'ram_usage_swap',
           provider: 'infra-monitoring',
-          label: 'Swap',
+          label: 'Swap used',
           omitFromTotal: true,
           color: 'var(--chart-3)',
           tooltip:

@@ -250,7 +250,12 @@ describe('ComputeAndDiskUsageCharts utils', () => {
           },
           {
             period_start: '2024-01-02T00:00:00Z',
-            values: { pg_database_size: String(GB), disk_fs_size: String(10 * GB) },
+            values: {
+              pg_database_size: String(GB),
+              disk_fs_used_wal: '0',
+              disk_fs_used_system: '0',
+              disk_fs_size: String(10 * GB),
+            },
           },
         ])
       )

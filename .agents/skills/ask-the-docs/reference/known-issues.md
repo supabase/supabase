@@ -12,7 +12,7 @@ incident.
 **Severity:** load-bearing fragility. Affects daily builds.
 
 The docs site fetches markdown from external repos at build/request time
-(pg_graphql, vecs, wrappers, terraform-provider, setup-cli, splinter,
+(pg_graphql, vecs, wrappers, setup-cli, splinter,
 agent-skills). Treat as a liability:
 
 - **Lack of oversight.** Quality control, linting, and formatting can't

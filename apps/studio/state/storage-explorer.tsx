@@ -1149,6 +1149,7 @@ export function createStorageExplorerState({
       if (filesWithinUploadLimit.length < filesToUpload.length) {
         const numberOfFilesRejected = filesToUpload.length - filesWithinUploadLimit.length
         const { value, unit } = convertFromBytes(fileSizeLimit as number)
+        const projectRef = state.projectRef
 
         toast.error(
           <div className="flex flex-col gap-y-1">
@@ -1162,7 +1163,7 @@ export function createStorageExplorerState({
             </p>
             <p className="text-foreground-light">
               You can change the global file size upload limit in{' '}
-              <InlineLink href={`/project/${state.projectRef}/storage/settings`}>
+              <InlineLink href={`/project/${projectRef}/storage/settings`}>
                 Storage Settings
               </InlineLink>
               .

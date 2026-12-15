@@ -5,7 +5,6 @@ import { IS_PLATFORM } from '../constants'
 import { authenticateRequest } from './apiAuthenticate'
 import { InvalidJsonError } from './apiHelpers'
 import { isStudioError } from '@/lib/errors/studio-errors'
-import type { ResponseFailure } from '@/types'
 
 type ApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
 
@@ -21,6 +20,10 @@ type ServerRouteHandler = (ctx: {
   request: Request
   params?: Record<string, string>
 }) => Promise<Response>
+
+export interface ResponseFailure {
+  error: Error
+}
 
 export function isResponseOk<T>(response: T | ResponseFailure | undefined): response is T {
   if (response === undefined || response === null) {

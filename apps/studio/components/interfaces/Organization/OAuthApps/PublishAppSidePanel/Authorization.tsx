@@ -344,7 +344,7 @@ export const AuthorizationSection = ({
                         ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
                     }
                   >
-                    direct database access
+                    database token access
                   </button>{' '}
                   before switching to member authorization.
                 </>

@@ -103,7 +103,7 @@ export const OAuthAppsAuthorizedRow = ({
         {getGrantTargetLabel(approval.attributes.target)}
         {databaseAccess && (
           <p className="text-sm text-warning">
-            {`Direct database access · ${databaseAccess === 'write' ? 'Read and write' : 'Read only'}`}
+            {`Database token access · ${databaseAccess === 'write' ? 'Read and write' : 'Read only'}`}
           </p>
         )}
       </TableCell>

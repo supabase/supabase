@@ -7,7 +7,7 @@ import type { OAuthDatabaseAccessIssue } from '@/data/oauth-apps/oauth-apps-data
 const issueMessages: Record<OAuthDatabaseAccessIssue, string> = {
   postgres_upgrade_required: 'Needs Postgres 17 or later.',
   project_unavailable: 'Database is currently unavailable.',
-  platform_unsupported: 'Direct database access is not supported on this project’s platform.',
+  platform_unsupported: 'Database token access is not supported on this project’s platform.',
   unknown: 'This project can’t be checked right now. Contact support if this persists.',
 }
 
