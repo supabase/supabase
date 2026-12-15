@@ -103,9 +103,27 @@ describe('SpreadsheetImport.utils: parseSpreadsheet', () => {
   const invalid = '2022-99-99 99:99:99'
 
   test.each([
-    { chunks: [[epoch, epoch], [valid, invalid]], expected: 'text' },
-    { chunks: [[valid, invalid], [epoch, epoch]], expected: 'text' },
-    { chunks: [[epoch, epoch], [valid, valid]], expected: 'timestamptz' },
+    {
+      chunks: [
+        [epoch, epoch],
+        [valid, invalid],
+      ],
+      expected: 'text',
+    },
+    {
+      chunks: [
+        [valid, invalid],
+        [epoch, epoch],
+      ],
+      expected: 'text',
+    },
+    {
+      chunks: [
+        [epoch, epoch],
+        [valid, valid],
+      ],
+      expected: 'timestamptz',
+    },
   ])('infers date columns across chunk boundaries: $expected', async ({ chunks, expected }) => {
     // Deliver the same row batches as the file worker without relying on browser APIs.
     const mockParse = (_file: File, config: Papa.ParseLocalConfig<unknown, File>) => {
