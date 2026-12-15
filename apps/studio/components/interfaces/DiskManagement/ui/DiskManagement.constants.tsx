@@ -27,14 +27,17 @@ export const DISK_PRICING = {
   },
 }
 
+// AWS (Revamped) and AWS (Nimbus) disks are capped below the gp3 maximum
+export const V3_MAX_DISK_SIZE_GB = 16_384
+
 export const DISK_LIMITS = {
   [DiskType.GP3]: {
     minStorage: 1,
-    maxStorage: 16384,
+    maxStorage: 65536,
     minIops: 3000,
-    maxIops: 16000,
+    maxIops: 80000,
     minThroughput: 125,
-    maxThroughput: 1000,
+    maxThroughput: 2000,
     includedIops: 3000,
     includedThroughput: 125,
   },

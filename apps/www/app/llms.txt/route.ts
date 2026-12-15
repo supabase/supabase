@@ -1,58 +1,15 @@
-import { isFeatureEnabled } from 'common/enabled-features'
+import { AGENT_RESOURCES } from '@/lib/agent-resources'
+import { fetchDocsMarkdown } from '@/lib/docs-markdown'
 
 export const dynamic = 'force-dynamic'
 
-interface Source {
-  title: string
-  relPath: string
-  enabled: boolean
-}
-
-function getSources(): Source[] {
-  const { sdkCsharp, sdkDart, sdkKotlin, sdkPython, sdkSwift } = isFeatureEnabled([
-    'sdk:csharp',
-    'sdk:dart',
-    'sdk:kotlin',
-    'sdk:python',
-    'sdk:swift',
-  ])
-
-  return [
-    { title: 'Supabase Guides', relPath: 'llms/guides.txt', enabled: true },
-    { title: 'Supabase Reference (JavaScript)', relPath: 'llms/js.txt', enabled: true },
-    { title: 'Supabase Reference (Dart)', relPath: 'llms/dart.txt', enabled: sdkDart },
-    { title: 'Supabase Reference (Swift)', relPath: 'llms/swift.txt', enabled: sdkSwift },
-    { title: 'Supabase Reference (Kotlin)', relPath: 'llms/kotlin.txt', enabled: sdkKotlin },
-    { title: 'Supabase Reference (Python)', relPath: 'llms/python.txt', enabled: sdkPython },
-    { title: 'Supabase Reference (C#)', relPath: 'llms/csharp.txt', enabled: sdkCsharp },
-    { title: 'Supabase CLI Reference', relPath: 'llms/cli.txt', enabled: true },
-  ]
-}
-
-// Editorial ordering for the product overview list (mirrors the homepage
-// products section); not derived from MD_PAGES because the order is
-// intentional. When dropping a new content/md/<slug>.md file, add a matching
-// entry here too — otherwise the page ships but won't be linked from /llms.txt.
-const PRODUCT_OVERVIEW_LINKS = [
-  '- [Supabase Overview](https://supabase.com/homepage.md)',
-  '- [Supabase Database](https://supabase.com/database.md)',
-  '- [Supabase Auth](https://supabase.com/auth.md)',
-  '- [Supabase Storage](https://supabase.com/storage.md)',
-  '- [Supabase Edge Functions](https://supabase.com/edge-functions.md)',
-  '- [Supabase Realtime](https://supabase.com/realtime.md)',
-  '- [Supabase Vector](https://supabase.com/vector.md)',
-  '- [Supabase Cron](https://supabase.com/modules/cron.md)',
-  '- [Supabase Queues](https://supabase.com/modules/queues.md)',
-  '- [Supabase Pricing](https://supabase.com/pricing.md)',
-].join('\n')
-
 export async function GET() {
-  const sources = getSources()
+  // The docs sitemap's own title is dropped, its links sit under "## Documentation" here.
+  const docsLinks = (await fetchDocsMarkdown('sitemap.md'))?.replace(/^# .*\n+/, '').trim()
 
-  const sourceLinks = sources
-    .filter((source) => source.enabled)
-    .map((source) => `- [${source.title}](https://supabase.com/${source.relPath})`)
-    .join('\n')
+  const agentResourceLinks = AGENT_RESOURCES.map(
+    (resource) => `- [${resource.title}](${resource.url}): ${resource.description}`
+  ).join('\n')
 
   const content = [
     '# Supabase Docs',
@@ -61,11 +18,29 @@ export async function GET() {
     '',
     '## Documentation',
     '',
-    sourceLinks,
+    ...(docsLinks ? [docsLinks, ''] : []),
+    '- [Knowledge Base](https://supabase.com/kb/sitemap.md)',
+    '- [Customer Stories](https://supabase.com/customers.md)',
     '',
-    '## Product Overview',
+    '## Pricing',
     '',
-    PRODUCT_OVERVIEW_LINKS,
+    '- [Supabase Pricing](https://supabase.com/pricing.md)',
+    '',
+    '## Product overviews',
+    '',
+    '- [Supabase overview](https://supabase.com/index.md)',
+    '- [Database](https://supabase.com/database.md): dedicated Postgres, usable on its own with any Postgres client or ORM',
+    '- [Auth](https://supabase.com/auth.md)',
+    '- [Storage](https://supabase.com/storage.md)',
+    '- [Realtime](https://supabase.com/realtime.md)',
+    '- [Edge Functions](https://supabase.com/edge-functions.md)',
+    '- [Cron](https://supabase.com/modules/cron.md)',
+    '- [Queues](https://supabase.com/modules/queues.md)',
+    '- [Vector](https://supabase.com/modules/vector.md)',
+    '',
+    '## API and agent resources',
+    '',
+    agentResourceLinks,
   ].join('\n')
 
   return new Response(content, {

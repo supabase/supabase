@@ -1,14 +1,12 @@
+import { Link } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { useParams } from 'common/hooks'
-import Link from 'next/link'
 import { Badge, Button, Card, CardContent, CardHeader } from 'ui'
 
 import { BannerCard } from '../BannerCard'
 import { useBannerStack } from '../BannerStackProvider'
 import { useIsQueueOperationsEnabled } from '@/components/interfaces/Account/Preferences/useDashboardSettings'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
-
-const DASHBOARD_SETTINGS_URL = '/account/me#dashboard'
 
 export const BannerTableEditorQueueOperations = () => {
   const { ref } = useParams()
@@ -49,8 +47,8 @@ export const BannerTableEditorQueueOperations = () => {
               </div>
 
               <div className="flex gap-2 py-0.5">
-                <span className="text-brand-link select-none font-medium">+</span>
-                <span className="text-brand-link truncate max-w-full">Blue</span>
+                <span className="text-primary select-none font-medium">+</span>
+                <span className="text-primary truncate max-w-full">Blue</span>
               </div>
             </CardContent>
           </Card>
@@ -61,9 +59,10 @@ export const BannerTableEditorQueueOperations = () => {
             Batch multiple row edits and review them before saving to your database
           </p>
         </div>
-        <Button asChild type="default" className="w-min">
-          <Link href={DASHBOARD_SETTINGS_URL}>
-            {isQueueOperationsEnabled ? 'View' : 'Enable in'} preferences
+        <Button asChild className="w-min">
+          <Link to="/account/me" hash="dashboard">
+            {isQueueOperationsEnabled ? <span>View</span> : <span>Enable in</span>}{' '}
+            <span>preferences</span>
           </Link>
         </Button>
       </div>

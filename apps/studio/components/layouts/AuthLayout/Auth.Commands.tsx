@@ -38,19 +38,12 @@ export function useAuthGotoCommands(options?: CommandOptions) {
         route: `/project/${ref}/auth/users`,
         defaultHidden: true,
       },
-      {
-        id: 'nav-auth-policies',
-        name: 'Policies',
-        value: 'Auth: Policies (RLS)',
-        route: `/project/${ref}/auth/policies`,
-        defaultHidden: true,
-      },
       ...(authenticationSignInProviders
         ? [
             {
               id: 'nav-auth-providers',
               name: 'Providers',
-              value: 'Auth: Providers (Social Login, SSO)',
+              value: 'Auth: Providers (Social Sign-in, SSO, Social Login)',
               route: `/project/${ref}/auth/providers`,
               defaultHidden: true,
             } as IRouteCommand,
@@ -108,8 +101,17 @@ export function useAuthGotoCommands(options?: CommandOptions) {
             {
               id: 'nav-auth-mfa',
               name: 'Multi Factor Authentication (MFA)',
-              value: 'Auth: Multi Factor Authenticaiton (MFA)',
+              value: 'Auth: Multi Factor Authentication (MFA)',
+              keywords: ['mfa', '2fa', 'totp'],
               route: `/project/${ref}/auth/mfa`,
+              defaultHidden: true,
+            } as IRouteCommand,
+            {
+              id: 'nav-auth-sms-mfa',
+              name: 'SMS multi-factor authentication',
+              value: 'Auth: SMS multi-factor authentication',
+              keywords: ['sms mfa', 'phone mfa', 'advanced mfa', 'sms', 'phone'],
+              route: `/project/${ref}/auth/mfa#sms-mfa`,
               defaultHidden: true,
             } as IRouteCommand,
           ]

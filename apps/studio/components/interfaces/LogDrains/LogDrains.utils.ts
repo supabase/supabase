@@ -7,7 +7,6 @@ import { getKeyValueFieldArrayValidationIssues } from 'ui-patterns/form/KeyValue
 import { z } from 'zod'
 
 import { LogDrainType } from './LogDrains.constants'
-import { httpEndpointUrlSchema } from '@/lib/validation/http-url'
 
 export type LogDrainHeaderRow = {
   key: string
@@ -40,8 +39,10 @@ export const HEADER_VALIDATION_ERRORS = {
   VALUE_REQUIRED: 'Header value is required',
 } as const
 
+// Webhook drains intentionally omit a Content-Type default: the delivery side already sets
+// `application/json`, and seeding it here produces a duplicated Content-Type header that can
+// break body parsing on the receiver. OTLP needs it since its delivery does not set one.
 const DEFAULT_HEADERS_BY_TYPE: Partial<Record<LogDrainType, Record<string, string>>> = {
-  webhook: { 'Content-Type': 'application/json' },
   otlp: { 'Content-Type': 'application/x-protobuf' },
 }
 
@@ -90,21 +91,3 @@ export const logDrainHeaderEntriesSchema = z
       })
     })
   })
-
-/**
- * Zod schema for OTLP log drain configuration
- * Extracted for testing purposes
- */
-export const otlpConfigSchema = z.object({
-  type: z.literal('otlp'),
-  endpoint: httpEndpointUrlSchema({
-    requiredMessage: 'OTLP endpoint is required',
-    invalidMessage: 'OTLP endpoint must be a valid URL',
-    prefixMessage: 'OTLP endpoint must start with http:// or https://',
-  }),
-  protocol: z.string().optional().default('http/protobuf'),
-  gzip: z.boolean().optional().default(true),
-  headers: z.record(z.string(), z.string()).optional(),
-})
-
-export type OtlpConfig = z.infer<typeof otlpConfigSchema>

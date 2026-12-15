@@ -1,7 +1,6 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { AlertTriangle } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { AlertTriangleIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from 'ui'
@@ -9,20 +8,19 @@ import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { useProjectDetailQuery, useSetProjectStatus } from '@/data/projects/project-detail-query'
 import { useProjectRestartMutation } from '@/data/projects/project-restart-mutation'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 
 export const UnhealthyState = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const { setProjectStatus } = useSetProjectStatus()
   const [showConfirm, setShowConfirm] = useState(false)
 
-  const { can: canRestartProject } = useAsyncCheckPermissions(
-    PermissionAction.INFRA_EXECUTE,
-    'reboot'
+  const { can: canRestartProject } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.OPERATIONS_WRITE
   )
 
   useProjectDetailQuery(
@@ -40,7 +38,7 @@ export const UnhealthyState = () => {
     onSuccess: () => {
       setProjectStatus({ ref: project?.ref ?? '', status: PROJECT_STATUS.RESTARTING })
       toast.success('Restarting project...')
-      router.push(`/project/${ref}`)
+      if (ref) void navigate({ to: '/project/$ref', params: { ref } })
     },
     onError: (error) => {
       toast.error(`Failed to restart project: ${error.message}`)
@@ -54,7 +52,7 @@ export const UnhealthyState = () => {
           <div className="space-y-6 py-6">
             <div className="flex px-8 space-x-8">
               <div className="mt-1">
-                <AlertTriangle className="text-warning" size={18} strokeWidth={1.5} />
+                <AlertTriangleIcon className="text-warning" size={18} strokeWidth={1.5} />
               </div>
               <div className="flex flex-col gap-3">
                 <div className="space-y-1">
@@ -66,7 +64,6 @@ export const UnhealthyState = () => {
                 </div>
                 <div>
                   <Button
-                    type="default"
                     size="tiny"
                     disabled={!canRestartProject}
                     loading={isRestarting}

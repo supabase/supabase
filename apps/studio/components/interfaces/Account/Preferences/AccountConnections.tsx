@@ -1,5 +1,4 @@
-import { ChevronDown, RefreshCw, Unlink } from 'lucide-react'
-import Image from 'next/image'
+import { ChevronDownIcon, RefreshCwIcon, UnlinkIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -90,15 +89,19 @@ export const AccountConnections = () => {
           {isSuccess && (
             <CardContent className="flex justify-between items-center">
               <div className="flex gap-x-4 items-center">
-                <Image
+                <img
                   className={cn('dark:invert')}
                   src={`${BASE_PATH}/img/icons/github-icon.svg`}
                   width={30}
                   height={30}
-                  alt={`GitHub icon`}
+                  alt=""
+                  aria-hidden="true"
                 />
                 <div>
-                  <p className="text-sm">GitHub</p>
+                  <div className="flex items-center gap-x-2">
+                    <p className="text-sm">GitHub</p>
+                    {isConnected && <Badge variant="success">Connected</Badge>}
+                  </div>
                   <p className="text-sm text-foreground-lighter">
                     Sync repos to Supabase projects for automatic branch creation and merging
                   </p>
@@ -106,38 +109,35 @@ export const AccountConnections = () => {
               </div>
               <div className="flex items-center gap-x-2 ml-2">
                 {isConnected ? (
-                  <>
-                    <Badge variant="success">Connected</Badge>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button iconRight={<ChevronDown size={14} />} type="default">
-                          <span>Manage</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent side="bottom" align="end" className="w-44">
-                        <DropdownMenuItem
-                          className="space-x-2"
-                          onSelect={(event) => {
-                            event.preventDefault()
-                            handleReauthenticate()
-                          }}
-                        >
-                          <RefreshCw size={14} />
-                          <p>Re-authenticate</p>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          className="space-x-2"
-                          onSelect={() => setIsRemoveModalOpen(true)}
-                        >
-                          <Unlink size={14} />
-                          <p>Remove connection</p>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button iconRight={<ChevronDownIcon size={14} />}>
+                        <span>Manage</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent side="bottom" align="end" className="w-44">
+                      <DropdownMenuItem
+                        className="space-x-2"
+                        onSelect={(event) => {
+                          event.preventDefault()
+                          handleReauthenticate()
+                        }}
+                      >
+                        <RefreshCwIcon size={14} />
+                        <p>Re-authenticate</p>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="space-x-2"
+                        onSelect={() => setIsRemoveModalOpen(true)}
+                      >
+                        <UnlinkIcon size={14} />
+                        <p>Remove connection</p>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 ) : (
-                  <Button type="primary" onClick={handleConnect}>
+                  <Button variant="primary" onClick={handleConnect}>
                     Connect
                   </Button>
                 )}

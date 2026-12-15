@@ -1,7 +1,7 @@
-import Link from 'next/link'
 import { Badge, Button, Menu } from 'ui'
 
 import { ProductMenuGroupItem } from './ProductMenu.types'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 
 interface ProductMenuItemProps {
@@ -19,7 +19,17 @@ export const ProductMenuItem = ({
   hoverText = '',
   onClick,
 }: ProductMenuItemProps) => {
-  const { name = '', url = '', icon, rightIcon, isExternal, label, disabled, shortcutId } = item
+  const {
+    name = '',
+    url = '',
+    icon,
+    rightIcon,
+    isExternal,
+    label,
+    disabled,
+    shortcutId,
+    isLoading,
+  } = item
 
   const menuItem = (
     <Menu.Item icon={icon} active={isActive} onClick={onClick}>
@@ -45,6 +55,12 @@ export const ProductMenuItem = ({
     </Menu.Item>
   )
 
+  // When data necessary to check whether an item should be disabled is not yet available, override the styles to avoid
+  // showing the disabled state just for a moment
+  if (isLoading) {
+    return <div className="pointer-events-none">{menuItem}</div>
+  }
+
   if (disabled) {
     return <div className="opacity-50 pointer-events-none">{menuItem}</div>
   }
@@ -52,15 +68,20 @@ export const ProductMenuItem = ({
   if (url) {
     if (isExternal) {
       const externalLink = (
-        <Button asChild block className="justify-start!" type="text" size="small" icon={icon}>
-          <Link href={url} target="_blank" rel="noreferrer">
+        <Button asChild block className="justify-start!" variant="text" size="small" icon={icon}>
+          <a href={url} target="_blank" rel="noreferrer">
             {name}
-          </Link>
+          </a>
         </Button>
       )
 
       return shortcutId ? (
-        <ShortcutTooltip shortcutId={shortcutId} side="right" delayDuration={1000}>
+        <ShortcutTooltip
+          label={shortcutId.startsWith('nav.advisors-') ? `Go to ${name}` : undefined}
+          shortcutId={shortcutId}
+          side="right"
+          delayDuration={1000}
+        >
           {externalLink}
         </ShortcutTooltip>
       ) : (
@@ -69,13 +90,18 @@ export const ProductMenuItem = ({
     }
 
     const link = (
-      <Link href={url} className="block" target={target} onClick={onClick}>
+      <DynamicLink href={url} className="group block" target={target} onClick={onClick}>
         {menuItem}
-      </Link>
+      </DynamicLink>
     )
 
     return shortcutId ? (
-      <ShortcutTooltip shortcutId={shortcutId} side="right" delayDuration={1000}>
+      <ShortcutTooltip
+        label={shortcutId.startsWith('nav.advisors-') ? `Go to ${name}` : undefined}
+        shortcutId={shortcutId}
+        side="right"
+        delayDuration={1000}
+      >
         {link}
       </ShortcutTooltip>
     ) : (

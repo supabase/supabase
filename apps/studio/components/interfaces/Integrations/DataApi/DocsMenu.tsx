@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import { cn } from 'ui'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ProductMenuGroup } from '@/components/ui/ProductMenu/ProductMenu.types'
 
 export const DocsMenu = ({
@@ -65,16 +65,17 @@ export const DocsMenu = ({
               }
 
               return (
-                <Link
+                <DynamicLink
                   key={item.key}
                   href={item.url}
                   className="block"
                   aria-current={isActive ? 'page' : undefined}
                 >
                   {content}
-                </Link>
+                </DynamicLink>
               )
             })}
+            {group.footer}
           </div>
         </div>
       ))}

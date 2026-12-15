@@ -1,9 +1,5 @@
-import { useMutation } from '@tanstack/react-query'
-import { toast } from 'sonner'
-
 import { components } from '@/data/api'
 import { handleError, post } from '@/data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
 
 type SignBucketObjectParams = {
   projectRef: string
@@ -33,8 +29,6 @@ export const signBucketObject = async (
   return data
 }
 
-type SignBucketObjectData = Awaited<ReturnType<typeof signBucketObject>>
-
 type SignBucketObjectsParams = {
   projectRef: string
   bucketId?: string
@@ -58,30 +52,7 @@ export const signBucketObjects = async (
     signal,
   })
 
-  if (error) handleError(error)
+  // Called directly by the storage explorer state, not through a mutation
+  if (error) handleError(error, { reportImmediately: true })
   return data ?? []
-}
-
-export const useGetSignBucketObjectMutation = ({
-  onSuccess,
-  onError,
-  ...options
-}: Omit<
-  UseCustomMutationOptions<SignBucketObjectData, ResponseError, SignBucketObjectParams>,
-  'mutationFn'
-> = {}) => {
-  return useMutation<SignBucketObjectData, ResponseError, SignBucketObjectParams>({
-    mutationFn: (vars) => signBucketObject(vars),
-    async onSuccess(data, variables, context) {
-      await onSuccess?.(data, variables, context)
-    },
-    async onError(data, variables, context) {
-      if (onError === undefined) {
-        toast.error(`Failed to get sign bucket object: ${data.message}`)
-      } else {
-        onError(data, variables, context)
-      }
-    },
-    ...options,
-  })
 }

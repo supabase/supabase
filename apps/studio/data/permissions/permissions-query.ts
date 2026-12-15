@@ -1,10 +1,26 @@
-import { useQuery } from '@tanstack/react-query'
+import type { PermissionAction } from '@supabase/shared-types/out/constants'
+import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { useIsLoggedIn } from 'common'
+import type jsonLogic from 'json-logic-js'
 
 import { permissionKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { Permission, ResponseError, UseCustomQueryOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomQueryOptions } from '@/types'
+
+export interface Permission {
+  actions: PermissionAction[]
+  condition: jsonLogic.RulesLogic
+  organization_slug: string
+  resources: string[]
+  restrictive?: boolean
+  /**
+   * Projects the row is limited to. Organization-wide rows arrive as [] or null — the API
+   * contract is nullable and some view-synthesized rows serialize as null.
+   */
+  project_refs: string[] | null
+}
 
 export type PermissionsResponse = Permission[]
 
@@ -28,7 +44,7 @@ export async function getPermissions(signal?: AbortSignal) {
 }
 
 export type PermissionsData = Awaited<ReturnType<typeof getPermissions>>
-export type PermissionsError = ResponseError
+export type PermissionsError = StudioError
 
 export const usePermissionsQuery = <TData = PermissionsData>({
   enabled = true,
@@ -43,4 +59,8 @@ export const usePermissionsQuery = <TData = PermissionsData>({
     enabled: IS_PLATFORM && enabled && isLoggedIn,
     staleTime: 5 * 60 * 1000,
   })
+}
+
+export function invalidatePermissionsQuery(client: QueryClient) {
+  return client.invalidateQueries({ queryKey: permissionKeys.list() })
 }

@@ -1,9 +1,11 @@
 import fs from 'fs/promises'
 import path from 'path'
+import { paths } from 'api-types'
 import { compact, sortBy } from 'lodash'
 import { v4 as uuidv4 } from 'uuid'
 import { z } from 'zod'
 
+import { getSearchParamsRecord } from './apiHelpers'
 import { generateDeterministicUuid } from './snippets.browser'
 import { SNIPPETS_DIR } from './snippets.constants'
 
@@ -57,6 +59,18 @@ export const FolderSchema = z.object({
   project_id: z.number().default(1),
 })
 
+export const folderQueryParamsSchema = z.object({
+  name: z.string().optional(),
+  cursor: z.string().optional(),
+  limit: z
+    .string()
+    .transform((val) => Number(val))
+    .pipe(z.number().int().positive().max(1000))
+    .optional(),
+  sort_by: z.enum(['name', 'inserted_at']).optional(),
+  sort_order: z.enum(['asc', 'desc']).optional(),
+})
+
 export type Snippet = z.infer<typeof SnippetSchema>
 export type Folder = z.infer<typeof FolderSchema>
 
@@ -69,35 +83,46 @@ export type FilesystemEntry = {
   createdAt: Date
 }
 
+/**
+ * Snippet without its SQL body — the shape returned for listings, matching the Management API
+ * contract (`GetUserContentFolderResponse.data.contents[]` has no `content`). The body is loaded
+ * on demand via the item endpoint (`getSnippet`).
+ */
+export type SnippetMetadata = Omit<Snippet, 'content'>
+
+const buildSnippetMetadata = (
+  filename: string,
+  folderId: string | null,
+  createdAt: Date
+): SnippetMetadata => ({
+  id: generateDeterministicUuid([folderId, `${filename}.sql`]),
+  inserted_at: createdAt.toISOString(),
+  updated_at: createdAt.toISOString(),
+  type: 'sql',
+  name: filename.replace('.sql', ''),
+  description: '',
+  favorite: false,
+  visibility: 'user',
+  project_id: 1,
+  folder_id: folderId,
+  owner_id: 1,
+  owner: { id: 1, username: 'johndoe' },
+  updated_by: { id: 1, username: 'johndoe' },
+})
+
 const buildSnippet = (
   filename: string,
   content: string,
   folderId: string | null,
   createdAt: Date
-) => {
-  const snippet: Snippet = {
-    id: generateDeterministicUuid([folderId, `${filename}.sql`]),
-    inserted_at: createdAt.toISOString(),
-    updated_at: createdAt.toISOString(),
-    type: 'sql',
-    name: filename.replace('.sql', ''),
-    description: '',
-    favorite: false,
-    content: {
-      sql: content,
-      content_id: uuidv4(),
-      schema_version: '1.0',
-    },
-    visibility: 'user',
-    project_id: 1,
-    folder_id: folderId,
-    owner_id: 1,
-    owner: { id: 1, username: 'johndoe' },
-    updated_by: { id: 1, username: 'johndoe' },
-  }
-
-  return snippet
-}
+): Snippet => ({
+  ...buildSnippetMetadata(filename, folderId, createdAt),
+  content: {
+    sql: content,
+    content_id: uuidv4(),
+    schema_version: '1.0',
+  },
+})
 
 const buildFolder = (name: string) => {
   const folder: Folder = {
@@ -121,10 +146,14 @@ const sanitizeName = (name: string): string => {
 }
 
 /**
- * Gets a complete snapshot of the filesystem structure including files and folders
+ * Gets a snapshot of the filesystem structure including files and folders.
+ * Pass `includeContent: false` for listings (sidebar/folder tree), which only need metadata —
+ * this skips reading every `.sql` file off disk.
  * @returns An array of files and folders with their metadata
  */
-export async function getFilesystemEntries(): Promise<FilesystemEntry[]> {
+export async function getFilesystemEntries({
+  includeContent = true,
+}: { includeContent?: boolean } = {}): Promise<FilesystemEntry[]> {
   if (SNIPPETS_DIR === '') {
     throw new Error(
       'SNIPPETS_MANAGEMENT_FOLDER env var is not set. Please set it to use snippets properly.'
@@ -171,7 +200,7 @@ export async function getFilesystemEntries(): Promise<FilesystemEntry[]> {
         await readEntriesRecursively(itemPath, item.name)
       } else if (item.isFile() && item.name.endsWith('.sql')) {
         const [content, stats] = await Promise.all([
-          fs.readFile(itemPath, 'utf-8'),
+          includeContent ? fs.readFile(itemPath, 'utf-8') : Promise.resolve(undefined),
           fs.stat(itemPath),
         ])
         const snippetName = item.name.replace('.sql', '')
@@ -181,7 +210,7 @@ export async function getFilesystemEntries(): Promise<FilesystemEntry[]> {
           name: snippetName,
           type: 'file',
           folderId: folderId,
-          content: content,
+          content,
           createdAt: stats.birthtime,
         })
       }
@@ -208,24 +237,42 @@ export const getSnippet = async (snippetId: string) => {
   )
 }
 
-/**
- * Gets a filtered paginated list of snippets based on the provided criteria
- */
-export const getSnippets = async ({
-  searchTerm,
-  limit,
-  cursor,
-  sort,
-  sortOrder,
-  folderId,
-}: {
+interface GetSnippetsParams {
   searchTerm?: string
   limit?: number
   cursor?: string
   sortOrder?: 'asc' | 'desc'
   sort?: 'name' | 'inserted_at'
   folderId?: string | null
-}): Promise<{ cursor: string | undefined; snippets: Snippet[] }> => {
+  /**
+   * Listings (sidebar/folder tree) only need metadata; the SQL body is loaded on demand via the
+   * item endpoint. Pass `false` to omit `content` and skip reading files off disk. Defaults to
+   * `true` for the flat `/content` endpoint, which the contract returns with content.
+   */
+  includeContent?: boolean
+}
+
+/**
+ * Gets a filtered paginated list of snippets based on the provided criteria
+ */
+export function getSnippets(
+  params: GetSnippetsParams & { includeContent: false }
+): Promise<{ cursor: string | undefined; snippets: SnippetMetadata[] }>
+export function getSnippets(
+  params?: GetSnippetsParams & { includeContent?: true }
+): Promise<{ cursor: string | undefined; snippets: Snippet[] }>
+export async function getSnippets({
+  searchTerm,
+  limit,
+  cursor,
+  sort,
+  sortOrder,
+  folderId,
+  includeContent = true,
+}: GetSnippetsParams = {}): Promise<{
+  cursor: string | undefined
+  snippets: Snippet[] | SnippetMetadata[]
+}> {
   // Normalize and set default values
   const normalizedSearchTerm = searchTerm?.trim() ?? ''
   const normalizedLimit = limit ?? 100
@@ -242,10 +289,9 @@ export const getSnippets = async ({
     throw new Error('Limit cannot exceed 1000')
   }
 
-  const entries = await getFilesystemEntries()
+  const entries = await getFilesystemEntries({ includeContent })
   const files = entries.filter(
-    (entry): entry is FilesystemEntry & { type: 'file'; content: string } =>
-      entry.type === 'file' && entry.content !== undefined && entry.content !== null
+    (entry): entry is FilesystemEntry & { type: 'file' } => entry.type === 'file'
   )
 
   // Filter snippets based on search term or folder
@@ -294,7 +340,9 @@ export const getSnippets = async ({
   return {
     cursor: nextCursor,
     snippets: finalSnippets.map((file) =>
-      buildSnippet(file.name, file.content, file.folderId, file.createdAt)
+      includeContent
+        ? buildSnippet(file.name, file.content ?? '', file.folderId, file.createdAt)
+        : buildSnippetMetadata(file.name, file.folderId, file.createdAt)
     ),
   }
 }
@@ -410,7 +458,7 @@ export async function updateSnippet(id: string, updates: DeepPartial<Snippet>): 
 }
 
 export const getFolders = async (folderId: string | null = null): Promise<Folder[]> => {
-  const entries = await getFilesystemEntries()
+  const entries = await getFilesystemEntries({ includeContent: false })
   const folders = entries
     .filter(
       (entry): entry is FilesystemEntry & { type: 'folder' } =>
@@ -463,4 +511,42 @@ export async function deleteFolder(id: string): Promise<void> {
     // If folder doesn't exist, still throw the original error
     throw new Error(`Folder with id ${id} not found`)
   }
+}
+
+type FolderContentsResponseData =
+  paths['/platform/projects/{ref}/content/folders']['get']['responses']['200']['content']['application/json']
+
+/**
+ * Handles the folder listing GET for the root (`folderId` null) or a single folder: validates the
+ * query params and returns the folders plus a page of snippet metadata.
+ */
+export async function listFolderContents(request: Request, folderId: string | null = null) {
+  const result = folderQueryParamsSchema.safeParse(
+    getSearchParamsRecord(new URL(request.url).searchParams)
+  )
+  if (!result.success) {
+    return Response.json(
+      { data: { folders: [], contents: [] } } satisfies FolderContentsResponseData,
+      { status: 400 }
+    )
+  }
+
+  const params = result.data
+  const folders = await getFolders(folderId)
+  // Folder listings return metadata only (no SQL body) to match the Management API contract; the
+  // editor loads each snippet's content on demand via the item endpoint.
+  const { cursor, snippets } = await getSnippets({
+    searchTerm: params.name,
+    limit: params.limit,
+    cursor: params.cursor,
+    sort: params.sort_by,
+    sortOrder: params.sort_order,
+    folderId,
+    includeContent: false,
+  })
+
+  return Response.json({
+    data: { folders, contents: snippets },
+    cursor,
+  } satisfies FolderContentsResponseData)
 }

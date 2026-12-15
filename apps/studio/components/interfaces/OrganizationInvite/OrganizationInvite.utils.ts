@@ -1,22 +1,18 @@
+import type { OrganizationInviteFailedEvent } from 'common/telemetry-constants'
+
 import type { OrganizationInviteByToken } from '@/data/organization-members/organization-invitation-token-query'
-import type { ResponseError } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { validateReturnTo } from '@/lib/gotrue'
 
 type OrganizationInviteStatusVariables = {
   data?: OrganizationInviteByToken
-  error?: ResponseError | null
+  error?: StudioError | null
   isErrorInvitation: boolean
   isLoadingInvitation: boolean
   isLoadingProfile: boolean
   isLoggedIn: boolean
-  isRouterReady: boolean
   isSuccessInvitation: boolean
   profileExists: boolean
-}
-
-type OrganizationInviteContentVariables = {
-  data?: OrganizationInviteByToken
-  isSignUpEnabled: boolean
-  status: OrganizationInviteStatus
 }
 
 export type OrganizationInviteStatus =
@@ -36,14 +32,13 @@ export function getOrganizationInviteStatus({
   isLoadingInvitation,
   isLoadingProfile,
   isLoggedIn,
-  isRouterReady,
   isSuccessInvitation,
   profileExists,
 }: OrganizationInviteStatusVariables): OrganizationInviteStatus {
   const isSignedOut = !isLoggedIn || (!profileExists && !isLoadingProfile)
 
   if (isSignedOut) return 'signed-out'
-  if (isLoadingProfile || isLoadingInvitation || !isRouterReady) return 'loading'
+  if (isLoadingProfile || isLoadingInvitation) return 'loading'
 
   if (error?.code === 401 && error?.message.includes('Failed to retrieve organization')) {
     return 'no-longer-valid'
@@ -63,11 +58,67 @@ export function getOrganizationInviteStatus({
   return 'ready'
 }
 
+const PENDING_INVITE_STORAGE_KEY = 'pending-organization-invite'
+
+// The invite link carries its token, so it travels to account security in sessionStorage and
+// stays out of that page's URL. It also survives the MFA challenge redirect, which rewrites returnTo.
+export function storePendingInvite(invitePath: string): void {
+  try {
+    sessionStorage.setItem(PENDING_INVITE_STORAGE_KEY, invitePath)
+  } catch {
+    // Without storage the invitee returns through the email link.
+  }
+}
+
+export function readPendingInvite(): string | null {
+  try {
+    const invitePath = sessionStorage.getItem(PENDING_INVITE_STORAGE_KEY)
+    if (!invitePath?.startsWith('/join?')) return null
+    return validateReturnTo(invitePath, '') || null
+  } catch {
+    return null
+  }
+}
+
+export function clearPendingInvite(): void {
+  try {
+    sessionStorage.removeItem(PENDING_INVITE_STORAGE_KEY)
+  } catch {
+    // Nothing to clear when storage is unavailable.
+  }
+}
+
+type OrganizationInviteFailureReason = OrganizationInviteFailedEvent['properties']['failureReason']
+
+const FAILURE_REASON_BY_STATUS: Partial<
+  Record<OrganizationInviteStatus, OrganizationInviteFailureReason>
+> = {
+  'wrong-account': 'wrong_account',
+  expired: 'expired',
+  invalid: 'invalid',
+  'no-longer-valid': 'no_longer_valid',
+  error: 'error',
+}
+
+export function getOrganizationInviteFailureReason(
+  status: OrganizationInviteStatus,
+  isMfaRequired: boolean
+): OrganizationInviteFailureReason | undefined {
+  if (status === 'error' && isMfaRequired) return 'mfa_required'
+  return FAILURE_REASON_BY_STATUS[status]
+}
+
 export function getOrganizationInviteContent({
   data,
+  error,
   isSignUpEnabled,
   status,
-}: OrganizationInviteContentVariables) {
+}: {
+  data?: OrganizationInviteByToken
+  error?: StudioError | null
+  isSignUpEnabled: boolean
+  status: OrganizationInviteStatus
+}) {
   const signedOutDescription = `Sign in${
     isSignUpEnabled ? ' or create an account' : ''
   } to view this invitation`
@@ -88,9 +139,16 @@ export function getOrganizationInviteContent({
 
   if (status === 'wrong-account') return { title: 'Wrong account' }
   if (status === 'expired') return { title: 'Invite expired' }
-  if (status === 'invalid') return { title: 'Invite invalid' }
+  if (status === 'invalid') return { title: 'Invalid invitation' }
   if (status === 'no-longer-valid') return { title: 'Invite no longer available' }
-  if (status === 'error') return { title: 'Unable to load invitation' }
+  if (status === 'error') {
+    if (error?.message.includes('MFA required')) {
+      return {
+        title: 'Set up MFA for your account',
+        description: 'MFA needs to be enabled on your account to join this organization',
+      }
+    } else return { title: 'Unable to load invitation' }
+  }
 
   return {}
 }

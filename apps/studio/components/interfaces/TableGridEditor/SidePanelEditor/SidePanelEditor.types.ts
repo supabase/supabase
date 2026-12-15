@@ -9,33 +9,6 @@ export interface UpdateColumnPayload extends UpdateColumnBody {
   isPrimaryKey?: boolean
 }
 
-export interface CreateTablePayload {
-  name: string
-  schema?: string
-  comment?: string
-}
-
-export interface UpdateTablePayload {
-  name?: string
-  schema?: string
-  comment?: string
-  rls_enabled?: boolean
-  rls_forced?: boolean
-  replica_identity?: 'DEFAULT' | 'INDEX' | 'FULL' | 'NOTHING'
-  replica_identity_index?: string
-}
-
-export interface Field {
-  name: string
-  required: boolean
-  value: any
-  description?: string
-  enums?: string[]
-  format?: string
-  placeholder?: string
-  foreignKey?: { table: string; column: string }
-}
-
 export interface ExtendedPostgresRelationship extends PGTableRelationship {
   deletion_action: string
   update_action: string
@@ -59,15 +32,11 @@ export interface ColumnField {
   isPrimaryKey: boolean
   isNewColumn: boolean
   isEncrypted: boolean
+  isSensitiveData?: boolean
 }
 
 export interface PostgresDataTypeOption {
   name: string
   description: string
   type: 'number' | 'text' | 'time' | 'json' | 'bool' | 'others'
-}
-
-// Probably belongs to a higher level
-export interface Dictionary<T> {
-  [Key: string]: T
 }

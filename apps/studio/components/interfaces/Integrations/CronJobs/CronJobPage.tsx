@@ -1,8 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { toString as CronToString } from 'cronstrue'
-import { Edit3, List } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import { Edit3Icon, ListIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
   BreadcrumbItem,
@@ -36,9 +35,7 @@ import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-quer
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 export const CronJobPage = () => {
-  const router = useRouter()
-  const { ref, id, pageId, childId } = useParams()
-  const childLabel = router?.query?.['child-label'] as string
+  const { ref, id, pageId, childId, childLabel } = useParams()
   const { data: project } = useSelectedProjectQuery()
 
   const [isEditSheetOpen, setIsEditSheetOpen] = useState(false)
@@ -54,7 +51,7 @@ export const CronJobPage = () => {
   const { data: edgeFunctions = [] } = useEdgeFunctionsQuery({ projectRef: project?.ref })
 
   // Parse the cron job command to check if it's an edge function
-  const cronJobValues = parseCronJobCommand(job?.command || '', project?.ref!)
+  const cronJobValues = parseCronJobCommand(job?.command || '', project?.ref!, project?.restUrl)
   const edgeFunction =
     cronJobValues.type === 'edge_function' ? cronJobValues.edgeFunctionName : undefined
   const edgeFunctionSlug = edgeFunction?.split('/functions/v1/').pop()
@@ -85,7 +82,7 @@ export const CronJobPage = () => {
       with command{' '}
       <Tooltip>
         <TooltipTrigger asChild>
-          <code className="text-code-inline max-w-[200px] inline-block truncate align-bottom cursor-pointer">
+          <code className="max-w-[200px] inline-block truncate align-bottom cursor-pointer">
             {job.command}
           </code>
         </TooltipTrigger>
@@ -94,7 +91,7 @@ export const CronJobPage = () => {
           align="center"
           className="min-w-[200px] max-w-[400px] text-wrap p-0"
         >
-          <p className="text-xs font-mono px-2 py-1 border-b bg-surface-100">Command</p>
+          <p className="text-xs font-mono px-2 py-1 border-b bg-muted">Command</p>
           <CodeBlock
             hideLineNumbers
             language="sql"
@@ -114,28 +111,35 @@ export const CronJobPage = () => {
   const secondaryActions = [
     <Button
       key="edit"
-      type="outline"
-      icon={<Edit3 strokeWidth={1.5} size="14" />}
+      variant="outline"
+      icon={<Edit3Icon strokeWidth={1.5} size="14" />}
       onClick={() => setIsEditSheetOpen(true)}
     >
       Edit
     </Button>,
-    <Button key="view-logs" asChild type="outline" icon={<List strokeWidth={1.5} size="14" />}>
+    <Button
+      key="view-logs"
+      asChild
+      variant="outline"
+      icon={<ListIcon strokeWidth={1.5} size="14" />}
+    >
       <Link
         target="_blank"
         rel="noopener noreferrer"
-        href={`/project/${project?.ref}/logs/pgcron-logs/`}
+        to="/project/$ref/logs/pgcron-logs"
+        params={{ ref: project?.ref ?? '_' }}
       >
         View Cron logs
       </Link>
     </Button>,
     ...(isValidEdgeFunction
       ? [
-          <Button key="view-edge-logs" asChild type="outline">
+          <Button key="view-edge-logs" asChild variant="outline">
             <Link
               target="_blank"
               rel="noopener noreferrer"
-              href={`/project/${project?.ref}/functions/${edgeFunctionSlug}/logs`}
+              to="/project/$ref/functions/$functionSlug/logs"
+              params={{ ref: project?.ref ?? '_', functionSlug: edgeFunctionSlug ?? '' }}
             >
               View Edge Function logs
             </Link>
@@ -151,13 +155,20 @@ export const CronJobPage = () => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href={`/project/${ref}/integrations`}>Integrations</Link>
+                <Link to="/project/$ref/integrations" params={{ ref: ref ?? '_' }}>
+                  Integrations
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href={`/project/${ref}/integrations/${id}/${pageId}`}>Cron</Link>
+                <Link
+                  to="/project/$ref/integrations/$id/$pageId"
+                  params={{ ref: ref ?? '_', id: id ?? '', pageId: pageId ?? '' }}
+                >
+                  Cron
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />

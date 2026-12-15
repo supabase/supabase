@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import {
   MetricCard,
@@ -11,9 +11,11 @@ import {
 } from 'ui-patterns/MetricCard'
 
 import {
-  parseConnectionsData,
-  parseInfrastructureMetrics,
-} from './DatabaseInfrastructureSection.utils'
+  DatabaseInfrastructureMetric,
+  INFRASTRUCTURE_METRIC_ATTRIBUTES,
+} from './DatabaseInfrastructureMetric'
+import { AlertError } from '@/components/ui/AlertError'
+import { InlineLink } from '@/components/ui/InlineLink'
 import { useInfraMonitoringAttributesQuery } from '@/data/analytics/infra-monitoring-query'
 import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -39,7 +41,6 @@ export const DatabaseInfrastructureSection = ({
   const { data: project } = useSelectedProjectQuery()
 
   // refreshKey forces date recalculation when user clicks refresh button
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const { startDate, endDate, infraInterval } = useMemo(() => {
     const now = dayjs()
     const end = now.toISOString()
@@ -67,43 +68,18 @@ export const DatabaseInfrastructureSection = ({
     return { startDate: start, endDate: end, infraInterval }
   }, [interval, refreshKey])
 
-  const {
-    data: infraData,
-    isLoading: infraLoading,
-    error: infraError,
-  } = useInfraMonitoringAttributesQuery({
+  const infraQuery = useInfraMonitoringAttributesQuery({
     projectRef,
-    attributes: [
-      'avg_cpu_usage',
-      'ram_usage',
-      'disk_fs_used_system',
-      'disk_fs_used_wal',
-      'pg_database_size',
-      'disk_fs_size',
-      'disk_io_consumption',
-      'pg_stat_database_num_backends',
-    ],
+    attributes: INFRASTRUCTURE_METRIC_ATTRIBUTES,
     startDate,
     endDate,
     interval: infraInterval,
   })
 
-  const { data: maxConnectionsData } = useMaxConnectionsQuery({
+  const maxConnectionsQuery = useMaxConnectionsQuery({
     projectRef,
     connectionString: project?.connectionString,
   })
-
-  const metrics = useMemo(() => parseInfrastructureMetrics(infraData), [infraData])
-
-  const connections = useMemo(
-    () => parseConnectionsData(infraData, maxConnectionsData),
-    [infraData, maxConnectionsData]
-  )
-
-  const errorMessage =
-    infraError && typeof infraError === 'object' && 'message' in infraError
-      ? String(infraError.message)
-      : 'Error loading data'
 
   // Generate database report URL with time range parameters
   const getDatabaseReportUrl = () => {
@@ -145,17 +121,28 @@ export const DatabaseInfrastructureSection = ({
   return (
     <div>
       <h2 className="mb-4">Database</h2>
-      {/* First row: Metrics */}
+      {infraQuery.isError && (
+        <AlertError
+          projectRef={projectRef}
+          subject="Failed to load database metrics"
+          className="mb-4"
+        >
+          <p>
+            Check the{' '}
+            <InlineLink href="https://status.supabase.com/">Supabase status page</InlineLink> for
+            service updates.
+          </p>
+        </AlertError>
+      )}
       <div className="grid grid-cols-3 gap-2">
         <Link
-          href={`/project/${projectRef}/observability/query-performance?totalTimeFilter=${encodeURIComponent(JSON.stringify({ operator: '>', value: 1000 }))}`}
+          to="/project/$ref/observability/query-performance"
+          params={{ ref: projectRef ?? '_' }}
+          search={{ totalTimeFilter: JSON.stringify({ operator: '>', value: 1000 }) }}
           className="block group"
         >
           <MetricCard isLoading={slowQueriesLoading}>
-            <MetricCardHeader
-              href={`/project/${projectRef}/observability/query-performance?totalTimeFilter=${encodeURIComponent(JSON.stringify({ operator: '>', value: 1000 }))}`}
-              linkTooltip="Go to query performance"
-            >
+            <MetricCardHeader linkTooltip="Go to query performance">
               <MetricCardLabel tooltip="Queries with total execution time (execution time + planning time) greater than 1000ms. High values may indicate query optimization opportunities">
                 Slow Queries
               </MetricCardLabel>
@@ -166,102 +153,16 @@ export const DatabaseInfrastructureSection = ({
           </MetricCard>
         </Link>
 
-        <Link href={databaseReportUrl} className="block group">
-          <MetricCard isLoading={infraLoading}>
-            <MetricCardHeader href={databaseReportUrl} linkTooltip="Go to database report">
-              <MetricCardLabel tooltip="Active database connections (current/max). Monitor to avoid connection exhaustion">
-                Connections
-              </MetricCardLabel>
-            </MetricCardHeader>
-            <MetricCardContent>
-              {infraError ? (
-                <div className="text-xs text-destructive wrap-break-word">{errorMessage}</div>
-              ) : connections.max > 0 ? (
-                <MetricCardValue>
-                  {connections.current}/{connections.max}
-                </MetricCardValue>
-              ) : (
-                <MetricCardValue>--</MetricCardValue>
-              )}
-            </MetricCardContent>
-          </MetricCard>
-        </Link>
-
-        <Link href={databaseReportUrl} className="block group">
-          <MetricCard isLoading={infraLoading}>
-            <MetricCardHeader href={databaseReportUrl} linkTooltip="Go to database report">
-              <MetricCardLabel tooltip="Disk usage percentage of total disk space used">
-                Disk Usage
-              </MetricCardLabel>
-            </MetricCardHeader>
-            <MetricCardContent>
-              {infraError ? (
-                <div className="text-xs text-destructive wrap-break-word">{errorMessage}</div>
-              ) : metrics ? (
-                <MetricCardValue>{metrics.disk.current.toFixed(0)}%</MetricCardValue>
-              ) : (
-                <MetricCardValue>--</MetricCardValue>
-              )}
-            </MetricCardContent>
-          </MetricCard>
-        </Link>
-
-        <Link href={databaseReportUrl} className="block group">
-          <MetricCard isLoading={infraLoading}>
-            <MetricCardHeader href={databaseReportUrl} linkTooltip="Go to database report">
-              <MetricCardLabel tooltip="Disk I/O consumption percentage. High values may indicate disk bottlenecks">
-                Disk IO
-              </MetricCardLabel>
-            </MetricCardHeader>
-            <MetricCardContent>
-              {infraError ? (
-                <div className="text-xs text-destructive wrap-break-word">{errorMessage}</div>
-              ) : metrics ? (
-                <MetricCardValue>{metrics.diskIo.current.toFixed(0)}%</MetricCardValue>
-              ) : (
-                <MetricCardValue>--</MetricCardValue>
-              )}
-            </MetricCardContent>
-          </MetricCard>
-        </Link>
-
-        <Link href={databaseReportUrl} className="block group">
-          <MetricCard isLoading={infraLoading}>
-            <MetricCardHeader href={databaseReportUrl} linkTooltip="Go to database report">
-              <MetricCardLabel tooltip="RAM usage percentage. Sustained high usage may indicate memory pressure">
-                Memory
-              </MetricCardLabel>
-            </MetricCardHeader>
-            <MetricCardContent>
-              {infraError ? (
-                <div className="text-xs text-destructive wrap-break-word">{errorMessage}</div>
-              ) : metrics ? (
-                <MetricCardValue>{metrics.ram.current.toFixed(0)}%</MetricCardValue>
-              ) : (
-                <MetricCardValue>--</MetricCardValue>
-              )}
-            </MetricCardContent>
-          </MetricCard>
-        </Link>
-
-        <Link href={databaseReportUrl} className="block group">
-          <MetricCard isLoading={infraLoading}>
-            <MetricCardHeader href={databaseReportUrl} linkTooltip="Go to database report">
-              <MetricCardLabel tooltip="CPU usage percentage. High values may suggest CPU-intensive queries or workloads">
-                CPU
-              </MetricCardLabel>
-            </MetricCardHeader>
-            <MetricCardContent>
-              {infraError ? (
-                <div className="text-xs text-destructive wrap-break-word">{errorMessage}</div>
-              ) : metrics ? (
-                <MetricCardValue>{metrics.cpu.current.toFixed(0)}%</MetricCardValue>
-              ) : (
-                <MetricCardValue>--</MetricCardValue>
-              )}
-            </MetricCardContent>
-          </MetricCard>
-        </Link>
+        {!infraQuery.isError &&
+          (['connections', 'disk', 'diskIo', 'ram', 'cpu'] as const).map((metric) => (
+            <DatabaseInfrastructureMetric
+              key={metric}
+              metric={metric}
+              infraQuery={infraQuery}
+              href={databaseReportUrl}
+              maxConnectionsQuery={maxConnectionsQuery}
+            />
+          ))}
       </div>
     </div>
   )

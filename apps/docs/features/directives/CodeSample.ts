@@ -39,7 +39,7 @@ import type { MdxJsxAttributeValueExpression, MdxJsxFlowElement } from 'mdast-ut
 import assert from 'node:assert'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import prettier from 'prettier'
+import { format } from 'oxfmt'
 import { type Parent } from 'unist'
 import { visitParents } from 'unist-util-visit-parents'
 import { z, type SafeParseError } from 'zod'
@@ -80,7 +80,7 @@ const booleanValidator = z.union([z.boolean(), z.string(), z.undefined()]).trans
   return false
 })
 
-const codeSampleExternalSchema = z.object({
+export const codeSampleExternalSchema = z.object({
   external: z.coerce.boolean().refine((v) => v === true),
   org: z.enum(ALLOW_LISTED_GITHUB_ORGS, {
     errorMap: () => ({ message: 'Org must be one of: ' + ALLOW_LISTED_GITHUB_ORGS.join(', ') }),
@@ -95,7 +95,7 @@ const codeSampleExternalSchema = z.object({
 })
 type ICodeSampleExternal = z.infer<typeof codeSampleExternalSchema> & AdditionalMeta
 
-const codeSampleInternalSchema = z.object({
+export const codeSampleInternalSchema = z.object({
   external: z.coerce
     .boolean()
     .refine((v) => v === false)
@@ -263,8 +263,24 @@ async function rewriteNodes(contentMap: Map<MdxJsxFlowElement, [CodeSampleMeta, 
     if (meta.convertToJs) {
       const { code } = amaro.transformSync(content, { mode: 'strip-only' })
 
-      const prettierConfig = await prettier.resolveConfig('./.prettierrc.js')
-      processedContent = await prettier.format(code, { ...prettierConfig, parser: 'typescript' })
+      const { code: formattedCode, errors } = await format(
+        lang === 'tsx' ? 'sample.tsx' : 'sample.ts',
+        code,
+        {
+          trailingComma: 'es5',
+          tabWidth: 2,
+          semi: false,
+          singleQuote: true,
+          printWidth: 100,
+          endOfLine: 'lf',
+        }
+      )
+      if (errors.length > 0) {
+        throw new Error(
+          `Failed to format converted code sample: ${errors.map((e) => e.message).join('; ')}`
+        )
+      }
+      processedContent = formattedCode
 
       // Convert TypeScript/TSX language to JavaScript/JSX when converting types
       assert(
@@ -356,7 +372,7 @@ async function rewriteNodes(contentMap: Map<MdxJsxFlowElement, [CodeSampleMeta, 
   }
 }
 
-function matchLang(lang: string) {
+export function matchLang(lang: string) {
   switch (lang) {
     case 'tsx':
       return 'tsx'
@@ -387,7 +403,7 @@ function matchLang(lang: string) {
   }
 }
 
-function redactLines(
+export function redactLines(
   content: string,
   lines: [number, number, ...unknown[]][],
   lang: string | null,

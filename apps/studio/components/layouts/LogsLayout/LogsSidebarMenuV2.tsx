@@ -1,17 +1,8 @@
-import { IS_PLATFORM, useFlag, useParams } from 'common'
-import { ChevronRight, CircleHelpIcon, Plus } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import { Link, useLocation } from '@tanstack/react-router'
+import { IS_PLATFORM, useParams } from 'common'
+import { ChevronRightIcon, PlusIcon } from 'lucide-react'
 import React, { useState } from 'react'
-import {
-  Badge,
-  Button,
-  cn,
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-  Separator,
-} from 'ui'
+import { Button, cn, Collapsible, CollapsibleContent, CollapsibleTrigger, Separator } from 'ui'
 import {
   InnerSideBarEmptyPanel,
   InnerSideBarFilters,
@@ -21,19 +12,17 @@ import {
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { FeaturePreviewSidebarPanel } from '../../ui/FeaturePreviewSidebarPanel'
-import {
-  useFeaturePreviewModal,
-  useUnifiedLogsPreview,
-} from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
-import { useIsETLPrivateAlpha } from '@/components/interfaces/Database/Replication/useIsETLPrivateAlpha'
 import { LOG_DRAIN_TYPES } from '@/components/interfaces/LogDrains/LogDrains.constants'
-import SavedQueriesItem from '@/components/interfaces/Settings/Logs/Logs.SavedQueriesItem'
+import { SavedQueriesItem } from '@/components/interfaces/Settings/Logs/Logs.SavedQueriesItem'
 import { LogsSidebarItem } from '@/components/interfaces/Settings/Logs/SidebarV2/SidebarItem'
+import { UnifiedLogsBanner } from '@/components/interfaces/UnifiedLogs/UnifiedLogsBanner'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useContentQuery } from '@/data/content/content-query'
-import { useReplicationSourcesQuery } from '@/data/replication/sources-query'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useShowMultigresLogs } from '@/hooks/misc/useShowMultigresLogs'
+import { useShowPipelinesLogs } from '@/hooks/misc/useShowPipelinesLogs'
+import { useShowPostgresUpgradeLogs } from '@/hooks/misc/useShowPostgresUpgradeLogs'
 
 export function SidebarCollapsible({
   children,
@@ -47,7 +36,7 @@ export function SidebarCollapsible({
   return (
     <Collapsible defaultOpen={defaultOpen}>
       <CollapsibleTrigger className="flex items-center gap-x-2 px-4 [&[data-state=open]>svg]:rotate-90! pb-2">
-        <ChevronRight
+        <ChevronRightIcon
           size={16}
           className={'text-foreground-light transition-transform duration-200'}
         />
@@ -60,12 +49,8 @@ export function SidebarCollapsible({
 }
 
 export function LogsSidebarMenuV2() {
-  const router = useRouter()
+  const href = useLocation({ select: (location) => location.href })
   const { ref } = useParams() as { ref: string }
-
-  const unifiedLogsFlagEnabled = useFlag('unifiedLogs')
-  const { selectFeaturePreview } = useFeaturePreviewModal()
-  const { enable: enableUnifiedLogs, isEligible: isUnifiedLogsEligible } = useUnifiedLogsPreview()
 
   const [searchText, setSearchText] = useState('')
 
@@ -83,23 +68,11 @@ export function LogsSidebarMenuV2() {
     'logs:collections',
   ])
 
-  const enablePgReplicate = useIsETLPrivateAlpha()
-  const { data: etlData, isPending: isETLLoading } = useReplicationSourcesQuery(
-    {
-      projectRef: ref,
-    },
-    {
-      enabled: enablePgReplicate,
-      retry: false,
-      refetchOnMount: false,
-      refetchOnWindowFocus: false,
-    }
-  )
-
-  // [Jordi] We only want to show ETL logs if the user has the feature enabled AND they're using the feature aka they've created a source.
-  const showETLLogs = enablePgReplicate && (etlData?.sources?.length ?? 0) > 0 && !isETLLoading
+  const { showPipelinesLogs } = useShowPipelinesLogs()
 
   const { hasAccess: hasDedicatedPooler } = useCheckEntitlements('dedicated_pooler')
+  const showMultigresLogs = useShowMultigresLogs()
+  const showPostgresUpgradeLogs = useShowPostgresUpgradeLogs()
 
   const { data: savedQueriesRes, isPending: savedQueriesLoading } = useContentQuery({
     projectRef: ref,
@@ -111,7 +84,7 @@ export function LogsSidebarMenuV2() {
     .sort((a, b) => a.name.localeCompare(b.name))
 
   function isActive(path: string) {
-    return router.asPath.includes(path)
+    return href.includes(path)
   }
 
   const BASE_COLLECTIONS = [
@@ -185,26 +158,35 @@ export function LogsSidebarMenuV2() {
       url: `/project/${ref}/logs/pgcron-logs`,
       items: [],
     },
-    showETLLogs
+    showPipelinesLogs
       ? {
-          name: 'Replication',
-          key: 'replication_logs',
-          url: `/project/${ref}/logs/replication-logs`,
+          name: 'Pipelines',
+          key: 'pipelines-logs',
+          url: `/project/${ref}/logs/pipelines-logs`,
+          items: [],
+        }
+      : null,
+    showMultigresLogs
+      ? {
+          name: 'Multigres',
+          key: 'multigres-logs',
+          url: `/project/${ref}/logs/multigres-logs`,
           items: [],
         }
       : null,
   ].filter((x) => x !== null)
 
-  const OPERATIONAL_COLLECTIONS = IS_PLATFORM
-    ? [
-        {
-          name: 'Postgres Version Upgrade',
-          key: 'pg-upgrade-logs',
-          url: `/project/${ref}/logs/pg-upgrade-logs`,
-          items: [],
-        },
-      ]
-    : []
+  const OPERATIONAL_COLLECTIONS =
+    IS_PLATFORM && showPostgresUpgradeLogs
+      ? [
+          {
+            name: 'Postgres Version Upgrade',
+            key: 'pg-upgrade-logs',
+            url: `/project/${ref}/logs/pg-upgrade-logs`,
+            items: [],
+          },
+        ]
+      : []
 
   const filteredLogs = BASE_COLLECTIONS.filter((collection) => {
     return collection?.name.toLowerCase().includes(searchText.toLowerCase())
@@ -215,54 +197,11 @@ export function LogsSidebarMenuV2() {
 
   return (
     <div className="pb-4 relative">
-      {IS_PLATFORM && !unifiedLogsFlagEnabled && (
-        <FeaturePreviewSidebarPanel
-          className="mx-4 mt-4"
-          illustration={<Badge variant="default">Coming soon</Badge>}
-          title="New logs"
-          description="Get early access"
-          actions={
-            <Link href="https://forms.supabase.com/unified-logs-signup" target="_blank">
-              <Button type="default" size="tiny">
-                Early access
-              </Button>
-            </Link>
-          }
-        />
-      )}
-      {isUnifiedLogsEligible && (
-        <FeaturePreviewSidebarPanel
-          className="mx-4 mt-4"
-          title="Introducing unified logs"
-          description="A unified view across all services with improved filtering and real-time updates."
-          illustration={<Badge variant="success">New</Badge>}
-          actions={
-            <>
-              <Button
-                size="tiny"
-                type="default"
-                onClick={() => {
-                  enableUnifiedLogs()
-                  router.push(`/project/${ref}/logs`)
-                }}
-              >
-                Enable preview
-              </Button>
-              <ButtonTooltip
-                type="default"
-                className="px-1.5"
-                icon={<CircleHelpIcon />}
-                onClick={() => selectFeaturePreview('supabase-ui-preview-unified-logs')}
-                tooltip={{ content: { side: 'bottom', text: 'More information' } }}
-              />
-            </>
-          }
-        />
-      )}
+      <UnifiedLogsBanner />
 
       <div
         className={cn(
-          'flex gap-x-2 items-center sticky top-0 bg-background-200 z-1 px-4',
+          'flex gap-x-2 items-center sticky top-0 bg-dash-sidebar z-1 px-4',
           !templatesEnabled ? 'pt-4' : 'py-4'
         )}
       >
@@ -273,15 +212,17 @@ export function LogsSidebarMenuV2() {
             aria-labelledby="Search collections"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-          ></InnerSideBarFilterSearchInput>
+          />
         </InnerSideBarFilters>
 
-        <Button
-          type="default"
-          icon={<Plus className="text-foreground" />}
+        <ButtonTooltip
+          asChild
+          icon={<PlusIcon className="text-foreground" />}
           className="w-[26px]"
-          onClick={() => router.push(`/project/${ref}/logs/explorer`)}
-        />
+          tooltip={{ content: { text: 'New query', side: 'bottom' } }}
+        >
+          <Link to="/project/$ref/logs/explorer" params={{ ref: ref ?? '_' }} />
+        </ButtonTooltip>
       </div>
       {templatesEnabled && (
         <div className="px-2">
@@ -343,8 +284,10 @@ export function LogsSidebarMenuV2() {
               IS_PLATFORM ? 'Create and save your queries to use them in the explorer' : undefined
             }
             actions={
-              <Button asChild type="default">
-                <Link href={`/project/${ref}/logs/explorer`}>Create query</Link>
+              <Button asChild>
+                <Link to="/project/$ref/logs/explorer" params={{ ref: ref ?? '_' }}>
+                  Create query
+                </Link>
               </Button>
             }
           />
@@ -370,8 +313,10 @@ export function LogsSidebarMenuV2() {
           </div>
         }
         actions={
-          <Button asChild type="default">
-            <Link href={`/project/${ref}/settings/log-drains`}>Go to Log Drains</Link>
+          <Button asChild>
+            <Link to="/project/$ref/settings/log-drains" params={{ ref: ref ?? '_' }}>
+              Go to Log Drains
+            </Link>
           </Button>
         }
       />

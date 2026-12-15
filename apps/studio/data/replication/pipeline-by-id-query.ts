@@ -1,41 +1,52 @@
 import { useQuery } from '@tanstack/react-query'
-import type { components } from 'api-types'
 
 import { replicationKeys } from './keys'
+import { pipelineIdSchema } from './pipeline-id'
 import { get, handleError } from '@/data/fetchers'
-import type { ResponseError, UseCustomQueryOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomQueryOptions } from '@/types'
 
-type ReplicationPipelineByIdParams = { projectRef?: string; pipelineId?: number }
+type ReplicationPipelineByIdParams = {
+  projectRef?: string
+  pipelineId?: string
+  clusterId?: string
+}
 
 async function fetchReplicationPipelineById(
-  { projectRef, pipelineId }: ReplicationPipelineByIdParams,
+  { projectRef, pipelineId, clusterId }: ReplicationPipelineByIdParams,
   signal?: AbortSignal
 ) {
   if (!projectRef) throw new Error('projectRef is required')
   if (!pipelineId) throw new Error('pipelineId is required')
   const { data, error } = await get('/platform/replication/{ref}/pipelines/{pipeline_id}', {
-    params: { path: { ref: projectRef, pipeline_id: pipelineId } },
+    params: {
+      path: { ref: projectRef, pipeline_id: pipelineId },
+      query: { cluster_id: clusterId },
+    },
     signal,
   })
   if (error) {
     handleError(error)
   }
 
-  return data
+  return { ...data, id: pipelineIdSchema.parse(data.id) }
 }
 
-export type ReplicationPipelineByIdData = components['schemas']['ReplicationPipelineResponse']
+export type ReplicationPipelineByIdData = Awaited<ReturnType<typeof fetchReplicationPipelineById>>
 
 export const useReplicationPipelineByIdQuery = <TData = ReplicationPipelineByIdData>(
-  { projectRef, pipelineId }: ReplicationPipelineByIdParams,
+  variables: ReplicationPipelineByIdParams,
   {
     enabled = true,
     ...options
-  }: UseCustomQueryOptions<ReplicationPipelineByIdData, ResponseError, TData> = {}
-) =>
-  useQuery<ReplicationPipelineByIdData, ResponseError, TData>({
-    queryKey: replicationKeys.pipelineById(projectRef, pipelineId),
-    queryFn: ({ signal }) => fetchReplicationPipelineById({ projectRef, pipelineId }, signal),
+  }: UseCustomQueryOptions<ReplicationPipelineByIdData, StudioError, TData> = {}
+) => {
+  const { projectRef, pipelineId, clusterId } = variables
+  return useQuery<ReplicationPipelineByIdData, StudioError, TData>({
+    queryKey: replicationKeys.pipelineById(projectRef, pipelineId, clusterId),
+    queryFn: ({ signal }) =>
+      fetchReplicationPipelineById({ projectRef, pipelineId, clusterId }, signal),
     enabled: enabled && typeof projectRef !== 'undefined' && typeof pipelineId !== 'undefined',
     ...options,
   })
+}

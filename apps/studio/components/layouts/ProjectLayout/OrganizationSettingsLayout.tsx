@@ -1,11 +1,15 @@
+import { useLocation } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
-import { PropsWithChildren } from 'react'
+import { PropsWithChildren, useMemo } from 'react'
 
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import type { SidebarSection } from '@/components/layouts/AccountLayout/AccountLayout.types'
+import { toSubMenuSections } from '@/components/layouts/AccountLayout/AccountLayout.utils'
 import { WithSidebar } from '@/components/layouts/AccountLayout/WithSidebar'
-import { useCurrentPath } from '@/hooks/misc/useCurrentPath'
+import { ProductMenuShortcuts } from '@/components/ui/ProductMenu/ProductMenuShortcuts'
+import { convertSectionsToProductMenu } from '@/components/ui/ProductMenu/SubMenu.utils'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface OrganizationSettingsMenuItemsProps {
   slug?: string
@@ -14,6 +18,7 @@ interface OrganizationSettingsMenuItemsProps {
   showLegalDocuments?: boolean
   showPlatformWebhooks?: boolean
   showPrivateApps?: boolean
+  showAuditLogDrains?: boolean
 }
 
 interface OrganizationSettingsSectionsProps extends OrganizationSettingsMenuItemsProps {
@@ -21,67 +26,6 @@ interface OrganizationSettingsSectionsProps extends OrganizationSettingsMenuItem
 }
 
 export const normalizeOrganizationSettingsPath = (path: string) => path.split('#')[0]
-
-export const generateOrganizationSettingsMenuItems = ({
-  slug,
-  showSecuritySettings = true,
-  showSsoSettings = true,
-  showLegalDocuments = true,
-  showPlatformWebhooks = true,
-  showPrivateApps: _showPrivateApps = false,
-}: OrganizationSettingsMenuItemsProps) => [
-  {
-    key: 'general',
-    label: 'General',
-    href: `/org/${slug}/general`,
-  },
-  ...(showSecuritySettings
-    ? [
-        {
-          key: 'security',
-          label: 'Security',
-          href: `/org/${slug}/security`,
-        },
-      ]
-    : []),
-  {
-    key: 'apps',
-    label: 'OAuth Apps',
-    href: `/org/${slug}/apps`,
-  },
-  ...(showSsoSettings
-    ? [
-        {
-          key: 'sso',
-          label: 'SSO',
-          href: `/org/${slug}/sso`,
-        },
-      ]
-    : []),
-  ...(showPlatformWebhooks
-    ? [
-        {
-          key: 'webhooks',
-          label: 'Webhooks',
-          href: `/org/${slug}/webhooks`,
-        },
-      ]
-    : []),
-  {
-    key: 'audit',
-    label: 'Audit Logs',
-    href: `/org/${slug}/audit`,
-  },
-  ...(showLegalDocuments
-    ? [
-        {
-          key: 'documents',
-          label: 'Legal Documents',
-          href: `/org/${slug}/documents`,
-        },
-      ]
-    : []),
-]
 
 export const generateOrganizationSettingsSections = ({
   currentPath,
@@ -91,6 +35,7 @@ export const generateOrganizationSettingsSections = ({
   showLegalDocuments = true,
   showPlatformWebhooks = true,
   showPrivateApps = false,
+  showAuditLogDrains = false,
 }: OrganizationSettingsSectionsProps): SidebarSection[] => {
   const isLinkActive = (key: string, href: string) =>
     key === 'webhooks'
@@ -102,6 +47,7 @@ export const generateOrganizationSettingsSections = ({
       key: 'general',
       label: 'General',
       href: `/org/${slug}/general`,
+      shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_GENERAL,
     },
     ...(showSecuritySettings
       ? [
@@ -109,6 +55,7 @@ export const generateOrganizationSettingsSections = ({
             key: 'security',
             label: 'Security',
             href: `/org/${slug}/security`,
+            shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_SECURITY,
           },
         ]
       : []),
@@ -118,6 +65,7 @@ export const generateOrganizationSettingsSections = ({
             key: 'sso',
             label: 'SSO',
             href: `/org/${slug}/sso`,
+            shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_SSO,
           },
         ]
       : []),
@@ -128,6 +76,7 @@ export const generateOrganizationSettingsSections = ({
       key: 'apps',
       label: 'OAuth Apps',
       href: `/org/${slug}/apps`,
+      shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_APPS,
     },
     ...(showPrivateApps
       ? [
@@ -135,6 +84,7 @@ export const generateOrganizationSettingsSections = ({
             key: 'private-apps',
             label: 'Private Apps',
             href: `/org/${slug}/private-apps`,
+            shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_PRIVATE_APPS,
           },
         ]
       : []),
@@ -144,6 +94,7 @@ export const generateOrganizationSettingsSections = ({
             key: 'webhooks',
             label: 'Webhooks',
             href: `/org/${slug}/webhooks`,
+            shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_WEBHOOKS,
           },
         ]
       : []),
@@ -154,13 +105,25 @@ export const generateOrganizationSettingsSections = ({
       key: 'audit',
       label: 'Audit Logs',
       href: `/org/${slug}/audit`,
+      shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_AUDIT,
     },
+    ...(showAuditLogDrains
+      ? [
+          {
+            key: 'audit-log-drains',
+            label: 'Audit Log Drains',
+            href: `/org/${slug}/audit-log-drains`,
+            shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_AUDIT_LOG_DRAINS,
+          },
+        ]
+      : []),
     ...(showLegalDocuments
       ? [
           {
             key: 'documents',
             label: 'Legal Documents',
             href: `/org/${slug}/documents`,
+            shortcutId: SHORTCUT_IDS.NAV_ORG_SETTINGS_DOCUMENTS,
           },
         ]
       : []),
@@ -198,7 +161,8 @@ export function OrganizationSettingsLayout({ children }: PropsWithChildren) {
   const { slug } = useParams()
   const showPlatformWebhooks = useIsPlatformWebhooksEnabled()
   const showPrivateApps = useFlag('privateApps')
-  const fullCurrentPath = useCurrentPath()
+  const showAuditLogDrains = useFlag('auditLogsLogDrain')
+  const fullCurrentPath = useLocation({ select: (location) => location.pathname })
   const currentPath = normalizeOrganizationSettingsPath(fullCurrentPath)
 
   const {
@@ -219,20 +183,29 @@ export function OrganizationSettingsLayout({ children }: PropsWithChildren) {
     showLegalDocuments,
     showPlatformWebhooks,
     showPrivateApps,
+    showAuditLogDrains,
   })
+
+  const orgSettingsMenu = useMemo(
+    () => convertSectionsToProductMenu(toSubMenuSections(sections)),
+    [sections]
+  )
 
   // Browser titles for org settings routes are set by OrganizationLayout.
   return (
-    <WithSidebar
-      title="Organization Settings"
-      sections={sections}
-      header={
-        <div className="border-default flex min-h-(--header-height) items-center border-b px-6">
-          <h4 className="text-lg">Settings</h4>
-        </div>
-      }
-    >
-      {children}
-    </WithSidebar>
+    <>
+      <ProductMenuShortcuts menu={orgSettingsMenu} />
+      <WithSidebar
+        title="Organization Settings"
+        sections={sections}
+        header={
+          <div className="border-default flex min-h-(--header-height) items-center border-b px-6">
+            <h4 className="text-lg">Settings</h4>
+          </div>
+        }
+      >
+        {children}
+      </WithSidebar>
+    </>
   )
 }
