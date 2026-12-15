@@ -172,6 +172,13 @@ export const SmtpForm = () => {
         },
         onSuccess: () => {
           toast.success('Successfully updated settings')
+          // Treat what was just saved as the new baseline, otherwise the form stays dirty.
+          // The password is write-only, so it always resets to empty.
+          form.reset(
+            (ENABLE_SMTP
+              ? { ...values, SMTP_PASS: '' }
+              : { ...generateFormValues(), ENABLE_SMTP: false }) as SmtpFormValues
+          )
           onSuccess?.()
         },
       }

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse } from 'msw'
 import { describe, expect, test, vi } from 'vitest'
@@ -47,6 +47,18 @@ function mockAuthConfig(overrides: Partial<AuthConfigResponse>) {
   })
 }
 
+function mockUpdateAuthConfig(onPatch: (body: unknown) => void) {
+  addAPIMock({
+    method: 'patch',
+    path: '/platform/auth/:ref/config',
+    response: async ({ request }) => {
+      const body = await request.json()
+      onPatch(body)
+      return HttpResponse.json<AuthConfigResponse>({ ...(body as object) } as AuthConfigResponse)
+    },
+  })
+}
+
 describe('SmtpForm', () => {
   test('shows a hidden-password placeholder when a password is already saved', async () => {
     mockAuthConfig(SMTP_CONFIGURED_CONFIG)
@@ -71,5 +83,27 @@ describe('SmtpForm', () => {
     expect(
       screen.queryByText('Stored password is hidden. Enter a new password to replace it.')
     ).not.toBeInTheDocument()
+  })
+
+  test('disables Save changes again once the settings have been saved', async () => {
+    mockAuthConfig(SMTP_CONFIGURED_CONFIG)
+    const patchBodies: unknown[] = []
+    mockUpdateAuthConfig((body) => patchBodies.push(body))
+
+    customRender(<SmtpForm />)
+
+    const senderName = await screen.findByDisplayValue('Example')
+    const saveButton = screen.getByRole('button', { name: 'Save changes' })
+    expect(saveButton).toBeDisabled()
+
+    await userEvent.clear(senderName)
+    await userEvent.type(senderName, 'Renamed sender')
+    await waitFor(() => expect(saveButton).toBeEnabled())
+
+    await userEvent.click(saveButton)
+
+    await waitFor(() => expect(patchBodies).toHaveLength(1))
+    await waitFor(() => expect(saveButton).toBeDisabled())
+    expect(screen.getByDisplayValue('Renamed sender')).toBeInTheDocument()
   })
 })
