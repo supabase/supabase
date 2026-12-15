@@ -23,6 +23,10 @@ Audit every added or changed type assertion in the diff. At JSON/API/storage bou
 
 Explain any surviving type assertion's invariant in the review evidence. Do not weaken types, suppress errors, or route values through `any` to make checks pass. Static typechecking and passing runtime tests provide different evidence.
 
+## State coverage
+
+For changed UI that renders from queries, route params, or flags, write out a state matrix: each input's states (pending, error, empty, success; param present or absent; flag on or off) and the UI each reachable combination renders. Flag combinations that render nothing or the wrong thing, empty results rendered as errors, and terminal states in a blocking flow with no way forward or out. When a flag swaps in a replacement screen, compare the old screen's handled states and tests with the new one; any old state without a counterpart is a finding. Include the matrix in the report.
+
 ## Structure and readability
 
 Prefer the smallest change that clarifies the behavior. Check whether a refactor reduces states and branches or merely moves complexity behind wrappers. Keep feature logic with its owning module and reuse canonical utilities.
