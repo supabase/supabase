@@ -20,14 +20,12 @@ import {
   pluckObjectFields,
   pluralize,
   prettifyJSON,
-  propsAreEqual,
   removeCommentsFromSql,
   removeJSONTrailingComma,
   snakeToCamel,
   stripMarkdownCodeBlocks,
   tablesToSQL,
   timeout,
-  tryParseInt,
   tryParseJson,
 } from './helpers'
 
@@ -134,32 +132,6 @@ describe('pluckObjectFields', () => {
     const result = pluckObjectFields({ a: 1, b: 2, c: 3 }, ['a', 'c'])
 
     expect(result).toEqual({ a: 1, c: 3 })
-  })
-})
-
-describe('tryParseInt', () => {
-  it('should return the parsed integer', () => {
-    const result = tryParseInt('123')
-
-    expect(result).toEqual(123)
-  })
-
-  it('should return undefined if the string is not a number', () => {
-    const result = tryParseInt('not a number')
-
-    expect(result).toBeUndefined()
-  })
-})
-
-describe('propsAreEqual', () => {
-  it('should return true if the props are equal', () => {
-    const result = propsAreEqual({ a: 1, b: 2 }, { a: 1, b: 2 })
-
-    expect(result).toBe(true)
-  })
-
-  it('should return false if the props are not equal', () => {
-    expect(propsAreEqual({ a: 1, b: 2 }, { a: 1, b: 3 })).toBe(false)
   })
 })
 

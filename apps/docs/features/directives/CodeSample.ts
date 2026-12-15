@@ -80,7 +80,7 @@ const booleanValidator = z.union([z.boolean(), z.string(), z.undefined()]).trans
   return false
 })
 
-const codeSampleExternalSchema = z.object({
+export const codeSampleExternalSchema = z.object({
   external: z.coerce.boolean().refine((v) => v === true),
   org: z.enum(ALLOW_LISTED_GITHUB_ORGS, {
     errorMap: () => ({ message: 'Org must be one of: ' + ALLOW_LISTED_GITHUB_ORGS.join(', ') }),
@@ -95,7 +95,7 @@ const codeSampleExternalSchema = z.object({
 })
 type ICodeSampleExternal = z.infer<typeof codeSampleExternalSchema> & AdditionalMeta
 
-const codeSampleInternalSchema = z.object({
+export const codeSampleInternalSchema = z.object({
   external: z.coerce
     .boolean()
     .refine((v) => v === false)
@@ -372,7 +372,7 @@ async function rewriteNodes(contentMap: Map<MdxJsxFlowElement, [CodeSampleMeta, 
   }
 }
 
-function matchLang(lang: string) {
+export function matchLang(lang: string) {
   switch (lang) {
     case 'tsx':
       return 'tsx'
@@ -403,7 +403,7 @@ function matchLang(lang: string) {
   }
 }
 
-function redactLines(
+export function redactLines(
   content: string,
   lines: [number, number, ...unknown[]][],
   lang: string | null,
