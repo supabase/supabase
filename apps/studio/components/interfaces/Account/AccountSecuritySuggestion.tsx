@@ -37,7 +37,7 @@ export const AccountSecuritySuggestion = ({
   >
     <div className="border-t">
       <RecoveryTaskRow
-        title="Add a password"
+        title="Email and password"
         description="Sign in with the email address already on your account."
         isComplete={false}
       >
