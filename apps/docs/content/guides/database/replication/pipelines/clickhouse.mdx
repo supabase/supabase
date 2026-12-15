@@ -98,7 +98,7 @@ ClickHouse background merges combine older row versions over time. Before a merg
 
 Pipelines uses at-least-once ingestion into ClickHouse, so recovery can append the same change again. The generated view provides query-time deduplication. Querying the base table without `FINAL` can count repeated versions. See [delivery guarantees](/docs/guides/database/replication/pipelines-faq#can-data-be-processed-more-than-once) for ordering and recovery limits.
 
-Removing deletion markers can make deleted rows reappear when older changes replay. Pipelines does not perform tombstone cleanup. For manual cleanup, follow the [ETL ClickHouse guide](https://github.com/supabase/etl/blob/main/crates/etl-destinations/src/clickhouse/README.md#replacingmergetree-default) to verify that no older changes can replay.
+Leave deletion markers in place. If you remove a marker and Pipelines sends an older version of the row again during recovery, a deleted row can reappear. Pipelines keeps these markers in the base table and the `__current` view hides deleted rows.
 
 ### MergeTree
 

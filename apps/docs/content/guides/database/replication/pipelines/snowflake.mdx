@@ -331,13 +331,13 @@ Both the companion view and custom current-state queries require:
 - An initial snapshot followed by uninterrupted publication coverage, including while replication is stopped. Keep publication actions, membership, and column selection unchanged, and do not use row filters.
 - All accepted history from that snapshot. Do not prune or manually edit events, or combine history from separate initial syncs.
 
-After incompatible key, schema, or publication changes, or lost history, [reset the affected table](/docs/guides/database/replication/pipelines-monitoring#restarting-tables) with the table selected for **Initial sync** to take a new snapshot. This erases the previous destination history. Restarting the replicator process or manually truncating a Snowflake table is not a substitute for a table reset.
+After incompatible key, schema, or publication changes, or lost history, [reset the affected table](/docs/guides/database/replication/pipelines-monitoring#restarting-tables) with the table selected for **Initial sync** to take a new snapshot. This erases the previous destination history. Restarting the pipeline won't rebuild missing history. Leave the managed Snowflake table intact.
 
 ### Customize queries and materialization
 
 For separately stored results, use Snowflake [dynamic tables](https://docs.snowflake.com/en/user-guide/overview-view-mview-dts) or [streams and tasks](https://docs.snowflake.com/en/user-guide/data-pipelines-intro). Create derived objects in a separate analytics schema. You control their refresh behavior, cost, and recovery; Pipelines updates only its managed companion view.
 
-Custom history processing must distinguish omitted values from explicit `NULL` values and protect against repeated processing. See the [ETL Snowflake reference](https://supabase.github.io/etl/reference/destinations/#snowflake) for the history format and custom query requirements.
+For current rows, build your query on the `_CURRENT` view. If you read the [change history](#append-only-change-history) directly, use `_cdc_missing_columns` to distinguish an unchanged value from an explicit `NULL`. Make sure running your processing job twice doesn't count the same changes twice.
 
 After a source truncate or table reset, rebuild separately stored results. Use the base history table for streams; replacing a managed companion view can make streams attached to it stale. Follow Snowflake's [change-tracking requirements](https://docs.snowflake.com/en/user-guide/streams-manage#explicitly-enable-change-tracking-on-the-underlying-tables).
 
