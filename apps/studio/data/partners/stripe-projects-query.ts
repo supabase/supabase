@@ -1,5 +1,4 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { components } from 'api-types'
 
 import { partnersKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
@@ -7,8 +6,6 @@ import { get, handleError } from '@/data/fetchers'
 type GetAccountRequestVariables = {
   arId?: string
 }
-
-export type AccountRequestDetails = components['schemas']['AccountRequestDetailsDto_Output']
 
 async function getAccountRequest({ arId }: GetAccountRequestVariables, signal?: AbortSignal) {
   if (!arId) throw new Error('Account request ID is required')

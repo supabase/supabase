@@ -90,6 +90,7 @@ const addPipelinesMock = (waitForResponse?: Promise<void>) =>
             destination_id: DESTINATION_ID,
             destination_name: 'My BigQuery Destination',
             replicator_id: 9001,
+            lifecycle_state: 'ready',
             config: {
               publication_name: 'supabase_realtime',
               table_sync_copy: { type: 'include_all_tables' },

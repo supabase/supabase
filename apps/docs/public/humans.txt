@@ -5,6 +5,7 @@ Supabase is 100% remote.
 Aaron Brooks
 Aaron Byrne
 Aaron Johnson
+Adam FitzGerald
 Adam Howard
 Adam Mohammed
 Adam Mokan
@@ -44,6 +45,7 @@ Ariuna K
 Arshdeep Singh
 Artur Zakirov
 Artyom Borissov
+Ashish Shah
 Avinash Sajjanshetty
 Aziz Quadri
 Barco Fourie
@@ -86,11 +88,11 @@ Chris Martin
 Chris Opland
 Chris Stockton
 Christian Funkhouser
+Christian Gonzalez
 Christian Melchior
 Claudiu Dragalina-Paraipan
 Clayton Kast
 Colin Goodheart-Smithe
-Colin Murray
 Colum Ferry
 Connor Davis
 Craig Cannon
@@ -180,8 +182,9 @@ Iryna Deans
 Isaac Dawson
 Ivan Vasilov
 Jack Secord
-Jagpreet Singh
+Jackson Reimers
 Jake Ng
+James Laska
 Jamie Boyd
 Jared Patterson
 Jason Farber
@@ -194,6 +197,7 @@ Jenny Kibiri
 Jeremias Menichelli
 Jess Fink
 Jess Shears
+Jesse Davies
 Jesse White
 Jim Brodeur
 Jim Chanco Jr
@@ -361,6 +365,7 @@ Samir Ketema
 Sana Cordeaux
 Santos Flores de Leon
 Sara Read
+Sarah Croft
 Sasi Kanumuri
 Satya Rohith Gannamanedi
 Satyanarayana Uppada
@@ -403,6 +408,7 @@ Tina Ha
 Tobias Pfeiffer
 Tom Ashley
 Tom G
+Tom McAtee
 Tomás Pozo
 Tomás Torgal
 Tomohiro Mitani
@@ -416,10 +422,12 @@ Warda Bibi
 Warwick Mitchell
 Wen Bo Xie
 Wendie Cheung
+Yann Bolliger
 Yann Braga
 Yara Lacerda
 Yorvi Arias
 Yuliya Marinova
+Yvan Sraka
 Zach Marinov
 Zoë Braddock
 Zsolt Pazmandy

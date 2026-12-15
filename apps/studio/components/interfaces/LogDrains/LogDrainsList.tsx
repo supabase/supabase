@@ -123,7 +123,7 @@ export function LogDrainsList({
                       'truncate max-w-96',
                       drain.description ? 'text-foreground-light' : 'text-foreground-muted'
                     )}
-                    title={drain.description}
+                    title={drain.description ?? ''}
                   >
                     {drain.description || '-'}
                   </TableCell>
@@ -148,6 +148,7 @@ export function LogDrainsList({
                         <Button
                           variant="text"
                           className="px-1 opacity-50 hover:opacity-100 bg-transparent! shrink-0"
+                          aria-label="More options"
                           icon={<MoreHorizontalIcon />}
                         />
                       </DropdownMenuTrigger>
