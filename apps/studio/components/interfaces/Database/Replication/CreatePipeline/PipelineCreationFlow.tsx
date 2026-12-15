@@ -190,7 +190,7 @@ export const PipelineCreationFlow = ({
   if (preferred.hasDatabaseRegionLookupFailed) statusMessage = 'Couldn’t load your database region.'
   else if (!isRegionReady) statusMessage = 'Loading pipeline creation…'
   else if (isCreatingSource) statusMessage = 'Preparing pipeline region…'
-  else if (regionError) statusMessage = 'Failed to prepare pipeline region.'
+  else if (regionError) statusMessage = 'Couldn’t set up your pipeline.'
 
   const status = (
     <p role="status" aria-label="Pipeline setup status" className="sr-only">

@@ -275,7 +275,7 @@ test('keeps the automatic placement locked through a failed region preparation a
   fillConnection()
 
   const continueButton = await continueFromConnection()
-  expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
+  expect(await screen.findByText('Couldn’t set up your pipeline')).toBeVisible()
   expect(continueButton).toBeDisabled()
   expect(screen.getByText('Frankfurt')).toBeVisible()
   expect(backend.validatedClusters).toEqual([])
@@ -310,7 +310,7 @@ test('falls back to the default region when the database region has no pipeline 
   fillConnection()
 
   await continueFromConnection()
-  expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
+  expect(await screen.findByText('Couldn’t set up your pipeline')).toBeVisible()
   expect(screen.getByText('Singapore')).toBeVisible()
   expect(backend.validatedClusters).toEqual([])
   backend.markSourceReady()
