@@ -6,11 +6,6 @@ import { BASE_PATH } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomMutationOptions } from '@/types'
 
-export type GenerateAttachmentURLsResponse = {
-  title: string
-  description: string
-}
-
 export type GenerateAttachmentURLsVariables = {
   filenames: string[]
   bucket?: 'support-attachments' | 'feedback-attachments' | 'dashboard-logs'
