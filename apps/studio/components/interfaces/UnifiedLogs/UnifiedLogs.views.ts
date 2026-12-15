@@ -196,12 +196,3 @@ export const isViewModified = (
     !isEqual(normalizedOptions(current.viewOptions), normalizedOptions(view.viewOptions))
   )
 }
-
-export const countActiveFilters = (view: LogsView): number => {
-  const count = (conditions: (FilterCondition | FilterGroup)[]): number =>
-    conditions.reduce(
-      (total, condition) => total + (isGroup(condition) ? count(condition.conditions) : 1),
-      0
-    )
-  return count(view.filters.conditions)
-}

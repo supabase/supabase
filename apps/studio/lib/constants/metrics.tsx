@@ -390,30 +390,3 @@ export const TIME_PERIODS_REPORTS = [
     interval: '1d',
   },
 ]
-
-export const TIME_PERIODS_INFRA = [
-  {
-    key: '10m',
-    label: 'Last 10 minutes',
-  },
-  {
-    key: '30m',
-    label: 'Last 30 minutes',
-  },
-  {
-    key: '1h',
-    label: 'Last hour',
-  },
-  {
-    key: '3h',
-    label: 'Last 3 hours',
-  },
-  {
-    key: '1d',
-    label: 'Last 24 hours',
-  },
-  {
-    key: '7d',
-    label: 'Last 7 days',
-  },
-]
