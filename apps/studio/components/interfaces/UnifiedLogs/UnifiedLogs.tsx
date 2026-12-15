@@ -158,7 +158,12 @@ export const UnifiedLogs = ({
   const track = useTrack()
   const [search, setSearch] = useQueryStates(SEARCH_PARAMS_PARSER)
   const showMultigresLogs = useShowMultigresLogs()
-  const { showPipelinesLogs, isLoading: isLoadingPipelinesLogs } = useShowPipelinesLogs()
+  const {
+    showPipelinesLogs,
+    isLoading: isLoadingPipelinesLogs,
+    isLoadingSources: isLoadingPipelineSources,
+  } = useShowPipelinesLogs()
+  const canQueryPipelinesLogs = showPipelinesLogs || isLoadingPipelineSources
   const canShowPipelinesLogs = showPipelinesLogs || isLoadingPipelinesLogs
   const { hasLoaded: flagsLoaded, isConfigCatStale } = useFeatureFlags()
   const computeEnabled = useFlag('compute')
@@ -279,9 +284,13 @@ export const UnifiedLogs = ({
     if (parameters.filter) {
       parameters.filter = gateLogTypeFilters(parameters.filter, queryLogTypeVisibility) ?? undefined
     }
-    parameters.logTypeVisibility = queryLogTypeVisibility
+    // Keep bookmarked pipeline filters while access loads, but query Pipelines only after project access is known.
+    parameters.logTypeVisibility = {
+      ...queryLogTypeVisibility,
+      pipelines: canQueryPipelinesLogs && queryLogTypeVisibility.pipelines !== false,
+    }
     return parameters
-  }, [search, scope, queryLogTypeVisibility])
+  }, [search, scope, queryLogTypeVisibility, canQueryPipelinesLogs])
   const urlFilterScope = JSON.stringify([projectRef, search.filter, search.date, scope])
   const parsedFilters = parseLogsFilterUrlParams(searchParameters.filter)
   const selectedLogTypes = [...parsedFilters, ...(scope?.filters ?? [])].filter(
