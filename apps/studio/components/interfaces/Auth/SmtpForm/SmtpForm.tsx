@@ -129,6 +129,8 @@ export const SmtpForm = () => {
   })
 
   const { isDirty } = form.formState
+  // Edits made while a save is in flight would be overwritten by the reset on success
+  const controlsDisabled = !canUpdateConfig || isUpdatingConfig
   const smtpHost = useWatch({ control: form.control, name: 'SMTP_HOST' })
   const enableSmtp = useWatch({ control: form.control, name: 'ENABLE_SMTP' })
 
@@ -285,7 +287,7 @@ export const SmtpForm = () => {
                           aria-label="Toggle SMTP"
                           checked={field.value}
                           onCheckedChange={field.onChange}
-                          disabled={!canUpdateConfig}
+                          disabled={controlsDisabled}
                         />
                       </FormControl>
                     </FormItemLayout>
@@ -316,7 +318,7 @@ export const SmtpForm = () => {
                                 <Input
                                   {...field}
                                   placeholder="noreply@yourdomain.com"
-                                  disabled={!canUpdateConfig}
+                                  disabled={controlsDisabled}
                                 />
                               </FormControl>
                             </FormItemLayout>
@@ -335,7 +337,7 @@ export const SmtpForm = () => {
                                 <Input
                                   {...field}
                                   placeholder="Your Name"
-                                  disabled={!canUpdateConfig}
+                                  disabled={controlsDisabled}
                                 />
                               </FormControl>
                             </FormItemLayout>
@@ -366,7 +368,7 @@ export const SmtpForm = () => {
                                 <Input
                                   {...field}
                                   placeholder="your.smtp.host.com"
-                                  disabled={!canUpdateConfig}
+                                  disabled={controlsDisabled}
                                 />
                               </FormControl>
                             </FormItemLayout>
@@ -406,7 +408,7 @@ export const SmtpForm = () => {
                                   value={field.value}
                                   onChange={(e) => field.onChange(e.target.value)}
                                   placeholder="587"
-                                  disabled={!canUpdateConfig}
+                                  disabled={controlsDisabled}
                                 />
                               </FormControl>
                             </FormItemLayout>
@@ -425,7 +427,7 @@ export const SmtpForm = () => {
                                 <Input
                                   {...field}
                                   placeholder="SMTP Username"
-                                  disabled={!canUpdateConfig}
+                                  disabled={controlsDisabled}
                                 />
                               </FormControl>
                             </FormItemLayout>
@@ -458,7 +460,7 @@ export const SmtpForm = () => {
                                       ? STORED_SECRET_PLACEHOLDER
                                       : undefined
                                   }
-                                  disabled={!canUpdateConfig}
+                                  disabled={controlsDisabled}
                                 />
                               </FormControl>
                             </FormItemLayout>
@@ -491,6 +493,7 @@ export const SmtpForm = () => {
                 <div className="flex items-center gap-x-2">
                   {isDirty && (
                     <Button
+                      disabled={isUpdatingConfig}
                       onClick={() => {
                         form.reset()
                       }}

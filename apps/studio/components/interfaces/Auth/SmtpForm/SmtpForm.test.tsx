@@ -47,13 +47,14 @@ function mockAuthConfig(overrides: Partial<AuthConfigResponse>) {
   })
 }
 
-function mockUpdateAuthConfig(onPatch: (body: unknown) => void) {
+function mockUpdateAuthConfig(onPatch: (body: unknown) => void, gate?: Promise<void>) {
   addAPIMock({
     method: 'patch',
     path: '/platform/auth/:ref/config',
     response: async ({ request }) => {
       const body = await request.json()
       onPatch(body)
+      await gate
       return HttpResponse.json<AuthConfigResponse>({ ...(body as object) } as AuthConfigResponse)
     },
   })
@@ -103,7 +104,34 @@ describe('SmtpForm', () => {
     await userEvent.click(saveButton)
 
     await waitFor(() => expect(patchBodies).toHaveLength(1))
-    await waitFor(() => expect(saveButton).toBeDisabled())
+    // Cancel only renders while the form is dirty, so this waits for the reset itself and not
+    // just the Save button's loading state.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull())
+    expect(saveButton).toBeDisabled()
     expect(screen.getByDisplayValue('Renamed sender')).toBeInTheDocument()
+  })
+
+  test('locks the fields while a save is in flight', async () => {
+    mockAuthConfig(SMTP_CONFIGURED_CONFIG)
+    let releaseSave: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      releaseSave = resolve
+    })
+    mockUpdateAuthConfig(() => {}, gate)
+
+    customRender(<SmtpForm />)
+
+    const senderName = await screen.findByDisplayValue('Example')
+    await userEvent.clear(senderName)
+    await userEvent.type(senderName, 'Renamed sender')
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => expect(senderName).toBeDisabled())
+    expect(screen.getByLabelText('Toggle SMTP')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+
+    releaseSave()
+
+    await waitFor(() => expect(senderName).toBeEnabled())
   })
 })
