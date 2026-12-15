@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { components } from 'api-types'
 import { toast } from 'sonner'
 
 import { profileKeys } from './keys'
@@ -8,8 +7,6 @@ import { organizationKeys } from '@/data/organizations/keys'
 import { permissionKeys } from '@/data/permissions/keys'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomMutationOptions } from '@/types'
-
-export type ProfileResponse = components['schemas']['ProfileResponse_Output']
 
 export async function createProfile() {
   const { data, error } = await post('/platform/profile')

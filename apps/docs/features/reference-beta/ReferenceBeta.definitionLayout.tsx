@@ -1,4 +1,5 @@
 import { CodeBlock } from '~/features/ui/CodeBlock/CodeBlock'
+import { PageCrumbs } from '~/layouts/PageCrumbs'
 import Link from 'next/link'
 import {
   Breadcrumb,
@@ -379,7 +380,18 @@ export function ReferenceBetaDefinitionLayout({ definition }: { definition: Defi
       title={meta.title}
       header={
         <header className="mb-12">
-          <div className="not-prose mb-8">
+          <PageCrumbs
+            crumbs={[
+              { name: 'Reference', url: '/reference-beta' },
+              {
+                name: library.meta.title,
+                url: referenceBetaHref(library.slug),
+                icon: library.meta.icon,
+              },
+              { name: meta.title, url: referenceBetaHref(library.slug, meta.id) },
+            ]}
+          />
+          <div className="not-prose mb-8 layout-v2:lg:hidden">
             <Breadcrumb>
               <BreadcrumbList className="text-foreground-lighter p-0">
                 <BreadcrumbItem>

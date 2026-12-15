@@ -20,6 +20,23 @@ type SearchRow = {
   content?: string | null
 }
 
+const USAGE = `# Supabase docs search
+
+Search the Supabase documentation. Returns ranked results as markdown.
+
+## Parameters
+
+- \`q\` (required): the search query.
+- \`limit\` (optional): the maximum number of results.
+- \`content=true\` (optional): inline each page's markdown in its result.
+
+## Example
+
+https://supabase.com/.well-known/search?q=auth
+`
+
+const markdownHeaders = { ...corsHeaders, 'Content-Type': MARKDOWN_CONTENT_TYPE }
+
 function formatScore(score: number) {
   return Math.min(1, Math.max(0, score / MAX_SEARCH_SCORE)).toFixed(3)
 }
@@ -52,6 +69,11 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
 
+    // A bare request is discovery (e.g. a crawler following ard.json), so describe the endpoint.
+    if (!searchParams.get('q')?.trim()) {
+      return new Response(USAGE, { headers: markdownHeaders })
+    }
+
     // Only forward what was provided, so search_v2 keeps owning the defaults (e.g. limit).
     const upstreamUrl = new URL(`${BASE_PATH}/api/search_v2`, request.url)
     for (const key of ['q', 'limit']) {
@@ -67,9 +89,7 @@ export async function GET(request: NextRequest) {
     }
 
     const rows = (await response.json()) as SearchRow[]
-    return new Response(formatSearchResults(rows), {
-      headers: { ...corsHeaders, 'Content-Type': MARKDOWN_CONTENT_TYPE },
-    })
+    return new Response(formatSearchResults(rows), { headers: markdownHeaders })
   } catch (error) {
     console.error('Error handling docs well-known search request:', error)
     Sentry.captureException(error, { tags: { route: 'well-known-search' } })

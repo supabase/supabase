@@ -44,6 +44,7 @@ Ariuna K
 Arshdeep Singh
 Artur Zakirov
 Artyom Borissov
+Ashish Shah
 Avinash Sajjanshetty
 Aziz Quadri
 Barco Fourie
@@ -179,7 +180,9 @@ Iryna Deans
 Isaac Dawson
 Ivan Vasilov
 Jack Secord
+Jackson Reimers
 Jake Ng
+James Laska
 Jamie Boyd
 Jared Patterson
 Jason Farber
@@ -192,6 +195,7 @@ Jenny Kibiri
 Jeremias Menichelli
 Jess Fink
 Jess Shears
+Jesse Davies
 Jesse White
 Jim Brodeur
 Jim Chanco Jr
@@ -402,6 +406,7 @@ Tina Ha
 Tobias Pfeiffer
 Tom Ashley
 Tom G
+Tom McAtee
 Tomás Pozo
 Tomás Torgal
 Tomohiro Mitani
