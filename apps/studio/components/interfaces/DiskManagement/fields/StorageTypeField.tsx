@@ -22,9 +22,9 @@ import { IO2_AVAILABLE_REGIONS } from '../DiskManagement.constants'
 import { DiskStorageSchemaType } from '../DiskManagement.schema'
 import { DISK_LIMITS, DISK_TYPE_OPTIONS, DiskType } from '../ui/DiskManagement.constants'
 import FormMessage from '../ui/FormMessage'
+import { useIsV3DiskModificationEnabled } from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
-import { useIsV3DiskModificationEnabled } from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 type StorageTypeFieldProps = {
