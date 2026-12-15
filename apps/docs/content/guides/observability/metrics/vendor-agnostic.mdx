@@ -16,22 +16,25 @@ The Supabase Metrics API is intentionally vendor-agnostic. Any collector that ca
 
 ## 1. Define the scrape job
 
-No matter which collector you use, you need to hit the Metrics API once per minute with HTTP Basic Auth:
+Add a scrape job that sends your scoped access token as a bearer token:
 
 ```yaml
 - job_name: supabase
   scrape_interval: 60s
-  metrics_path: /customer/v1/privileged/metrics
+  scrape_timeout: 15s
+  metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics
   scheme: https
-  basic_auth:
-    username: username
-    password: '<secret API key (sb_secret_...)>'
+  authorization:
+    type: Bearer
+    credentials: 'YOUR_ACCESS_TOKEN'
   static_configs:
     - targets:
-        - '<project-ref>.supabase.co:443'
+        - 'api.supabase.com:443'
       labels:
-        project: '<project-ref>'
+        project: 'YOUR_PROJECT_REF'
 ```
+
+The project ref is part of the path, so add one job for each project.
 
 ### Collector-specific notes
 
@@ -41,9 +44,9 @@ No matter which collector you use, you need to hit the Metrics API once per minu
 
 ## 2. Secure the credentials
 
-- Store the Secret API key in your secret manager (AWS Secrets Manager, GCP Secret Manager, Vault, etc.).
-- Rotate the key periodically via [Project Settings → API Keys](/dashboard/project/_/settings/api-keys) and update your collector.
-- If you need to give observability vendors access without exposing a broadly-scoped key, create a dedicated Secret API key for metrics-only automation.
+- Store the access token in a secret manager, such as AWS Secrets Manager, GCP Secret Manager, or Vault.
+- Give each observability vendor its own scoped access token with **Logs** set to **Read only**, so you can revoke one without affecting the others.
+- To rotate a token, create a new one at **Account Settings > Access Tokens**, update your collector, then delete the old token.
 
 ## 3. Downstream dashboards
 

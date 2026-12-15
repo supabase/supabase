@@ -11,8 +11,6 @@ export type FunctionsCombinedStatsVariables = {
   interval?: operations['FunctionsLogsController_getCombinedStats']['parameters']['query']['interval']
 }
 
-export type FunctionsCombinedStatsResponse = any
-
 export async function getFunctionsCombinedStats(
   { projectRef, functionId, interval }: FunctionsCombinedStatsVariables,
   signal?: AbortSignal

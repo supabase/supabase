@@ -113,7 +113,7 @@ export const useTableRowDeleteMutation = ({
           const resolutionCTA = `Set an on delete behavior on the foreign key relation \`${fkName}\` in the \`${referencingTable}\` table to automatically respond when row(s) are being deleted in the \`${sourceTable}\` table.`
 
           toast(initialMessage, {
-            description: <Markdown content={resolutionCTA} className="[&>p]:m-0" />,
+            description: <Markdown className="[&>p]:m-0">{resolutionCTA}</Markdown>,
             action: (
               <div className="w-full flex gap-x-2 mx-0! mt-3">
                 {/* [Joshen] Ideally we also are able to add this CTA but we can't guarantee this info without an on-demand fetch */}

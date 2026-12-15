@@ -8,7 +8,6 @@ import { describe, expect, test } from 'vitest'
 
 import { CreateDiskStorageSchema } from './DiskManagement.schema'
 import {
-  calculateBaselineIopsForComputeSize,
   calculateComputeSizeRequiredForIops,
   calculateDiskSizePrice,
   calculateIOPSPrice,
@@ -16,12 +15,29 @@ import {
   calculateMaxIopsForComputeSize,
   calculateMaxThroughput,
   calculateThroughputPrice,
+  canRightSizeDisk,
   mapAddOnVariantIdToComputeSize,
   mapComputeSizeNameToAddonVariantId,
 } from './DiskManagement.utils'
 import { DiskType } from './ui/DiskManagement.constants'
 
 describe('DiskManagement utils', () => {
+  describe('canRightSizeDisk', () => {
+    test('returns true when the disk is larger than 8 GB', () => {
+      expect(canRightSizeDisk(9)).toBe(true)
+      expect(canRightSizeDisk(200)).toBe(true)
+    })
+
+    test('returns false when the disk is 8 GB or smaller', () => {
+      expect(canRightSizeDisk(8)).toBe(false)
+      expect(canRightSizeDisk(1)).toBe(false)
+    })
+
+    test('returns false when the disk size is unknown', () => {
+      expect(canRightSizeDisk(undefined)).toBe(false)
+    })
+  })
+
   describe('mapComputeSizeNameToAddonVariantId', () => {
     test('maps known infra sizes to addon variant ids', () => {
       expect(mapComputeSizeNameToAddonVariantId('4xlarge')).toBe('ci_4xlarge')
@@ -44,14 +60,12 @@ describe('DiskManagement utils', () => {
     })
   })
 
-  describe('calculateBaselineIopsForComputeSize / calculateMaxIopsForComputeSize', () => {
+  describe('calculateMaxIopsForComputeSize', () => {
     test('returns 0 for invalid compute ids', () => {
-      expect(calculateBaselineIopsForComputeSize('invalid')).toBe(0)
       expect(calculateMaxIopsForComputeSize('invalid')).toBe(0)
     })
 
-    test('returns baseline and max for valid compute ids', () => {
-      expect(calculateBaselineIopsForComputeSize('ci_2xlarge')).toBe(12000)
+    test('returns max for valid compute ids', () => {
       expect(calculateMaxIopsForComputeSize('ci_2xlarge')).toBe(20000)
     })
   })

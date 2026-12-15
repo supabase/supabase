@@ -9,9 +9,10 @@ import {
   SEARCH_PARAMS_PARSER,
 } from './UnifiedLogs.constants'
 import {
+  isLogsFilterGroupValue,
+  type LogsFilter,
   logsFiltersToUrlParams,
   parseLogsFilterUrlParams,
-  type LogsFilter,
 } from './UnifiedLogs.filters'
 import { ColumnSchema, FacetMetadataSchema, querySearchParamsSchema } from './UnifiedLogs.schema'
 import type { QuerySearchParamsType, SearchParamsType, UnifiedLogsScope } from './UnifiedLogs.types'
@@ -58,6 +59,23 @@ export function getLogTypeVisibility(
 
 export const isOfferedFilter = (name: string, offeredFilters?: readonly string[]) =>
   !offeredFilters || offeredFilters.includes(name)
+
+/**
+ * Whether a table column filter belongs in the URL for a view that only offers some filters.
+ * Built-in filter fields must be offered; anything else (log attributes) always is. A group is
+ * offered only when every column in it is, since dropping one condition would narrow its OR.
+ */
+export const isOfferedColumnFilter = (
+  { id, value }: { id: string; value: unknown },
+  builtInFilterNames: readonly string[],
+  offeredFilters?: readonly string[]
+): boolean => {
+  const isOfferedColumn = (column: string) =>
+    !builtInFilterNames.includes(column) || isOfferedFilter(column, offeredFilters)
+  if (isLogsFilterGroupValue(value))
+    return value.filters.every(({ column }) => isOfferedColumn(column))
+  return isOfferedColumn(id)
+}
 
 export const serializeUnifiedLogsSearchParams = createSerializer(SEARCH_PARAMS_PARSER)
 
@@ -132,17 +150,6 @@ export const getFacetValueCount = (
 export const getFacetedUniqueValues = <TData>(facets?: Record<string, FacetMetadataSchema>) => {
   return (_table: TTable<TData>, columnId: string) => {
     return new Map(facets?.[columnId]?.rows?.map(({ value, total }) => [value, total]) || [])
-  }
-}
-
-export const getFacetedMinMaxValues = <TData>(facets?: Record<string, FacetMetadataSchema>) => {
-  return (_table: TTable<TData>, columnId: string) => {
-    const min = facets?.[columnId]?.min
-    const max = facets?.[columnId]?.max
-    if (typeof min === 'number' && typeof max === 'number') return [min, max]
-    if (typeof min === 'number') return [min, min]
-    if (typeof max === 'number') return [max, max]
-    return undefined
   }
 }
 
@@ -223,31 +230,6 @@ export function getLevelRowClassName(value: (typeof LEVELS)[number] | null | und
     default:
       return ''
   }
-}
-
-/**
- * Formats service type strings for display purposes
- * Handles special cases like "edge function" -> "Edge Function"
- * and applies proper capitalization to other service types
- */
-export function formatServiceTypeForDisplay(serviceType: string): string {
-  if (!serviceType) return ''
-
-  // Handle special cases
-  const specialCases: Record<string, string> = {
-    'edge function': 'Edge Function',
-    postgrest: 'PostgREST',
-    postgres: 'Postgres',
-    auth: 'Auth',
-    storage: 'Storage',
-    realtime: 'Realtime',
-    supavisor: 'Supavisor',
-    pgbouncer: 'PgBouncer',
-    multigres: 'Multigres',
-    pipelines: 'Pipelines',
-  }
-
-  return specialCases[serviceType.toLowerCase()] || serviceType
 }
 
 /**

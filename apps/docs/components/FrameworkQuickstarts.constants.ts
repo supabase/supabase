@@ -1,10 +1,11 @@
 import { isFeatureEnabled } from 'common/enabled-features'
 
 const {
+  sdkCsharp: sdkCsharpEnabled,
   sdkDart: sdkDartEnabled,
   sdkKotlin: sdkKotlinEnabled,
   sdkSwift: sdkSwiftEnabled,
-} = isFeatureEnabled(['sdk:dart', 'sdk:kotlin', 'sdk:swift'])
+} = isFeatureEnabled(['sdk:csharp', 'sdk:dart', 'sdk:kotlin', 'sdk:swift'])
 
 export const frameworks = [
   {
@@ -88,6 +89,32 @@ export const frameworks = [
     icon: '/docs/img/icons/flutter-icon',
     href: '/guides/getting-started/quickstarts/flutter',
     enabled: sdkDartEnabled,
+  },
+  {
+    name: 'ASP.NET Core',
+    icon: '/docs/img/icons/dotnet-icon',
+    href: '/guides/getting-started/quickstarts/aspnet-core',
+    enabled: sdkCsharpEnabled,
+  },
+  {
+    name: 'Unity',
+    icon: '/docs/img/icons/unity-icon',
+    href: '/guides/getting-started/quickstarts/unity',
+    hasLightIcon: true,
+    enabled: sdkCsharpEnabled,
+  },
+  {
+    name: 'Blazor WebAssembly',
+    icon: '/docs/img/icons/dotnet-blazor-icon',
+    href: '/guides/getting-started/quickstarts/blazor-webassembly',
+    hasLightIcon: true,
+    enabled: sdkCsharpEnabled,
+  },
+  {
+    name: '.NET MAUI',
+    icon: '/docs/img/icons/dotnet-maui-icon.png',
+    href: '/guides/getting-started/quickstarts/dotnet-maui',
+    enabled: sdkCsharpEnabled,
   },
   {
     name: 'Python',

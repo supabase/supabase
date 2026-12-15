@@ -8,11 +8,11 @@ import {
   Loader2Icon,
   MinusCircleIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { cn, HoverCard, HoverCardContent, HoverCardTrigger, InfoIcon } from 'ui'
 
 import { useUnifiedLogsPreview } from '../App/FeaturePreview/FeaturePreviewContext'
 import type { ProjectServiceStatus } from './ServiceStatus.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { SingleStat } from '@/components/ui/SingleStat'
 import { branchesQueryOptions } from '@/data/branches/branches-query'
@@ -391,7 +391,7 @@ export const ServiceStatus = () => {
           }
 
           return (
-            <Link
+            <DynamicLink
               href={`/project/${ref}${service.logsUrl}`}
               key={service.name}
               className={cn(SERVICE_ROW_CLASS, 'transition group relative hover:bg-surface-300')}
@@ -401,7 +401,7 @@ export const ServiceStatus = () => {
                 <span className="text-xs text-foreground">View logs</span>
                 <ChevronRightIcon size={14} className="text-foreground" />
               </div>
-            </Link>
+            </DynamicLink>
           )
         })}
         {!allServicesOperational && (

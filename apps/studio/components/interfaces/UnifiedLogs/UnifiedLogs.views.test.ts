@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import {
   applyView,
-  countActiveFilters,
   isViewModified,
   LOGS_VIEW_VERSION,
   serializeView,
@@ -136,15 +135,19 @@ describe('applyView', () => {
     expect(dropped).toEqual(expect.arrayContaining(['level', 'user', 'sort.desc', 'date']))
   })
 
-  it('drops a nested filter group and reports it instead of throwing', () => {
+  it('drops an empty or non-OR nested group and reports it instead of throwing', () => {
     const view = toView({
-      name: 'Has nested group',
+      name: 'Has bad groups',
       logSource: 'edge_logs',
       filters: {
         logicalOperator: 'AND',
         conditions: [
           { propertyName: 'level', operator: '=', value: 'error' },
           { logicalOperator: 'OR', conditions: [] },
+          {
+            logicalOperator: 'AND',
+            conditions: [{ propertyName: 'status', operator: '<>', value: '200' }],
+          },
         ],
       },
       viewOptions: {},
@@ -152,8 +155,60 @@ describe('applyView', () => {
 
     const { params, dropped } = applyView(view, { filterableNames })
 
-    expect(dropped).toContain('(nested group)')
+    expect(dropped).toEqual(['(filter group)', '(filter group)'])
     expect(params.filter).toEqual(['level:eq:error'])
+  })
+
+  it('drops a whole OR group when one of its conditions is unusable', () => {
+    const view = toView({
+      name: 'Group with top-level-only column',
+      logSource: 'edge_logs',
+      filters: {
+        logicalOperator: 'AND',
+        conditions: [
+          {
+            logicalOperator: 'OR',
+            conditions: [
+              { propertyName: 'log_type', operator: '=', value: 'auth' },
+              { propertyName: 'status', operator: '<>', value: '200' },
+            ],
+          },
+        ],
+      },
+      viewOptions: {},
+    })
+
+    const { params, dropped } = applyView(view, { filterableNames })
+
+    expect(dropped).toEqual(['(filter group)'])
+    expect(params.filter).toEqual([])
+  })
+
+  it('round-trips an OR group alongside flat filters', () => {
+    const filter = ['level:eq:error', 'group:or:status:neq:200,pathname:neq:%2Fhealth']
+    const draft = serializeView({
+      name: 'Hide healthy health checks',
+      logSource: 'edge_logs',
+      search: { filter },
+    })
+
+    expect(draft.filters).toEqual({
+      logicalOperator: 'AND',
+      conditions: [
+        { propertyName: 'level', operator: '=', value: 'error' },
+        {
+          logicalOperator: 'OR',
+          conditions: [
+            { propertyName: 'status', operator: '<>', value: '200' },
+            { propertyName: 'pathname', operator: '<>', value: '/health' },
+          ],
+        },
+      ],
+    })
+
+    const { params, dropped } = applyView(toView(draft), { filterableNames })
+    expect(dropped).toEqual([])
+    expect(params.filter).toEqual(filter)
   })
 
   it('round-trips custom attributes and legacy dynamic filters', () => {
@@ -214,46 +269,5 @@ describe('isViewModified', () => {
     )
 
     expect(isViewModified(view, { ...baseSearch, show_connection_logs: true })).toBe(true)
-  })
-})
-
-describe('countActiveFilters', () => {
-  it('counts flat conditions', () => {
-    const view = toView(
-      serializeView({ name: 'My view', logSource: 'edge_logs', search: baseSearch })
-    )
-
-    expect(countActiveFilters(view)).toBe(2)
-  })
-
-  it('returns 0 for no filters', () => {
-    const view = toView(
-      serializeView({ name: 'Empty', logSource: 'edge_logs', search: { filter: [] } })
-    )
-
-    expect(countActiveFilters(view)).toBe(0)
-  })
-
-  it('recurses into nested groups', () => {
-    const view = toView({
-      name: 'Nested',
-      logSource: 'edge_logs',
-      filters: {
-        logicalOperator: 'AND',
-        conditions: [
-          { propertyName: 'level', operator: '=', value: 'error' },
-          {
-            logicalOperator: 'OR',
-            conditions: [
-              { propertyName: 'method', operator: '=', value: 'GET' },
-              { propertyName: 'method', operator: '=', value: 'POST' },
-            ],
-          },
-        ],
-      },
-      viewOptions: {},
-    })
-
-    expect(countActiveFilters(view)).toBe(3)
   })
 })

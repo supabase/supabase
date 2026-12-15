@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Generates the Vercel bulk redirects file for apps/docs from lib/redirects/static-redirects.json.
 //
-// Every /docs/guides/ entry also gets a `.md` variant. The output is sorted by base path,
-// with each base entry directly before its `.md` variant.
+// Every /docs/guides/ entry also gets a `.md` variant. Internal destinations get `.md` appended.
+// External destinations keep the same URL, because the external site has no `.md` form. The
+// output is sorted by base path, with each base entry directly before its `.md` variant.
 //
 // Usage:
 //   pnpm run redirects:generate
@@ -36,10 +37,10 @@ const withMd = (destination) => {
 }
 
 const variants = source
-  .filter((r) => r.source.startsWith('/docs/guides/') && r.destination.startsWith('/'))
+  .filter((r) => r.source.startsWith('/docs/guides/'))
   .map((r) => ({
     source: `${r.source}.md`,
-    destination: withMd(r.destination),
+    destination: r.destination.startsWith('/') ? withMd(r.destination) : r.destination,
     permanent: r.permanent,
   }))
 for (const variant of variants) {

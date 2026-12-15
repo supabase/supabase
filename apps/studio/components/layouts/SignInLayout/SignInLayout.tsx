@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { getAccessToken } from 'common'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { PropsWithChildren, useEffect, useState } from 'react'
 import { tweets } from 'shared-data'
 import { cn } from 'ui'
@@ -15,14 +14,17 @@ import {
 } from '@/components/layouts/InterstitialLayout'
 import { DisabledUntilHydrated } from '@/components/ui/DisabledUntilHydrated'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { IdentityProviderIcon } from '@/components/ui/ProviderIcon'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useInboundBranding } from '@/hooks/misc/useInboundBranding'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 import { getProviderDisplay } from '@/lib/external-identity-providers'
 import { auth, buildPathWithParams, getReturnToPath } from '@/lib/gotrue'
+import { navigateToUrl } from '@/lib/navigation'
 
 type Quote = {
   text: string
@@ -68,7 +70,8 @@ export const SignInLayout = ({
   hasStatusBanner = false,
   children,
 }: PropsWithChildren<SignInLayoutProps>) => {
-  const router = useRouter()
+  const navigate = useNavigate()
+  const routePattern = useRoutePattern()
   const queryClient = useQueryClient()
   const statusBanner = useStatusBanner({ signedOut: true })
   const showIncidentBanner = hasStatusBanner && statusBanner.type !== 'hidden'
@@ -115,22 +118,22 @@ export const SignInLayout = ({
 
           if (data) {
             // we're already where we need to be
-            if (router.pathname === '/sign-in-recovery-code') {
+            if (routePattern === '/sign-in-recovery-code') {
               return
             }
             // we're already where we need to be
-            if (router.pathname === '/sign-in-mfa') {
+            if (routePattern === '/sign-in-mfa') {
               return
             }
             if (data.currentLevel !== data.nextLevel) {
               const redirectTo = buildPathWithParams('/sign-in-mfa')
-              router.replace(redirectTo)
+              void navigateToUrl(navigate, redirectTo, { replace: true })
               return
             }
           }
 
           await queryClient.resetQueries()
-          if (!isUnmounted) router.push(getReturnToPath())
+          if (!isUnmounted) void navigateToUrl(navigate, getReturnToPath())
         }
       })
       .catch(() => {}) // catch all errors thrown by auth methods
@@ -224,7 +227,7 @@ export const SignInLayout = ({
           <nav className="relative flex items-center justify-between sm:h-10">
             <div className="flex items-center grow shrink-0 lg:grow-0">
               <div className="flex items-center justify-between w-full md:w-auto">
-                <Link href={logoLinkToMarketingSite ? marketingSiteUrl : '/organizations'}>
+                <DynamicLink href={logoLinkToMarketingSite ? marketingSiteUrl : '/organizations'}>
                   <img
                     src={`${BASE_PATH}/img/supabase-light.svg`}
                     alt="Supabase Logo"
@@ -235,7 +238,7 @@ export const SignInLayout = ({
                     alt="Supabase Logo"
                     className={cn('hidden dark:block', largeLogo ? 'h-[48px]' : 'h-[24px]')}
                   />
-                </Link>
+                </DynamicLink>
               </div>
             </div>
 

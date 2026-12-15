@@ -2,7 +2,6 @@ import { queryOptions } from '@tanstack/react-query'
 
 import { listBucketObjects } from './bucket-objects-list-mutation'
 import { storageKeys } from './keys'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 /** Number of objects requested per folder listing */
 const PAGE_LIMIT = 1000
@@ -28,8 +27,6 @@ export type BucketFoldersData = {
   /** True when the crawl hit its limits, so `folders` is only part of the bucket */
   isTruncated: boolean
 }
-
-export type BucketFoldersError = StudioError
 
 /** Pages through a single folder, counting each page fetched against the shared `listingsState` */
 const listFolderNames = async (

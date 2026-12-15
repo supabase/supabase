@@ -1,4 +1,5 @@
 import type { OAuthClient } from '@supabase/supabase-js'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import {
   EditIcon,
@@ -9,7 +10,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -247,7 +247,9 @@ export const OAuthAppsList = () => {
             description="Enable OAuth Server to make your project act as an identity provider for third-party applications."
             actions={
               <Button asChild>
-                <Link href={`/project/${projectRef}/auth/oauth-server`}>OAuth Server Settings</Link>
+                <Link to="/project/$ref/auth/oauth-server" params={{ ref: projectRef ?? '_' }}>
+                  OAuth Server Settings
+                </Link>
               </Button>
             }
           />

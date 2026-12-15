@@ -1,8 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Image from 'next/image'
-import Link from 'next/link'
 import { Alert, AlertTitle, Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import {
@@ -71,15 +70,15 @@ export const CostControl = () => {
             </div>
             <div className="space-y-2">
               <p className="text-sm text-foreground-light m-0">More information</p>
-              <Link
+              <a
                 href={`${DOCS_URL}/guides/platform/cost-control#spend-cap`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noreferrer noopener"
                 className="flex items-center space-x-2 opacity-50 hover:opacity-100 transition"
               >
                 <span className="text-sm">Spend cap</span>
                 <ExternalLinkIcon size={16} strokeWidth={1.5} />
-              </Link>
+              </a>
             </div>
           </PageSectionSummary>
         </PageSectionMeta>
@@ -131,7 +130,8 @@ export const CostControl = () => {
                               will never become unresponsive. Only when your
                             </span>{' '}
                             <Link
-                              href={`/org/${slug}/usage`}
+                              to="/org/$slug/usage"
+                              params={{ slug: slug ?? '_' }}
                               className="text-green-900 transition hover:text-green-1000"
                             >
                               included usage
@@ -151,8 +151,9 @@ export const CostControl = () => {
                   <div className="flex flex-col md:flex-row gap-6">
                     <div>
                       <div className="rounded-md bg-surface-200 w-[160px] h-[96px] shadow-sm">
-                        <Image
-                          alt="Spend Cap"
+                        <img
+                          alt=""
+                          aria-hidden="true"
                           width={160}
                           height={96}
                           src={

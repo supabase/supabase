@@ -89,39 +89,6 @@ export function getLogsSql(
 }
 
 /**
- * Formats a timestamp to a human readable format in UTC
- *
- * @param timestamp - The timestamp to format
- * @param returnUtc - Whether to return the timestamp in UTC
- * @param format - The format to use for the timestamp
- * @returns The formatted timestamp string
- */
-export const formatTimestamp = (
-  timestamp: number | string,
-  { returnUtc = false, format = 'MMM D, h:mma' }: { returnUtc?: boolean; format?: string } = {}
-) => {
-  try {
-    const isSeconds = String(timestamp).length === 10
-    const isMicroseconds = String(timestamp).length === 16
-
-    const timestampInMs = isSeconds
-      ? Number(timestamp) * 1000
-      : isMicroseconds
-        ? Number(timestamp) / 1000
-        : Number(timestamp)
-
-    if (returnUtc) {
-      return dayjs.utc(timestampInMs).format(format)
-    } else {
-      return dayjs(timestampInMs).format(format)
-    }
-  } catch (error) {
-    console.error(error)
-    return 'Invalid Date'
-  }
-}
-
-/**
  * Extracts distinct status codes from log data rows
  */
 export function extractStatusCodesFromData(data: any[]): string[] {
@@ -190,32 +157,6 @@ export function getStatusClassCounts(rows: Record<string, unknown>[]) {
   }
 
   return { warnings, errors }
-}
-
-/**
- * Extract distinct string values for a given field from data rows
- */
-export function extractDistinctValuesFromData(data: any[], field: string): string[] {
-  const values = new Set<string>()
-  data.forEach((item: any) => {
-    if (item[field] !== undefined && item[field] !== null) {
-      values.add(String(item[field]))
-    }
-  })
-  return Array.from(values).sort()
-}
-
-/**
- * Generates chart attributes from a list of category values
- */
-export function generateCategoryAttributes(
-  values: string[],
-  labelResolver?: (v: string) => string
-) {
-  return values.map((v) => ({
-    attribute: v,
-    label: labelResolver ? labelResolver(v) : v,
-  }))
 }
 
 /**

@@ -1,3 +1,4 @@
+import { escapeIlikeLiteral } from '../../../helpers'
 import { joinSqlFragments, literal, safeSql, type SafeSqlFragment } from '../../../pg-format'
 
 export const getEntityTypesSQL = ({
@@ -9,6 +10,7 @@ export const getEntityTypesSQL = ({
   parentId,
   limit,
   page,
+  enrich = false,
 }: {
   schemas: Array<string>
   search?: string
@@ -18,6 +20,11 @@ export const getEntityTypesSQL = ({
   parentId?: number
   limit: number
   page: number
+  /**
+   * Adds column count, and for tables a row estimate and size. Computed in a lateral join over
+   * the already-paged rows, so cost scales with `limit`, not with the number of relations.
+   */
+  enrich?: boolean
 }): SafeSqlFragment => {
   const innerOrderBy =
     sort === 'alphabetical' ? safeSql`c.relname asc` : safeSql`"type_sort" asc, c.relname asc`
@@ -29,13 +36,37 @@ export const getEntityTypesSQL = ({
   // Partitions can live in any schema, so a parent's partitions aren't restricted to `schemas`
   const schemaClause =
     parentId !== undefined ? safeSql`` : safeSql`and nc.nspname in (${schemaList})`
-  const searchClause = search ? safeSql`and c.relname ilike ${literal(`%${search}%`)}` : safeSql``
+  const searchClause = search
+    ? safeSql`and c.relname ilike ${literal(`%${escapeIlikeLiteral(search)}%`)}`
+    : safeSql``
   const partitionClause = excludePartitions ? safeSql`and not c.relispartition` : safeSql``
 
   const parentClause =
     parentId !== undefined
       ? safeSql`and c.oid in (select inhrelid from pg_inherits where inhparent = ${literal(parentId)}::oid)`
       : safeSql``
+
+  const enrichedFields = enrich
+    ? safeSql`,
+            'columns_count', e.columns_count,
+            'live_rows_estimate', e.live_rows_estimate,
+            'bytes', e.bytes,
+            'size', pg_size_pretty(e.bytes)`
+    : safeSql``
+  const enrichedJoin = enrich
+    ? safeSql`
+      left join lateral (
+        select
+          (
+            select count(*)::int
+            from pg_attribute a
+            where a.attrelid = r.id::oid and a.attnum > 0 and not a.attisdropped
+          ) as columns_count,
+          -- Size and row estimate are only shown for tables, so skip them for other relkinds
+          case when r.type in ('r', 'p') then pg_total_relation_size(r.id::oid) end as bytes,
+          case when r.type in ('r', 'p') then pg_stat_get_live_tuples(r.id::oid) end as live_rows_estimate
+      ) e on true`
+    : safeSql``
 
   return safeSql`
     with records as (
@@ -88,13 +119,13 @@ export const getEntityTypesSQL = ({
             'type', r.type,
             'comment', r.comment,
             'rls_enabled', r.rls_enabled,
-            'is_partition', r.is_partition
+            'is_partition', r.is_partition${enrichedFields}
           )
           order by ${outerOrderBy}
         ), '[]'::jsonb),
         'count', coalesce(min(r.count), 0)
       ) "data"
-    from records r;
+    from records r${enrichedJoin};
   `
 }
 
