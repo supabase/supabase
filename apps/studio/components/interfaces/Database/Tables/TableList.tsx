@@ -67,8 +67,8 @@ import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { navigateToUrl } from '@/lib/navigation'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 // Child partitions can only be these types (foreign tables serve e.g. archival partitions)
 const PARTITION_ENTITY_TYPES = [

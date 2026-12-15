@@ -6,9 +6,9 @@ import { useCallback, useEffect } from 'react'
 import { resolveDiffKeyAction } from './SQLEditor.utils'
 import { useSQLEditorContext } from './SQLEditorContext'
 import { detectOS } from '@/lib/helpers'
-import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 type UseSqlEditorShortcutsArgs = {
   isDiffOpen: boolean
