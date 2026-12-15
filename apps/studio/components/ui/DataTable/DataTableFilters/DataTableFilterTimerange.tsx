@@ -5,7 +5,10 @@ import type { DataTableTimerangeFilterField } from '../DataTable.types'
 import { isArrayOfDates } from '../DataTable.utils'
 import { useDataTable } from '../providers/DataTableProvider'
 import { REPORTS_DATEPICKER_HELPERS } from '@/components/interfaces/Reports/Reports.constants'
-import { findMatchingDateHelper } from '@/components/interfaces/Settings/Logs/Logs.datePickerHelpers'
+import {
+  findMatchingDateHelper,
+  formatRelativeDuration,
+} from '@/components/interfaces/Settings/Logs/Logs.datePickerHelpers'
 import {
   DatePickerValue,
   LogsDatePicker,
@@ -18,6 +21,7 @@ export function DataTableFilterTimerange<TData>({
   value: _value,
   variant = 'popover',
   onChange,
+  durationSeconds,
 }: DataTableTimerangeFilterField<TData> & {
   variant?: 'popover' | 'inline'
   onChange?: (range: [Date, Date]) => void
@@ -62,6 +66,15 @@ export function DataTableFilterTimerange<TData>({
 
   // Get current selected DatePickerValue based on the date range
   const getCurrentDatePickerValue = (): DatePickerValue => {
+    if (!date && durationSeconds != null) {
+      const end = Date.now()
+      return {
+        from: new Date(end - durationSeconds * 1000).toISOString(),
+        to: new Date(end).toISOString(),
+        text: formatRelativeDuration(durationSeconds),
+        isHelper: true,
+      }
+    }
     if (!date?.from || !date?.to) {
       // Default to last 60 minutes
       const defaultHelper =

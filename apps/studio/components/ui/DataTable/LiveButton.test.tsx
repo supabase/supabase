@@ -7,19 +7,19 @@ import {
   type SortingState,
 } from '@tanstack/react-table'
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
-import { parseAsBoolean, parseAsString } from 'nuqs'
 import { useState } from 'react'
+import { ResizablePanelGroup } from 'ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DataTableFilterResetButton } from './DataTableFilters/DataTableFilterResetButton'
+import { DataTableFilterTimerange } from './DataTableFilters/DataTableFilterTimerange'
+import { FilterSideBar } from './FilterSideBar'
 import { LiveButton } from './LiveButton'
 import { DataTableProvider } from './providers/DataTableProvider'
+import { SEARCH_PARAMS_PARSER } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
 import { customRender } from '@/tests/lib/custom-render'
 
-const searchParamsParser = {
-  live: parseAsBoolean.withDefault(false),
-  date: parseAsString,
-  sort: parseAsString,
-}
+const searchParamsParser = SEARCH_PARAMS_PARSER
 const columns = [{ accessorKey: 'date' }]
 const data = [{ date: '2025-01-01' }, { date: '2026-01-01' }]
 type PollResult = { isCatchingUp: boolean }
@@ -27,9 +27,13 @@ type PollResult = { isCatchingUp: boolean }
 function LiveTable({
   fetchPreviousPage,
   hasDateControls = false,
+  durationSeconds,
+  onReset,
 }: {
   fetchPreviousPage: () => Promise<PollResult>
   hasDateControls?: boolean
+  durationSeconds?: number
+  onReset?: () => void
 }) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(
     hasDateControls ? [{ id: 'date', value: '2025' }] : []
@@ -60,6 +64,33 @@ function LiveTable({
       isLoadingCounts={false}
     >
       <LiveButton onPoll={fetchPreviousPage} searchParamsParser={searchParamsParser} />
+      {onReset && (
+        <>
+          <ResizablePanelGroup orientation="horizontal">
+            <FilterSideBar
+              isFilterBarOpen
+              setIsFilterBarOpen={() => {}}
+              hasAdditionalFilters={durationSeconds !== undefined}
+              onReset={onReset}
+            />
+          </ResizablePanelGroup>
+          <DataTableFilterResetButton
+            type="timerange"
+            value="date"
+            label="Time range"
+            durationSeconds={durationSeconds}
+            onClear={onReset}
+          />
+        </>
+      )}
+      {durationSeconds !== undefined && (
+        <DataTableFilterTimerange
+          type="timerange"
+          value="date"
+          label="Time range"
+          durationSeconds={durationSeconds}
+        />
+      )}
       <ul aria-label="Log dates">
         {table.getRowModel().rows.map((row) => (
           <li key={row.id}>{row.original.date}</li>
@@ -90,16 +121,21 @@ describe('LiveButton', () => {
   it('enables live mode and clears date-based table controls', async () => {
     const onUrlUpdate = vi.fn()
     customRender(<LiveTable fetchPreviousPage={fetchPreviousPage} hasDateControls />, {
-      nuqs: { hasMemory: true, searchParams: '?date=2025&sort=date.desc', onUrlUpdate },
+      nuqs: {
+        hasMemory: true,
+        searchParams: '?date=1735689600000-1735689610000&sort=date.desc',
+        onUrlUpdate,
+      },
     })
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['2025-01-01'])
 
     fireEvent.click(screen.getByRole('button', { name: 'Live' }))
     await act(() => vi.advanceTimersByTimeAsync(1))
 
-    expect(onUrlUpdate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ queryString: '?live=true' })
-    )
+    const updated = new URLSearchParams(onUrlUpdate.mock.lastCall?.[0].queryString)
+    expect(updated.get('live')).toBe('true')
+    expect(updated.get('durationSeconds')).toBe('10')
+    expect(updated.has('date')).toBe(false)
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       '2025-01-01',
       '2026-01-01',
@@ -108,7 +144,10 @@ describe('LiveButton', () => {
   })
 
   it('stops polling after live mode is disabled', async () => {
-    renderLiveTable()
+    const onUrlUpdate = vi.fn()
+    customRender(<LiveTable fetchPreviousPage={fetchPreviousPage} />, {
+      nuqs: { hasMemory: true, searchParams: '?live=true&durationSeconds=10', onUrlUpdate },
+    })
     await act(async () => {})
     expect(fetchPreviousPage).toHaveBeenCalledTimes(1)
 
@@ -116,6 +155,56 @@ describe('LiveButton', () => {
     await act(() => vi.advanceTimersByTimeAsync(30_000))
 
     expect(fetchPreviousPage).toHaveBeenCalledTimes(1)
+    const updated = new URLSearchParams(onUrlUpdate.mock.lastCall?.[0].queryString)
+    expect(updated.get('durationSeconds')).toBe('10')
+    expect(updated.has('date')).toBe(false)
+  })
+
+  it('keeps the implicit default scope when enabling live mode', async () => {
+    const onUrlUpdate = vi.fn()
+    customRender(<LiveTable fetchPreviousPage={fetchPreviousPage} />, {
+      nuqs: { hasMemory: true, onUrlUpdate },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Live' }))
+    await act(() => vi.advanceTimersByTimeAsync(1))
+    const updated = new URLSearchParams(onUrlUpdate.mock.lastCall?.[0].queryString)
+    expect(updated.get('live')).toBe('true')
+    expect(updated.has('durationSeconds')).toBe(false)
+  })
+
+  it.each([
+    [1, 'Last 1 second'],
+    [10, 'Last 10 seconds'],
+  ] as const)('labels the selected %s-second duration while paused', (durationSeconds, label) => {
+    customRender(
+      <LiveTable fetchPreviousPage={fetchPreviousPage} durationSeconds={durationSeconds} />,
+      {
+        nuqs: { hasMemory: true, searchParams: `?durationSeconds=${durationSeconds}` },
+      }
+    )
+    expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
+    expect(fetchPreviousPage).not.toHaveBeenCalled()
+  })
+
+  it('exposes reset for duration-only filters and forwards mouse and keyboard clears', () => {
+    const reset = vi.fn()
+    customRender(
+      <LiveTable fetchPreviousPage={fetchPreviousPage} durationSeconds={10} onReset={reset} />,
+      {
+        nuqs: { hasMemory: true, searchParams: '?durationSeconds=10' },
+      }
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(reset).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Clear time range' }))
+    expect(reset).toHaveBeenCalledTimes(2)
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Clear time range' }), {
+      key: 'Enter',
+      code: 'Enter',
+    })
+    expect(reset).toHaveBeenCalledTimes(3)
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape', ctrlKey: true })
+    expect(reset).toHaveBeenCalledTimes(4)
   })
 
   it('continues catching up after 250ms and returns to the idle interval when caught up', async () => {

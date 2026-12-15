@@ -15,7 +15,7 @@ import {
 import { IS_PLATFORM, LOCAL_STORAGE_KEYS, useFeatureFlags, useFlag, useParams } from 'common'
 import { Loader2Icon, PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react'
 import { useQueryStates } from 'nuqs'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
   ChartConfig,
@@ -70,6 +70,7 @@ import { useUnifiedLogsChartQuery } from '@/data/logs/unified-logs-chart-query'
 import { useUnifiedLogsCountQuery } from '@/data/logs/unified-logs-count-query'
 import { useUnifiedLogsInfiniteQuery } from '@/data/logs/unified-logs-infinite-query'
 import { mergeUnifiedLogs, useUnifiedLogsLiveQuery } from '@/data/logs/unified-logs-live-query'
+import { filterUnifiedLogsWindow } from '@/data/logs/unified-logs-time-range'
 import { deduplicateUnifiedLogs } from '@/data/logs/unified-logs.utils'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useShowMultigresLogs } from '@/hooks/misc/useShowMultigresLogs'
@@ -172,7 +173,11 @@ export const UnifiedLogs = () => {
     }
     return parameters
   }, [search, showMultigresLogs, computeAvailability.canQueryCompute])
-  const urlFilterScope = JSON.stringify([searchParameters.filter, searchParameters.date])
+  const urlFilterScope = JSON.stringify([
+    searchParameters.filter,
+    searchParameters.date,
+    searchParameters.durationSeconds,
+  ])
 
   useEffect(() => setLocalFilterOrigin(null), [urlFilterScope])
 
@@ -239,8 +244,23 @@ export const UnifiedLogs = () => {
   }, [unifiedLogsData?.pages])
   const flatData = useMemo(() => {
     const rows = [...rawFlatData, ...(liveQuery.data?.rows ?? [])]
-    return search.sort ? deduplicateUnifiedLogs(rows) : mergeUnifiedLogs(rows)
-  }, [liveQuery.data?.rows, rawFlatData, search.sort])
+    const anchor = Math.max(
+      unifiedLogsData?.pages[0]?.prevCursor ?? 0,
+      liveQuery.data?.latestSuccessfulEnd ?? 0
+    )
+    let effectiveDurationSeconds = search.durationSeconds
+    if (search.date) effectiveDurationSeconds = null
+    else if (liveQuery.data) effectiveDurationSeconds ??= 3600
+    const visible = filterUnifiedLogsWindow(rows, effectiveDurationSeconds, anchor || undefined)
+    return search.sort ? deduplicateUnifiedLogs(visible) : mergeUnifiedLogs(visible)
+  }, [
+    liveQuery.data,
+    rawFlatData,
+    search.sort,
+    search.date,
+    search.durationSeconds,
+    unifiedLogsData?.pages,
+  ])
   const liveMode = useLiveMode(flatData)
 
   const totalDBRowCount = counts?.totalRowCount
@@ -325,6 +345,13 @@ export const UnifiedLogs = () => {
 
   // Will need to refactor this bit
   // - Each facet just handles its own state, rather than getting passed down like this
+  const clearRollingDuration = useCallback(() => {
+    if (search.durationSeconds != null) setSearch({ durationSeconds: null, live: null })
+  }, [search.durationSeconds, setSearch])
+  const resetFilters = () => {
+    table.resetColumnFilters()
+    clearRollingDuration()
+  }
   const filterFields = useMemo(() => {
     const gatedFields = gateLogTypeOptions(defaultFilterFields, {
       multigres: showMultigresLogs,
@@ -332,6 +359,8 @@ export const UnifiedLogs = () => {
     })
 
     return gatedFields.map((field) => {
+      if (field.type === 'timerange')
+        return { ...field, durationSeconds: search.durationSeconds, onClear: clearRollingDuration }
       const facetsField = facets?.[field.value]
 
       // If no facets data available, use the predefined field
@@ -357,7 +386,13 @@ export const UnifiedLogs = () => {
 
       return { ...field, options }
     })
-  }, [facets, showMultigresLogs, computeAvailability.canQueryCompute])
+  }, [
+    facets,
+    showMultigresLogs,
+    computeAvailability.canQueryCompute,
+    search.durationSeconds,
+    clearRollingDuration,
+  ])
 
   const applyFilterSearch = () => {
     const update = buildFilterSearchUpdate(columnFilters, filterFields)
@@ -405,8 +440,8 @@ export const UnifiedLogs = () => {
   useShortcut(SHORTCUT_IDS.DATA_TABLE_TOGGLE_FILTERS, () => setIsFilterBarOpen((prev) => !prev), {
     registerInCommandMenu: true,
   })
-  useShortcut(SHORTCUT_IDS.UNIFIED_LOGS_CLEAR_FILTERS, () => table.resetColumnFilters(), {
-    enabled: columnFilters.length > 0,
+  useShortcut(SHORTCUT_IDS.UNIFIED_LOGS_CLEAR_FILTERS, resetFilters, {
+    enabled: columnFilters.length > 0 || search.durationSeconds != null,
     registerInCommandMenu: true,
   })
 
@@ -447,6 +482,8 @@ export const UnifiedLogs = () => {
             isFilterBarOpen={isFilterBarOpen}
             setIsFilterBarOpen={setIsFilterBarOpen}
             dateRangeDisabled={{ after: new Date() }}
+            hasAdditionalFilters={search.durationSeconds != null}
+            onReset={clearRollingDuration}
           />
           <ResizableHandle withHandle />
           <ResizablePanel
