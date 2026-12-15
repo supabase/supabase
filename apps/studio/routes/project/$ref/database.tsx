@@ -7,6 +7,9 @@ export const Route = createFileRoute('/project/$ref/database')({
 })
 
 function DatabaseShell() {
+  const shouldSkipLayout = useMatches({
+    select: (matches) => matches.some((match) => match.staticData.skipDatabaseLayout),
+  })
   // useMatches() returns a fresh array reference on every router tick, which
   // re-renders the shell (and its subtree, e.g. DatabaseLayout → ProjectLayout
   // → the route content) even when the leaf staticData hasn't changed. The
@@ -21,12 +24,14 @@ function DatabaseShell() {
       // while their leaf children (`triggers/data`, `triggers/event`, the
       // index) don't, so a leaf-only read would drop the title to ''.
       for (let i = matches.length - 1; i >= 0; i--) {
-        const data = matches[i]?.staticData as { databaseLayoutTitle?: string } | undefined
-        if (typeof data?.databaseLayoutTitle === 'string') return data.databaseLayoutTitle
+        const title = matches[i]?.staticData.databaseLayoutTitle
+        if (typeof title === 'string') return title
       }
       return ''
     },
   })
+
+  if (shouldSkipLayout) return <Outlet />
 
   return (
     <DatabaseLayout title={title}>

@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Badge, cn, NavMenu, NavMenuItem } from 'ui'
 import {
@@ -14,6 +13,7 @@ import {
 import { getMarketplaceSource, MarketplaceSourceBadge } from './Marketplace.constants'
 import { IntegrationLogo } from '@/components/interfaces/Integrations/Integration/IntegrationLogo'
 import type { IntegrationDefinition } from '@/components/interfaces/Integrations/Landing/Integrations.constants'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface MarketplaceDetailHeroProps {
   integration: IntegrationDefinition
@@ -72,7 +72,7 @@ export const MarketplaceDetailHero = ({
           <NavMenu>
             {tabs.map((tab) => (
               <NavMenuItem key={tab.href} active={tab.active}>
-                <Link href={tab.href}>{tab.label}</Link>
+                <DynamicLink href={tab.href}>{tab.label}</DynamicLink>
               </NavMenuItem>
             ))}
           </NavMenu>

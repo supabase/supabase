@@ -1,4 +1,4 @@
-import { Check, Edit, History, Plus, Trash, X } from 'lucide-react'
+import { CheckIcon, EditIcon, HistoryIcon, PlusIcon, TrashIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
   Button,
@@ -18,6 +18,7 @@ import {
 } from 'ui'
 
 import { ShortcutTooltip } from '../ShortcutTooltip'
+import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -32,6 +33,7 @@ export const AIAssistantChatSelector = ({
   shortcutsEnabled = true,
 }: AIAssistantChatSelectorProps) => {
   const snap = useAiAssistantStateSnapshot()
+  const track = useTrack()
 
   const [chatSelectorOpen, setChatSelectorOpen] = useState(false)
   const [editingChatId, setEditingChatId] = useState<string | null>(null)
@@ -39,21 +41,32 @@ export const AIAssistantChatSelector = ({
 
   const chats = Object.entries(snap.chats)
 
-  useShortcut(
-    SHORTCUT_IDS.AI_ASSISTANT_TOGGLE_HISTORY,
-    () => setChatSelectorOpen((prev) => !prev),
-    {
-      enabled: shortcutsEnabled,
+  const handleOpenChange = (open: boolean) => {
+    if (open && !chatSelectorOpen) {
+      track('assistant_chat_action_clicked', { action: 'history_opened' })
     }
-  )
+    setChatSelectorOpen(open)
+  }
+
+  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_TOGGLE_HISTORY, () => handleOpenChange(!chatSelectorOpen), {
+    enabled: shortcutsEnabled,
+  })
 
   const handleSelectChat = (id: string) => {
+    track('assistant_chat_action_clicked', { action: 'history_selected' })
     snap.selectChat(id)
+    setChatSelectorOpen(false)
+  }
+
+  const handleNewChat = () => {
+    track('assistant_chat_action_clicked', { action: 'new_chat' })
+    snap.newChat()
     setChatSelectorOpen(false)
   }
 
   const handleDeleteChat = (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation()
+    track('assistant_chat_action_clicked', { action: 'delete' })
     snap.deleteChat(id)
   }
 
@@ -65,8 +78,12 @@ export const AIAssistantChatSelector = ({
 
   const handleSaveEditChat = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation()
-    if (editingChatId && editingChatName.trim()) {
-      snap.renameChat(editingChatId, editingChatName.trim())
+    const newName = editingChatName.trim()
+    if (editingChatId && newName) {
+      if (newName !== snap.chats[editingChatId]?.name) {
+        track('assistant_chat_action_clicked', { action: 'rename' })
+      }
+      snap.renameChat(editingChatId, newName)
       setEditingChatId(null)
       setEditingChatName('')
     }
@@ -91,7 +108,7 @@ export const AIAssistantChatSelector = ({
   }
 
   return (
-    <Popover open={chatSelectorOpen} onOpenChange={setChatSelectorOpen}>
+    <Popover open={chatSelectorOpen} onOpenChange={handleOpenChange}>
       <ShortcutTooltip
         side="bottom"
         label="History"
@@ -103,7 +120,7 @@ export const AIAssistantChatSelector = ({
             variant="text"
             size="tiny"
             className="h-7 w-7 p-0"
-            icon={<History />}
+            icon={<HistoryIcon />}
           />
         </PopoverTrigger>
       </ShortcutTooltip>
@@ -152,7 +169,7 @@ export const AIAssistantChatSelector = ({
                               aria-label="Save chat name"
                               variant="text"
                               size="tiny"
-                              icon={<Check size={14} />}
+                              icon={<CheckIcon size={14} />}
                               onClick={(e) => handleSaveEditChat(e)}
                               className="h-7 w-7"
                             />
@@ -160,7 +177,7 @@ export const AIAssistantChatSelector = ({
                               aria-label="Cancel edit chat"
                               variant="text"
                               size="tiny"
-                              icon={<X size={14} />}
+                              icon={<XIcon size={14} />}
                               onClick={(e) => handleCancelEditChat(e)}
                               className="h-7 w-7"
                             />
@@ -168,7 +185,7 @@ export const AIAssistantChatSelector = ({
                         </div>
                       ) : (
                         <>
-                          <Check
+                          <CheckIcon
                             className={cn(
                               'mr-2 h-4 w-4 shrink-0',
                               snap.activeChatId === id ? 'opacity-100' : 'opacity-0'
@@ -184,7 +201,7 @@ export const AIAssistantChatSelector = ({
                           aria-label="Edit chat name"
                           variant="text"
                           size="tiny"
-                          icon={<Edit size={14} />}
+                          icon={<EditIcon size={14} />}
                           onClick={(e) => handleStartEditChat(id, chat.name, e)}
                           className="h-6 w-6"
                         />
@@ -193,7 +210,7 @@ export const AIAssistantChatSelector = ({
                             aria-label="Delete chat"
                             variant="text"
                             size="tiny"
-                            icon={<Trash size={14} />}
+                            icon={<TrashIcon size={14} />}
                             onClick={(e) => handleDeleteChat(id, e)}
                             className="h-6 w-6"
                           />
@@ -208,17 +225,11 @@ export const AIAssistantChatSelector = ({
             <CommandGroup>
               <CommandItem
                 className="cursor-pointer w-full gap-x-2"
-                onSelect={() => {
-                  snap.newChat()
-                  setChatSelectorOpen(false)
-                }}
-                onClick={() => {
-                  snap.newChat()
-                  setChatSelectorOpen(false)
-                }}
+                onSelect={handleNewChat}
+                onClick={handleNewChat}
                 disabled={disabled}
               >
-                <Plus size={14} strokeWidth={1.5} />
+                <PlusIcon size={14} strokeWidth={1.5} />
                 <span>Start a new chat</span>
               </CommandItem>
             </CommandGroup>

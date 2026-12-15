@@ -27,18 +27,20 @@ import type { ResourceAccessMode } from '../../AccessToken.permissions'
 import { getIsProjectScopedOnly } from '../../AccessToken.roles'
 import type { TokenFormValues } from './NewScopedTokenForm.utils'
 import { InlineLinkClassName } from '@/components/ui/InlineLink'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
-import { usePermissionsQuery } from '@/data/permissions/permissions-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
+import { usePermissionsQueryV2 } from '@/data/permissions/permissions-query-v2'
 import {
   OrgProject,
   OrgProjectsResponse,
   useOrgProjectsInfiniteQuery,
 } from '@/data/projects/org-projects-infinite-query'
-import { Organization } from '@/types'
 
 interface ResourceAccessStepProps {
   control: Control<TokenFormValues>
   setValue: UseFormSetValue<TokenFormValues>
+
+  /** Switches the form between the Project and Organization resource scopes. */
+  onResourceAccessChange: (mode: Exclude<ResourceAccessMode, 'account'>) => void
 
   /** Switches the form into legacy (account-wide) token mode. */
   onSelectLegacyToken: () => void
@@ -66,6 +68,7 @@ const CARD_OPTIONS: {
 export const ResourceAccessStep = ({
   control,
   setValue,
+  onResourceAccessChange,
   onSelectLegacyToken,
 }: ResourceAccessStepProps) => {
   const { data: organizations = [] } = useOrganizationsQuery()
@@ -78,10 +81,7 @@ export const ResourceAccessStep = ({
     data: projectsData,
     hasNextPage,
     fetchNextPage,
-  } = useOrgProjectsInfiniteQuery({
-    slug: selectedOrgSlug,
-    limit: 100,
-  })
+  } = useOrgProjectsInfiniteQuery({ slug: selectedOrgSlug })
 
   const projectsForOrg = useMemo(
     () => projectsData?.pages.flatMap((page) => page.projects) ?? [],
@@ -114,7 +114,7 @@ export const ResourceAccessStep = ({
   // org-wide token. Skipped while permissions are still loading so nothing gets disabled by
   // mistake. The project list itself needs no permission filter — the org projects endpoint is
   // already scoped server-side to what the user can access.
-  const { data: permissions } = usePermissionsQuery()
+  const { data: permissions } = usePermissionsQueryV2()
   const projectScopedOrgSlugs = useMemo(() => {
     if (permissions === undefined) return new Set<string>()
     return new Set(
@@ -153,8 +153,7 @@ export const ResourceAccessStep = ({
                 value={resourceAccess}
                 onValueChange={(value) => {
                   field.onChange(value)
-                  // Reset dependent selections when switching modes.
-                  setValue('projectRefs', [])
+                  onResourceAccessChange(value as Exclude<ResourceAccessMode, 'account'>)
                 }}
               >
                 {CARD_OPTIONS.map((option) => (

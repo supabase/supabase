@@ -8,6 +8,7 @@ import { gfmFromMarkdown, gfmToMarkdown } from 'mdast-util-gfm'
 import { toMarkdown } from 'mdast-util-to-markdown'
 import { gfm } from 'micromark-extension-gfm'
 
+import { renderRequestBodyMarkdown, type RequestBody } from './api-request-body-markdown'
 import { addBaseUrlPrefix } from './internal-links'
 
 const GENERATED = path.join(process.cwd(), 'features/docs/generated')
@@ -122,6 +123,13 @@ const REFERENCES: Ref[] = [
     outFile: 'middleware.md',
     mdxDir: path.join(MDX_ROOT, 'middleware'),
     contentDir: path.join(process.cwd(), 'content/reference/middleware/v1'),
+  },
+  {
+    kind: 'sdk-new',
+    title: 'TanStack DB Reference',
+    outFile: 'tanstack_db.md',
+    mdxDir: path.join(MDX_ROOT, 'tanstack_db'),
+    contentDir: path.join(process.cwd(), 'content/reference/tanstack_db/v1'),
   },
   {
     kind: 'sdk-legacy',
@@ -247,7 +255,15 @@ async function renderMarkdownSection(mdxDir: string, section: Section): Promise<
     return null
   }
   const { content, data } = matter(raw)
-  const body = stripMdxJsx(content)
+  const links: Array<{ title: string; href: string }> = Array.isArray(data.links) ? data.links : []
+  const body = [
+    stripMdxJsx(content),
+    links.length
+      ? `## Additional links\n\n${links.map((l) => `- [${l.title}](${l.href})`).join('\n')}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n')
   if (!body) return null
   const heading = data.hideTitle
     ? null
@@ -346,6 +362,7 @@ async function renderApi(ref: ApiRef): Promise<string> {
       description?: string
       schema?: { type?: string }
     }>
+    requestBody?: RequestBody
   }
   const [sections, entries] = await Promise.all([
     readJson<Section[]>(ref.sectionsPath),
@@ -381,6 +398,8 @@ async function renderApi(ref: ApiRef): Promise<string> {
         .join('\n')
       block.push(`### Parameters\n\n${list}`)
     }
+    const requestBody = renderRequestBodyMarkdown(ep.requestBody)
+    if (requestBody) block.push(requestBody)
     parts.push(block.join('\n\n'))
   }
   return parts.join('\n\n') + '\n'

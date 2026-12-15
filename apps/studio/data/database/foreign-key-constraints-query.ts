@@ -1,11 +1,13 @@
 import { getForeignKeyConstraintsSql } from '@supabase/pg-meta'
-import { QueryClient, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { IS_PLATFORM } from 'common'
 
 import { databaseKeys } from './keys'
+import { unguarded } from '@/data/fetchers'
 import { useConnectionStringForReadOps } from '@/data/read-replicas/replicas-query'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import { ResponseError, UseCustomQueryOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { UseCustomQueryOptions } from '@/types'
 
 type GetForeignKeyConstraintsVariables = {
   schema?: string
@@ -58,8 +60,11 @@ export async function getForeignKeyConstraints(
     {
       projectRef,
       connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'foreign-key-constraints',
       sql,
       queryKey: ['foreign-key-constraints', schema],
+      grant: unguarded.migrating,
     },
     signal
   )
@@ -74,7 +79,7 @@ export async function getForeignKeyConstraints(
 }
 
 export type ForeignKeyConstraintsData = Awaited<ReturnType<typeof getForeignKeyConstraints>>
-export type ForeignKeyConstraintsError = ResponseError
+export type ForeignKeyConstraintsError = StudioError
 
 export const useForeignKeyConstraintsQuery = <TData = ForeignKeyConstraintsData>(
   {
@@ -101,16 +106,5 @@ export const useForeignKeyConstraintsQuery = <TData = ForeignKeyConstraintsData>
       (!IS_PLATFORM || typeof connectionString !== 'undefined') &&
       schema.length > 0,
     ...options,
-  })
-}
-
-export function prefetchForeignKeyConstraints(
-  client: QueryClient,
-  { projectRef, connectionString, schema }: ForeignKeyConstraintsVariables
-) {
-  return client.fetchQuery({
-    queryKey: databaseKeys.foreignKeyConstraints(projectRef, schema),
-    queryFn: ({ signal }) =>
-      getForeignKeyConstraints({ projectRef, connectionString, schema }, signal),
   })
 }

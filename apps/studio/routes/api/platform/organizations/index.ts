@@ -1,10 +1,24 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/platform/organizations'
-
-const handler = toWebHandler(nextHandler)
+import { createApiHandlers } from '@/lib/api/apiWrapper'
 
 export const Route = createFileRoute('/api/platform/organizations/')({
-  server: { handlers: { GET: handler } },
+  server: {
+    handlers: createApiHandlers({
+      // Platform specific endpoint
+      GET: () =>
+        Response.json([
+          {
+            id: 1,
+            name: process.env.DEFAULT_ORGANIZATION_NAME || 'Default Organization',
+            slug: 'default-org-slug',
+            billing_email: 'billing@supabase.co',
+            plan: {
+              id: 'enterprise',
+              name: 'Enterprise',
+            },
+          },
+        ]),
+    }),
+  },
 })

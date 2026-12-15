@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { createFileRoute, Outlet, useMatches } from '@tanstack/react-router'
 
 import { DefaultLayout } from '@/components/layouts/DefaultLayout'
 
@@ -7,6 +7,11 @@ export const Route = createFileRoute('/project/$ref')({
 })
 
 function ProjectShell() {
+  const shouldSkipLayout = useMatches({
+    select: (matches) => matches.some((match) => match.staticData.skipProjectLayout),
+  })
+  if (shouldSkipLayout) return <Outlet />
+
   return (
     <DefaultLayout>
       <Outlet />
