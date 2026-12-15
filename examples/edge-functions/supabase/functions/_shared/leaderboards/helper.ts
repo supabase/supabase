@@ -1,5 +1,6 @@
-import { type SupabaseContext } from 'npm:@supabase/server@^1'
+import { withSupabase, type SupabaseContext } from 'npm:@supabase/server@^1'
 
+import { dbErrorResponse } from '../db-error.ts'
 import { json } from '../helper.ts'
 import type { LeaderboardConfig } from './model.ts'
 import { validateGetLeaderboardRequest, validateSubmitScoreRequest } from './validation.ts'
@@ -25,7 +26,7 @@ function dbError(error: { code?: string; message: string }, key?: string) {
     return json({ error: `A leaderboard with key "${key}" already exists` }, 409, ALLOWED_METHODS)
   if (error.code === '23503')
     return json({ error: 'Unknown leaderboard processing type' }, 400, ALLOWED_METHODS)
-  return json({ error: error.message }, 500, ALLOWED_METHODS)
+  return dbErrorResponse(error, ALLOWED_METHODS)
 }
 
 const getKeys = <T extends object>(obj: T): Array<keyof T> => {
@@ -314,11 +315,10 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
   }
   const submitScoreRequest = validationResponse.value
 
-  console.log('submitScoreRequest', submitScoreRequest)
+  console.debug('submitScoreRequest', submitScoreRequest)
   const leaderboardKeys = getKeys(submitScoreRequest)
 
   //look up the active leaderboard_configs; keys without one are rejected below
-  console.debug('leaderboardKeys', leaderboardKeys)
   const { data: leaderboard_configs_data, error: leaderboard_config_error } = await supabaseAdmin
     .schema('leaderboard')
     .rpc('get_leaderboard_configs', { p_leaderboard_keys: leaderboardKeys })
@@ -327,8 +327,6 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
     return Response.json({ error: leaderboard_config_error.message }, { status: 500 })
   }
   const leaderboard_configs = (leaderboard_configs_data ?? []) as LeaderboardConfig[]
-
-  console.log('leaderboard_configs', leaderboard_configs)
 
   //match the key with leaderboard_config_id
   const submitScoreDetails: Record<string, ScoreDetails> = {}
@@ -341,7 +339,6 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
       missingKeys.push(key)
     }
   }
-  console.log('submitScoreDetails', submitScoreDetails)
 
   if (missingKeys.length > 0) {
     return json({ error: 'Unable to match leaderboard config', keys: missingKeys }, 400)
@@ -350,15 +347,13 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
   let response = {}
 
   for (const [key, scoreDetails] of Object.entries(submitScoreDetails)) {
-    console.log(`submitting score ${key}:}`, scoreDetails)
-
     const submitScoreParams = {
       p_user_id: userClaims.id,
       p_leaderboard_config_id: scoreDetails.leaderboard_config.id,
       p_score: scoreDetails.score,
     }
 
-    console.log(`submitting score with params:}`, submitScoreParams)
+    console.debug(`submitting score with params:}`, submitScoreParams)
 
     //call as admin user, rpc is restricted so that users cannot submit their own scores directly.
     const { data: submit_score_data, error: submit_score_error } = await supabaseAdmin
@@ -368,8 +363,6 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
       return Response.json({ error: submit_score_error.message }, { status: 500 })
     }
 
-    console.log(`submit_score_data`, submit_score_data)
-
     //get the leaderboards for the submitted data
     const leaderboardParams = {
       p_leaderboard_config_id: scoreDetails.leaderboard_config.id,
@@ -377,12 +370,11 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
       p_limit: 0,
     }
 
-    console.info('get_leaderboard_user', leaderboardParams)
     const get_leaderboard_user_response = await supabaseAdmin
       .schema('leaderboard')
       .rpc('get_leaderboard_user', leaderboardParams)
-
     const { data: leaderboardData, error: leaderboardError } = get_leaderboard_user_response
+
     if (leaderboardError) {
       return Response.json({ error: leaderboardError.message }, { status: 500 })
     }
@@ -414,14 +406,12 @@ export const getUserLeaderboard = async (ctx: SupabaseContext, leaderboardId: st
     p_limit: 5,
   }
 
-  console.info('get_leaderboard_user', params)
-
   const get_leaderboard_user_response = await db.rpc('get_leaderboard_user', params)
 
   ;({ data, error } = get_leaderboard_user_response)
 
   if (error) {
-    return Response.json({ error: error.message }, { status: 500 })
+    return dbErrorResponse(error, ALLOWED_METHODS)
   }
 
   return Response.json(data)
@@ -456,22 +446,15 @@ export const getLeaderboardPage = async (
 
   const getLeaderboardRequest = validationResponse.value
 
-  let data, error
-
   const params = {
     p_leaderboard_config_id: leaderboardConfigId,
     p_limit: getLeaderboardRequest.limit,
     p_offset: getLeaderboardRequest.offset,
   }
 
-  console.info('get_leaderboard', params)
-
-  const get_leaderboard_response = await db.rpc('get_leaderboard', params)
-
-  ;({ data, error } = get_leaderboard_response)
-
+  const { data, error } = await db.rpc('get_leaderboard', params)
   if (error) {
-    return Response.json({ error: error.message }, { status: 500 })
+    return dbErrorResponse(error, ALLOWED_METHODS)
   }
 
   return Response.json(data)

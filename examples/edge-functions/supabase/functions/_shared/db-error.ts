@@ -50,11 +50,21 @@ export function dbErrorStatus(error: DbError): number {
  * Builds the JSON error response for a failed RPC call. The body keeps the
  * Postgres `code` so clients can tell apart errors that share a status
  * (e.g. 90103 vs 90105, both 422).
+ * Server errors (5xx) are logged and the client gets a generic message, so
+ * Postgres internals (table names, constraint text) never leak.
  */
 export function dbErrorResponse(error: DbError, allow: string): Response {
   const status = dbErrorStatus(error)
   if (status >= 500) {
-    console.error('database error', error)
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        ts: new Date().toISOString(),
+        msg: 'database error',
+        error: { message: error.message, code: error.code },
+      })
+    )
+    return json({ error: 'Internal error', code: error.code }, status, allow)
   }
   return json({ error: error.message, code: error.code }, status, allow)
 }

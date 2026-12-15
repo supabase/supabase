@@ -1,8 +1,7 @@
-import { Hono } from '@hono/hono'
-import { cors } from '@hono/hono/cors'
 import { withSupabase, type SupabaseContext } from 'npm:@supabase/server@^1'
 
 import { readJson } from '../_shared/helper.ts'
+import { createBaseApp, installGlobalErrorHandlers, safeFetch } from '../_shared/http.ts'
 import {
   assignCurrency,
   getCatalogue,
@@ -14,19 +13,11 @@ import {
   purchaseCatalogueItem,
 } from '../_shared/inventory/helper.ts'
 
-type Env = { Bindings: { ctx: SupabaseContext } }
+installGlobalErrorHandlers('inventory')
 
-// The path the function sees starts with its name ("/push/..."), on both self-hosted and Supabase Cloud.
-const app = new Hono<Env>().basePath('/inventory')
-
-app.use(
-  '*',
-  cors({
-    origin: '*',
-    allowHeaders: ['authorization', 'x-client-info', 'apikey', 'content-type'],
-    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  })
-)
+// The path the function sees starts with its name ("/inventory/..."), on both self-hosted and Supabase Cloud.
+// createBaseApp adds CORS, request id, access log, JSON 404 and the error handler.
+const app = createBaseApp('inventory')
 
 // get catalogue
 app.get('/catalogue', async (c) => {
@@ -72,18 +63,14 @@ app.post('/currency', async (c) => {
   return assignCurrency(c.env.ctx, body)
 })
 
-app.notFound((c) => c.json({ error: `No route for ${c.req.method} ${c.req.path}` }, 404))
-
-app.onError((err, c) => {
-  console.error('push', err)
-  return c.json({ error: 'Internal error' }, 500)
-})
-
 export default {
-  fetch: withSupabase({ auth: 'user' }, async (req: Request, ctx: SupabaseContext) => {
-    if (!ctx.userClaims) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-    return await app.fetch(req, { ctx })
-  }),
+  fetch: safeFetch(
+    'inventory',
+    withSupabase({ auth: 'user' }, async (req: Request, ctx: SupabaseContext) => {
+      if (!ctx.userClaims) {
+        return Response.json({ error: 'Unauthorized' }, { status: 401 })
+      }
+      return await app.fetch(req, { ctx })
+    })
+  ),
 }

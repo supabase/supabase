@@ -117,7 +117,12 @@ describe('errors and CORS', () => {
     const res = await fetch('/locations')
 
     assertEquals(res.status, 500)
-    assertEquals(await res.json(), { error: 'Internal error' })
+    const body = await res.json()
+    assertEquals(body.error, 'Internal error')
+    // the request id lets a client report the failure; it matches the response header
+    assertEquals(typeof body.requestId, 'string')
+    assertEquals(res.headers.get('x-request-id'), body.requestId)
+    assertEquals(JSON.stringify(body).includes('secret detail'), false)
   })
 
   it('answers CORS preflight requests without calling the handlers', async () => {

@@ -138,7 +138,7 @@ export function fakeSupabase(result: {
 
 /** Silences the code under test's console output; call the returned function to restore. */
 export function silenceConsole(): () => void {
-  const stubs: Stub[] = (['log', 'debug', 'warn', 'error'] as const).map((level) =>
+  const stubs: Stub[] = (['log', 'debug', 'info', 'warn', 'error'] as const).map((level) =>
     stub(console, level)
   )
   return () => stubs.forEach((s) => s.restore())

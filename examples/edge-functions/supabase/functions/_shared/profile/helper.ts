@@ -1,5 +1,6 @@
 import { type SupabaseContext } from 'npm:@supabase/server@^1'
 
+import { dbErrorResponse } from '../db-error.ts'
 import { json } from '../helper.ts'
 import { validateUpdateProfileRequest } from './validation.ts'
 
@@ -15,7 +16,7 @@ export const getListProfile = async (ctx: SupabaseContext): Promise<Response> =>
   console.debug('list_profile result', list_profile_data, list_profile_error)
 
   if (list_profile_error) {
-    return json({ error: list_profile_error.message }, 500, ALLOWED_METHODS)
+    return dbErrorResponse(list_profile_error, ALLOWED_METHODS)
   }
 
   return json(list_profile_data, 200, ALLOWED_METHODS)
@@ -31,7 +32,7 @@ export const getProfile = async (ctx: SupabaseContext, key: string): Promise<Res
   console.debug('get_profile result', get_profile_data, get_profile_error)
 
   if (get_profile_error) {
-    return json({ error: get_profile_error.message }, 500, ALLOWED_METHODS)
+    return dbErrorResponse(get_profile_error, ALLOWED_METHODS)
   }
 
   return json(get_profile_data, 200, ALLOWED_METHODS)
@@ -59,7 +60,6 @@ export const setProfile = async (
   }
 
   const updateProfileRequest = validationResponse.value
-  console.debug('updateProfileRequest', updateProfileRequest)
 
   const profileDb = supabase.schema('profile')
 
@@ -73,14 +73,10 @@ export const setProfile = async (
     'upsert_profile',
     upsertProfileParams
   )
-  console.debug('upsert_profile result', update_profile_data, update_profile_error)
 
   if (update_profile_error) {
-    return json(
-      { error: update_profile_error.message },
-      update_profile_error.code === '42501' ? 403 : 500,
-      ALLOWED_METHODS
-    )
+    // 42501 (another user's row) maps to 403; see STATUS_BY_CODE in db-error.ts
+    return dbErrorResponse(update_profile_error, ALLOWED_METHODS)
   }
 
   return json(update_profile_data, 200, ALLOWED_METHODS)
@@ -96,7 +92,7 @@ export const deleteProfile = async (ctx: SupabaseContext, key: string): Promise<
     .select()
 
   if (delete_profile_error) {
-    return json({ error: delete_profile_error.message }, 500, ALLOWED_METHODS)
+    return dbErrorResponse(delete_profile_error, ALLOWED_METHODS)
   }
 
   return json(delete_profile_data, 200, ALLOWED_METHODS)

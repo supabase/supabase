@@ -1,8 +1,7 @@
-import { Hono } from '@hono/hono'
-import { cors } from '@hono/hono/cors'
 import { withSupabase, type SupabaseContext } from 'npm:@supabase/server@^1'
 
-import { readJson } from '../_shared/helper.ts'
+import { fetchWithTimeout, readJson } from '../_shared/helper.ts'
+import { createBaseApp, installGlobalErrorHandlers, safeFetch } from '../_shared/http.ts'
 import {
   createLeaderboardConfig,
   getLeaderboardConfig,
@@ -14,22 +13,14 @@ import {
   updateLeaderboardConfig,
 } from '../_shared/leaderboards/helper.ts'
 
-type Env = { Bindings: { ctx: SupabaseContext } }
+// How long a database call (via PostgREST) may take before it fails with an error instead of hanging.
+const DB_TIMEOUT_MS = Number(Deno.env.get('DB_TIMEOUT_MS') ?? 120_000)
 
-// The path the function sees starts with its name ("/push/..."), on both self-hosted and Supabase Cloud.
-const app = new Hono<Env>().basePath('/leaderboard')
+installGlobalErrorHandlers('leaderboard')
 
-// Supabase Cloud leaves CORS to the function. Locally, the self-hosted gateway (Envoy) applies its own
-// CORS policy to /functions/v1 and replaces these headers, so changes here only show up in the cloud.
-
-app.use(
-  '*',
-  cors({
-    origin: '*',
-    allowHeaders: ['authorization', 'x-client-info', 'apikey', 'content-type'],
-    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  })
-)
+// The path the function sees starts with its name ("/leaderboard/..."), on both self-hosted and Supabase Cloud.
+// createBaseApp adds CORS, request id, access log, JSON 404 and the error handler.
+const app = createBaseApp('leaderboard')
 
 // list all leaderboard-configs
 app.get('/config', (c) => {
@@ -57,6 +48,7 @@ app.patch('/config/:configId', async (c) => {
 
 // submit scores to multiple leaderboards
 app.post('/submit', async (c) => {
+  const deviceId = c.req.param('deviceId')
   const body = await readJson(c.req.raw)
   return submitScore(c.env.ctx, body)
 })
@@ -72,18 +64,20 @@ app.post('/:leaderboardId', async (c) => {
   return getLeaderboardPage(c.env.ctx, leaderboardId, body)
 })
 
-app.notFound((c) => c.json({ error: `No route for ${c.req.method} ${c.req.path}` }, 404))
-
-app.onError((err, c) => {
-  console.error('push', err)
-  return c.json({ error: 'Internal error' }, 500)
-})
-
 export default {
-  fetch: withSupabase({ auth: 'user' }, async (req: Request, ctx: SupabaseContext) => {
-    if (!ctx.userClaims) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-    return await app.fetch(req, { ctx })
-  }),
+  fetch: safeFetch(
+    'leaderboard',
+    withSupabase(
+      {
+        auth: 'user',
+        supabaseOptions: { global: { fetch: fetchWithTimeout(DB_TIMEOUT_MS) } },
+      },
+      async (req: Request, ctx: SupabaseContext) => {
+        if (!ctx.userClaims) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        return await app.fetch(req, { ctx })
+      }
+    )
+  ),
 }
