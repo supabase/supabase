@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
 import { DatabaseReportSummary } from './DatabaseReportSummary'
@@ -16,7 +16,9 @@ it('distinguishes a failed disk attribute from empty metrics and a genuine zero'
       }}
     />
   )
-  expect(screen.getByText('0%')).toBeVisible()
-  expect(screen.getByText('Unable to load')).toBeVisible()
-  expect(screen.getAllByText('No data')).toHaveLength(2)
+  const card = (name: string) => within(screen.getByRole('group', { name }))
+  expect(card('Average CPU usage').getByText('0%')).toBeVisible()
+  expect(card('Average disk usage').getByText('Unable to load')).toBeVisible()
+  expect(card('Average RAM used').getByText('No data')).toBeVisible()
+  expect(card('Peak database connections').getByText('No data')).toBeVisible()
 })

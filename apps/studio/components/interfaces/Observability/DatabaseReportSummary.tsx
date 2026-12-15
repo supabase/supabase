@@ -66,7 +66,7 @@ export function DatabaseReportSummary({
           const canShowValue = !hasError && value !== undefined
 
           return (
-            <MetricCard key={metric} isLoading={isLoading}>
+            <MetricCard key={metric} role="group" aria-label={label} isLoading={isLoading}>
               <MetricCardHeader>
                 <MetricCardLabel tooltip={tooltip}>{label}</MetricCardLabel>
               </MetricCardHeader>
