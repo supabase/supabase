@@ -171,7 +171,6 @@ export const agentNotebookSchema = z.object({
   cells: z.array(agentCellSchema),
 })
 
-export type AgentNotebook = z.infer<typeof agentNotebookSchema>
 export type AgentCell = z.infer<typeof agentCellSchema>
 
 // A backend-recognized `_id` is required once a cell is saved (see cellSchema above), but a
@@ -260,8 +259,6 @@ export function toWireWritableNotebook(content: WritableNotebook): WritableNoteb
 }
 
 export type MarkdownCell = Extract<Cell, { _tag: 'markdown_cell' }>
-export type DatabaseCell = Extract<Cell, { _tag: 'database_cell' }>
-export type LogCell = Extract<Cell, { _tag: 'log_cell' }>
 export type TimeRange = z.infer<typeof timeRangeSchema>
 export type ChartConfig = z.infer<typeof chartConfigSchema>
 export type DatabaseSourceParameters = z.infer<typeof databaseSourceSchema>

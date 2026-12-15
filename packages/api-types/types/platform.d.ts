@@ -392,7 +392,10 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Restore project with a physical backup */
+    /**
+     * Restore project with a physical backup
+     * @description Behind the enableDashboardRestoreFailedRecovery flag, a RESTORE_FAILED project is instead recovered: its instance is rebooted and the restore is run again from the chosen backup, provided no backup is in progress.
+     */
     post: operations['BackupsController_restorePhysicalBackup']
     delete?: never
     options?: never
@@ -583,6 +586,46 @@ export interface paths {
     put?: never
     /** Send upgrade survey to survey_responses table */
     post: operations['SendFeedbackController_sendUpgradeSurvey']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/platform/hipaa/agreements/{id}/accept': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Accepts the HIPAA BAA as the delegated signatory
+     * @description Uses the one-time token from the emailed link to accept the agreement and enable HIPAA for the organization.
+     */
+    post: operations['DelegatedHipaaAgreementController_acceptAgreement']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/platform/hipaa/agreements/{id}/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Previews the HIPAA BAA as the delegated signatory
+     * @description Validates the emailed token and returns the agreement details for review.
+     */
+    post: operations['DelegatedHipaaAgreementController_previewAgreement']
     delete?: never
     options?: never
     head?: never
@@ -1691,7 +1734,7 @@ export interface paths {
     options?: never
     head?: never
     /**
-     * Updates the details of a pending delegated HIPAA agreement
+     * Updates the details of a delegated HIPAA agreement awaiting acceptance
      * @description Send all legal entity and signatory fields together. Every update invalidates the previous link and sends a new one to the supplied signatory.
      */
     patch: operations['HipaaController_updateAgreement']
@@ -1706,7 +1749,7 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Cancels a pending delegated HIPAA agreement */
+    /** Cancels a delegated HIPAA agreement awaiting acceptance */
     post: operations['HipaaController_cancelAgreement']
     delete?: never
     options?: never
@@ -1724,7 +1767,7 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Resends the acceptance email for a pending delegated HIPAA agreement
+     * Resends the acceptance email for a delegated HIPAA agreement awaiting acceptance
      * @description Invalidates the previous link and sends a fresh seven-day link to the saved signatory.
      */
     post: operations['HipaaController_resendAgreement']
@@ -1762,6 +1805,43 @@ export interface paths {
     put?: never
     /** Sends the HIPAA BAA to a delegated signatory */
     post: operations['HipaaController_delegateAgreement']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/platform/organizations/{slug}/hipaa/disable': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Disables the HIPAA add-on and terminates the BAA
+     * @description If the organization has a HIPAA PITR discount, removes 28-day PITR from its projects before ending the discount.
+     */
+    post: operations['HipaaController_disable']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/platform/organizations/{slug}/hipaa/projects': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Lists sensitive projects and their HIPAA setup checks */
+    get: operations['HipaaController_getProjects']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -2198,23 +2278,6 @@ export interface paths {
     get: operations['OrganizationProjectsController_getOrganizationProjects']
     put?: never
     post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/platform/organizations/{slug}/restrictions/recheck': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /** Re-evaluates a restricted organization and lifts the restriction if it is now within its plan limits */
-    post: operations['OrgRestrictionsController_recheck']
     delete?: never
     options?: never
     head?: never
@@ -3134,6 +3197,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/platform/projects/{ref}/analytics/log-settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Gets project log settings */
+    get: operations['LogSettingsController_getLogSettings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Updates project log settings */
+    patch: operations['LogSettingsController_updateLogSettings']
+    trace?: never
+  }
   '/platform/projects/{ref}/analytics/metrics': {
     parameters: {
       query?: never
@@ -3143,7 +3224,48 @@ export interface paths {
     }
     /**
      * Scrape a project's metrics
-     * @description Prometheus scrape endpoint. Returns metrics of a customer project in the Prometheus open exposition format. Replaces `/customer/v1/privileged/metrics`.
+     * @description This Prometheus scrape endpoint returns the metrics of a project in the Prometheus or OpenMetrics text format. It accepts a v0 access token (`sbp_v0_`).
+     *
+     *     Without `instance_id`, the response contains the metrics of the primary database. Set `instance_id` to the project ref for the primary database, or to the identifier of an active read replica of the project. Any other value returns a 404.
+     *
+     *     The endpoint returns the full set of metrics on each request, so scrape once per minute.
+     *
+     *     Example Prometheus scrape configuration:
+     *
+     *     ```yaml
+     *     scrape_configs:
+     *       - job_name: supabase
+     *         scrape_interval: 60s
+     *         scrape_timeout: 15s
+     *         scheme: https
+     *         metrics_path: /v0/projects/YOUR_PROJECT_REF/analytics/metrics
+     *         authorization:
+     *           type: Bearer
+     *           credentials: 'YOUR_V0_ACCESS_TOKEN'
+     *         static_configs:
+     *           - targets: ['api.supabase.com:443']
+     *       # To scrape a read replica, uncomment this job:
+     *       # - job_name: supabase-read-replica
+     *       #   scrape_interval: 60s
+     *       #   scrape_timeout: 15s
+     *       #   scheme: https
+     *       #   metrics_path: /v0/projects/YOUR_PROJECT_REF/analytics/metrics
+     *       #   params:
+     *       #     instance_id: ['YOUR_READ_REPLICA_ID']
+     *       #   authorization:
+     *       #     type: Bearer
+     *       #     credentials: 'YOUR_V0_ACCESS_TOKEN'
+     *       #   static_configs:
+     *       #     - targets: ['api.supabase.com:443']
+     *     ```
+     *
+     *     Replace `YOUR_PROJECT_REF` with your project ref, and `YOUR_V0_ACCESS_TOKEN` with your token.
+     *
+     *     The request to the project times out after 10 seconds, so set `scrape_timeout` to more than 10 seconds.
+     *
+     *     To scrape a read replica, uncomment the `supabase-read-replica` job and replace `YOUR_READ_REPLICA_ID` with the identifier of the read replica. The job sends it as the `instance_id` query parameter.
+     *
+     *     For setup guides and dashboards, see the [Metrics API documentation](https://supabase.com/docs/guides/observability/metrics).
      */
     get: operations['scrape-project-metrics']
     put?: never
@@ -4207,7 +4329,7 @@ export interface paths {
     post: operations['PipelinesController_updatePipeline']
     /**
      * Delete replication pipeline
-     * @description Delete a pipeline from the project. Requires bearer auth and an active, healthy project.
+     * @description Delete a pipeline from the project, together with its destination unless another pipeline uses it. Requires bearer auth and an active, healthy project.
      */
     delete: operations['PipelinesController_deletePipeline']
     options?: never
@@ -5549,7 +5671,7 @@ export interface paths {
     post?: never
     /**
      * Disable Warehouse
-     * @description Asynchronously stop and delete Warehouse replication, remove its publication, FDW, and reader group, and revoke external catalog access. Optionally delete the DuckLake catalog schema and managed Storage bucket with delete_data=true, requiring SQL and Storage admin write permissions on the configured destination. Poll setup-status for completion. Source tables are preserved.
+     * @description Asynchronously stop and delete Warehouse replication, remove its publication and reader group, and revoke external catalog access. Optionally delete the DuckLake catalog schema and managed Storage bucket with delete_data=true, requiring SQL and Storage admin write permissions on the configured destination. Poll setup-status for completion. Source tables are preserved.
      */
     delete: operations['WarehouseController_deleteWarehouse']
     options?: never
@@ -5601,7 +5723,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/platform/warehouse/{ref}/refresh-schema': {
+  '/platform/warehouse/{ref}/resync': {
     parameters: {
       query?: never
       header?: never
@@ -5610,11 +5732,8 @@ export interface paths {
     }
     get?: never
     put?: never
-    /**
-     * Refresh the Warehouse foreign schema
-     * @description Reinstall the project Warehouse FDW schema asynchronously without restarting replication or waiting for a table copy.
-     */
-    post: operations['WarehouseController_refreshSchema']
+    /** Reconcile the staging Warehouse registry for this project */
+    post: operations['WarehouseController_resync']
     delete?: never
     options?: never
     head?: never
@@ -5632,7 +5751,7 @@ export interface paths {
     put?: never
     /**
      * Set up Warehouse
-     * @description Replace the Warehouse publication with the complete requested selection and start syncing. Optionally select another Supabase project for both the DuckLake PostgreSQL catalog and Storage using destination_project_ref; SQL and Storage admin write permissions are required on that project. The configured destination is reused on subsequent requests and cannot be changed through setup. Schema targets include the currently eligible tables in that schema. For backward compatibility, an empty targets array asynchronously stops and deletes the Warehouse pipeline and publication, disables external catalog access, removes the Warehouse reader group, and uninstalls the Warehouse FDW and its dependent foreign tables. Warehouse FDW installation is opt-in, remains on the source project, and is ignored for an empty selection. Prefer DELETE to disable Warehouse and optionally delete its data; poll setup-status for completion.
+     * @description Replace the Warehouse publication with the complete requested selection and start syncing. Optionally select another Supabase project for both the DuckLake PostgreSQL catalog and Storage using destination_project_ref; SQL and Storage admin write permissions are required on that project. The configured destination is reused on subsequent requests and cannot be changed through setup. Schema targets include the currently eligible tables in that schema. For backward compatibility, an empty targets array asynchronously stops and deletes the Warehouse pipeline and publication, disables external catalog access, and removes the Warehouse reader group. Prefer DELETE to disable Warehouse and optionally delete its data; poll setup-status for completion.
      */
     post: operations['WarehouseController_setup']
     delete?: never
@@ -5650,7 +5769,7 @@ export interface paths {
     }
     /**
      * Get Warehouse setup status
-     * @description Return Warehouse setup or disable status. During and after teardown, persisted lifecycle state is returned without querying the Pipelines API or inspecting the project FDW. Otherwise completion follows replication and table copy state.
+     * @description Return Warehouse setup or disable status. During and after teardown, persisted lifecycle state is returned without querying the Pipelines API. Otherwise completion follows replication and table copy state.
      */
     get: operations['WarehouseController_getSetupStatus']
     put?: never
@@ -5701,26 +5820,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/platform/warehouse/{ref}/tables/{schema}/{name}/snapshots': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * List Warehouse snapshots for a table
-     * @description Return available DuckLake snapshots for a Warehouse-linked table. The snapshots are read from the Warehouse FDW in the project database.
-     */
-    get: operations['WarehouseController_getTableSnapshots']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/platform/workflow-runs': {
     parameters: {
       query?: never
@@ -5759,6 +5858,9 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    AcceptDelegatedHipaaAgreementBody: {
+      token: string
+    }
     AcceptHipaaAgreementBody: {
       /** @enum {boolean} */
       accepted: true
@@ -5800,7 +5902,7 @@ export interface components {
         signatory_name: string
         signatory_title: string
         /** @enum {string} */
-        status: 'pending' | 'accepted' | 'terminated' | 'cancelled'
+        status: 'awaiting_acceptance' | 'accepted' | 'terminated' | 'cancelled'
         /** Format: date-time */
         terminated_at: string | null
       }
@@ -5980,7 +6082,7 @@ export interface components {
     }
     BackendConnectionTest_Output: {
       'connected?': boolean
-      reason: string
+      reason?: string
     }
     BackupsResponse_Output: {
       backups: {
@@ -6114,7 +6216,6 @@ export interface components {
     }
     CopyObjectBody: {
       from: string
-      /** Format: uuid */
       sourceVersionId?: string
       to: string
     }
@@ -7248,7 +7349,7 @@ export interface components {
     CreateProjectBody: {
       auth_site_url?: string
       /** @enum {string} */
-      cloud_provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
+      cloud_provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS' | 'AWS_SPARK'
       custom_supabase_internal_requests?: {
         ami?: {
           /**
@@ -7382,26 +7483,6 @@ export interface components {
         kubernetes_cluster_force?: boolean
         /** @description Override the Kubernetes cluster for initial project placement, bypassing load-balancing. In production, dashboard AWS_K8S requests require advanced deployment to be enabled for the organization; system requests remain supported. */
         kubernetes_cluster_id?: string
-        warehouse_fdw?: {
-          /** @description AWS ACM Private CA ARN used by the worker to issue per-project warehouse FDW client certificates. Defaults to the worker environment configuration when omitted. */
-          client_certificate_authority_arn?: string
-          /** @description Optional URI SAN to place in the issued client certificate. Defaults to spiffe://supabase/<environment>/postgres/<project-ref>/<database-identifier>. */
-          client_certificate_identity_uri?: string
-          client_certificate_ttl_days?: number
-          connect_timeout_ms?: number
-          enabled?: boolean
-          endpoint: string
-          jwt_audience?: string
-          jwt_issuer?: string
-          jwt_kid: string
-          jwt_ttl_secs?: number
-          request_timeout_ms?: number
-          /** @description Optional legacy input. The platform derives the runtime AWS Secrets Manager prefix from the project ref as warehouse-fdw/<project-ref>. */
-          secret_prefix?: string
-          secret_region?: string
-          stream_idle_timeout_ms?: number
-          tls_domain_name?: string
-        }
       }
       data_api_exposed_schemas?: string[]
       data_api_revoke_default_privileges?: boolean
@@ -8434,7 +8515,7 @@ export interface components {
     }
     DatabaseDetailResponse_Output: {
       /** @enum {string} */
-      cloud_provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
+      cloud_provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS' | 'AWS_SPARK'
       /** @default null */
       connection_string_read_only: string | null
       /** @default null */
@@ -8573,7 +8654,7 @@ export interface components {
         signatory_name: string
         signatory_title: string
         /** @enum {string} */
-        status: 'pending' | 'accepted' | 'terminated' | 'cancelled'
+        status: 'awaiting_acceptance' | 'accepted' | 'terminated' | 'cancelled'
         /** Format: date-time */
         terminated_at: string | null
       }
@@ -8609,7 +8690,6 @@ export interface components {
         | string
         | {
             path: string
-            /** Format: uuid */
             versionId: string
           }
       )[]
@@ -9267,6 +9347,22 @@ export interface components {
       /** @description Blob SHA of the config file, to detect changes between requests. */
       sha: string
     }
+    GetHipaaProjectsResponse_Output: {
+      pagination: {
+        has_more: boolean
+        limit: number
+        offset: number
+      }
+      projects: {
+        checks: {
+          connection_logging_enabled: boolean
+          pitr_28_enabled: boolean
+          ssl_enforced: boolean
+        }
+        name: string
+        ref: string
+      }[]
+    }
     GetHipaaStatusResponse_Output: {
       addon_enabled: boolean
       agreement: {
@@ -9294,7 +9390,7 @@ export interface components {
         signatory_name: string
         signatory_title: string
         /** @enum {string} */
-        status: 'pending' | 'accepted' | 'terminated' | 'cancelled'
+        status: 'awaiting_acceptance' | 'accepted' | 'terminated' | 'cancelled'
         /** Format: date-time */
         terminated_at: string | null
       } | null
@@ -9660,7 +9756,6 @@ export interface components {
           resize?: 'cover' | 'contain' | 'fill'
           width?: number
         }
-        /** Format: uuid */
         versionId?: string
       }
       path: string
@@ -9702,7 +9797,6 @@ export interface components {
           resize?: 'cover' | 'contain' | 'fill'
           width?: number
         }
-        /** Format: uuid */
         versionId?: string
       }
       path: string
@@ -10288,6 +10382,95 @@ export interface components {
       | {
           [key: string]: components['schemas']['JsonValue_Output']
         }
+    LFAuditBackend_Output: {
+      config:
+        | {
+            gzip?: boolean
+            headers?: {
+              [key: string]: string
+            }
+            /** @enum {string} */
+            http?: 'http1' | 'http2'
+            url?: string
+          }
+        | {
+            api_key?: string
+            region?: string
+          }
+        | {
+            headers?: {
+              [key: string]: string
+            }
+            password?: string | null
+            url?: string
+            username?: string | null
+          }
+        | {
+            dsn?: string
+          }
+        | {
+            api_token?: string
+            dataset_name?: string
+            domain?: string
+          }
+        | {
+            ca_cert?: string
+            cipher_key?: string
+            client_cert?: string
+            client_key?: string
+            host?: string
+            port?: number
+            structured_data?: string
+            /** @default false */
+            tls: boolean
+          }
+        | {
+            access_key_id?: string
+            batch_timeout?: number
+            s3_bucket?: string
+            secret_access_key?: string
+            storage_region?: string
+          }
+        | {
+            password?: string
+            region?: string
+            username?: string
+          }
+        | {
+            endpoint?: string
+            /** @default true */
+            gzip: boolean
+            /** @default {} */
+            headers: {
+              [key: string]: string
+            }
+            /** @default http/protobuf */
+            protocol: string
+          }
+      description?: string | null
+      readonly id: number
+      readonly metadata: {
+        organization_slug: string
+        /** @enum {string} */
+        type: 'audit-log-drain'
+      } | null
+      name: string
+      readonly token: string
+      /** @enum {string} */
+      type:
+        | 'postgres'
+        | 'bigquery'
+        | 'clickhouse'
+        | 'webhook'
+        | 'datadog'
+        | 'loki'
+        | 'sentry'
+        | 's3'
+        | 'axiom'
+        | 'last9'
+        | 'otlp'
+        | 'syslog'
+    }
     LFBackend_Output: {
       config:
         | {
@@ -10353,7 +10536,7 @@ export interface components {
             /** @default http/protobuf */
             protocol: string
           }
-      description?: string
+      description?: string | null
       readonly id: number
       readonly metadata: {
         project_ref: string
@@ -10376,7 +10559,6 @@ export interface components {
         | 'last9'
         | 'otlp'
         | 'syslog'
-      readonly user_id: number
     }
     LinkClazarBuyerBody: {
       buyer_id: string
@@ -10955,7 +11137,6 @@ export interface components {
     }
     MoveObjectBody: {
       from: string
-      /** Format: uuid */
       sourceVersionId?: string
       to: string
     }
@@ -11308,7 +11489,7 @@ export interface components {
     OrganizationSlugAvailableVersionsBody: {
       high_availability?: boolean
       /** @enum {string} */
-      provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
+      provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS' | 'AWS_SPARK'
       region: string
     }
     OrganizationSlugAvailableVersionsResponse_Output: {
@@ -11647,6 +11828,8 @@ export interface components {
       /** @description Configured default for this environment, used only when cluster_id is omitted. Invalid supplied IDs never fall back to it. */
       default_cluster_id: string
       regions: {
+        /** @description Whether new pipelines can be created in this cluster. When false, the region is still listed because its existing pipelines keep working, but creating a pipeline with this cluster_id fails. */
+        accepts_new_pipelines: boolean
         /** @description Immutable cluster ID stored in pipeline placements. Use this ID in requests; display names and region codes are not identifiers. */
         cluster_id: string
         /** @description Region code, or null for local development. */
@@ -11955,6 +12138,12 @@ export interface components {
        */
       id: string
       /**
+       * @description What the platform is doing to this copy of the pipeline in its cluster, independent of whether it runs. Only `ready` pipelines accept every change. A `creating` or `deleting` pipeline, whose create or deletion did not finish, can only be stopped and deleted. A `moving` pipeline accepts no changes until its move finishes. A `moved` copy was left behind in its old cluster by a finished move and accepts no changes. An `unknown` copy is not tracked by the platform and accepts no changes.
+       * @example ready
+       * @enum {string}
+       */
+      lifecycle_state: 'ready' | 'creating' | 'deleting' | 'moving' | 'moved' | 'unknown'
+      /**
        * @description Replicator id
        * @example 9001
        */
@@ -12108,6 +12297,12 @@ export interface components {
          * @example 03dg2o5teb2eucxr9ggh3uie6
          */
         id: string
+        /**
+         * @description What the platform is doing to this copy of the pipeline in its cluster, independent of whether it runs. Only `ready` pipelines accept every change. A `creating` or `deleting` pipeline, whose create or deletion did not finish, can only be stopped and deleted. A `moving` pipeline accepts no changes until its move finishes. A `moved` copy was left behind in its old cluster by a finished move and accepts no changes. An `unknown` copy is not tracked by the platform and accepts no changes.
+         * @example ready
+         * @enum {string}
+         */
+        lifecycle_state: 'ready' | 'creating' | 'deleting' | 'moving' | 'moved' | 'unknown'
         /**
          * @description Replicator id
          * @example 9001
@@ -12485,6 +12680,29 @@ export interface components {
       tax_status: 'calculated' | 'not_applicable' | 'failed'
       total: number
     }
+    PreviewDelegatedHipaaAgreementBody: {
+      token: string
+    }
+    PreviewDelegatedHipaaAgreementResponse_Output: {
+      agreement: {
+        /** Format: date-time */
+        acceptance_expires_at: string | null
+        document_url: string | null
+        legal_entity_address: {
+          city?: string | null
+          country: string
+          line1: string
+          line2?: string | null
+          postal_code?: string | null
+          state?: string | null
+        }
+        legal_entity_name: string
+        signatory_email: string
+        signatory_name: string
+        signatory_title: string
+      }
+      organization_name: string
+    }
     PreviewOrganizationCreationBody: {
       address?: {
         city?: string | null
@@ -12683,7 +12901,7 @@ export interface components {
       is_sso_user?: boolean
       last_name: string | null
       mobile: string | null
-      primary_email: string
+      primary_email: string | null
       username: string
     }
     ProjectAddonsResponse_Output: {
@@ -12886,6 +13104,13 @@ export interface components {
       subscription_id: string
       updated_at: string
       volumeSizeGb?: number | null
+    }
+    ProjectLogSettingsResponse_Output: {
+      /**
+       * @description Which logs the project keeps: every log, or only errors
+       * @enum {string}
+       */
+      debug_mode: 'all' | 'errors_only'
     }
     ProjectMembersResponse_Output: {
       members: {
@@ -13241,49 +13466,6 @@ export interface components {
       /** @description Disables the Realtime service for this project when true. Set to false to re-enable it. */
       suspend?: boolean | null
     }
-    RecheckRestrictionsResponse_Output: {
-      billing_period_end: string | null
-      /** Format: date-time */
-      checked_at: string
-      message: string | null
-      /** @enum {string} */
-      result: 'lifted' | 'still_restricted' | 'not_restricted' | 'not_eligible' | 'not_recheckable'
-      /** @description Set with `not_recheckable`: recorded violations only support can review. Empty when the organization usage cannot be measured; `message` says so. */
-      unrecheckable_violations: (
-        | 'exceed_db_size_quota'
-        | 'exceed_egress_quota'
-        | 'exceed_cached_egress_quota'
-        | 'exceed_edge_functions_count_quota'
-        | 'exceed_edge_functions_invocations_quota'
-        | 'exceed_monthly_active_users_quota'
-        | 'exceed_realtime_connection_count_quota'
-        | 'exceed_realtime_message_count_quota'
-        | 'exceed_storage_size_quota'
-        | 'exceed_log_query_quota'
-        | 'overdue_payment'
-      )[]
-      violations: {
-        /** @enum {string} */
-        aggregation: 'sum' | 'period_average' | 'period_max'
-        current: number
-        limit: number
-        /** @enum {string} */
-        type:
-          | 'exceed_db_size_quota'
-          | 'exceed_egress_quota'
-          | 'exceed_cached_egress_quota'
-          | 'exceed_edge_functions_count_quota'
-          | 'exceed_edge_functions_invocations_quota'
-          | 'exceed_monthly_active_users_quota'
-          | 'exceed_realtime_connection_count_quota'
-          | 'exceed_realtime_message_count_quota'
-          | 'exceed_storage_size_quota'
-          | 'exceed_log_query_quota'
-          | 'overdue_payment'
-        /** @enum {string} */
-        unit: 'gigabyte' | 'count'
-      }[]
-    }
     RegionsInfoPlatform_Output: {
       all: {
         auto?: {
@@ -13323,7 +13505,7 @@ export interface components {
             | 'sa-east-1'
           name: string
           /** @enum {string} */
-          provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
+          provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS' | 'AWS_SPARK'
           /** @enum {string} */
           status?: 'capacity' | 'other'
           /** @enum {string} */
@@ -13368,7 +13550,7 @@ export interface components {
             | 'sa-east-1'
           name: string
           /** @enum {string} */
-          provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
+          provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS' | 'AWS_SPARK'
           /** @enum {string} */
           status?: 'capacity' | 'other'
           /** @enum {string} */
@@ -13737,7 +13919,6 @@ export interface components {
         } | null
         name: string
         updated_at: string
-        /** Format: uuid */
         version?: string
       }[]
     }
@@ -13768,7 +13949,6 @@ export interface components {
       name: string
       owner?: string
       updated_at: string | null
-      /** Format: uuid */
       version?: string | null
     }
     StorageVectorBucketListIndexesResponse_Output: {
@@ -16052,6 +16232,13 @@ export interface components {
     UpdateProjectBody: {
       name: string
     }
+    UpdateProjectLogSettingsBody: {
+      /**
+       * @description Which logs the project keeps: every log, or only errors
+       * @enum {string}
+       */
+      debug_mode?: 'all' | 'errors_only'
+    }
     UpdatePublicationBody: {
       /** @description Publication tables */
       tables: {
@@ -17893,17 +18080,32 @@ export interface components {
           | 'snapshots'
       }[]
     }
+    WarehouseRepairResponse_Output: {
+      /** @enum {string} */
+      reason?:
+        | 'cleanup_identity_unverified'
+        | 'conflicting_storage'
+        | 'incomplete_setup'
+        | 'legacy_revision_requires_review'
+        | 'missing_placement'
+        | 'missing_registry_entry'
+        | 'missing_registry_operation'
+        | 'registry_changed'
+        | 'registry_conflict'
+        | 'routing_conflict'
+        | 'unverified_enablement'
+        | 'unverified_legacy_operation'
+        | 'unverified_placement'
+        | 'unverified_storage_ownership'
+      /** @enum {string} */
+      status: 'resynced' | 'already_in_sync' | 'operation_in_progress' | 'needs_attention'
+    }
     WarehouseSetupBody: {
       /**
        * @description Supabase project to use for both the DuckLake PostgreSQL catalog and Supabase Storage. Defaults to this project on first setup and to the configured destination on later requests. The destination must be active and healthy, and another project requires SQL and Storage admin write permissions. An existing destination cannot be changed through setup. Ignored when targets is empty.
        * @example zyxwvutsrqponmlkjihg
        */
       destination_project_ref?: string
-      /**
-       * @description Whether to configure and install the Warehouse FDW in the project database. Defaults to false. Ignored when targets is empty.
-       * @example false
-       */
-      install_fdw?: boolean
       /** @description Complete selection of schemas and individual tables to copy, replacing the previous selection. Schema targets expand to the eligible tables present when the request is processed. An empty array asynchronously disables Warehouse while retaining its data. Prefer DELETE to disable Warehouse; poll setup-status for completion. */
       targets: (
         | {
@@ -17995,44 +18197,18 @@ export interface components {
       }
       /** @description Warehouse cleanup failure, when present. */
       error?: string
-      /** @description Project database FDW setup markers; null during or after teardown, when setup inspection is inapplicable. */
-      fdw_status: {
-        /**
-         * @description Whether fdw_warehouse is available to install on the project database instance
-         * @example true
-         */
-        extension_available: boolean
-        /**
-         * @description Whether the fdw_warehouse extension exists in the project database
-         * @example true
-         */
-        extension_installed: boolean
-        /**
-         * @description Whether the Warehouse foreign schema import has exposed the Warehouse snapshots table
-         * @example true
-         */
-        foreign_schema_imported: boolean
-        /**
-         * @description Whether the local Warehouse schema exists in the project database
-         * @example true
-         */
-        schema_created: boolean
-        /**
-         * @description Whether the Warehouse foreign server exists in the project database
-         * @example true
-         */
-        server_configured: boolean
-        /**
-         * @description Whether the Warehouse foreign data wrapper exists in the project database
-         * @example true
-         */
-        wrapper_installed: boolean
-      } | null
       /**
        * @description Warehouse replication pipeline ID when it exists
        * @example 03dg2o5teb2eucxr9ggh3uie6
        */
       pipeline_id?: string
+      repair_available?: boolean
+      /** @enum {string} */
+      repair_reason?:
+        | 'retries_exhausted'
+        | 'confirmation_pending'
+        | 'missing_registry_entry'
+        | 'registry_status_unavailable'
       /**
        * @description Overall Warehouse lifecycle status, using persisted state during teardown and replication state during setup
        * @example copying
@@ -18059,13 +18235,13 @@ export interface components {
          * @example warehouse_copy
          * @enum {string}
          */
-        name: 'warehouse_pipeline' | 'warehouse_copy' | 'warehouse_fdw'
+        name: 'warehouse_pipeline' | 'warehouse_copy'
         /**
          * @description Derived Warehouse setup step status
          * @example running
          * @enum {string}
          */
-        status: 'waiting' | 'running' | 'completed' | 'skipped' | 'error'
+        status: 'waiting' | 'running' | 'completed' | 'error'
       }[]
       /** @description Warehouse linked tables and replication-derived sync state */
       tables: {
@@ -18106,37 +18282,6 @@ export interface components {
          * @example 197912092672
          */
         warehouse_size_bytes?: number
-      }[]
-    }
-    WarehouseTableSnapshotsResponse_Output: {
-      /** @description Available Warehouse snapshots for the project catalog. */
-      snapshots: {
-        /**
-         * @description Snapshot author, when available.
-         * @example postgres
-         */
-        author: string | null
-        /** @description Snapshot change metadata returned by the Warehouse FDW. */
-        changes: string | null
-        /** @description Additional snapshot commit metadata returned by the Warehouse FDW. */
-        commit_extra_info: string | null
-        /** @description Snapshot commit message, when available. */
-        commit_message: string | null
-        /**
-         * @description DuckLake schema version. Returned as a string because the source value is bigint.
-         * @example 7
-         */
-        schema_version: string | null
-        /**
-         * @description DuckLake snapshot id. Returned as a string because the source value is bigint.
-         * @example 42
-         */
-        snapshot_id: string
-        /**
-         * @description Snapshot timestamp returned by the Warehouse FDW.
-         * @example 2026-06-24 08:00:00+00
-         */
-        snapshot_time: string | null
       }[]
     }
     WarehouseTablesResponse_Output: {
@@ -19994,6 +20139,105 @@ export interface operations {
       }
     }
   }
+  DelegatedHipaaAgreementController_acceptAgreement: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AcceptDelegatedHipaaAgreementBody']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AcceptHipaaAgreementResponse_Output']
+        }
+      }
+      /** @description Invalid request or organization is not eligible for self-serve HIPAA */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The HIPAA acceptance link is invalid or expired */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description HIPAA is already active or another operation is in progress */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to accept the agreement or activate HIPAA. If activation fails after acceptance, the agreement remains accepted. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  DelegatedHipaaAgreementController_previewAgreement: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PreviewDelegatedHipaaAgreementBody']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PreviewDelegatedHipaaAgreementResponse_Output']
+        }
+      }
+      /** @description Invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The HIPAA acceptance link is invalid or expired */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to load the agreement preview */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   IntegrationsController_getUserInstallations: {
     parameters: {
       query?: never
@@ -21396,7 +21640,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['LFBackend_Output'][]
+          'application/json': components['schemas']['LFAuditBackend_Output'][]
         }
       }
       /** @description Unauthorized */
@@ -21450,7 +21694,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['LFBackend_Output']
+          'application/json': components['schemas']['LFAuditBackend_Output']
         }
       }
       /** @description Unauthorized */
@@ -21515,7 +21759,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['LFBackend_Output']
+          'application/json': components['schemas']['LFAuditBackend_Output']
         }
       }
       /** @description Unauthorized */
@@ -21621,7 +21865,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['LFBackend_Output']
+          'application/json': components['schemas']['LFAuditBackend_Output']
         }
       }
       /** @description Unauthorized */
@@ -23781,7 +24025,7 @@ export interface operations {
         }
         content?: never
       }
-      /** @description Pending HIPAA agreement not found for this organization */
+      /** @description No HIPAA agreement awaiting acceptance was found for this organization */
       404: {
         headers: {
           [name: string]: unknown
@@ -23824,7 +24068,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description The pending agreement was cancelled */
+      /** @description The delegated agreement was cancelled */
       204: {
         headers: {
           [name: string]: unknown
@@ -23845,7 +24089,7 @@ export interface operations {
         }
         content?: never
       }
-      /** @description Pending HIPAA agreement not found for this organization */
+      /** @description No HIPAA agreement awaiting acceptance was found for this organization */
       404: {
         headers: {
           [name: string]: unknown
@@ -23910,7 +24154,7 @@ export interface operations {
         }
         content?: never
       }
-      /** @description Pending HIPAA agreement not found for this organization */
+      /** @description No HIPAA agreement awaiting acceptance was found for this organization */
       404: {
         headers: {
           [name: string]: unknown
@@ -24020,6 +24264,139 @@ export interface operations {
       }
       /** @description Forbidden action */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  HipaaController_disable: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GetHipaaStatusResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Organization not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Another HIPAA operation is in progress or assisted offboarding is required */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to disable HIPAA. The request can be retried. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Self-serve HIPAA disablement is unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  HipaaController_getProjects: {
+    parameters: {
+      query?: {
+        /** @description Number of items to return (max 100) */
+        limit?: number
+        /** @description Number of items to skip */
+        offset?: number
+      }
+      header?: never
+      path: {
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GetHipaaProjectsResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Organization not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description HIPAA add-on is not enabled for this organization */
+      409: {
         headers: {
           [name: string]: unknown
         }
@@ -25624,63 +26001,6 @@ export interface operations {
       }
       /** @description Failed to retrieve projects */
       500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  OrgRestrictionsController_recheck: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Organization slug */
-        slug: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['RecheckRestrictionsResponse_Output']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Forbidden action */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Rate limit exceeded */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Failed to recheck restrictions */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Usage could not be measured */
-      503: {
         headers: {
           [name: string]: unknown
         }
@@ -29055,9 +29375,115 @@ export interface operations {
       }
     }
   }
+  LogSettingsController_getLogSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ProjectLogSettingsResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to fetch log settings */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  LogSettingsController_updateLogSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateProjectLogSettingsBody']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ProjectLogSettingsResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to update log settings */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   'scrape-project-metrics': {
     parameters: {
       query?: {
+        /** @description Identifier of the instance to scrape, either the project ref/primary database identifier or a read replica identifier. Defaults to the project ref. */
+        instance_id?: string
         /** @description Project service to include in the scrape. Valid values are `database`. Defaults to `database`. */
         services?: string
       }
@@ -29096,6 +29522,13 @@ export interface operations {
       }
       /** @description Forbidden action */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description `instance_id` is not the project ref or an active read replica of the project */
+      404: {
         headers: {
           [name: string]: unknown
         }
@@ -30437,7 +30870,10 @@ export interface operations {
         ids: string
       }
       header?: never
-      path?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
       cookie?: never
     }
     requestBody?: never
@@ -32554,7 +32990,7 @@ export interface operations {
   ProjectsController_getRegions: {
     parameters: {
       query: {
-        cloud_provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
+        cloud_provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS' | 'AWS_SPARK'
         desired_instance_size?:
           | 'nano'
           | 'micro'
@@ -38415,7 +38851,7 @@ export interface operations {
       }
     }
   }
-  WarehouseController_refreshSchema: {
+  WarehouseController_resync: {
     parameters: {
       query?: never
       header?: never
@@ -38427,12 +38863,13 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description Warehouse foreign schema refresh accepted. */
-      202: {
+      200: {
         headers: {
           [name: string]: unknown
         }
-        content?: never
+        content: {
+          'application/json': components['schemas']['WarehouseRepairResponse_Output']
+        }
       }
       /** @description Unauthorized */
       401: {
@@ -38459,13 +38896,6 @@ export interface operations {
       }
       /** @description Rate limit exceeded */
       429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Unexpected error while refreshing the Warehouse foreign schema. */
-      500: {
         headers: {
           [name: string]: unknown
         }
@@ -38700,64 +39130,6 @@ export interface operations {
         content?: never
       }
       /** @description Unexpected error while detaching Warehouse table. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  WarehouseController_getTableSnapshots: {
-    parameters: {
-      query?: {
-        /** @description Maximum number of snapshots to return. */
-        limit?: number
-      }
-      header?: never
-      path: {
-        /** @description Postgres table name */
-        name: string
-        /** @description Project ref */
-        ref: string
-        /** @description Postgres schema name */
-        schema: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Warehouse snapshots. */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['WarehouseTableSnapshotsResponse_Output']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Forbidden action */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Rate limit exceeded */
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Unexpected error while listing Warehouse snapshots. */
       500: {
         headers: {
           [name: string]: unknown

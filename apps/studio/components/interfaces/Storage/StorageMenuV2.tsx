@@ -37,7 +37,7 @@ export const StorageMenuV2 = () => {
   const isAnalyticsBucketsEnabled = useIsAnalyticsBucketsEnabled({ projectRef: ref })
   const isVectorBucketsEnabled = useIsVectorBucketsEnabled({ projectRef: ref })
 
-  const showAnalytics = isPlatform && storageAnalytics
+  const showAnalytics = isPlatform && storageAnalytics && isAnalyticsBucketsEnabled
   const showVectors = (isPlatform && storageVectors && isVectorBucketsEnabled) || isCli
 
   const goTo = (path: string) => () =>

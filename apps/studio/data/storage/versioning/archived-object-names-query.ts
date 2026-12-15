@@ -6,7 +6,6 @@ import { storageKeys } from '../keys'
 import { dropPartialTrailingPath, toArchivedObjects } from './archived-objects-query'
 import { EMPTY_FOLDER_PLACEHOLDER_FILE_NAME } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 type StorageObjectV2 = components['schemas']['StorageListResponseV2_Output']['objects'][number]
 
@@ -16,8 +15,6 @@ export type ArchivedObjectNamesVariables = {
   /** Bucket-relative folder path, empty at the root. */
   path: string
 }
-
-export type ArchivedObjectNamesError = StudioError
 
 /**
  * One page only. A folder holding more versioned rows than this just goes unchecked, which
@@ -69,8 +66,6 @@ async function getArchivedObjectNames(
 
   return toArchivedFileNames(data?.objects, data?.hasNext)
 }
-
-export type ArchivedObjectNamesData = Awaited<ReturnType<typeof getArchivedObjectNames>>
 
 export const archivedObjectNamesQueryOptions = ({
   projectRef,

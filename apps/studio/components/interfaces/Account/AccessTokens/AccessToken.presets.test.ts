@@ -11,15 +11,14 @@ import {
 } from './AccessToken.permissions'
 import {
   applyPreset,
-  getActivePresetId,
+  getActivePreset,
   getFullAccessDescription,
-  getPreset,
   PERMISSION_PRESETS,
 } from './AccessToken.presets'
 
-const NONE = getPreset('none')!
-const READ = getPreset('read')!
-const FULL = getPreset('full')!
+const NONE = PERMISSION_PRESETS.find((preset) => preset.id === 'none')!
+const READ = PERMISSION_PRESETS.find((preset) => preset.id === 'read')!
+const FULL = PERMISSION_PRESETS.find((preset) => preset.id === 'full')!
 
 describe('PERMISSION_PRESETS', () => {
   test('offers no access, read-only and full access in that order', () => {
@@ -85,23 +84,23 @@ describe('applyPreset', () => {
   })
 })
 
-describe('getActivePresetId', () => {
+describe('getActivePreset', () => {
   test('reads an empty selection as no access', () => {
-    expect(getActivePresetId({}, 'organization')).toBe('none')
+    expect(getActivePreset({}, 'organization')?.id).toBe('none')
   })
 
   test('identifies a selection produced by each preset', () => {
     for (const preset of PERMISSION_PRESETS) {
-      expect(getActivePresetId(applyPreset(preset, {}, 'organization'), 'organization')).toBe(
+      expect(getActivePreset(applyPreset(preset, {}, 'organization'), 'organization')?.id).toBe(
         preset.id
       )
     }
   })
 
-  test('returns null once a single row diverges', () => {
+  test('returns undefined once a single row diverges', () => {
     const selection = applyPreset(READ, {}, 'organization')
     selection['project:storage'] = 'readwrite'
-    expect(getActivePresetId(selection, 'organization')).toBeNull()
+    expect(getActivePreset(selection, 'organization')).toBeUndefined()
   })
 
   test('ignores rows outside the given subset', () => {
@@ -109,8 +108,8 @@ describe('getActivePresetId', () => {
     const selection = applyPreset(READ, {}, 'organization', database.entries)
     selection['project:storage'] = 'readwrite'
 
-    expect(getActivePresetId(selection, 'organization')).toBeNull()
-    expect(getActivePresetId(selection, 'organization', database.entries)).toBe('read')
+    expect(getActivePreset(selection, 'organization')).toBeUndefined()
+    expect(getActivePreset(selection, 'organization', database.entries)?.id).toBe('read')
   })
 })
 
@@ -144,7 +143,7 @@ describe('presets on project scope', () => {
 
   test('still reports the applied preset as active on project scope', () => {
     for (const preset of PERMISSION_PRESETS) {
-      expect(getActivePresetId(applyPreset(preset, {}, 'project'), 'project')).toBe(preset.id)
+      expect(getActivePreset(applyPreset(preset, {}, 'project'), 'project')?.id).toBe(preset.id)
     }
   })
 })

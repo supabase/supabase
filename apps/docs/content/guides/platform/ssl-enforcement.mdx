@@ -13,7 +13,9 @@ If clients fail with a `no pg_hba.conf entry ... ssl off` error after you enforc
 
 <Admonition type="caution">
 
-Enforcing SSL immediately closes existing connections that don't use SSL. Clients must reconnect with SSL. Existing SSL-enabled connections are unaffected.
+Enforcing SSL immediately closes direct connections that don't use SSL while direct connections that use SSL remain open. Disconnected clients must reconnect with SSL.
+
+Turning SSL enforcement on or off closes every connection through the shared pooler, which means those clients must reconnect. A client in transaction mode can get the error `Authentication credentials are invalid` when this happens even though its password is still valid.
 
 </Admonition>
 

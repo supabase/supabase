@@ -102,4 +102,4 @@ export const Route = createFileRoute('/api/example')({
 
 ## Knip Entry Points
 
-`routes/**/*.{ts,tsx}` is already registered under `workspaces["apps/studio"].entry` in `knip.jsonc`. If you add another framework-convention file that nothing imports directly, register it under `entry` — not `ignore` (an ignored file's imports are not traced, causing its dependencies to fail Knip as unused).
+`routes/**/*.{ts,tsx}!` is already registered under `workspaces["apps/studio"].entry` in `knip.jsonc`. If you add another framework-convention file that nothing imports directly, register it under `entry` with a trailing `!` (so `knip --production` traces it too) — not `ignore` (an ignored file's imports are not traced, causing its dependencies to fail Knip as unused).
