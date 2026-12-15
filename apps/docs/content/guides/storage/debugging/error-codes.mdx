@@ -75,7 +75,7 @@ catch (SupabaseStorageException error)
 
 <Admonition type="note">
 
-We are transitioning to a new error code system. For backwards compatibility you'll still be able to see the old error codes
+We are transitioning to a new error code system. For backwards compatibility, you'll still be able to see the old error codes.
 
 </Admonition>
 
@@ -147,8 +147,8 @@ Indicates that the resource is not found or you don't have the correct permissio
 **Resolution:**
 
 - Add an RLS policy to grant permission to the resource. See our [Access Control docs](/docs/guides/storage/security/access-control) for more information.
-- Ensure you include the user `Authorization` header
-- Verify the object exists
+- Ensure you include the user `Authorization` header.
+- Verify the object exists.
 
 ### 409 `already_exists`
 
@@ -165,8 +165,8 @@ You don't have permission to action this request.
 **Resolution:**
 
 - Add an RLS policy to grant permission. See our [Access Control docs](/docs/guides/storage/security/access-control) for more information.
-- Ensure you include the user `Authorization` header
-- If the error is `new row violates row-level security policy`, see [Fix RLS upload errors](/kb/troubleshooting/storage-error-403-forbidden-new-row-violates-row-level-security-policy-on-upload-a94384)
+- Ensure you include the user `Authorization` header.
+- If the error is `new row violates row-level security policy`, see [Fix RLS upload errors](/kb/troubleshooting/storage-error-403-forbidden-new-row-violates-row-level-security-policy-on-upload-a94384).
 
 ### 429 `too many requests`
 
