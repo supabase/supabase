@@ -131,14 +131,11 @@ export const SQLEditorProvider = ({
   }, [])
 
   const highlightErrorLine = useCallback(
-    (error: { formattedError?: string; message?: string }, hasSelection: boolean) => {
+    (error: { formattedError?: string; message?: string }, startLineNumber: number) => {
       if (!monacoRef.current) return
 
       const editorInstance = editorRef.current
       const monaco = monacoRef.current
-      const startLineNumber = hasSelection
-        ? (editorInstance?.getSelection()?.startLineNumber ?? 1)
-        : 1
       const line = computeErrorHighlightLine(error, startLineNumber)
       if (isNaN(line)) return
 

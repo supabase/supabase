@@ -1,6 +1,5 @@
 import {
   ROLE_IMPERSONATION_NO_RESULTS,
-  ROLE_IMPERSONATION_SQL_LINE_COUNT,
   type SafeSqlFragment,
   type WriteSqlFragment,
 } from '@supabase/pg-meta'
@@ -15,6 +14,7 @@ import {
 import { classifySqlResponseError, type IsUserFaultSqlState } from '@/data/error-classification'
 import { handleError as handleErrorFetchers, post, type Unguarded } from '@/data/fetchers'
 import { QUERY_SOURCE_REGISTRY } from '@/data/query-sources/query-source-registry'
+import { offsetRoleImpersonationErrorLines } from '@/data/sql/utils'
 import { MB } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { Grant, GrantForVariants } from '@/lib/grants'
@@ -242,33 +242,8 @@ export async function executeSql<T = any>(
   }
 
   if (error) {
-    if (
-      isRoleImpersonationEnabled &&
-      typeof error === 'object' &&
-      error !== null &&
-      'error' in error &&
-      'formattedError' in error
-    ) {
-      let updatedError = error as { error: string; formattedError: string }
-
-      const regex = /LINE (\d+):/im
-      const [, lineNumberStr] = regex.exec(updatedError.error) ?? []
-      const lineNumber = Number(lineNumberStr)
-      if (!isNaN(lineNumber)) {
-        updatedError = {
-          ...updatedError,
-          error: updatedError.error.replace(
-            regex,
-            `LINE ${lineNumber - ROLE_IMPERSONATION_SQL_LINE_COUNT}:`
-          ),
-          formattedError: updatedError.formattedError.replace(
-            regex,
-            `LINE ${lineNumber - ROLE_IMPERSONATION_SQL_LINE_COUNT}:`
-          ),
-        }
-      }
-
-      error = updatedError as any
+    if (isRoleImpersonationEnabled) {
+      error = offsetRoleImpersonationErrorLines(error)
     }
 
     const classified = classifySqlResponseError(error, {

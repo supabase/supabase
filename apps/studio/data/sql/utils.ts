@@ -1,4 +1,9 @@
-import { literal, safeSql, type SafeSqlFragment } from '@supabase/pg-meta'
+import {
+  literal,
+  ROLE_IMPERSONATION_SQL_LINE_COUNT,
+  safeSql,
+  type SafeSqlFragment,
+} from '@supabase/pg-meta'
 
 /**
  * Pick which lines to render for a SQL editor error.
@@ -17,6 +22,27 @@ export function getSqlErrorLines(error: { message?: string; formattedError?: str
 
   const messageLines = (error.message?.split('\n') ?? []).filter((x) => x.length > 0)
   return messageLines.length > 1 ? messageLines : []
+}
+
+/**
+ * With role impersonation the user's SQL runs after a fixed block of wrapper SQL, so Postgres
+ * reports `LINE n:` relative to the wrapped query. Subtracts the wrapper's line count from the
+ * marker in every error text field (`error`, `formattedError`, `message`) so it points at the
+ * user's own SQL. Fields without a marker, and non-object errors, are returned unchanged.
+ */
+export function offsetRoleImpersonationErrorLines<T>(error: T): T {
+  if (typeof error !== 'object' || error === null || error instanceof Error) return error
+
+  const marker = /LINE (\d+):/im
+  const offsetLine = (text: string) =>
+    text.replace(marker, (_, line) => `LINE ${Number(line) - ROLE_IMPERSONATION_SQL_LINE_COUNT}:`)
+
+  const updated = { ...(error as Record<string, unknown>) }
+  for (const field of ['error', 'formattedError', 'message']) {
+    const value = updated[field]
+    if (typeof value === 'string') updated[field] = offsetLine(value)
+  }
+  return updated as T
 }
 
 /**

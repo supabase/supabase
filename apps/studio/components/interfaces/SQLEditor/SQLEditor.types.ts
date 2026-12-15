@@ -30,9 +30,10 @@ export type EditorController = {
   replaceAll: (text: string, source: string) => void
   focus: () => void
   revealLineInCenter: (line: number) => void
+  /** `startLineNumber` is the 1-based editor line where the SQL that errored began. */
   highlightErrorLine: (
     error: { formattedError?: string; message?: string },
-    hasSelection: boolean
+    startLineNumber: number
   ) => void
   clearHighlights: () => void
 }

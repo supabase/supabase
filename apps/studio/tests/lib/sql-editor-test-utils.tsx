@@ -72,8 +72,7 @@ export function createInMemoryEditor(initialValue: string = ''): InMemoryEditor 
     revealLineInCenter: (line) => {
       revealedLine = line
     },
-    highlightErrorLine: (error, hasSelection) => {
-      const startLineNumber = hasSelection ? (selectionStartLine ?? 1) : 1
+    highlightErrorLine: (error, startLineNumber) => {
       const line = computeErrorHighlightLine(error, startLineNumber)
       if (Number.isNaN(line)) return
       highlightedLine = line
