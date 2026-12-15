@@ -1,4 +1,4 @@
-import { ROLE_IMPERSONATION_SQL_LINE_COUNT, safeSql, type SafeSqlFragment } from '@supabase/pg-meta'
+import { safeSql, type SafeSqlFragment } from '@supabase/pg-meta'
 import { describe, expect, it, test } from 'vitest'
 
 import {
@@ -175,39 +175,67 @@ describe('applyAutoLimit', () => {
 })
 
 describe('offsetRoleImpersonationErrorLines', () => {
-  const wrapped = (line: number) => line + ROLE_IMPERSONATION_SQL_LINE_COUNT
+  const OFFSET = 9
 
-  it('subtracts the wrapper lines from every error text field', () => {
-    const result = offsetRoleImpersonationErrorLines({
-      error: `syntax error\nLINE ${wrapped(3)}: selec 3;`,
-      formattedError: `ERROR:  syntax error\nLINE ${wrapped(3)}: selec 3;\n        ^`,
-      message: `Failed to run sql query: LINE ${wrapped(3)}: selec 3;`,
-      code: '42601',
-    })
+  it('subtracts the offset from every error text field', () => {
+    const result = offsetRoleImpersonationErrorLines(
+      {
+        error: 'syntax error\nLINE 12: selec 3;',
+        formattedError: 'ERROR:  syntax error\nLINE 12: selec 3;\n        ^',
+        message: 'Failed to run sql query: ERROR: syntax error\nLINE 12: selec 3;',
+        msg: 'Failed to run sql query: ERROR: syntax error\nLINE 12: selec 3;',
+        code: '42601',
+      },
+      OFFSET
+    )
 
     expect(result.error).toContain('LINE 3:')
     expect(result.formattedError).toContain('LINE 3:')
     expect(result.message).toContain('LINE 3:')
+    expect(result.msg).toContain('LINE 3:')
     expect(result.code).toBe('42601')
   })
 
   it('offsets an error that only carries a message', () => {
-    const result = offsetRoleImpersonationErrorLines({
-      message: `Failed to run sql query: ERROR: 42601\nLINE ${wrapped(2)}: selec 3;`,
-    })
+    const result = offsetRoleImpersonationErrorLines(
+      { message: 'Failed to run sql query: ERROR: 42601\nLINE 11: selec 3;' },
+      OFFSET
+    )
 
     expect(result.message).toContain('LINE 2:')
   })
 
+  it('offsets a marker that follows other text on the same line', () => {
+    const result = offsetRoleImpersonationErrorLines(
+      { message: 'Failed to run sql query: ERROR: 42601 LINE 11: selec 3;' },
+      OFFSET
+    )
+
+    expect(result.message).toContain('LINE 2:')
+  })
+
+  it('does not rewrite an identifier that looks like a marker', () => {
+    const result = offsetRoleImpersonationErrorLines(
+      {
+        formattedError:
+          'ERROR:  42703: column "LINE 99:" does not exist\nLINE 10: select "LINE 99:";\n        ^',
+      },
+      OFFSET
+    )
+
+    expect(result.formattedError).toContain('column "LINE 99:" does not exist')
+    expect(result.formattedError).toContain('\nLINE 1: select')
+  })
+
   it('leaves errors without a LINE marker, and non-object errors, unchanged', () => {
     const noMarker = { message: 'permission denied' }
-    expect(offsetRoleImpersonationErrorLines(noMarker)).toEqual(noMarker)
-    expect(offsetRoleImpersonationErrorLines('boom')).toBe('boom')
-    expect(offsetRoleImpersonationErrorLines(undefined)).toBeUndefined()
+    expect(offsetRoleImpersonationErrorLines(noMarker, OFFSET)).toEqual(noMarker)
+    expect(offsetRoleImpersonationErrorLines('boom', OFFSET)).toBe('boom')
+    expect(offsetRoleImpersonationErrorLines(undefined, OFFSET)).toBeUndefined()
   })
 
   it('returns an Error instance as is', () => {
-    const error = new Error(`LINE ${wrapped(1)}: x`)
-    expect(offsetRoleImpersonationErrorLines(error)).toBe(error)
+    const error = new Error('LINE 10: x')
+    expect(offsetRoleImpersonationErrorLines(error, OFFSET)).toBe(error)
   })
 })

@@ -22,9 +22,23 @@ function getCustomRoleImpersonationSql(roleName: string): SafeSqlFragment {
   `
 }
 
-// Includes getPostgrestRoleImpersonationSql() and wrapWithRoleImpersonation()
-export const ROLE_IMPERSONATION_SQL_LINE_COUNT = 11
 export const ROLE_IMPERSONATION_NO_RESULTS = safeSql`ROLE_IMPERSONATION_NO_RESULTS`
+
+/**
+ * How many lines `getImpersonationSQL` put before the user's SQL in `wrappedSql`: what to subtract
+ * from a Postgres `LINE n` to get the line in the user's own SQL. It depends on the role type and
+ * claims, so it is measured from the wrapped SQL itself. Returns 0 if `wrappedSql` isn't wrapped.
+ */
+export function getRoleImpersonationLineOffset(wrappedSql: string): number {
+  const markerIndex = wrappedSql.indexOf(`select 1 as "${ROLE_IMPERSONATION_NO_RESULTS}";`)
+  if (markerIndex === -1) return 0
+
+  // The wrapper puts one blank line between the marker statement and the user's SQL.
+  const blankLineIndex = wrappedSql.indexOf('\n\n', markerIndex)
+  if (blankLineIndex === -1) return 0
+
+  return wrappedSql.slice(0, blankLineIndex + 2).split('\n').length - 1
+}
 
 export const getImpersonationSQL = ({
   role,

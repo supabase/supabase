@@ -1,4 +1,5 @@
 import {
+  getRoleImpersonationLineOffset,
   ROLE_IMPERSONATION_NO_RESULTS,
   type SafeSqlFragment,
   type WriteSqlFragment,
@@ -243,7 +244,7 @@ export async function executeSql<T = any>(
 
   if (error) {
     if (isRoleImpersonationEnabled) {
-      error = offsetRoleImpersonationErrorLines(error)
+      error = offsetRoleImpersonationErrorLines(error, getRoleImpersonationLineOffset(sql))
     }
 
     const classified = classifySqlResponseError(error, {

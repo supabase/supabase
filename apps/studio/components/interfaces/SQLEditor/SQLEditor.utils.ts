@@ -20,7 +20,7 @@ import type { SnippetWithContent } from '@/data/content/sql-folders-query'
 import type { DatabaseEventTrigger } from '@/data/database-event-triggers/database-event-triggers-query'
 import { untrustedLogSql, type UntrustedLogSqlFragment } from '@/data/logs/safe-analytics-sql'
 import type { Database } from '@/data/read-replicas/replicas-query'
-import { applyAutoLimit } from '@/data/sql/utils'
+import { applyAutoLimit, SQL_ERROR_LINE_MARKER } from '@/data/sql/utils'
 import { generateUuid } from '@/lib/api/snippets.browser'
 import { isStudioError, type StudioErrorTag } from '@/lib/errors/studio-errors'
 import { removeCommentsFromSql } from '@/lib/helpers'
@@ -415,9 +415,10 @@ export function computeErrorHighlightLine(
   error: { formattedError?: string; message?: string },
   startLineNumber: number
 ): number {
-  const marker = /\bLINE (\d+):/
-  const match = marker.exec(error.formattedError ?? '') ?? marker.exec(error.message ?? '')
-  return match ? startLineNumber - 1 + Number(match[1]) : NaN
+  const match =
+    SQL_ERROR_LINE_MARKER.exec(error.formattedError ?? '') ??
+    SQL_ERROR_LINE_MARKER.exec(error.message ?? '')
+  return match ? startLineNumber - 1 + Number(match[2]) : NaN
 }
 
 /**

@@ -1,9 +1,4 @@
-import {
-  literal,
-  ROLE_IMPERSONATION_SQL_LINE_COUNT,
-  safeSql,
-  type SafeSqlFragment,
-} from '@supabase/pg-meta'
+import { literal, safeSql, type SafeSqlFragment } from '@supabase/pg-meta'
 
 /**
  * Pick which lines to render for a SQL editor error.
@@ -25,20 +20,30 @@ export function getSqlErrorLines(error: { message?: string; formattedError?: str
 }
 
 /**
- * With role impersonation the user's SQL runs after a fixed block of wrapper SQL, so Postgres
- * reports `LINE n:` relative to the wrapped query. Subtracts the wrapper's line count from the
- * marker in every error text field (`error`, `formattedError`, `message`) so it points at the
+ * Matches the `LINE n:` marker Postgres adds to an error. It must start a line or follow
+ * whitespace, so an identifier Postgres echoes back in the message (`column "LINE 99:"`) isn't
+ * mistaken for it. Capture group 2 is the line number.
+ */
+export const SQL_ERROR_LINE_MARKER = /(^|\s)LINE (\d+):/m
+
+/**
+ * With role impersonation the user's SQL runs after a block of wrapper SQL, so Postgres reports
+ * `LINE n:` relative to the wrapped query. Subtracts `lineOffset` (see
+ * `getRoleImpersonationLineOffset`) from the marker in every error text field so it points at the
  * user's own SQL. Fields without a marker, and non-object errors, are returned unchanged.
  */
-export function offsetRoleImpersonationErrorLines<T>(error: T): T {
+export function offsetRoleImpersonationErrorLines<T>(error: T, lineOffset: number): T {
   if (typeof error !== 'object' || error === null || error instanceof Error) return error
 
-  const marker = /LINE (\d+):/im
   const offsetLine = (text: string) =>
-    text.replace(marker, (_, line) => `LINE ${Number(line) - ROLE_IMPERSONATION_SQL_LINE_COUNT}:`)
+    text.replace(
+      SQL_ERROR_LINE_MARKER,
+      (_, boundary, line) => `${boundary}LINE ${Number(line) - lineOffset}:`
+    )
 
   const updated = { ...(error as Record<string, unknown>) }
-  for (const field of ['error', 'formattedError', 'message']) {
+  // `msg` is read before `message` when the error is classified
+  for (const field of ['error', 'formattedError', 'message', 'msg']) {
     const value = updated[field]
     if (typeof value === 'string') updated[field] = offsetLine(value)
   }
