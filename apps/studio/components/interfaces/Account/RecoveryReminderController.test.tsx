@@ -251,7 +251,7 @@ describe('RecoveryReminderController', () => {
   })
 
   describe('account security suggestion', () => {
-    const suggestionTitle = 'Suggested account security improvements'
+    const suggestionTitle = 'Add a backup sign-in'
 
     beforeEach(() => {
       mock.suggestionEnabled = true
@@ -274,7 +274,7 @@ describe('RecoveryReminderController', () => {
         'href',
         '/account/security?securityAction=set-password'
       )
-      fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
       await waitFor(() => expect(screen.getByRole('textbox')).toBeInTheDocument())
       view.unmount()
       await settle(renderController().client)
