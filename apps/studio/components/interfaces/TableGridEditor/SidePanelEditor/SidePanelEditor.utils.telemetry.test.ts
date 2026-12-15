@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
+
 import { FOREIGN_KEY_CASCADE_ACTION } from '@supabase/pg-meta'
-import { QueryClient } from '@tanstack/react-query'
 import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,18 +9,12 @@ import type { ColumnField } from './SidePanelEditor.types'
 import { createColumn, updateColumn, updateTable } from './SidePanelEditor.utils'
 import type { ForeignKeyConstraint } from '@/data/database/foreign-key-constraints-query'
 import { databaseKeys } from '@/data/database/keys'
+import { getQueryClient } from '@/data/query-client'
 import { tableEditorKeys } from '@/data/table-editor/keys'
 import type { RetrieveTableResult } from '@/data/tables/table-retrieve-query'
 import { formatSql } from '@/lib/formatSql'
 import type { SafePostgresColumn } from '@/lib/postgres-types'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
-
-const testQueryClient = vi.hoisted(() => ({ current: undefined as QueryClient | undefined }))
-
-vi.mock('@/data/query-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/data/query-client')>()),
-  getQueryClient: () => testQueryClient.current!,
-}))
 
 const projectRef = 'test-ref'
 const connectionString = 'postgresql://localhost:5432/test'
@@ -198,7 +193,8 @@ const updateTableArgs = {
 describe('SidePanelEditor.utils telemetry', () => {
   beforeEach(() => {
     mockTrack.mockClear()
-    testQueryClient.current = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    // The client is shared across the file, so start each test with an empty cache
+    getQueryClient().clear()
   })
 
   describe('createColumn', () => {
@@ -537,7 +533,7 @@ describe('SidePanelEditor.utils telemetry', () => {
       })
 
       it('refreshes table metadata but not the foreign key list when the key write fails after the rename was written', async () => {
-        const queryClient = testQueryClient.current!
+        const queryClient = getQueryClient()
         const tableEditorKey = tableEditorKeys.tableEditor(projectRef, tableWithOrgId.id)
         const foreignKeysKey = databaseKeys.foreignKeyConstraints(projectRef, 'public')
         queryClient.setQueryData(tableEditorKey, {})
