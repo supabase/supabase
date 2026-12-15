@@ -477,42 +477,71 @@ test.describe('SQL Editor', () => {
   test('highlights the erroring line when running the whole editor or a selection', async ({
     ref,
   }) => {
-    await expect(page.getByText('Loading...')).not.toBeVisible()
-    await page.locator('.view-lines').click()
-    await page.keyboard.press('ControlOrMeta+KeyA')
-    // insertText avoids Enter keypresses being swallowed by Monaco's suggest widget
-    await page.keyboard.insertText('select 1;\nselect 2;\nselec 3;\nselect 4;')
+    // The self-hosted API drops the error `position` that the editor needs before it highlights
+    // anything, so stub the failing query with the platform's error shape. `LINE` is derived from
+    // the SQL the editor actually sent, as Postgres does, so a selection reports a relative line.
+    const typoQuery = 'selec 3;'
+    const handleQuery = async (route: Route) => {
+      const sent: string | undefined = route.request().postDataJSON()?.query
+      if (!sent?.includes(typoQuery) || sent.trim().toLowerCase().startsWith('explain')) {
+        return route.continue()
+      }
+      const line = sent.split('\n').findIndex((l) => l.includes(typoQuery)) + 1
+      const message = 'syntax error at or near "selec"'
+      await route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          error: message,
+          message,
+          code: '42601',
+          position: '1',
+          formattedError: `ERROR:  ${message}\nLINE ${line}: ${typoQuery}\n        ^`,
+        }),
+      })
+    }
+    await page.route('**/pg-meta/*/query**', handleQuery)
 
-    const highlightedLine = page.locator('.view-line:has(.bg-warning-400)')
+    try {
+      await expect(page.getByText('Loading...')).not.toBeVisible()
+      await page.locator('.view-lines').click()
+      await page.keyboard.press('ControlOrMeta+KeyA')
+      // insertText avoids Enter keypresses being swallowed by Monaco's suggest widget
+      await page.keyboard.insertText(`select 1;\nselect 2;\n${typoQuery}\nselect 4;`)
 
-    const runAllPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=', {
-      method: 'POST',
-    })
-    await page.getByTestId('sql-run-button').click()
-    await runAllPromise
-    await expect(
-      highlightedLine,
-      'Running the whole editor should highlight the error line'
-    ).toHaveText('selec 3;')
+      const highlightedLine = page.locator('.view-line:has(.bg-warning-400)')
 
-    // Select lines 2-4; Postgres now reports the error as LINE 2 of the selection
-    await page.keyboard.press('ControlOrMeta+Home')
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.down('Shift')
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('End')
-    await page.keyboard.up('Shift')
+      const runAllPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=', {
+        method: 'POST',
+      })
+      await page.getByTestId('sql-run-button').click()
+      await runAllPromise
+      await expect(
+        highlightedLine,
+        'Running the whole editor should highlight the error line'
+      ).toHaveText(typoQuery)
 
-    const runSelectionPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=', {
-      method: 'POST',
-    })
-    await page.getByTestId('sql-run-button').click()
-    await runSelectionPromise
-    await expect(
-      highlightedLine,
-      'Running a selection should highlight the error line, not the line below it'
-    ).toHaveText('selec 3;')
+      // Select lines 2-4; the error is now reported as LINE 2 of the selection
+      await page.keyboard.press('ControlOrMeta+Home')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.down('Shift')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('End')
+      await page.keyboard.up('Shift')
+
+      const runSelectionPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=', {
+        method: 'POST',
+      })
+      await page.getByTestId('sql-run-button').click()
+      await runSelectionPromise
+      await expect(
+        highlightedLine,
+        'Running a selection should highlight the error line, not the line below it'
+      ).toHaveText(typoQuery)
+    } finally {
+      await page.unroute('**/pg-meta/*/query**', handleQuery)
+    }
 
     // clear SQL snippet
     if (!isCLI()) {
