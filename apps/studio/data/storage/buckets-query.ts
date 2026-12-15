@@ -22,8 +22,6 @@ export type BucketsVariables = { projectRef?: string }
 
 export type Bucket = components['schemas']['StorageBucketResponse_Output']
 
-export type BucketType = Bucket['type']
-
 type GetBucketParams = {
   projectRef?: string
   bucketId?: string
@@ -36,20 +34,6 @@ async function getBucket({ projectRef, bucketId }: GetBucketParams, signal?: Abo
   const { data, error } = await get('/platform/storage/{ref}/buckets/{id}', {
     params: {
       path: { ref: projectRef, id: bucketId },
-    },
-    signal,
-  })
-
-  if (error) handleError(error)
-  return data
-}
-
-export async function getBuckets({ projectRef }: BucketsVariables, signal?: AbortSignal) {
-  if (!projectRef) throw new Error('projectRef is required')
-
-  const { data, error } = await get('/platform/storage/{ref}/buckets', {
-    params: {
-      path: { ref: projectRef },
     },
     signal,
   })
@@ -111,7 +95,6 @@ const getBucketsPaginated = async (
 }
 
 type BucketData = Awaited<ReturnType<typeof getBucket>>
-export type BucketsData = Awaited<ReturnType<typeof getBuckets>>
 export type BucketsWithPaginationData = Awaited<ReturnType<typeof getBucketsPaginated>>
 export type BucketsError = StudioError
 

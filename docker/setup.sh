@@ -203,7 +203,8 @@ install_docker() {
             $SUDO mkdir -p /usr/local/lib/docker/cli-plugins && \
             $SUDO curl -fsSL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m)" \
                        -o /usr/local/lib/docker/cli-plugins/docker-compose && \
-            $SUDO chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+            $SUDO chmod +x /usr/local/lib/docker/cli-plugins/docker-compose || \
+                die "Could not install the Docker Compose plugin."
         else
             repo_distro="centos"
             case "$OS_ID" in
@@ -280,6 +281,7 @@ sparse_clone() {
         git clone --filter=blob:none --no-checkout --depth=1 --quiet \
             "$REPO_URL" "$_dest" 2>/dev/null || return 1
     fi
+    # 'git sparse-checkout init' is deprecated and may be removed from git.
     ( cd "$_dest" &&
       git sparse-checkout init --cone &&
       git sparse-checkout set docker &&
@@ -388,7 +390,11 @@ fi
 
 log "Creating project at $target"
 mkdir -p "$target"
-cp -rf "$SRC_DIR/." "$target/"
+if ! cp -rf "$SRC_DIR/." "$target/"; then
+    # Remove the partial copy so a re-run does not stop at "already exists".
+    rm -rf "$target"
+    die "Could not copy the project files to $target"
+fi
 if [ -f "$target/.env.example" ] && [ ! -f "$target/.env" ]; then
     cp "$target/.env.example" "$target/.env"
 fi

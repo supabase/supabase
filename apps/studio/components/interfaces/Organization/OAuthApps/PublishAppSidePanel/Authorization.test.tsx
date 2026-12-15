@@ -6,12 +6,17 @@ import { describe, expect, test } from 'vitest'
 
 import { MEMBER_BOUND_GRANT_NOTICE } from '../Consent/AuthorizingAsCard'
 import { AuthorizationSection } from './Authorization'
-import { AuthorizationValues, DEFAULT_AUTHORIZATION_VALUES } from './Authorization.utils'
+import { AuthorizationValues } from './Authorization.utils'
 import {
   formSchemaWithOAuthAppScopedGrants,
   FormSchemaWithOAuthAppScopedGrants,
 } from './PublishAppSidePanel.utils'
 import { customRender } from '@/tests/lib/custom-render'
+
+const DEFAULT_AUTHORIZATION_VALUES: AuthorizationValues = {
+  member_bound_grant: false,
+  project_scoping: false,
+}
 
 const OWNER_OPTION = /An owner, once for the whole organization/
 const MEMBER_OPTION = /Each member, for themselves/

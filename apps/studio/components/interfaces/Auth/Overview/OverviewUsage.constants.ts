@@ -1,9 +1,4 @@
-import {
-  RawAuthMetricsResponseSchema,
-  type RawAuthMetricsResponse,
-  type RawAuthMetricsRow,
-} from './OverviewUsage.schema'
-import { get } from '@/data/fetchers'
+import type { RawAuthMetricsResponse, RawAuthMetricsRow } from './OverviewUsage.schema'
 
 export type AuthMetricsResponse = RawAuthMetricsResponse
 
@@ -26,28 +21,6 @@ const metricKeyMap: Record<MetricName, NumericMetricKey> = {
   authTotalRequests: 'auth_total_requests',
   authTotalErrors: 'auth_total_errors',
   passwordResetRequests: 'password_reset_requests',
-}
-
-export const fetchAllAuthMetrics = async (projectRef: string): Promise<RawAuthMetricsResponse> => {
-  const { data, error } = await get(
-    `/platform/projects/{ref}/analytics/endpoints/auth.metrics` as any,
-    {
-      params: {
-        path: { ref: projectRef },
-        query: {
-          interval: '1day',
-        },
-      },
-    }
-  )
-  if (error) throw error
-
-  const parsed = RawAuthMetricsResponseSchema.safeParse(data)
-  if (!parsed.success) {
-    const first = parsed.error.issues[0]
-    throw new Error(`Invalid auth metrics response: ${first?.message ?? 'Invalid shape'}`)
-  }
-  return parsed.data
 }
 
 export const getMetricValues = (
@@ -108,8 +81,4 @@ export const calculatePercentagePointChange = (
 ): number | null => {
   if (current === null || previous === null) return null
   return current - previous
-}
-
-export const getChangeColor = (percentageChange: number): string => {
-  return percentageChange >= 0 ? 'text-primary' : 'text-destructive'
 }

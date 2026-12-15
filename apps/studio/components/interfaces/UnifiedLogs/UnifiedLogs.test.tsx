@@ -927,6 +927,46 @@ describe('UnifiedLogs', () => {
     ).toBe(true)
   })
 
+  it('identifies a failed older page and keeps the loaded logs visible', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const timestamp = Date.now() * 1000
+    let pageRequests = 0
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+      response: async ({ request }) => {
+        const { sql } = z.object({ sql: z.string() }).parse(await request.json())
+        if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
+        if (++pageRequests > 1)
+          return HttpResponse.json<AnalyticsResponse>({ error: 'Page unavailable' })
+        return HttpResponse.json<AnalyticsResponse>({
+          result: Array.from({ length: 50 }, (_, index) => ({
+            id: `log-${index}`,
+            log_type: 'edge function runtime',
+            timestamp: timestamp - index,
+            event_message: `Loaded log ${index}`,
+            level: 'error',
+            method: null,
+            pathname: null,
+            status: null,
+            log_count: null,
+            logs: null,
+          })),
+        })
+      },
+    })
+    customRender(
+      <UnifiedLogs scope={FUNCTION_SCOPE} hasFilterSideBar={false} {...EDGE_FUNCTION_LOGS_VIEW} />,
+      { queryClient }
+    )
+
+    const loadMore = await screen.findByText('Load more')
+    await waitFor(() => expect(loadMore.closest('button')).toBeEnabled())
+    fireEvent.click(loadMore)
+    expect(await screen.findByText('Failed to load older logs')).toBeInTheDocument()
+    expect(screen.getByText('Loaded log 0')).toBeInTheDocument()
+  })
+
   it('keeps loaded logs readable without claiming zero matches when counts fail', async () => {
     let releaseCount: () => void = () => {}
     const pendingCount = new Promise<void>((resolve) => {
