@@ -171,16 +171,20 @@ If maintenance cannot wait, stop the affected pipelines and wait until each is *
 
 ### Respond based on the slot status
 
-| Slot status                  | Action                                                                                                                                                     |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Reserved** or **Extended** | Monitor the trend. If lag keeps growing, investigate destination performance, source write volume, and logs.                                               |
-| **Unreserved**               | Restore connectivity or resolve throughput and write failures before Postgres removes required WAL. Contact support if lag continues to grow.              |
-| **Lost**                     | For the main slot, follow the recovery steps below. If a table reports **Some changes lost**, follow [table recovery](#initial-sync-and-table-sync-slots). |
-| **Unknown**                  | Check logs and slot details. If the state persists, contact support with the pipeline ID and error details.                                                |
+Use **Slot status** to choose the recovery action for the main slot.
+
+| Slot status                  | Action                                                                                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Reserved** or **Extended** | Monitor the trend. If lag keeps growing, investigate destination performance, source write volume, and logs.                                                   |
+| **Unreserved**               | Restore connectivity or resolve throughput and write failures before Postgres removes required WAL. Contact support if lag continues to grow.                  |
+| **Lost**                     | [Recover a lost main slot](#recover-a-lost-main-slot). For **Some changes lost** next to a table, follow [table recovery](#initial-sync-and-table-sync-slots). |
+| **Unknown**                  | Check logs and slot details. If the state persists, contact support with the pipeline ID and error details.                                                    |
+
+### Recover a lost main slot
 
 Recovering a lost main slot **replaces every destination table**. Existing source rows are copied only for tables [selected for initial sync](/docs/guides/database/replication/pipelines#choosing-which-tables-to-copy); excluded tables resume with new changes only. Data processed again is [billed again](/docs/guides/platform/manage-your-usage/pipelines#how-data-processed-is-measured).
 
-To recover a lost main slot:
+To rebuild the main slot using the existing pipeline, change its recovery setting and start it again.
 
 1. In the Supabase Dashboard, open **Edit pipeline > Advanced settings**.
 2. Set **Invalidated slot behavior** to **Recreate slot** and save the changes.

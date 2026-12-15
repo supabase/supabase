@@ -35,7 +35,7 @@ Your application can keep reading and writing data during initial sync. For a la
 
 <Admonition type="caution" title="Schedule schema changes after initial sync">
 
-Wait for copying and catch-up to finish before changing columns or truncating tables. A migration waiting for the copy to finish can also [block application queries](/docs/guides/database/replication/pipelines-monitoring#lock-conflicts-during-initial-sync).
+A migration waiting for a copy to finish can [block application queries](/docs/guides/database/replication/pipelines-monitoring#lock-conflicts-during-initial-sync). Wait for copying and catch-up to finish before changing columns or truncating tables.
 
 </Admonition>
 
@@ -73,12 +73,16 @@ Choose what to replicate in the destination form or on the **Data** step of the 
 
 #### Destination form
 
+If you see a single form, enter the connection and replication settings together.
+
 1. Select your destination. Enter a **Pipeline name**, set **Publication** and **Initial sync**, and enter the destination connection details from Step 1.
 2. If needed, use **Advanced settings** to change [batching, initial sync concurrency, or slot recovery](#advanced-settings).
 3. Click **Start pipeline** to validate the configuration. Fix any blocking issues and run validation again. If only warnings remain, review them, click **Start pipeline anyway**, and confirm the warnings with **Create and start pipeline anyway**.
 4. Review the cost estimates and click **Create and start pipeline** in the cost dialog.
 
 #### Pipeline creation wizard
+
+The wizard checks your connection before you choose which data to replicate.
 
 1. On **Destination**, select your destination and click **Continue**.
 2. On **Connection**, name the pipeline and enter the destination connection details from Step 1. Click **Continue** to validate the connection. If warnings appear, review them and click **Continue** again.
@@ -136,7 +140,7 @@ Leave these settings at their defaults unless you need to tune latency, initial 
 
 A shorter wait sends changes sooner. A longer wait can reduce the number of writes to your destination. To speed up a large copy, see [Tune copy throughput](/docs/guides/database/replication/pipelines-monitoring#tune-copy-throughput).
 
-**Recreate slot replaces every destination table**, including tables excluded from initial sync. Review [lost-slot recovery](/docs/guides/database/replication/pipelines-monitoring#respond-based-on-the-slot-status) before enabling it.
+**Recreate slot replaces every destination table**, including tables excluded from initial sync. Review [lost-slot recovery](/docs/guides/database/replication/pipelines-monitoring#recover-a-lost-main-slot) before enabling it.
 
 ## Managing your pipeline
 
@@ -145,7 +149,7 @@ Use the three-dot actions menu on a pipeline row:
 - **Start pipeline**: Begin replication for a stopped pipeline
 - **Update available**: Review and apply the latest managed pipeline version when an update is available
 - **Stop pipeline**: Finish in-flight work and stop. Shutdown can take several minutes. WAL accumulates and pipeline-hour billing continues while stopped.
-- **Restart pipeline**: Restart with the saved settings and replication progress. Review the [recovery behavior](#pipeline-restarts-and-recovery) below before restarting during initial sync.
+- **Restart pipeline**: Restart with the saved settings and replication progress. Review the [recovery behavior](#pipeline-restarts-and-recovery) before restarting during initial sync.
 - **Edit pipeline**: Modify credentials, initial sync selection, or advanced options. Apply the changes and restart an active pipeline. If the pipeline was stopped, save the changes, then start it when ready.
 - **Delete pipeline**: Delete the pipeline and stop replication. Already replicated data remains at the destination.
 
@@ -163,9 +167,11 @@ View publications and their tables in [**Database > Publications**](/dashboard/p
 
 These examples use the `pub_users_orders` publication from the [SQL example](#publication-for-specific-tables). Replace it and the table names with your own; tables must already exist.
 
-Before adding or removing tables, stop every pipeline that uses it and wait until each is **Stopped**. Unfinished initial syncs can [restart from scratch](#pipeline-restarts-and-recovery).
+Before adding or removing tables, stop every pipeline that uses the publication and wait until each is **Stopped**. Unfinished initial syncs can [restart from scratch](#pipeline-restarts-and-recovery).
 
 #### Adding tables to replication
+
+To start replicating existing tables, add them to the publication and choose whether to copy their current rows.
 
 1. Add existing source tables to your explicit table-list publication using SQL:
 
@@ -177,6 +183,8 @@ Before adding or removing tables, stop every pipeline that uses it and wait unti
 2. Review the [initial sync selection](#choosing-which-tables-to-copy) for the added tables. Select **Start pipeline** for each affected pipeline.
 
 #### Removing tables from replication
+
+To stop replicating a table, remove it from the publication and start the affected pipelines again.
 
 1. Remove the table from your Postgres publication using SQL:
 
@@ -197,7 +205,7 @@ A pipeline restart preserves saved progress for tables that completed initial sy
 
 Resetting a table on an active pipeline restarts the pipeline, so other tables' unfinished initial syncs also start over. Use **Reset table** to deliberately rebuild a completed table. See [when to restart or reset](/docs/guides/database/replication/pipelines-monitoring#restarting-tables).
 
-If the main replication slot is lost and **Recreate slot** is enabled, startup rebuilds all replicated tables. Review [lost-slot recovery](/docs/guides/database/replication/pipelines-monitoring#respond-based-on-the-slot-status) for its data-loss and billing effects.
+If the main replication slot is lost and **Recreate slot** is enabled, startup rebuilds all replicated tables. Review [lost-slot recovery](/docs/guides/database/replication/pipelines-monitoring#recover-a-lost-main-slot) for its data-loss and billing effects.
 
 ### Disabling Pipelines
 
@@ -211,6 +219,8 @@ The following SQL examples assume you have `users` and `orders` tables with the 
 
 ### Publication for specific tables
 
+List the tables explicitly to keep new tables out of the publication until you add them.
+
 ```sql
 create publication pub_users_orders
 for table users, orders;
@@ -220,12 +230,12 @@ This publication includes inserts, updates, deletes, and truncates for `users` a
 
 ### Publication for all tables in a schema
 
+Use `FOR TABLES IN SCHEMA` to include existing and future tables in a schema.
+
 ```sql
 create publication pub_all_public
 for tables in schema public;
 ```
-
-This tracks changes for all existing and future tables in the `public` schema.
 
 To include multiple application schemas, pass a comma-separated list. For example, if your tables are in `public` and `analytics`:
 
@@ -238,10 +248,13 @@ Both schemas must already exist. This includes their existing and future tables 
 
 ### Protected schemas
 
-**New publication** hides tables in some protected schemas, including `storage` and `realtime`, to prevent accidental replication of sensitive data. You can still publish eligible tables in these schemas if you have permission.
+**New publication** hides tables in some protected schemas, including `storage` and `realtime`, to prevent accidental replication of sensitive data. If you have permission to publish a hidden table, create a publication with SQL and select it during setup.
 
 1. Review which rows and columns you want to send to the destination.
-2. In the [SQL Editor](/dashboard/project/_/sql), [create a publication for specific tables](#publication-for-specific-tables). Include the schema in the table name. For example, `storage.objects` contains Storage object metadata.
+2. [Create a publication for specific tables](#publication-for-specific-tables). Include the schema in the table name. For example, `storage.objects` contains Storage object metadata.
+
+   Run the SQL using the source project's [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
+
 3. Return to pipeline setup and select the publication under **Publication**. Review **Initial sync** before starting. Skipping the copy still sends future changes.
 
 Of the protected schemas, **only `etl` blocks setup**. Pipelines records its progress there. Sending those updates back through the pipeline can interfere with replication. Setup rejects any table in `etl` and `FOR TABLES IN SCHEMA etl`, even when the schema is empty.
@@ -352,7 +365,7 @@ A [table reset](/docs/guides/database/replication/pipelines-monitoring#restartin
 
 ### Other publication changes
 
-For table membership changes, follow [Adding or removing tables](#adding-or-removing-tables).
+To change which tables replicate, follow [Adding or removing tables](#adding-or-removing-tables). The following table shows how to apply other publication changes and when to stop the pipeline.
 
 | Change                                                                 | How to apply it                                                                                                                                           |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -378,6 +391,8 @@ Check which changes your destination supports before you migrate a table.
 
 ### Plan a migration
 
+Use these steps to apply a supported column change and verify it at the destination.
+
 1. Wait for the table to finish copying and catching up.
 2. Apply supported column changes one at a time. Use a short transaction for each change with the default Postgres isolation level (`READ COMMITTED`).
 3. Check [replication logs](/docs/guides/database/replication/pipelines-monitoring#viewing-logs) and the destination schema before deploying queries that rely on the change. On an idle table, the destination can keep the old schema until the next replicated row change or truncate.
@@ -385,6 +400,8 @@ Check which changes your destination supports before you migrate a table.
 Pipelines can rename supported columns. **Renaming a source table does not rename its destination table.** Stop affected pipelines before changing table names, primary keys, replica identity, or shared types such as enums. Check whether you need to rebuild the table before you resume.
 
 ### Handle a schema mismatch
+
+If the destination schema differs from the source, check the replication logs for these warnings and errors.
 
 - An incompatible **column type change** can stop the pipeline. Even if replication continues, the destination can keep the old type. Later writes can fail or store different values. Rows rewritten by Postgres during a type change can also be out of date at the destination.
 - If Pipelines skips an **unsupported default** or a new **`NOT NULL` requirement**, it logs a warning. It still copies values that Postgres supplies in new rows.
