@@ -93,13 +93,26 @@ describe('GET /api/well-known-search', () => {
     expect(await (await search('q=nothing')).text()).toBe('# Search results\n\nNo results found.\n')
   })
 
+  it.each(['', 'q=', 'q=%20%20'])(
+    'describes the endpoint when q is missing (%s)',
+    async (params) => {
+      const response = await search(params)
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
+      expect(response.headers.get('access-control-allow-origin')).toBe('*')
+      expect(await response.text()).toContain('https://supabase.com/.well-known/search?q=auth')
+      expect(searchV2).not.toHaveBeenCalled()
+    }
+  )
+
   it('passes search_v2 errors through', async () => {
-    searchV2.mockResolvedValue(Response.json({ error: 'Missing q parameter' }, { status: 400 }))
+    searchV2.mockResolvedValue(Response.json({ error: 'db down' }, { status: 500 }))
 
-    const response = await search('')
+    const response = await search('q=users')
 
-    expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({ error: 'Missing q parameter' })
+    expect(response.status).toBe(500)
+    expect(await response.json()).toEqual({ error: 'db down' })
     expect(response.headers.get('access-control-allow-origin')).toBe('*')
   })
 
