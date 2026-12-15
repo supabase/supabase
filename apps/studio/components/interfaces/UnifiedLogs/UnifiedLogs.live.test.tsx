@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
+import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { platformComponents } from 'api-types'
 import { FeatureFlagContext } from 'common'
@@ -8,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { UnifiedLogs } from './UnifiedLogs'
-import { customRender } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
 mockAnimationsApi()
@@ -34,6 +35,13 @@ const createRow = (id: string) => ({
 })
 
 afterEach(() => vi.useRealTimers())
+
+const getLogSequence = (table: HTMLTableElement) =>
+  Array.from(table.rows).flatMap((row) => {
+    if (row.hasAttribute('aria-selected')) return [row.id]
+    if (row.textContent?.endsWith('Refresh')) return ['refresh']
+    return []
+  })
 
 describe('UnifiedLogs Live counts and arrival batches', () => {
   it.each([false, true])(
@@ -108,6 +116,10 @@ describe('UnifiedLogs Live counts and arrival batches', () => {
         })
         assertion()
       }
+      const root = createRootRoute()
+      const route = createRoute({ getParentRoute: () => root, path: '/project/$ref/logs' })
+      const router = createTestRouter('/project/default/logs', root.addChildren([route]))
+      await router.load()
       const { unmount } = customRender(
         <FeatureFlagContext.Provider
           value={{
@@ -129,34 +141,32 @@ describe('UnifiedLogs Live counts and arrival batches', () => {
           <style>{'.opacity-60 { opacity: 0.6; }'}</style>
           <UnifiedLogs />
         </FeatureFlagContext.Provider>,
-        { queryClient, nuqs: { hasMemory: true } }
+        { router, queryClient, nuqs: { hasMemory: true } }
       )
-      await waitFor(() =>
-        expect(screen.getByRole('checkbox', { name: /^Postgres/ })).toHaveAccessibleName(/\b1\b/)
-      )
-      expect(screen.getByText('initial-log')).toBeInTheDocument()
+      await screen.findByText('initial-log')
+      const postgresFilter = screen.getByRole('checkbox', { name: /^Postgres/ })
+      const refreshButton = screen.getByRole('button', { name: 'Refresh logs' })
+      const liveButton = screen.getByRole('button', { name: 'Live' })
+      const table = screen.getByRole<HTMLTableElement>('table')
+      await waitFor(() => expect(postgresFilter).toHaveAccessibleName(/\b1\b/))
 
-      await waitFor(() =>
-        expect(screen.getByRole('button', { name: 'Refresh logs' })).toBeEnabled()
-      )
+      await waitFor(() => expect(refreshButton).toBeEnabled())
       let completeRefresh = () => {}
       pendingRefresh = new Promise<void>((resolve) => {
         completeRefresh = resolve
       })
-      fireEvent.click(screen.getByRole('button', { name: 'Refresh logs' }))
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Load more' })).toBeDisabled())
+      fireEvent.click(refreshButton)
+      expect(await screen.findByRole('button', { name: 'Load more' })).toBeDisabled()
       expect(screen.getByText('initial-log')).toBeVisible()
       let tableOpacity = 1
-      let element: HTMLElement | null = screen.getByRole('table')
+      let element: HTMLElement | null = table
       while (element) {
         tableOpacity *= Number(getComputedStyle(element).opacity || '1')
         element = element.parentElement
       }
       expect(tableOpacity).toBe(1)
       completeRefresh()
-      await waitFor(() =>
-        expect(screen.getByRole('button', { name: 'Refresh logs' })).toBeEnabled()
-      )
+      await waitFor(() => expect(refreshButton).toBeEnabled())
       pendingRefresh = undefined
 
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -164,35 +174,58 @@ describe('UnifiedLogs Live counts and arrival batches', () => {
         ...createRow('late-arrival'),
         timestamp: rows[0].timestamp - 30_000_000,
       })
-      fireEvent.click(screen.getByRole('button', { name: 'Live' }))
+      fireEvent.click(liveButton)
       await waitForLiveUpdate(() => {
-        expect(screen.getByRole('checkbox', { name: /^Postgres/ })).toHaveAccessibleName(/\b3\b/)
+        expect(postgresFilter).toHaveAccessibleName(/\b3\b/)
         expect(screen.getByText('first-arrival')).toBeInTheDocument()
         expect(screen.getByText(/No more data to load/)).toHaveTextContent('3 of 3 rows')
       })
+      expect(getLogSequence(table)).toEqual([
+        'first-arrival',
+        'late-arrival',
+        'refresh',
+        'initial-log',
+      ])
+      const separator = screen.getByText('Refresh', { exact: true })
+      expect(separator.closest('tr')).toHaveTextContent(
+        /\d{2} \w{3} \d{2} \d{2}:\d{2}:\d{2}Refresh/
+      )
+      expect(separator.closest('tr')).not.toHaveAttribute('tabindex')
+      fireEvent.click(separator)
+      expect(table.querySelector('tr[aria-selected="true"]')).toBeNull()
       await act(async () => {})
 
       rows.push(createRow('second-arrival'))
       await act(async () => vi.advanceTimersByTimeAsync(10_000))
       await waitForLiveUpdate(() => {
-        expect(screen.getByRole('checkbox', { name: /^Postgres/ })).toHaveAccessibleName(/\b4\b/)
+        expect(postgresFilter).toHaveAccessibleName(/\b4\b/)
         expect(screen.getByText('second-arrival')).toBeInTheDocument()
         expect(screen.getByText(/No more data to load/)).toHaveTextContent('4 of 4 rows')
       })
+      expect(getLogSequence(table)).toEqual([
+        'second-arrival',
+        'refresh',
+        'first-arrival',
+        'late-arrival',
+        'refresh',
+        'initial-log',
+      ])
       expect(screen.getAllByText('initial-log')).toHaveLength(1)
       expect(screen.getAllByText('first-arrival')).toHaveLength(1)
       expect(requests).toHaveLength(10)
 
       await act(async () => vi.advanceTimersByTimeAsync(10_000))
       await waitForLiveUpdate(() => expect(requests).toHaveLength(12))
+      expect(screen.getAllByText('Refresh', { exact: true })).toHaveLength(2)
 
-      fireEvent.click(screen.getByRole('button', { name: 'Live' }))
+      fireEvent.click(liveButton)
       const requestsAfterPause = requests.length
       rows.push(createRow('paused-arrival'))
       await act(async () => vi.advanceTimersByTimeAsync(30_000))
       expect(requests).toHaveLength(requestsAfterPause)
       expect(screen.queryByText('paused-arrival')).not.toBeInTheDocument()
-      expect(screen.getByRole('checkbox', { name: /^Postgres/ })).toHaveAccessibleName(/\b4\b/)
+      expect(postgresFilter).toHaveAccessibleName(/\b4\b/)
+      expect(screen.getAllByText('Refresh', { exact: true })).toHaveLength(2)
       unmount()
     },
     20_000
