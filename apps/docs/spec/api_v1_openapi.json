@@ -6369,7 +6369,7 @@
         "x-oauth-scope": "edge_functions:write"
       },
       "put": {
-        "description": "Bulk update functions. It will create a new function or replace existing. The operation is idempotent. NOTE: You will need to manually bump the version. If you set a version that wasn't deployed, your function can fail with a `NOT_FOUND_FUNCTION_BLOB` error. See the [error codes](https://supabase.com/docs/guides/functions/error-codes#not_found_function_blob) for details.",
+        "description": "Bulk update functions. It will create a new function or replace existing. The operation is idempotent. NOTE: You will need to manually bump the version. If you set a version that wasn't deployed, your function can fail with a `NOT_FOUND_FUNCTION_BLOB` error. See the [error codes](https://supabase.com/docs/guides/functions/error-codes#notfoundfunctionblob) for details.",
         "operationId": "v1-bulk-update-functions",
         "parameters": [
           {
