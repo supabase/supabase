@@ -91,7 +91,7 @@ interface DiskSectionProps {
   showBillingBadge: boolean
   beforePrice: number
   afterPrice: number
-  isAws: boolean
+  isDiskConfigSupported: boolean
   isAwsK8s: boolean
   isBranch: boolean
   isNoticeVisible: boolean
@@ -121,7 +121,7 @@ export function DiskSection({
   showBillingBadge,
   beforePrice,
   afterPrice,
-  isAws,
+  isDiskConfigSupported,
   isAwsK8s,
   isBranch,
   isNoticeVisible,
@@ -155,7 +155,7 @@ export function DiskSection({
       <HighAvailabilityDisabledSectionNotice title="Disk management is unavailable for High Availability projects" />
 
       <PageSectionContent ref={settingsRef} className="flex flex-col gap-4 scroll-mt-24">
-        {isAws && <DiskSpaceBar form={form} />}
+        {isDiskConfigSupported && <DiskSpaceBar form={form} />}
 
         <SpendCapDisabledSection currentDiskSizeGb={currentDiskSizeGb} />
 
@@ -166,7 +166,7 @@ export function DiskSection({
           description={noticeDescription}
         />
 
-        {isAws && (
+        {isDiskConfigSupported && (
           <>
             <div className="flex flex-col gap-y-3">
               <DiskCountdownRadial />
@@ -219,6 +219,7 @@ interface AdvancedSectionProps {
   afterPrice: number
   disableIopsThroughputConfig?: boolean
   canUpdateDiskConfiguration: boolean
+  isAutoscaleSupported: boolean
   disableAutoscaleInputs: boolean
   isDiskTooSmallForCustomIops: boolean
   disableDiskInputs: boolean
@@ -235,6 +236,7 @@ export function AdvancedSection({
   afterPrice,
   disableIopsThroughputConfig,
   canUpdateDiskConfiguration,
+  isAutoscaleSupported,
   disableAutoscaleInputs,
   isDiskTooSmallForCustomIops,
   disableDiskInputs,
@@ -249,7 +251,9 @@ export function AdvancedSection({
         <PageSectionSummary>
           <PageSectionTitle className="heading-default text-base">Advanced</PageSectionTitle>
           <PageSectionDescription>
-            Configure autoscaling, storage type, IOPS, and throughput.
+            {isAutoscaleSupported
+              ? 'Configure autoscaling, storage type, IOPS, and throughput.'
+              : 'Configure storage type, IOPS, and throughput.'}
           </PageSectionDescription>
         </PageSectionSummary>
         <PageSectionAside>
@@ -261,14 +265,16 @@ export function AdvancedSection({
         </PageSectionAside>
       </PageSectionMeta>
       <PageSectionContent className="flex flex-col gap-4">
-        <Card ref={autoscaleSettingsRef} className="scroll-mt-24">
-          <CardContent className="flex flex-col gap-y-8">
-            <AutoScaleFields
-              form={form}
-              disableInput={isHighAvailability || disableAutoscaleInputs}
-            />
-          </CardContent>
-        </Card>
+        {isAutoscaleSupported && (
+          <Card ref={autoscaleSettingsRef} className="scroll-mt-24">
+            <CardContent className="flex flex-col gap-y-8">
+              <AutoScaleFields
+                form={form}
+                disableInput={isHighAvailability || disableAutoscaleInputs}
+              />
+            </CardContent>
+          </Card>
+        )}
 
         <Card ref={storageSettingsRef} className="scroll-mt-24">
           <CardContent className="flex flex-col gap-y-8">

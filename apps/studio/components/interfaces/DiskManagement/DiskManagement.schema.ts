@@ -16,7 +16,7 @@ import {
   calculateMaxThroughput,
   formatNumber,
 } from './DiskManagement.utils'
-import { DISK_LIMITS, DiskType } from './ui/DiskManagement.constants'
+import { DISK_LIMITS, DiskType, V3_MAX_DISK_SIZE_GB } from './ui/DiskManagement.constants'
 
 const baseSchema = z.object({
   storageType: z.enum(['io2', 'gp3']).describe('Type of storage: io2 or gp3'),
@@ -52,12 +52,15 @@ const baseSchema = z.object({
 export const CreateDiskStorageSchema = ({
   defaultTotalSize,
   cloudProvider,
+  isV3DiskModificationEnabled = false,
   isSpendCapEnabled,
   currentComputeSize,
   currentInstanceLimits,
 }: {
   defaultTotalSize: number
   cloudProvider: CloudProvider
+  /** Whether this AWS (Revamped) or AWS (Nimbus) project may change its disk settings */
+  isV3DiskModificationEnabled?: boolean
   isSpendCapEnabled: boolean
   /** Addon variant the project currently runs on (e.g. 'ci_large') */
   currentComputeSize?: string
@@ -69,10 +72,11 @@ export const CreateDiskStorageSchema = ({
    */
   currentInstanceLimits?: InstanceDiskLimits
 }) => {
-  const isAwsNimbusProject = cloudProvider === 'AWS_NIMBUS'
-  const isAwsK8sProject = cloudProvider === 'AWS_K8S'
+  const isV3Project = cloudProvider === 'AWS_NIMBUS' || cloudProvider === 'AWS_K8S'
 
-  const validateDiskConfiguration = !isAwsNimbusProject && !isAwsK8sProject
+  // V3 projects that can't change disk settings never load disk attributes, so their
+  // placeholder values must not block compute changes.
+  const validateDiskConfiguration = !isV3Project || isV3DiskModificationEnabled
 
   const schema = baseSchema.superRefine((data, ctx) => {
     const { storageType, totalSize, provisionedIOPS, throughput, maxSizeGb, computeSize } = data
@@ -114,6 +118,14 @@ export const CreateDiskStorageSchema = ({
     }
 
     // Validate maxSizeGb cannot be lower than totalSize
+    if (validateDiskConfiguration && isV3Project && totalSize > V3_MAX_DISK_SIZE_GB) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Disk size cannot exceed ${formatNumber(V3_MAX_DISK_SIZE_GB)} GB for this project.`,
+        path: ['totalSize'],
+      })
+    }
+
     if (validateDiskConfiguration && !!maxSizeGb && maxSizeGb < totalSize) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
