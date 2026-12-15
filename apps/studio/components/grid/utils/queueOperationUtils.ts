@@ -38,6 +38,10 @@ interface EditCellKeyOperation extends Omit<
   }
 }
 
+// Escape delimiters within components so distinct column names and composite keys cannot collide.
+const escapeOperationKeyPart = (value: unknown) =>
+  String(value).replace(/[%:|]/g, (character) => encodeURIComponent(character))
+
 export function generateTableChangeKey(
   operation: NewQueuedOperation | EditCellKeyOperation
 ): string {
@@ -45,9 +49,9 @@ export function generateTableChangeKey(
     const { columnName, rowIdentifiers } = operation.payload
     const rowIdentifiersKey = Object.entries(rowIdentifiers)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, value]) => `${key}:${value}`)
+      .map(([key, value]) => `${escapeOperationKeyPart(key)}:${escapeOperationKeyPart(value)}`)
       .join('|')
-    return `${operation.type}:${operation.tableId}:${columnName}:${rowIdentifiersKey}`
+    return `${operation.type}:${operation.tableId}:${escapeOperationKeyPart(columnName)}:${rowIdentifiersKey}`
   }
 
   if (operation.type === QueuedOperationType.ADD_ROW) {
@@ -58,7 +62,7 @@ export function generateTableChangeKey(
     const { rowIdentifiers } = operation.payload
     const rowIdentifiersKey = Object.entries(rowIdentifiers)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, value]) => `${key}:${value}`)
+      .map(([key, value]) => `${escapeOperationKeyPart(key)}:${escapeOperationKeyPart(value)}`)
       .join('|')
     return `${operation.type}:${operation.tableId}:${rowIdentifiersKey}`
   }
