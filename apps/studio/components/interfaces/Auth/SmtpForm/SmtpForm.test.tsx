@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse } from 'msw'
 import { describe, expect, test, vi } from 'vitest'
@@ -97,8 +97,7 @@ describe('SmtpForm', () => {
     const saveButton = screen.getByRole('button', { name: 'Save changes' })
     expect(saveButton).toBeDisabled()
 
-    await userEvent.clear(senderName)
-    await userEvent.type(senderName, 'Renamed sender')
+    fireEvent.change(senderName, { target: { value: 'Renamed sender' } })
     await waitFor(() => expect(saveButton).toBeEnabled())
 
     await userEvent.click(saveButton)
@@ -118,18 +117,15 @@ describe('SmtpForm', () => {
     customRender(<SmtpForm />)
 
     const senderName = await screen.findByDisplayValue('Example')
-    await userEvent.clear(senderName)
-    await userEvent.type(senderName, 'Renamed sender')
+    fireEvent.change(senderName, { target: { value: 'Renamed sender' } })
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull())
 
     const port = screen.getByDisplayValue('587')
-    await userEvent.clear(port)
-    await userEvent.type(port, '588')
+    fireEvent.change(port, { target: { value: '588' } })
     expect(await screen.findByRole('button', { name: 'Cancel' })).toBeInTheDocument()
 
-    await userEvent.clear(port)
-    await userEvent.type(port, '587')
+    fireEvent.change(port, { target: { value: '587' } })
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull())
   })
 
@@ -144,8 +140,7 @@ describe('SmtpForm', () => {
     customRender(<SmtpForm />)
 
     const senderName = await screen.findByDisplayValue('Example')
-    await userEvent.clear(senderName)
-    await userEvent.type(senderName, 'Renamed sender')
+    fireEvent.change(senderName, { target: { value: 'Renamed sender' } })
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => expect(senderName).toBeDisabled())
