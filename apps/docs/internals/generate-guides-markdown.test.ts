@@ -18,6 +18,12 @@ describe('transformBody', () => {
       'guide'
     )
 
-    expect(markdown).toContain("```javascript\nconst A = 'A'\nconst B = 3\n")
+    expect(markdown).toContain("```javascript\nconst A = 'A'\nconst B = 3\n\n// ...\n```")
+  })
+
+  it('keeps a $CodeSample with no language in a fenced code block', async () => {
+    const markdown = await transformBody('<$CodeSample path="/_internal/README.md" />', {}, 'guide')
+
+    expect(markdown).toMatch(/^```\n/m)
   })
 })

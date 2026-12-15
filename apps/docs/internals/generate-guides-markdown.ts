@@ -2,9 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { LLMS_TXT_URL } from 'common/markdown-affordance'
-import { codeSampleRemark } from '~/features/directives/CodeSample'
 import { configFormatsRemark } from '~/features/directives/ConfigFormats'
-import { getGitHubFileContentsImmutableOnly } from '~/lib/octokit'
 import { parsePartialVariables, substitutePartialVars } from '~/lib/partials.utils'
 import matter from 'gray-matter'
 import yaml from 'js-yaml'
@@ -38,6 +36,7 @@ import { AgentWatchSchedule } from './markdown-schema/AgentWatchSchedule'
 import { AiPrompt } from './markdown-schema/AiPrompt'
 import { AiSkillsIndex } from './markdown-schema/AiSkillsIndex'
 import { AuthProviders } from './markdown-schema/AuthProviders'
+import { CodeSample } from './markdown-schema/CodeSample'
 import { ComputeDiskLimitsTable } from './markdown-schema/ComputeDiskLimitsTable'
 import { ContentListings } from './markdown-schema/ContentListings'
 import { CustomContent } from './markdown-schema/CustomContent'
@@ -133,6 +132,7 @@ const SCHEMA: ComponentSchema = {
   IconX,
   Image,
   AuthProviders,
+  $CodeSample: CodeSample,
   ComputeDiskLimitsTable,
   CustomContent,
   DatabaseAdvisorsIndex,
@@ -169,7 +169,6 @@ export async function transformBody(
 ): Promise<string> {
   const tree = parseMdx(content)
   await inlinePartials(tree)
-  await codeSampleRemark({ fetchFromGitHub: getGitHubFileContentsImmutableOnly })(tree)
   configFormatsRemark()(tree as Root)
   addBaseUrlPrefix(tree)
   stripHeadingCustomIds(tree)

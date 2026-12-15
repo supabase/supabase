@@ -84,14 +84,6 @@
         "VERCEL_ENV",
         "VERCEL_URL",
       ],
-      // external samples pin a commit sha, so the credentials do not change the output
-      "passThroughEnv": [
-        "DOCS_GITHUB_APP_ID",
-        "DOCS_GITHUB_APP_INSTALLATION_ID",
-        "DOCS_GITHUB_APP_PRIVATE_KEY",
-        "GH_TOKEN",
-        "GITHUB_TOKEN",
-      ],
       "outputs": ["public/markdown/guides/**", "public/markdown/manifest.json"],
     },
     "build:reference-markdown": {
