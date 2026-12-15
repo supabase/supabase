@@ -9,7 +9,6 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import {
   Badge,
@@ -24,9 +23,10 @@ import {
 } from 'ui'
 
 import type { EventTrigger } from './EventTriggerList.utils'
-import { SUPABASE_ROLES } from '@/components/interfaces/Database/Roles/Roles.constants'
+import { isSupabaseRole } from '@/components/interfaces/Database/Roles/Roles.utils'
 import { getDatabaseFunctionsHref } from '@/components/interfaces/Database/Triggers/TriggersList/TriggerList.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 
 interface EventTriggerListProps {
@@ -39,8 +39,6 @@ interface EventTriggerListProps {
   onDuplicateTrigger: (trigger: EventTrigger) => void
   onDeleteTrigger: (trigger: EventTrigger) => void
 }
-
-const SYSTEM_OWNERS = new Set<string>(SUPABASE_ROLES)
 
 export const EventTriggerList = ({
   filterString,
@@ -80,7 +78,7 @@ export const EventTriggerList = ({
   return (
     <>
       {orderedTriggers.map((trigger) => {
-        const isSystemTrigger = trigger.owner ? SYSTEM_OWNERS.has(trigger.owner) : false
+        const isSystemTrigger = trigger.owner ? isSupabaseRole(trigger.owner) : false
         const canEditTrigger = !isSystemTrigger && canEdit
         const disabledReason = !canEdit
           ? 'You need additional permissions to update event triggers'
@@ -111,7 +109,7 @@ export const EventTriggerList = ({
 
             <TableCell className="space-x-2">
               {trigger.function_name ? (
-                <Link
+                <DynamicLink
                   href={getDatabaseFunctionsHref(
                     projectRef,
                     trigger.function_schema,
@@ -120,7 +118,7 @@ export const EventTriggerList = ({
                   className="text-link-table-cell block max-w-40 text-foreground-light"
                 >
                   {trigger.function_name}
-                </Link>
+                </DynamicLink>
               ) : (
                 <p className="truncate text-foreground-light">-</p>
               )}

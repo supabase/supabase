@@ -1,8 +1,8 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { partition, uniqBy } from 'lodash'
 import { MoreVerticalIcon } from 'lucide-react'
-import Link from 'next/link'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useCallback, useEffect, useState } from 'react'
 import {
@@ -328,7 +328,7 @@ const MapView = () => {
                             <DropdownMenuSeparator />
 
                             <DropdownMenuItem className="gap-x-2" asChild>
-                              <Link href={getReadReplicaPath(ref, database.identifier)}>
+                              <Link to={getReadReplicaPath(ref, database.identifier)}>
                                 Manage replica
                               </Link>
                             </DropdownMenuItem>

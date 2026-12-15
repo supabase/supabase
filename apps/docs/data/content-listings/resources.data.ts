@@ -20,7 +20,7 @@ export const resourcesOverview: ContentListingGroup = {
 export const resourcesMigrate: ContentListingGroup = {
   id: 'resources-migrate',
   heading: 'Migrate to Supabase',
-  headingLevel: 'h3',
+  headingLevel: 'h2',
   type: 'grid',
   items: [
     {
@@ -118,7 +118,7 @@ export const resourcesMigrate: ContentListingGroup = {
 export const resourcesPostgres: ContentListingGroup = {
   id: 'resources-postgres',
   heading: 'Postgres resources',
-  headingLevel: 'h3',
+  headingLevel: 'h2',
   type: 'grid',
   items: [
     {

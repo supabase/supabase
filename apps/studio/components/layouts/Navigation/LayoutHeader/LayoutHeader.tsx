@@ -1,9 +1,8 @@
+import { Link, useLocation } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ChevronLeftIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { ReactNode, useMemo } from 'react'
 import { Badge, cn } from 'ui'
 import { CommandMenuTriggerInput } from 'ui-patterns/CommandMenu'
@@ -25,6 +24,7 @@ import { BranchDropdown } from '@/components/layouts/AppLayout/BranchDropdown'
 import { InlineEditorButton } from '@/components/layouts/AppLayout/InlineEditorButton'
 import { OrganizationDropdown } from '@/components/layouts/AppLayout/OrganizationDropdown'
 import { ProjectDropdown } from '@/components/layouts/AppLayout/ProjectDropdown'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { HelpButton } from '@/components/ui/HelpPanel/HelpButton'
 import { getResourcesExceededLimitsOrg } from '@/components/ui/OveragesBanner/OveragesBanner.utils'
 import { useOrgUsageQuery } from '@/data/usage/org-usage-query'
@@ -48,7 +48,7 @@ export const LayoutHeader = ({
   headerTitle,
   backToDashboardURL,
 }: LayoutHeaderProps) => {
-  const router = useRouter()
+  const pathname = useLocation({ select: (location) => location.pathname })
   const { ref: projectRef, slug } = useParams()
   const { data: selectedProject } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
@@ -56,7 +56,7 @@ export const LayoutHeader = ({
 
   const commandMenuEnabled = useIsShortcutEnabled(SHORTCUT_IDS.COMMAND_MENU_OPEN)
 
-  const isAccountPage = router.pathname.startsWith('/account')
+  const isAccountPage = pathname.startsWith('/account')
 
   // We only want to query the org usage and check for possible over-ages for plans without usage billing enabled (free or pro with spend cap)
   const { data: orgUsage } = useOrgUsageQuery(
@@ -86,13 +86,13 @@ export const LayoutHeader = ({
       <header className="hidden md:flex h-11 md:h-12 items-center shrink-0 border-b">
         {backToDashboardURL && isAccountPage && (
           <div className="flex items-center justify-center border-r flex-0 md:hidden h-full aspect-square">
-            <Link
+            <DynamicLink
               href={backToDashboardURL}
               onClick={() => track('header_back_to_dashboard_clicked')}
               className="flex items-center justify-center border-none bg-transparent! rounded-md min-w-[30px] w-[30px] h-[30px] text-foreground-lighter hover:text-foreground transition-colors"
             >
               <ChevronLeftIcon strokeWidth={1.5} size={16} />
-            </Link>
+            </DynamicLink>
           </div>
         )}
         <div
@@ -149,7 +149,8 @@ export const LayoutHeader = ({
                     {exceedingLimits && (
                       <div className="ml-2">
                         <Link
-                          href={`/org/${selectedOrganization?.slug}/usage`}
+                          to="/org/$slug/usage"
+                          params={{ slug: selectedOrganization?.slug ?? '_' }}
                           onClick={() => track('header_exceeding_usage_badge_clicked')}
                         >
                           <Badge variant="destructive">Exceeding usage limits</Badge>

@@ -44,7 +44,7 @@ Options:
   -p, --project-dir <name>  Name of the project directory (default: supabase-project)
       --skip-deps           Skip installation of system packages
       --with-aws            Install the AWS CLI v2
-      --ref <tag|branch>    Clone docker/ from this git ref instead of the
+      --ref <tag>           Clone docker/ from this tag instead of the
                             latest self-hosted tag (no HEAD fallback)
       --head                Clone docker/ from the default branch (HEAD),
                             skipping self-hosted tag detection
@@ -203,7 +203,8 @@ install_docker() {
             $SUDO mkdir -p /usr/local/lib/docker/cli-plugins && \
             $SUDO curl -fsSL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m)" \
                        -o /usr/local/lib/docker/cli-plugins/docker-compose && \
-            $SUDO chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+            $SUDO chmod +x /usr/local/lib/docker/cli-plugins/docker-compose || \
+                die "Could not install the Docker Compose plugin."
         else
             repo_distro="centos"
             case "$OS_ID" in
@@ -280,6 +281,7 @@ sparse_clone() {
         git clone --filter=blob:none --no-checkout --depth=1 --quiet \
             "$REPO_URL" "$_dest" 2>/dev/null || return 1
     fi
+    # 'git sparse-checkout init' is deprecated and may be removed from git.
     ( cd "$_dest" &&
       git sparse-checkout init --cone &&
       git sparse-checkout set docker &&
@@ -388,7 +390,11 @@ fi
 
 log "Creating project at $target"
 mkdir -p "$target"
-cp -rf "$SRC_DIR/." "$target/"
+if ! cp -rf "$SRC_DIR/." "$target/"; then
+    # Remove the partial copy so a re-run does not stop at "already exists".
+    rm -rf "$target"
+    die "Could not copy the project files to $target"
+fi
 if [ -f "$target/.env.example" ] && [ ! -f "$target/.env" ]; then
     cp "$target/.env.example" "$target/.env"
 fi
@@ -436,13 +442,13 @@ sed -i.old \
     -e "s|^PROXY_DOMAIN=.*$|PROXY_DOMAIN=${proxy_domain}|" \
     -e "s|^CERTBOT_EMAIL=.*$|CERTBOT_EMAIL=${certbot_email}|" \
     .env
-rm -f .env.old
 
 log "Generating secrets and legacy API keys"
 sh utils/generate-keys.sh --update-env
 
 log "Generating asymmetric key pair and opaque API keys"
 sh utils/add-new-auth-keys.sh --update-env
+rm -f .env.old
 
 write_version_stamp "$RESOLVED_REF"
 

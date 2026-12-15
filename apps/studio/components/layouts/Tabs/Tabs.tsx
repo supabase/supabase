@@ -7,10 +7,10 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
+import { useLocation } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { PlusIcon, XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useRouter } from 'next/router'
 import { ReactNode, useState } from 'react'
 import {
   Checkbox,
@@ -32,8 +32,10 @@ import { TabPreview } from './TabPreview'
 import { useTabsScroll } from './Tabs.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
+import { useTrack } from '@/lib/telemetry/track'
 import {
   editorEntityTypes,
+  useTabRouter,
   useTabsStateSnapshot,
   type Tab,
   type TabCloseConfirmation,
@@ -55,11 +57,13 @@ export const EditorTabs = ({
   onTabChange,
 }: EditorTabsProps) => {
   const { ref } = useParams()
-  const router = useRouter()
+  const router = useTabRouter()
+  const hasNewTab = useLocation({ select: (location) => location.href.includes('/new') })
   const { setLastVisitedSnippet, setLastVisitedTable, setLastVisitedExplorerTab } =
     useDashboardHistory()
 
   const editor = useEditorType()
+  const track = useTrack()
   const tabs = useTabsStateSnapshot()
   const [pendingClose, setPendingClose] = useState<(() => void) | null>(null)
   const [pendingConfirmation, setPendingConfirmation] = useState<TabCloseConfirmation | null>(null)
@@ -75,8 +79,6 @@ export const EditorTabs = ({
   const openTabs = tabs.openTabs
     .map((id) => tabs.tabsMap[id])
     .filter((tab) => tab !== undefined) as Tab[]
-
-  const hasNewTab = router.asPath.includes('/new')
 
   // Filter by editor type - only show SQL tabs for SQL editor and table tabs for table editor
   const editorTabs = !!editor
@@ -128,8 +130,13 @@ export const EditorTabs = ({
     setIsOptOutChecked(false)
   }
 
+  const trackTabClosed = (closeType: 'single' | 'others' | 'right' | 'all') => {
+    if (editor) track('editor_tab_closed', { closeType, editor })
+  }
+
   const handleClose = (tabId: string) => {
     closeWithConfirmation([tabId], () => {
+      trackTabClosed('single')
       tabs.handleTabClose({ id: tabId, router, editor, onClearDashboardHistory })
     })
   }
@@ -139,6 +146,7 @@ export const EditorTabs = ({
       const tabsToClose = editorTabIds
 
       closeWithConfirmation(tabsToClose, () => {
+        trackTabClosed('all')
         tabs.closeTabs(tabsToClose)
         onClearDashboardHistory()
         const editorPath = editor === 'table' ? 'editor' : editor
@@ -152,6 +160,7 @@ export const EditorTabs = ({
       const tabsToClose = editorTabIds.filter((id) => id !== tabId)
 
       closeWithConfirmation(tabsToClose, () => {
+        if (tabsToClose.length > 0) trackTabClosed('others')
         tabs.closeTabs(tabsToClose)
         onClearDashboardHistory()
 
@@ -168,6 +177,7 @@ export const EditorTabs = ({
       const tabsToClose = openedTabs.slice(tabIdx + 1)
 
       closeWithConfirmation(tabsToClose, () => {
+        if (tabsToClose.length > 0) trackTabClosed('right')
         tabs.closeTabs(tabsToClose)
 
         const isActiveTabClosed = tabIdx < activeTabIdx

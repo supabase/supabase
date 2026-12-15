@@ -1,5 +1,6 @@
 import { QueryClient, useQuery } from '@tanstack/react-query'
 import { platformComponents as components } from 'api-types'
+import { z } from 'zod'
 
 import { organizationKeys } from './keys'
 import { getManagedByFromOrganizationPartner } from './managed-by-utils'
@@ -11,9 +12,15 @@ export type OrganizationVariables = { slug?: string }
 export type OrganizationDetail = components['schemas']['OrganizationSlugResponse_Output']
 export type OrganizationPlanID = OrganizationDetail['plan']['id']
 
+// [Joshen] Temporary patch, to be removed once API changes are deployed and prop lives in OrganizationSlugResponse_Output
+const trustedPartnerEligibilitySchema = z.object({
+  is_trusted_partner: z.boolean().optional().default(false),
+})
+
 export function castOrganizationSlugResponseToOrganization(org: OrganizationDetail) {
   return {
     ...org,
+    ...trustedPartnerEligibilitySchema.parse(org),
     billing_email: org.billing_email ?? 'Unknown',
     managed_by: getManagedByFromOrganizationPartner(org.billing_partner, org.integration_source),
     partner_id: org.slug.startsWith('vercel_') ? org.slug.replace('vercel_', '') : undefined,

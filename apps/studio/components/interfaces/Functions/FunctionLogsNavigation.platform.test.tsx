@@ -1,33 +1,28 @@
 import { QueryClient } from '@tanstack/react-query'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FeatureFlagContext, LOCAL_STORAGE_KEYS } from 'common'
 import { HttpResponse } from 'msw'
-import { createDynamicRouteParser } from 'next-router-mock/dynamic-routes'
-import { useRouter } from 'next/router'
-import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { useCallback } from 'react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { useFunctionLogsMigration } from './useFunctionLogsMigration'
 import { useFunctionsDetailShortcuts } from './useFunctionsDetailShortcuts'
 import { FeaturePreviewContextProvider } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import type { EdgeFunction } from '@/data/edge-functions/edge-function-query'
-import { LogPage } from '@/pages/project/[ref]/functions/[functionSlug]/invocations'
-import { LogPage as FunctionLogsPage } from '@/pages/project/[ref]/functions/[functionSlug]/logs'
-import { customRender } from '@/tests/lib/custom-render'
+import { navigateToUrl } from '@/lib/navigation'
+import { Route as FunctionInvocationsRoute } from '@/routes/project/$ref/functions/$functionSlug/invocations'
+import { Route as FunctionLogsRoute } from '@/routes/project/$ref/functions/$functionSlug/logs'
+import { customRender, CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
+import { renderRoute } from '@/tests/lib/route-render'
 
 vi.unmock('common')
 
-const { default: routerMock } =
-  await vi.importMock<typeof import('next-router-mock')>('next/router')
-const removeRouteParser = routerMock.useParser(
-  createDynamicRouteParser([
-    '/project/[ref]/functions/[functionSlug]',
-    '/project/[ref]/functions/[functionSlug]/logs',
-    '/project/[ref]/functions/[functionSlug]/invocations',
-  ])
-)
-afterAll(removeRouteParser)
+vi.mock('@/components/interfaces/UnifiedLogs/UnifiedLogs', () => ({
+  UnifiedLogs: () => <div>Unified logs</div>,
+}))
 
 const featureFlags = {
   configcat: {
@@ -43,14 +38,26 @@ const featureFlags = {
   hasLoaded: true,
 }
 
+const FunctionPageProviders = ({
+  children,
+  queryClient,
+}: {
+  children: React.ReactNode
+  queryClient?: QueryClient
+}) => (
+  <CustomWrapper queryClient={queryClient}>
+    <FeatureFlagContext.Provider value={featureFlags}>
+      <FeaturePreviewContextProvider>{children}</FeaturePreviewContextProvider>
+    </FeatureFlagContext.Provider>
+  </CustomWrapper>
+)
+
 beforeEach(() => {
-  routerMock.setCurrentUrl('/project/default/functions/send-email/invocations')
   localStorage.setItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS, 'true')
 })
 
 afterEach(() => {
   localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS)
-  act(() => routerMock.setCurrentUrl('/'))
 })
 
 it('forwards an invocation bookmark with its selected log, message, and time range to Logs', async () => {
@@ -60,7 +67,6 @@ it('forwards an invocation bookmark with its selected log, message, and time ran
     log: 'selected-invocation',
     s: 'delivery failed',
   })
-  routerMock.setCurrentUrl(`/project/default/functions/send-email/invocations?${legacy}`)
   addAPIMock({
     method: 'get',
     path: '/v1/projects/:ref/functions/:function_slug',
@@ -75,29 +81,36 @@ it('forwards an invocation bookmark with its selected log, message, and time ran
         updated_at: 1774000800000,
       }),
   })
-  customRender(
-    <FeatureFlagContext.Provider value={featureFlags}>
-      <FeaturePreviewContextProvider>
-        <LogPage dehydratedState={undefined} />
-      </FeaturePreviewContextProvider>
-    </FeatureFlagContext.Provider>,
-    { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }
-  )
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const { router } = await renderRoute(FunctionInvocationsRoute, {
+    routeId: '/project/$ref/functions/$functionSlug/invocations',
+    url: `/project/default/functions/send-email/invocations?${legacy}`,
+    renderOptions: {
+      wrapper: ({ children }) => (
+        <FunctionPageProviders queryClient={queryClient}>{children}</FunctionPageProviders>
+      ),
+    },
+  })
 
   await waitFor(() =>
-    expect(routerMock.asPath.split('?')[0]).toBe('/project/default/functions/send-email/logs')
+    expect(router.state.location.pathname).toBe('/project/default/functions/send-email/logs')
   )
-  const params = new URLSearchParams(routerMock.asPath.split('?')[1])
+  const params = new URLSearchParams(router.state.location.searchStr)
   expect(params.get('id')).toBe('selected-invocation')
   expect(params.get('filter')).toBe('event_message:ilike:delivery failed')
   expect(params.get('date')).toBe('1774000800000-1774004400000')
 })
 
 function FunctionLogNavigation({ isEnabled = true, isLoading = false }) {
-  const router = useRouter()
+  const asPath = useLocation({ select: (location) => location.href })
+  const navigate = useNavigate()
+  const onReplace = useCallback(
+    (url: string) => void navigateToUrl(navigate, url, { replace: true }),
+    [navigate]
+  )
   const state = useFunctionLogsMigration({
-    asPath: router.asPath,
-    onReplace: router.replace,
+    asPath,
+    onReplace,
     projectRef: 'default',
     functionSlug: 'send-email',
     isEnabled,
@@ -108,31 +121,36 @@ function FunctionLogNavigation({ isEnabled = true, isLoading = false }) {
 
 it('waits for preview initialization and leaves preview opt-outs on their original bookmark', async () => {
   const bookmark = '/project/default/functions/send-email/logs?log=legacy-log'
-  routerMock.setCurrentUrl(bookmark)
-  const { rerender } = customRender(<FunctionLogNavigation isLoading />)
-  expect(routerMock.asPath).toBe(bookmark)
+  const { router, rerender } = customRender(<FunctionLogNavigation isLoading />, {
+    initialUrl: bookmark,
+  })
+  expect(router.state.location.href).toBe(bookmark)
   rerender(<FunctionLogNavigation isEnabled={false} />)
-  expect(routerMock.asPath).toBe(bookmark)
+  expect(router.state.location.href).toBe(bookmark)
   rerender(<FunctionLogNavigation />)
-  await waitFor(() => expect(routerMock.query.id).toBe('legacy-log'))
+  await waitFor(() => expect(router.state.location.search).toMatchObject({ id: 'legacy-log' }))
 })
 
 it('migrates a new legacy Logs bookmark during client-side navigation', async () => {
-  routerMock.setCurrentUrl('/project/default/functions/send-email/logs')
-  customRender(<FunctionLogNavigation />)
-  await act(() => routerMock.push('/project/default/functions/send-email/logs?log=first'))
-  await waitFor(() => expect(routerMock.query.id).toBe('first'))
-  await act(() => routerMock.push('/project/default/functions/send-email/logs?log=second'))
-  await waitFor(() => expect(routerMock.query.id).toBe('second'))
+  const { router } = customRender(<FunctionLogNavigation />, {
+    initialUrl: '/project/default/functions/send-email/logs',
+  })
+  await act(async () => {
+    await navigateToUrl(router.navigate, '/project/default/functions/send-email/logs?log=first')
+  })
+  await waitFor(() => expect(router.state.location.search).toMatchObject({ id: 'first' }))
+  await act(async () => {
+    await navigateToUrl(router.navigate, '/project/default/functions/send-email/logs?log=second')
+  })
+  await waitFor(() => expect(router.state.location.search).toMatchObject({ id: 'second' }))
 })
 
 it('retains the old function log filters when their meaning cannot migrate to unified filters', () => {
   const filter = encodeURIComponent(JSON.stringify({ severity: { error: true } }))
   const bookmark = `/project/default/functions/send-email/logs?f=${filter}`
-  routerMock.setCurrentUrl(bookmark)
-  customRender(<FunctionLogNavigation />)
+  const { router } = customRender(<FunctionLogNavigation />, { initialUrl: bookmark })
   expect(screen.getByText('Legacy logs')).toBeVisible()
-  expect(routerMock.asPath).toBe(bookmark)
+  expect(router.state.location.href).toBe(bookmark)
 })
 
 function FunctionDetailNavigation({ hasInvocationsTab }: { hasInvocationsTab: boolean }) {
@@ -151,22 +169,22 @@ function FunctionDetailNavigation({ hasInvocationsTab }: { hasInvocationsTab: bo
 
 it('disables the hidden Invocations shortcut while preserving Logs navigation', async () => {
   const user = userEvent.setup()
-  routerMock.setCurrentUrl('/project/default/functions/send-email')
-  const { rerender } = customRender(<FunctionDetailNavigation hasInvocationsTab={false} />)
+  const { router, rerender } = customRender(
+    <FunctionDetailNavigation hasInvocationsTab={false} />,
+    { initialUrl: '/project/default/functions/send-email' }
+  )
   await user.keyboard('2')
-  expect(routerMock.asPath).toBe('/project/default/functions/send-email')
+  expect(router.state.location.href).toBe('/project/default/functions/send-email')
   await user.keyboard('3')
-  expect(routerMock.asPath).toBe('/project/default/functions/send-email/logs')
+  await waitFor(() =>
+    expect(router.state.location.href).toBe('/project/default/functions/send-email/logs')
+  )
   rerender(<FunctionDetailNavigation hasInvocationsTab />)
   await user.keyboard('2')
-  expect(routerMock.asPath).toBe('/project/default/functions/send-email/invocations')
+  await waitFor(() =>
+    expect(router.state.location.href).toBe('/project/default/functions/send-email/invocations')
+  )
 })
-
-function LegacyFunctionLogsBookmark() {
-  const router = useRouter()
-  if (router.query.id) return <div>Selected log: {router.query.id}</div>
-  return <FunctionLogsPage dehydratedState={undefined} />
-}
 
 it('opens a selected log from an old Logs bookmark using the unified time range', async () => {
   const legacy = new URLSearchParams({
@@ -174,7 +192,6 @@ it('opens a selected log from an old Logs bookmark using the unified time range'
     ite: '2026-03-20T11:00:00Z',
     log: 'runtime-message',
   })
-  routerMock.setCurrentUrl(`/project/default/functions/send-email/logs?${legacy}`)
   addAPIMock({
     method: 'get',
     path: '/v1/projects/:ref/functions/:function_slug',
@@ -189,14 +206,14 @@ it('opens a selected log from an old Logs bookmark using the unified time range'
         updated_at: 1774000800000,
       }),
   })
-  customRender(
-    <FeatureFlagContext.Provider value={featureFlags}>
-      <FeaturePreviewContextProvider>
-        <LegacyFunctionLogsBookmark />
-      </FeaturePreviewContextProvider>
-    </FeatureFlagContext.Provider>
-  )
-  expect(await screen.findByText('Selected log: runtime-message')).toBeVisible()
-  expect(routerMock.query.date).toBe('1774000800000-1774004400000')
-  expect(routerMock.query.log).toBeUndefined()
+  const { router } = await renderRoute(FunctionLogsRoute, {
+    routeId: '/project/$ref/functions/$functionSlug/logs',
+    url: `/project/default/functions/send-email/logs?${legacy}`,
+    renderOptions: { wrapper: FunctionPageProviders },
+  })
+  expect(await screen.findByText('Unified logs')).toBeVisible()
+  const params = new URLSearchParams(router.state.location.searchStr)
+  expect(params.get('id')).toBe('runtime-message')
+  expect(params.get('date')).toBe('1774000800000-1774004400000')
+  expect(params.get('log')).toBeNull()
 })

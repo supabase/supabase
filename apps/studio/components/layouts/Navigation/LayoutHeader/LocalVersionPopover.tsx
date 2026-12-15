@@ -26,10 +26,8 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { useCLIReleaseVersionQuery } from '@/data/misc/cli-release-version-query'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { DOCS_URL } from '@/lib/constants'
-import { useTrack } from '@/lib/telemetry/track'
 
 export const LocalVersionPopover = () => {
-  const track = useTrack()
   const { isCli } = useDeploymentMode()
   const { data, isSuccess } = useCLIReleaseVersionQuery({ enabled: isCli })
   const { current: currentCliVersion, latest: latestCliVersion } = data || {}
@@ -52,11 +50,7 @@ export const LocalVersionPopover = () => {
   if (!isSuccess || !currentCliVersion) return null
 
   return (
-    <Popover
-      onOpenChange={(open) => {
-        if (open) track('header_local_version_popover_opened')
-      }}
-    >
+    <Popover>
       <PopoverTrigger className="flex items-center">
         <Badge variant={isBeta ? 'warning' : hasUpdate ? 'success' : 'default'}>
           {isBeta ? 'Beta' : hasUpdate ? 'Update available' : 'Latest'}

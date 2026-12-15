@@ -36,7 +36,6 @@ import {
 import { NoticeBar } from './ui/NoticeBar'
 import type { RecommendedComputeForReadReplicas } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/recommendCompute'
 import { useMainScrollContainer } from '@/components/layouts/MainScrollContainerContext'
-import { PADDING_CLASSES } from '@/components/layouts/Scaffold'
 import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 import {
   useDiskAttributesQuery,
@@ -54,6 +53,7 @@ import { AddonVariantId } from '@/data/subscriptions/types'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
   useIsAwsCloudProvider,
@@ -143,6 +143,7 @@ export function DiskManagementForm({
   const computeSize = project?.infra_compute_size
     ? mapComputeSizeNameToAddonVariantId(project?.infra_compute_size)
     : undefined
+  const { limits: projectDiskLimits, isPerInstance } = useProjectDiskLimits()
 
   // @ts-ignore
   const { type, iops, throughput_mbps, size_gb } = data?.attributes ?? { size_gb: 0, iops: 0 }
@@ -164,6 +165,8 @@ export function DiskManagementForm({
         defaultTotalSize: defaultValues.totalSize,
         cloudProvider: project?.cloud_provider as CloudProvider,
         isSpendCapEnabled,
+        currentComputeSize: computeSize,
+        currentInstanceLimits: isPerInstance ? projectDiskLimits : undefined,
       })
     ),
     defaultValues,
@@ -233,12 +236,14 @@ export function DiskManagementForm({
 
   const disableDiskInputs = disableDiskSizeInput || isSpendCapEnabled || isHighAvailability
 
+  const noPermissions = !canUpdateDiskConfiguration
   // Compute resizing is not supported for High Availability projects during Alpha
-  const disableComputeInputs = isPlanUpgradeRequired || isHighAvailability
+  const disableComputeInputs = isPlanUpgradeRequired || isHighAvailability || noPermissions
   const isDirty = !!Object.keys(form.formState.dirtyFields).length
   const isProjectResizing = project?.status === PROJECT_STATUS.RESIZING
   const isProjectRequestingDiskChanges = isRequestingChanges && !isProjectResizing
-  const noPermissions = isPermissionsLoaded && !canUpdateDiskConfiguration
+  const showPermissionsNotice =
+    isEntitlementsLoaded && !isPlanUpgradeRequired && isPermissionsLoaded && noPermissions
 
   const isDiskNoticeVisible = !isProjectPending && !(isAws || isAwsNimbus)
 
@@ -266,6 +271,8 @@ export function DiskManagementForm({
   const isUpdatingConfig = isUpdatingDisk || isUpdatingCompute || isUpdatingDiskAutoscaleConfig
 
   const onSubmit = async (data: DiskStorageSchemaType) => {
+    if (noPermissions) return
+
     let payload = data
     let willUpdateDiskConfiguration = false
     setMessageState(null)
@@ -422,18 +429,6 @@ export function DiskManagementForm({
     recommendedCompute,
   ])
 
-  // Deep links from billing / UpgradePlanButton (e.g. #compute).
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (window.location.hash !== '#compute') return
-
-    const timeoutId = setTimeout(() => {
-      computeSettingsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 100)
-
-    return () => clearTimeout(timeoutId)
-  }, [])
-
   useEffect(() => {
     const fieldErrors = Object.keys(errors)
     if (fieldErrors.length === 0) return
@@ -475,30 +470,6 @@ export function DiskManagementForm({
             </PageSectionContent>
           </PageSection>
 
-          {(isProjectResizing ||
-            isProjectRequestingDiskChanges ||
-            (isEntitlementsLoaded && !isPlanUpgradeRequired && noPermissions)) && (
-            <div className="relative flex flex-col gap-10">
-              <DiskMangementRestartRequiredSection
-                visible={isProjectResizing}
-                title="Your project will now automatically restart."
-                description="Your project will be unavailable for up to 2 mins."
-              />
-              <NoticeBar
-                type="default"
-                visible={isProjectRequestingDiskChanges}
-                title="Disk configuration changes have been requested"
-                description="The requested changes will be applied to your disk shortly"
-              />
-              <NoticeBar
-                type="default"
-                visible={isEntitlementsLoaded && !isPlanUpgradeRequired && noPermissions}
-                title="You do not have permission to update disk configuration"
-                description="Please contact your organization administrator to update your disk configuration"
-              />
-            </div>
-          )}
-
           {beforeScaling}
 
           <PageSection>
@@ -507,6 +478,23 @@ export function DiskManagementForm({
                 <PageSectionTitle>Scaling</PageSectionTitle>
               </PageSectionSummary>
             </PageSectionMeta>
+            <NoticeBar
+              type="default"
+              visible={showPermissionsNotice}
+              title="You need permission to change compute and disk settings"
+              description="Ask an organization administrator to make these changes."
+            />
+            <DiskMangementRestartRequiredSection
+              visible={isProjectResizing}
+              title="Your project will now automatically restart."
+              description="Your project will be unavailable for up to 2 mins."
+            />
+            <NoticeBar
+              type="default"
+              visible={isProjectRequestingDiskChanges}
+              title="Disk configuration changes have been requested"
+              description="The requested changes will be applied to your disk shortly"
+            />
             {isEntitlementsLoaded && isPlanUpgradeRequired && (
               <UpgradeToPro
                 featureProposition="configure compute and disk"
@@ -551,6 +539,7 @@ export function DiskManagementForm({
                   afterPrice={advancedAfterPrice}
                   disableIopsThroughputConfig={disableIopsThroughputConfig}
                   canUpdateDiskConfiguration={canUpdateDiskConfiguration}
+                  disableAutoscaleInputs={noPermissions}
                   isDiskTooSmallForCustomIops={isDiskTooSmallForCustomIops}
                   disableDiskInputs={disableDiskInputs}
                   disableDiskSizeInput={disableDiskSizeInput}
@@ -570,13 +559,7 @@ export function DiskManagementForm({
               transition={{ duration: 0.1, delay: 0.2 }}
               className="z-10 w-full left-0 right-0 sticky bottom-0 bg-surface-100 border-t h-16 items-center flex"
             >
-              <div
-                className={cn(
-                  'mx-auto w-full max-w-[1200px]',
-                  PADDING_CLASSES,
-                  'flex items-center justify-end gap-3'
-                )}
-              >
+              <PageContainer className="flex items-center justify-end gap-3">
                 <BillingChangeBadge
                   show={isDirty}
                   beforePrice={totalBeforePrice}
@@ -595,7 +578,7 @@ export function DiskManagementForm({
                   setIsDialogOpen={setIsDialogOpen}
                   message={message}
                 />
-              </div>
+              </PageContainer>
             </motion.div>
           ) : null}
         </AnimatePresence>
