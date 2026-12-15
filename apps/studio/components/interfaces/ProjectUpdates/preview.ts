@@ -2,6 +2,7 @@ import { useQueries } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useMemo } from 'react'
 
+import { isInsideScheduleCutoff } from './schedule-cutoff.utils'
 import { getDayWindowSegments, getSharedWindowDay } from './update-window.utils'
 import type { MajorUpgradeState } from '@/components/interfaces/Settings/General/Infrastructure/ProjectUpgradeAlert'
 import { getLocalStorageQueryOptions, useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
@@ -22,6 +23,14 @@ export const scenarios = {
 } as const
 
 type Scenario = keyof typeof scenarios
+export const scheduleChangeModes = [
+  { value: 'available', label: 'Can reschedule' },
+  { value: 'cutoff', label: 'Inside 10-minute cutoff' },
+  { value: 'race', label: 'Locks while saving' },
+] as const
+
+type ScheduleChangeMode = (typeof scheduleChangeModes)[number]['value']
+
 type Access = 'editable' | 'read-only' | 'free'
 export const historyOptions = [
   { value: 'short', label: 'A few runs' },
@@ -53,6 +62,9 @@ type PreviewState = {
   startedAt?: string
   history: HistoryOption
   postgresUpgradeAvailable?: boolean
+  scheduleChangeMode: ScheduleChangeMode
+  pendingUpdateAt?: string
+  pendingUpdateLocked?: boolean
 }
 
 const initial: PreviewState = {
@@ -60,6 +72,7 @@ const initial: PreviewState = {
   schedule: defaultSchedule,
   access: 'editable',
   history: 'typical',
+  scheduleChangeMode: 'available',
 }
 const DISMISSALS = 'studio-project-updates-preview-dismissals'
 
@@ -99,13 +112,85 @@ export function useUpdatePreview(ref: string) {
     setState((current) => ({ ...initial, ...current, ...values }))
   }
 
+  function saveSchedule(schedule: UpdateScheduleValue) {
+    setState((current) => {
+      const latest = { ...initial, ...current }
+      const pending = getUpdatePreview(latest, ref)
+      const canReschedule = latest.scenario === 'scheduled' || latest.scenario === 'deferred'
+      if (!canReschedule || !pending) return { ...latest, schedule }
+
+      const locked =
+        latest.pendingUpdateLocked ||
+        latest.scheduleChangeMode === 'race' ||
+        isInsideScheduleCutoff(pending.time, Date.now())
+      if (locked) {
+        return { ...latest, schedule, pendingUpdateAt: pending.time, pendingUpdateLocked: true }
+      }
+      return {
+        ...latest,
+        schedule,
+        scenario: 'scheduled',
+        deferTo: undefined,
+        pendingUpdateAt: undefined,
+        pendingUpdateLocked: false,
+      }
+    })
+  }
+
+  function deferUpdate(deferTo: string) {
+    let didDefer = false
+    setState((current) => {
+      const latest = { ...initial, ...current }
+      const pending = getUpdatePreview(latest, ref)
+      if (!pending) return latest
+      if (latest.pendingUpdateLocked || isInsideScheduleCutoff(pending.time, Date.now())) {
+        return { ...latest, pendingUpdateAt: pending.time, pendingUpdateLocked: true }
+      }
+      didDefer = true
+      return { ...latest, deferTo }
+    })
+    return didDefer
+  }
+
+  function setScheduleChangeMode(scheduleChangeMode: ScheduleChangeMode) {
+    const minutesUntilStart = scheduleChangeMode === 'cutoff' ? 5 : 15
+    patch({
+      scenario: 'scheduled',
+      scheduleChangeMode,
+      pendingUpdateAt:
+        scheduleChangeMode === 'available'
+          ? undefined
+          : dayjs.utc().add(minutesUntilStart, 'minute').startOf('minute').toISOString(),
+      pendingUpdateLocked: false,
+      deferTo: undefined,
+    })
+  }
+
+  const value = { ...initial, ...state }
+  const pendingUpdate = getUpdatePreview(value, ref)
+  const isPendingUpdateLocked =
+    (value.scenario === 'scheduled' || value.scenario === 'deferred') &&
+    !!pendingUpdate &&
+    (!!value.pendingUpdateLocked || isInsideScheduleCutoff(pendingUpdate.time, Date.now()))
+
   return {
-    ...initial,
-    ...state,
+    ...value,
     patch,
+    saveSchedule,
+    deferUpdate,
+    setScheduleChangeMode,
+    isPendingUpdateLocked,
+    pendingUpdate,
     reset: () => setState(initial),
     setScenario: (scenario: Scenario) =>
-      patch({ scenario, deferTo: undefined, startedAt: undefined }),
+      patch({
+        scenario,
+        deferTo: undefined,
+        startedAt: undefined,
+        pendingUpdateAt: undefined,
+        pendingUpdateLocked: false,
+        scheduleChangeMode: 'available',
+      }),
   }
 }
 
@@ -211,10 +296,10 @@ export function getLatestHistoryRun(
 
 export function getUpdatePreview(
   state: Pick<PreviewState, 'scenario' | 'deferTo' | 'startedAt'> &
-    Partial<Pick<PreviewState, 'schedule'>>,
+    Partial<Pick<PreviewState, 'schedule' | 'pendingUpdateAt'>>,
   projectRef: string
 ) {
-  const { scenario, deferTo, startedAt } = state
+  const { scenario, deferTo, startedAt, pendingUpdateAt } = state
   if (scenario === 'empty' || scenario === 'completed') return null
 
   const baseTime =
@@ -226,11 +311,11 @@ export function getUpdatePreview(
   const title = urgent ? 'Infrastructure security patch' : routineTitle
   const status = scenario === 'critical' ? 'Scheduled' : scenarios[scenario]
 
-  let time = deferTo ?? scheduled
+  let time = deferTo ?? pendingUpdateAt ?? scheduled
   if (scenario === 'running')
     time = startedAt ?? dayjs.utc(scheduled).add(2, 'minute').toISOString()
   if (scenario === 'emergency') time = '2026-11-13T15:00:00Z'
-  if (scenario === 'retry' || scenario === 'deferred') {
+  if ((scenario === 'retry' || scenario === 'deferred') && !deferTo && !pendingUpdateAt) {
     time = nextWindow(state.schedule ?? defaultSchedule, time)
   }
 

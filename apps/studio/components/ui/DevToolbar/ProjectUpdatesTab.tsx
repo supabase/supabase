@@ -14,6 +14,7 @@ import {
   historyOptions,
   isUpdateScenario,
   scenarios,
+  scheduleChangeModes,
   useUpdateDismissals,
   useUpdatePreview,
 } from '@/components/interfaces/ProjectUpdates/preview'
@@ -55,6 +56,30 @@ function ProjectUpdateControls({ projectRef }: { projectRef: string }) {
             {Object.entries(scenarios).map(([value, label]) => (
               <SelectItem key={value} value={value}>
                 {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="update-preview-cutoff">Schedule cutoff</Label>
+        <Select
+          value={preview.scheduleChangeMode}
+          onValueChange={(value) => {
+            const mode = scheduleChangeModes.find((mode) => mode.value === value)
+            if (mode) {
+              preview.setScheduleChangeMode(mode.value)
+              restoreBanners()
+            }
+          }}
+        >
+          <SelectTrigger id="update-preview-cutoff" size="small" className="w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {scheduleChangeModes.map((mode) => (
+              <SelectItem key={mode.value} value={mode.value}>
+                {mode.label}
               </SelectItem>
             ))}
           </SelectContent>

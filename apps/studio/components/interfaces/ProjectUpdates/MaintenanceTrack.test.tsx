@@ -11,11 +11,11 @@ it('keeps the grip grey while dragging even when pointer capture removes hover',
   const slider = screen.getByRole('slider', { name: 'Maintenance start time' })
   Object.defineProperty(slider, 'setPointerCapture', { value: vi.fn() })
   const window = slider.querySelector('[data-maintenance-window]')!
-  expect(window.querySelector('svg')).toHaveClass('text-primary-solid-foreground')
+  expect(window.querySelector('svg')).toHaveClass('text-primary')
   fireEvent(window, new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
   expect(window.querySelector('svg')).toHaveClass('text-foreground-muted', 'opacity-50')
   fireEvent(slider, new MouseEvent('pointerup', { bubbles: true }))
-  expect(window.querySelector('svg')).toHaveClass('text-primary-solid-foreground', 'opacity-30')
+  expect(window.querySelector('svg')).toHaveClass('text-primary', 'opacity-30')
 })
 
 it('discards a cancelled drag preview without committing it', () => {

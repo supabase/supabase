@@ -137,7 +137,12 @@ export function UpcomingUpdate({
                 {!preview.deferTo && (
                   <DeferUpdateDialog
                     scheduledTime={update.time}
-                    onDefer={(deferTo) => preview.patch({ deferTo })}
+                    disabledReason={
+                      preview.isPendingUpdateLocked
+                        ? 'This update is being prepared and can no longer be deferred.'
+                        : undefined
+                    }
+                    onDefer={preview.deferUpdate}
                   />
                 )}
                 <UpdateConfirmation

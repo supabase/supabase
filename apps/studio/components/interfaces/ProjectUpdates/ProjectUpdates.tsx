@@ -49,7 +49,6 @@ export function ProjectUpdates({ projectRef }: { projectRef: string }) {
         <UpcomingUpdate preview={preview} update={update} />
       )}
       <UpdateSchedule key={preview.access} preview={preview} />
-
       <PageSection id="history">
         <PageSectionMeta>
           <PageSectionSummary>

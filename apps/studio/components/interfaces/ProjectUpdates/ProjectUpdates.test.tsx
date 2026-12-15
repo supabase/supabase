@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { useUpdatePreview } from './preview'
 import { ProjectUpdates } from './ProjectUpdates'
@@ -166,6 +166,110 @@ describe('ProjectUpdates', () => {
       screen.queryByText('Installed operating system security patches.')
     ).not.toBeInTheDocument()
   })
+
+  it.each(['cutoff', 'race'] as const)(
+    'saves the weekly window but keeps a locked pending update in %s mode',
+    async (mode) => {
+      vi.setSystemTime(new Date('2026-11-13T12:00:00Z'))
+      onTestFinished(() => {
+        vi.useRealTimers()
+      })
+      const user = userEvent.setup()
+      function CutoffPreview() {
+        const preview = useUpdatePreview(`preview-${mode}`)
+        return (
+          <>
+            <button type="button" tabIndex={0} onClick={() => preview.setScheduleChangeMode(mode)}>
+              Simulate cutoff
+            </button>
+            <ProjectUpdates projectRef={`preview-${mode}`} />
+          </>
+        )
+      }
+      customRender(<CutoffPreview />)
+      await user.click(screen.getByRole('button', { name: 'Simulate cutoff' }))
+      const pendingTime = mode === 'cutoff' ? '12:05' : '12:15'
+      expect(screen.getAllByText(`Nov 13, 2026 at ${pendingTime} UTC`).length).toBeGreaterThan(0)
+      expect(screen.queryByText(/The upcoming update is being prepared/) !== null).toBe(
+        mode === 'cutoff'
+      )
+      await user.click(scheduleView().getByRole('button', { name: 'Next day' }))
+      await user.click(scheduleView().getByRole('button', { name: 'Save' }))
+      expect(scheduleView().getByRole('combobox', { name: 'Day of week' })).toHaveTextContent(
+        'Monday'
+      )
+      expect(screen.getByText(/The upcoming update is being prepared/)).toBeVisible()
+      expect(screen.getAllByText(`Nov 13, 2026 at ${pendingTime} UTC`).length).toBeGreaterThan(0)
+      expect(screen.getByRole('button', { name: 'Defer update' })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      )
+      expect(scheduleView().getByText('Nov 16, 2026 at 06:00 UTC')).toBeVisible()
+    }
+  )
+
+  it('rejects a deferral if the cutoff passes while the dialog is open', async () => {
+    const now = Date.parse('2026-11-13T12:00:00Z')
+    vi.setSystemTime(now)
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    const user = userEvent.setup()
+    function DeferCutoffPreview() {
+      const preview = useUpdatePreview('preview-defer-cutoff')
+      return (
+        <>
+          <button
+            type="button"
+            tabIndex={0}
+            onClick={() => preview.patch({ pendingUpdateAt: '2026-11-13T12:11:00Z' })}
+          >
+            Set pending update
+          </button>
+          <ProjectUpdates projectRef="preview-defer-cutoff" />
+        </>
+      )
+    }
+    customRender(<DeferCutoffPreview />)
+    await user.click(screen.getByRole('button', { name: 'Set pending update' }))
+    await user.click(screen.getByRole('button', { name: 'Defer update' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Defer update' }))
+    vi.setSystemTime(now + 2 * 60_000)
+    await user.click(dialog.getByRole('button', { name: 'Defer update' }))
+    expect(
+      dialog.getByText('This update is being prepared and can no longer be deferred.')
+    ).toBeVisible()
+    expect(dialog.getByRole('button', { name: 'Defer update' })).toBeDisabled()
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getAllByText('Nov 13, 2026 at 12:11 UTC').length).toBeGreaterThan(0)
+  })
+
+  it.each([
+    { minutesUntilStart: 11, shouldKeepPending: false },
+    { minutesUntilStart: 10, shouldKeepPending: true },
+    { minutesUntilStart: -1, shouldKeepPending: true },
+  ])(
+    'checks the latest cutoff when saving with $minutesUntilStart minutes left',
+    async ({ minutesUntilStart, shouldKeepPending }) => {
+      const now = Date.parse('2026-11-13T12:00:00Z')
+      vi.setSystemTime(now)
+      onTestFinished(() => {
+        vi.useRealTimers()
+      })
+      const { result } = customRenderHook(() =>
+        useUpdatePreview(`cutoff-boundary-${minutesUntilStart}`)
+      )
+      const pendingTime = new Date(now + 11 * 60_000).toISOString()
+      act(() => result.current.patch({ pendingUpdateAt: pendingTime }))
+      await waitFor(() => expect(result.current.pendingUpdate?.time).toBe(pendingTime))
+      expect(result.current.isPendingUpdateLocked).toBe(false)
+      vi.setSystemTime(now + (11 - minutesUntilStart) * 60_000)
+      act(() => result.current.saveSchedule({ day: 1, start: '15:00' }))
+      await waitFor(() => expect(result.current.schedule.start).toBe('15:00'))
+      expect(result.current.pendingUpdate?.time === pendingTime).toBe(shouldKeepPending)
+      expect(result.current.isPendingUpdateLocked).toBe(shouldKeepPending)
+    }
+  )
 
   it('reschedules the pending update with the weekly window and keeps deferral separate', async ({
     onTestFinished,

@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { cn } from 'ui'
 
+import { maintenanceWindowClassName } from './update-window.styles'
 import {
   backupEnd,
   backupStart,
@@ -121,24 +122,34 @@ export function MaintenanceTrack({
                 key={offset}
                 aria-hidden
                 data-saved-window
-                className={cn(
-                  'pointer-events-none absolute border border-primary/30 bg-primary/10',
-                  geometry
-                )}
+                className={cn('pointer-events-none absolute text-primary/50', geometry)}
                 style={{
                   width: `${maintenanceMinutes / 14.4}%`,
                   transform: `translateX(${((timeToMinutes(savedStart) + offset) / maintenanceMinutes) * 100}%)`,
                 }}
-              />
+              >
+                <svg aria-hidden fill="none" className="absolute inset-0 size-full">
+                  <rect
+                    x="0.5"
+                    y="0.5"
+                    rx="7.5"
+                    stroke="currentColor"
+                    strokeWidth="1"
+                    strokeDasharray="4 5"
+                    style={{ width: 'calc(100% - 1px)', height: 'calc(100% - 1px)' }}
+                  />
+                </svg>
+              </div>
             ))}
           {[0, -1440].map((offset) => (
             <div
               key={offset}
               data-maintenance-window
               className={cn(
-                'group/window absolute flex items-center justify-center text-primary-solid-foreground',
+                'group/window absolute flex items-center justify-center',
                 geometry,
-                'border border-primary bg-primary-solid shadow-sm',
+                'shadow-sm',
+                maintenanceWindowClassName,
                 onChange && (isDragging ? 'cursor-grabbing' : 'cursor-grab'),
                 !isDragging &&
                   'motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out'
@@ -153,8 +164,8 @@ export function MaintenanceTrack({
                   <span
                     aria-hidden
                     className={cn(
-                      'pointer-events-none absolute inset-1 rounded-md bg-background opacity-0 shadow-sm transition-opacity duration-150 group-hover/window:opacity-100 group-focus-visible/track:opacity-100',
-                      isDragging && 'opacity-100'
+                      'pointer-events-none absolute inset-1 rounded-md bg-white opacity-0 shadow-sm transition-[opacity,box-shadow,filter] duration-100 motion-reduce:transition-none group-hover/window:opacity-100 group-focus-visible/track:opacity-100',
+                      isDragging && 'opacity-100 brightness-98 shadow-none inset-shadow-sm'
                     )}
                   />
                   <svg
@@ -164,8 +175,8 @@ export function MaintenanceTrack({
                     stroke="currentColor"
                     strokeWidth="1.8"
                     className={cn(
-                      'pointer-events-none relative size-5 text-primary-solid-foreground opacity-30 transition-colors duration-150 group-hover/window:text-foreground-muted group-hover/window:opacity-50 group-focus-visible/track:text-foreground-muted group-focus-visible/track:opacity-50',
-                      isDragging && 'text-foreground-muted opacity-50'
+                      'pointer-events-none relative size-5 text-primary opacity-30 transition-colors duration-100 motion-reduce:transition-none group-hover/window:text-foreground-muted dark:group-hover/window:text-black group-hover/window:opacity-50 group-focus-visible/track:text-foreground-muted dark:group-focus-visible/track:text-black group-focus-visible/track:opacity-50',
+                      isDragging && 'text-foreground-muted dark:text-black opacity-50'
                     )}
                   >
                     {[8, 16, 24].map((y) => (
@@ -182,25 +193,19 @@ export function MaintenanceTrack({
           ))}
         </div>
         {hasDailyBackup && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                tabIndex={0}
-                type="button"
-                aria-label="Daily backup, 02:00 to 02:30 UTC. Unavailable for maintenance."
-                className={cn(
-                  'absolute cursor-not-allowed border border-purple-700 bg-purple-300 text-purple-700 focus-ring',
-                  geometry
-                )}
-                style={{
-                  backgroundImage: backupPattern,
-                  left: `${backupStart / 14.4}%`,
-                  width: `${(backupEnd - backupStart) / 14.4}%`,
-                }}
-              />
-            </TooltipTrigger>
-            <TooltipContent side="top">Daily backup</TooltipContent>
-          </Tooltip>
+          <div
+            role="img"
+            aria-label="Daily backup, 02:00 to 02:30 UTC. Unavailable for maintenance."
+            className={cn(
+              'absolute cursor-not-allowed border border-purple-700/50 bg-purple-300/30 text-purple-700/50',
+              geometry
+            )}
+            style={{
+              backgroundImage: backupPattern,
+              left: `${backupStart / 14.4}%`,
+              width: `${(backupEnd - backupStart) / 14.4}%`,
+            }}
+          />
         )}
       </div>
       <div

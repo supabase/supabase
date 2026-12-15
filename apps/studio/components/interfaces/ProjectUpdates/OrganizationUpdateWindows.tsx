@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import {
   Button,
   Card,
+  cn,
   Select,
   SelectTrigger,
   SelectValue,
@@ -28,6 +29,7 @@ import {
   useUpdateScheduleSummary,
   weekdays,
 } from './preview'
+import { maintenanceWindowClassName } from './update-window.styles'
 import {
   formatMinutes,
   getWeeklyWindowSegments,
@@ -195,7 +197,10 @@ function WindowRow({ project, day }: { project: { ref: string; name: string }; d
                 type="button"
                 tabIndex={-1}
                 aria-label={label}
-                className="absolute inset-y-1 cursor-help rounded-md border border-primary bg-primary-solid shadow-sm"
+                className={cn(
+                  'absolute inset-y-1 cursor-help rounded-md shadow-sm',
+                  maintenanceWindowClassName
+                )}
                 style={{
                   left: `${(segment.start / minutes) * 100}%`,
                   width: `${(segment.duration / minutes) * 100}%`,

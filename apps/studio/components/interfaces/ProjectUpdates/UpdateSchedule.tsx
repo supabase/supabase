@@ -55,6 +55,23 @@ export function UpdateSchedule({ preview }: { preview: ReturnType<typeof useUpda
             description="You don’t have permission to change this schedule."
           />
         )}
+        {canEdit && preview.isPendingUpdateLocked && preview.pendingUpdate && (
+          <Admonition
+            type="note"
+            description={
+              <p>
+                The upcoming update is being prepared and remains scheduled for{' '}
+                <TimestampInfo
+                  utcTimestamp={preview.pendingUpdate.time}
+                  label={formatUpdateTime(preview.pendingUpdate.time)}
+                  className="text-sm"
+                  tabIndex={0}
+                />
+                . Schedule changes apply to later updates.
+              </p>
+            }
+          />
+        )}
         <Card>
           <CardContent>
             {canEdit ? (
@@ -103,17 +120,7 @@ export function UpdateSchedule({ preview }: { preview: ReturnType<typeof useUpda
                   }
                   disabled={!hasChanges || overlapsBackup(selectedSchedule.start)}
                   onClick={() => {
-                    const reschedulePending =
-                      preview.scenario === 'scheduled' || preview.scenario === 'deferred'
-                    if (reschedulePending) {
-                      preview.patch({
-                        schedule: selectedSchedule,
-                        scenario: 'scheduled',
-                        deferTo: undefined,
-                      })
-                    } else {
-                      preview.patch({ schedule: selectedSchedule })
-                    }
+                    preview.saveSchedule(selectedSchedule)
                     setDraft(null)
                     toast.success('Schedule saved')
                   }}

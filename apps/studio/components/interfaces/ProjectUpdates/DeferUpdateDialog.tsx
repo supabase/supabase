@@ -20,13 +20,16 @@ import { getDefaultDeferredTime } from './defer-update.utils'
 import { formatUpdateTime, type UpdateScheduleValue } from './preview'
 import { overlapsBackup } from './update-window.utils'
 import { UpdateWindowPicker } from './UpdateWindowPicker'
+import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 
 export function DeferUpdateDialog({
   scheduledTime,
   onDefer,
+  disabledReason,
 }: {
   scheduledTime: string
-  onDefer: (time: string) => void
+  onDefer: (time: string) => boolean
+  disabledReason?: string
 }) {
   const contentRef = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<UpdateScheduleValue | null>(null)
@@ -53,7 +56,9 @@ export function DeferUpdateDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button>Defer update</Button>
+        <ButtonTooltip disabled={!!disabledReason} tooltip={{ content: { text: disabledReason } }}>
+          Defer update
+        </ButtonTooltip>
       </DialogTrigger>
       <DialogContent
         ref={contentRef}
@@ -100,6 +105,13 @@ export function DeferUpdateDialog({
             </p>
           </div>
         </DialogSection>
+        {disabledReason && (
+          <DialogSection>
+            <p role="status" className="text-sm text-foreground-light">
+              {disabledReason}
+            </p>
+          </DialogSection>
+        )}
         <DialogFooter>
           <DialogClose asChild>
             <Button>Cancel</Button>
@@ -107,12 +119,12 @@ export function DeferUpdateDialog({
           <Button
             variant="primary"
             disabled={
+              !!disabledReason ||
               overlapsBackup(selection.start) ||
               !dayjs.utc(deferredTime).isAfter(dayjs.utc(scheduledTime))
             }
             onClick={() => {
-              onDefer(deferredTime)
-              toast.success('Update deferred')
+              if (onDefer(deferredTime)) toast.success('Update deferred')
             }}
           >
             Defer update

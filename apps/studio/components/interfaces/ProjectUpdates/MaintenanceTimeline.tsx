@@ -1,8 +1,9 @@
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Button } from 'ui'
+import { Button, cn } from 'ui'
 
 import { MaintenanceTrack, backupPattern } from './MaintenanceTrack'
+import { maintenanceWindowClassName } from './update-window.styles'
 import { formatMinutes, isAvailableStart, timeToMinutes } from './update-window.utils'
 
 export function MaintenanceTimeline({
@@ -122,7 +123,7 @@ export function MaintenanceTimeline({
           <span className="inline-flex items-center gap-1.5">
             <span
               aria-hidden
-              className="size-3.5 shrink-0 rounded-sm border border-purple-700 bg-purple-300 text-purple-700"
+              className="size-3.5 shrink-0 rounded-sm border border-purple-700/50 bg-purple-300/30 text-purple-700/50"
               style={{ backgroundImage: backupPattern }}
             />
             <span>Daily backup</span>
@@ -131,7 +132,7 @@ export function MaintenanceTimeline({
             <span className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden
-                className="size-3.5 shrink-0 rounded-sm border border-primary/30 bg-primary/10"
+                className="size-3.5 shrink-0 rounded-sm border border-dashed border-primary/50"
               />
               <span>{comparisonLabels.previous}</span>
             </span>
@@ -139,7 +140,7 @@ export function MaintenanceTimeline({
           <span className="inline-flex items-center gap-1.5">
             <span
               aria-hidden
-              className="size-3.5 shrink-0 rounded-sm border border-primary bg-primary-solid"
+              className={cn('size-3.5 shrink-0 rounded-sm', maintenanceWindowClassName)}
             />
             <span>{hasPreviousWindow ? comparisonLabels.current : windowLabel}</span>
           </span>
