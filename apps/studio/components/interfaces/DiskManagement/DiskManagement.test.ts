@@ -342,6 +342,41 @@ describe('CreateDiskStorageSchema', () => {
     }
   )
 
+  test.each(['AWS_NIMBUS', 'AWS_K8S'] as const)(
+    'caps disk size at 16,384 GB for %s projects with disk modification enabled',
+    (cloudProvider) => {
+      const schema = CreateDiskStorageSchema({
+        defaultTotalSize: 8,
+        cloudProvider,
+        isV3DiskModificationEnabled: true,
+        isSpendCapEnabled: false,
+      })
+
+      expect(schema.safeParse({ ...validGp3Config, totalSize: 16_384 }).success).toBe(true)
+
+      const result = schema.safeParse({ ...validGp3Config, totalSize: 16_385 })
+      expect(result.success).toBe(false)
+      if (result.success) return
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({
+          path: ['totalSize'],
+          message: 'Disk size cannot exceed 16,384 GB for this project.',
+        })
+      )
+    }
+  )
+
+  test('allows AWS projects above the 16,384 GB cap', () => {
+    const schema = CreateDiskStorageSchema({
+      defaultTotalSize: 8,
+      cloudProvider: 'AWS',
+      isSpendCapEnabled: false,
+    })
+
+    const result = schema.safeParse({ ...validGp3Config, totalSize: 20_000 })
+    expect(result.error?.issues ?? []).toEqual([])
+  })
+
   describe('per-instance limits', () => {
     const schemaWithInstanceLimits = CreateDiskStorageSchema({
       defaultTotalSize: 100,
