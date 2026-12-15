@@ -55,6 +55,15 @@ export const formatMemberRoleToProjectRoleConfiguration = (
   return roleConfiguration
 }
 
+// Project rows loaded from a member hold a project-scoped role id with its org base role in
+// baseRoleId, while rows edited or added in the panel hold the org base role id directly.
+// Match against baseRoleId only when one side omits it so distinct project-scoped roles sharing
+// a base role still count as changed.
+const isSameRole = (a: ProjectRoleConfiguration, b: ProjectRoleConfiguration) =>
+  a.roleId === b.roleId ||
+  (a.baseRoleId === undefined && a.roleId === b.baseRoleId) ||
+  (b.baseRoleId === undefined && b.roleId === a.baseRoleId)
+
 export const deriveChanges = (
   original: ProjectRoleConfiguration[] = [],
   final: ProjectRoleConfiguration[] = []
@@ -73,7 +82,7 @@ export const deriveChanges = (
     const updatedRoleForProject = final.find((y) => x.ref === y.ref)
     if (updatedRoleForProject === undefined) {
       removed.push(x)
-    } else if (updatedRoleForProject.roleId !== x.roleId) {
+    } else if (!isSameRole(updatedRoleForProject, x)) {
       updated.push({
         ref: updatedRoleForProject.ref,
         name: updatedRoleForProject.name,

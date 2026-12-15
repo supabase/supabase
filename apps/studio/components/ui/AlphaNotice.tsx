@@ -1,5 +1,4 @@
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import { PropsWithChildren } from 'react'
 import { Badge, Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -25,9 +24,9 @@ export const AlphaNotice = ({
       layout="horizontal"
       actions={
         <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />} className="mt-2">
-          <Link target="_blank" rel="noopener noreferrer" href={feedbackUrl}>
+          <a target="_blank" rel="noopener noreferrer" href={feedbackUrl}>
             Share feedback
-          </Link>
+          </a>
         </Button>
       }
       className={className}

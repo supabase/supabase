@@ -60,6 +60,12 @@ export const TOPICS = [
     visible: true,
   },
   {
+    name: 'Security',
+    description: 'Protecting your data, projects, and users.',
+    pinned: false,
+    visible: true,
+  },
+  {
     name: 'Database',
     description: 'Postgres schemas, queries, and performance.',
     pinned: true,

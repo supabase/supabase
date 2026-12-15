@@ -65,6 +65,7 @@ export const plans: PricingInformation[] = [
       ['Add Log Drains', 'additional $60 per drain, per project'],
     ],
     preface: 'Everything in the Free Plan, plus:',
+    footer: 'First project included. Additional projects from $10/mo.',
     cta: 'Get Started',
   },
   {
@@ -85,11 +86,11 @@ export const plans: PricingInformation[] = [
       'SSO for Supabase Dashboard',
       'Supports AWS PrivateLink',
       'Priority email support & SLAs',
-      'Supports AWS PrivateLink',
       'Daily backups stored for 14 days',
       '28-day log retention',
     ],
     preface: 'Everything in the Pro Plan, plus:',
+    footer: 'First project included. Additional projects from $10/mo.',
     cta: 'Get Started',
   },
   {
@@ -103,6 +104,7 @@ export const plans: PricingInformation[] = [
       'Uptime SLAs',
       '24×7×365 premium enterprise support',
       'Private Slack channel',
+      'Supports AWS PrivateLink',
       'Custom Security Questionnaires',
     ],
     priceLabel: '',

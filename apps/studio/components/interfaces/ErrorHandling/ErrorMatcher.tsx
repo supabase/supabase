@@ -1,5 +1,3 @@
-'use client'
-
 import { ReactNode } from 'react'
 import { ErrorDisplay, SupportFormParams } from 'ui-patterns/ErrorDisplay/ErrorDisplay'
 

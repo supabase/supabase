@@ -26,24 +26,31 @@ Apply this document when you add a page or move content around on an existing on
 Supabase docs contain four types of document. Decide which one you need before you start
 writing.
 
-| Type      | Purpose                     | Contains                            | Doesn't contain                  | Example                                                                   |
-| --------- | --------------------------- | ----------------------------------- | -------------------------------- | ------------------------------------------------------------------------- |
-| Explainer | Learn a topic               | What it is, why, and when to use it | Instructions                     | [Auth architecture](/docs/guides/auth/architecture)                       |
-| Tutorial  | Finish a multi-feature goal | Procedures plus the reasoning       | —                                | [Build a Next.js app](/docs/guides/getting-started/tutorials/with-nextjs) |
-| Guide     | Finish one task             | Procedures in sequence              | Background; link to an explainer | [Passwordless logins](/docs/guides/auth/auth-email-passwordless)          |
-| Reference | Look something up           | Parameters, return types, samples   | Context and use cases            | [JavaScript client](/docs/reference/javascript/introduction)              |
+| Type      | Purpose                   | Contains                                  | Doesn't contain                    | Example                                                                   |
+| --------- | ------------------------- | ----------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------- |
+| Explainer | Learn a topic             | What it is, why, and when to use it       | Procedures past two steps          | [Auth architecture](/docs/guides/auth/architecture)                       |
+| Tutorial  | Learn a skill by building | One path, with a reason for each choice   | Alternatives; link to an explainer | [Build a Next.js app](/docs/guides/getting-started/tutorials/with-nextjs) |
+| Guide     | Finish one task           | Procedures in sequence                    | Background; link to an explainer   | [Passwordless logins](/docs/guides/auth/auth-email-passwordless)          |
+| Reference | Look something up         | Parameters, return types, samples, limits | Context and use cases              | [JavaScript client](/docs/reference/javascript/introduction)              |
 
-Reference content is generated from spec files rather than hand-authored. See
-[CONTRIBUTING.md](../CONTRIBUTING.md) for the reference pipeline.
+Most reference content, such as the client libraries, is generated from spec files
+rather than hand-authored. See [CONTRIBUTING.md](../CONTRIBUTING.md) for the reference
+pipeline. A lookup page in the guides, such as a table of limits, follows the
+[reference template](./templates/reference.md).
 
 ### Choose a template
 
 Pick the one template that matches the page, and follow only that one. Each template
 answers a reader question and names its Information Type.
 
-| Page purpose            | Reader question       | Information type | Template                                         |
-| ----------------------- | --------------------- | ---------------- | ------------------------------------------------ |
-| Finish one task (guide) | How do I do one task? | Procedure        | [`how-to-guide.md`](./templates/how-to-guide.md) |
+| Page purpose                    | Reader question                                         | Information type         | Template                                               |
+| ------------------------------- | ------------------------------------------------------- | ------------------------ | ------------------------------------------------------ |
+| Learn a topic (explainer)       | What is it, and when do I use it?                       | Concept                  | [`explainer.md`](./templates/explainer.md)             |
+| Finish one task (guide)         | How do I do one task?                                   | Procedure                | [`how-to-guide.md`](./templates/how-to-guide.md)       |
+| Set up a framework (quickstart) | How do I get set up with my framework?                  | Procedure                | [`quickstart.md`](./templates/quickstart.md)           |
+| Look up a value (reference)     | What is the value or limit?                             | Fact                     | [`reference.md`](./templates/reference.md)             |
+| Learn by building (tutorial)    | Can you teach me a skill by building something with me? | Procedure                | [`tutorial.md`](./templates/tutorial.md)               |
+| Fix a problem (troubleshooting) | Why is this failing, and how do I fix it?               | Fact, Process, Procedure | [`troubleshooting.md`](./templates/troubleshooting.md) |
 
 If no row fits the page, say so and ask the requester. Don't invent a structure.
 
@@ -63,7 +70,7 @@ of truth.
 ### Topic size
 
 Each type above is one unit of work for the reader. An explainer covers one topic. A
-guide covers one targeted task. A tutorial covers one multi-feature goal. A reference
+guide covers one targeted task. A tutorial teaches one skill. A reference
 page covers one thing the reader looks up.
 
 #### One unit per page
@@ -95,12 +102,30 @@ Every guide sets `title` and `description` in its frontmatter.
 
 ### Title
 
-Keep the title to 35 characters or fewer, in sentence case.
+Keep the title to 35 characters or fewer, in sentence case. A troubleshooting page is the exception: its title is the symptom, so it can run longer.
 
 - **Task pages:** start with an imperative, such as `Create a table`.
+- **Tutorials:** start with `Tutorial: `, then an imperative, such as `Tutorial: Build semantic search`. The prefix doesn't count toward the 35 characters.
 - **Explainers:** use a noun phrase, such as `Auth architecture`.
+- **Reference pages:** use a noun phrase naming what the page lists, such as `Auth rate limits`.
 
-**Not recommended:** Avoid gerunds. For example, `Creating a table`.
+Name the product when the noun alone could belong to several products, such as `Storage
+schema` or `Auth identities`. Search results, browser tabs, and AI answers show the title
+without the navigation around it. Leave the product out when the noun is already
+specific, such as `Keyword search`.
+
+Name the concept, not the page's place in the docs.
+
+**Not recommended:** Avoid gerunds, such as `Creating a table`, and questions, such as
+`What is a bucket?`. Avoid placeholder words such as `Fundamentals`, `Introduction`,
+`Overview`, and `Basics`. A URL that already uses one of these words keeps it, because
+renaming a URL breaks links.
+
+### (Optional) Sidebar label
+
+`sidebar_label` sets a shorter name for the page in the sidebar. The navigation section
+already names the product, so the label can drop it, such as `CDN` for `Storage CDN`. The
+label still names the same concept as the title.
 
 ### (Optional) Subtitle
 
@@ -218,6 +243,12 @@ and keep the procedure group unbroken so context doesn't interrupt the action pa
 
 On a page about tables every section is about tables, so subject matter tells you
 nothing. A reader opens a section on schemas to understand something, so it's context.
+
+### Put text under the heading for its topic
+
+Each paragraph sits under a heading that names its topic, and fits with the sections
+beside it. When new text doesn't fit the heading above it, move it to the section it
+fits, or give it its own heading.
 
 ### Split a section that serves two types
 

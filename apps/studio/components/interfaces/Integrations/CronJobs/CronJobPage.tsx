@@ -1,8 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { toString as CronToString } from 'cronstrue'
 import { Edit3Icon, ListIcon } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { useState } from 'react'
 import {
   BreadcrumbItem,
@@ -36,9 +35,7 @@ import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-quer
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 export const CronJobPage = () => {
-  const router = useRouter()
-  const { ref, id, pageId, childId } = useParams()
-  const childLabel = router?.query?.['child-label'] as string
+  const { ref, id, pageId, childId, childLabel } = useParams()
   const { data: project } = useSelectedProjectQuery()
 
   const [isEditSheetOpen, setIsEditSheetOpen] = useState(false)
@@ -129,7 +126,8 @@ export const CronJobPage = () => {
       <Link
         target="_blank"
         rel="noopener noreferrer"
-        href={`/project/${project?.ref}/logs/pgcron-logs/`}
+        to="/project/$ref/logs/pgcron-logs"
+        params={{ ref: project?.ref ?? '_' }}
       >
         View Cron logs
       </Link>
@@ -140,7 +138,8 @@ export const CronJobPage = () => {
             <Link
               target="_blank"
               rel="noopener noreferrer"
-              href={`/project/${project?.ref}/functions/${edgeFunctionSlug}/logs`}
+              to="/project/$ref/functions/$functionSlug/logs"
+              params={{ ref: project?.ref ?? '_', functionSlug: edgeFunctionSlug ?? '' }}
             >
               View Edge Function logs
             </Link>
@@ -156,13 +155,20 @@ export const CronJobPage = () => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href={`/project/${ref}/integrations`}>Integrations</Link>
+                <Link to="/project/$ref/integrations" params={{ ref: ref ?? '_' }}>
+                  Integrations
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href={`/project/${ref}/integrations/${id}/${pageId}`}>Cron</Link>
+                <Link
+                  to="/project/$ref/integrations/$id/$pageId"
+                  params={{ ref: ref ?? '_', id: id ?? '', pageId: pageId ?? '' }}
+                >
+                  Cron
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />

@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { ChevronDownIcon, Loader2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import {
   Alert,
@@ -181,13 +181,10 @@ export const RestoreToNewProject = () => {
         type="default"
         title="Restore to new project is not available for this database version"
       >
-        <Markdown
-          className="max-w-full"
-          content={`Restore to new project is only available for Postgres 15 and above.
+        <Markdown className="max-w-full">{`Restore to new project is only available for Postgres 15 and above.
             Go to [Service versions](${getServiceVersionsPath(project?.ref)})
             to upgrade your database version.
-          `}
-        />
+          `}</Markdown>
       </Admonition>
     )
   }
@@ -295,7 +292,7 @@ export const RestoreToNewProject = () => {
               </span>
             </p>
             <Button asChild className="mt-2">
-              <Link href={`/project/${restoringClone?.target_project?.ref ?? '_'}`}>
+              <Link to="/project/$ref" params={{ ref: restoringClone?.target_project?.ref ?? '_' }}>
                 Go to new project
               </Link>
             </Button>

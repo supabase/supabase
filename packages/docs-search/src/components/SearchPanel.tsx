@@ -39,7 +39,7 @@ export interface SearchPanelProps {
   /** Fires when a result is activated by click or Enter. `query` is the one its results belong to. */
   onResultActivate?: (result: SearchResult, context: { query: string }) => void
   /** Fires when a result is activated from the keyboard, so the consumer has to navigate. */
-  onResultNavigate: (path: string) => void
+  onResultNavigate: (href: string) => void
   /** Fires when a result link is about to navigate in this tab (not a new-tab click). */
   onResultLinkNavigate?: () => void
   renderNoResults?: (context: { query: string }) => ReactNode
@@ -155,7 +155,7 @@ export function SearchPanel({
         {getStatusMessage()}
       </div>
       <ScrollRoot className="mx-px flex flex-col">
-        <ScrollViewport className="max-h-[min(477px,70dvh)] outline-hidden inset-shadow-2xs inset-shadow-border scroll-fade-bottom">
+        <ScrollViewport className="max-h-[min(477px,70dvh)] inset-shadow-2xs inset-shadow-border scroll-fade-bottom">
           <CommandList
             label={copy.resultsLabel}
             className="h-(--cmdk-list-height) max-h-none overflow-visible transition-all duration-150 ease-enter motion-reduce:transition-none"
@@ -183,7 +183,7 @@ export function SearchPanel({
                     onActivate={(activated) =>
                       onResultActivate?.(activated, { query: highlightQuery })
                     }
-                    onNavigate={(path) => onResultNavigate(path)}
+                    onNavigate={(href) => onResultNavigate(href)}
                     onLinkNavigate={() => onResultLinkNavigate?.()}
                   />
                 ))}

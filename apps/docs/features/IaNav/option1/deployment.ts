@@ -29,7 +29,7 @@ export const deployment: NavMenuConstant = {
       items: [
         { name: 'Overview', url: '/guides/deployment/branching' },
         { name: 'Branching via GitHub', url: '/guides/deployment/branching/github-integration' },
-        { name: 'Branching via Supabase Dashboard', url: '/guides/deployment/branching/dashboard' },
+        { name: 'Branching in the Dashboard', url: '/guides/deployment/branching/dashboard' },
         {
           name: 'Working with branches',
           url: '/guides/deployment/branching/working-with-branches',
@@ -46,19 +46,11 @@ export const deployment: NavMenuConstant = {
       name: 'CI/CD',
       items: [
         {
-          name: 'Generate types from your database',
+          name: 'Generate database types',
           url: '/guides/deployment/ci/generating-types',
         },
         { name: 'Automated testing', url: '/guides/deployment/ci/testing' },
         { name: 'Back up your database', url: '/guides/deployment/ci/backups' },
-      ],
-    },
-    {
-      name: 'Terraform',
-      items: [
-        { name: 'Overview', url: '/guides/deployment/terraform' },
-        { name: 'Terraform tutorial', url: '/guides/deployment/terraform/tutorial' },
-        { name: 'Terraform reference', url: '/guides/deployment/terraform/reference' },
       ],
     },
   ],

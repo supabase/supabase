@@ -1,6 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Image from 'next/image'
-import Link from 'next/link'
 import { Badge, Card, cn } from 'ui'
 
 import { IntegrationLogo } from '../Integration/IntegrationLogo'
@@ -54,29 +53,27 @@ function getIntegrationImage(integration: IntegrationDefinition): ThemedImage | 
 const CoverImage = ({
   image,
   alt,
-  sizes,
   className,
 }: {
   image: ThemedImage
   alt: string
-  sizes?: string
   className?: string
 }) => (
   <>
-    <Image
-      fill
+    <img
       src={image.dark}
       alt={alt}
-      sizes={sizes}
-      className={cn('object-cover', image.light ? 'hidden dark:block' : '', className)}
+      className={cn(
+        'absolute inset-0 h-full w-full object-cover',
+        image.light ? 'hidden dark:block' : '',
+        className
+      )}
     />
     {image.light && (
-      <Image
-        fill
+      <img
         src={image.light}
         alt={alt}
-        sizes={sizes}
-        className={cn('object-cover dark:hidden', className)}
+        className={cn('absolute inset-0 h-full w-full object-cover dark:hidden', className)}
       />
     )}
   </>
@@ -116,7 +113,8 @@ export const MarketplaceFeaturedHeroGrid = ({
       <div className="grid grid-cols-1 @xl:grid-cols-2 @3xl:grid-cols-4 gap-3 items-stretch">
         <div className="col-span-1 @xl:col-span-2">
           <Link
-            href={`/project/${ref}/integrations/${primaryIntegration.id}/overview`}
+            to="/project/$ref/integrations/$id/$pageId"
+            params={{ ref: ref ?? '_', id: primaryIntegration.id, pageId: 'overview' }}
             className="block h-full rounded-md focus-ring"
           >
             <Card className="relative flex flex-row overflow-hidden h-full min-h-[168px] hover:border-stronger">
@@ -173,7 +171,8 @@ export const MarketplaceFeaturedHeroGrid = ({
           return (
             <div key={integration.id} className="col-span-1">
               <Link
-                href={`/project/${ref}/integrations/${integration.id}/overview`}
+                to="/project/$ref/integrations/$id/$pageId"
+                params={{ ref: ref ?? '_', id: integration.id, pageId: 'overview' }}
                 className="block h-full rounded-md focus-ring"
               >
                 <Card className="flex flex-col overflow-hidden h-full hover:border-stronger">

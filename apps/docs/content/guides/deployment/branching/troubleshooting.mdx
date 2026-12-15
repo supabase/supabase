@@ -118,15 +118,8 @@ Within a single migration generated on the [`pg-delta`](/docs/guides/local-devel
 If you can't connect to a preview branch:
 
 1. **Check credentials**: Ensure you're using the correct branch-specific credentials
-2. **Auto-pause**: The branch might be paused. It will resume on the first request
+2. **Paused branch**: If someone paused the branch, it doesn't accept connections. Select **Restore branch** on the Branches page in the Supabase Dashboard, or run `supabase branches unpause <branch-name>`, then wait for the branch to come back up
 3. **Network restrictions**: Check if network restrictions are blocking access
-
-### Connection timeouts
-
-Preview branches auto-pause after inactivity. First connections after pause may timeout:
-
-1. **Retry**: The branch will wake up after the first request
-2. **Persistent branches**: Convert frequently-used branches to persistent
 
 ## Configuration problems
 
@@ -147,15 +140,25 @@ Branching reads one config file from your `supabase` directory: `config.json` or
 - **Both `config.json` and `config.jsonc` exist**: Branch setup fails. Delete the file you don't use.
 - **Changes to `config.toml` have no effect**: A `config.json` or `config.jsonc` file in the same directory takes precedence, so `config.toml` is ignored. Delete the file you don't use. `supabase config validate` names the file it reads and flags an ignored `config.toml`.
 
-To go back to `config.toml` after converting, restore it from the commit before the conversion and delete the JSON file:
+To go back to `config.toml` after converting, run `supabase config convert --to toml` with CLI 3.3.0 or later. It converts the JSON file to `config.toml`, keeps your edits, and moves the JSON file to a `.bak` backup that you delete before committing. See [Convert back to TOML](/docs/guides/local-development/cli/config-formats#convert-back-to-toml).
+
+With a CLI earlier than 3.3.0, restore `config.toml` from the commit before the conversion. If a `config.toml` exists, the checkout replaces it, so first copy any edits from it that you want to keep:
 
 ```bash
 git log --diff-filter=D -n 1 --format=%h -- supabase/config.toml
 git checkout <commit>^ -- supabase/config.toml
-git rm supabase/config.jsonc
 ```
 
-Replace `<commit>` with the hash the first command prints. Edits you made to the JSON file after converting aren't carried over, so copy them into `config.toml`. Commit and push the change to update your branches.
+Replace `<commit>` with the hash the first command prints. Edits you made to the JSON file after converting aren't carried over, so copy them, and any edits you saved from the old `config.toml`, into `config.toml`. Once you've checked they're there, stage `config.toml` and delete the JSON file. `-f` deletes it even if it has uncommitted edits:
+
+```bash
+git add supabase/config.toml
+git rm -f supabase/config.jsonc
+```
+
+If your project uses `config.json`, run `git rm -f supabase/config.json` instead.
+
+Either way, commit and push the change to update your branches.
 
 ### Secrets not available
 
@@ -179,9 +182,8 @@ Branch creation might be slow due to:
 
 Preview branches may have different performance characteristics:
 
-1. **Cold starts**: First queries after auto-pause are slower
-2. **Resource limits**: Preview branches have different resource allocations
-3. **Indexing**: Ensure proper indexes exist in your migrations
+1. **Resource limits**: Preview branches have different resource allocations
+2. **Indexing**: Ensure proper indexes exist in your migrations
 
 ## Data issues
 
