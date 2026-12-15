@@ -32,5 +32,3 @@ export async function getAPIKeysById(
 
   return data
 }
-
-export type APIKeyIdData = Awaited<ReturnType<typeof getAPIKeysById>>
