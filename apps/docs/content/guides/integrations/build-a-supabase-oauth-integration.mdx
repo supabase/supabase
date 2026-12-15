@@ -147,17 +147,9 @@ Some integrations, e.g. like [Cloudflare Workers](/partners/catalog/cloudflare) 
 
 Using the management API, you can retrieve a project's API credentials using the [`/projects/{ref}/api-keys` endpoint](https://api.supabase.com/api/v1#/projects/getProjectApiKeys).
 
-### Pre-fill database connection details
+### Connect to a project's database
 
-If your integration directly connects to the project's database, you can pre-fill the Postgres connection details for the user, it follows this schema:
-
-```
-postgresql://postgres:[DB-PASSWORD]@db.[REF].supabase.co:5432/postgres
-```
-
-Note that you cannot retrieve the database password via the management API, so for the user's existing projects you will need to collect their database password in your UI.
-
-Trusted Partners can connect without the database password. See [Database token access for Trusted Partners](/docs/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners).
+Don't ask users for their database password. Trusted Partners connect with the user's OAuth access token instead. See [Database token access for Trusted Partners](/docs/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners).
 
 ### Create new projects
 

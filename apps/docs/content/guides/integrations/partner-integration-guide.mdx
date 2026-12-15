@@ -12,7 +12,7 @@ When a Supabase user clicks the **Install Integration** button in the Dashboard,
 - **[Redirect](#method-1-redirect)**: Easier to build, but your system cannot verify that the incoming user was sent by Supabase.
 - **[Signed redirect](#method-2-signed-redirect)**: More work to build, but cryptographically verifies that the redirect originated from Supabase. **Recommended for production integrations.**
 
-Pick the method that fits your security requirements, then follow the matching section below.
+Pick the method that fits your security requirements, then follow the matching section below. After the install, Supabase detects it as described in [Detect installs](#detect-installs).
 
 ## Method 1: Redirect
 
@@ -278,3 +278,22 @@ Send Supabase the following so we can configure the **Install Integration** butt
 - The `aud` claim value you want Supabase to send in the signed JWT.
 
 Ask Supabase for the public keys and key IDs for the staging and production environments.
+
+## Detect installs
+
+Supabase marks your integration as installed in one of two ways:
+
+- **OAuth authorization.** When a user authorizes your OAuth app, Supabase treats the integration as installed. You build nothing extra. Give Supabase your OAuth app's ID for each environment.
+- **Status callback.** Your system tells Supabase the install status. This is optional, and more robust because it reports the status of each project. It also lets the Dashboard link into your product.
+
+### Report install status
+
+To use the status callback, sign a JWT with an ES256 key and send it to Supabase. Set these claims:
+
+- `com.supabase/status`: `ready` or `error`.
+- `com.supabase/version`: required.
+- `partner_links`: optional. Links that the Dashboard shows so the user can go from Supabase into your product.
+- `user_alert`: optional.
+- `metadata`: optional.
+
+Supabase authenticates the callback by matching the JWT's `iss` claim and the `kid` in its header to your key. Send Supabase your public key, or a JWKS URL it can fetch the key from, along with your `iss` value and a `kid` for the key.
