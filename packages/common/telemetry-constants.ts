@@ -205,7 +205,8 @@ export interface ConnectionStringCopiedEvent {
     /**
      * Method selected by user, e.g. URI, PSQL, SQLAlchemy, MCP URL, Framework snippet, Command Line, Install command, JSON, etc.
      * In the Connection String tab also File snippet and Connection parameters. In the Server tab the item copied:
-     * Install command, Environment variables, Project URL, Publishable key, Secret key or JWKS URL. Never the copied value.
+     * Install command, Skills install command, Environment variables, Project URL, Publishable key, Secret key or JWKS URL.
+     * Never the copied value.
      * Required for Connection String, App Frameworks, Mobile Frameworks and Server tabs
      */
     connectionType?: string

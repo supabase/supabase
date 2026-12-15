@@ -1,13 +1,29 @@
 import type { ConnectionStringCopiedEvent } from 'common/telemetry-constants'
 import { MCP_CLIENT_DATA } from 'ui-patterns/McpUrlBuilder/clients.data'
 
-import { DATABASE_CONNECTION_TYPES, FRAMEWORKS, MOBILES, ORMS } from './Connect.constants'
+import {
+  DATABASE_CONNECTION_TYPES,
+  FRAMEWORKS,
+  MOBILES,
+  ORMS,
+  type ConnectionStringMethod,
+} from './Connect.constants'
 import type { ConnectMode, ConnectState } from './Connect.types'
 
 type FieldValue = ConnectState[string]
 
+export const CONNECTION_METHOD_TO_TELEMETRY: Record<
+  ConnectionStringMethod,
+  'direct' | 'transaction_pooler' | 'session_pooler'
+> = {
+  direct: 'direct',
+  transaction: 'transaction_pooler',
+  session: 'session_pooler',
+}
+
 export type ConnectCopyType =
   | 'Install command'
+  | 'Skills install command'
   | 'Command Line'
   | 'Environment variables'
   | 'Project URL'
@@ -54,12 +70,15 @@ export function getConnectCopyProperties(
         source: 'studio',
       }
     }
-    const databaseType = DATABASE_CONNECTION_TYPES.find((item) => item.id === state.connectionType)
+    const databaseTypeId = state.connectionType ?? 'uri'
+    const databaseType = DATABASE_CONNECTION_TYPES.find((item) => item.id === databaseTypeId)
+    const connectionMethod = (state.connectionMethod as ConnectionStringMethod) ?? 'direct'
     return {
       connectionTab: 'Connection String',
       selectedItem: databaseType?.label,
       connectionType: copyType ?? 'File snippet',
       lang: databaseType?.lang,
+      connectionMethod: CONNECTION_METHOD_TO_TELEMETRY[connectionMethod],
       source: 'studio',
     }
   }

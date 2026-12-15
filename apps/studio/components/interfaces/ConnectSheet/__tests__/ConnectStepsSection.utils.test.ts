@@ -89,17 +89,26 @@ describe('getConnectCopyProperties', () => {
   })
 
   test('labels file snippet and connection parameter copies in direct mode', () => {
-    const state: ConnectState = { mode: 'direct', connectionType: 'golang' }
+    const state: ConnectState = {
+      mode: 'direct',
+      connectionType: 'golang',
+      connectionMethod: 'transaction',
+    }
     expect(getConnectCopyProperties(state)).toEqual({
       connectionTab: 'Connection String',
       selectedItem: 'Golang',
       connectionType: 'File snippet',
       lang: 'go',
+      connectionMethod: 'transaction_pooler',
       source: 'studio',
     })
-    expect(getConnectCopyProperties(state, 'Connection parameters')).toMatchObject({
-      selectedItem: 'Golang',
+    expect(getConnectCopyProperties({ mode: 'direct' }, 'Connection parameters')).toEqual({
+      connectionTab: 'Connection String',
+      selectedItem: 'URI',
       connectionType: 'Connection parameters',
+      lang: 'bash',
+      connectionMethod: 'direct',
+      source: 'studio',
     })
   })
 
