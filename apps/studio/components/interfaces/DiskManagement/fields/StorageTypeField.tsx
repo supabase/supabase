@@ -24,7 +24,7 @@ import { DISK_LIMITS, DISK_TYPE_OPTIONS, DiskType } from '../ui/DiskManagement.c
 import FormMessage from '../ui/FormMessage'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
-import { useIsV3DiskModificationEnabled } from '@/hooks/misc/useIsDiskConfigurationSupported'
+import { useIsV3DiskModificationEnabled } from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 type StorageTypeFieldProps = {

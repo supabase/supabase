@@ -12,7 +12,7 @@ import {
 } from '../DiskManagement.utils'
 import { DiskType } from '../ui/DiskManagement.constants'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
-import { useIsDiskConfigurationSupported } from '@/hooks/misc/useIsDiskConfigurationSupported'
+import { useIsDiskConfigurationSupported } from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useIsAwsCloudProvider, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 

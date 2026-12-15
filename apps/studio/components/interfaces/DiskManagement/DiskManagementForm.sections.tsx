@@ -28,10 +28,15 @@ import { DiskCountdownRadial } from './ui/DiskCountdownRadial'
 import { DiskSpaceBar } from './ui/DiskSpaceBar'
 import { NoticeBar } from './ui/NoticeBar'
 import { SpendCapDisabledSection } from './ui/SpendCapDisabledSection'
+import { useIsDiskConfigurationSupported } from './useIsDiskConfigurationSupported'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvailability/HighAvailabilityDisabledSectionNotice'
 import { RequestUpgradeToBillingOwners } from '@/components/ui/RequestUpgradeToBillingOwners'
-import { useIsHighAvailability } from '@/hooks/misc/useSelectedProject'
+import {
+  useIsAwsK8sCloudProvider,
+  useIsHighAvailability,
+  useSelectedProjectQuery,
+} from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 
 interface ComputeSectionProps {
@@ -91,9 +96,6 @@ interface DiskSectionProps {
   showBillingBadge: boolean
   beforePrice: number
   afterPrice: number
-  isDiskConfigSupported: boolean
-  isAwsK8s: boolean
-  isBranch: boolean
   isNoticeVisible: boolean
   isReadOnlyMode: boolean
   usedPercentage: number
@@ -105,7 +107,10 @@ interface DiskSectionProps {
 function getDiskNoticeDescription({
   isAwsK8s,
   isBranch,
-}: Pick<DiskSectionProps, 'isAwsK8s' | 'isBranch'>) {
+}: {
+  isAwsK8s: boolean
+  isBranch: boolean
+}) {
   if (isAwsK8s) {
     return 'Configuring your disk for AWS (Revamped) projects is unavailable for now.'
   }
@@ -121,9 +126,6 @@ export function DiskSection({
   showBillingBadge,
   beforePrice,
   afterPrice,
-  isDiskConfigSupported,
-  isAwsK8s,
-  isBranch,
   isNoticeVisible,
   isReadOnlyMode,
   usedPercentage,
@@ -131,6 +133,10 @@ export function DiskSection({
   currentDiskSizeGb,
   disableDiskSizeInput,
 }: DiskSectionProps) {
+  const { data: project } = useSelectedProjectQuery()
+  const isDiskConfigSupported = useIsDiskConfigurationSupported()
+  const isBranch = project?.parent_project_ref !== undefined
+  const isAwsK8s = useIsAwsK8sCloudProvider()
   const noticeDescription = getDiskNoticeDescription({ isAwsK8s, isBranch })
 
   return (

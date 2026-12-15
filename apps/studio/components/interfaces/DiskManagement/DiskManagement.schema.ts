@@ -117,7 +117,6 @@ export const CreateDiskStorageSchema = ({
       })
     }
 
-    // Validate maxSizeGb cannot be lower than totalSize
     if (validateDiskConfiguration && isV3Project && totalSize > V3_MAX_DISK_SIZE_GB) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -126,6 +125,7 @@ export const CreateDiskStorageSchema = ({
       })
     }
 
+    // Validate maxSizeGb cannot be lower than totalSize
     if (validateDiskConfiguration && !!maxSizeGb && maxSizeGb < totalSize) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

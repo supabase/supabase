@@ -34,6 +34,10 @@ import {
   RESTRICTED_COMPUTE_FOR_THROUGHPUT_ON_GP3,
 } from './ui/DiskManagement.constants'
 import { NoticeBar } from './ui/NoticeBar'
+import {
+  useIsDiskConfigurationSupported,
+  useIsV3DiskModificationEnabled,
+} from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
 import type { RecommendedComputeForReadReplicas } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/recommendCompute'
 import { useMainScrollContainer } from '@/components/layouts/MainScrollContainerContext'
 import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
@@ -53,12 +57,10 @@ import { AddonVariantId } from '@/data/subscriptions/types'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { useIsV3DiskModificationEnabled } from '@/hooks/misc/useIsDiskConfigurationSupported'
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
   useIsAwsCloudProvider,
-  useIsAwsK8sCloudProvider,
   useIsAwsNimbusCloudProvider,
   useIsHighAvailability,
   useSelectedProjectQuery,
@@ -100,11 +102,9 @@ export function DiskManagementForm({
   )
   const isReadOnlyMode = projectResourceWarnings?.is_readonly_mode_enabled
   const isAws = useIsAwsCloudProvider()
-  const isAwsK8s = useIsAwsK8sCloudProvider()
   const isAwsNimbus = useIsAwsNimbusCloudProvider()
   const isV3DiskModificationEnabled = useIsV3DiskModificationEnabled()
-  // Disk autoscale settings stay AWS-only, so they keep checking `isAws`
-  const isDiskConfigSupported = isAws || isV3DiskModificationEnabled
+  const isDiskConfigSupported = useIsDiskConfigurationSupported()
   const isHighAvailability = useIsHighAvailability()
 
   const { can: canUpdateDiskConfiguration, isSuccess: isPermissionsLoaded } =
@@ -228,8 +228,6 @@ export function DiskManagementForm({
   const suggestedDiskSizeForCustomIops = PLAN_DETAILS.pro.includedDiskGB.gp3
   const isDiskTooSmallForCustomIops =
     watchedStorageType === 'gp3' && watchedTotalSize < minDiskSizeForCustomIops
-
-  const isBranch = project?.parent_project_ref !== undefined
 
   const disableDiskSizeInput =
     isRequestingChanges ||
@@ -520,9 +518,6 @@ export function DiskManagementForm({
                 showBillingBadge={showDiskBillingBadge}
                 beforePrice={Number(diskSizePrice.oldPrice)}
                 afterPrice={Number(diskSizePrice.newPrice)}
-                isDiskConfigSupported={isDiskConfigSupported}
-                isAwsK8s={isAwsK8s}
-                isBranch={isBranch}
                 isNoticeVisible={isDiskNoticeVisible}
                 isReadOnlyMode={!!isReadOnlyMode}
                 usedPercentage={usedPercentage}
