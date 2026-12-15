@@ -519,11 +519,7 @@ export const DestinationForm = ({
             >
               {shouldShowConnectionSection && (
                 <>
-                  <PipelineConnectionSection
-                    type={selectedType}
-                    form={form}
-                    region={regionProps}
-                  >
+                  <PipelineConnectionSection type={selectedType} form={form} region={regionProps}>
                     {destinationFields}
                   </PipelineConnectionSection>
                   <DialogSectionSeparator />

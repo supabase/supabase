@@ -5,8 +5,8 @@ import { DialogSectionSeparator } from 'ui'
 import { AdvancedSettings } from '../DestinationPanel/DestinationForm/AdvancedSettings'
 import type { DestinationPanelSchemaType } from '../DestinationPanel/DestinationForm/DestinationForm.schema'
 import { DestinationNameInput } from '../DestinationPanel/DestinationForm/DestinationNameInput'
-import type { DestinationType } from '../DestinationPanel/DestinationPanel.types'
 import { PipelineRegionField } from '../DestinationPanel/DestinationForm/PipelineRegionField'
+import type { DestinationType } from '../DestinationPanel/DestinationPanel.types'
 
 export const PipelineConnectionSection = ({
   type,
