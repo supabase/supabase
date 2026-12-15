@@ -220,7 +220,7 @@ Pipelines records changes as follows:
 
 An omitted value is stored as a `NULL` placeholder with its column ID in `_cdc_missing_columns`. The companion view carries forward its last supplied value. An explicit SQL `NULL` has no missing-column entry and replaces the previous value. Testing a cell for `NULL` alone cannot distinguish these cases.
 
-The companion view resolves omitted values automatically.
+The companion view resolves omitted values automatically. If you query the history table directly, [look up the column IDs](#look-up-column-ids) to identify omitted values.
 
 The sequence number orders changes but is not a globally unique event ID. Initial-sync rows share the same value, so don't use it alone to deduplicate copied rows.
 
@@ -332,6 +332,24 @@ Both the companion view and custom current-state queries require:
 - All accepted history from that snapshot. Do not prune or manually edit events, or combine history from separate initial syncs.
 
 After incompatible key, schema, or publication changes, or lost history, [reset the affected table](/docs/guides/database/replication/pipelines-monitoring#restarting-tables) with the table selected for **Initial sync** to take a new snapshot. This erases the previous destination history. Restarting the pipeline won't rebuild missing history. Leave the managed Snowflake table intact.
+
+### Look up column IDs
+
+Each ID in `_cdc_missing_columns` is the source column's Postgres attribute number (`pg_attribute.attnum`). It stays the same when you rename a column. Dropping and re-adding the column gives it a new ID. Column positions in Snowflake can differ.
+
+Pipelines stores each ID in the corresponding column comment on the `_CURRENT` view. Run this query in Snowflake with your database, schema, and view names to match IDs to current column names.
+
+```sql
+select column_name,
+       try_parse_json(comment):column_id::integer as column_id
+from PIPELINES_DB.information_schema.columns
+where table_schema = 'REPLICATED'
+  and table_name = 'PUBLIC_ORDERS_CURRENT'
+  and try_parse_json(comment):column_id is not null
+order by column_id;
+```
+
+For example, if `status` has ID `2` and an update lists `[2, 5]` in `_cdc_missing_columns`, keep the previous `status`. If the update contains `NULL` for `status` and the list excludes `2`, the new value is `NULL`.
 
 ### Customize queries and materialization
 
