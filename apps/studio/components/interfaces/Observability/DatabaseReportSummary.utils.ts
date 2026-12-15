@@ -3,16 +3,14 @@ import type {
   InfraMonitoringResponse,
 } from '@/data/analytics/infra-monitoring-query'
 
-export const DATABASE_REPORT_SUMMARY_ATTRIBUTES: InfraMonitoringAttribute[] = [
-  'avg_cpu_usage',
-  'ram_usage_used',
-  'ram_usage_total',
-  'disk_fs_used_system',
-  'disk_fs_used_wal',
-  'pg_database_size',
-  'disk_fs_size',
-  'pg_stat_database_num_backends',
-]
+export const SUMMARY_ATTRIBUTES = {
+  cpu: ['avg_cpu_usage'],
+  memory: ['ram_usage_used', 'ram_usage_total'],
+  disk: ['disk_fs_used_system', 'disk_fs_used_wal', 'pg_database_size', 'disk_fs_size'],
+  connections: ['pg_stat_database_num_backends'],
+} satisfies Record<string, InfraMonitoringAttribute[]>
+
+export const DATABASE_REPORT_SUMMARY_ATTRIBUTES = Object.values(SUMMARY_ATTRIBUTES).flat()
 
 type DatabaseReportSummaryMetrics = {
   cpu: number | undefined
