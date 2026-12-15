@@ -26,6 +26,7 @@ const pipeline: Pipeline = {
   destination_id: 1,
   destination_name: 'Analytics',
   replicator_id: 1,
+  lifecycle_state: 'ready',
   config: { publication_name: 'analytics' },
 }
 

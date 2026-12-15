@@ -19,6 +19,7 @@ test('shows the API default region as read-only information', async () => {
             cluster_id: 'asia-cluster-a',
             region_code: 'ap-south-1',
             region_name: 'South Asia (Mumbai)',
+            accepts_new_pipelines: true,
           },
         ],
       }),
