@@ -13,7 +13,6 @@ import type { DestinationPanelSchemaType } from '../DestinationPanel/Destination
 import { generateDefaultValues } from '../DestinationPanel/DestinationForm/DestinationForm.utils'
 import { DuckLakeFields } from '../DestinationPanel/DestinationForm/DuckLake/Fields'
 import { NewPublicationPanel } from '../DestinationPanel/DestinationForm/NewPublicationPanel'
-import { PipelineRegionField } from '../DestinationPanel/DestinationForm/PipelineRegionField'
 import { SnowflakeFields } from '../DestinationPanel/DestinationForm/Snowflake/Fields'
 import { DESTINATION_DOCS_PATHS } from '../DestinationPanel/DestinationPanel.constants'
 import type { DestinationType } from '../DestinationPanel/DestinationPanel.types'
@@ -285,33 +284,14 @@ export const PipelineCreationFlow = ({
                     type={type}
                     form={form}
                     revealInvalidSettings
-                    regionField={
-                      <>
-                        <PipelineRegionField
-                          clusterId={clusterId}
-                          databaseRegion={databaseRegion}
-                          isPreparing={isCreatingSource}
-                        />
-                        {regionError && (
-                          <AlertError
-                            error={regionError}
-                            subject="Failed to prepare pipeline region"
-                            showInstructions={false}
-                            hideContactSupport
-                            projectRef={projectRef}
-                            additionalActions={
-                              <Button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => void handleNext()}
-                              >
-                                Retry
-                              </Button>
-                            }
-                          />
-                        )}
-                      </>
-                    }
+                    region={{
+                      clusterId,
+                      databaseRegion,
+                      isPreparing: isCreatingSource,
+                      error: regionError,
+                      onRetry: () => void handleNext(),
+                      isRetrying: isBusy,
+                    }}
                   >
                     {type === 'BigQuery' && <BigQueryFields form={form} editMode={false} />}
                     {type === 'DuckLake' && <DuckLakeFields form={form} editMode={false} />}

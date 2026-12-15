@@ -1,8 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
+import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { AWS_REGIONS } from 'shared-data'
+import { Button } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
+import { AlertError } from '@/components/ui/AlertError'
 import { RegionFlag } from '@/components/ui/RegionFlag'
 import { replicationClustersQueryOptions } from '@/data/replication/clusters-query'
 import { IS_STAGING_OR_LOCAL } from '@/lib/constants'
@@ -16,12 +19,23 @@ export const PipelineRegionField = ({
   databaseRegion,
   isPreparing = false,
   isEditing = false,
+  isFieldHidden = false,
+  error,
+  onRetry,
+  isRetrying = false,
 }: {
   clusterId?: string
   databaseRegion?: string
   isPreparing?: boolean
   isEditing?: boolean
+  /** Hide the field but still surface `error` */
+  isFieldHidden?: boolean
+  /** Set when preparing the pipeline region failed; renders an alert with a Retry action */
+  error?: { message: string } | null
+  onRetry?: () => void
+  isRetrying?: boolean
 }) => {
+  const { ref: projectRef } = useParams()
   const cluster = usePipelineRegion(clusterId)
 
   let description: string | undefined
@@ -36,14 +50,32 @@ export const PipelineRegionField = ({
   }
 
   return (
-    <FormItemLayout
-      isReactForm={false}
-      layout="horizontal"
-      label="Pipeline region"
-      description={description}
-    >
-      <PipelineRegionDisplay cluster={cluster} isPreparing={isPreparing} />
-    </FormItemLayout>
+    <>
+      {!isFieldHidden && (
+        <FormItemLayout
+          isReactForm={false}
+          layout="horizontal"
+          label="Pipeline region"
+          description={description}
+        >
+          <PipelineRegionDisplay cluster={cluster} isPreparing={isPreparing} />
+        </FormItemLayout>
+      )}
+      {error && (
+        <AlertError
+          error={error}
+          subject="Failed to prepare pipeline region"
+          showInstructions={false}
+          hideContactSupport
+          projectRef={projectRef}
+          additionalActions={
+            <Button type="button" loading={isRetrying} onClick={onRetry}>
+              Retry
+            </Button>
+          }
+        />
+      )}
+    </>
   )
 }
 

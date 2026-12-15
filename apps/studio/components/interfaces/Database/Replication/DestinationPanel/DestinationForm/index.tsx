@@ -496,36 +496,16 @@ export const DestinationForm = ({
     </>
   )
 
-  const regionField = (
-    <>
-      {!isDatabaseRegionBlocked && (
-        <PipelineRegionField
-          clusterId={clusterId}
-          databaseRegion={databaseRegion}
-          isPreparing={isPreparingRegion}
-          isEditing={isEditing}
-        />
-      )}
-      {regionPreparationFailure && (
-        <AlertError
-          error={regionPreparationFailure.error}
-          subject="Failed to prepare pipeline region"
-          showInstructions={false}
-          hideContactSupport
-          projectRef={projectRef}
-          additionalActions={
-            <Button
-              type="button"
-              loading={isPreparingRegion}
-              onClick={regionPreparationFailure.onRetry}
-            >
-              Retry
-            </Button>
-          }
-        />
-      )}
-    </>
-  )
+  const regionProps = {
+    clusterId,
+    databaseRegion,
+    isPreparing: isPreparingRegion,
+    isEditing,
+    isFieldHidden: isDatabaseRegionBlocked,
+    error: regionPreparationFailure?.error,
+    onRetry: regionPreparationFailure?.onRetry,
+    isRetrying: isPreparingRegion,
+  }
 
   return (
     <>
@@ -542,7 +522,7 @@ export const DestinationForm = ({
                   <PipelineConnectionSection
                     type={selectedType}
                     form={form}
-                    regionField={regionField}
+                    region={regionProps}
                   >
                     {destinationFields}
                   </PipelineConnectionSection>
@@ -577,7 +557,7 @@ export const DestinationForm = ({
                         onSelectNewPublication={() => setPublicationPanelVisible(true)}
                       />
                       <TableCopySelection form={form} isEditing={isEditing} clusterId={clusterId} />
-                      {regionField}
+                      <PipelineRegionField {...regionProps} />
                     </div>
                   </div>
 
