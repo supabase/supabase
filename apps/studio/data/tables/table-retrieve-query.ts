@@ -40,7 +40,6 @@ export async function getTable(
 
 export type RetrieveTableResult = Awaited<ReturnType<typeof getTable>>
 export type RetrieveTableError = StudioError
-export type RetrievedTableColumn = NonNullable<RetrieveTableResult['columns']>[number]
 
 export const useTableQuery = <TData = RetrieveTableResult>(
   { projectRef, connectionString, name, schema }: TablesVariables,

@@ -13,14 +13,10 @@ function AppShell() {
   // entire shell subtree. Use the `select` form so we only re-render when
   // the values we actually consume change.
   const headerTitle = useMatches({
-    select: (matches) =>
-      (matches[matches.length - 1]?.staticData as { defaultLayoutHeaderTitle?: string } | undefined)
-        ?.defaultLayoutHeaderTitle,
+    select: (matches) => matches[matches.length - 1]?.staticData.defaultLayoutHeaderTitle,
   })
   const hideMobileMenu = useMatches({
-    select: (matches) =>
-      (matches[matches.length - 1]?.staticData as { hideMobileMenu?: boolean } | undefined)
-        ?.hideMobileMenu,
+    select: (matches) => matches[matches.length - 1]?.staticData.hideMobileMenu,
   })
 
   return (

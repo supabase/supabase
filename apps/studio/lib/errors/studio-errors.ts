@@ -1,10 +1,17 @@
 import { Data } from 'effect'
 
-import type { ErrorMetadata } from '@/types/base'
-
 export type Fault = 'user' | 'platform' | 'third_party' | 'studio'
 export type ClassifiedBy = 'rule' | 'default'
 export type StudioService = 'management-api' | 'pg-meta' | 'unknown'
+
+// [Joshen] Trialing returning metadata for the error object. It's meant to be generic
+// but typed properly here, and we can create more types if needed with the | operator
+type CostMetadata = {
+  cost: number
+  sql: string
+}
+
+export type ErrorMetadata = CostMetadata
 
 export const DEFAULT_ERROR_MESSAGE =
   'API error happened while trying to communicate with the server.'

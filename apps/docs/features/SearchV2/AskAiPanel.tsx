@@ -88,7 +88,7 @@ export function AskAiPanel({ initialQuestion }: AskAiPanelProps) {
   useEffect(() => {
     if (initialQuestion) submit(initialQuestion)
     return reset
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {

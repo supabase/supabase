@@ -7,13 +7,13 @@ import { usePageviewMetric } from './usePageviewMetric'
 import { sendFrontendMetric } from '@/lib/frontend-metrics'
 
 const mocks = vi.hoisted(() => ({
-  isEnabled: true,
+  environment: 'production' as 'production' | 'staging' | undefined,
   pathname: '/pricing' as string | null,
 }))
 
 vi.mock('@/lib/constants', () => ({
-  get IS_PREVIEW() {
-    return mocks.isEnabled
+  get METRICS_ENVIRONMENT() {
+    return mocks.environment
   },
 }))
 
@@ -50,7 +50,7 @@ describe('usePageviewMetric', () => {
 
   beforeEach(() => {
     vi.mocked(sendFrontendMetric).mockClear()
-    mocks.isEnabled = true
+    mocks.environment = 'production'
     mocks.pathname = '/pricing'
     container = document.createElement('div')
     document.body.appendChild(container)
@@ -94,8 +94,14 @@ describe('usePageviewMetric', () => {
     expect(sendFrontendMetric).toHaveBeenCalledTimes(1)
   })
 
-  it('sends nothing when the gate is off', async () => {
-    mocks.isEnabled = false
+  it('sends in staging', async () => {
+    mocks.environment = 'staging'
+    await render()
+    expect(sendFrontendMetric).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends nothing when metrics are disabled', async () => {
+    mocks.environment = undefined
     await render()
 
     mocks.pathname = '/blog'

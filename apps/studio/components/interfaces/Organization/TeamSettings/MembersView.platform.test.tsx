@@ -753,4 +753,68 @@ describe('MembersView Manage access partial failure handling', () => {
     expect(await screen.findByText('Roles changed while you were editing')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Update roles' })).toBeDisabled()
   })
+
+  test('treats a reverted project-scoped role change as unchanged', async () => {
+    const user = userEvent.setup()
+    const server = setupServer({
+      memberRoleIds: [101, 102],
+      projectScopedRoles: [
+        buildProjectRole(101, ORG_ROLE_IDS.developer, 'Developer', ['ref_1']),
+        buildProjectRole(102, ORG_ROLE_IDS.administrator, 'Administrator', ['ref_2']),
+      ],
+    })
+
+    const selectProjectRole = async (panel: HTMLElement, projectName: string, roleName: RegExp) => {
+      await user.click(within(getPanelProjectRow(panel, projectName)).getByRole('combobox'))
+      const listbox = await screen.findByRole('listbox')
+      await user.click(within(listbox).getByRole('option', { name: roleName }))
+    }
+
+    await renderMembersView()
+
+    await user.click(await screen.findByRole('button', { name: 'Manage access' }))
+    const panel = await screen.findByRole('dialog')
+    const saveButton = within(panel).getByRole('button', { name: 'Save roles' })
+    expect(saveButton).toBeDisabled()
+
+    // Change Project 1 Developer -> Administrator, then revert back to Developer
+    await selectProjectRole(panel, 'Project 1', /Administrator/)
+    expect(saveButton).toBeEnabled()
+
+    await selectProjectRole(panel, 'Project 1', /Developer/)
+    expect(saveButton).toBeDisabled()
+
+    // Reverting clears the dirty draft, so Cancel closes without a discard prompt
+    await user.click(within(panel).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
+
+    // Reverting Project 1 while changing Project 2 only confirms and saves Project 2
+    await user.click(screen.getByRole('button', { name: 'Manage access' }))
+    const reopenedPanel = await screen.findByRole('dialog')
+
+    await selectProjectRole(reopenedPanel, 'Project 2', /Read-only/)
+    await selectProjectRole(reopenedPanel, 'Project 1', /Administrator/)
+    await selectProjectRole(reopenedPanel, 'Project 1', /Developer/)
+
+    await user.click(within(reopenedPanel).getByRole('button', { name: 'Save roles' }))
+    const confirmDialog = await screen.findByRole('dialog', {
+      name: 'Confirm to change roles of member',
+    })
+    expect(within(confirmDialog).getByText(/Updating 1 role/)).toBeInTheDocument()
+    expect(within(confirmDialog).getByText('Project 2')).toBeInTheDocument()
+    expect(within(confirmDialog).queryByText('Project 1')).not.toBeInTheDocument()
+
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Update roles' }))
+
+    await waitFor(() => {
+      expect(toastSuccessSpy).toHaveBeenCalledWith('Successfully updated role for member')
+    })
+    expect(server.requests).toEqual([
+      { type: 'assign', roleId: ORG_ROLE_IDS.readOnly, projects: ['ref_2'] },
+      { type: 'delete', roleId: 102 },
+    ])
+  })
 })
