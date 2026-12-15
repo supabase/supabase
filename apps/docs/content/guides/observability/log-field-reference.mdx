@@ -100,8 +100,9 @@ Response headers:
                   <p className="text-sm text-foreground-lighter m-0">{field.description}</p>
                 )}
                 {!isTopLevel && (
-                  <p className="text-[10px] text-foreground-muted font-mono m-0 break-all">
-                    select {field.queryField} from logs where source = '{schema.reference}'
+                  <p className="text-[10px] text-foreground-muted font-mono m-0 break-words">
+                    select {field.queryField} from logs where source = '{schema.reference}' limit
+                    100
                   </p>
                 )}
               </div>
