@@ -1,0 +1,59 @@
+---
+title: 'The Supabase plugin is in the Antigravity Marketplace'
+description: 'Install the Supabase plugin from the Antigravity Marketplace and your agent can build, query, and ship on your Supabase backend.'
+author: nick_littman
+date: '2026-12-16'
+categories:
+  - product
+tags:
+  - ai
+  - mcp
+  - partners
+imgSocial: 2026-12-16-supabase-plugin-antigravity-marketplace/og.png
+imgThumb: 2026-12-16-supabase-plugin-antigravity-marketplace/thumb.png
+toc_depth: 2
+---
+
+The official Supabase plugin is now in the [Antigravity Plugin Marketplace](https://antigravity.google/docs/marketplace). Install it and your Antigravity agent can create projects, query your database, run migrations, read logs, deploy Edge Functions, and check your work before you ship.
+
+Antigravity is where a lot of Supabase projects start. You describe the app, the agent scaffolds it, and the backend is where it either keeps moving or stalls. Until now, getting the agent talking to Supabase meant leaving the editor, opening `mcp_config.json`, pasting in a server entry and a token, and hoping the agent knew enough about Supabase to use it well. Most people skipped that and let the agent guess. The plugin makes connecting a click and gives the agent the context it was missing.
+
+<div className="video-container">
+  <iframe
+    className="w-full"
+    src="https://www.youtube-nocookie.com/embed/hjEs0FxS-f4"
+    title="The Supabase plugin is in the Antigravity Marketplace"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+    allowFullScreen
+  />
+</div>
+
+## The agent stops guessing
+
+Models have seen a lot of Supabase code, but not always the latest version of it. The plugin installs two Supabase skills alongside the MCP server. Skills are short guides the agent reads before it does Supabase work. One covers Database, Auth, Edge Functions, Storage, and Realtime. The other covers Postgres, including schema design, query performance, and row level security. The skills pull in current information, which means the agent works from what's true today rather than what it remembers from training.
+
+## Everything stays in the editor
+
+Once the plugin is connected, you can keep the Dashboard closed and work through your agent instead. A few examples of what that looks like:
+
+- Ask how many users signed up this week and it runs the query and tells you
+- Ask it to add a status column to invoices and backfill it from `paid_at`, and it checks the table, applies the migration, then queries again to make sure the backfill landed
+- When signup starts returning 500s, it pulls the logs, finds the failing request, and checks the data to confirm what happened
+- When you scaffold a new app, it fetches your project URL and publishable key and drops them into your env file
+- When you're ready to ship a function, it deploys it and hands you the URL
+
+## Ship with confidence
+
+Agents build fast, and it's easy for something like a table without row level security to slip through. Ask the agent what you should look at before launch and it runs the [Supabase database advisors](https://supabase.com/docs/guides/database/database-advisors) against your project, walks you through what they found, and fixes it in the same session. The Supabase skill tells the agent to do this once your database is in shape, so you get the check even if you don't ask.
+
+## Built in partnership with Google
+
+Supabase is one of the first partner plugins in the Antigravity Marketplace. It's built on the same plugin we ship for Claude Code, Cursor, and Codex, so the skills and the MCP server stay in sync across every agent you use, and because the server is remote, new tools show up in Antigravity without a reinstall.
+
+## Get started
+
+→ Install from the Antigravity App under **Customizations** > **Marketplace**, or run `agy plugin install supabase@antigravity-plugins-partners`
+
+→ [Supabase plugin for AI coding agents](https://supabase.com/docs/guides/ai-tools/plugins)
+
+→ New to Supabase? [Start your project for free](https://supabase.com/dashboard)
