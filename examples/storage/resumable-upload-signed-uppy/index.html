@@ -96,15 +96,23 @@
       uppy.addPreProcessor((fileIDs) =>
         Promise.all(
           fileIDs.map(async (fileID) => {
-            const token = await getSignedUploadToken(uppy.getFile(fileID).name)
-            uppy.setFileState(fileID, {
-              tus: {
-                headers: {
-                  apikey: SUPABASE_PUBLISHABLE_KEY,
-                  'x-signature': token,
+            try {
+              const token = await getSignedUploadToken(uppy.getFile(fileID).name)
+              // The file may have been removed while the token was requested.
+              if (!uppy.getFile(fileID)) return
+              uppy.setFileState(fileID, {
+                tus: {
+                  headers: {
+                    apikey: SUPABASE_PUBLISHABLE_KEY,
+                    'x-signature': token,
+                  },
                 },
-              },
-            })
+              })
+            } catch (error) {
+              // Fail only this file. Tus skips files with an error and uploads the rest.
+              const file = uppy.getFile(fileID)
+              if (file) uppy.emit('upload-error', file, error)
+            }
           }),
         ),
       )

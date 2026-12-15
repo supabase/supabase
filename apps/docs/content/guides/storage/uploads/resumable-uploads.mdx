@@ -100,7 +100,10 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
   </TabPanel>
   <TabPanel id="react" label="React">
 
-    Here's an example of how to upload a file using `@uppy/tus` with react:
+    Here's an example of how to upload a file using `@uppy/tus` with react. Replace `YOUR_PROJECT_REF` with the reference in your project URL, such as `abcdefghijklmnop` in `https://abcdefghijklmnop.supabase.co`, and `YOUR_PUBLISHABLE_KEY` with your publishable key:
+
+    <ProjectConfigVariables variable="url" />
+    <ProjectConfigVariables variable="publishable" />
 
     ```jsx
     import { useState } from "react";
@@ -111,7 +114,7 @@ Instead of `https://project-id.supabase.co` use `https://project-id.storage.supa
     import "@uppy/core/css/style.min.css";
     import "@uppy/dashboard/css/style.min.css";
 
-    const projectId = "YOUR_PROJECT_ID";
+    const projectId = "YOUR_PROJECT_REF";
     const publishableKey = "YOUR_PUBLISHABLE_KEY";
 
     // Initialize Supabase client with project URL and publishable key
