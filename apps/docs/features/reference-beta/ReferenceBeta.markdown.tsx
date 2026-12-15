@@ -1,4 +1,13 @@
 import { MDXRemoteBase } from '~/features/docs/MdxBase'
+import type { Root, Text } from 'mdast'
+import { visit } from 'unist-util-visit'
+
+// docs prose shows each line break. library text wraps its lines by hand
+const remarkJoinLines = () => (tree: Root) => {
+  visit(tree, 'text', (node: Text) => {
+    node.value = node.value.replaceAll('\n', ' ')
+  })
+}
 
 /**
  * Markdown from a library's definition files (descriptions, notes). Rendered
@@ -9,7 +18,7 @@ import { MDXRemoteBase } from '~/features/docs/MdxBase'
 export const ReferenceBetaMarkdown = ({ children }: { children: string }) => (
   <MDXRemoteBase
     source={children}
-    options={{ mdxOptions: { format: 'md' } }}
+    options={{ mdxOptions: { format: 'md', remarkPlugins: [remarkJoinLines] } }}
     customPreprocess={(source) => source}
   />
 )
