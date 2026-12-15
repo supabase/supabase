@@ -6,11 +6,8 @@ import {
   type OrgProject,
 } from '@/data/projects/org-projects-infinite-query'
 import { PROJECT_STATUS } from '@/lib/constants'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type OAuthDatabaseAccessProjectsVariables = { slug?: string }
-
-export type OAuthDatabaseAccessProjectsError = StudioError
 
 async function getOAuthDatabaseAccessProjects(
   { slug }: OAuthDatabaseAccessProjectsVariables,
@@ -33,10 +30,6 @@ async function getOAuthDatabaseAccessProjects(
     page += 1
   }
 }
-
-export type OAuthDatabaseAccessProjectsData = Awaited<
-  ReturnType<typeof getOAuthDatabaseAccessProjects>
->
 
 export const oauthDatabaseAccessProjectsQueryOptions = ({
   slug,

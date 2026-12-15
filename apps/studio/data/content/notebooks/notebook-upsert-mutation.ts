@@ -48,8 +48,6 @@ export async function createNotebook(
   return { id }
 }
 
-export type CreateNotebookData = Awaited<ReturnType<typeof createNotebook>>
-
 export type UpsertNotebookVariables = {
   id: string
   projectRef: string

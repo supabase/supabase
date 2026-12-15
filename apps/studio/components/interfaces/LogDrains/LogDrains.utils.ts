@@ -7,7 +7,6 @@ import { getKeyValueFieldArrayValidationIssues } from 'ui-patterns/form/KeyValue
 import { z } from 'zod'
 
 import { LogDrainType } from './LogDrains.constants'
-import { httpEndpointUrlSchema } from '@/lib/validation/http-url'
 
 export type LogDrainHeaderRow = {
   key: string
@@ -92,21 +91,3 @@ export const logDrainHeaderEntriesSchema = z
       })
     })
   })
-
-/**
- * Zod schema for OTLP log drain configuration
- * Extracted for testing purposes
- */
-export const otlpConfigSchema = z.object({
-  type: z.literal('otlp'),
-  endpoint: httpEndpointUrlSchema({
-    requiredMessage: 'OTLP endpoint is required',
-    invalidMessage: 'OTLP endpoint must be a valid URL',
-    prefixMessage: 'OTLP endpoint must start with http:// or https://',
-  }),
-  protocol: z.string().optional().default('http/protobuf'),
-  gzip: z.boolean().optional().default(true),
-  headers: z.record(z.string(), z.string()).optional(),
-})
-
-export type OtlpConfig = z.infer<typeof otlpConfigSchema>

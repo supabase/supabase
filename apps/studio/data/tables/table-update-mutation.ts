@@ -2,14 +2,16 @@ import pgMeta from '@supabase/pg-meta'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { CreateTableBody } from './table-create-mutation'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
 import { invalidateTableMetadata } from '@/data/tables/table-metadata-invalidation'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomMutationOptions } from '@/types'
 
-export type UpdateTableBody = Partial<CreateTableBody> & {
+export type UpdateTableBody = {
+  name?: string
+  schema?: string
+  comment?: string | null
   id?: number
   rls_enabled?: boolean
   rls_forced?: boolean

@@ -1,12 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { components } from 'api-types'
 
 import { warehouseKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomQueryOptions } from '@/types'
-
-export type WarehouseCatalogResponse = components['schemas']['WarehouseCatalogResponse_Output']
 
 type WarehouseCatalogVariables = { projectRef?: string }
 
