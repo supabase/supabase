@@ -1,7 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import {
   BreadcrumbItem,
   BreadcrumbLink,
@@ -24,9 +23,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DATETIME_FORMAT } from '@/lib/constants'
 
 export const QueuePage = () => {
-  const router = useRouter()
-  const { ref, id, pageId, childId } = useParams()
-  const childLabel = router?.query?.['child-label'] as string
+  const { ref, id, pageId, childId, childLabel } = useParams()
   const { data: project } = useSelectedProjectQuery()
 
   const { data: queues } = useQueuesQuery({
@@ -57,21 +54,29 @@ export const QueuePage = () => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href={`/project/${ref}/integrations`}>Integrations</Link>
+                <Link to="/project/$ref/integrations" params={{ ref: ref ?? '_' }}>
+                  Integrations
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link
-                  href={
-                    pageId
-                      ? `/project/${ref}/integrations/${id}/${pageId}`
-                      : `/project/${ref}/integrations/${id}`
-                  }
-                >
-                  Queues
-                </Link>
+                {pageId ? (
+                  <Link
+                    to="/project/$ref/integrations/$id/$pageId"
+                    params={{ ref: ref ?? '_', id: id ?? '', pageId }}
+                  >
+                    Queues
+                  </Link>
+                ) : (
+                  <Link
+                    to="/project/$ref/integrations/$id"
+                    params={{ ref: ref ?? '_', id: id ?? '' }}
+                  >
+                    Queues
+                  </Link>
+                )}
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />

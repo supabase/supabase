@@ -605,7 +605,50 @@ export interface paths {
     }
     /**
      * Scrape a project's metrics
-     * @description Prometheus scrape endpoint. Returns metrics of a customer project in the Prometheus open exposition format.
+     * @description This Prometheus scrape endpoint returns the metrics of a project in the Prometheus or OpenMetrics text format. It accepts a Management API access token.
+     *
+     *     Use a scoped access token with **Logs** set to **Read only**. By default, this endpoint accepts up to 10 requests per minute for each user and project. All the scrape jobs that use your tokens for the same project share this limit, so keep the scrapes of one project at 10 requests per minute or fewer.
+     *
+     *     Without `instance_id`, the response contains the metrics of the primary database. Set `instance_id` to the project ref for the primary database, or to the identifier of an active read replica of the project. Any other value returns a 404.
+     *
+     *     The endpoint returns the full set of metrics on each request, so scrape once per minute.
+     *
+     *     Example Prometheus scrape configuration:
+     *
+     *     ```yaml
+     *     scrape_configs:
+     *       - job_name: supabase
+     *         scrape_interval: 60s
+     *         scrape_timeout: 15s
+     *         scheme: https
+     *         metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics
+     *         authorization:
+     *           type: Bearer
+     *           credentials: 'YOUR_ACCESS_TOKEN'
+     *         static_configs:
+     *           - targets: ['api.supabase.com:443']
+     *       # To scrape a read replica, uncomment this job:
+     *       # - job_name: supabase-read-replica
+     *       #   scrape_interval: 60s
+     *       #   scrape_timeout: 15s
+     *       #   scheme: https
+     *       #   metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics
+     *       #   params:
+     *       #     instance_id: ['YOUR_READ_REPLICA_ID']
+     *       #   authorization:
+     *       #     type: Bearer
+     *       #     credentials: 'YOUR_ACCESS_TOKEN'
+     *       #   static_configs:
+     *       #     - targets: ['api.supabase.com:443']
+     *     ```
+     *
+     *     Replace `YOUR_PROJECT_REF` with your project ref, and `YOUR_ACCESS_TOKEN` with your token.
+     *
+     *     The request to the project times out after 10 seconds, so set `scrape_timeout` to more than 10 seconds.
+     *
+     *     To scrape a read replica, uncomment the `supabase-read-replica` job and replace `YOUR_READ_REPLICA_ID` with the identifier of the read replica. The job sends it as the `instance_id` query parameter.
+     *
+     *     For setup guides and dashboards, see the [Metrics API documentation](https://supabase.com/docs/guides/observability/metrics).
      */
     get: operations['v1-scrape-project-metrics']
     put?: never
@@ -1761,19 +1804,9 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /**
-     * Get project's temporary access configuration.
-     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
-     *
-     *     This endpoint is currently in its **Beta** stage.
-     */
+    /** Get project's temporary access configuration. */
     get: operations['v1-get-jit-access-config']
-    /**
-     * Update project's temporary access configuration.
-     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
-     *
-     *     This endpoint is currently in its **Beta** stage.
-     */
+    /** Update project's temporary access configuration. */
     put: operations['v1-update-jit-access-config']
     post?: never
     delete?: never
@@ -2413,6 +2446,14 @@ export interface components {
       email: string
       token: string
     }
+    ActionRunApiError: {
+      method: string
+      path: string
+      /** @description HTTP status code of the response, or 0 if the request timed out */
+      status_code: number
+      /** @enum {string} */
+      step: 'clone' | 'pull' | 'health' | 'configure' | 'migrate' | 'seed' | 'deploy'
+    }
     ActionRunResponse_Output: {
       branch_id: string
       check_run_id: number | null
@@ -2912,6 +2953,7 @@ export interface components {
         import_map_path?: string
         name: string
         slug: string
+        source_sha256?: string
         /** @enum {string} */
         status: 'ACTIVE' | 'REMOVED' | 'THROTTLED'
         /** Format: int64 */
@@ -3197,6 +3239,10 @@ export interface components {
      *       "jwks_url": "https://login.acme.com/.well-known/jwks.json"
      *     } */
     CreateThirdPartyAuthBody: {
+      /**
+       * @deprecated
+       * @description Deprecated: has no effect. Signing keys are only resolved from `jwks_url` or `oidc_issuer_url`.
+       */
       custom_jwks?: unknown
       jwks_url?: string
       oidc_issuer_url?: string
@@ -3283,6 +3329,7 @@ export interface components {
       import_map_path?: string
       name: string
       slug: string
+      source_sha256?: string
       /** @enum {string} */
       status: 'ACTIVE' | 'REMOVED' | 'THROTTLED'
       /** Format: int64 */
@@ -3377,6 +3424,7 @@ export interface components {
       import_map_path?: string
       name: string
       slug: string
+      source_sha256?: string
       /** @enum {string} */
       status: 'ACTIVE' | 'REMOVED' | 'THROTTLED'
       /** Format: int64 */
@@ -3394,6 +3442,7 @@ export interface components {
       import_map_path?: string
       name: string
       slug: string
+      source_sha256?: string
       /** @enum {string} */
       status: 'ACTIVE' | 'REMOVED' | 'THROTTLED'
       /** Format: int64 */
@@ -4120,7 +4169,7 @@ export interface components {
         code: 'entitlement_required'
         /** @description Entitlement feature key that failed the check */
         feature: string
-        /** @description Billing page URL for the organization, present when the org is resolvable */
+        /** @description Dashboard URL where the feature can be unlocked: the organization billing page, or the project add-ons page when a per-project add-on is missing. Present when the organization or project is resolvable */
         upgrade_url?: string
       }
       /** @description Human-readable explanation of the plan gate */
@@ -4292,6 +4341,14 @@ export interface components {
             type_name: string
           }
         | {
+            column_name: string
+            schema_name: string
+            table_name: string
+            /** @enum {string} */
+            type: 'table_using_aclitem_type'
+            type_name: string
+          }
+        | {
             /** @enum {string} */
             type: 'x86_architecture'
           }
@@ -4394,7 +4451,7 @@ export interface components {
             | 'sa-east-1'
           name: string
           /** @enum {string} */
-          provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
+          provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS' | 'AWS_SPARK'
           /** @enum {string} */
           status?: 'capacity' | 'other'
           /** @enum {string} */
@@ -4432,7 +4489,7 @@ export interface components {
             | 'sa-east-1'
           name: string
           /** @enum {string} */
-          provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS'
+          provider: 'AWS' | 'AWS_K8S' | 'AWS_NIMBUS' | 'AWS_SPARK'
           /** @enum {string} */
           status?: 'capacity' | 'other'
           /** @enum {string} */
@@ -4657,6 +4714,10 @@ export interface components {
       pool_mode: 'transaction' | 'session'
     }
     ThirdPartyAuth_Output: {
+      /**
+       * @deprecated
+       * @description Deprecated: has no effect. Signing keys are only resolved from `jwks_url` or `oidc_issuer_url`.
+       */
       custom_jwks?: unknown
       /** Format: uuid */
       id: string
@@ -5208,9 +5269,19 @@ export interface components {
      *       "clone": "RUNNING",
      *       "configure": "RUNNING",
      *       "migrate": "RUNNING",
-     *       "deploy": "CREATED"
+     *       "deploy": "CREATED",
+     *       "api_errors": [
+     *         {
+     *           "step": "configure",
+     *           "method": "PUT",
+     *           "path": "/v1/projects/abcdefghijklmnopqrst/config/auth",
+     *           "status_code": 503
+     *         }
+     *       ]
      *     } */
     UpdateRunStatusBody: {
+      /** @description Management API errors of the run so far. For each step whose status is in the request, these replace its stored errors, or clear them if none are listed. Errors of a step without a status in the request are ignored. */
+      api_errors?: components['schemas']['ActionRunApiError'][]
       /** @enum {string} */
       clone?: 'CREATED' | 'DEAD' | 'EXITED' | 'PAUSED' | 'REMOVING' | 'RESTARTING' | 'RUNNING'
       /** @enum {string} */
@@ -5728,7 +5799,7 @@ export interface components {
     }
     V1ProfileResponse_Output: {
       gotrue_id: string
-      primary_email: string
+      primary_email: string | null
       username: string
     }
     V1ProjectAdvisorsResponse_Output: {
@@ -7968,7 +8039,10 @@ export interface operations {
   }
   'v1-scrape-project-metrics': {
     parameters: {
-      query?: never
+      query?: {
+        /** @description Identifier of the instance to scrape, either the project ref/primary database identifier or a read replica identifier. Defaults to the project ref. */
+        instance_id?: string
+      }
       header?: never
       path: {
         /** @description Project ref */
@@ -8004,6 +8078,13 @@ export interface operations {
       }
       /** @description Forbidden action */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description `instance_id` is not the project ref or an active read replica of the project */
+      404: {
         headers: {
           [name: string]: unknown
         }
@@ -11162,6 +11243,15 @@ export interface operations {
         }
         content?: never
       }
+      /** @description The project does not have the PITR add-on, or the request cannot be fulfilled */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanGateErrorBody']
+        }
+      }
       /** @description Unauthorized */
       401: {
         headers: {
@@ -12604,6 +12694,7 @@ export interface operations {
         import_map_path?: string
         name?: string
         slug?: string
+        source_sha256?: string
         verify_jwt?: string
       }
       header?: never
@@ -12826,6 +12917,7 @@ export interface operations {
         import_map_path?: string
         name?: string
         slug?: string
+        source_sha256?: string
         verify_jwt?: string
       }
       header?: never
@@ -12938,6 +13030,12 @@ export interface operations {
     parameters: {
       query?: {
         bundleOnly?: string
+        /** @description forces bundle generation regardless of source changes
+         *
+         *     Truthy values: `true`, `1`, `yes`, `on`, `y`, `enabled`
+         *
+         *     Falsy values: `false`, `0`, `no`, `off`, `n`, `disabled` */
+        forceBundle?: string
         slug?: string
       }
       header?: never

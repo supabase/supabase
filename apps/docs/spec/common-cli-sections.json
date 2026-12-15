@@ -24,12 +24,6 @@
         "type": "cli-command"
       },
       {
-        "id": "supabase-issues",
-        "title": "Check project issues",
-        "slug": "supabase-issues",
-        "type": "cli-command"
-      },
-      {
         "id": "supabase-init",
         "title": "Initialize a local project",
         "slug": "supabase-init",
@@ -57,6 +51,18 @@
         "id": "supabase-pull",
         "title": "Pull remote project state into the local checkout",
         "slug": "supabase-pull",
+        "type": "cli-command"
+      },
+      {
+        "id": "supabase-skill",
+        "title": "Agent skill guidance",
+        "slug": "supabase-skill",
+        "type": "cli-command"
+      },
+      {
+        "id": "supabase-skill-display",
+        "title": "Print agent guidance",
+        "slug": "supabase-skill-display",
         "type": "cli-command"
       },
       {
@@ -473,6 +479,12 @@
     "type": "category",
     "title": "Projects",
     "items": [
+      {
+        "id": "supabase-issues",
+        "title": "Check project issues",
+        "slug": "supabase-issues",
+        "type": "cli-command"
+      },
       {
         "id": "supabase-projects",
         "title": "Manage projects",

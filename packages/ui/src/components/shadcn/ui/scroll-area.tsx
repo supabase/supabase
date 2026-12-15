@@ -80,7 +80,7 @@ const ScrollArea = ({ children, ...props }: ScrollRootProps) => (
 const ScrollViewport = ({ className, children, ...props }: ScrollViewportProps) => (
   <ScrollAreaPrimitive.Viewport
     className={cn(
-      'size-full rounded-[inherit] focus-inset overflow-x-hidden! group-has-data-[orientation=horizontal]/scroll-area:overflow-x-scroll!',
+      'size-full rounded-[inherit] focus-inset overflow-x-hidden! [:has(>[data-orientation=horizontal],>*>[data-slot=scroll-area-content]>[data-orientation=horizontal])>&]:overflow-x-scroll!',
       className
     )}
     {...props}

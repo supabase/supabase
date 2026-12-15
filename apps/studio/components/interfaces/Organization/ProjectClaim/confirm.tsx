@@ -1,7 +1,7 @@
 import { OAuthScope } from '@supabase/shared-types/out/constants'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { CheckCircle2Icon, ChevronRightIcon, ChevronsLeftRightIcon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { toast } from 'sonner'
 import { Button, cn, Collapsible, CollapsibleContent, CollapsibleTrigger } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -13,9 +13,9 @@ import { useApiAuthorizationApproveMutation } from '@/data/api-authorization/api
 import { ApiAuthorizationResponse } from '@/data/api-authorization/api-authorization-query'
 import { useOrganizationProjectClaimMutation } from '@/data/organizations/organization-project-claim-mutation'
 import { OrganizationProjectClaimResponse } from '@/data/organizations/organization-project-claim-query'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { useInvalidateProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { BASE_PATH } from '@/lib/constants'
-import type { Organization } from '@/types'
 
 export const ProjectClaimConfirm = ({
   selectedOrganization,
@@ -28,7 +28,7 @@ export const ProjectClaimConfirm = ({
   requester: ApiAuthorizationResponse
   setStep: (step: 'choose-org' | 'benefits' | 'confirm') => void
 }) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { auth_id, token: claimToken } = useParams()
   const { invalidateProjectsQuery } = useInvalidateProjectsInfiniteQuery()
 
@@ -54,7 +54,7 @@ export const ProjectClaimConfirm = ({
       } catch {
         // invalidate the org projects to force them to be refetched
         await invalidateProjectsQuery()
-        router.push(`/org/${selectedOrganization.slug}`)
+        navigate({ to: '/org/$slug', params: { slug: selectedOrganization.slug } })
       }
     } catch (error: any) {
       toast.error(`Failed to claim project ${error.message}`)

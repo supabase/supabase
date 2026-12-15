@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageSection } from 'ui-patterns/PageSection'
@@ -7,6 +6,7 @@ import { SimpleConfigurationDetails } from './SimpleConfigurationDetails'
 import { WrapperMeta } from '@/components/interfaces/Integrations/Wrappers/Wrappers.types'
 import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
 import { ApiKeysAccessNote } from '@/components/ui/ApiKeysAccessNote'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { DatabaseExtension } from '@/data/database-extensions/database-extensions-query'
 import { useIcebergWrapperCreateMutation } from '@/data/storage/iceberg-wrapper-create-mutation'
@@ -48,7 +48,7 @@ export const ExtensionNotInstalled = ({
             </InlineLink>
           </p>
           <Button asChild className="mt-2" onClick={() => {}}>
-            <Link
+            <DynamicLink
               href={
                 databaseNeedsUpgrading
                   ? getServiceVersionsPath(projectRef)
@@ -56,7 +56,7 @@ export const ExtensionNotInstalled = ({
               }
             >
               {databaseNeedsUpgrading ? 'Upgrade database' : 'Install extension'}
-            </Link>
+            </DynamicLink>
           </Button>
         </Admonition>
       </PageSection>
@@ -97,7 +97,7 @@ export const ExtensionNeedsUpgrade = ({
             Afterward, you can recreate the wrappers.
           </p>
           <Button asChild>
-            <Link
+            <DynamicLink
               href={
                 databaseNeedsUpgrading
                   ? getServiceVersionsPath(projectRef)
@@ -105,7 +105,7 @@ export const ExtensionNeedsUpgrade = ({
               }
             >
               {databaseNeedsUpgrading ? 'Upgrade database' : 'Extensions'}
-            </Link>
+            </DynamicLink>
           </Button>
         </Admonition>
       </PageSection>

@@ -27,6 +27,8 @@ Each event is a row in the ClickHouse `logs` table. Filter the `source` column t
 
 For `postgres_logs`, statement text and error details can appear in `event_message`. A missing structured field does not mean the event has no detail.
 
+For `auth_logs` events, the `duration` field records the request duration in nanoseconds.
+
 ## Captured HTTP headers
 
 API Gateway logs capture only the headers below. Other headers still reach the application and client but are omitted from these logs.

@@ -146,7 +146,7 @@ export const PhoneMfaForm = ({
 
   return (
     <>
-      <PageSection>
+      <PageSection id="sms-mfa" className="scroll-mt-24">
         <PageSectionMeta>
           <PageSectionSummary>
             <PageSectionTitle>SMS MFA</PageSectionTitle>

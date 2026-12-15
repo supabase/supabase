@@ -50,6 +50,7 @@ export interface TimeScale {
   width: number
   durationMs: number
   ticks: readonly TimeTick[]
+  minorTicks: readonly number[]
   toFraction: (ms: number) => number
   toX: (ms: number) => number
   toMs: (x: number) => number
@@ -64,6 +65,8 @@ export interface RootProps {
 
 export interface WaterfallProps extends ComponentProps<'div'> {
   treeWidth?: number
+  minTreeWidth?: number
+  minimap?: ReactNode
 }
 
 export interface VisibleRow {
@@ -71,6 +74,7 @@ export interface VisibleRow {
   depth: number
   hasChildren: boolean
   isExpanded: boolean
+  childCount: number
 }
 
 export interface ViewContextValue {
