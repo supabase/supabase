@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useFlag, useParams } from 'common'
+import { useParams } from 'common'
 import {
   PageSection,
   PageSectionAside,
@@ -12,6 +12,7 @@ import {
 import { COLLATION_SECTION_ID } from './Collation.constants'
 import { hasCollationIssues } from './Collation.utils'
 import { CollationIssuesDialog } from './CollationIssuesDialog'
+import { useIsCollationUpgradeUxEnabled } from './useIsCollationUpgradeUxEnabled'
 import { dbIntegrityQueryOptions } from '@/data/database/db-integrity-query'
 import { IS_PLATFORM } from '@/lib/constants'
 
@@ -45,7 +46,7 @@ const CollationSectionContent = () => {
 }
 
 export const CollationSection = () => {
-  const isCollationUxEnabled = useFlag('collationUpgradeUx')
+  const isCollationUxEnabled = useIsCollationUpgradeUxEnabled()
 
   if (!IS_PLATFORM || !isCollationUxEnabled) return null
 

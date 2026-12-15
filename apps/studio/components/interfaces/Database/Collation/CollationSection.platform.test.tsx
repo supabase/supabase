@@ -85,7 +85,7 @@ const renderSection = ({
   queryClient,
 }: { isCollationUxEnabled?: boolean; queryClient?: QueryClient } = {}) =>
   customRender(
-    <MockFeatureFlags flags={{ collationUpgradeUx: isCollationUxEnabled }}>
+    <MockFeatureFlags flags={{ collationUpgradeUxOrgs: isCollationUxEnabled ? '*' : '' }}>
       <CollationSection />
     </MockFeatureFlags>,
     {

@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useParams } from 'common'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { COLLATION_DOCS_URL } from '@/components/interfaces/Database/Collation/Collation.constants'
+import { useIsCollationUpgradeUxEnabled } from '@/components/interfaces/Database/Collation/useIsCollationUpgradeUxEnabled'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import {
@@ -276,7 +277,7 @@ export const ValidationWarningsAdmonition = ({
 }: {
   warnings: ProjectUpgradeEligibilityWarning[]
 }) => {
-  const isCollationUxEnabled = useFlag('collationUpgradeUx')
+  const isCollationUxEnabled = useIsCollationUpgradeUxEnabled()
 
   if (warnings.length === 0) return null
 

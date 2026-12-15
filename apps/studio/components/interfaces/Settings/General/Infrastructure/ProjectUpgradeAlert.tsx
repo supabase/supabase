@@ -38,6 +38,7 @@ import {
   COLLATION_WARNING_TITLE,
 } from '../../Infrastructure/UpgradeWarnings'
 import { COLLATION_DOCS_URL } from '@/components/interfaces/Database/Collation/Collation.constants'
+import { useIsCollationUpgradeUxEnabled } from '@/components/interfaces/Database/Collation/useIsCollationUpgradeUxEnabled'
 import { PLAN_DETAILS } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { extractPostgresVersionDetails } from '@/components/interfaces/ProjectCreation/ProjectCreation.utils'
@@ -66,7 +67,7 @@ export const ProjectUpgradeAlert = () => {
 
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
   const projectUpgradeDisabled = useFlag('disableProjectUpgrade')
-  const isCollationUxEnabled = useFlag('collationUpgradeUx')
+  const isCollationUxEnabled = useIsCollationUpgradeUxEnabled()
 
   const planId = org?.plan.id ?? 'free'
 

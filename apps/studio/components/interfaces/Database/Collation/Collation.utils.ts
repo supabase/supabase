@@ -76,3 +76,19 @@ export function getReindexTargets(
   }
   return targets
 }
+
+/** Empty or non-string values (including `useFlag`'s `false` while loading) disable the UX. */
+export const isOrgInCollationUpgradeUxAllowlist = (
+  flagValue: unknown,
+  orgSlug: string | undefined
+): boolean => {
+  if (typeof flagValue !== 'string') return false
+
+  const entries = flagValue
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+
+  if (entries.includes('*')) return true
+  return orgSlug !== undefined && entries.includes(orgSlug)
+}

@@ -122,7 +122,7 @@ const Flags = ({
   children: ReactNode
   isCollationUxEnabled?: boolean
 }) => (
-  <MockFeatureFlags flags={{ collationUpgradeUx: isCollationUxEnabled }}>
+  <MockFeatureFlags flags={{ collationUpgradeUxOrgs: isCollationUxEnabled ? '*' : '' }}>
     {children}
   </MockFeatureFlags>
 )

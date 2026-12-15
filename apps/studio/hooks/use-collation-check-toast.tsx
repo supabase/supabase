@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { Button, StatusIcon } from 'ui'
 
 import { COLLATION_SECTION_ID } from '@/components/interfaces/Database/Collation/Collation.constants'
 import { hasCollationIssues } from '@/components/interfaces/Database/Collation/Collation.utils'
+import { useIsCollationUpgradeUxEnabled } from '@/components/interfaces/Database/Collation/useIsCollationUpgradeUxEnabled'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { dbIntegrityQueryOptions } from '@/data/database/db-integrity-query'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
@@ -101,12 +102,12 @@ const CollationCheckToast = ({
 /** Shows a toast once per project load when the collation check found indexes to rebuild. */
 export function useCollationCheckToast() {
   const track = useTrack()
-  const isFlagEnabled = useFlag('collationUpgradeUx')
+  const isFlagEnabled = useIsCollationUpgradeUxEnabled()
   const { data: project } = useSelectedProjectQuery()
   const projectRef = project?.ref
 
   const isEnabled =
-    IS_PLATFORM && isFlagEnabled === true && project?.status === PROJECT_STATUS.ACTIVE_HEALTHY
+    IS_PLATFORM && isFlagEnabled && project?.status === PROJECT_STATUS.ACTIVE_HEALTHY
 
   const [dismissedAt, setDismissedAt, { isSuccess: isDismissalLoaded }] = useLocalStorageQuery<
     string | null

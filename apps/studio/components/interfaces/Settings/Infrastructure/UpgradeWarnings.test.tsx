@@ -11,7 +11,7 @@ const FALLBACK_TITLE = 'Review the upgrade notes before upgrading'
 
 const renderCollationWarning = (isCollationUxEnabled: boolean) =>
   customRender(
-    <MockFeatureFlags flags={{ collationUpgradeUx: isCollationUxEnabled }}>
+    <MockFeatureFlags flags={{ collationUpgradeUxOrgs: isCollationUxEnabled ? '*' : '' }}>
       <ValidationWarningsAdmonition warnings={[{ type: 'collation_reindex_required' }]} />
     </MockFeatureFlags>
   )

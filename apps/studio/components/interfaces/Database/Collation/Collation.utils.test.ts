@@ -1,6 +1,11 @@
 import { describe, expect, it, test } from 'vitest'
 
-import { getCheckVerdict, getReindexTargets, hasCollationIssues } from './Collation.utils'
+import {
+  getCheckVerdict,
+  getReindexTargets,
+  hasCollationIssues,
+  isOrgInCollationUpgradeUxAllowlist,
+} from './Collation.utils'
 import {
   checkDatabase,
   cleanCheckPayload,
@@ -149,5 +154,24 @@ describe('getReindexTargets', () => {
 
   it('is empty when there is nothing to rebuild', () => {
     expect(getReindexTargets(databaseFixture(checkDatabase('postgres', true)))).toEqual([])
+  })
+})
+
+describe('isOrgInCollationUpgradeUxAllowlist', () => {
+  test.each([undefined, false, ''])('is disabled for %j', (flagValue) => {
+    expect(isOrgInCollationUpgradeUxAllowlist(flagValue, 'a')).toBe(false)
+  })
+
+  it('matches the organization slug exactly, ignoring whitespace and empty entries', () => {
+    expect(isOrgInCollationUpgradeUxAllowlist('a, b ,,c', 'b')).toBe(true)
+    expect(isOrgInCollationUpgradeUxAllowlist('a, b ,,c', 'd')).toBe(false)
+    expect(isOrgInCollationUpgradeUxAllowlist('abc', 'a')).toBe(false)
+    expect(isOrgInCollationUpgradeUxAllowlist('a,b', undefined)).toBe(false)
+  })
+
+  it('enables every organization when any entry is the wildcard', () => {
+    expect(isOrgInCollationUpgradeUxAllowlist('*', 'a')).toBe(true)
+    expect(isOrgInCollationUpgradeUxAllowlist('a,*', 'z')).toBe(true)
+    expect(isOrgInCollationUpgradeUxAllowlist('*', undefined)).toBe(true)
   })
 })

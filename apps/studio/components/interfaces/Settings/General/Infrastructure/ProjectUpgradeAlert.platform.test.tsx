@@ -62,7 +62,10 @@ function mockUpgradeContext(warnings: EligibilityWarning[]) {
 const renderAlert = ({ isCollationUxEnabled }: { isCollationUxEnabled: boolean }) =>
   customRender(
     <MockFeatureFlags
-      flags={{ collationUpgradeUx: isCollationUxEnabled, disableProjectUpgrade: false }}
+      flags={{
+        collationUpgradeUxOrgs: isCollationUxEnabled ? '*' : '',
+        disableProjectUpgrade: false,
+      }}
     >
       <ProjectUpgradeAlert />
     </MockFeatureFlags>,
