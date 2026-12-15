@@ -8,13 +8,13 @@ const LW13Summary = () => {
   return (
     <div className="w-full border bg-alternative-200 flex flex-col rounded-lg text-foreground-lighter mt-12">
       <div className="w-full p-4 flex justify-between items-center">
-        <Link
+        <a
           href="/launch-week"
           className="flex items-center text-foreground font-medium gap-1.5 leading-none uppercase text-xs opacity-80 transition-opacity hover:opacity-100"
         >
           Launch Week
           <span className="font-mono">13</span>
-        </Link>
+        </a>
         <div className="font-mono uppercase tracking-wide text-xs">2-6 December 24</div>
       </div>
       <div className="pb-4 border-t p-4">

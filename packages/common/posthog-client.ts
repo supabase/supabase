@@ -7,6 +7,7 @@ import posthog, {
 import { safeSessionStorage } from './safe-storage'
 import {
   getTelemetryCookieOptions,
+  getTelemetryPageTitle,
   getTelemetryPlatform,
   redactEventUrlKeywords,
 } from './telemetry-utils'
@@ -41,6 +42,31 @@ interface PostHogInitOptions {
    * sharing this PostHog project does unless it passes a policy of its own.
    */
   sessionReplay?: SessionRecordingOptions
+}
+
+const STAGING_POSTHOG_HOSTNAME = 'ph.supabase.green'
+
+function isStagingPostHogHost(apiHost?: string): boolean {
+  if (!apiHost) return false
+
+  try {
+    return new URL(apiHost).hostname === STAGING_POSTHOG_HOSTNAME
+  } catch {
+    return false
+  }
+}
+
+// Allow headless browsers (e.g. Playwright QA) to capture events on staging, preview, and
+// local deployments without weakening bot filtering in production. Requires both a non-prod
+// env signal and the staging PostHog host because NEXT_PUBLIC_VERCEL_ENV is 'production' on
+// staging's main deployment (supabase.green).
+function shouldOptOutUserAgentFilter(apiHost?: string): boolean {
+  if (!isStagingPostHogHost(apiHost)) return false
+
+  const env = process.env.NEXT_PUBLIC_ENVIRONMENT
+  if (env === 'prod') return false
+
+  return env === 'staging' || env === 'local' || process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview'
 }
 
 /**
@@ -100,7 +126,15 @@ class PostHogClient {
       autocapture: false, // We'll manually track events
       capture_pageview: false, // We'll manually track pageviews
       capture_pageleave: false, // We'll manually track page leaves
+      // Each of these sends page text or the page URL where before_send's redaction does not
+      // reach, and a project setting would otherwise switch it on without a deploy.
+      capture_dead_clicks: false,
+      capture_heatmaps: false,
+      capture_performance: { web_vitals: false },
+      // Feature flag requests send the first URL the SDK stored, and skip before_send.
+      disable_capture_url_hashes: true,
       opt_out_persistence_by_default: true,
+      opt_out_useragent_filter: shouldOptOutUserAgentFilter(this.config.apiHost),
       // Despite the name, 0 turns off the 5-minute and tab-focus flag reloads. Flags still
       // load on init, identify and group changes.
       remote_config_refresh_interval_ms: 0,
@@ -111,6 +145,7 @@ class PostHogClient {
         const platform = getTelemetryPlatform()
         if (event && platform) event.properties.platform = platform
         if (event) redactEventUrlKeywords(event)
+        if (event?.event === '$pageview') event.properties.title = getTelemetryPageTitle()
         return event
       },
       loaded: (posthog) => {

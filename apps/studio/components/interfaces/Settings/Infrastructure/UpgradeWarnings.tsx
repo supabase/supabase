@@ -1,8 +1,9 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import {
   ProjectUpgradeEligibilityValidationError,
@@ -22,7 +23,9 @@ export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: stri
       description={`You will need to remove all read replicas prior to upgrading your Postgres version to the latest available (${latestPgVersion}).`}
       actions={
         <Button asChild>
-          <Link href={`/project/${ref}/settings/infrastructure`}>Manage read replicas</Link>
+          <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
+            Manage read replicas
+          </Link>
         </Button>
       }
     />
@@ -48,6 +51,7 @@ const getValidationErrorTitle = (error: ProjectUpgradeEligibilityValidationError
     case 'active_replication_slot':
       return error.slot_name
     case 'table_using_reg_type':
+    case 'table_using_aclitem_type':
       return `${error.schema_name}.${error.table_name}`
     case 'project_hibernating':
       return 'Project is hibernating'
@@ -75,6 +79,7 @@ const getValidationErrorDescription = (error: ProjectUpgradeEligibilityValidatio
     case 'active_replication_slot':
       return 'Drop the active replication slot'
     case 'table_using_reg_type':
+    case 'table_using_aclitem_type':
       return `Change the type of column ${error.column_name}, which uses the unsupported type ${error.type_name}`
     case 'project_hibernating':
       return 'The project is currently hibernating and will wake on next supported request'
@@ -98,6 +103,7 @@ const ValidationErrorItem = ({ error }: { error: ProjectUpgradeEligibilityValida
       case 'indexes_referencing_ll_to_earth':
         return `/project/${projectRef}/database/indexes?schema=${encode(error.schema_name)}&search=${encode(error.index_name)}`
       case 'table_using_reg_type':
+      case 'table_using_aclitem_type':
       case 'unlogged_table_with_persistent_sequence':
         return `/project/${projectRef}/database/tables?schema=${encode(error.schema_name)}&search=${encode(error.table_name)}`
       case 'user_defined_objects_in_internal_schemas':
@@ -131,7 +137,7 @@ const ValidationErrorItem = ({ error }: { error: ProjectUpgradeEligibilityValida
       </div>
       {manageLink && (
         <Button size="tiny" asChild>
-          <Link href={manageLink}>Manage</Link>
+          <DynamicLink href={manageLink}>Manage</DynamicLink>
         </Button>
       )}
     </li>
@@ -158,7 +164,9 @@ const PipelinesValidationErrorItem = ({ pipelineCount }: { pipelineCount: number
         <p className="text-foreground-lighter text-xs">{description}</p>
       </div>
       <Button size="tiny" asChild>
-        <Link href={`/project/${projectRef}/database/pipelines`}>Manage</Link>
+        <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
+          Manage
+        </Link>
       </Button>
     </li>
   )
@@ -257,9 +265,9 @@ export const ValidationWarningsAdmonition = ({
       description={getWarningDescription(warning)}
     >
       <Button asChild className="mt-2">
-        <Link href={getWarningLink(warning)} target="_blank" rel="noreferrer">
+        <a href={getWarningLink(warning)} target="_blank" rel="noreferrer noopener">
           Read upgrade notes
-        </Link>
+        </a>
       </Button>
     </Admonition>
   ))

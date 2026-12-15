@@ -1,10 +1,17 @@
 import { Data } from 'effect'
 
-import type { ErrorMetadata } from '@/types/base'
-
 export type Fault = 'user' | 'platform' | 'third_party' | 'studio'
 export type ClassifiedBy = 'rule' | 'default'
 export type StudioService = 'management-api' | 'pg-meta' | 'unknown'
+
+// [Joshen] Trialing returning metadata for the error object. It's meant to be generic
+// but typed properly here, and we can create more types if needed with the | operator
+type CostMetadata = {
+  cost: number
+  sql: string
+}
+
+export type ErrorMetadata = CostMetadata
 
 export const DEFAULT_ERROR_MESSAGE =
   'API error happened while trying to communicate with the server.'
@@ -139,6 +146,13 @@ export class ConnectionTimeoutError extends studioError('DbConnectionTimeout', {
   retryable: () => true,
 }) {}
 
+export class SupavisorSessionPoolError extends studioError('SupavisorSessionPool', {
+  fault: 'user',
+  classifiedBy: 'rule',
+  reasons: ['session_pool_limit'],
+  retryable: () => false,
+}) {}
+
 // Postgres rejected SQL the user (or an AI agent acting for them) wrote. The message can echo
 // the user's SQL and data, so this error is never sent to Sentry (see `ERROR_ROUTING` and
 // `isNeverReportedError`).
@@ -177,6 +191,7 @@ export type StudioError =
   | PlatformError
   | UnclassifiedApiError
   | ConnectionTimeoutError
+  | SupavisorSessionPoolError
   | UserSqlError
   | StudioSqlError
   | UnexpectedError
@@ -184,7 +199,7 @@ export type StudioError =
 export type StudioErrorTag = StudioError['_tag']
 export type StudioErrorReason = StudioError['reason']
 
-export type ClassifiedError = ConnectionTimeoutError
+export type ClassifiedError = ConnectionTimeoutError | SupavisorSessionPoolError
 
 // A Record (not a Set) so a new tag fails typecheck until it is listed here.
 const STUDIO_ERROR_TAGS: Record<StudioErrorTag, true> = {
@@ -194,6 +209,7 @@ const STUDIO_ERROR_TAGS: Record<StudioErrorTag, true> = {
   PlatformError: true,
   UnclassifiedApiError: true,
   DbConnectionTimeout: true,
+  SupavisorSessionPool: true,
   UserSqlError: true,
   StudioSqlError: true,
   UnexpectedError: true,

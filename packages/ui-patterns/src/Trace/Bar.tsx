@@ -18,6 +18,7 @@ import { LIVE_GROWTH_TRANSITION, useWaterfallScale } from './Waterfall'
 const TIMING_GAP = 6
 const TIMING_CHAR_PX = 7.2
 const TIMING_CHIP_PX = 8
+const EDGE_INSET_PX = 2
 
 export function Bar({ className, style, ...props }: ComponentProps<'div'>) {
   const { row, isSelected } = useSpan()
@@ -28,21 +29,25 @@ export function Bar({ className, style, ...props }: ComponentProps<'div'>) {
   const { visibleStart, visibleEnd, isVisible } = getSpanBounds(span, nowMs, scale)
   if (!isVisible) return null
 
+  const edgeFraction = scale.width > 0 ? EDGE_INSET_PX / scale.width : 0
+  const right = Math.min(visibleEnd, 1 - edgeFraction)
+  const left = Math.min(Math.max(visibleStart, edgeFraction), right)
+
   return (
     <div
       data-trace-bar
       data-status={span.status}
       data-state={isSelected ? 'selected' : undefined}
       className={cn(
-        'absolute top-1/2 h-[50%] min-w-0.5 -translate-y-1/2 rounded-sm bg-current',
+        'absolute top-1/2 h-[50%] min-w-0.5 -translate-y-1/2 rounded-xs bg-current',
         STATUS_TEXT[span.status],
         'data-[state=selected]:ring-1 data-[state=selected]:ring-inset data-[state=selected]:ring-foreground',
         !isZoomed && LIVE_GROWTH_TRANSITION,
         className
       )}
       style={{
-        left: `min(${visibleStart * 100}%, calc(100% - 2px))`,
-        width: `${(visibleEnd - visibleStart) * 100}%`,
+        left: `${left * 100}%`,
+        width: `${(right - left) * 100}%`,
         ...style,
       }}
       {...props}

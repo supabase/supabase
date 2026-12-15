@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { cn } from 'ui'
 
 import { CATEGORY_LABELS } from '@/components/interfaces/Issues/Issues.constants'
@@ -7,6 +6,7 @@ import {
   summarizeAffected,
 } from '@/components/interfaces/Issues/Issues.utils'
 import { SeverityIndicator } from '@/components/interfaces/Issues/SeverityIndicator'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import type { Issue } from '@/data/issues/issue.types'
 import { useTrack } from '@/lib/telemetry/track'
 
@@ -29,7 +29,7 @@ export const IssuesListItem = ({ issue, href, isActive }: IssueRowProps) => {
   }
 
   return (
-    <Link
+    <DynamicLink
       href={href}
       onClick={handleClick}
       aria-current={isActive ? 'page' : undefined}
@@ -48,6 +48,6 @@ export const IssuesListItem = ({ issue, href, isActive }: IssueRowProps) => {
         {CATEGORY_LABELS[issue.category]}
         {affectedSummary && <span> · {affectedSummary}</span>}
       </span>
-    </Link>
+    </DynamicLink>
   )
 }

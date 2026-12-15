@@ -1,8 +1,8 @@
 import { useFlag, useParams } from 'common'
 import { UnlockIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button, Popover, PopoverContent, PopoverTrigger } from 'ui'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { type Lint } from '@/data/lint/lint-query'
 
 export const SecurityDefinerViewPopover = ({
@@ -41,7 +41,7 @@ export const SecurityDefinerViewPopover = ({
               </Button>
             )}
             <Button asChild>
-              <Link
+              <DynamicLink
                 target="_blank"
                 rel="noopener noreferrer"
                 href={
@@ -51,7 +51,7 @@ export const SecurityDefinerViewPopover = ({
                 }
               >
                 Learn more
-              </Link>
+              </DynamicLink>
             </Button>
           </div>
         </div>

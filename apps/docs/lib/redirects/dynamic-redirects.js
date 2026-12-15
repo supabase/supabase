@@ -56,12 +56,6 @@ export const dynamicRedirects = [
   {
     basePath: false,
     permanent: true,
-    source: '/docs/guides/platform/terraform/:path*',
-    destination: '/docs/guides/deployment/terraform/:path*',
-  },
-  {
-    basePath: false,
-    permanent: true,
     source: '/docs/guides/platform/migrating-to-supabase/:slug',
     destination: '/kb/guides/migrate-from-:slug',
   },
