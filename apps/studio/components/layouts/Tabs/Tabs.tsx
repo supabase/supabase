@@ -319,8 +319,6 @@ export const EditorTabs = ({
                       transition={{ duration: 0.2 }}
                     >
                       <PlusIcon
-                        aria-hidden="true"
-                        focusable="false"
                         size={16}
                         strokeWidth={1.5}
                         className="text-foreground-lighter hover:text-foreground-light"
