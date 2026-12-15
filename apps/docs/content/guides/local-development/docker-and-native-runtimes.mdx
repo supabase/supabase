@@ -73,13 +73,13 @@ The native runtime doesn't run as `root`, because Postgres `initdb` can't. To ru
 
 On first start, the CLI downloads service archives from the [`supabase/slim-services` GitHub releases](https://github.com/supabase/slim-services/releases), with `supabase-cli-artifacts.s3.us-east-1.amazonaws.com` as a fallback. It verifies their checksums and extracts them with the system `tar`, so install `tar` in minimal sandbox images. In a sandbox with an allowlist, allow the S3 host. To use GitHub instead, allow both `github.com` and `release-assets.githubusercontent.com`, because GitHub redirects release downloads to that host. Allowing only `ghcr.io` isn't enough.
 
-To download the archives ahead of time without starting any services, such as when you build a sandbox image, run:
+To download the archives ahead of time without starting any services, such as when you build a sandbox image, run the following in CLI v2.122.0 or later. Earlier versions name this command `supabase stack prepare`.
 
 ```bash
 supabase stack install --runtime native
 ```
 
-`install` writes the resolved service versions to `supabase/supabase.lock` and downloads what the lock pins. It doesn't create or start a local project.
+`install` doesn't create or start a local project.
 
 The cache in `~/.supabase/cache/stack` is shared by every local project on the machine, and `supabase stack destroy` leaves it in place. Delete that directory to reclaim its disk space and force a fresh download.
 
