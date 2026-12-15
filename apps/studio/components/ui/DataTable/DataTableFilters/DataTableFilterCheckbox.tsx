@@ -11,7 +11,7 @@ import { DataTableFilterCheckboxLoader } from './DataTableFilterCheckboxLoader'
 import { SEARCH_PARAMS_PARSER } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
 import { isLogsFilterColumnValue } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.filters'
 import type { QuerySearchParamsType } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.types'
-import { getIncludedLogTypes } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
+import { getLogTypeSelection } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
 import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
 
 export function DataTableFilterCheckbox<TData>({
@@ -66,8 +66,8 @@ export function DataTableFilterCheckbox<TData>({
   // With no Log Type filter the query still reads a default set of sources, so check
   // those instead of leaving every log type unchecked.
   const isLogType = value === 'log_type'
-  const checkedValues = isLogType
-    ? getIncludedLogTypes({
+  const selection = isLogType
+    ? getLogTypeSelection({
         useOtel,
         scoped: Boolean(searchParameters.scope),
         filterValue,
@@ -77,7 +77,8 @@ export function DataTableFilterCheckbox<TData>({
         ),
         hasUserFilter: Boolean(searchParams.user?.trim()),
       })
-    : filters
+    : undefined
+  const checkedValues = selection?.checked ?? filters
 
   const setCheckedValues = (newValues: string[]) =>
     column?.setFilterValue(newValues.length ? { operator: '=', values: newValues } : undefined)
@@ -114,6 +115,8 @@ export function DataTableFilterCheckbox<TData>({
           </div>
         ) : (
           filterOptions.map((option, index) => {
+            const unavailable =
+              selection !== undefined && !selection.eligible.includes(option.value)
             const checked = checkedValues.includes(option.value)
             // An empty Log Type filter falls back to the default sources, so the last
             // checked log type can't be unchecked.
@@ -135,7 +138,7 @@ export function DataTableFilterCheckbox<TData>({
                   <Checkbox
                     id={`${value}-${option.value}`}
                     checked={checked}
-                    disabled={isLastChecked}
+                    disabled={isLastChecked || unavailable}
                     onCheckedChange={(checked) =>
                       setCheckedValues(
                         checked
@@ -184,6 +187,7 @@ export function DataTableFilterCheckbox<TData>({
                     <button
                       type="button"
                       tabIndex={0}
+                      disabled={unavailable}
                       onClick={() =>
                         column?.setFilterValue({ operator: '=', values: [option.value] })
                       }
@@ -241,6 +245,7 @@ export function DataTableFilterCheckbox<TData>({
                             <Checkbox
                               id={`${value}-${optionNested.value}`}
                               checked={nestedChecked}
+                              disabled={unavailable}
                               onCheckedChange={(isChecked) => {
                                 setBooleanParam(optionNested.value, Boolean(isChecked))
                                 if (isChecked && !checked) {

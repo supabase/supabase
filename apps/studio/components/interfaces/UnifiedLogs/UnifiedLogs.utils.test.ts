@@ -9,7 +9,7 @@ import {
   getComputeLogsAvailability,
   getEventMessageDisplay,
   getFacetValueCount,
-  getIncludedLogTypes,
+  getLogTypeSelection,
   getLogRowClassName,
   getLogTypeVisibility,
   getRawLogData,
@@ -516,7 +516,7 @@ describe('isOfferedColumnFilter', () => {
   })
 })
 
-describe('getIncludedLogTypes', () => {
+describe('getLogTypeSelection', () => {
   const availableLogTypes = [
     'edge',
     'postgres',
@@ -527,7 +527,7 @@ describe('getIncludedLogTypes', () => {
   ]
 
   it('includes the default sources when no log type filter is set', () => {
-    expect(getIncludedLogTypes({ filterValue: undefined, availableLogTypes })).toEqual([
+    expect(getLogTypeSelection({ filterValue: undefined, availableLogTypes }).checked).toEqual([
       'edge',
       'postgres',
     ])
@@ -535,28 +535,41 @@ describe('getIncludedLogTypes', () => {
 
   it('includes the pipeline or user sources that replace the defaults', () => {
     expect(
-      getIncludedLogTypes({ filterValue: undefined, availableLogTypes, hasPipelineFilter: true })
+      getLogTypeSelection({ filterValue: undefined, availableLogTypes, hasPipelineFilter: true })
+        .checked
     ).toEqual(['pipelines'])
     expect(
-      getIncludedLogTypes({ filterValue: undefined, availableLogTypes, hasUserFilter: true })
+      getLogTypeSelection({ filterValue: undefined, availableLogTypes, hasUserFilter: true })
+        .checked
     ).toEqual(['edge', 'auth'])
+  })
+
+  it('has no attributable sources for a ClickHouse pipeline and user filter together', () => {
+    expect(
+      getLogTypeSelection({
+        filterValue: undefined,
+        availableLogTypes,
+        hasPipelineFilter: true,
+        hasUserFilter: true,
+      })
+    ).toEqual({ eligible: [], checked: [] })
   })
 
   it('includes only the selected log types for an equals filter', () => {
     expect(
-      getIncludedLogTypes({
+      getLogTypeSelection({
         filterValue: { operator: '=', values: ['auth', 'edge'] },
         availableLogTypes,
-      })
+      }).checked
     ).toEqual(['edge', 'auth'])
   })
 
   it('includes every other log type except the runtime for a not-equals filter', () => {
     expect(
-      getIncludedLogTypes({
+      getLogTypeSelection({
         filterValue: { operator: '<>', values: ['postgres'] },
         availableLogTypes,
-      })
+      }).checked
     ).toEqual(['edge', 'auth', 'storage', 'pipelines'])
   })
 })

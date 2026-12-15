@@ -50,7 +50,7 @@ export function getComputeLogsAvailability({
  * `log_type` filter the query falls back to a pipeline, user, or default source set, so the
  * Log Type checkboxes show those sources as checked instead of showing nothing checked.
  */
-export function getIncludedLogTypes({
+export function getLogTypeSelection({
   filterValue,
   availableLogTypes,
   hasPipelineFilter = false,
@@ -64,32 +64,29 @@ export function getIncludedLogTypes({
   scoped?: boolean
   useOtel?: boolean
   hasUserFilter?: boolean
-}): string[] {
+}) {
   const filter = isLogsFilterColumnValue(filterValue) ? filterValue : undefined
-
-  if (!filter || filter.values.length === 0) {
-    let fallback: readonly string[] = scoped ? availableLogTypes : DEFAULT_LOG_TYPES
-    if (useOtel && hasUserFilter) fallback = USER_ATTRIBUTABLE_LOG_TYPES
-    if (hasPipelineFilter) fallback = ['pipelines']
-    return availableLogTypes.filter((type) => fallback.includes(type))
-  }
-
-  if (filter.operator === '<>') {
-    // An unscoped exclusion filter also hides Edge Function runtime logs.
-    const eligible: readonly string[] = !useOtel
-      ? BIGQUERY_LOG_TYPES
-      : hasUserFilter
-        ? USER_ATTRIBUTABLE_LOG_TYPES
-        : availableLogTypes
-    return availableLogTypes.filter(
-      (type) =>
-        eligible.includes(type) &&
-        !filter.values.includes(type) &&
-        (scoped || type !== 'edge function runtime')
-    )
-  }
-
-  return availableLogTypes.filter((type) => filter.values.includes(type))
+  const eligible = availableLogTypes.filter(
+    (type) =>
+      (useOtel || BIGQUERY_LOG_TYPES.includes(type)) &&
+      (!hasPipelineFilter || type === 'pipelines') &&
+      (!useOtel || !hasUserFilter || USER_ATTRIBUTABLE_LOG_TYPES.some((source) => source === type))
+  )
+  const checked = eligible.filter((type) => {
+    if (!filter?.values.length) {
+      return (
+        scoped ||
+        hasPipelineFilter ||
+        (useOtel && hasUserFilter) ||
+        DEFAULT_LOG_TYPES.some((source) => source === type)
+      )
+    }
+    if (filter.operator === '<>') {
+      return !filter.values.includes(type) && (scoped || type !== 'edge function runtime')
+    }
+    return filter.values.includes(type)
+  })
+  return { eligible, checked }
 }
 
 export function getLogTypeVisibility(

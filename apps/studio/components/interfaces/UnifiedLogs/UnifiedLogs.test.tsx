@@ -200,7 +200,14 @@ describe('UnifiedLogs', () => {
       const checkbox = (name: RegExp) => screen.getByRole('checkbox', { name })
       expect(checkbox(/^Auth/)).toBeChecked()
       expect(rowSql).toContain('auth_logs')
+      const unavailable = useOtel ? 'Postgres' : 'Realtime'
+      expect(checkbox(new RegExp('^' + unavailable + '\\b'))).toBeDisabled()
+      const label = screen.getByText(unavailable, { selector: 'label span' }).closest('label')
+      if (!label) throw new Error('Missing source label')
+      expect(within(label).getByText('Only').closest('button')).toBeDisabled()
       if (useOtel) {
+        fireEvent.click(within(label).getByRole('button', { name: 'Expand' }))
+        expect(checkbox(/^Connection logs/)).toBeDisabled()
         expect(checkbox(/^Auth/)).toBeDisabled()
         for (const name of [/^API Gateway/, /^Postgres\b/, /^Storage/])
           expect(checkbox(name)).not.toBeChecked()
@@ -227,6 +234,33 @@ describe('UnifiedLogs', () => {
       }
     }
   )
+
+  it('repairs an incompatible explicit user log type through an eligible sidebar choice', async () => {
+    const onUrlUpdate = vi.fn()
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+      response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
+    })
+    customRender(<UnifiedLogs />, {
+      nuqs: {
+        hasMemory: true,
+        onUrlUpdate,
+        searchParams: '?user=test-user&filter=log_type:eq:postgres',
+      },
+    })
+    const postgres = await screen.findByRole('checkbox', { name: /^Postgres\b/ })
+    expect(postgres).toBeDisabled()
+    expect(postgres).not.toBeChecked()
+    const auth = screen.getByRole('checkbox', { name: /^Auth/ })
+    fireEvent.click(auth)
+    await waitFor(() => {
+      const params = onUrlUpdate.mock.lastCall?.[0].searchParams
+      expect(params?.get('filter')).toBe('log_type:eq:auth')
+      expect(params?.get('user')).toBe('test-user')
+    })
+    expect(auth).toBeChecked()
+  })
 
   it('refreshes pathname options for a sidebar filter change before the URL updates', async () => {
     let pathnameOption: string | null = null
