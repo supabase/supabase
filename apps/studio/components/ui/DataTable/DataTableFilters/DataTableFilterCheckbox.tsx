@@ -10,7 +10,9 @@ import { useDataTable } from '../providers/DataTableProvider'
 import { DataTableFilterCheckboxLoader } from './DataTableFilterCheckboxLoader'
 import { SEARCH_PARAMS_PARSER } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
 import { isLogsFilterColumnValue } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.filters'
+import type { QuerySearchParamsType } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.types'
 import { getIncludedLogTypes } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
+import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
 
 export function DataTableFilterCheckbox<TData>({
   value: _value,
@@ -35,8 +37,15 @@ export function DataTableFilterCheckbox<TData>({
       else next.add(key)
       return next
     })
-  const { table, columnFilters, isLoading, isLoadingCounts, getFacetedUniqueValues } =
-    useDataTable()
+  const {
+    table,
+    columnFilters,
+    isLoading,
+    isLoadingCounts,
+    getFacetedUniqueValues,
+    searchParameters,
+  } = useDataTable<TData, unknown, QuerySearchParamsType>()
+  const useOtel = useUnifiedLogsBackend(searchParameters)
 
   const column = table.getColumn(value)
   // REMINDER: avoid using column?.getFilterValue()
@@ -59,6 +68,8 @@ export function DataTableFilterCheckbox<TData>({
   const isLogType = value === 'log_type'
   const checkedValues = isLogType
     ? getIncludedLogTypes({
+        useOtel,
+        scoped: Boolean(searchParameters.scope),
         filterValue,
         availableLogTypes: options?.map((option) => option.value) ?? [],
         hasPipelineFilter: columnFilters.some(

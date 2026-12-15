@@ -3,6 +3,8 @@ import { createSerializer } from 'nuqs'
 import { cn } from 'ui'
 
 import {
+  BIGQUERY_LOG_TYPES,
+  USER_ATTRIBUTABLE_LOG_TYPES,
   DEFAULT_LOG_TYPES,
   LOG_TYPE_TO_SOURCE,
   LOG_TYPES,
@@ -53,25 +55,37 @@ export function getIncludedLogTypes({
   availableLogTypes,
   hasPipelineFilter = false,
   hasUserFilter = false,
+  useOtel = true,
+  scoped = false,
 }: {
   filterValue: unknown
   availableLogTypes: string[]
   hasPipelineFilter?: boolean
+  scoped?: boolean
+  useOtel?: boolean
   hasUserFilter?: boolean
 }): string[] {
   const filter = isLogsFilterColumnValue(filterValue) ? filterValue : undefined
 
   if (!filter || filter.values.length === 0) {
-    let fallback: readonly string[] = DEFAULT_LOG_TYPES
-    if (hasUserFilter) fallback = ['edge', 'auth']
+    let fallback: readonly string[] = scoped ? availableLogTypes : DEFAULT_LOG_TYPES
+    if (useOtel && hasUserFilter) fallback = USER_ATTRIBUTABLE_LOG_TYPES
     if (hasPipelineFilter) fallback = ['pipelines']
     return availableLogTypes.filter((type) => fallback.includes(type))
   }
 
   if (filter.operator === '<>') {
     // An unscoped exclusion filter also hides Edge Function runtime logs.
+    const eligible: readonly string[] = !useOtel
+      ? BIGQUERY_LOG_TYPES
+      : hasUserFilter
+        ? USER_ATTRIBUTABLE_LOG_TYPES
+        : availableLogTypes
     return availableLogTypes.filter(
-      (type) => !filter.values.includes(type) && type !== 'edge function runtime'
+      (type) =>
+        eligible.includes(type) &&
+        !filter.values.includes(type) &&
+        (scoped || type !== 'edge function runtime')
     )
   }
 

@@ -148,6 +148,86 @@ describe('UnifiedLogs', () => {
     }
   )
 
+  it.each([true, false])(
+    'shows only eligible sources for an exclusion (OTEL=%s)',
+    async (useOtel) => {
+      let rowSql = ''
+      addAPIMock({
+        method: 'post',
+        path: useOtel
+          ? '/platform/projects/:ref/analytics/endpoints/logs.all.otel'
+          : '/platform/projects/:ref/analytics/endpoints/logs.all',
+        response: async ({ request }) => {
+          const { sql } = z.object({ sql: z.string() }).parse(await request.json())
+          const isList = sql.includes(useOtel ? 'row list' : 'ORDER BY timestamp DESC')
+          if (isList) rowSql = sql
+          return HttpResponse.json<AnalyticsResponse>({
+            result: isList
+              ? [
+                  {
+                    id: 'auth-row',
+                    log_type: 'auth',
+                    event_message: 'Auth event',
+                    level: 'success',
+                    timestamp: Date.now() * 1000,
+                    pathname: null,
+                    status: null,
+                    method: null,
+                    logs: null,
+                    log_count: null,
+                  },
+                ]
+              : [],
+          })
+        },
+      })
+      customRender(
+        <FeatureFlagContext.Provider
+          value={{ configcat: { otelUnifiedLogs: useOtel }, posthog: {}, hasLoaded: true }}
+        >
+          <UnifiedLogs />
+        </FeatureFlagContext.Provider>,
+        {
+          nuqs: {
+            hasMemory: true,
+            searchParams: useOtel
+              ? '?user=test-user&filter=log_type:neq:edge'
+              : '?filter=log_type:neq:postgres',
+          },
+        }
+      )
+      await screen.findByText('Auth event')
+      const checkbox = (name: RegExp) => screen.getByRole('checkbox', { name })
+      expect(checkbox(/^Auth/)).toBeChecked()
+      expect(rowSql).toContain('auth_logs')
+      if (useOtel) {
+        expect(checkbox(/^Auth/)).toBeDisabled()
+        for (const name of [/^API Gateway/, /^Postgres\b/, /^Storage/])
+          expect(checkbox(name)).not.toBeChecked()
+        expect(rowSql).toContain('test-user')
+        expect(rowSql).toContain("NOT (source = 'edge_logs')")
+      } else {
+        expect(checkbox(/^API Gateway/)).toBeChecked()
+        for (const name of [/^Postgres\b/, /^Realtime/, /^Supavisor/, /^PgBouncer/])
+          expect(checkbox(name)).not.toBeChecked()
+        for (const source of ['postgres_logs', 'realtime_logs', 'supavisor_logs', 'pgbouncer_logs'])
+          expect(rowSql).not.toContain(source)
+        const postgres = checkbox(/^Postgres\b/)
+        const label = screen.getByText('Postgres', { selector: 'label span' }).closest('label')
+        if (!label) throw new Error('Missing Postgres label')
+        fireEvent.click(within(label).getByRole('button', { name: 'Expand' }))
+        const connections = checkbox(/^Connection logs/)
+        expect(connections).not.toBeChecked()
+        fireEvent.click(connections)
+        await waitFor(() => expect(postgres).toBeChecked())
+        expect(connections).toBeChecked()
+        await waitFor(() => expect(rowSql).toContain('postgres_logs'))
+        fireEvent.click(postgres)
+        await waitFor(() => expect(connections).not.toBeChecked())
+      }
+    }
+  )
+
   it('refreshes pathname options for a sidebar filter change before the URL updates', async () => {
     let pathnameOption: string | null = null
     const onUrlUpdate = vi.fn()
