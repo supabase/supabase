@@ -1,5 +1,3 @@
-'use client'
-
 import { useDebounce } from '@uidotdev/usehooks'
 import { IS_PLATFORM } from 'common'
 import { Auth, EdgeFunctions, Storage } from 'icons'

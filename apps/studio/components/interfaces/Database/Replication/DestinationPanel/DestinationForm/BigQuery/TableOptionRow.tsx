@@ -46,6 +46,7 @@ interface TableOptionEditorProps {
   isPublicationColumnsPending?: boolean
   publishedColumnNames?: ReadonlySet<string> | null
   tableId: number
+  clusterId?: string
   onClear?: () => void
 }
 
@@ -59,10 +60,11 @@ const TableOptionEditor = ({
   isPublicationColumnsPending = false,
   publishedColumnNames,
   tableId,
+  clusterId,
   onClear,
 }: TableOptionEditorProps) => {
   const { ref: projectRef } = useParams()
-  const sourceId = useReplicationSourceId({ projectRef })
+  const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
   const shouldInitiallyLoadColumns =
     partitionBy?.kind === 'time_column' ||
@@ -77,7 +79,7 @@ const TableOptionEditor = ({
     isSuccess,
     refetch: refetchColumns,
   } = useReplicationTableColumnsQuery(
-    { projectRef, sourceId, tableId },
+    { projectRef, clusterId, sourceId, tableId },
     { enabled: shouldLoadColumns }
   )
 
@@ -191,7 +193,11 @@ const TableOptionEditor = ({
 
 type SharedRowProps = Pick<
   TableOptionEditorProps,
-  'isPublicationColumnsError' | 'isPublicationColumnsPending' | 'publishedColumnNames' | 'tableId'
+  | 'isPublicationColumnsError'
+  | 'isPublicationColumnsPending'
+  | 'publishedColumnNames'
+  | 'tableId'
+  | 'clusterId'
 >
 
 interface TableOptionRowProps extends SharedRowProps {

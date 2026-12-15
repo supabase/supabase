@@ -48,8 +48,6 @@ const CHUNK_LOAD_ERROR_PATTERNS = [
   /Cross-origin script load denied by Cross-Origin Resource Sharing policy/i,
   // Vite's dynamic-import dependency preloader
   /Unable to preload CSS/i,
-  // Next.js / webpack (JS and CSS chunks)
-  /Loading (CSS )?chunk [^\s]+ failed/i,
 ]
 
 export function isChunkLoadError(error: unknown): boolean {

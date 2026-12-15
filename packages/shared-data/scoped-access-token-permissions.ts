@@ -283,12 +283,12 @@ const RESOURCE_METADATA: Record<string, ResourceMeta> = {
   },
   'project:database_jit': {
     category: 'database',
-    name: 'Database JIT',
-    description: 'Just-in-time database access settings.',
+    name: 'Database token access',
+    description: 'Connect to Postgres with an access token.',
     risk: 'medium',
-    riskReason: 'Read-write can change just-in-time database access settings.',
-    allowsRead: ['Read JIT settings'],
-    allowsWrite: ['Manage JIT settings'],
+    riskReason: 'Read-write can create, change, and delete member access rules.',
+    allowsRead: ['Connect using an existing database role grant', 'Read member access rules'],
+    allowsWrite: ['Create, change, and delete member access rules'],
   },
   'project:database_pooling_config': {
     category: 'database',

@@ -34,8 +34,12 @@ export const database: NavMenuConstant = {
           items: [
             { name: 'Connecting with Prisma', url: '/guides/database/prisma' },
             {
-              name: 'Prisma troubleshooting',
+              name: 'Prisma connection errors',
               url: '/guides/database/prisma/prisma-troubleshooting',
+            },
+            {
+              name: 'Prisma migration errors',
+              url: '/guides/database/prisma/prisma-migration-errors',
             },
             { name: 'Drizzle', url: '/guides/database/drizzle' },
             { name: 'Postgres.js', url: '/guides/database/postgres-js' },
@@ -43,8 +47,18 @@ export const database: NavMenuConstant = {
         },
         navDataForMdx.guiQuickstarts,
         {
-          name: 'Temporary access tokens',
-          url: '/guides/platform/temporary-access',
+          name: 'Database token access',
+          items: [
+            { name: 'Overview', url: '/guides/platform/database-token-access' },
+            {
+              name: 'Member access rules',
+              url: '/guides/platform/database-token-access/member-access-rules',
+            },
+            {
+              name: 'Token connection errors',
+              url: '/guides/platform/database-token-access/connection-errors',
+            },
+          ],
         },
       ],
     },

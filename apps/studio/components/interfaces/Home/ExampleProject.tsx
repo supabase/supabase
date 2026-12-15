@@ -1,10 +1,8 @@
 import { ChevronRightIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Link from 'next/link'
 import { cn } from 'ui'
 
 import { BASE_PATH } from '@/lib/constants'
-import { useTrack } from '@/lib/telemetry/track'
 
 interface ExampleProjectProps {
   title: string
@@ -22,7 +20,6 @@ export const ExampleProject = ({
   iconUrl,
 }: ExampleProjectProps) => {
   const { resolvedTheme } = useTheme()
-  const track = useTrack()
   const iconImgSrc = iconUrl
     ? iconUrl
     : !!framework
@@ -36,12 +33,7 @@ export const ExampleProject = ({
       : ''
 
   return (
-    <Link
-      href={url}
-      target="_blank"
-      rel="noreferrer"
-      onClick={() => track('example_project_card_clicked', { cardTitle: title })}
-    >
+    <a href={url} target="_blank" rel="noreferrer noopener" aria-label={title}>
       <div
         className={cn(
           'group relative',
@@ -73,6 +65,6 @@ export const ExampleProject = ({
           <ChevronRightIcon />
         </div>
       </div>
-    </Link>
+    </a>
   )
 }

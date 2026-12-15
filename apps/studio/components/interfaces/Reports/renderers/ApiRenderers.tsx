@@ -1,9 +1,9 @@
+import { Link } from '@tanstack/react-router'
 import { useFlag } from 'common'
 import { geoCentroid } from 'd3-geo'
 import sumBy from 'lodash/sumBy'
 import { ChevronRightIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Link from 'next/link'
 import { useRef, useState, type ReactNode } from 'react'
 import { ComposableMap, Geographies, Geography, Marker, ZoomableGroup } from 'react-simple-maps'
 import {
@@ -112,7 +112,9 @@ export const NetworkTrafficRenderer = (
             </p>
           </div>
           <Button asChild variant="default" size="tiny">
-            <Link href={`/org/${organization.slug}/usage#egress`}>View Usage</Link>
+            <Link to="/org/$slug/usage" params={{ slug: organization.slug }} hash="egress">
+              View Usage
+            </Link>
           </Button>
         </div>
       )}

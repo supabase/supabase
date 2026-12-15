@@ -29,6 +29,7 @@ const pipeline: Pipeline = {
   destination_id: 1,
   destination_name: 'Analytics',
   replicator_id: 1,
+  lifecycle_state: 'ready',
   config: { publication_name: 'analytics' },
 }
 
@@ -114,7 +115,7 @@ describe('pipeline version updates', () => {
       customRender(
         <PipelineRequestStatusProvider>
           <StatusView />
-          <UpdateVersionModal visible pipeline={pipeline} onClose={onClose} />
+          <UpdateVersionModal clusterId={undefined} visible pipeline={pipeline} onClose={onClose} />
         </PipelineRequestStatusProvider>,
         { queryClient }
       )

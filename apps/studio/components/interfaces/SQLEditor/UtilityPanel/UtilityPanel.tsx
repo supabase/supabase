@@ -115,10 +115,15 @@ export const UtilityPanel = ({
     })
   }
 
+  function handleActiveTabChange(tab: string) {
+    onActiveTabChange?.(tab)
+    if (tab === 'results' || tab === 'chart') track('sql_editor_result_tab_clicked', { tab })
+  }
+
   return (
     <Tabs
       value={activeTab}
-      onValueChange={onActiveTabChange}
+      onValueChange={handleActiveTabChange}
       className="w-full h-full flex flex-col"
     >
       <TabsList className="flex justify-between gap-2 px-4 overflow-x-auto min-h-[42px]">

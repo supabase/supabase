@@ -7,7 +7,6 @@ import {
   SparklesIcon,
   WrenchIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import {
   Alert,
   AlertDescription,
@@ -36,6 +35,7 @@ import {
   type TroubleshootItem,
 } from './ResourceExhaustionWarningBanner.utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
@@ -76,10 +76,10 @@ const TroubleshootMenuItem = ({
   if (item.kind === 'metrics') {
     return (
       <DropdownMenuItem asChild onClick={() => onTroubleshootClick(item)}>
-        <Link href={item.href} className="flex items-center gap-x-2 cursor-pointer">
+        <DynamicLink href={item.href} className="flex items-center gap-x-2 cursor-pointer">
           <ChartLineIcon size={14} />
           {item.menuLabel}
-        </Link>
+        </DynamicLink>
       </DropdownMenuItem>
     )
   }
@@ -299,7 +299,9 @@ export const ResourceExhaustionWarningBanner = () => {
             icon={<ChartLineIcon size={14} />}
             onClick={() => handleTroubleshootClick(soleTroubleshootItem)}
           >
-            <Link href={soleTroubleshootItem.href}>{soleTroubleshootItem.buttonLabel}</Link>
+            <DynamicLink href={soleTroubleshootItem.href}>
+              {soleTroubleshootItem.buttonLabel}
+            </DynamicLink>
           </Button>
         )}
         {soleTroubleshootItem?.kind === 'docs' && (
@@ -328,7 +330,7 @@ export const ResourceExhaustionWarningBanner = () => {
               })
             }
           >
-            <Link href={correctionUrl}>{buttonText ?? 'Check'}</Link>
+            <DynamicLink href={correctionUrl}>{buttonText ?? 'Check'}</DynamicLink>
           </Button>
         )}
       </div>
