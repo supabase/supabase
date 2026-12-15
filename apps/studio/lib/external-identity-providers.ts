@@ -52,7 +52,7 @@ export const CHATGPT_IDENTITY_PROVIDER: ExternalIdentityProviderConfig = {
 
 export const CLAUDE_IDENTITY_PROVIDER: ExternalIdentityProviderConfig = {
   id: 'claude',
-  authProvider: 'custom:claude',
+  authProvider: 'custom:anthropic',
   displayName: 'Claude',
   showOnSignIn: true,
   showOnSignUp: true,
