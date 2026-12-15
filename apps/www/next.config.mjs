@@ -6,9 +6,10 @@ import codeHikeTheme from 'config/code-hike.theme.json' with { type: 'json' }
 import rehypeSlug from 'rehype-slug'
 import remarkGfm from 'remark-gfm'
 
-import redirects from './lib/redirects.js'
+import redirects from './lib/redirects/index.js'
 import remotePatterns from './lib/remotePatterns.js'
 import rewrites from './lib/rewrites.js'
+import securityHeaders from './lib/security-headers.js'
 
 const withMDX = nextMdx({
   extension: /\.mdx?$/,
@@ -29,6 +30,8 @@ const withMDX = nextMdx({
     providerImportSource: '@mdx-js/react',
   },
 })
+
+const { getSecurityHeaderRules } = securityHeaders
 
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
@@ -72,17 +75,6 @@ const nextConfig = {
       // Static assets
       'public/**/*',
     ],
-  },
-  /**
-   * /llms.txt enumerates top-level guide directories at runtime via fs.readdir
-   * on apps/docs/content/guides and reads each <dir>.mdx for its frontmatter
-   * title. /llms-full.txt recursively reads the generated .md files under
-   * apps/docs/public/markdown/. Both directories live in a sibling app, so
-   * they have to be explicitly traced into this lambda's bundle.
-   */
-  outputFileTracingIncludes: {
-    '/llms.txt': ['../docs/content/guides/*'],
-    '/llms-full.txt': ['../docs/public/markdown/guides/**/*.md'],
   },
   reactStrictMode: true,
   images: {
@@ -179,6 +171,7 @@ const nextConfig = {
           },
         ],
       },
+      ...getSecurityHeaderRules(rewrites),
       {
         source: '/(docs|blog|kb|library)/:path*',
         headers: [
@@ -200,6 +193,15 @@ const nextConfig = {
       },
       {
         source: '/enterprise-terms',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow',
+          },
+        ],
+      },
+      {
+        source: '/sla',
         headers: [
           {
             key: 'X-Robots-Tag',

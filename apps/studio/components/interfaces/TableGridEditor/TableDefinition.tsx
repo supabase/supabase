@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useMemo } from 'react'
 import { Button, FloatingPlate } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
@@ -69,9 +69,9 @@ export const TableDefinition = ({ entity }: TableDefinitionProps) => {
         <FloatingPlate className="absolute top-2 right-5 z-10">
           <Button asChild>
             <Link
-              href={`/project/${ref}/sql/new?content=${encodeURIComponent(
-                formattedDefinition ?? ''
-              )}`}
+              to="/project/$ref/sql/$id"
+              params={{ ref: ref ?? '_', id: 'new' }}
+              search={{ content: formattedDefinition ?? '' }}
             >
               Open in SQL Editor
             </Link>

@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { isEqual } from 'lodash'
 import { ExternalLinkIcon, Loader2Icon, MegaphoneIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import DataGrid, { Row } from 'react-data-grid'
 import { Button, cn, IconBroadcast, IconDatabaseChanges, IconPresence } from 'ui'
@@ -83,7 +83,12 @@ const NoResultAlert = ({
                   Send messages between multiple clients
                 </p>
               </div>
-              <Link href={`/project/${ref}/realtime/inspector`} target="_blank" rel="noreferrer">
+              <Link
+                to="/project/$ref/realtime/inspector"
+                params={{ ref: ref ?? '_' }}
+                target="_blank"
+                rel="noreferrer"
+              >
                 <Button iconRight={<ExternalLinkIcon />}>Open inspector</Button>
               </Link>
             </div>
@@ -97,7 +102,12 @@ const NoResultAlert = ({
                 <p className="text-foreground">Listen to a table for changes</p>
                 <p className="text-foreground-lighter text-xs">Tables must have realtime enabled</p>
               </div>
-              <Link href={`/project/${ref}/database/publications`} target="_blank" rel="noreferrer">
+              <Link
+                to="/project/$ref/database/publications"
+                params={{ ref: ref ?? '_' }}
+                target="_blank"
+                rel="noreferrer"
+              >
                 <Button iconRight={<ExternalLinkIcon />}>Publications settings</Button>
               </Link>
             </div>

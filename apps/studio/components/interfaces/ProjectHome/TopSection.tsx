@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { Badge, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -57,7 +57,8 @@ export const TopSection = () => {
             <div>
               {!isMainBranch && (
                 <Link
-                  href={`/project/${parentProject?.ref}`}
+                  to="/project/$ref"
+                  params={{ ref: parentProject?.ref ?? '_' }}
                   className="text-sm text-foreground-light"
                 >
                   {parentProject?.name}

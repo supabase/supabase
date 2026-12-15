@@ -15,7 +15,6 @@ import { branchesQueryOptions } from '@/data/branches/branches-query'
 import type { Branch } from '@/data/branches/branches-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
-import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 interface BranchDropdownProps {
@@ -35,12 +34,6 @@ export const BranchDropdown = ({
 
   const [open, setOpen] = useState(false)
   const close = useEmbeddedCloseHandler(embedded, onClose, setOpen)
-  const track = useTrack()
-
-  const handleOpenChange = (next: boolean) => {
-    if (next) track('header_branch_dropdown_opened')
-    setOpen(next)
-  }
 
   const projectRef = projectDetails?.parent_project_ref || ref
 
@@ -127,7 +120,7 @@ export const BranchDropdown = ({
       linkClassName="flex items-center gap-2 shrink-0"
       commandContent={commandContent}
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={setOpen}
       triggerButton={<AppLayoutDropdownTriggerButton aria-label="Show project branches" />}
     />
   )

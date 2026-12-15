@@ -20,7 +20,6 @@ import {
 } from '@/lib/sensitive-column-comment'
 import { trimSafeSqlFragment } from '@/lib/sql'
 import type { DeepReadonly } from '@/lib/type-helpers'
-import type { Dictionary } from '@/types'
 
 // Schemas where types are considered "unqualified" — matches the ColumnType dropdown convention,
 // which omits formatSchema for built-in (pg_catalog) and public types.
@@ -174,9 +173,7 @@ export const generateUpdateColumnPayload = (
 
   // Only append the properties which are getting updated
   const name = field.name.trim()
-  const comment = encodeSensitiveComment(field.comment?.trim(), field.isSensitiveData ?? false) as
-    | string
-    | undefined
+  const comment = encodeSensitiveComment(field.comment?.trim(), field.isSensitiveData ?? false)
   const check = trimSafeSqlFragment(field.check) ?? undefined
 
   const payload: Partial<UpdateColumnPayload> = {}
@@ -185,8 +182,8 @@ export const generateUpdateColumnPayload = (
   if (originalColumn.name.trim() !== name) {
     payload.name = name
   }
-  if (originalColumn.comment?.trim() !== comment) {
-    payload.comment = comment
+  if ((originalColumn.comment?.trim() || null) !== comment) {
+    payload.comment = comment as string | undefined
   }
   if (originalColumn.check?.trim() !== check) {
     payload.check = check
@@ -228,7 +225,7 @@ export const generateUpdateColumnPayload = (
 }
 
 export const validateFields = (field: ColumnField) => {
-  const errors = {} as Dictionary<string>
+  const errors = {} as Record<string, string>
   if (field.name.length === 0) {
     errors['name'] = `Please assign a name for your column`
     toast.error(errors['name'])

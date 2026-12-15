@@ -27,6 +27,22 @@ export const IS_STAGING_OR_LOCAL =
   process.env.NEXT_PUBLIC_ENVIRONMENT === 'local'
 
 /**
+ * Environment label attached to frontend metrics. Undefined (metrics disabled)
+ * for local dev, self-hosted, and the Nimbus flavor.
+ */
+export const METRICS_ENVIRONMENT: 'production' | 'staging' | undefined = (() => {
+  if (!IS_PLATFORM || process.env.NEXT_PUBLIC_IS_NIMBUS !== undefined) return undefined
+  if (process.env.NEXT_PUBLIC_ENVIRONMENT === 'prod') return 'production'
+  if (
+    process.env.NEXT_PUBLIC_ENVIRONMENT === 'staging' ||
+    process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview'
+  ) {
+    return 'staging'
+  }
+  return undefined
+})()
+
+/**
  * Base URL for the internal Admin Studio tool (kept out of source since this
  * repo is public).
  */
@@ -48,7 +64,7 @@ export const API_URL = (() => {
 export const PG_META_URL = IS_PLATFORM
   ? process.env.PLATFORM_PG_META_URL
   : process.env.STUDIO_PG_META_URL
-export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
+export const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/+$/, '')
 
 /**
  * @deprecated use DATETIME_FORMAT

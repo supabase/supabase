@@ -27,6 +27,7 @@ import { AIAssistantChatSelector } from './AIAssistantChatSelector'
 import { AIAssistantMetadataWarning } from './AIAssistantMetadataWarning'
 import { useIsExplorerEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useCreateChat } from '@/components/interfaces/Explorer/hooks'
+import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { SHORTCUT_DEFINITIONS, SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -55,6 +56,7 @@ export const AIAssistantHeader = ({
   const snap = useAiAssistantStateSnapshot()
   const { isMaximised, toggleMaximise } = useSidebarManagerSnapshot()
   const isExplorerEnabled = useIsExplorerEnabled()
+  const track = useTrack()
 
   const [value, setValue] = useState(snap.activeChat?.name)
   const [isEditingName, setIsEditingName] = useState(false)
@@ -67,25 +69,35 @@ export const AIAssistantHeader = ({
       : 'Maximize'
 
   const onSelectMaximise = () => {
-    if (isExplorerEnabled) handleOpenInExplorer()
-    else toggleMaximise()
+    if (isExplorerEnabled) {
+      handleOpenInExplorer()
+    } else {
+      track('assistant_chat_action_clicked', { action: isMaximised ? 'minimize' : 'maximize' })
+      toggleMaximise()
+    }
   }
 
   const handleOpenInExplorer = () => {
     if (!snap.activeChatId) return
+    track('assistant_chat_action_clicked', { action: 'open_in_explorer' })
     openChat(snap.activeChatId)
     onCloseAssistant()
   }
 
   const handleCopyChatId = () => {
+    track('assistant_chat_action_clicked', { action: 'copy_chat_id' })
     copyToClipboard(snap.activeChatId ?? '', () => {
       toast.success(`Copied chat ID for ${snap.activeChat?.name}`)
     })
   }
 
   const handleSaveName = () => {
-    if (snap.activeChatId && value?.trim()) {
-      snap.renameChat(snap.activeChatId, value.trim())
+    const newName = value?.trim()
+    if (snap.activeChatId && newName) {
+      if (newName !== snap.activeChat?.name) {
+        track('assistant_chat_action_clicked', { action: 'rename' })
+      }
+      snap.renameChat(snap.activeChatId, newName)
     }
     setIsEditingName(false)
   }
@@ -111,7 +123,12 @@ export const AIAssistantHeader = ({
     enabled: shortcutsEnabled && !isChatLoading,
   })
 
-  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_OPEN_PERMISSIONS, () => setIsOptInModalOpen(true), {
+  const handleOpenPermissionSettings = () => {
+    track('assistant_chat_action_clicked', { action: 'permission_settings' })
+    setIsOptInModalOpen(true)
+  }
+
+  useShortcut(SHORTCUT_IDS.AI_ASSISTANT_OPEN_PERMISSIONS, handleOpenPermissionSettings, {
     enabled: shortcutsEnabled && !isChatLoading,
   })
 
@@ -205,7 +222,7 @@ export const AIAssistantHeader = ({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="justify-between"
-                  onClick={() => setIsOptInModalOpen(true)}
+                  onClick={handleOpenPermissionSettings}
                 >
                   <div className="flex items-center gap-x-2">
                     <SettingsIcon size={14} />

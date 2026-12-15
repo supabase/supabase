@@ -17,6 +17,10 @@ export type EntityTypesVariables = {
   page?: number
   sort?: 'alphabetical' | 'grouped-alphabetical'
   filterTypes?: string[]
+  excludePartitions?: boolean
+  parentId?: number
+  /** Adds `columns_count` and, for tables, `live_rows_estimate`, `bytes` and `size` */
+  enrich?: boolean
 }
 
 export interface Entity {
@@ -27,6 +31,12 @@ export interface Entity {
   comment: string | null
   rls_enabled: boolean
   is_partition: boolean
+  /** Only present when requested with `enrich` */
+  columns_count?: number
+  /** Only present when requested with `enrich`; null for entities that aren't tables */
+  live_rows_estimate?: number | null
+  bytes?: number | null
+  size?: string | null
 }
 
 export type EntityTypesResponse = {
@@ -46,10 +56,23 @@ export async function getEntityTypes(
     page = 0,
     sort = 'alphabetical',
     filterTypes = Object.values(ENTITY_TYPE),
+    excludePartitions,
+    parentId,
+    enrich,
   }: EntityTypesVariables,
   signal?: AbortSignal
 ) {
-  const sql = getEntityTypesSQL({ schemas, sort, filterTypes, search, limit, page })
+  const sql = getEntityTypesSQL({
+    schemas,
+    sort,
+    filterTypes,
+    excludePartitions,
+    parentId,
+    search,
+    limit,
+    page,
+    enrich,
+  })
 
   const { result } = await executeSql(
     {
@@ -79,6 +102,9 @@ export const useEntityTypesQuery = <TData = EntityTypesData>(
     limit = 100,
     sort,
     filterTypes,
+    excludePartitions,
+    parentId,
+    enrich,
   }: Omit<EntityTypesVariables, 'page'>,
   {
     enabled = true,
@@ -92,7 +118,16 @@ export const useEntityTypesQuery = <TData = EntityTypesData>(
   > = {}
 ) => {
   return useInfiniteQuery({
-    queryKey: entityTypeKeys.list(projectRef, { schemas, search, sort, limit, filterTypes }),
+    queryKey: entityTypeKeys.list(projectRef, {
+      schemas,
+      search,
+      sort,
+      limit,
+      filterTypes,
+      excludePartitions,
+      parentId,
+      enrich,
+    }),
     queryFn: ({ signal, pageParam }) =>
       getEntityTypes(
         {
@@ -104,6 +139,9 @@ export const useEntityTypesQuery = <TData = EntityTypesData>(
           page: pageParam,
           sort,
           filterTypes,
+          excludePartitions,
+          parentId,
+          enrich,
         },
         signal
       ),
@@ -134,10 +172,18 @@ export function prefetchEntityTypes(
     limit = 100,
     sort,
     filterTypes,
+    excludePartitions,
   }: Omit<EntityTypesVariables, 'page'>
 ) {
   return client.prefetchInfiniteQuery({
-    queryKey: entityTypeKeys.list(projectRef, { schemas, search, sort, limit, filterTypes }),
+    queryKey: entityTypeKeys.list(projectRef, {
+      schemas,
+      search,
+      sort,
+      limit,
+      filterTypes,
+      excludePartitions,
+    }),
     initialPageParam: 0,
     queryFn: ({ signal, pageParam }) =>
       getEntityTypes(
@@ -150,6 +196,7 @@ export function prefetchEntityTypes(
           page: pageParam,
           sort,
           filterTypes,
+          excludePartitions,
         },
         signal
       ),

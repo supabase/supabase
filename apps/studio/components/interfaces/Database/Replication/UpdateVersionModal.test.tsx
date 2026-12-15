@@ -22,12 +22,14 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 const pipeline: Pipeline = {
   id: '9',
+  cluster_id: 'cluster',
   tenant_id: 'test',
   source_id: 1,
   source_name: 'main',
   destination_id: 1,
   destination_name: 'Analytics',
   replicator_id: 1,
+  lifecycle_state: 'ready',
   config: { publication_name: 'analytics' },
 }
 
@@ -113,7 +115,7 @@ describe('pipeline version updates', () => {
       customRender(
         <PipelineRequestStatusProvider>
           <StatusView />
-          <UpdateVersionModal visible pipeline={pipeline} onClose={onClose} />
+          <UpdateVersionModal clusterId={undefined} visible pipeline={pipeline} onClose={onClose} />
         </PipelineRequestStatusProvider>,
         { queryClient }
       )

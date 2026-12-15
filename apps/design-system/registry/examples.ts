@@ -276,6 +276,18 @@ export const examples: Registry = [
     files: ['example/button-split-dropdown.tsx'],
   },
   {
+    name: 'button-dropdown',
+    type: 'components:example',
+    registryDependencies: ['button', 'dropdown-menu'],
+    files: ['example/button-dropdown.tsx'],
+  },
+  {
+    name: 'button-more-actions',
+    type: 'components:example',
+    registryDependencies: ['button', 'dropdown-menu', 'tooltip'],
+    files: ['example/button-more-actions.tsx'],
+  },
+  {
     name: 'calendar-demo',
     type: 'components:example',
     registryDependencies: ['calendar'],
@@ -1173,6 +1185,12 @@ export const examples: Registry = [
     type: 'components:example',
     registryDependencies: ['tooltip'],
     files: ['example/tooltip-demo.tsx'],
+  },
+  {
+    name: 'tooltip-inline-demo',
+    type: 'components:example',
+    registryDependencies: ['tooltip'],
+    files: ['example/tooltip-inline-demo.tsx'],
   },
   {
     name: 'typography-blockquote',
