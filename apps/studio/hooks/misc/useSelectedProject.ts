@@ -49,15 +49,14 @@ export const useIsAwsNimbusCloudProvider = () => {
 
 export const useIsOrioleDb = ({ enabled = true } = {}) => {
   const { data: project } = useSelectedProjectQuery({ enabled })
-  const isOrioleDb = isOrioleDbVersion(project?.dbVersion)
-  return isOrioleDb
+  if (project?.dbVersion == null) return undefined
+  return isOrioleDbVersion(project.dbVersion)
 }
 
 export const useIsOrioleDbInAws = () => {
   const { data: project } = useSelectedProjectQuery()
-  const isOrioleDbInAws =
-    isOrioleDbVersion(project?.dbVersion) && project?.cloud_provider === PROVIDERS.AWS.id
-  return isOrioleDbInAws
+  if (project?.dbVersion == null) return undefined
+  return isOrioleDbVersion(project.dbVersion) && project.cloud_provider === PROVIDERS.AWS.id
 }
 
 // OrioleDB moved from Public Alpha to Public Beta at engine version 17.11.0.001.
