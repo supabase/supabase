@@ -307,6 +307,7 @@ export const EditorTabs = ({
                 {!hasNewTab &&
                   (newTabButton ?? (
                     <motion.button
+                      aria-label="Create new tab"
                       className="flex items-center justify-center w-10 min-h-(--header-height) hover:bg-surface-100 shrink-0 border-b"
                       onClick={() =>
                         router.push(
@@ -318,6 +319,8 @@ export const EditorTabs = ({
                       transition={{ duration: 0.2 }}
                     >
                       <PlusIcon
+                        aria-hidden="true"
+                        focusable="false"
                         size={16}
                         strokeWidth={1.5}
                         className="text-foreground-lighter hover:text-foreground-light"
