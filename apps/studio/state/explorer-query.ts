@@ -1,6 +1,6 @@
 import { untrustedSql, type UntrustedSqlFragment } from '@supabase/pg-meta'
 import { LOCAL_STORAGE_KEYS, safeLocalStorage } from 'common'
-import { proxy, ref, snapshot, useSnapshot } from 'valtio'
+import { proxy, ref, useSnapshot } from 'valtio'
 import { z } from 'zod'
 
 import { DEFAULT_CELL_ROW_LIMIT } from '@/components/interfaces/Explorer/QueryCell/QueryCell.utils'
@@ -417,8 +417,6 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
 }
 
 export const explorerQueryState = createExplorerQueryState()
-
-export const getExplorerQueryStateSnapshot = () => snapshot(explorerQueryState)
 
 export const useExplorerQueryStateSnapshot = (options?: Parameters<typeof useSnapshot>[1]) =>
   useSnapshot(explorerQueryState, options)

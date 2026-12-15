@@ -46,6 +46,7 @@ import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePrevie
 import { buildUnifiedLogsUrl } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AlertError } from '@/components/ui/AlertError'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ErrorCodeTooltip } from '@/components/ui/ErrorCodeTooltip/ErrorCodeTooltip'
 import { splitInternalUrl } from '@/lib/internal-url'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
@@ -105,9 +106,9 @@ const LogsLink = ({ href }: { href: string }) => (
         className="p-1.5 text-foreground-lighter hover:text-foreground"
         asChild
       >
-        <Link {...splitInternalUrl(href)} aria-label="Go to Logs">
+        <DynamicLink href={href} aria-label="Go to Logs">
           <ChevronRightIcon size={12} />
-        </Link>
+        </DynamicLink>
       </Button>
     </TooltipTrigger>
     <TooltipContent>Go to Logs</TooltipContent>
@@ -217,9 +218,14 @@ export const OverviewMetrics = ({ metrics, isLoading, error }: OverviewMetricsPr
             <div className="flex items-center justify-between">
               <PageSectionTitle>Usage</PageSectionTitle>
               <Link
-                {...splitInternalUrl(
-                  `/project/${ref}/reports/auth?its=${startDate}&ite=${endDate}&isHelper=true&helperText=Last+24+hours`
-                )}
+                to="/project/$ref/observability/auth"
+                params={{ ref: ref ?? '_' }}
+                search={{
+                  its: startDate,
+                  ite: endDate,
+                  isHelper: 'true',
+                  helperText: 'Last 24 hours',
+                }}
                 className="text-foreground underline underline-offset-2 decoration-foreground-muted hover:decoration-foreground transition-all text-sm inline-flex items-center gap-x-1.5"
               >
                 <TelescopeIcon size={14} className="text-foreground-lighter" />

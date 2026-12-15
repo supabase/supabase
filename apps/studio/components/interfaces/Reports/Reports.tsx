@@ -35,7 +35,6 @@ import { usePreventNavigationOnUnsavedChanges } from '@/hooks/ui/usePreventNavig
 import { Metric, TIME_PERIODS_REPORTS } from '@/lib/constants/metrics'
 import { uuidv4 } from '@/lib/helpers'
 import { useProfile } from '@/lib/profile'
-import { useTrack } from '@/lib/telemetry/track'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import type { Dashboards } from '@/types'
 
@@ -73,7 +72,6 @@ const Reports = () => {
       if (vars.payload.type === 'report') toast.error(`Failed to update report: ${error.message}`)
     },
   })
-  const track = useTrack()
 
   const currentReport = userContents?.content.find(
     (report): report is ContentOfType<'report'> => report.id === reportId
@@ -311,7 +309,6 @@ const Reports = () => {
         },
       }
     )
-    track('custom_report_assistant_sql_block_added')
   }
 
   useEffect(() => {

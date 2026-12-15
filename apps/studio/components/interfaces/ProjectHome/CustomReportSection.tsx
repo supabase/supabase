@@ -328,9 +328,8 @@ export function CustomReportSection() {
       // Handle success optimistically
       toast.success(`Successfully created new query: ${label}`, { id: toastId })
       addSnippetToReport({ id: payload.id, name: label })
-      track('custom_report_assistant_sql_block_added')
     },
-    [ref, profile, project, upsertContent, addSnippetToReport, track]
+    [ref, profile, project, upsertContent, addSnippetToReport]
   )
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
@@ -345,6 +344,7 @@ export function CustomReportSection() {
   const onRefreshReport = () => {
     if (!ref) return
 
+    track('home_custom_report_refresh_clicked')
     setIsRefreshing(true)
     const monitoringCharts = editableReport?.layout.filter(
       (x) => x.provider === 'infra-monitoring' || x.provider === 'daily-stats'

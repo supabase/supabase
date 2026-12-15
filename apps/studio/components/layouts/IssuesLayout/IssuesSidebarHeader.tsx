@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { RefreshCwIcon, SettingsIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button } from 'ui'
 
 import { useIsAdvisorRulesEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -51,7 +51,11 @@ export const IssuesSidebarHeader = () => {
               icon={<SettingsIcon />}
               tooltip={{ content: { side: 'bottom', text: 'Check settings' } }}
             >
-              <Link href={`/project/${ref}/advisors/rules/security`} aria-label="Check settings" />
+              <Link
+                to="/project/$ref/advisors/rules/security"
+                params={{ ref: ref ?? '_' }}
+                aria-label="Check settings"
+              />
             </ButtonTooltip>
           )}
         </div>

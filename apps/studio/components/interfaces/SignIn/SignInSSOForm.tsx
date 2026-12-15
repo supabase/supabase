@@ -1,8 +1,8 @@
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { LockIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { useForm, type SubmitHandler } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -148,7 +148,9 @@ export const SignInWithSSOButton = () => {
   return (
     <LastSignInWrapper type="sso">
       <Button asChild block size="large" variant="outline" icon={<LockIcon />}>
-        <Link href={{ pathname: '/sign-in-sso', query }}>Continue with SSO</Link>
+        <Link to="/sign-in-sso" search={query}>
+          Continue with SSO
+        </Link>
       </Button>
     </LastSignInWrapper>
   )

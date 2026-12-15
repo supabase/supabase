@@ -22,10 +22,10 @@ import {
   type ClientTelemetryEvent,
   type SessionRecordingOptions,
 } from './posthog-client'
-import { TelemetryEvent } from './telemetry-constants'
+import { TelemetryEvent, type TelemetrySharedProperties } from './telemetry-constants'
 import { buildTelemetryEventRequest } from './telemetry-event'
 import { clearFirstTouchData, getFirstTouchData } from './telemetry-first-touch-store'
-import { setTelemetryPlatform, type TelemetryPlatform } from './telemetry-utils'
+import { redactUrlKeywords, setTelemetryPlatform, type TelemetryPlatform } from './telemetry-utils'
 
 export { handlePageLeaveTelemetry }
 
@@ -74,6 +74,7 @@ export const PageTelemetry = ({
   organizationSlug,
   projectRef,
   sessionReplay,
+  getEventSharedProperties,
 }: {
   API_URL: string
   platform: TelemetryPlatform
@@ -83,6 +84,10 @@ export const PageTelemetry = ({
   projectRef?: string
   /** Masking policy for session replay. Omit to disable recording. */
   sessionReplay?: SessionRecordingOptions
+  getEventSharedProperties?: (
+    event: TelemetryEvent,
+    pathname?: string
+  ) => Partial<TelemetrySharedProperties>
 }) => {
   setTelemetryPlatform(platform)
 
@@ -106,6 +111,7 @@ export const PageTelemetry = ({
   const routeKey = asPath ?? pathname
   const pathnameRef = useLatest(pathname)
   const featureFlagsRef = useLatest(featureFlags.posthog)
+  const getEventSharedPropertiesRef = useLatest(getEventSharedProperties)
 
   const sendPageTelemetry = useCallback(() => {
     if (!(enabled && hasAcceptedConsent)) return Promise.resolve()
@@ -169,7 +175,9 @@ export const PageTelemetry = ({
       } finally {
         clearFirstTouchData()
         hasSentInitialPageTelemetryRef.current = true
-        lastSentUrlRef.current = window.location.pathname + window.location.search
+        lastSentUrlRef.current = redactUrlKeywords(
+          window.location.pathname + window.location.search
+        )
       }
     }
   }, [isReady, enabled, hasAcceptedConsent, slug, ref])
@@ -182,8 +190,9 @@ export const PageTelemetry = ({
     if (!hasSentInitialPageTelemetryRef.current) return
     if (previousRouteKey === null || previousRouteKey === currentRouteKey) return
 
-    // Skip hash-only changes where pathname + search did not change, since `$current_url` drops the hash.
-    const url = window.location.pathname + window.location.search
+    // Skip changes that leave the sent URL the same: `$current_url` drops the hash and carries
+    // redacted query values.
+    const url = redactUrlKeywords(window.location.pathname + window.location.search)
     if (url === lastSentUrlRef.current) return
     lastSentUrlRef.current = url
     sendPageTelemetry()
@@ -208,10 +217,16 @@ export const PageTelemetry = ({
       const examplePath = anchor.href.match(EXAMPLE_LINK_PATTERN)?.[1].replace(/\/$/, '')
       if (!examplePath) return
 
+      const telemetryEvent = {
+        action: 'example_link_clicked' as const,
+        properties: { examplePath },
+      }
+
       sendTelemetryEvent(
         API_URL,
-        { action: 'example_link_clicked', properties: { examplePath } },
-        pathnameRef.current
+        telemetryEvent,
+        pathnameRef.current,
+        getEventSharedPropertiesRef.current?.(telemetryEvent, pathnameRef.current)
       )
     }
 
@@ -227,8 +242,13 @@ export const PageTelemetry = ({
 const EXAMPLE_LINK_PATTERN =
   /^https:\/\/github\.com\/supabase\/supabase\/(?:tree|blob)\/[^/]+\/examples\/([^?#]+)/
 
-export function sendTelemetryEvent(API_URL: string, event: TelemetryEvent, pathname?: string) {
-  const request = buildTelemetryEventRequest(API_URL, event, pathname)
+export function sendTelemetryEvent(
+  API_URL: string,
+  event: TelemetryEvent,
+  pathname?: string,
+  sharedProperties?: Partial<TelemetrySharedProperties>
+) {
+  const request = buildTelemetryEventRequest(API_URL, event, pathname, sharedProperties)
   if (!request) return
 
   // keepalive lets the request survive a navigation that starts right after

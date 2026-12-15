@@ -13,7 +13,6 @@ import {
   type PermissionSelection,
 } from './AccessToken.permissions'
 import {
-  getEnabledEndpoints,
   getEnabledEndpointsForCapability,
   getEnabledMcpTools,
   normalizePermissionScopeMap,
@@ -223,32 +222,6 @@ describe('permission scope map (group enforcement)', () => {
     expect(
       getEnabledMcpTools({ grantedScopes: ['database_read'], permissionScopeMap })
     ).not.toContain('broken_tool')
-  })
-
-  it('lists endpoints when at least one alternative group is fully granted', () => {
-    const endpoints = getEnabledEndpoints({
-      grantedScopes: ['database_read', 'database_write', 'branching_development_read'],
-      permissionScopeMap: scopeMap({
-        endpoints: {
-          'GET /api/valid_read': [['database_read']],
-          'POST /api/valid_write': [['database_write']],
-          'PUT /api/valid_both': [['database_read', 'database_write']],
-          // development OR production: development alone is enough
-          'GET /api/valid_alternative': [
-            ['branching_development_read'],
-            ['branching_production_read'],
-          ],
-          'PUT /api/invalid': [['project_write']],
-          'PUT /api/incomplete': [['database_read', 'project_write']],
-        },
-      }),
-    })
-    expect(endpoints).toEqual([
-      { raw: 'GET /api/valid_read', method: 'GET', path: '/api/valid_read' },
-      { raw: 'POST /api/valid_write', method: 'POST', path: '/api/valid_write' },
-      { raw: 'PUT /api/valid_both', method: 'PUT', path: '/api/valid_both' },
-      { raw: 'GET /api/valid_alternative', method: 'GET', path: '/api/valid_alternative' },
-    ])
   })
 })
 

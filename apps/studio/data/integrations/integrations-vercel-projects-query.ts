@@ -36,7 +36,6 @@ export async function getVercelProjects(
 }
 
 export type VercelProjectsData = Awaited<ReturnType<typeof getVercelProjects>>
-export type VercelProjectsResponse = VercelProjectsData[0]
 export type VercelProjectsError = unknown
 
 export const useVercelProjectsQuery = <TData = VercelProjectsData>(

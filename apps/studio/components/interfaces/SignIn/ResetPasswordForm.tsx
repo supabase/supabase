@@ -1,11 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Button, cn, Form, FormControl, FormField, Separator } from 'ui'
+import {
+  Button,
+  cn,
+  Form,
+  FormControl,
+  FormField,
+  Separator,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
@@ -13,6 +23,7 @@ import { z } from 'zod'
 import PasswordConditionsHelper from './PasswordConditionsHelper'
 import { captureCriticalError } from '@/lib/error-reporting'
 import { auth, getReturnToPath } from '@/lib/gotrue'
+import { navigateToUrl } from '@/lib/navigation'
 import { passwordValidation } from '@/lib/password-validation'
 
 const passwordSchema = z.object({
@@ -28,7 +39,7 @@ const recoveryPasswordSchema = z.object({
 type FormData = z.infer<typeof passwordSchema>
 
 export const ResetPasswordForm = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { type } = useParams()
   const requireCurrentPassword = type === 'change'
 
@@ -56,7 +67,7 @@ export const ResetPasswordForm = () => {
 
       // logout all other sessions after changing password
       await auth.signOut({ scope: 'others' })
-      await router.push(getReturnToPath('/organizations'))
+      await navigateToUrl(navigate, getReturnToPath('/organizations'))
     } else {
       toast.error(`Failed to save password: ${error.message}`, { id: toastId })
       captureCriticalError(error, 'reset password')
@@ -79,11 +90,27 @@ export const ResetPasswordForm = () => {
                     placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
                     disabled={form.formState.isSubmitting}
                     actions={
-                      <Button
-                        icon={currentPasswordHidden ? <EyeIcon /> : <EyeOffIcon />}
-                        className="w-7"
-                        onClick={() => setCurrentPasswordHidden((prev) => !prev)}
-                      />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            icon={currentPasswordHidden ? <EyeIcon /> : <EyeOffIcon />}
+                            className="w-7"
+                            onClick={() => setCurrentPasswordHidden((prev) => !prev)}
+                            aria-label={
+                              currentPasswordHidden
+                                ? 'Show current password'
+                                : 'Hide current password'
+                            }
+                            // Tooltip repeats the label; screen readers would read it twice
+                            aria-describedby={undefined}
+                          />
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">
+                          {currentPasswordHidden
+                            ? 'Show current password'
+                            : 'Hide current password'}
+                        </TooltipContent>
+                      </Tooltip>
                     }
                     {...field}
                     onBlur={() => {
@@ -110,11 +137,21 @@ export const ResetPasswordForm = () => {
                   onFocus={() => setShowConditions(true)}
                   autoComplete="new-password"
                   actions={
-                    <Button
-                      icon={passwordHidden ? <EyeIcon /> : <EyeOffIcon />}
-                      className="w-7"
-                      onClick={() => setPasswordHidden((prev) => !prev)}
-                    />
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          icon={passwordHidden ? <EyeIcon /> : <EyeOffIcon />}
+                          className="w-7"
+                          onClick={() => setPasswordHidden((prev) => !prev)}
+                          aria-label={passwordHidden ? 'Show password' : 'Hide Password'}
+                          // Tooltip repeats the label; screen readers would read it twice
+                          aria-describedby={undefined}
+                        />
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">
+                        {passwordHidden ? 'Show password' : 'Hide Password'}
+                      </TooltipContent>
+                    </Tooltip>
                   }
                   {...field}
                   onBlur={() => {

@@ -1,16 +1,19 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { FeatureFlagContext } from 'common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PlanUpdateSidePanel } from './PlanUpdateSidePanel'
+import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { createMockOrganization } from '@/tests/helpers'
 import { customRender } from '@/tests/lib/custom-render'
 
 const mockSelectedOrganization = vi.hoisted(() => vi.fn())
 const mockPartnerManagedResource = vi.hoisted(() => vi.fn())
-const mockFlags = vi.hoisted(() => ({}) as Record<string, boolean>)
 const mockTrack = vi.hoisted(() => vi.fn())
+const mockProjectUpdateDisabled = vi.hoisted(() => vi.fn())
+const mockCanRead = vi.hoisted(() => vi.fn())
 const mockSubscriptionPlan = vi.hoisted(() => ({ id: 'free', name: 'Free' }))
 
 vi.mock('common', async (importOriginal) => {
@@ -18,19 +21,22 @@ vi.mock('common', async (importOriginal) => {
   return {
     ...original,
     useParams: () => ({ slug: 'stripe-org' }),
-    useFlag: (name: string) => mockFlags[name] ?? false,
   }
 })
 
-vi.mock('next/router', () => ({
-  useRouter: () => ({
-    pathname: '/org/[slug]/billing',
-    query: {},
-  }),
-}))
+const withFlags = (ui: React.ReactElement) => (
+  <FeatureFlagContext.Provider
+    value={{
+      configcat: { disableProjectCreationAndUpdate: mockProjectUpdateDisabled() },
+      posthog: {},
+    }}
+  >
+    {ui}
+  </FeatureFlagContext.Provider>
+)
 
 const render = (ui: React.ReactElement) =>
-  customRender(ui, { nuqs: { searchParams: '?panel=subscriptionPlan' } })
+  customRender(withFlags(ui), { nuqs: { searchParams: '?panel=subscriptionPlan' } })
 
 vi.mock('shared-data/plans', () => ({
   plans: [
@@ -67,7 +73,9 @@ vi.mock('@/lib/telemetry/track', () => ({
 
 vi.mock('@/hooks/misc/useCheckPermissionsV2', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/misc/useCheckPermissionsV2')>()),
-  useAsyncCheckPermissionsV2: () => ({ can: true }),
+  useAsyncCheckPermissionsV2: (permission: string) => ({
+    can: permission === FGA_PERMISSIONS.ORGANIZATION.BILLING_READ ? mockCanRead() : true,
+  }),
 }))
 
 vi.mock('@/data/projects/org-projects-infinite-query', () => ({
@@ -160,14 +168,11 @@ vi.mock('./PlanUpgradeSuccessView', () => ({
   ),
 }))
 
-vi.mock('./SubscriptionPlanUpdateDialog', () => ({
-  SubscriptionPlanUpdateDialog: () => <div data-testid="plan-update-dialog" />,
-}))
-
 describe('PlanUpdateSidePanel', () => {
   beforeEach(() => {
-    for (const key of Object.keys(mockFlags)) delete mockFlags[key]
     mockTrack.mockClear()
+    mockProjectUpdateDisabled.mockReturnValue(false)
+    mockCanRead.mockReturnValue(true)
     Object.assign(mockSubscriptionPlan, { id: 'free', name: 'Free' })
     mockSelectedOrganization.mockReturnValue(
       createMockOrganization({
@@ -282,6 +287,26 @@ describe('PlanUpdateSidePanel', () => {
       ).not.toBeInTheDocument()
     })
 
+    it('does not offer AWS Marketplace while project updates are disabled', () => {
+      mockProjectUpdateDisabled.mockReturnValue(true)
+
+      render(<PlanUpdateSidePanel />)
+
+      expect(
+        screen.queryByText('Prefer purchasing through AWS Marketplace?')
+      ).not.toBeInTheDocument()
+    })
+
+    it('does not offer AWS Marketplace without billing read access', () => {
+      mockCanRead.mockReturnValue(false)
+
+      render(<PlanUpdateSidePanel />)
+
+      expect(
+        screen.queryByText('Prefer purchasing through AWS Marketplace?')
+      ).not.toBeInTheDocument()
+    })
+
     it('does not render gap rows', () => {
       render(<PlanUpdateSidePanel />)
 
@@ -299,8 +324,8 @@ describe('PlanUpdateSidePanel', () => {
     mockSelectedOrganization.mockReturnValue(
       createMockOrganization({ slug: 'test-org', billing_partner: null })
     )
-    rerender(<PlanUpdateSidePanel />)
-    rerender(<PlanUpdateSidePanel />)
+    rerender(withFlags(<PlanUpdateSidePanel />))
+    rerender(withFlags(<PlanUpdateSidePanel />))
 
     expect(mockTrack).toHaveBeenCalledTimes(1)
     expect(mockTrack).toHaveBeenCalledWith('studio_pricing_side_panel_opened', {
@@ -320,30 +345,19 @@ describe('PlanUpdateSidePanel', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Upgrade to Pro' }))
     }
 
-    it('keeps the dialog while the redesign flag is off', async () => {
-      await selectPro()
-
-      expect(screen.getByTestId('plan-update-dialog')).toBeInTheDocument()
-      expect(screen.queryByTestId('plan-update-view')).not.toBeInTheDocument()
-    })
-
-    it('shows the redesigned full-screen view when the flag is on', async () => {
-      mockFlags.billingPlanUpdateRedesign = true
-
+    it('shows the full-screen plan update view', async () => {
       await selectPro()
 
       expect(screen.getByTestId('plan-update-view')).toBeInTheDocument()
-      expect(screen.queryByTestId('plan-update-dialog')).not.toBeInTheDocument()
     })
 
     it('remembers the plan from before the upgrade after the subscription refetches', async () => {
-      mockFlags.billingPlanUpdateRedesign = true
       const { rerender } = render(<PlanUpdateSidePanel />)
       await userEvent.click(screen.getByRole('button', { name: 'Upgrade to Pro' }))
 
       // The upgrade refetches the subscription before the success screen opens.
       Object.assign(mockSubscriptionPlan, { id: 'pro', name: 'Pro' })
-      rerender(<PlanUpdateSidePanel />)
+      rerender(withFlags(<PlanUpdateSidePanel />))
       await userEvent.click(screen.getByRole('button', { name: 'Complete upgrade' }))
 
       expect(await screen.findByTestId('plan-upgrade-success')).toHaveTextContent('free to pro')
