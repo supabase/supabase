@@ -3,12 +3,14 @@ import { createSerializer } from 'nuqs'
 import { cn } from 'ui'
 
 import {
+  DEFAULT_LOG_TYPES,
   LOG_TYPE_TO_SOURCE,
   LOG_TYPES,
   LOG_TYPES_LABELS,
   SEARCH_PARAMS_PARSER,
 } from './UnifiedLogs.constants'
 import {
+  isLogsFilterColumnValue,
   isLogsFilterGroupValue,
   type LogsFilter,
   logsFiltersToUrlParams,
@@ -38,6 +40,42 @@ export function getComputeLogsAvailability({
     preserveComputeFilter: isPlatform && (!flagsReady || computeEnabled),
     readyToSyncFilters: !isPlatform || flagsReady,
   }
+}
+
+/**
+ * Log types that the unified logs query reads for the current `log_type` column filter,
+ * limited to `availableLogTypes`. Mirrors the source selection in `buildBaseWhere`: with no
+ * `log_type` filter the query falls back to a pipeline, user, or default source set, so the
+ * Log Type checkboxes show those sources as checked instead of showing nothing checked.
+ */
+export function getIncludedLogTypes({
+  filterValue,
+  availableLogTypes,
+  hasPipelineFilter = false,
+  hasUserFilter = false,
+}: {
+  filterValue: unknown
+  availableLogTypes: string[]
+  hasPipelineFilter?: boolean
+  hasUserFilter?: boolean
+}): string[] {
+  const filter = isLogsFilterColumnValue(filterValue) ? filterValue : undefined
+
+  if (!filter || filter.values.length === 0) {
+    let fallback: readonly string[] = DEFAULT_LOG_TYPES
+    if (hasUserFilter) fallback = ['edge', 'auth']
+    if (hasPipelineFilter) fallback = ['pipelines']
+    return availableLogTypes.filter((type) => fallback.includes(type))
+  }
+
+  if (filter.operator === '<>') {
+    // An unscoped exclusion filter also hides Edge Function runtime logs.
+    return availableLogTypes.filter(
+      (type) => !filter.values.includes(type) && type !== 'edge function runtime'
+    )
+  }
+
+  return availableLogTypes.filter((type) => filter.values.includes(type))
 }
 
 export function getLogTypeVisibility(

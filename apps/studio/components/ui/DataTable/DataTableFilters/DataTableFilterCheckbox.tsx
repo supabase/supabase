@@ -10,6 +10,7 @@ import { useDataTable } from '../providers/DataTableProvider'
 import { DataTableFilterCheckboxLoader } from './DataTableFilterCheckboxLoader'
 import { SEARCH_PARAMS_PARSER } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
 import { isLogsFilterColumnValue } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.filters'
+import { getIncludedLogTypes } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
 
 export function DataTableFilterCheckbox<TData>({
   value: _value,
@@ -53,6 +54,23 @@ export function DataTableFilterCheckbox<TData>({
   // Column filter values are always the wrapped `{ operator, values }` shape.
   const filters = isLogsFilterColumnValue(filterValue) ? filterValue.values : []
 
+  // With no Log Type filter the query still reads a default set of sources, so check
+  // those instead of leaving every log type unchecked.
+  const isLogType = value === 'log_type'
+  const checkedValues = isLogType
+    ? getIncludedLogTypes({
+        filterValue,
+        availableLogTypes: options?.map((option) => option.value) ?? [],
+        hasPipelineFilter: columnFilters.some(
+          (filter) => filter.id === 'pipeline_id' && filter.value != null
+        ),
+        hasUserFilter: Boolean(searchParams.user?.trim()),
+      })
+    : filters
+
+  const setCheckedValues = (newValues: string[]) =>
+    column?.setFilterValue(newValues.length ? { operator: '=', values: newValues } : undefined)
+
   // REMINDER: if no options are defined, while fetching data, we should show a skeleton
   if (isLoading && !filterOptions?.length) return <DataTableFilterCheckboxLoader />
 
@@ -85,7 +103,10 @@ export function DataTableFilterCheckbox<TData>({
           </div>
         ) : (
           filterOptions.map((option, index) => {
-            const checked = filters.includes(option.value)
+            const checked = checkedValues.includes(option.value)
+            // An empty Log Type filter falls back to the default sources, so the last
+            // checked log type can't be unchecked.
+            const isLastChecked = isLogType && checked && checkedValues.length === 1
             const optionKey = String(option.value)
             const hasNested = (option.options ?? []).length > 0
             const isExpanded = expandedOptions.has(optionKey)
@@ -103,14 +124,14 @@ export function DataTableFilterCheckbox<TData>({
                   <Checkbox
                     id={`${value}-${option.value}`}
                     checked={checked}
-                    onCheckedChange={(checked) => {
-                      const newValues = checked
-                        ? [...filters, option.value]
-                        : filters.filter((value) => option.value !== value)
-                      column?.setFilterValue(
-                        newValues.length ? { operator: '=', values: newValues } : undefined
+                    disabled={isLastChecked}
+                    onCheckedChange={(checked) =>
+                      setCheckedValues(
+                        checked
+                          ? [...checkedValues, option.value]
+                          : checkedValues.filter((value) => option.value !== value)
                       )
-                    }}
+                    }
                   />
                   <Label
                     htmlFor={`${value}-${option.value}`}
@@ -169,7 +190,8 @@ export function DataTableFilterCheckbox<TData>({
                 {hasNested && isExpanded && (
                   <div className="pb-1">
                     {option.options?.map((optionNested, nestedIndex) => {
-                      const nestedChecked = getBooleanParam(optionNested.value)
+                      // A subtype only counts while its parent log type is included.
+                      const nestedChecked = checked && getBooleanParam(optionNested.value)
                       const isLastNested = nestedIndex === (option.options?.length ?? 0) - 1
 
                       return (
@@ -208,9 +230,12 @@ export function DataTableFilterCheckbox<TData>({
                             <Checkbox
                               id={`${value}-${optionNested.value}`}
                               checked={nestedChecked}
-                              onCheckedChange={(isChecked) =>
+                              onCheckedChange={(isChecked) => {
                                 setBooleanParam(optionNested.value, Boolean(isChecked))
-                              }
+                                if (isChecked && !checked) {
+                                  setCheckedValues([...checkedValues, option.value])
+                                }
+                              }}
                             />
                             <Label
                               htmlFor={`${value}-${optionNested.value}`}

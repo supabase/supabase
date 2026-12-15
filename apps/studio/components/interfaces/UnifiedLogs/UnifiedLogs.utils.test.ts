@@ -9,6 +9,7 @@ import {
   getComputeLogsAvailability,
   getEventMessageDisplay,
   getFacetValueCount,
+  getIncludedLogTypes,
   getLogRowClassName,
   getLogTypeVisibility,
   getRawLogData,
@@ -512,5 +513,50 @@ describe('isOfferedColumnFilter', () => {
     const mixedGroup = { id: 'group.1', value: orGroup('level', 'status') }
     expect(isOfferedColumnFilter(offeredGroup, builtIn, offered)).toBe(true)
     expect(isOfferedColumnFilter(mixedGroup, builtIn, offered)).toBe(false)
+  })
+})
+
+describe('getIncludedLogTypes', () => {
+  const availableLogTypes = [
+    'edge',
+    'postgres',
+    'auth',
+    'storage',
+    'edge function runtime',
+    'pipelines',
+  ]
+
+  it('includes the default sources when no log type filter is set', () => {
+    expect(getIncludedLogTypes({ filterValue: undefined, availableLogTypes })).toEqual([
+      'edge',
+      'postgres',
+    ])
+  })
+
+  it('includes the pipeline or user sources that replace the defaults', () => {
+    expect(
+      getIncludedLogTypes({ filterValue: undefined, availableLogTypes, hasPipelineFilter: true })
+    ).toEqual(['pipelines'])
+    expect(
+      getIncludedLogTypes({ filterValue: undefined, availableLogTypes, hasUserFilter: true })
+    ).toEqual(['edge', 'auth'])
+  })
+
+  it('includes only the selected log types for an equals filter', () => {
+    expect(
+      getIncludedLogTypes({
+        filterValue: { operator: '=', values: ['auth', 'edge'] },
+        availableLogTypes,
+      })
+    ).toEqual(['edge', 'auth'])
+  })
+
+  it('includes every other log type except the runtime for a not-equals filter', () => {
+    expect(
+      getIncludedLogTypes({
+        filterValue: { operator: '<>', values: ['postgres'] },
+        availableLogTypes,
+      })
+    ).toEqual(['edge', 'auth', 'storage', 'pipelines'])
   })
 })
