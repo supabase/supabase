@@ -5,26 +5,22 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
+import { components } from 'api-types'
 import { useMemo } from 'react'
 
-import { components } from 'api-types'
-import { get, handleError } from 'data/fetchers'
-import { MAX_RETRY_FAILURE_COUNT } from 'data/query-client'
-import { useSelectedProjectQuery } from 'hooks/misc/useSelectedProject'
-import { PROJECT_STATUS } from 'lib/constants'
-import {
-  ResponseError,
-  type UseCustomInfiniteQueryOptions,
-  type UseCustomQueryOptions,
-} from 'types'
 import { getBucketNumberEstimate, getBucketNumberEstimateKey } from './buckets-max-size-limit-query'
 import { storageKeys } from './keys'
+import { get, handleError } from '@/data/fetchers'
+import { MAX_RETRY_FAILURE_COUNT } from '@/data/query-client'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { PROJECT_STATUS } from '@/lib/constants'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { isStudioError } from '@/lib/errors/studio-errors'
+import { type UseCustomInfiniteQueryOptions, type UseCustomQueryOptions } from '@/types'
 
 export type BucketsVariables = { projectRef?: string }
 
-export type Bucket = components['schemas']['StorageBucketResponse']
-
-export type BucketType = Bucket['type']
+export type Bucket = components['schemas']['StorageBucketResponse_Output']
 
 type GetBucketParams = {
   projectRef?: string
@@ -38,20 +34,6 @@ async function getBucket({ projectRef, bucketId }: GetBucketParams, signal?: Abo
   const { data, error } = await get('/platform/storage/{ref}/buckets/{id}', {
     params: {
       path: { ref: projectRef, id: bucketId },
-    },
-    signal,
-  })
-
-  if (error) handleError(error)
-  return data
-}
-
-export async function getBuckets({ projectRef }: BucketsVariables, signal?: AbortSignal) {
-  if (!projectRef) throw new Error('projectRef is required')
-
-  const { data, error } = await get('/platform/storage/{ref}/buckets', {
-    params: {
-      path: { ref: projectRef },
     },
     signal,
   })
@@ -113,9 +95,8 @@ const getBucketsPaginated = async (
 }
 
 type BucketData = Awaited<ReturnType<typeof getBucket>>
-export type BucketsData = Awaited<ReturnType<typeof getBuckets>>
 export type BucketsWithPaginationData = Awaited<ReturnType<typeof getBucketsPaginated>>
-export type BucketsError = ResponseError
+export type BucketsError = StudioError
 
 export const useBucketQuery = <TData = BucketData>(
   { projectRef, bucketId }: GetBucketParams,
@@ -135,14 +116,13 @@ export const useBucketQuery = <TData = BucketData>(
 
 export const useBucketNumberEstimateQuery = (
   { projectRef }: BucketsVariables,
-  { enabled = true, ...options }: UseCustomQueryOptions<number | undefined, ResponseError> = {}
+  { enabled = true, ...options }: UseCustomQueryOptions<number | undefined, StudioError> = {}
 ) => {
   const { data: project } = useSelectedProjectQuery()
   const connectionString = project?.connectionString
 
-  return useQuery<number | undefined, ResponseError>({
+  return useQuery<number | undefined, StudioError>({
     // Query remains functionally the same even if connectionString changes
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
     queryKey: getBucketNumberEstimateKey(projectRef),
     queryFn: () =>
       getBucketNumberEstimate({
@@ -225,8 +205,14 @@ export const useBucketInfoQueryPreferCached = (bucketId?: string, projectRef?: s
   return cachedBucketInfo ?? remoteBucketInfo
 }
 
-const shouldRetryBucketsQuery = (failureCount: number, error: unknown) => {
-  if (error instanceof ResponseError) {
+export const shouldRetryBucketsQuery = (failureCount: number, error: unknown) => {
+  if (isStudioError(error)) {
+    // Client errors (e.g. 402 for a restricted project, 404 for a deleted bucket) will never
+    // succeed on retry. Rate limits (429) are still retried.
+    if (error.code !== undefined && error.code >= 400 && error.code < 500 && error.code !== 429) {
+      return false
+    }
+
     if (
       error.message.includes('Missing tenant config') ||
       error.message.includes('Project has no active API keys')

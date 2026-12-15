@@ -1,14 +1,13 @@
-import { NextPage } from 'next'
-import dynamic from 'next/dynamic'
-import { NextSeo } from 'next-seo'
-import Link from 'next/link'
-import { Check } from 'lucide-react'
-
 import Layout from 'components/Layouts/Default'
-import SolutionsStickyNav from 'components/SolutionsStickyNav'
 import SectionContainer from 'components/Layouts/SectionContainer'
-import content from 'data/solutions/innovation-teams'
+import SolutionsStickyNav from 'components/SolutionsStickyNav'
 import { Solutions } from 'data/Solutions'
+import content from 'data/solutions/innovation-teams'
+import { Check } from 'lucide-react'
+import { NextPage } from 'next'
+import { NextSeo } from 'next-seo'
+import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { Button, cn } from 'ui'
 
 const ProductHeader = dynamic(() => import('components/Sections/ProductHeader2'))
@@ -37,8 +36,6 @@ const InnovationTeams: NextPage = () => {
           description: data.metadata.metaDescription,
           url: `https://supabase.com/solutions/innovation-teams`,
         }}
-        noindex={true}
-        nofollow={true}
       />
       <Layout className="overflow-visible">
         <SolutionsStickyNav activeItem={Solutions.innovationTeams} type="use-case" />
@@ -65,7 +62,7 @@ const InnovationTeams: NextPage = () => {
               role: data.secondaryQuote.role,
               logo: data.secondaryQuote.logo,
             }}
-            className="!pt-0"
+            className="pt-0!"
           />
         )}
         {/* AI Builder Ecosystem Section */}
@@ -84,7 +81,7 @@ const InnovationTeams: NextPage = () => {
                   {data.aiBuilderEcosystem.builders.map(
                     (builder: { name: string; description: string }) => (
                       <li key={builder.name} className="flex gap-3">
-                        <Check className="w-5 h-5 text-brand mt-0.5 shrink-0" />
+                        <Check className="w-5 h-5 text-primary mt-0.5 shrink-0" />
                         <div>
                           <span className="text-foreground font-medium">{builder.name}</span>
                           <span className="text-foreground-lighter">: {builder.description}</span>
@@ -114,7 +111,7 @@ const InnovationTeams: NextPage = () => {
                 <svg className="w-[300px] h-[120px]" viewBox="0 0 300 120" fill="none">
                   <path
                     d="M 150 0 L 30 120"
-                    stroke="hsl(var(--border-strong))"
+                    stroke="var(--border-strong)"
                     strokeWidth="2"
                     strokeDasharray="6 4"
                     strokeOpacity="0.5"
@@ -122,7 +119,7 @@ const InnovationTeams: NextPage = () => {
                   />
                   <path
                     d="M 150 0 L 100 120"
-                    stroke="hsl(var(--border-strong))"
+                    stroke="var(--border-strong)"
                     strokeWidth="2"
                     strokeDasharray="6 4"
                     strokeOpacity="0.5"
@@ -130,13 +127,13 @@ const InnovationTeams: NextPage = () => {
                   />
                   <path
                     d="M 150 0 L 150 120"
-                    stroke="hsl(var(--border-strong))"
+                    stroke="var(--border-strong)"
                     strokeWidth="2"
                     fill="none"
                   />
                   <path
                     d="M 150 0 L 200 120"
-                    stroke="hsl(var(--border-strong))"
+                    stroke="var(--border-strong)"
                     strokeWidth="2"
                     strokeDasharray="6 4"
                     strokeOpacity="0.5"
@@ -144,7 +141,7 @@ const InnovationTeams: NextPage = () => {
                   />
                   <path
                     d="M 150 0 L 270 120"
-                    stroke="hsl(var(--border-strong))"
+                    stroke="var(--border-strong)"
                     strokeWidth="2"
                     strokeDasharray="6 4"
                     strokeOpacity="0.5"
@@ -153,35 +150,35 @@ const InnovationTeams: NextPage = () => {
                 </svg>
 
                 {/* Provider Logos Bar */}
-                <div className="flex items-center gap-6 px-6 py-4 rounded-lg border border-strong bg-surface-100">
+                <div className="flex flex-wrap items-center justify-center max-w-full gap-3 sm:gap-4 md:gap-6 px-6 sm:px-4 py-3 sm:py-4 rounded-lg border border-strong bg-surface-100">
                   <img
                     src="/images/logos/publicity/lovable.svg"
                     alt="Lovable"
-                    className="h-8"
+                    className="h-5 min-[1080px]:h-6 xl:h-7 w-auto max-w-full shrink-0"
                     draggable={false}
                   />
                   <img
                     src="/images/logos/publicity/bolt.svg"
                     alt="Bolt"
-                    className="h-8"
+                    className="h-5 min-[1080px]:h-6 xl:h-7 w-auto max-w-full shrink-0"
                     draggable={false}
                   />
                   <img
                     src="/images/logos/publicity/v0.svg"
                     alt="v0"
-                    className="h-8"
+                    className="h-5 min-[1080px]:h-6 xl:h-7 w-auto max-w-full shrink-0"
                     draggable={false}
                   />
                   <img
                     src="/images/logos/publicity/figma.svg"
                     alt="Figma"
-                    className="h-8"
+                    className="h-5 min-[1080px]:h-6 xl:h-7 w-auto max-w-full shrink-0"
                     draggable={false}
                   />
                   <img
                     src="/images/logos/publicity/tempo.svg"
                     alt="Tempo"
-                    className="h-8"
+                    className="h-5 min-[1080px]:h-6 xl:h-7 w-auto max-w-full shrink-0"
                     draggable={false}
                   />
                 </div>
@@ -257,10 +254,10 @@ const InnovationTeams: NextPage = () => {
                         {option.type}
                       </span>
                       <h3 className="text-lg text-foreground font-medium mb-2">{option.title}</h3>
-                      <p className="text-foreground-lighter text-sm mb-6 flex-grow">
+                      <p className="text-foreground-lighter text-sm mb-6 grow">
                         {option.description}
                       </p>
-                      <Button type={index === 0 ? 'primary' : 'default'} asChild>
+                      <Button variant={index === 0 ? 'primary' : 'default'} asChild>
                         <Link href={option.cta.href}>{option.cta.label}</Link>
                       </Button>
                     </div>
@@ -269,7 +266,7 @@ const InnovationTeams: NextPage = () => {
                         <svg className="w-8 h-full" viewBox="0 0 32 100" fill="none">
                           <path
                             d="M 0 50 L 32 50"
-                            stroke="hsl(var(--border-strong))"
+                            stroke="var(--border-strong)"
                             strokeWidth="2"
                             strokeDasharray="4 4"
                           />

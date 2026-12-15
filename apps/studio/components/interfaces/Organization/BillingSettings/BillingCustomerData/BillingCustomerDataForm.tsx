@@ -4,25 +4,25 @@ import type {
   StripeAddressElementChangeEvent,
   StripeAddressElementOptions,
 } from '@stripe/stripe-js'
-import { Check, ChevronsUpDown, Info, X } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
-import { UseFormReturn } from 'react-hook-form'
+import { CheckIcon, ChevronsUpDownIcon, InfoIcon, XIcon } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { UseFormReturn, useWatch } from 'react-hook-form'
 import {
   Button,
   cn,
-  Command_Shadcn_ as Command,
-  CommandEmpty_Shadcn_ as CommandEmpty,
-  CommandGroup_Shadcn_ as CommandGroup,
-  CommandInput_Shadcn_ as CommandInput,
-  CommandItem_Shadcn_ as CommandItem,
-  CommandList_Shadcn_ as CommandList,
-  FormControl_Shadcn_ as FormControl,
-  FormField_Shadcn_ as FormField,
-  FormMessage_Shadcn_ as FormMessage,
-  Input_Shadcn_ as Input,
-  Popover_Shadcn_ as Popover,
-  PopoverContent_Shadcn_ as PopoverContent,
-  PopoverTrigger_Shadcn_ as PopoverTrigger,
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  FormControl,
+  FormField,
+  FormMessage,
+  Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -78,7 +78,7 @@ export const BillingCustomerDataForm = ({
     form.setValue('tax_id_value', '', { shouldDirty: true })
   }
 
-  const { tax_id_name } = form.watch()
+  const tax_id_name = useWatch({ control: form.control, name: 'tax_id_name' })
   const selectedTaxId = TAX_IDS.find((option) => option.name === tax_id_name)
 
   const availableTaxIds = useMemo(() => {
@@ -86,6 +86,23 @@ export const BillingCustomerDataForm = ({
       (a, b) => a.country.localeCompare(b.country)
     )
   }, [addressCountry])
+
+  // Clear tax ID fields when the billing country changes so a stale tax ID
+  // from the previous country doesn't persist under the new one.
+  const prevCountryRef = useRef(addressCountry)
+  useEffect(() => {
+    if (!addressCountry) return
+
+    const isCountryChange =
+      prevCountryRef.current !== undefined && prevCountryRef.current !== addressCountry
+    prevCountryRef.current = addressCountry
+
+    if (isCountryChange) {
+      form.setValue('tax_id_type', '', { shouldDirty: true })
+      form.setValue('tax_id_value', '', { shouldDirty: true })
+      form.setValue('tax_id_name', '', { shouldDirty: true })
+    }
+  }, [addressCountry, form])
 
   return (
     <div className={cn('flex flex-col space-y-4', className)}>
@@ -111,7 +128,7 @@ export const BillingCustomerDataForm = ({
               afterLabel={
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Info size={14} className="text-foreground-lighter cursor-pointer" />
+                    <InfoIcon size={14} className="text-foreground-lighter cursor-pointer" />
                   </TooltipTrigger>
                   <TooltipContent side="right" className="max-w-xs text-left">
                     If you are an individual, no need to add a Tax ID. If you are a business below
@@ -126,7 +143,6 @@ export const BillingCustomerDataForm = ({
                 <PopoverTrigger asChild>
                   <FormControl>
                     <Button
-                      type="default"
                       role="combobox"
                       size="medium"
                       disabled={disabled}
@@ -137,7 +153,10 @@ export const BillingCustomerDataForm = ({
                         !selectedTaxId && 'text-muted'
                       )}
                       iconRight={
-                        <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" strokeWidth={1.5} />
+                        <ChevronsUpDownIcon
+                          className="h-4 w-4 shrink-0 opacity-50"
+                          strokeWidth={1.5}
+                        />
                       }
                     >
                       {selectedTaxId
@@ -166,7 +185,7 @@ export const BillingCustomerDataForm = ({
                               setShowTaxIDsPopover(false)
                             }}
                           >
-                            <Check
+                            <CheckIcon
                               className={cn(
                                 'mr-2 h-4 w-4',
                                 selectedTaxId?.name === option.name ? 'opacity-100' : 'opacity-0'
@@ -204,9 +223,9 @@ export const BillingCustomerDataForm = ({
             />
 
             <Button
-              type="text"
+              variant="text"
               className="px-1"
-              icon={<X />}
+              icon={<XIcon />}
               disabled={disabled}
               onClick={() => onRemoveTaxId()}
             />

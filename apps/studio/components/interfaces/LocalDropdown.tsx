@@ -1,7 +1,7 @@
-import { Command, FlaskConical } from 'lucide-react'
+import { Link, useLocation } from '@tanstack/react-router'
+import { FlaskConicalIcon, SettingsIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import {
-  Button,
   cn,
   DropdownMenu,
   DropdownMenuContent,
@@ -13,12 +13,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   singleThemes,
-  Theme,
 } from 'ui'
-import { useSetCommandMenuOpen } from 'ui-patterns'
 
+import { ButtonTooltip } from '../ui/ButtonTooltip'
 import { useFeaturePreviewModal } from './App/FeaturePreview/FeaturePreviewContext'
+import { DevToolbarMenuGroup } from './DevToolbarMenuGroup'
 import { ProfileImage } from '@/components/ui/ProfileImage'
+import { useAppStateSnapshot } from '@/state/app-state'
 
 export const LocalDropdown = ({
   triggerClassName,
@@ -27,37 +28,47 @@ export const LocalDropdown = ({
   triggerClassName?: string
   contentClassName?: string
 }) => {
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const currentRoute = useLocation({ select: (location) => location.href })
   const { theme, setTheme } = useTheme()
-  const setCommandMenuOpen = useSetCommandMenuOpen()
+  const appStateSnapshot = useAppStateSnapshot()
   const { toggleFeaturePreviewModal } = useFeaturePreviewModal()
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn('border flex-shrink-0 px-3', triggerClassName)} asChild>
-        <Button
-          type="default"
+      <DropdownMenuTrigger className={cn('border shrink-0 px-3', triggerClassName)} asChild>
+        <ButtonTooltip
           className="[&>span]:flex px-0 py-0 rounded-full overflow-hidden h-8 w-8"
+          tooltip={{ content: { text: 'Settings' } }}
         >
           <ProfileImage className="w-8 h-8 rounded-md" />
-        </Button>
+          <span className="sr-only">Settings</span>
+        </ButtonTooltip>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end" className={cn('w-44', contentClassName)}>
+        <DropdownMenuItem className="flex gap-2 cursor-pointer" asChild>
+          <Link
+            to="/account/me"
+            onClick={() => {
+              if (pathname !== '/account/me') {
+                appStateSnapshot.setLastRouteBeforeVisitingAccountPage(currentRoute)
+              }
+            }}
+          >
+            <SettingsIcon size={14} strokeWidth={1.5} className="text-foreground-lighter" />
+            Preferences
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem
           className="flex gap-2 cursor-pointer"
           onClick={() => toggleFeaturePreviewModal(true)}
           onSelect={() => toggleFeaturePreviewModal(true)}
         >
-          <FlaskConical size={14} strokeWidth={1.5} className="text-foreground-lighter" />
+          <FlaskConicalIcon size={14} strokeWidth={1.5} className="text-foreground-lighter" />
           Feature previews
         </DropdownMenuItem>
-        <DropdownMenuItem
-          className="flex gap-2 cursor-pointer"
-          onClick={() => setCommandMenuOpen(true)}
-        >
-          <Command size={14} strokeWidth={1.5} className="text-foreground-lighter" />
-          Command menu
-        </DropdownMenuItem>
         <DropdownMenuSeparator />
+        <DevToolbarMenuGroup />
         <DropdownMenuGroup>
           <DropdownMenuLabel>Theme</DropdownMenuLabel>
           <DropdownMenuRadioGroup
@@ -66,7 +77,7 @@ export const LocalDropdown = ({
               setTheme(value)
             }}
           >
-            {singleThemes.map((theme: Theme) => (
+            {singleThemes.map((theme) => (
               <DropdownMenuRadioItem
                 key={theme.value}
                 value={theme.value}

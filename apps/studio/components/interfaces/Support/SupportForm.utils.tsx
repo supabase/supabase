@@ -1,13 +1,8 @@
 // End of third-party imports
 
-import {
-  DocsSearchResultType as PageType,
-  type DocsSearchResult as Page,
-  type DocsSearchResultSection as PageSection,
-} from 'common'
+import { SupportCategories } from '@supabase/shared-types/out/constants'
 import dayjs from 'dayjs'
 import { partition } from 'lodash'
-import { Book, Github, Hash, MessageSquare } from 'lucide-react'
 import {
   createLoader,
   createParser,
@@ -17,13 +12,29 @@ import {
   type UseQueryStatesKeysMap,
 } from 'nuqs'
 
-import { CATEGORY_OPTIONS } from './Support.constants'
+import { CATEGORY_OPTIONS, type ExtendedSupportCategories } from './Support.constants'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { getProjectDetail } from '@/data/projects/project-detail-query'
-import { DOCS_URL } from '@/lib/constants'
-import type { Organization } from '@/types'
 
 export const NO_PROJECT_MARKER = 'no-project'
 export const NO_ORG_MARKER = 'no-org'
+
+export const DISABLE_SUPPORT_ACCESS_CATEGORIES: ExtendedSupportCategories[] = [
+  SupportCategories.ACCOUNT_DELETION,
+  SupportCategories.SALES_ENQUIRY,
+  SupportCategories.REFUND,
+]
+
+export function canAllowSupportAccess(
+  category: ExtendedSupportCategories | undefined,
+  projectRef: string
+): boolean {
+  return (
+    !!category &&
+    !DISABLE_SUPPORT_ACCESS_CATEGORIES.includes(category) &&
+    projectRef !== NO_PROJECT_MARKER
+  )
+}
 
 export const formatMessage = ({
   message,
@@ -49,60 +60,6 @@ export const formatStudioVersion = (commit: { commitSha: string; commitTime: str
       ? 'unknown time'
       : dayjs(commit.commitTime).format('YYYY-MM-DD HH:mm:ss Z')
   return `SHA ${commit.commitSha} deployed at ${formattedTime}`
-}
-
-export function getPageIcon(page: Page) {
-  switch (page.type) {
-    case PageType.Markdown:
-    case PageType.Reference:
-    case PageType.Integration:
-      return <Book strokeWidth={1.5} className="!mr-0 !w-4 !h-4" />
-    case PageType.GithubDiscussion:
-      return <Github strokeWidth={1.5} className="!mr-0 !w-4 !h-4" />
-    default:
-      throw new Error(`Unknown page type '${page.type}'`)
-  }
-}
-
-export function getPageSectionIcon(page: Page) {
-  switch (page.type) {
-    case PageType.Markdown:
-    case PageType.Reference:
-    case PageType.Integration:
-      return <Hash strokeWidth={1.5} className="!mr-0 !w-4 !h-4" />
-    case PageType.GithubDiscussion:
-      return <MessageSquare strokeWidth={1.5} className="!mr-0 !w-4 !h-4" />
-    default:
-      throw new Error(`Unknown page type '${page.type}'`)
-  }
-}
-
-export function generateLink(pageType: PageType, link: string): string {
-  switch (pageType) {
-    case PageType.Markdown:
-    case PageType.Reference:
-      return `${DOCS_URL}${link}`
-    case PageType.Integration:
-      return `https://supabase.com${link}`
-    case PageType.GithubDiscussion:
-      return link
-    default:
-      throw new Error(`Unknown page type '${pageType}'`)
-  }
-}
-
-export function formatSectionUrl(page: Page, section: PageSection): string {
-  switch (page.type) {
-    case PageType.Markdown:
-    case PageType.GithubDiscussion:
-      return `${generateLink(page.type, page.path)}#${section.slug ?? ''}`
-    case PageType.Reference:
-      return `${generateLink(page.type, page.path)}/${section.slug ?? ''}`
-    case PageType.Integration:
-      return generateLink(page.type, page.path) // Assuming no section slug for Integration pages
-    default:
-      throw new Error(`Unknown page type '${page.type}'`)
-  }
 }
 
 export function getOrgSubscriptionPlan(orgs: Organization[] | undefined, orgSlug: string | null) {
@@ -131,13 +88,26 @@ const supportFormUrlState = {
   category: parseAsCategoryOption,
   subject: parseAsString.withDefault(''),
   message: parseAsString.withDefault(''),
-  error: parseAsString,
+  // Not `error`: auth-js treats `?error=` in any URL as a failed auth redirect
+  errorMessage: parseAsString,
   /** Sentry event ID */
   sid: parseAsString,
 } satisfies UseQueryStatesKeysMap
 export type SupportFormUrlKeys = inferParserType<typeof supportFormUrlState>
 
 export const loadSupportFormInitialParams = createLoader(supportFormUrlState)
+
+export function loadSupportFormInitialParamsFromObject(
+  initialParams: Partial<SupportFormUrlKeys>
+): SupportFormUrlKeys {
+  const normalizedParams = Object.fromEntries(
+    Object.entries(initialParams).flatMap(([key, value]) =>
+      value == null ? [] : [[key, String(value)]]
+    )
+  )
+
+  return loadSupportFormInitialParams(normalizedParams)
+}
 
 const serializeSupportFormInitialParams = createSerializer(supportFormUrlState)
 
@@ -165,25 +135,27 @@ export async function selectInitialOrgAndProject({
   if (projectRef) {
     try {
       const projectDetails = await getProjectDetail({ ref: projectRef })
-      if (projectDetails?.organization_id) {
-        const org = orgs.find((o) => o.id === projectDetails.organization_id)
-        if (org?.slug) {
-          return {
-            projectRef,
-            orgSlug: org.slug,
-          }
+      const projectOrg = orgs.find((o) => o.id === projectDetails?.organization_id)
+      if (projectOrg?.slug) {
+        return {
+          projectRef,
+          orgSlug: projectOrg.slug,
         }
       }
     } catch {
-      // Can safely ignore, consider provided project ref invalid
+      // Can safely ignore, fall through to the orgSlug fallback below
     }
   }
 
+  // Reached when there's no projectRef, or the project lookup above failed to
+  // resolve a known org (e.g. the Management API request errored). Returning
+  // `projectRef` here (rather than hardcoding `null`) preserves it when we
+  // still have one, instead of silently discarding it.
   if (orgSlug) {
     const org = orgs.find((o) => o.slug === orgSlug)
     if (org?.slug) {
       return {
-        projectRef: null,
+        projectRef,
         orgSlug: org.slug,
       }
     }
@@ -193,4 +165,35 @@ export async function selectInitialOrgAndProject({
     projectRef: null,
     orgSlug: orgs[0]?.slug ?? null,
   }
+}
+
+// Chrome blocks scrollIntoView (triggered by .focus()) when overflow-x: hidden and
+// overflow-y: auto are on the same element. Manually scroll the sidebar instead.
+export function scrollToRequiredField(formId: string, fieldName: string) {
+  const form = document.getElementById(formId)
+  if (!form) return
+
+  // Selects use data-support-field since they have no name attr; inputs/textareas use name.
+  const el =
+    form.querySelector(`[data-support-field="${fieldName}"]`) ??
+    form.querySelector(`[name="${fieldName}"]`)
+  if (!(el instanceof HTMLElement)) return
+
+  const scrollContainer = findScrollableParent(el)
+  if (scrollContainer) {
+    const offset = el.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().top - 80
+    scrollContainer.scrollTo({ top: scrollContainer.scrollTop + offset, behavior: 'smooth' })
+  }
+
+  el.focus({ preventScroll: true })
+}
+
+function findScrollableParent(el: HTMLElement): HTMLElement | null {
+  let parent = el.parentElement
+  while (parent && parent !== document.body) {
+    const { overflowY } = window.getComputedStyle(parent)
+    if (overflowY === 'auto' || overflowY === 'scroll') return parent
+    parent = parent.parentElement
+  }
+  return null
 }

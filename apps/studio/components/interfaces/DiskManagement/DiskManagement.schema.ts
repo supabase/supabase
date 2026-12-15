@@ -3,6 +3,7 @@ import {
   COMPUTE_MAX_IOPS,
   COMPUTE_MAX_THROUGHPUT,
   computeInstanceAddonVariantIdSchema,
+  type InstanceDiskLimits,
 } from 'shared-data'
 import { z } from 'zod'
 
@@ -15,7 +16,7 @@ import {
   calculateMaxThroughput,
   formatNumber,
 } from './DiskManagement.utils'
-import { DISK_LIMITS, DiskType } from './ui/DiskManagement.constants'
+import { DISK_LIMITS, DiskType, V3_MAX_DISK_SIZE_GB } from './ui/DiskManagement.constants'
 
 const baseSchema = z.object({
   storageType: z.enum(['io2', 'gp3']).describe('Type of storage: io2 or gp3'),
@@ -51,28 +52,59 @@ const baseSchema = z.object({
 export const CreateDiskStorageSchema = ({
   defaultTotalSize,
   cloudProvider,
+  isV3DiskModificationEnabled = false,
+  isSpendCapEnabled,
+  currentComputeSize,
+  currentInstanceLimits,
 }: {
   defaultTotalSize: number
   cloudProvider: CloudProvider
+  /** Whether this AWS (Revamped) or AWS (Nimbus) project may change its disk settings */
+  isV3DiskModificationEnabled?: boolean
+  isSpendCapEnabled: boolean
+  /** Addon variant the project currently runs on (e.g. 'ci_large') */
+  currentComputeSize?: string
+  /**
+   * Exact limits of the project's current instance. Only applied while the
+   * form's selected compute size matches `currentComputeSize` — a different
+   * selection lands on an unknown configuration, so it validates against that
+   * size's floors instead.
+   */
+  currentInstanceLimits?: InstanceDiskLimits
 }) => {
-  const isFlyProject = cloudProvider === 'FLY'
-  const isAwsNimbusProject = cloudProvider === 'AWS_NIMBUS'
-  const isAwsK8sProject = cloudProvider === 'AWS_K8S'
+  const isV3Project = cloudProvider === 'AWS_NIMBUS' || cloudProvider === 'AWS_K8S'
 
-  const validateDiskConfiguration = !isFlyProject && !isAwsNimbusProject && !isAwsK8sProject
+  // V3 projects that can't change disk settings never load disk attributes, so their
+  // placeholder values must not block compute changes.
+  const validateDiskConfiguration = !isV3Project || isV3DiskModificationEnabled
 
   const schema = baseSchema.superRefine((data, ctx) => {
     const { storageType, totalSize, provisionedIOPS, throughput, maxSizeGb, computeSize } = data
+    const instanceLimits = computeSize === currentComputeSize ? currentInstanceLimits : undefined
     const computeMaxIops = (() => {
+      if (instanceLimits !== undefined) return instanceLimits.maxIops
       const parsedCompute = computeInstanceAddonVariantIdSchema.safeParse(computeSize)
       if (!parsedCompute.success) return Number.POSITIVE_INFINITY
       return COMPUTE_MAX_IOPS[parsedCompute.data] ?? Number.POSITIVE_INFINITY
     })()
 
-    if (validateDiskConfiguration && totalSize < 8) {
+    if (validateDiskConfiguration && totalSize < 8 && totalSize !== defaultTotalSize) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Allocated disk size must be at least 8 GB.',
+        message: 'New disk size must be at least 8 GB.',
+        path: ['totalSize'],
+      })
+    }
+
+    if (
+      validateDiskConfiguration &&
+      isSpendCapEnabled &&
+      totalSize > 8 &&
+      totalSize !== defaultTotalSize
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Disable spend cap to increase disk above 8 GB.',
         path: ['totalSize'],
       })
     }
@@ -81,6 +113,14 @@ export const CreateDiskStorageSchema = ({
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: `Disk size cannot be reduced in size. Reduce your database size and then head to the Infrastructure settings and go through a Postgres version upgrade to right-size your disk.`,
+        path: ['totalSize'],
+      })
+    }
+
+    if (validateDiskConfiguration && isV3Project && totalSize > V3_MAX_DISK_SIZE_GB) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Disk size cannot exceed ${formatNumber(V3_MAX_DISK_SIZE_GB)} GB for this project.`,
         path: ['totalSize'],
       })
     }
@@ -146,7 +186,7 @@ export const CreateDiskStorageSchema = ({
       if (totalSize > DISK_LIMITS[DiskType.IO2].maxStorage) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `Allocated disksize must not exceed ${formatNumber(DISK_LIMITS[DiskType.IO2].maxStorage)} GB `,
+          message: `Allocated disk size must not exceed ${formatNumber(DISK_LIMITS[DiskType.IO2].maxStorage)} GB `,
           path: ['totalSize'],
         })
       }
@@ -156,6 +196,7 @@ export const CreateDiskStorageSchema = ({
       const maxIopsAllowedForDiskSizeWithGp3 = calculateMaxIopsAllowedForDiskSizeWithGp3(totalSize)
       const maxIopsForGp3 = Math.min(DISK_LIMITS[DiskType.GP3].maxIops, computeMaxIops)
       const computeMaxThroughput = (() => {
+        if (instanceLimits !== undefined) return instanceLimits.maxThroughputMBps
         const parsedCompute = computeInstanceAddonVariantIdSchema.safeParse(computeSize)
         if (!parsedCompute.success) return DISK_LIMITS[DiskType.GP3].maxThroughput
         return COMPUTE_MAX_THROUGHPUT[parsedCompute.data] ?? DISK_LIMITS[DiskType.GP3].maxThroughput
@@ -176,22 +217,14 @@ export const CreateDiskStorageSchema = ({
           path: ['provisionedIOPS'],
         })
       } else if (provisionedIOPS > maxIopsAllowedForDiskSizeWithGp3) {
-        if (totalSize >= 8) {
-          const diskSizeRequiredForIopsWithGp3 =
-            calculateDiskSizeRequiredForIopsWithGp3(provisionedIOPS)
+        const diskSizeRequiredForIopsWithGp3 =
+          calculateDiskSizeRequiredForIopsWithGp3(provisionedIOPS)
 
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: `Larger Disk size of at least ${formatNumber(diskSizeRequiredForIopsWithGp3)} GB required. Current max is ${formatNumber(maxIopsAllowedForDiskSizeWithGp3)} IOPS.`,
-            path: ['provisionedIOPS'],
-          })
-        } else {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: `Invalid IOPS value due to invalid disk size`,
-            path: ['provisionedIOPS'],
-          })
-        }
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Larger Disk size of at least ${formatNumber(diskSizeRequiredForIopsWithGp3)} GB required. Current max is ${formatNumber(maxIopsAllowedForDiskSizeWithGp3)} IOPS.`,
+          path: ['provisionedIOPS'],
+        })
       }
 
       if (throughput !== undefined) {
@@ -229,7 +262,7 @@ export const CreateDiskStorageSchema = ({
       if (totalSize > DISK_LIMITS[DiskType.GP3].maxStorage) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `Allocated disksize must not exceed ${formatNumber(DISK_LIMITS[DiskType.GP3].maxStorage)} GB`,
+          message: `Allocated disk size must not exceed ${formatNumber(DISK_LIMITS[DiskType.GP3].maxStorage)} GB`,
           path: ['totalSize'],
         })
       }

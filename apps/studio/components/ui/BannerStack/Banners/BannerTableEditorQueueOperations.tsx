@@ -1,18 +1,15 @@
+import { Link } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { useParams } from 'common/hooks'
 import { Badge, Button, Card, CardContent, CardHeader } from 'ui'
 
 import { BannerCard } from '../BannerCard'
 import { useBannerStack } from '../BannerStackProvider'
-import {
-  useFeaturePreviewModal,
-  useIsQueueOperationsEnabled,
-} from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useIsQueueOperationsEnabled } from '@/components/interfaces/Account/Preferences/useDashboardSettings'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 
 export const BannerTableEditorQueueOperations = () => {
   const { ref } = useParams()
-  const { selectFeaturePreview } = useFeaturePreviewModal()
   const isQueueOperationsEnabled = useIsQueueOperationsEnabled()
 
   const { dismissBanner } = useBannerStack()
@@ -31,7 +28,7 @@ export const BannerTableEditorQueueOperations = () => {
       <div className="flex flex-col gap-y-4">
         <div className="flex flex-col gap-y-2 items-start">
           <Badge variant="success" className="-ml-0.5 uppercase inline-flex items-center mb-2">
-            Preview
+            New
           </Badge>
           <Card className="text-xs w-full">
             <CardHeader className="flex flex-row gap-2 px-2 py-2">
@@ -50,8 +47,8 @@ export const BannerTableEditorQueueOperations = () => {
               </div>
 
               <div className="flex gap-2 py-0.5">
-                <span className="text-brand-link select-none font-medium">+</span>
-                <span className="text-brand-link truncate max-w-full">Blue</span>
+                <span className="text-primary select-none font-medium">+</span>
+                <span className="text-primary truncate max-w-full">Blue</span>
               </div>
             </CardContent>
           </Card>
@@ -62,12 +59,11 @@ export const BannerTableEditorQueueOperations = () => {
             Batch multiple row edits and review them before saving to your database
           </p>
         </div>
-        <Button
-          type="default"
-          className="w-min"
-          onClick={() => selectFeaturePreview(LOCAL_STORAGE_KEYS.UI_PREVIEW_QUEUE_OPERATIONS)}
-        >
-          {isQueueOperationsEnabled ? 'View' : 'Enable'} feature preview
+        <Button asChild className="w-min">
+          <Link to="/account/me" hash="dashboard">
+            {isQueueOperationsEnabled ? <span>View</span> : <span>Enable in</span>}{' '}
+            <span>preferences</span>
+          </Link>
         </Button>
       </div>
     </BannerCard>

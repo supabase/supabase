@@ -1,4 +1,5 @@
-import { proxy, snapshot, useSnapshot } from 'valtio'
+import { safeSql, type DisplayableSqlFragment } from '@supabase/pg-meta'
+import { proxy, useSnapshot } from 'valtio'
 
 type Template = {
   name: string
@@ -13,18 +14,18 @@ export type SqlError = {
 }
 
 type EditorPanelState = {
-  value: string
+  value: DisplayableSqlFragment
   templates: Template[]
   results: Record<string, unknown>[] | undefined
   error: SqlError | undefined
   initialPrompt: string
-  onChange: ((value: string) => void) | undefined
+  onChange: ((value: DisplayableSqlFragment) => void) | undefined
   activeSnippetId: string | null
   pendingReset: boolean
 }
 
-const initialState: EditorPanelState = {
-  value: '',
+const createInitialState = (): EditorPanelState => ({
+  value: safeSql``,
   templates: [],
   results: undefined,
   error: undefined,
@@ -32,11 +33,11 @@ const initialState: EditorPanelState = {
   onChange: undefined,
   activeSnippetId: null,
   pendingReset: false,
-}
+})
 
 export const editorPanelState = proxy({
-  ...initialState,
-  setValue(value: string) {
+  ...createInitialState(),
+  setValue(value: DisplayableSqlFragment) {
     editorPanelState.value = value
     editorPanelState.onChange?.(value)
     editorPanelState.setResults(undefined)
@@ -58,17 +59,15 @@ export const editorPanelState = proxy({
     editorPanelState.activeSnippetId = id
   },
   openAsNew() {
-    editorPanelState.value = ''
+    editorPanelState.value = safeSql``
     editorPanelState.results = undefined
     editorPanelState.error = undefined
     editorPanelState.pendingReset = true
   },
   reset() {
-    Object.assign(editorPanelState, initialState)
+    Object.assign(editorPanelState, createInitialState())
   },
 })
-
-export const getEditorPanelStateSnapshot = () => snapshot(editorPanelState)
 
 export const useEditorPanelStateSnapshot = (options?: Parameters<typeof useSnapshot>[1]) =>
   useSnapshot(editorPanelState, options)

@@ -3,8 +3,7 @@ import { SimpleCodeBlock } from 'ui-patterns/SimpleCodeBlock'
 
 import { Markdown } from '../Markdown'
 import { DocsButton } from '@/components/ui/DocsButton'
-import { useSendEventMutation } from '@/data/telemetry/send-event-mutation'
-import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useTrack } from '@/lib/telemetry/track'
 
 interface ResourceContentProps {
   selectedLanguage: 'js' | 'bash'
@@ -19,21 +18,10 @@ interface ResourceContentProps {
 
 const ResourceContent = ({ selectedLanguage, snippet, codeSnippets }: ResourceContentProps) => {
   const { ref: projectRef } = useParams()
-  const { data: org } = useSelectedOrganizationQuery()
-  const { mutate: sendEvent } = useSendEventMutation()
+  const track = useTrack()
 
   const handleCopy = (title: string) => {
-    sendEvent({
-      action: 'api_docs_code_copy_button_clicked',
-      properties: {
-        title,
-        selectedLanguage,
-      },
-      groups: {
-        project: projectRef ?? 'Unknown',
-        organization: org?.slug ?? 'Unknown',
-      },
-    })
+    track('api_docs_code_copy_button_clicked', { title, selectedLanguage })
   }
 
   return (
@@ -46,10 +34,9 @@ const ResourceContent = ({ selectedLanguage, snippet, codeSnippets }: ResourceCo
         {snippet.description !== undefined && (
           <div className="doc-section">
             <article className="text text-sm text-foreground-light">
-              <Markdown
-                className="max-w-none"
-                content={snippet.description.replaceAll('[ref]', projectRef ?? '_')}
-              />
+              <Markdown className="max-w-none">
+                {snippet.description.replaceAll('[ref]', projectRef ?? '_')}
+              </Markdown>
             </article>
           </div>
         )}
@@ -58,7 +45,7 @@ const ResourceContent = ({ selectedLanguage, snippet, codeSnippets }: ResourceCo
         <div key={codeSnippet.key} className="px-4 space-y-2">
           <p className="text-sm text-foreground-light">{codeSnippet.title}</p>
           <div className="codeblock-container">
-            <div className="bg rounded p-2">
+            <div className="bg rounded-sm p-2">
               <SimpleCodeBlock
                 className={selectedLanguage}
                 onCopy={() => handleCopy(codeSnippet.title)}

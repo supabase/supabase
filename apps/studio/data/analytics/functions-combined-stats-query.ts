@@ -1,16 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { operations } from 'api-types'
-import { get, handleError } from 'data/fetchers'
+
 import { analyticsKeys } from './keys'
-import { UseCustomQueryOptions } from 'types'
+import { get, handleError } from '@/data/fetchers'
+import { UseCustomQueryOptions } from '@/types'
 
 export type FunctionsCombinedStatsVariables = {
   projectRef?: string
   functionId?: string
   interval?: operations['FunctionsLogsController_getCombinedStats']['parameters']['query']['interval']
 }
-
-export type FunctionsCombinedStatsResponse = any
 
 export async function getFunctionsCombinedStats(
   { projectRef, functionId, interval }: FunctionsCombinedStatsVariables,

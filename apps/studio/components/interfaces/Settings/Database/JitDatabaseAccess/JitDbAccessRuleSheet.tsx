@@ -2,19 +2,20 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useParams } from 'common'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
+  Badge,
   Button,
-  Form_Shadcn_,
-  FormControl_Shadcn_,
-  FormField_Shadcn_,
+  Form,
+  FormControl,
+  FormField,
   ScrollArea,
-  Select_Shadcn_,
-  SelectContent_Shadcn_,
-  SelectItem_Shadcn_,
-  SelectTrigger_Shadcn_,
-  SelectValue_Shadcn_,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -22,7 +23,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from 'ui'
-import { Admonition } from 'ui-patterns'
+import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
 
@@ -36,35 +37,40 @@ import {
   createDraft,
   draftFromRule,
   getAssignableJitRoleOptions,
-  getInvalidCidrs,
+  getInvalidIpRangeRows,
   mapJitMembersToUserRules,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
+import { JitDbAccessInfo } from './JitDbAccessInfo'
 import { JitDbAccessRoleGrantFields } from './JitDbAccessRoleGrantFields'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
+import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
 import { useJitDbAccessGrantMutation } from '@/data/jit-db-access/jit-db-access-grant-mutation'
 import { useJitDbAccessMembersQuery } from '@/data/jit-db-access/jit-db-access-members-query'
+import { useJitDbAccessStatusQuery } from '@/data/jit-db-access/jit-db-access-status-query'
 import { useProjectMembersQuery } from '@/data/projects/project-members-query'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL } from '@/lib/constants'
+import { useProfile } from '@/lib/profile'
 
 const grantSchema = z.object({
   roleId: z.string(),
   enabled: z.boolean(),
+  branchesOnly: z.boolean(),
   expiryMode: z.custom<JitExpiryMode>(),
   hasExpiry: z.boolean(),
   expiry: z.string(),
-  hasIpRestriction: z.boolean(),
-  ipRanges: z.string(),
+  ipRanges: z.array(z.object({ value: z.string() })),
 })
 
 function createJitRuleSchema(mode: SheetMode, membersWithRules: Set<string>) {
   return z
     .object({
-      memberId: z.string().min(1, 'Select a member for this JIT access rule.'),
+      memberId: z.string().min(1, 'Select a member.'),
       grants: z.array(grantSchema),
     })
     .superRefine((data, ctx) => {
@@ -73,12 +79,12 @@ function createJitRuleSchema(mode: SheetMode, membersWithRules: Set<string>) {
           code: z.ZodIssueCode.custom,
           path: ['memberId'],
           message:
-            'This member already has a JIT access rule. Edit their existing rule from the list.',
+            'This member already has an access rule. Edit their existing rule from the list.',
         })
       }
 
-      const enabledGrants = data.grants.filter((g) => g.enabled)
-      if (enabledGrants.length === 0) {
+      const enabledGrantCount = data.grants.filter((g) => g.enabled).length
+      if (enabledGrantCount === 0) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['grants'],
@@ -87,19 +93,22 @@ function createJitRuleSchema(mode: SheetMode, membersWithRules: Set<string>) {
         return
       }
 
-      for (const grant of enabledGrants) {
-        const invalidCidrs = getInvalidCidrs(grant.ipRanges)
-        if (invalidCidrs.length > 0) {
-          const preview = invalidCidrs.slice(0, 3).join(', ')
-          const overflow = invalidCidrs.length > 3
+      data.grants.forEach((grant, grantIndex) => {
+        if (!grant.enabled) return
+
+        const invalidCidrs = new Set(getInvalidIpRangeRows(grant.ipRanges))
+
+        grant.ipRanges.forEach((ipRange, ipRangeIndex) => {
+          const value = ipRange.value.trim()
+          if (value.length === 0 || !invalidCidrs.has(value)) return
+
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: ['grants'],
-            message: `Invalid CIDR range${invalidCidrs.length > 1 ? 's' : ''} for role "${grant.roleId}": ${preview}${overflow ? ', ...' : ''}`,
+            path: ['grants', grantIndex, 'ipRanges', ipRangeIndex, 'value'],
+            message: 'Please enter a valid CIDR range',
           })
-          break
-        }
-      }
+        })
+      })
     })
 }
 
@@ -115,16 +124,97 @@ interface JitDbAccessRuleSheetProps {
  * the available database roles - should decouple
  */
 
-export function JitDbAccessRuleSheet({
+export function JitDbAccessRuleSheet(props: JitDbAccessRuleSheetProps) {
+  const [isViewingOwnAccess, setIsViewingOwnAccess] = useQueryState(
+    'jit_view',
+    parseAsBoolean.withDefault(false)
+  )
+  const { can: canManage } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE)
+
+  if (isViewingOwnAccess) {
+    return <JitDbAccessReadOnlySheet onClose={() => setIsViewingOwnAccess(false)} />
+  }
+  if (!canManage) return null
+  return <JitDbAccessRuleFormSheet {...props} />
+}
+
+function JitDbAccessReadOnlySheet({ onClose }: { onClose: () => void }) {
+  const { ref: projectRef } = useParams()
+  const { profile } = useProfile()
+  const { data, error, isPending } = useJitDbAccessStatusQuery({ projectRef })
+
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
+      <SheetContent
+        showClose={false}
+        size="default"
+        className="flex h-full w-full max-w-full flex-col gap-0 sm:w-[560px]! sm:max-w-[560px]"
+      >
+        <SheetHeader>
+          <SheetTitle>Member access rule</SheetTitle>
+          <SheetDescription>Your database roles and access expiry</SheetDescription>
+        </SheetHeader>
+        <ScrollArea className="flex-1">
+          <div className="flex flex-col gap-y-8 py-6">
+            <div className="px-5 sm:px-6">
+              <p className="mb-2 text-sm text-foreground-light">Member</p>
+              <p className="text-sm">{profile?.primary_email}</p>
+            </div>
+            {isPending && (
+              <p className="px-5 text-sm text-foreground-lighter sm:px-6">Loading access rule...</p>
+            )}
+            {error && (
+              <AlertError
+                className="mx-5 sm:mx-6"
+                projectRef={projectRef}
+                subject="Failed to retrieve member access status"
+                error={error}
+              />
+            )}
+            {data && !error && (
+              <>
+                {data.user_roles.length > 0 ? (
+                  <JitDbAccessInfo roles={data.user_roles} />
+                ) : (
+                  <p className="px-5 text-sm text-foreground-lighter sm:px-6">
+                    You don’t have database token access. Contact your project’s owner or
+                    administrator to request access.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        </ScrollArea>
+        <SheetFooter className="mt-auto w-full border-t py-4">
+          <Button onClick={onClose}>Close</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function JitDbAccessRuleFormSheet({
   memberOptions,
   membersWithRules,
   availableMembersForAddCount,
 }: JitDbAccessRuleSheetProps) {
   const { ref: projectRef } = useParams()
+  const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
 
   const [isNewRule, setIsNewRule] = useQueryState('jit_new', parseAsBoolean.withDefault(false))
   const [ruleIdToEdit, setRuleIdToEdit] = useQueryState('jit_edit', parseAsString)
+
+  // [Joshen] API uses DATABASE_JIT_WRITE atm to check against read access as well
+  // Opting to stay consistent, unless API changes to use DATABASE_JIT_READ
+  const { can: canUpdateJitDbAccess } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
+  )
 
   const { data: databaseRoles, isSuccess: isSuccessDatabaseRoles } = useDatabaseRolesQuery({
     projectRef,
@@ -133,9 +223,10 @@ export function JitDbAccessRuleSheet({
   const roleOptions = useMemo(() => getAssignableJitRoleOptions(databaseRoles), [databaseRoles])
   const roleIds = useMemo(() => roleOptions.map((role) => role.id), [roleOptions])
 
-  const { data: jitMembers, isSuccess: isSuccessJitMembers } = useJitDbAccessMembersQuery({
-    projectRef,
-  })
+  const { data: jitMembers, isSuccess: isSuccessJitMembers } = useJitDbAccessMembersQuery(
+    { projectRef },
+    { enabled: canUpdateJitDbAccess }
+  )
   const { data: projectMembers, isSuccess: isSuccessProjectMembers } = useProjectMembersQuery({
     projectRef,
   })
@@ -144,7 +235,7 @@ export function JitDbAccessRuleSheet({
     [jitMembers, projectMembers, roleOptions]
   )
   const user = users.find((x) => x.id === ruleIdToEdit)
-  const mode: SheetMode = !!user ? 'edit' : 'add'
+  const mode: SheetMode = user ? 'edit' : 'add'
 
   const isDataReady = isSuccessDatabaseRoles && isSuccessJitMembers && isSuccessProjectMembers
   const open = isNewRule || (!!ruleIdToEdit && !!user)
@@ -158,7 +249,7 @@ export function JitDbAccessRuleSheet({
     defaultValues,
     resolver: zodResolver(FormSchema),
   })
-  const grants = form.watch('grants')
+  const grants = useWatch({ control: form.control, name: 'grants' })
 
   const onCloseSheet = () => {
     setIsNewRule(false)
@@ -176,13 +267,13 @@ export function JitDbAccessRuleSheet({
 
   const { mutate: grantUserAccess, isPending: isSubmitting } = useJitDbAccessGrantMutation({
     onSuccess: () => {
-      toast.success(
-        mode === 'edit' ? 'Successfully updated user access' : 'Successfully granted user access'
-      )
+      toast.success(mode === 'edit' ? 'Member access rule updated' : 'Member access rule created')
       onCloseSheet()
     },
     onError: (error) => {
-      toast.error(`Failed to ${mode === 'edit' ? 'update' : 'grant'} user access: ${error.message}`)
+      toast.error(
+        `Failed to ${mode === 'edit' ? 'update' : 'create'} member access rule: ${error.message}`
+      )
     },
   })
 
@@ -205,7 +296,7 @@ export function JitDbAccessRuleSheet({
 
   useEffect(() => {
     if (!!ruleIdToEdit && isDataReady && !user) {
-      toast('Access rule cannot be found')
+      toast('Member access rule could not be found')
       setRuleIdToEdit(null)
     }
   }, [isDataReady, ruleIdToEdit, setRuleIdToEdit, user])
@@ -221,66 +312,71 @@ export function JitDbAccessRuleSheet({
         <SheetContent
           showClose={false}
           size="default"
-          className="flex h-full w-full max-w-full flex-col gap-0 sm:!w-[560px] sm:max-w-[560px]"
+          className="flex h-full w-full max-w-full flex-col gap-0 sm:w-[560px]! sm:max-w-[560px]"
         >
           <SheetHeader>
             <SheetTitle>
-              {mode === 'edit' ? 'Edit JIT access rule' : 'New JIT access rule'}
+              {mode === 'edit' ? 'Edit member access rule' : 'New member access rule'}
             </SheetTitle>
             <SheetDescription className="sr-only">
-              Configure which database roles a user can request with JIT access.
+              Choose which database roles this member can use and when their access expires.
             </SheetDescription>
           </SheetHeader>
 
-          <Form_Shadcn_ {...form}>
+          <Form {...form}>
             <ScrollArea className="flex-1 max-h-[calc(100vh-116px)]">
               <div className="space-y-8 px-5 py-6 sm:px-6">
-                <FormField_Shadcn_
+                <FormField
                   control={form.control}
                   name="memberId"
                   render={({ field }) => (
                     <FormItemLayout layout="vertical" label="Member">
-                      <FormControl_Shadcn_>
-                        <Select_Shadcn_
+                      <FormControl>
+                        <Select
                           value={field.value}
                           disabled={
                             mode === 'edit' || (mode === 'add' && availableMembersForAddCount === 0)
                           }
                           onValueChange={field.onChange}
                         >
-                          <SelectTrigger_Shadcn_>
-                            <SelectValue_Shadcn_ placeholder="Select a member" />
-                          </SelectTrigger_Shadcn_>
-                          <SelectContent_Shadcn_>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a member" />
+                          </SelectTrigger>
+                          <SelectContent>
                             {memberOptions.map((member) => (
-                              <SelectItem_Shadcn_ key={member.id} value={member.id}>
-                                {member.name ? (
-                                  <>
-                                    {member.name}{' '}
-                                    <span className="text-foreground-lighter">
-                                      ({member.email})
-                                    </span>
-                                  </>
-                                ) : (
-                                  member.email
-                                )}
-                              </SelectItem_Shadcn_>
+                              <SelectItem key={member.id} value={member.id}>
+                                <span className="inline-flex items-center gap-x-2">
+                                  <span>
+                                    {member.name ? (
+                                      <>
+                                        {member.name}{' '}
+                                        <span className="text-foreground-lighter">
+                                          ({member.email})
+                                        </span>
+                                      </>
+                                    ) : (
+                                      member.email
+                                    )}
+                                  </span>
+                                  {member.id === profile?.gotrue_id && <Badge>You</Badge>}
+                                </span>
+                              </SelectItem>
                             ))}
-                          </SelectContent_Shadcn_>
-                        </Select_Shadcn_>
-                      </FormControl_Shadcn_>
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
 
                       {mode === 'add' && availableMembersForAddCount === 0 && (
                         <p className="mt-2 text-foreground-lighter">
-                          All project members already have JIT access rules. Edit an existing rule
-                          from the table above.
+                          All project members already have access rules. Edit an existing rule from
+                          the table above.
                         </p>
                       )}
                     </FormItemLayout>
                   )}
                 />
 
-                <FormField_Shadcn_
+                <FormField
                   control={form.control}
                   name="grants"
                   render={() => (
@@ -296,14 +392,14 @@ export function JitDbAccessRuleSheet({
                           >
                             custom Postgres roles
                           </InlineLink>{' '}
-                          with narrow permissions to reduce the impact of direct database access.
+                          with narrow permissions to limit what each member can do in the database.
                         </>
                       }
                     >
                       {grants.length === 0 ? (
                         <Admonition
                           type="note"
-                          title="No assignable roles found"
+                          description="No assignable roles found."
                           className="bg-background"
                         />
                       ) : (
@@ -311,6 +407,8 @@ export function JitDbAccessRuleSheet({
                           {grants.map((grant, index) => (
                             <div key={grant.roleId} className={index > 0 ? 'border-t' : ''}>
                               <JitDbAccessRoleGrantFields
+                                control={form.control}
+                                grantIndex={index}
                                 role={{ id: grant.roleId, label: grant.roleId }}
                                 grant={grant}
                                 onChange={(next) => updateGrant(grant.roleId, () => next)}
@@ -324,14 +422,14 @@ export function JitDbAccessRuleSheet({
                 />
               </div>
             </ScrollArea>
-          </Form_Shadcn_>
+          </Form>
 
           <SheetFooter className="mt-auto w-full border-t py-4">
-            <Button type="default" onClick={confirmOnClose} disabled={isSubmitting}>
+            <Button onClick={confirmOnClose} disabled={isSubmitting}>
               Cancel
             </Button>
             <Button
-              type="primary"
+              variant="primary"
               onClick={form.handleSubmit(handleSaveRule)}
               loading={isSubmitting}
             >

@@ -1,25 +1,7 @@
-import { SIDEBAR_KEYS } from 'components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
-import { AiAssistantDropdown } from 'components/ui/AiAssistantDropdown'
-import AlertError from 'components/ui/AlertError'
-import useLogsQuery from 'hooks/analytics/useLogsQuery'
-import { ExternalLink } from 'lucide-react'
-import { useRouter } from 'next/router'
-import { Fragment, useMemo } from 'react'
-import { useAiAssistantStateSnapshot } from 'state/ai-assistant-state'
-import { useSidebarManagerSnapshot } from 'state/sidebar-manager-state'
-import {
-  Badge,
-  Button,
-  Card,
-  cn,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'ui'
-import { PageContainer } from 'ui-patterns/PageContainer'
+import { useNavigate } from '@tanstack/react-router'
+import { CheckIcon, ExternalLinkIcon, EyeIcon } from 'lucide-react'
+import { useMemo } from 'react'
+import { Button, Card } from 'ui'
 import {
   PageSection,
   PageSectionAside,
@@ -28,235 +10,185 @@ import {
   PageSectionSummary,
   PageSectionTitle,
 } from 'ui-patterns/PageSection'
-import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import {
-  buildGroupAssistantPrompt,
-  formatLogTimestamp,
-  formatSingleLineMessage,
-  getFunctionRuntimeLogsSql,
-  getRecentErrorGroups,
-  getRecentErrorGroupsBase,
-  getRecentErrorInvocationsSql,
-  getRelatedExecutionIds,
-  getStatusBadgeVariant,
-  toAlertError,
-  type RecentErrorGroup,
+  EDGE_FUNCTION_LOGS_VIEW,
+  getEdgeFunctionLogsScope,
+  getEdgeFunctionLogsUrl,
+  getLegacyEdgeFunctionLogsUrl,
+} from './EdgeFunctionOverview.utils'
+import {
+  getSinceLastDeployInvocationPhrase,
+  getSinceLastDeployLogRange,
 } from './EdgeFunctionRecentErrors.utils'
+import { EdgeFunctionRecentErrorsActions } from './EdgeFunctionRecentErrorsActions'
+import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { EmbeddedLogsTable } from '@/components/interfaces/UnifiedLogs/components/EmbeddedLogsTable'
+import type { ColumnSchema } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.schema'
+import {
+  createUnifiedLogsSearch,
+  getFacetValueCount,
+  getUniqueLogRows,
+} from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
+import { useUnifiedLogsCountQuery } from '@/data/logs/unified-logs-count-query'
+import { useUnifiedLogsInfiniteQuery } from '@/data/logs/unified-logs-infinite-query'
+import { navigateToUrl } from '@/lib/navigation'
+
+const ERROR_LOG_FILTERS = ['level:eq:error']
+
+const MAX_VISIBLE_ERRORS = 5
 
 interface EdgeFunctionRecentErrorsProps {
   functionId?: string
   functionSlug?: string
   projectRef?: string
-  isoTimestampStart?: string
-  isoTimestampEnd?: string
+  updatedAt?: string | number
 }
 
 export const EdgeFunctionRecentErrors = ({
   functionId,
   functionSlug,
   projectRef,
-  isoTimestampStart,
-  isoTimestampEnd,
+  updatedAt,
 }: EdgeFunctionRecentErrorsProps) => {
-  const router = useRouter()
-  const { openSidebar } = useSidebarManagerSnapshot()
-  const aiAssistant = useAiAssistantStateSnapshot()
-
-  const isQueryEnabled = Boolean(projectRef && functionId)
-  const recentErrorInvocationsSql = useMemo(
-    () => getRecentErrorInvocationsSql(functionId),
-    [functionId]
+  const navigate = useNavigate()
+  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
+  const { isoTimestampStart, isoTimestampEnd } = useMemo(
+    () => getSinceLastDeployLogRange(updatedAt),
+    [updatedAt]
   )
 
-  const {
-    logData: recentErrorInvocations,
-    isLoading: isLoadingRecentErrorInvocations,
-    error: recentErrorInvocationsError,
-  } = useLogsQuery(
-    projectRef as string,
-    {
-      sql: recentErrorInvocationsSql,
-      iso_timestamp_start: isoTimestampStart,
-      iso_timestamp_end: isoTimestampEnd,
-    },
-    isQueryEnabled
+  const { errorsSearch, countsSearch } = useMemo(() => {
+    const scope = functionId ? getEdgeFunctionLogsScope(functionId) : undefined
+    const date =
+      isoTimestampStart && isoTimestampEnd
+        ? [new Date(isoTimestampStart), new Date(isoTimestampEnd)]
+        : null
+    return {
+      errorsSearch: createUnifiedLogsSearch({ filter: ERROR_LOG_FILTERS, date }, scope),
+
+      countsSearch: createUnifiedLogsSearch({ date }, scope),
+    }
+  }, [functionId, isoTimestampStart, isoTimestampEnd])
+  const isQueryEnabled = Boolean(projectRef && functionId && isoTimestampStart)
+
+  const { data, error, isError, isPending, isFetching } = useUnifiedLogsInfiniteQuery(
+    { projectRef, search: errorsSearch, pageSize: MAX_VISIBLE_ERRORS },
+    { enabled: isQueryEnabled, placeholderData: undefined }
+  )
+  const { data: counts } = useUnifiedLogsCountQuery(
+    { projectRef, search: countsSearch },
+    { enabled: isQueryEnabled }
   )
 
-  const recentErrorGroupsBase = useMemo(
-    () => getRecentErrorGroupsBase(recentErrorInvocations),
-    [recentErrorInvocations]
-  )
+  const rows = useMemo(() => getUniqueLogRows<ColumnSchema>(data?.pages), [data?.pages])
 
-  const relatedExecutionIds = useMemo(
-    () => getRelatedExecutionIds(recentErrorGroupsBase),
-    [recentErrorGroupsBase]
-  )
+  const errorCount = counts ? getFacetValueCount(counts.facets, 'level', 'error') : rows.length
+  const hiddenErrorCount = Math.max(errorCount - rows.length, 0)
+  const invocationCount = counts
+    ? getFacetValueCount(counts.facets, 'log_type', 'edge function')
+    : undefined
 
-  const functionRuntimeLogsSql = useMemo(
-    () => getFunctionRuntimeLogsSql({ functionId, executionIds: relatedExecutionIds }),
-    [functionId, relatedExecutionIds]
-  )
-
-  const {
-    logData: functionRuntimeLogs,
-    isLoading: isLoadingFunctionRuntimeLogs,
-    error: functionRuntimeLogsError,
-  } = useLogsQuery(
-    projectRef as string,
-    {
-      sql: functionRuntimeLogsSql,
-      iso_timestamp_start: isoTimestampStart,
-      iso_timestamp_end: isoTimestampEnd,
-    },
-    Boolean(projectRef && functionRuntimeLogsSql)
-  )
-  const queryError =
-    toAlertError(recentErrorInvocationsError) ?? toAlertError(functionRuntimeLogsError)
-
-  const recentErrorGroups = useMemo(
-    () => getRecentErrorGroups({ recentErrorGroupsBase, functionRuntimeLogs }),
-    [functionRuntimeLogs, recentErrorGroupsBase]
-  )
-
-  const handleOpenAssistant = (group: RecentErrorGroup) => {
-    openSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
-    aiAssistant.newChat({
-      name: `Investigate ${functionSlug ?? 'error'}`,
-      initialMessage: buildGroupAssistantPrompt(group, functionSlug),
-    })
+  const getLogsUrl = (row?: ColumnSchema) => {
+    const target = {
+      projectRef: projectRef ?? '',
+      functionSlug: functionSlug ?? '',
+      start: isoTimestampStart,
+      end: isoTimestampEnd,
+      logId: row?.id,
+    }
+    if (isUnifiedLogsEnabled) {
+      return getEdgeFunctionLogsUrl({ ...target, filters: ERROR_LOG_FILTERS })
+    }
+    const tab = row?.log_type === 'edge function' ? 'invocations' : 'logs'
+    return getLegacyEdgeFunctionLogsUrl({ ...target, tab })
   }
+  const handleOpenLogs = () => void navigateToUrl(navigate, getLogsUrl())
+  const handleOpenLog = (logId: string) => {
+    void navigateToUrl(navigate, getLogsUrl(rows.find((row) => row.id === logId)))
+  }
+
+  const isLoading = !functionId || (isQueryEnabled && isPending)
+  const hasNoErrors = !isLoading && !isError && rows.length === 0
 
   return (
     <PageSection>
+      <PageSectionMeta>
+        <PageSectionSummary>
+          <PageSectionTitle>Errors in the last 24h</PageSectionTitle>
+        </PageSectionSummary>
+        <PageSectionAside>
+          <EdgeFunctionRecentErrorsActions rows={rows} omittedCount={hiddenErrorCount} />
+          <Button size="tiny" icon={<ExternalLinkIcon size={14} />} onClick={handleOpenLogs}>
+            View logs
+          </Button>
+        </PageSectionAside>
+      </PageSectionMeta>
       <PageSectionContent>
-        <PageContainer size="full">
-          <div className="flex flex-col gap-6">
-            <PageSectionMeta>
-              <PageSectionSummary>
-                <PageSectionTitle>Recent Failed Invocations</PageSectionTitle>
-              </PageSectionSummary>
-              <PageSectionAside>
-                <Button
-                  type="default"
-                  size="tiny"
-                  icon={<ExternalLink size={14} />}
-                  onClick={() =>
-                    router.push(`/project/${projectRef}/functions/${functionSlug}/logs`)
-                  }
-                >
-                  View logs
-                </Button>
-              </PageSectionAside>
-            </PageSectionMeta>
-
-            {recentErrorInvocationsError || functionRuntimeLogsError ? (
-              <AlertError
-                error={queryError}
-                subject="Failed to retrieve recent edge function errors"
-              />
-            ) : isLoadingRecentErrorInvocations || isLoadingFunctionRuntimeLogs ? (
-              <GenericSkeletonLoader />
-            ) : recentErrorGroups.length === 0 ? (
-              <div className="rounded-md border border-dashed px-4 py-6 text-sm text-foreground-light">
-                Recent runtime errors will appear here when this function returns a 5xx response.
+        {hasNoErrors && (
+          <div className="rounded-md border border-dashed px-5 py-6 text-sm text-foreground-light">
+            <div className="flex items-start gap-3">
+              {invocationCount !== undefined && invocationCount > 0 && (
+                <CheckIcon
+                  size={16}
+                  strokeWidth={1.5}
+                  className="mt-0.5 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+              )}
+              {invocationCount === 0 && (
+                <EyeIcon
+                  size={16}
+                  strokeWidth={1.5}
+                  className="mt-0.5 shrink-0 text-foreground-muted"
+                  aria-hidden="true"
+                />
+              )}
+              <div>
+                {invocationCount !== undefined ? (
+                  <>
+                    There {invocationCount === 1 ? 'has' : 'have'} <span>been</span>{' '}
+                    <span className="text-foreground">
+                      {getSinceLastDeployInvocationPhrase(invocationCount)}
+                    </span>{' '}
+                    <span>since last deploy and no errors.</span>
+                  </>
+                ) : (
+                  'Runtime errors since the last deploy will appear here when this function returns a 5xx response.'
+                )}
               </div>
-            ) : (
-              <Card className="p-0 overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Error</TableHead>
-                      <TableHead>Count</TableHead>
-                      <TableHead>Last Seen</TableHead>
-                      <TableHead>Method</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Duration</TableHead>
-                      <TableHead className="text-right">Assistant</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {recentErrorGroups.map((group) => (
-                      <Fragment key={group.message}>
-                        <TableRow key={`${group.message}-summary`}>
-                          <TableCell className="max-w-[420px]">
-                            <span
-                              className="block truncate whitespace-nowrap text-foreground"
-                              title={formatSingleLineMessage(group.message)}
-                            >
-                              {formatSingleLineMessage(group.message)}
-                            </span>
-                          </TableCell>
-                          <TableCell className="text-foreground-light">{group.count}</TableCell>
-                          <TableCell className="text-foreground-light">
-                            {formatLogTimestamp(group.lastSeen, 'relative')}
-                          </TableCell>
-                          <TableCell className="text-foreground-light">
-                            {group.lastMethod ?? '-'}
-                          </TableCell>
-                          <TableCell>
-                            {group.lastStatusCode ? (
-                              <Badge
-                                variant={getStatusBadgeVariant(group.lastStatusCode)}
-                                className="font-mono"
-                              >
-                                {group.lastStatusCode}
-                              </Badge>
-                            ) : (
-                              <Badge variant="destructive" className="font-mono">
-                                Error
-                              </Badge>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-foreground-light">
-                            {group.executionTime ?? '-'}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end">
-                              <AiAssistantDropdown
-                                label="Ask Assistant"
-                                size="tiny"
-                                buildPrompt={() => buildGroupAssistantPrompt(group, functionSlug)}
-                                onOpenAssistant={() => handleOpenAssistant(group)}
-                              />
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                        <TableRow key={`${group.message}-logs`} className="bg-surface-100/30">
-                          <TableCell colSpan={7} className="p-0">
-                            <div className="max-h-64 overflow-auto bg-surface-75 py-3 text-foreground-light">
-                              {group.logs.length === 0 ? (
-                                <div className="px-4">
-                                  No related runtime logs found for this error group.
-                                </div>
-                              ) : (
-                                group.logs.map((log) => (
-                                  <div
-                                    key={log.key}
-                                    className={cn(
-                                      'break-words px-4',
-                                      log.level === 'error'
-                                        ? 'bg-destructive-300 font-mono text-destructive'
-                                        : 'text-foreground-light'
-                                    )}
-                                  >
-                                    [{formatLogTimestamp(log.lastSeen, 'time')}] [
-                                    {log.level.toUpperCase()}] [{log.count}x]{' '}
-                                    {formatSingleLineMessage(log.message)}
-                                  </div>
-                                ))
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      </Fragment>
-                    ))}
-                  </TableBody>
-                </Table>
-              </Card>
-            )}
+            </div>
           </div>
-        </PageContainer>
+        )}
+
+        {!hasNoErrors && (
+          <Card className="overflow-hidden">
+            <EmbeddedLogsTable
+              rows={rows}
+              isLoading={isLoading}
+              isFetching={isFetching}
+              error={error}
+              isError={isError}
+              onRowClick={handleOpenLog}
+              skeletonRowCount={MAX_VISIBLE_ERRORS}
+              columnPreferencesKey={EDGE_FUNCTION_LOGS_VIEW.columnPreferencesKey}
+              footer={
+                hiddenErrorCount > 0 && (
+                  <div className="px-0.5 py-0.5">
+                    <Button
+                      variant="text"
+                      size="tiny"
+                      className="text-foreground-lighter"
+                      onClick={handleOpenLogs}
+                    >
+                      +{hiddenErrorCount.toLocaleString('en-US')} more
+                    </Button>
+                  </div>
+                )
+              }
+            />
+          </Card>
+        )}
       </PageSectionContent>
     </PageSection>
   )

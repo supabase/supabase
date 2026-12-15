@@ -37,12 +37,12 @@ describe('api/self-hosted/functions/index', () => {
       expect(util.assertSelfHosted).toHaveBeenCalled()
     })
 
-    it('should throw error if EDGE_FUNCTIONS_MANAGEMENT_FOLDER is not set', () => {
+    it('should create a store without a folder if EDGE_FUNCTIONS_MANAGEMENT_FOLDER is not set', () => {
       delete process.env.EDGE_FUNCTIONS_MANAGEMENT_FOLDER
 
-      expect(() => getFunctionsArtifactStore()).toThrow(
-        'EDGE_FUNCTIONS_MANAGEMENT_FOLDER is required'
-      )
+      getFunctionsArtifactStore()
+
+      expect(fileSystemStore.FileSystemFunctionsArtifactStore).toHaveBeenCalledWith(undefined)
     })
 
     it('should create FileSystemFunctionsArtifactStore with correct path', () => {
@@ -62,9 +62,9 @@ describe('api/self-hosted/functions/index', () => {
         getFunctionBySlug: vi.fn(),
         getFileEntriesBySlug: vi.fn(),
       }
-      vi.mocked(fileSystemStore.FileSystemFunctionsArtifactStore).mockReturnValue(
-        mockInstance as any
-      )
+      vi.mocked(fileSystemStore.FileSystemFunctionsArtifactStore).mockImplementation(function () {
+        return mockInstance as any
+      })
       process.env.EDGE_FUNCTIONS_MANAGEMENT_FOLDER = '/tmp/test'
 
       const result = getFunctionsArtifactStore()

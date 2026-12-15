@@ -1,36 +1,11 @@
-import { PermissionAction, SupportCategories } from '@supabase/shared-types/out/constants'
+import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { useParams } from 'common'
-import { Loader2 } from 'lucide-react'
-import Link from 'next/link'
+import { Loader2Icon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  Button,
-  Card,
-  CardContent,
-  Switch,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from 'ui'
-import {
-  PageSection,
-  PageSectionContent,
-  PageSectionMeta,
-  PageSectionSummary,
-  PageSectionTitle,
-} from 'ui-patterns'
-import { Admonition } from 'ui-patterns/admonition'
-import { FormLayout } from 'ui-patterns/form/Layout/FormLayout'
+import { Button, Card, CardContent, Switch, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
 
 import type { JitUserRule, SheetMode } from './JitDbAccess.types'
 import {
@@ -38,13 +13,18 @@ import {
   getJitMemberOptions,
   mapJitMembersToUserRules,
 } from './JitDbAccess.utils'
+import { JitDbAccessApps } from './JitDbAccessApps'
 import { JitDbAccessDeleteDialog } from './JitDbAccessDeleteDialog'
 import { JitDbAccessRuleSheet } from './JitDbAccessRuleSheet'
 import { JitDbAccessRulesTable } from './JitDbAccessRulesTable'
+import { JitDbAccessToggleDialog } from './JitDbAccessToggleDialog'
+import { useAuthorizedAppsReview } from './useAuthorizedAppsReview'
+import { SSLEnforcementConfirmDialog } from '@/components/interfaces/Settings/Database/SSLEnforcementConfirmDialog'
+import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
-import AlertError from '@/components/ui/AlertError'
-import { DocsButton } from '@/components/ui/DocsButton'
-import { InlineLinkClassName } from '@/components/ui/InlineLink'
+import { AlertError } from '@/components/ui/AlertError'
+import { DynamicLink } from '@/components/ui/DynamicLink'
+import { InlineLink, InlineLinkClassName } from '@/components/ui/InlineLink'
 import { useDatabaseRolesQuery } from '@/data/database-roles/database-roles-query'
 import { useJitDbAccessMembersQuery } from '@/data/jit-db-access/jit-db-access-members-query'
 import { useJitDbAccessQuery } from '@/data/jit-db-access/jit-db-access-query'
@@ -52,21 +32,45 @@ import { useJitDbAccessRevokeMutation } from '@/data/jit-db-access/jit-db-access
 import { useJitDbAccessUpdateMutation } from '@/data/jit-db-access/jit-db-access-update-mutation'
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
 import { useProjectMembersQuery } from '@/data/projects/project-members-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { useSSLEnforcementUpdateMutation } from '@/data/ssl-enforcement/ssl-enforcement-update-mutation'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { DOCS_URL } from '@/lib/constants'
+import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 
 export const JitDbAccessConfiguration = () => {
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: organization } = useSelectedOrganizationQuery()
+  const parentProjectRef = project?.parent_project_ref
+
+  const {
+    apps,
+    error: appsError,
+    isError: isErrorApps,
+    canReadApps,
+    isCheckingApps,
+  } = useAuthorizedAppsReview({
+    slug: organization?.slug,
+    projectRef: ref,
+    parentProjectRef,
+  })
 
   const [enabled, setEnabled] = useState(false)
   const [, setShowCreateRuleSheet] = useQueryState('jit_new', parseAsBoolean.withDefault(false))
   const [ruleIdToEdit, setRuleIdToEdit] = useQueryState('jit_edit', parseAsString)
-  const [showEnableJitDialog, setShowEnableJitDialog] = useState(false)
+  const [pendingJitEnabled, setPendingJitEnabled] = useState<boolean | null>(null)
+  const [toggleJitError, setToggleJitError] = useState<string | null>(null)
   const [selectedUserToDelete, setSelectedUserToDelete] = useState<JitUserRule | null>(null)
+  const [deleteRuleError, setDeleteRuleError] = useState<string | null>(null)
+
+  const { can: canUpdateSSLEnforcement } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_SSL_CONFIG_WRITE
+  )
+
+  const { can: canUpdateJitDbAccess } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE
+  )
 
   const {
     data: jitDbAccessConfiguration,
@@ -81,7 +85,7 @@ export const JitDbAccessConfiguration = () => {
     error: jitMembersError,
     isError: isErrorJitMembers,
     isLoading: isLoadingJitMembers,
-  } = useJitDbAccessMembersQuery({ projectRef: ref })
+  } = useJitDbAccessMembersQuery({ projectRef: ref }, { enabled: canUpdateJitDbAccess })
 
   const { data: projectMembers, isLoading: isLoadingProjectMembers } = useProjectMembersQuery({
     projectRef: ref,
@@ -95,61 +99,61 @@ export const JitDbAccessConfiguration = () => {
     connectionString: project?.connectionString,
   })
 
-  const { can: canUpdateJitDbAccess } = useAsyncCheckPermissions(
-    PermissionAction.UPDATE,
-    'projects',
-    { resource: { project_id: project?.id } }
-  )
-
-  const { mutate: updateJitDbAccess, isPending: isUpdatingJitDbAccess } =
+  const { mutateAsync: updateJitDbAccess, isPending: isUpdatingJitDbAccess } =
     useJitDbAccessUpdateMutation({
       onSuccess: (_, variables) => {
         const nextEnabled = variables.requestedConfig.state === 'enabled'
 
         if (nextEnabled) {
-          toast.success('JIT access enabled')
+          toast.success('Database token access enabled')
         } else {
           toast.success(
             activeRuleCount > 0
-              ? `JIT access disabled. ${activeRuleCount} configured member${activeRuleCount === 1 ? '' : 's'} can no longer request temporary database access.`
-              : 'JIT access disabled'
+              ? `Database token access disabled. ${activeRuleCount} member${activeRuleCount === 1 ? '' : 's'} with existing rules can no longer connect to this database using access tokens.`
+              : 'Database token access disabled'
           )
         }
       },
+      onError: () => {},
+    })
+
+  const { mutateAsync: enableSSLEnforcement, isPending: isEnablingSSLEnforcement } =
+    useSSLEnforcementUpdateMutation({
+      onSuccess: () => {
+        toast.success('Successfully enabled SSL enforcement')
+      },
       onError: (error) => {
-        setEnabled(initialIsEnabled ?? false)
-        toast.error(`Failed to update just-in-time (JIT) database access: ${error.message}`)
+        toast.error(`Failed to enable SSL enforcement: ${error.message}`)
       },
     })
 
-  const { mutate: revokeUserAccess, isPending: isRevokingAccess } = useJitDbAccessRevokeMutation({
-    onSuccess: (_, variables) => {
-      toast.success('Successfully revoked user access')
-      setSelectedUserToDelete(null)
-      if (ruleIdToEdit === variables.userId) resetSheetState()
-    },
-    onError: (error) => {
-      toast.error(`Failed to revoke user access: ${error.message}`)
-    },
-  })
+  const handleEnableSSLEnforcement = async () => {
+    if (!ref) return console.error('Project ref is required')
+    await enableSSLEnforcement({ projectRef: ref, requestedConfig: { database: true } })
+  }
+
+  const { mutateAsync: revokeUserAccess, isPending: isRevokingAccess } =
+    useJitDbAccessRevokeMutation({
+      onSuccess: (_, variables) => {
+        toast.success('Member access rule deleted')
+        setSelectedUserToDelete(null)
+        if (ruleIdToEdit === variables.userId) resetSheetState()
+      },
+      onError: () => {},
+    })
 
   const isMutating = isUpdatingJitDbAccess || isRevokingAccess
   const disableRuleActions = isMutating || isLoadingDatabaseRoles || isLoadingOrganizationMembers
   const isRulesLoading = isLoadingJitMembers || isLoadingProjectMembers
 
   const initialIsEnabled =
-    isSuccessConfiguration &&
-    !!jitDbAccessConfiguration &&
-    'appliedSuccessfully' in jitDbAccessConfiguration &&
-    jitDbAccessConfiguration.appliedSuccessfully &&
-    'state' in jitDbAccessConfiguration &&
-    (jitDbAccessConfiguration as { state: string }).state === 'enabled'
-
-  const hasAccessToJitDbAccess = !(
-    jitDbAccessConfiguration !== undefined &&
-    'isUnavailable' in jitDbAccessConfiguration &&
-    jitDbAccessConfiguration.isUnavailable
-  )
+    jitDbAccessConfiguration?.state === 'enabled'
+      ? jitDbAccessConfiguration?.appliedSuccessfully
+      : false
+  const isJitDbAccessUnavailable = jitDbAccessConfiguration?.state === 'unavailable'
+  const unavailableReason = isJitDbAccessUnavailable
+    ? jitDbAccessConfiguration.unavailableReason
+    : undefined
 
   const roleOptions = useMemo(() => getAssignableJitRoleOptions(databaseRoles), [databaseRoles])
 
@@ -193,44 +197,50 @@ export const JitDbAccessConfiguration = () => {
     ]
   }, [sheetMode, availableMembersForAdd, allMembers, editingUser])
 
-  const activeRuleCount = useMemo(
-    () => users.filter((user) => user.status.active > 0).length,
-    [users]
-  )
+  const activeUsers = users.filter((user) => user.status.active > 0)
+  const activeRuleCount = activeUsers.length
 
   const resetSheetState = () => {
     setShowCreateRuleSheet(false)
     setRuleIdToEdit(null)
   }
 
-  const submitJitToggle = (nextEnabled: boolean) => {
-    if (!ref) return console.error('Project ref is required')
+  const getErrorMessage = (error: unknown) =>
+    error instanceof Error ? error.message : 'An unknown error occurred'
+
+  const submitJitToggle = async (nextEnabled: boolean) => {
+    if (!ref) throw new Error('Project ref is required')
 
     setEnabled(nextEnabled)
-    updateJitDbAccess({
-      projectRef: ref,
-      requestedConfig: { state: nextEnabled ? 'enabled' : 'disabled' },
-    })
+
+    try {
+      await updateJitDbAccess({
+        projectRef: ref,
+        requestedConfig: { state: nextEnabled ? 'enabled' : 'disabled' },
+      })
+    } catch (error) {
+      setEnabled(initialIsEnabled ?? false)
+      throw error
+    }
   }
 
   const handleJitToggleChange = (checked: boolean) => {
-    if (!hasAccessToJitDbAccess || !canUpdateJitDbAccess) return
-
-    if (checked && !enabled) {
-      if (activeRuleCount > 0) {
-        return setShowEnableJitDialog(true)
-      }
-      return submitJitToggle(true)
-    }
-
-    if (!checked && enabled) {
-      submitJitToggle(false)
-    }
+    if (isJitDbAccessUnavailable || !canUpdateJitDbAccess || isCheckingApps) return
+    setToggleJitError(null)
+    setPendingJitEnabled(checked)
   }
 
-  const handleConfirmEnableJit = () => {
-    setShowEnableJitDialog(false)
-    submitJitToggle(true)
+  const handleConfirmJitToggle = async () => {
+    if (pendingJitEnabled === null) return
+    if (isCheckingApps) throw new Error('Wait until authorized app access has been checked.')
+    setToggleJitError(null)
+
+    try {
+      await submitJitToggle(pendingJitEnabled)
+    } catch (error) {
+      setToggleJitError(getErrorMessage(error))
+      throw error
+    }
   }
 
   const openAddRuleSheet = () => {
@@ -247,23 +257,61 @@ export const JitDbAccessConfiguration = () => {
 
   const openDeleteDialog = (user: JitUserRule) => {
     if (!canUpdateJitDbAccess) return
+    setDeleteRuleError(null)
     setSelectedUserToDelete(user)
   }
 
-  const handleConfirmDelete = () => {
-    if (!ref) return console.error('Project ref is required')
-    if (!selectedUserToDelete) return toast.error('User is required')
-    revokeUserAccess({ projectRef: ref, userId: selectedUserToDelete.memberId })
+  const handleConfirmDelete = async () => {
+    setDeleteRuleError(null)
+
+    try {
+      if (!ref) throw new Error('Project ref is required')
+      if (!selectedUserToDelete) throw new Error('User is required')
+
+      await revokeUserAccess({ projectRef: ref, userId: selectedUserToDelete.memberId })
+    } catch (error) {
+      setDeleteRuleError(getErrorMessage(error))
+      throw error
+    }
   }
 
-  const switchDisabled = isLoadingConfiguration || isUpdatingJitDbAccess || !canUpdateJitDbAccess
-  const switchTooltipText = !canUpdateJitDbAccess ? 'Additional permissions required' : undefined
+  const switchDisabled =
+    isLoadingConfiguration ||
+    isRulesLoading ||
+    isUpdatingJitDbAccess ||
+    isErrorJitMembers ||
+    isCheckingApps ||
+    !canUpdateJitDbAccess
+  const showTokenAccessSwitch =
+    !parentProjectRef && !isErrorJitDbAccessConfiguration && !isJitDbAccessUnavailable
 
   const showToggleFailedWarning =
     isSuccessConfiguration &&
-    !!jitDbAccessConfiguration &&
-    'appliedSuccessfully' in jitDbAccessConfiguration &&
+    jitDbAccessConfiguration?.state !== 'unavailable' &&
     !jitDbAccessConfiguration.appliedSuccessfully
+
+  const getUnavailableNotice = () => {
+    if (unavailableReason === 'postgres_upgrade_required') {
+      return {
+        title: 'Postgres upgrade required',
+        description: 'Upgrade to Postgres 17 or later to use token access.',
+      }
+    }
+    if (unavailableReason === 'ssl_enforcement_required') {
+      return {
+        title: 'SSL enforcement required',
+        description: canUpdateSSLEnforcement
+          ? 'Token access requires SSL enforcement so that database connections are encrypted.'
+          : 'Token access is unavailable because SSL enforcement is off. Contact your project’s owner or administrator to turn it on.',
+      }
+    }
+    return {
+      title: 'Database token access unavailable',
+      description:
+        'This feature is currently unavailable for this project. Contact support if you need help enabling it.',
+    }
+  }
+  const unavailableNotice = getUnavailableNotice()
 
   useEffect(() => {
     if (!isLoadingConfiguration && jitDbAccessConfiguration) {
@@ -273,124 +321,172 @@ export const JitDbAccessConfiguration = () => {
 
   return (
     <>
-      <PageSection id="jit-db-access-configuration">
-        <PageSectionMeta>
-          <PageSectionSummary>
-            <PageSectionTitle>Just-in-Time (JIT)</PageSectionTitle>
-          </PageSectionSummary>
-          <DocsButton href={`${DOCS_URL}/guides/platform/just-in-time-database-access`} />
-        </PageSectionMeta>
-
-        <PageSectionContent className="space-y-4">
-          {isErrorJitDbAccessConfiguration && (
+      <div id="jit-db-access-configuration" className="space-y-4">
+        <Card>
+          <CardContent className="flex items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <h3 id="token-access-title" className="text-sm text-foreground">
+                Token access
+              </h3>
+              <p id="token-access-description" className="text-sm text-foreground-lighter">
+                Allow members and approved OAuth apps to connect using{' '}
+                <InlineLink href={`${DOCS_URL}/guides/platform/database-token-access`}>
+                  access tokens
+                </InlineLink>
+                .
+              </p>
+            </div>
+            {showTokenAccessSwitch && (
+              <div className="flex w-fit shrink-0 items-center justify-end gap-2">
+                {(isLoadingConfiguration || isUpdatingJitDbAccess) && (
+                  <Loader2Icon
+                    className="animate-spin text-foreground-muted/50"
+                    strokeWidth={2}
+                    size={16}
+                  />
+                )}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div tabIndex={!canUpdateJitDbAccess ? 0 : undefined}>
+                      <Switch
+                        aria-labelledby="token-access-title"
+                        aria-describedby="token-access-description"
+                        aria-busy={isLoadingConfiguration || isRulesLoading || isCheckingApps}
+                        size="large"
+                        checked={enabled}
+                        onCheckedChange={handleJitToggleChange}
+                        disabled={switchDisabled}
+                      />
+                    </div>
+                  </TooltipTrigger>
+                  {!canUpdateJitDbAccess && (
+                    <TooltipContent side="bottom" className="w-64 text-center">
+                      You need additional permissions to update database token access
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              </div>
+            )}
+          </CardContent>
+          {showTokenAccessSwitch && showToggleFailedWarning && (
+            <Admonition
+              type="warning"
+              layout="horizontal"
+              title="Database token access update didn’t apply"
+              description={
+                <>
+                  The change didn’t apply. Try enabling or disabling database token access again, or{' '}
+                  <SupportLink
+                    queryParams={{
+                      category: SupportCategories.DASHBOARD_BUG,
+                      subject: 'Database token access update didn’t apply',
+                    }}
+                    className={InlineLinkClassName}
+                  >
+                    contact support
+                  </SupportLink>{' '}
+                  if the issue persists.
+                </>
+              }
+              className="mb-0 rounded-none border-0"
+            />
+          )}
+          {!parentProjectRef && !isJitDbAccessUnavailable && isErrorJitMembers && (
             <AlertError
               projectRef={ref}
-              subject="Failed to retrieve JIT database access configuration"
-              error={jitDbAccessConfigurationError as { message: string } | null}
+              subject="Failed to load member access rules"
+              error={jitMembersError}
+              className="rounded-none border-x-0 border-t-0"
             />
           )}
 
-          {!isErrorJitDbAccessConfiguration && !hasAccessToJitDbAccess && (
+          {!parentProjectRef && enabled && !isJitDbAccessUnavailable && !isUpdatingJitDbAccess && (
+            <JitDbAccessRulesTable
+              users={users}
+              isLoading={isRulesLoading}
+              canUpdate={!!canUpdateJitDbAccess}
+              disableActions={disableRuleActions}
+              allProjectMembersHaveRules={availableMembersForAdd.length === 0}
+              onAddRule={openAddRuleSheet}
+              onEditRule={openEditRuleSheet}
+              onDeleteRule={openDeleteDialog}
+            />
+          )}
+          {IS_PLATFORM && !parentProjectRef && !isJitDbAccessUnavailable && enabled && (
+            <JitDbAccessApps
+              apps={apps}
+              organizationSlug={organization?.slug}
+              isPending={isCheckingApps && !isErrorApps}
+              canRead={canReadApps}
+              error={appsError}
+            />
+          )}
+          {!parentProjectRef && !isErrorJitDbAccessConfiguration && isJitDbAccessUnavailable && (
             <Admonition
               type="note"
               layout="responsive"
-              title="Postgres upgrade required"
-              description="Just-in-time access requires a newer Postgres version. Upgrade your project’s Postgres version to enable JIT access."
+              title={unavailableNotice.title}
+              description={unavailableNotice.description}
+              className="mb-0 rounded-none border-0"
               actions={
-                ref ? (
-                  <Button type="default" asChild>
-                    <Link href={`/project/${ref}/settings/infrastructure`}>Upgrade Postgres</Link>
+                unavailableReason === 'postgres_upgrade_required' && ref ? (
+                  <Button asChild>
+                    <DynamicLink href={getServiceVersionsPath(ref)}>Upgrade Postgres</DynamicLink>
                   </Button>
-                ) : undefined
+                ) : unavailableReason === 'ssl_enforcement_required' ? (
+                  ref &&
+                  canUpdateSSLEnforcement && (
+                    <SSLEnforcementConfirmDialog
+                      isSubmitting={isEnablingSSLEnforcement}
+                      onConfirm={handleEnableSSLEnforcement}
+                    >
+                      <Button loading={isEnablingSSLEnforcement}>Enable SSL enforcement</Button>
+                    </SSLEnforcementConfirmDialog>
+                  )
+                ) : (
+                  <Button asChild>
+                    <SupportLink
+                      queryParams={{
+                        category: SupportCategories.PROBLEM,
+                        projectRef: ref,
+                        subject: unavailableNotice.title,
+                      }}
+                    >
+                      Contact support
+                    </SupportLink>
+                  </Button>
+                )
               }
             />
           )}
-
-          {!isErrorJitDbAccessConfiguration && hasAccessToJitDbAccess && (
-            <Card>
-              <CardContent className="space-y-4">
-                <FormLayout
-                  layout="flex-row-reverse"
-                  label="Enable JIT access"
-                  description="Allow configured project members to request temporary database access."
-                >
-                  <div className="flex w-fit flex-shrink-0 items-center justify-end gap-2">
-                    {(isLoadingConfiguration || isUpdatingJitDbAccess) && (
-                      <Loader2
-                        className="animate-spin text-foreground-muted/50"
-                        strokeWidth={2}
-                        size={16}
-                      />
-                    )}
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        {/* [Joshen] Added div as tooltip is messing with data state property of toggle */}
-                        <div>
-                          <Switch
-                            size="large"
-                            checked={enabled}
-                            onCheckedChange={handleJitToggleChange}
-                            disabled={switchDisabled}
-                          />
-                        </div>
-                      </TooltipTrigger>
-                      {switchTooltipText && (
-                        <TooltipContent side="bottom">{switchTooltipText}</TooltipContent>
-                      )}
-                    </Tooltip>
-                  </div>
-                </FormLayout>
-              </CardContent>
-              {showToggleFailedWarning && (
-                <Admonition
-                  type="warning"
-                  layout="horizontal"
-                  title="JIT access update failed"
-                  description={
-                    <>
-                      The change didn’t apply. Try turning JIT access on or off again, or{' '}
-                      <SupportLink
-                        queryParams={{
-                          category: SupportCategories.DASHBOARD_BUG,
-                          subject: 'JIT access was not updated successfully',
-                        }}
-                        className={InlineLinkClassName}
-                      >
-                        contact support
-                      </SupportLink>{' '}
-                      if the issue persists.
-                    </>
-                  }
-                  className="mb-0 rounded-none border-0"
-                />
-              )}
-            </Card>
+          {!parentProjectRef && isErrorJitDbAccessConfiguration && (
+            <AlertError
+              projectRef={ref}
+              subject="Failed to load database token access"
+              error={jitDbAccessConfigurationError as { message: string } | null}
+              showInstructions={false}
+              className="mb-0 rounded-none border-0"
+            />
           )}
+        </Card>
 
-          {enabled && hasAccessToJitDbAccess && !isUpdatingJitDbAccess && (
-            <>
-              {isErrorJitMembers && (
-                <AlertError
-                  projectRef={ref}
-                  subject="Failed to retrieve JIT access rules"
-                  error={jitMembersError as { message: string } | null}
-                />
-              )}
-
-              <JitDbAccessRulesTable
-                users={users}
-                isLoading={isRulesLoading}
-                canUpdate={!!canUpdateJitDbAccess}
-                disableActions={disableRuleActions}
-                allProjectMembersHaveRules={availableMembersForAdd.length === 0}
-                onAddRule={openAddRuleSheet}
-                onEditRule={openEditRuleSheet}
-                onDeleteRule={openDeleteDialog}
-              />
-            </>
-          )}
-        </PageSectionContent>
-      </PageSection>
+        {parentProjectRef && (
+          <Admonition
+            type="note"
+            title="Managed in the main branch"
+            description={
+              <>
+                Member access rules are configured in the main branch and apply across all preview
+                branches. Return to the{' '}
+                <InlineLink href={`/project/${parentProjectRef}/settings/database`}>
+                  main branch
+                </InlineLink>{' '}
+                to manage member access rules.
+              </>
+            }
+          />
+        )}
+      </div>
 
       <JitDbAccessRuleSheet
         memberOptions={memberOptionsForSheet}
@@ -401,36 +497,25 @@ export const JitDbAccessConfiguration = () => {
       <JitDbAccessDeleteDialog
         user={selectedUserToDelete}
         isDeleting={isRevokingAccess}
-        onClose={() => setSelectedUserToDelete(null)}
+        error={deleteRuleError}
+        onClose={() => {
+          setDeleteRuleError(null)
+          setSelectedUserToDelete(null)
+        }}
         onConfirm={handleConfirmDelete}
       />
 
-      <AlertDialog open={showEnableJitDialog} onOpenChange={setShowEnableJitDialog}>
-        <AlertDialogContent size="small">
-          <AlertDialogHeader>
-            <AlertDialogTitle>JIT access will activate existing rules</AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="text-sm">
-                <p>
-                  Enabling JIT will allow {activeRuleCount} configured member
-                  {activeRuleCount === 1 ? '' : 's'} to request temporary database access
-                  immediately.
-                </p>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isUpdatingJitDbAccess}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="warning"
-              disabled={isUpdatingJitDbAccess}
-              onClick={handleConfirmEnableJit}
-            >
-              Enable JIT access
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <JitDbAccessToggleDialog
+        nextEnabled={pendingJitEnabled}
+        users={activeUsers}
+        apps={apps}
+        canConfirm={!isCheckingApps}
+        canListApps={canReadApps && !isErrorApps}
+        isSubmitting={isUpdatingJitDbAccess}
+        error={toggleJitError}
+        onClose={() => setPendingJitEnabled(null)}
+        onConfirm={handleConfirmJitToggle}
+      />
     </>
   )
 }

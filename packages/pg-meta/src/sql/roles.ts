@@ -1,4 +1,6 @@
-export const ROLES_SQL = /* SQL */ `
+import { safeSql } from '../pg-format'
+
+export const ROLES_SQL = /* SQL */ safeSql`
 -- Can't use pg_authid here since some managed Postgres providers don't expose it
 -- https://github.com/supabase/postgres-meta/issues/212
 
@@ -24,6 +26,7 @@ select
        else rolconnlimit
   end as "connectionLimit",
   rolvaliduntil as "validUntil",
+  shobj_description(r.oid, 'pg_authid') as comment,
   coalesce(r_config.role_configs, '{}') as config
 from
   pg_roles r

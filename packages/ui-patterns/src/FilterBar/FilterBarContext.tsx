@@ -1,6 +1,14 @@
 'use client'
 
-import React, { createContext, useCallback, useContext, useEffect, useRef } from 'react'
+import React, {
+  createContext,
+  forwardRef,
+  useCallback,
+  useContext,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+} from 'react'
 
 import { useFilterBarState, useOptionsCache } from './hooks'
 import {
@@ -10,13 +18,14 @@ import {
   FilterOptionObject,
   FilterProperty,
   MenuItem,
+  NewGroupPosition,
 } from './types'
 import { useCommandHandling } from './useCommandHandling'
 import { useKeyboardNavigation } from './useKeyboardNavigation'
 import {
   findConditionByPath,
   isAsyncOptionsFunction,
-  removeFromGroup,
+  removeConditionAndEmptiedGroups,
   resolvePropertyChange,
   updateNestedLogicalOperator,
   updateNestedOperator,
@@ -32,8 +41,10 @@ export type FilterBarContextValue = {
   isLoading: boolean
   error: string | null
   highlightedConditionPath: number[] | null
+  setHighlightedConditionPath: (path: number[] | null) => void
 
   onFilterChange: (filters: FilterGroup) => void
+  commitFilters: (filters: FilterGroup) => void
   onFreeformTextChange: (text: string) => void
   setActiveInput: (input: ActiveInputState) => void
   handleInputChange: (path: number[], value: string) => void
@@ -44,7 +55,7 @@ export type FilterBarContextValue = {
   handleInputFocus: (path: number[]) => void
   handleOperatorFocus: (path: number[]) => void
   handleGroupFreeformFocus: (path: number[]) => void
-  handleInputBlur: () => void
+  handleInputBlur: (shouldCommitValue?: boolean) => void
   handleGroupFreeformChange: (path: number[], value: string) => void
   handleLabelClick: (path: number[]) => void
   handlePropertyChange: (path: number[], newPropertyName: string) => void
@@ -59,11 +70,14 @@ export type FilterBarContextValue = {
   optionsError: string | null
 
   supportsOperators: boolean
+  newGroupPosition: NewGroupPosition
+  isRootOperatorLocked: boolean
   variant: FilterBarVariant
   actions?: FilterBarAction[]
   icon?: React.ReactNode
+  freeformDefaultProperty?: string
 
-  rootRef: React.RefObject<HTMLDivElement>
+  rootRef: React.RefObject<HTMLDivElement | null>
 }
 
 const FilterBarContext = createContext<FilterBarContextValue | null>(null)
@@ -81,31 +95,73 @@ export type FilterBarRootProps = {
   filterProperties: FilterProperty[]
   filters: FilterGroup
   onFilterChange: (filters: FilterGroup) => void
+  onApply?: (filters: FilterGroup) => void
   freeformText: string
   onFreeformTextChange: (text: string) => void
   actions?: FilterBarAction[]
   isLoading?: boolean
   supportsOperators?: boolean
+  /** Logical operator for groups created via "New filter group". Defaults to 'AND'. */
+  defaultGroupOperator?: FilterGroup['logicalOperator']
+  /** Where "New filter group" sits in the property menu. Defaults to 'bottom'. */
+  newGroupPosition?: NewGroupPosition
+  /** Prevents toggling the root group's logical operator. Defaults to false. */
+  isRootOperatorLocked?: boolean
   variant?: FilterBarVariant
   icon?: React.ReactNode
+  freeformDefaultProperty?: string
 }
 
 export type FilterBarVariant = 'default' | 'pill'
 
-export function FilterBarRoot({
-  children,
-  filterProperties,
-  filters,
-  onFilterChange,
-  freeformText,
-  onFreeformTextChange,
-  actions,
-  isLoading: externalLoading,
-  supportsOperators = false,
-  variant = 'default',
-  icon,
-}: FilterBarRootProps) {
+export type FilterBarHandle = {
+  focus: () => void
+}
+
+export const FilterBarRoot = forwardRef<FilterBarHandle, FilterBarRootProps>(function FilterBarRoot(
+  {
+    children,
+    filterProperties,
+    filters,
+    onFilterChange,
+    onApply,
+    freeformText,
+    onFreeformTextChange,
+    actions,
+    isLoading: externalLoading,
+    supportsOperators = false,
+    defaultGroupOperator,
+    newGroupPosition = 'bottom',
+    isRootOperatorLocked = false,
+    variant = 'default',
+    icon,
+    freeformDefaultProperty,
+  }: FilterBarRootProps,
+  ref: React.Ref<FilterBarHandle>
+) {
   const rootRef = useRef<HTMLDivElement>(null)
+
+  // Keep latest onApply in a ref so commitFilters/handleInputBlur don't need to be re-created
+  // (and downstream callbacks don't churn) when only the consumer's onApply identity changes.
+  const onApplyRef = useRef(onApply)
+  useEffect(() => {
+    onApplyRef.current = onApply
+  }, [onApply])
+
+  const hasPendingValueRef = useRef(false)
+  const filtersRef = useRef(filters)
+  useEffect(() => {
+    filtersRef.current = filters
+  }, [filters])
+
+  const commitFilters = useCallback(
+    (next: FilterGroup) => {
+      hasPendingValueRef.current = false
+      onFilterChange(next)
+      onApplyRef.current?.(next)
+    },
+    [onFilterChange]
+  )
 
   const {
     isLoading,
@@ -124,6 +180,7 @@ export function FilterBarRoot({
 
   const handleInputChange = useCallback(
     (path: number[], value: string) => {
+      hasPendingValueRef.current = true
       const updatedFilters = updateNestedValue(filters, path, value)
       onFilterChange(updatedFilters)
 
@@ -146,9 +203,9 @@ export function FilterBarRoot({
   const handleOperatorChange = useCallback(
     (path: number[], value: string) => {
       const updatedFilters = updateNestedOperator(filters, path, value)
-      onFilterChange(updatedFilters)
+      commitFilters(updatedFilters)
     },
-    [filters, onFilterChange]
+    [filters, commitFilters]
   )
 
   const { handleItemSelect } = useCommandHandling({
@@ -156,20 +213,21 @@ export function FilterBarRoot({
     setActiveInput,
     activeFilters: filters,
     onFilterChange,
+    commitFilters,
     filterProperties,
     freeformText,
     onFreeformTextChange,
-    handleInputChange,
     handleOperatorChange,
     newPathRef,
     setIsCommandMenuVisible,
+    defaultGroupOperator,
   })
 
   const { handleKeyDown } = useKeyboardNavigation({
     activeInput,
     setActiveInput,
     activeFilters: filters,
-    onFilterChange,
+    commitFilters,
     highlightedConditionPath,
     setHighlightedConditionPath,
   })
@@ -227,20 +285,26 @@ export function FilterBarRoot({
     [setActiveInput, setIsCommandMenuVisible, hideTimeoutRef]
   )
 
-  const handleInputBlur = useCallback(() => {
-    if (hideTimeoutRef.current) {
-      clearTimeout(hideTimeoutRef.current)
-    }
-    hideTimeoutRef.current = setTimeout(() => {
-      const activeEl = document.activeElement as HTMLElement | null
-      if (activeEl && rootRef.current && rootRef.current.contains(activeEl)) {
-        return
+  const handleInputBlur = useCallback(
+    (shouldCommitValue = false) => {
+      if (hideTimeoutRef.current) {
+        clearTimeout(hideTimeoutRef.current)
       }
-      setIsCommandMenuVisible(false)
-      setActiveInput(null)
-      setHighlightedConditionPath(null)
-    }, 0)
-  }, [setIsCommandMenuVisible, setActiveInput, hideTimeoutRef, setHighlightedConditionPath])
+      hideTimeoutRef.current = setTimeout(() => {
+        const activeEl = document.activeElement as HTMLElement | null
+        const hasFocusWithin = !!activeEl && !!rootRef.current?.contains(activeEl)
+        if (hasFocusWithin && (!shouldCommitValue || !hasPendingValueRef.current)) return
+        if (!hasFocusWithin) {
+          setIsCommandMenuVisible(false)
+          setActiveInput(null)
+          setHighlightedConditionPath(null)
+        }
+        hasPendingValueRef.current = false
+        onApplyRef.current?.(filtersRef.current)
+      }, 0)
+    },
+    [setIsCommandMenuVisible, setActiveInput, hideTimeoutRef, setHighlightedConditionPath]
+  )
 
   const handleGroupFreeformChange = useCallback(
     (_path: number[], value: string) => {
@@ -284,27 +348,28 @@ export function FilterBarRoot({
         operator,
         value
       )
-      onFilterChange(updatedFilters)
+      commitFilters(updatedFilters)
       setActiveInput({ type: focusTarget, path })
     },
-    [filters, filterProperties, onFilterChange, setActiveInput]
+    [filters, filterProperties, commitFilters, setActiveInput]
   )
 
   const handleLogicalOperatorChange = useCallback(
     (path: number[]) => {
+      if (isRootOperatorLocked && path.length === 0) return
       const updatedFilters = updateNestedLogicalOperator(filters, path)
-      onFilterChange(updatedFilters)
+      commitFilters(updatedFilters)
     },
-    [filters, onFilterChange]
+    [filters, commitFilters, isRootOperatorLocked]
   )
 
   const handleRemoveCondition = useCallback(
     (path: number[]) => {
-      const updatedFilters = removeFromGroup(filters, path)
-      onFilterChange(updatedFilters)
+      const updatedFilters = removeConditionAndEmptiedGroups(filters, path)
+      commitFilters(updatedFilters)
       setActiveInput(null)
     },
-    [filters, onFilterChange, setActiveInput]
+    [filters, commitFilters, setActiveInput]
   )
 
   // Cleanup hideTimeoutRef on unmount to prevent memory leaks
@@ -326,8 +391,10 @@ export function FilterBarRoot({
     isLoading: loading,
     error,
     highlightedConditionPath,
+    setHighlightedConditionPath,
 
     onFilterChange,
+    commitFilters,
     onFreeformTextChange,
     setActiveInput,
     handleInputChange,
@@ -350,18 +417,25 @@ export function FilterBarRoot({
     optionsError,
 
     supportsOperators,
+    newGroupPosition,
+    isRootOperatorLocked,
     variant,
     actions,
     icon,
+    freeformDefaultProperty,
 
     rootRef,
   }
 
+  useImperativeHandle(ref, () => ({
+    focus: () => handleGroupFreeformFocus([]),
+  }))
+
   return (
     <FilterBarContext.Provider value={contextValue}>
-      <div ref={rootRef} data-filterbar-root className="h-full min-h-[32px] flex items-stretch">
+      <div ref={rootRef} data-filterbar-root className="h-full min-h-[26px] flex items-stretch">
         {children}
       </div>
     </FilterBarContext.Provider>
   )
-}
+})

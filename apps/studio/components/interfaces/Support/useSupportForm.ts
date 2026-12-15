@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import * as Sentry from '@sentry/react'
 import { useEffect, useRef, useState, type Dispatch } from 'react'
 import { useForm, useWatch, type DefaultValues, type UseFormReturn } from 'react-hook-form'
 
@@ -6,6 +7,7 @@ import { SupportFormSchema, type SupportFormValues } from './SupportForm.schema'
 import type { SupportFormActions } from './SupportForm.state'
 import {
   loadSupportFormInitialParams,
+  loadSupportFormInitialParamsFromObject,
   NO_ORG_MARKER,
   NO_PROJECT_MARKER,
   selectInitialOrgAndProject,
@@ -36,7 +38,10 @@ interface UseSupportFormResult {
   orgSlug: string | null
 }
 
-export function useSupportForm(dispatch: Dispatch<SupportFormActions>): UseSupportFormResult {
+export function useSupportForm(
+  dispatch: Dispatch<SupportFormActions>,
+  initialParams?: Partial<SupportFormUrlKeys>
+): UseSupportFormResult {
   const form = useForm<SupportFormValues>({
     mode: 'onBlur',
     reValidateMode: 'onBlur',
@@ -45,13 +50,28 @@ export function useSupportForm(dispatch: Dispatch<SupportFormActions>): UseSuppo
   })
 
   const urlParamsRef = useRef<SupportFormUrlKeys | null>(null)
+  const providedInitialParamsRef = useRef(initialParams)
   const [initialError, setInitialError] = useState<string | null>(null)
 
-  // Load initial values from URL params
+  // Load initial values from URL params after mount so SSR/SSG render with
+  // bare defaults (no `window` access) and the client hydrates against the
+  // same HTML. URL-derived values are applied here, post-hydration.
   useEffect(() => {
-    const params = loadSupportFormInitialParams(window.location.search)
+    const params =
+      providedInitialParamsRef.current !== undefined
+        ? loadSupportFormInitialParamsFromObject(providedInitialParamsRef.current)
+        : loadSupportFormInitialParams(window.location.search)
     urlParamsRef.current = params
-    setInitialError(params.error ?? null)
+    setInitialError(params.errorMessage ?? null)
+
+    // Tracks which dashboard errors send users to the support form via a prefilled subject, so a
+    // spike in one pattern can be alerted on without waiting for tickets to be submitted.
+    const prefilledSubject = params.subject.trim().slice(0, 100)
+    if (prefilledSubject) {
+      Sentry.metrics.count('support.prefilled_landing', 1, {
+        attributes: { subject: prefilledSubject },
+      })
+    }
 
     if (params.category && !form.getFieldState('category').isDirty) {
       form.setValue('category', params.category, { shouldDirty: false })

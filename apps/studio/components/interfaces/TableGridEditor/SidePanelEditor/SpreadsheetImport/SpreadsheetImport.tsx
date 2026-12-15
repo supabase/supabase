@@ -1,9 +1,8 @@
-import type { PostgresTable } from '@supabase/postgres-meta'
-import { useParams } from 'common'
+import type { PGTable } from '@supabase/pg-meta'
 import { noop } from 'lodash'
 import { useCallback, type ChangeEvent, type DragEvent } from 'react'
 import { toast } from 'sonner'
-import { SidePanel, Tabs } from 'ui'
+import { SidePanel, Tabs, TabsContent, TabsList, TabsTrigger } from 'ui'
 
 import { ActionBar } from '../ActionBar'
 import type { ImportContent } from '../TableEditor/TableEditor.types'
@@ -20,12 +19,11 @@ import {
   isParsingState,
   useSpreadsheetImport,
 } from './useSpreadsheetImport'
-import { useSendEventMutation } from '@/data/telemetry/send-event-mutation'
-import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { useTrack } from '@/lib/telemetry/track'
 
 interface SpreadsheetImportProps {
   visible: boolean
-  selectedTable?: PostgresTable
+  selectedTable?: PGTable
   saveContent: (prefillData: ImportContent) => void
   closePanel: () => void
   updateEditorDirty?: (value: boolean) => void
@@ -38,14 +36,11 @@ export const SpreadsheetImport = ({
   closePanel,
   updateEditorDirty = noop,
 }: SpreadsheetImportProps) => {
-  const { ref: projectRef } = useParams()
-  const { data: org } = useSelectedOrganizationQuery()
-
+  const track = useTrack()
   const {
     state,
-    treatEmptyAsNull,
     handleSwitchTab,
-    handleToggleTreatEmptyAsNull,
+    handleSetEmptyStringAsNullHeaders,
     handleInputText,
     handleUploadFile,
     handleRemoveFile,
@@ -54,12 +49,13 @@ export const SpreadsheetImport = ({
   const tab = isFileTab(state) ? 'fileUpload' : 'pasteText'
 
   const selectedTableColumns = (selectedTable?.columns ?? []).map((column) => column.name)
-  const csvHeaders =
-    state._tag === 'file_parsed' || state._tag === 'text_parsed' ? state.data.headers : []
-  const incompatibleHeaders = csvHeaders.filter((header) => !selectedTableColumns.includes(header))
+  const selectedHeaders =
+    state._tag === 'file_parsed' || state._tag === 'text_parsed' ? state.selectedHeaders : []
+  const incompatibleHeaders = selectedHeaders.filter(
+    (header) => !selectedTableColumns.includes(header)
+  )
   const isCompatible = !selectedTable || incompatibleHeaders.length === 0
 
-  const { mutate: sendEvent } = useSendEventMutation()
   const onConfirm = (resolve: () => void) => {
     if (state._tag === 'no_selected_file') {
       toast.error('Please upload a file to import your data with')
@@ -83,13 +79,10 @@ export const SpreadsheetImport = ({
         file: state._tag === 'file_parsed' ? state.file : undefined,
         ...state.data,
         selectedHeaders: state.selectedHeaders,
-        treatEmptyAsNull: treatEmptyAsNull,
+        emptyStringAsNullHeaders: state.emptyStringAsNullHeaders,
         resolve,
       })
-      sendEvent({
-        action: 'import_data_added',
-        groups: { project: projectRef ?? 'Unknown', organization: org?.slug ?? 'Unknown' },
-      })
+      track('import_data_added')
     }
   }
 
@@ -119,8 +112,12 @@ export const SpreadsheetImport = ({
     >
       <SidePanel.Content>
         <div className="pt-6">
-          <Tabs block type="pills" activeId={tab} onChange={handleSwitchTab}>
-            <Tabs.Panel id="fileUpload" label="Upload CSV">
+          <Tabs value={tab} onValueChange={handleSwitchTab}>
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="fileUpload">Upload CSV</TabsTrigger>
+              <TabsTrigger value="pasteText">Paste text</TabsTrigger>
+            </TabsList>
+            <TabsContent value="fileUpload">
               <SpreadsheetFileDropZone
                 file={hasAttachedFile(state) ? state.file : undefined}
                 parseProgress={
@@ -129,13 +126,13 @@ export const SpreadsheetImport = ({
                 onUploadFile={handleUploadFile}
                 onRemoveFile={handleRemoveFile}
               />
-            </Tabs.Panel>
-            <Tabs.Panel id="pasteText" label="Paste text">
+            </TabsContent>
+            <TabsContent value="pasteText">
               <SpreadsheetInputZone
                 text={hasAttachedText(state) ? state.text : ''}
                 onInputChange={handleInputText}
               />
-            </Tabs.Panel>
+            </TabsContent>
           </Tabs>
         </div>
       </SidePanel.Content>
@@ -148,8 +145,8 @@ export const SpreadsheetImport = ({
             spreadsheetData={state.data}
             selectedHeaders={state.selectedHeaders}
             onToggleHeader={handleToggleSelectedHeader}
-            treatEmptyAsNull={treatEmptyAsNull}
-            onToggleTreatEmptyAsNull={handleToggleTreatEmptyAsNull}
+            emptyStringAsNullHeaders={state.emptyStringAsNullHeaders}
+            onEmptyStringAsNullHeadersChange={handleSetEmptyStringAsNullHeaders}
           />
           <SidePanel.Separator />
           <SpreadsheetImportPreview
@@ -158,6 +155,7 @@ export const SpreadsheetImport = ({
             errors={state.errors}
             selectedHeaders={state.selectedHeaders}
             incompatibleHeaders={incompatibleHeaders}
+            emptyStringAsNullHeaders={state.emptyStringAsNullHeaders}
           />
           <SidePanel.Separator />
         </>

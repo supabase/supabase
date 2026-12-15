@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { handleError, post } from 'data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
 import { storageKeys } from './keys'
+import { handleError, post } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 type CreateIcebergNamespaceVariables = {
   projectRef?: string
@@ -36,14 +37,14 @@ export const useIcebergNamespaceCreateMutation = ({
 }: Omit<
   UseCustomMutationOptions<
     IcebergNamespaceCreateData,
-    ResponseError,
+    StudioError,
     CreateIcebergNamespaceVariables
   >,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<IcebergNamespaceCreateData, ResponseError, CreateIcebergNamespaceVariables>({
+  return useMutation<IcebergNamespaceCreateData, StudioError, CreateIcebergNamespaceVariables>({
     mutationFn: (vars) => createIcebergNamespace({ ...vars }),
     async onSuccess(data, variables, context) {
       await queryClient.invalidateQueries({

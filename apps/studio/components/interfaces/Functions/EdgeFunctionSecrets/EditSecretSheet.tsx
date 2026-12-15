@@ -1,17 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useParams } from 'common'
-import { Eye, EyeOff } from 'lucide-react'
+import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { useLatest } from 'react-use'
 import { toast } from 'sonner'
 import {
   Button,
-  Form_Shadcn_,
-  FormControl_Shadcn_,
-  FormField_Shadcn_,
+  ExpandingTextArea,
+  Form,
+  FormControl,
+  FormField,
   Input,
-  Input_Shadcn_,
   Sheet,
   SheetContent,
   SheetFooter,
@@ -80,34 +80,34 @@ export function EditSecretSheet({ secret, visible, onClose }: EditSecretSheetPro
 
   return (
     <Sheet open={visible} onOpenChange={handleOpenChange}>
-      <SheetContent size="default" className={'!min-w-screen lg:!min-w-[600px] flex flex-col'}>
+      <SheetContent size="default" className={'min-w-screen! lg:min-w-[600px]! flex flex-col'}>
         <SheetHeader className="py-3 flex flex-row gap-3 items-center">
           <SheetTitle>Edit secret</SheetTitle>
         </SheetHeader>
 
-        <SheetSection className="h-full">
-          <Form_Shadcn_ {...form}>
+        <SheetSection className="grow min-h-0 overflow-y-auto">
+          <Form {...form}>
             <form
               id={FORM_ID}
               className="flex flex-col gap-y-4"
               onSubmit={form.handleSubmit(onSubmit)}
             >
-              <FormField_Shadcn_
+              <FormField
                 control={form.control}
                 name="name"
                 render={({ field }) => (
                   <FormItemLayout label="Name" layout="horizontal">
-                    <FormControl_Shadcn_>
-                      <Input_Shadcn_
+                    <FormControl>
+                      <Input
                         {...field}
                         readOnly
-                        className="!text-foreground-light cursor-not-allowed"
+                        className="text-foreground-light! cursor-not-allowed"
                       />
-                    </FormControl_Shadcn_>
+                    </FormControl>
                   </FormItemLayout>
                 )}
               />
-              <FormField_Shadcn_
+              <FormField
                 control={form.control}
                 name="value"
                 render={({ field }) => (
@@ -116,39 +116,49 @@ export function EditSecretSheet({ secret, visible, onClose }: EditSecretSheetPro
                     layout="horizontal"
                     description="Secrets can’t be retrieved once saved. Enter a new value to overwrite the existing value."
                   >
-                    <FormControl_Shadcn_>
-                      <Input
-                        {...field}
-                        type={showSecretValue ? 'text' : 'password'}
-                        placeholder="my-secret-value"
-                        data-1p-ignore
-                        data-lpignore="true"
-                        data-form-type="other"
-                        data-bwignore
-                        actions={
-                          <div className="mr-1">
-                            <Button
-                              type="text"
-                              className="px-1"
-                              icon={showSecretValue ? <EyeOff /> : <Eye />}
-                              onClick={() => setShowSecretValue(!showSecretValue)}
-                            />
-                          </div>
-                        }
-                      />
-                    </FormControl_Shadcn_>
+                    <FormControl>
+                      <div className="relative">
+                        <ExpandingTextArea
+                          {...field}
+                          value={field.value ?? ''}
+                          placeholder="my-secret-value"
+                          data-1p-ignore
+                          data-lpignore="true"
+                          data-form-type="other"
+                          data-bwignore
+                          className="font-mono max-h-[320px] overflow-y-auto pr-10"
+                          style={
+                            {
+                              WebkitTextSecurity: showSecretValue ? undefined : 'disc',
+                            } as React.CSSProperties
+                          }
+                        />
+                        <Button
+                          variant="text"
+                          className="absolute right-3 top-2 px-1"
+                          icon={showSecretValue ? <EyeOffIcon /> : <EyeIcon />}
+                          onClick={() => setShowSecretValue(!showSecretValue)}
+                        />
+                      </div>
+                    </FormControl>
                   </FormItemLayout>
                 )}
               />
             </form>
-          </Form_Shadcn_>
+          </Form>
         </SheetSection>
 
         <SheetFooter>
-          <Button disabled={isUpdating} type="default" onClick={confirmOnClose}>
+          <Button disabled={isUpdating} onClick={confirmOnClose}>
             Cancel
           </Button>
-          <Button form={FORM_ID} htmlType="submit" disabled={!isValid} loading={isUpdating}>
+          <Button
+            variant="primary"
+            form={FORM_ID}
+            type="submit"
+            disabled={!isValid}
+            loading={isUpdating}
+          >
             Save
           </Button>
         </SheetFooter>

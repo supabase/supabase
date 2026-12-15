@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { enrichLintsQuery } from '../../../src'
+import { enrichLintsQuery, safeSql } from '../../../src'
 
 describe('enrichLintsQuery', () => {
-  const dummyQuery = 'SELECT 1'
+  const dummyQuery = safeSql`SELECT 1`
 
   it('should include SET LOCAL pgrst.db_schemas when exposedSchemas is provided', () => {
     const result = enrichLintsQuery(dummyQuery, 'public, storage')
@@ -15,9 +15,9 @@ describe('enrichLintsQuery', () => {
     expect(result).not.toContain('pgrst.db_schemas')
   })
 
-  it('should NOT include SET LOCAL pgrst.db_schemas when exposedSchemas is empty string', () => {
+  it("should set pgrst.db_schemas to '' when exposedSchemas is empty string (Data API off)", () => {
     const result = enrichLintsQuery(dummyQuery, '')
-    expect(result).not.toContain('pgrst.db_schemas')
+    expect(result).toContain("set local pgrst.db_schemas = '';")
   })
 
   it('should always include the query', () => {

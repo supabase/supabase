@@ -1,17 +1,22 @@
+import { OAuthScope } from '@supabase/shared-types/out/constants'
 import { useQuery } from '@tanstack/react-query'
-
 import { components } from 'api-types'
-import { get, handleError } from 'data/fetchers'
-import type { ResponseError, UseCustomQueryOptions } from 'types'
+import { z } from 'zod'
+
 import { oauthAppKeys } from './keys'
+import { get, handleError } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomQueryOptions } from '@/types'
 
 export type OAuthAppsVariables = {
   slug?: string
 }
 
-export type OAuthApp = components['schemas']['OAuthAppResponse']
+export type OAuthApp = Omit<components['schemas']['OAuthAppResponse_Output'], 'scopes'> & {
+  scopes?: OAuthScope[]
+}
 
-export async function getOAuthApps({ slug }: OAuthAppsVariables, signal?: AbortSignal) {
+export async function getOAuthApps({ slug }: OAuthAppsVariables) {
   if (!slug) throw new Error('Organization slug is required')
 
   const { data, error } = await get('/platform/organizations/{slug}/oauth/apps', {
@@ -19,11 +24,14 @@ export async function getOAuthApps({ slug }: OAuthAppsVariables, signal?: AbortS
   })
 
   if (error) handleError(error)
-  return data
+  return data.map((app): OAuthApp => ({
+    ...app,
+    scopes: z.array(z.nativeEnum(OAuthScope)).optional().parse(app.scopes),
+  }))
 }
 
 export type OAuthAppsData = Awaited<ReturnType<typeof getOAuthApps>>
-export type OAuthAppsError = ResponseError
+export type OAuthAppsError = StudioError
 
 export const useOAuthAppsQuery = <TData = OAuthAppsData>(
   { slug }: OAuthAppsVariables,
@@ -31,7 +39,7 @@ export const useOAuthAppsQuery = <TData = OAuthAppsData>(
 ) =>
   useQuery<OAuthAppsData, OAuthAppsError, TData>({
     queryKey: oauthAppKeys.oauthApps(slug),
-    queryFn: ({ signal }) => getOAuthApps({ slug }, signal),
+    queryFn: () => getOAuthApps({ slug }),
     enabled: enabled && typeof slug !== 'undefined',
     ...options,
   })

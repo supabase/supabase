@@ -1,12 +1,12 @@
 import { IS_PLATFORM } from 'common'
-import { Edit, File, Trash } from 'lucide-react'
+import { EditIcon, FileIcon, TrashIcon, TriangleAlertIcon } from 'lucide-react'
 import {
   cn,
-  ContextMenu_Shadcn_,
-  ContextMenuContent_Shadcn_,
-  ContextMenuItem_Shadcn_,
-  ContextMenuSeparator_Shadcn_,
-  ContextMenuTrigger_Shadcn_,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -18,6 +18,7 @@ import { FileData } from './FileExplorerAndEditor.types'
 
 type FileExplorerAndEditorRowProps = INodeRendererProps & {
   files: FileData[]
+  unimportedFileNames: string[]
   selectedFileId: number
   setSelectedFileId: (id: number) => void
   handleFileNameChange: (id: number, newName: string) => void
@@ -32,6 +33,7 @@ export const FileExplorerAndEditorRow = ({
   getNodeProps,
   level,
   files,
+  unimportedFileNames,
   selectedFileId,
   setSelectedFileId,
   handleFileNameChange,
@@ -43,10 +45,12 @@ export const FileExplorerAndEditorRow = ({
     typeof element.metadata?.originalId === 'number' ? element.metadata.originalId : null
   const state = element.metadata?.state as FileData['state']
   const isEditing = Boolean(element.metadata?.isEditing)
+  const isUnimported = !isEditing && unimportedFileNames.includes(element.name)
+  const hasStateMarker = state !== 'unchanged'
 
   return (
-    <ContextMenu_Shadcn_ modal={false}>
-      <ContextMenuTrigger_Shadcn_ asChild>
+    <ContextMenu modal={false}>
+      <ContextMenuTrigger asChild>
         <div>
           <TreeViewItem
             {...nodeProps}
@@ -65,7 +69,7 @@ export const FileExplorerAndEditorRow = ({
                     ? 'text-code_block-2'
                     : ''
             )}
-            icon={<File size={14} className="text-foreground-light shrink-0" />}
+            icon={<FileIcon size={14} className="text-foreground-light shrink-0" />}
             isEditing={isEditing}
             onEditSubmit={(value) => {
               if (IS_PLATFORM && originalId !== null) {
@@ -83,39 +87,51 @@ export const FileExplorerAndEditorRow = ({
               }
             }}
             actions={
-              state !== 'unchanged' && (
-                <div className="flex items-center justify-center w-3">
-                  <Tooltip>
-                    <TooltipTrigger className="text-xs">
-                      {state === 'new' ? 'U' : 'M'}
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      {state === 'new' ? 'Unsaved' : 'Modified'}
-                    </TooltipContent>
-                  </Tooltip>
+              (isUnimported || hasStateMarker) && (
+                <div className="flex items-center justify-center gap-x-1.5">
+                  {isUnimported && (
+                    <Tooltip>
+                      <TooltipTrigger aria-label="Not imported">
+                        <TriangleAlertIcon size={12} className="text-warning" />
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">
+                        Not imported, so it won’t be deployed
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                  {hasStateMarker && (
+                    <Tooltip>
+                      <TooltipTrigger className="text-xs">
+                        {state === 'new' ? 'U' : 'M'}
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">
+                        {state === 'new' ? 'Unsaved' : 'Modified'}
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
                 </div>
               )
             }
           />
         </div>
-      </ContextMenuTrigger_Shadcn_>
+      </ContextMenuTrigger>
       {IS_PLATFORM && (
-        <ContextMenuContent_Shadcn_ onCloseAutoFocus={(e) => e.stopPropagation()}>
-          <ContextMenuItem_Shadcn_
+        <ContextMenuContent onCloseAutoFocus={(e) => e.stopPropagation()}>
+          <ContextMenuItem
             className="gap-x-2"
             onSelect={() => {
               if (originalId !== null) handleStartRename(originalId)
             }}
             onFocusCapture={(e) => e.stopPropagation()}
           >
-            <Edit size={14} />
+            <EditIcon size={14} />
             Rename file
-          </ContextMenuItem_Shadcn_>
+          </ContextMenuItem>
 
           {files.length > 1 && (
             <>
-              <ContextMenuSeparator_Shadcn_ />
-              <ContextMenuItem_Shadcn_
+              <ContextMenuSeparator />
+              <ContextMenuItem
                 className="gap-x-2"
                 onSelect={() => {
                   if (originalId !== null) {
@@ -124,13 +140,13 @@ export const FileExplorerAndEditorRow = ({
                 }}
                 onFocusCapture={(e) => e.stopPropagation()}
               >
-                <Trash size={14} />
+                <TrashIcon size={14} />
                 Delete file
-              </ContextMenuItem_Shadcn_>
+              </ContextMenuItem>
             </>
           )}
-        </ContextMenuContent_Shadcn_>
+        </ContextMenuContent>
       )}
-    </ContextMenu_Shadcn_>
+    </ContextMenu>
   )
 }

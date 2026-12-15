@@ -1,18 +1,15 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { compact, isEqual, noop } from 'lodash'
 import {
-  ArrowLeft,
-  Check,
-  ChevronRight,
-  Columns,
-  Edit2,
-  FolderPlus,
-  List,
-  LoaderCircle,
-  RefreshCw,
-  Search,
-  Upload,
-  X,
+  ArrowLeftIcon,
+  CheckIcon,
+  ColumnsIcon,
+  Edit2Icon,
+  FolderPlusIcon,
+  ListIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  UploadIcon,
+  XIcon,
 } from 'lucide-react'
 import {
   useEffect,
@@ -24,7 +21,6 @@ import {
 } from 'react'
 import {
   Button,
-  cn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -40,17 +36,26 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-  FieldDescription_Shadcn_,
-  Label_Shadcn_,
+  FieldDescription,
+  Label,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 
 import { STORAGE_SORT_BY, STORAGE_SORT_BY_ORDER, STORAGE_VIEWS } from '../Storage.constants'
-import { useIsAPIDocsSidePanelEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
-import { APIDocsButton } from '@/components/ui/APIDocsButton'
+import { hasVersioningHistory } from '../StorageVersioning.constants'
+import { pageChromeRowClassName } from './storageExplorerChrome'
+import { useStorageExplorerNavigation } from './StorageExplorerNavigation'
+import { useFileExplorerHeaderShortcuts } from './useFileExplorerHeaderShortcuts'
+import { useStoragePreference } from './useStoragePreference'
+import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useTrack } from '@/lib/telemetry/track'
+import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 const VIEW_OPTIONS = [
@@ -100,7 +105,7 @@ const NavigateDialog = ({
           </DialogDescription>
         </DialogHeader>
         <DialogSection className="flex flex-col gap-y-2">
-          <Label_Shadcn_ htmlFor={inputId}>Path</Label_Shadcn_>
+          <Label htmlFor={inputId}>Path</Label>
           <Input
             id={inputId}
             autoFocus
@@ -113,85 +118,18 @@ const NavigateDialog = ({
               if (event.key === 'Enter') onSubmit(event)
             }}
           />
-          <FieldDescription_Shadcn_ id={descriptionId} className="text-foreground-lighter">
+          <FieldDescription id={descriptionId} className="text-foreground-lighter">
             Enter a folder path within this bucket.
-          </FieldDescription_Shadcn_>
+          </FieldDescription>
         </DialogSection>
         <DialogFooter>
-          <Button type="default" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button type="primary" onClick={onSubmit}>
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button variant="primary" onClick={onSubmit}>
             Navigate
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-const HeaderBreadcrumbs = ({
-  loading,
-  breadcrumbs,
-  selectBreadcrumb,
-}: {
-  loading: { isLoading: boolean; message: string }
-  breadcrumbs: string[]
-  selectBreadcrumb: (i: number) => void
-}) => {
-  // Max 5 crumbs, otherwise replace middle segment with ellipsis and only
-  // have the first 2 and last 2 crumbs visible
-  const ellipsis = '...'
-  const breadcrumbsWithIndexes = breadcrumbs.map((name: string, index: number) => {
-    return { name, index }
-  })
-
-  const formattedBreadcrumbs =
-    breadcrumbsWithIndexes.length <= 5
-      ? breadcrumbsWithIndexes
-      : breadcrumbsWithIndexes
-          .slice(0, 2)
-          .concat([{ name: ellipsis, index: -1 }])
-          .concat(
-            breadcrumbsWithIndexes.slice(
-              breadcrumbsWithIndexes.length - 2,
-              breadcrumbsWithIndexes.length
-            )
-          )
-
-  return loading.isLoading ? (
-    <div className="ml-2 flex items-center">
-      <LoaderCircle size={14} strokeWidth={2} className="animate-spin text-foreground-lighter" />
-      <p className="ml-3 text-sm">{loading.message}</p>
-    </div>
-  ) : (
-    <div className="ml-3 flex min-w-0 flex-1 items-center overflow-hidden">
-      {formattedBreadcrumbs.map((crumb, idx: number) => {
-        const isEllipsis = crumb.name === ellipsis
-        const isActive = crumb.index === breadcrumbs.length - 1
-
-        return (
-          <div className="flex shrink-0 items-center" key={`${crumb.index}-${crumb.name}`}>
-            {idx !== 0 && (
-              <ChevronRight size={14} strokeWidth={2} className="text-foreground-muted mx-1" />
-            )}
-            {isEllipsis ? (
-              <span className="max-w-24 truncate text-sm text-foreground-light">{crumb.name}</span>
-            ) : isActive ? (
-              <span className="max-w-24 truncate text-sm text-foreground">{crumb.name}</span>
-            ) : (
-              <button
-                type="button"
-                className="max-w-24 truncate border-0 bg-transparent p-0 text-left text-sm text-foreground-lighter transition-colors hover:text-foreground focus-visible:text-foreground"
-                onClick={() => selectBreadcrumb(crumb.index)}
-              >
-                {crumb.name}
-              </button>
-            )}
-          </div>
-        )
-      })}
-    </div>
   )
 }
 
@@ -207,39 +145,73 @@ export const FileExplorerHeader = ({
   onFilesUpload = noop,
 }: FileExplorerHeader) => {
   const snap = useStorageExplorerStateSnapshot()
-  const isNewAPIDocsEnabled = useIsAPIDocsSidePanelEnabled()
   const track = useTrack()
 
   const [pathString, setPathString] = useState('')
-  const [loading, setLoading] = useState({ isLoading: false, message: '' })
 
   const [isPathDialogOpen, setIsPathDialogOpen] = useState(false)
-  const [isRefreshing, setIsRefreshing] = useState(false)
 
   const uploadButtonRef = useRef<HTMLInputElement | null>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const previousBreadcrumbs = useRef<string[] | null>(null)
 
   const {
-    columns,
-    sortBy,
-    setSortBy,
-    sortByOrder,
-    setSortByOrder,
-    popColumn,
-    popColumnAtIndex,
-    popOpenedFolders,
-    popOpenedFoldersAtIndex,
-    fetchFoldersByPath,
-    refetchAllOpenedFolders,
-    addNewFolderPlaceholder,
-    clearOpenedFolders,
-    setSelectedFilePreview,
+    projectRef,
     selectedBucket,
+    columns,
+    refetchAllOpenedFolders,
+    refreshAll,
+    isRefreshing,
+    addNewFolderPlaceholder,
+    setSelectedFilePreview,
   } = useStorageExplorerStateSnapshot()
+  const { goUpOneLevel, navigateToPath } = useStorageExplorerNavigation()
+  const {
+    view,
+    setView,
+    sortBy,
+    setSortBy: setPreferenceSortBy,
+    sortByOrder,
+    setSortByOrder: setPreferenceSortByOrder,
+    showArchivedInline,
+    setShowArchivedInline,
+  } = useStoragePreference(projectRef)
+  const isStorageVersioningEnabled = useIsStorageVersioningEnabled()
+  const canShowArchivedToggle = isStorageVersioningEnabled && hasVersioningHistory(selectedBucket)
 
   const breadcrumbs = columns.map((column) => column.name)
-  const backDisabled = columns.length <= 1
-  const { can: canUpdateStorage } = useAsyncCheckPermissions(PermissionAction.STORAGE_WRITE, '*')
+  const isListView = view === STORAGE_VIEWS.LIST
+  const isBucketRoot = breadcrumbs.length <= 1
+  const currentFolderName = breadcrumbs[breadcrumbs.length - 1]
+  const searchPlaceholder = isBucketRoot
+    ? 'Search in root directory...'
+    : `Search in ${currentFolderName}...`
+  const { can: canUpdateStorage } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.STORAGE_WRITE
+  )
+
+  useFileExplorerHeaderShortcuts({
+    uploadButtonRef,
+    searchInputRef,
+    canUpdateStorage,
+    hasBreadcrumbs: breadcrumbs.length > 0,
+    isSearching: snap.isSearching,
+    setIsSearching: snap.setIsSearching,
+    addNewFolderPlaceholder,
+    setView,
+  })
+
+  const setSortBy = async (value: STORAGE_SORT_BY) => {
+    setPreferenceSortBy(value)
+    setSelectedFilePreview(undefined)
+    await refetchAllOpenedFolders()
+  }
+
+  const setSortByOrder = async (value: STORAGE_SORT_BY_ORDER) => {
+    setPreferenceSortByOrder(value)
+    setSelectedFilePreview(undefined)
+    await refetchAllOpenedFolders()
+  }
 
   useEffect(() => {
     // [Joshen] Somehow toggle search triggers this despite breadcrumbs
@@ -251,9 +223,7 @@ export const FileExplorerHeader = ({
   }, [breadcrumbs])
 
   const onSelectBack = () => {
-    popColumn()
-    popOpenedFolders()
-    setSelectedFilePreview(undefined)
+    goUpOneLevel()
   }
 
   const onSelectUpload = () => {
@@ -273,7 +243,7 @@ export const FileExplorerHeader = ({
     setPathString(event.target.value)
   }
 
-  const navigateByPathString = async (event?: SyntheticEvent) => {
+  const navigateByPathString = (event?: SyntheticEvent) => {
     if (event) {
       event.preventDefault()
       event.stopPropagation()
@@ -281,23 +251,11 @@ export const FileExplorerHeader = ({
 
     const paths = compact(pathString.split('/'))
     setIsPathDialogOpen(false)
-    await onSetPathByString(paths)
+    // Writing the URL is enough — the navigation provider rebuilds the columns from it.
+    navigateToPath(paths)
 
     if (paths.length > 0) {
       track('storage_explorer_navigate_submitted')
-    }
-  }
-
-  const onSetPathByString = async (paths: string[]) => {
-    if (paths.length === 0) {
-      popColumnAtIndex(0)
-      clearOpenedFolders()
-      setSelectedFilePreview(undefined)
-    } else {
-      const pathString = paths.join('/')
-      setLoading({ isLoading: true, message: `Navigating to ${pathString}...` })
-      await fetchFoldersByPath({ paths })
-      setLoading({ isLoading: false, message: '' })
     }
   }
 
@@ -308,27 +266,19 @@ export const FileExplorerHeader = ({
   /** Methods for searching */
   // Search is currently within local scope when the view is set to list
   // Searching for column view requires much more thinking
-  const toggleSearch = () => {
-    setIsPathDialogOpen(false)
-    snap.setIsSearching(true)
-  }
-
   const onCancelSearch = () => {
     snap.setIsSearching(false)
     setItemSearchString('')
   }
 
-  /** Methods for breadcrumbs */
-
-  const selectBreadcrumb = (columnIndex: number) => {
-    popColumnAtIndex(columnIndex)
-    popOpenedFoldersAtIndex(columnIndex - 1)
+  const onSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value
+    setItemSearchString(value)
+    snap.setIsSearching(value.length > 0)
   }
 
   const refreshData = async () => {
-    setIsRefreshing(true)
-    await refetchAllOpenedFolders()
-    setIsRefreshing(false)
+    await refreshAll()
   }
 
   const onOpenNavigate = () => {
@@ -337,83 +287,112 @@ export const FileExplorerHeader = ({
   }
 
   return (
-    <div className="rounded-t-md border-b border-overlay bg-surface-100">
-      <div className="overflow-x-auto overflow-y-hidden">
-        <div className="flex min-h-[40px] w-max min-w-full items-center justify-between">
-          {/* Navigation */}
-          <div className="flex min-w-0 flex-1 items-center overflow-hidden pl-2 py-[7px]">
-            {breadcrumbs.length > 1 && (
-              <>
-                <Button
-                  icon={<ArrowLeft size={16} strokeWidth={2} />}
-                  size="tiny"
-                  type="text"
-                  className="shrink-0 px-1"
-                  disabled={backDisabled}
-                  onClick={() => {
-                    setIsPathDialogOpen(false)
-                    onSelectBack()
-                  }}
-                />
-                <div className="mx-1 h-5 shrink-0 border-r border-strong" />
-              </>
-            )}
-            {breadcrumbs.length > 1 ? (
-              <HeaderBreadcrumbs
-                loading={loading}
-                breadcrumbs={breadcrumbs}
-                selectBreadcrumb={selectBreadcrumb}
-              />
-            ) : null}
-          </div>
-
-          {/* Actions */}
-          <div className="flex shrink-0 items-center whitespace-nowrap py-[7px]">
-            <div className="flex shrink-0 items-center space-x-1 px-2">
-              {snap.view === STORAGE_VIEWS.COLUMNS && (
-                <Button
-                  size="tiny"
-                  icon={<Edit2 />}
-                  type="text"
-                  disabled={isPathDialogOpen || loading.isLoading}
-                  onClick={onOpenNavigate}
-                >
-                  Navigate
-                </Button>
-              )}
+    <div className="border-b border-overlay bg-surface-100">
+      <div className="overflow-x-auto">
+        <div className={pageChromeRowClassName}>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            {isListView && !isBucketRoot && (
               <Button
                 size="tiny"
-                icon={<RefreshCw />}
-                type="text"
-                loading={isRefreshing}
-                onClick={refreshData}
-              >
-                Reload
-              </Button>
+                variant="outline"
+                aria-label="Go up one level"
+                className="w-7 shrink-0 px-1"
+                icon={<ArrowLeftIcon size={14} />}
+                onClick={() => {
+                  setIsPathDialogOpen(false)
+                  onSelectBack()
+                }}
+              />
+            )}
+            <Input
+              ref={searchInputRef}
+              size="tiny"
+              className="w-52"
+              icon={<SearchIcon />}
+              actions={
+                itemSearchString.length > 0
+                  ? [
+                      <Tooltip key="cancel">
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="tiny"
+                            variant="text"
+                            icon={<XIcon />}
+                            onClick={onCancelSearch}
+                            className="p-0 h-5 w-5"
+                            aria-label="Clear search"
+                            // Tooltip repeats the label; the description would read the name twice
+                            aria-describedby={undefined}
+                          />
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">Clear search</TooltipContent>
+                      </Tooltip>,
+                    ]
+                  : undefined
+              }
+              placeholder={searchPlaceholder}
+              type="text"
+              value={itemSearchString}
+              onChange={onSearchChange}
+              onFocus={() => setIsPathDialogOpen(false)}
+            />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+            <div className="flex shrink-0 items-center gap-1">
+              {view === STORAGE_VIEWS.COLUMNS && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      size="tiny"
+                      icon={<Edit2Icon />}
+                      variant="outline"
+                      aria-label="Navigate"
+                      className="w-7 px-1"
+                      disabled={isPathDialogOpen}
+                      onClick={onOpenNavigate}
+                      // Tooltip repeats the label; screen readers would read it twice
+                      aria-describedby={undefined}
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Navigate</TooltipContent>
+                </Tooltip>
+              )}
+              <ShortcutTooltip shortcutId={SHORTCUT_IDS.STORAGE_EXPLORER_REFRESH} side="bottom">
+                <Button
+                  size="tiny"
+                  icon={<RefreshCwIcon />}
+                  variant="outline"
+                  aria-label="Reload"
+                  className="w-7 px-1"
+                  loading={isRefreshing}
+                  onClick={refreshData}
+                />
+              </ShortcutTooltip>
 
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="text"
-                    icon={
-                      snap.view === 'LIST' ? (
-                        <List size={16} strokeWidth={2} />
-                      ) : (
-                        <Columns size={16} strokeWidth={2} />
-                      )
-                    }
-                  >
-                    View
-                  </Button>
-                </DropdownMenuTrigger>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="tiny"
+                        aria-label="View options"
+                        className="w-7 px-1"
+                        icon={view === 'LIST' ? <ListIcon size={16} /> : <ColumnsIcon size={16} />}
+                        // Tooltip repeats the label; screen readers would read it twice
+                        aria-describedby={undefined}
+                      />
+                    </DropdownMenuTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">View options</TooltipContent>
+                </Tooltip>
                 <DropdownMenuContent align="end" className="w-40 min-w-0">
                   {VIEW_OPTIONS.map((option) => (
-                    <DropdownMenuItem key={option.key} onClick={() => snap.setView(option.key)}>
+                    <DropdownMenuItem key={option.key} onClick={() => setView(option.key)}>
                       <div className="flex items-center justify-between w-full">
                         <p>{option.name}</p>
-                        {snap.view === option.key && (
-                          <Check size={16} className="text-brand" strokeWidth={2} />
-                        )}
+                        {view === option.key && <CheckIcon size={16} className="text-primary" />}
                       </div>
                     </DropdownMenuItem>
                   ))}
@@ -426,7 +405,7 @@ export const FileExplorerHeader = ({
                           <div className="flex items-center justify-between w-full">
                             <p>{option.name}</p>
                             {sortBy === option.key && (
-                              <Check size={16} className="text-brand" strokeWidth={2} />
+                              <CheckIcon size={16} className="text-primary" />
                             )}
                           </div>
                         </DropdownMenuItem>
@@ -444,98 +423,83 @@ export const FileExplorerHeader = ({
                           <div className="flex items-center justify-between w-full">
                             <p>{option.name}</p>
                             {sortByOrder === option.key && (
-                              <Check size={16} className="text-brand" strokeWidth={2} />
+                              <CheckIcon size={16} className="text-primary" />
                             )}
                           </div>
                         </DropdownMenuItem>
                       ))}
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
+                  {canShowArchivedToggle && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => setShowArchivedInline(!showArchivedInline)}>
+                        <div className="flex items-center justify-between w-full">
+                          <p>Show archived</p>
+                          {showArchivedInline && <CheckIcon size={16} className="text-brand" />}
+                        </div>
+                      </DropdownMenuItem>
+                    </>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
 
-            <div className="h-6 shrink-0 border-r border-control" />
-            <div className="flex shrink-0 items-center space-x-1 px-2">
+            <div className="flex shrink-0 items-center gap-1">
               <div className="hidden">
-                <input ref={uploadButtonRef} type="file" multiple onChange={onFilesUpload} />
+                <input
+                  ref={uploadButtonRef}
+                  type="file"
+                  multiple
+                  onChange={onFilesUpload}
+                  aria-label="Upload files"
+                />
               </div>
-              <ButtonTooltip
-                icon={<Upload size={16} strokeWidth={2} />}
-                type="text"
-                disabled={!canUpdateStorage || breadcrumbs.length === 0}
-                onClick={onSelectUpload}
-                tooltip={{
-                  content: {
-                    side: 'bottom',
-                    text: !canUpdateStorage
-                      ? 'You need additional permissions to upload files'
-                      : undefined,
-                  },
-                }}
+              <ShortcutTooltip
+                shortcutId={SHORTCUT_IDS.STORAGE_EXPLORER_NEW_FOLDER}
+                side="bottom"
+                open={!canUpdateStorage ? false : undefined}
               >
-                Upload files
-              </ButtonTooltip>
-              <ButtonTooltip
-                icon={<FolderPlus size={16} strokeWidth={2} />}
-                type="text"
-                disabled={!canUpdateStorage || breadcrumbs.length === 0}
-                onClick={() => addNewFolderPlaceholder(-1)}
-                tooltip={{
-                  content: {
-                    side: 'bottom',
-                    text: !canUpdateStorage
-                      ? 'You need additional permissions to create folders'
-                      : undefined,
-                  },
-                }}
+                <ButtonTooltip
+                  icon={<FolderPlusIcon size={16} />}
+                  variant="outline"
+                  disabled={!canUpdateStorage || breadcrumbs.length === 0}
+                  onClick={() => addNewFolderPlaceholder(-1)}
+                  tooltip={{
+                    content: {
+                      side: 'bottom',
+                      text: !canUpdateStorage
+                        ? 'You need additional permissions to create folders'
+                        : undefined,
+                    },
+                  }}
+                >
+                  Create folder
+                </ButtonTooltip>
+              </ShortcutTooltip>
+              <ShortcutTooltip
+                shortcutId={SHORTCUT_IDS.STORAGE_EXPLORER_UPLOAD}
+                side="bottom"
+                open={!canUpdateStorage ? false : undefined}
               >
-                Create folder
-              </ButtonTooltip>
+                <ButtonTooltip
+                  icon={<UploadIcon size={16} />}
+                  variant="primary"
+                  disabled={!canUpdateStorage || breadcrumbs.length === 0}
+                  onClick={onSelectUpload}
+                  tooltip={{
+                    content: {
+                      side: 'bottom',
+                      text: !canUpdateStorage
+                        ? 'You need additional permissions to upload files'
+                        : undefined,
+                    },
+                  }}
+                >
+                  Upload files
+                </ButtonTooltip>
+              </ShortcutTooltip>
             </div>
-
-            <div className="h-6 shrink-0 border-r border-control" />
-            <div className="flex shrink-0 items-center px-2">
-              {snap.isSearching ? (
-                <Input
-                  size="tiny"
-                  autoFocus
-                  className="w-52"
-                  icon={<Search />}
-                  actions={[
-                    <Button
-                      key="cancel"
-                      size="tiny"
-                      type="text"
-                      icon={<X />}
-                      onClick={onCancelSearch}
-                      className="p-0 h-5 w-5"
-                    />,
-                  ]}
-                  placeholder="Search for a file or folder"
-                  type="text"
-                  value={itemSearchString}
-                  onChange={(event) => setItemSearchString(event.target.value)}
-                />
-              ) : (
-                <Button
-                  icon={<Search />}
-                  size="tiny"
-                  type="text"
-                  className="px-1"
-                  onClick={toggleSearch}
-                />
-              )}
-            </div>
-
-            {isNewAPIDocsEnabled && (
-              <>
-                <div className="h-6 shrink-0 border-r border-control" />
-                <div className="mx-2 shrink-0">
-                  <APIDocsButton section={['storage', selectedBucket.name]} source="storage" />
-                </div>
-              </>
-            )}
           </div>
         </div>
       </div>

@@ -1,21 +1,101 @@
-import { type PropsWithChildren } from 'react'
+'use client'
 
-import { cn } from 'ui'
+import { useTabsWithQueryParams } from '~/features/ui/useTabsWithQueryParams'
+import { Children, isValidElement, useState, type PropsWithChildren, type ReactNode } from 'react'
+import {
+  cn,
+  TabsFolderCorner,
+  TabsFolderIndicator,
+  TabsList,
+  Tabs as TabsRoot,
+  TabsTrigger,
+} from 'ui'
+
+interface CodeTabPanelProps {
+  id: string
+  label?: string
+  icon?: ReactNode
+}
+
+interface CodeTabsProps {
+  value?: string
+  onValueChange?: (value: string) => void
+  queryGroup?: string
+}
 
 export function NamedCodeBlock({ name, children }: PropsWithChildren<{ name: string }>) {
   return (
-    <div className="shiki-wrapper w-full space-y-2">
-      <h6
+    <div
+      className={cn(
+        'shiki-wrapper w-full isolate',
+        '[&_.shiki]:rounded-tl-none [&_.shiki]:my-0!',
+        '[&_.shiki_.code-scroll]:rounded-tl-none'
+      )}
+    >
+      <span
         className={cn(
-          'w-fit flex items-center text-center',
-          'shadow-sm rounded border border-stronger bg-selection',
-          'px-2.5 py-1',
-          'text-xs text-foreground'
+          'tab-flares relative z-1 -mb-px flex w-fit items-center px-3 py-2',
+          'rounded-t-lg border border-b-0 border-default bg-200',
+          'text-xs text-foreground',
+          'after:absolute after:bottom-0 after:-right-2 after:size-2',
+          'after:bg-(image:--tab-flare-right)'
         )}
       >
         {name}
-      </h6>
+      </span>
       {children}
     </div>
+  )
+}
+
+export function CodeTabs({
+  children,
+  value,
+  onValueChange,
+  queryGroup,
+}: PropsWithChildren<CodeTabsProps>) {
+  const tabs = Children.toArray(children).filter(isValidElement<CodeTabPanelProps>)
+  const { queryTab, onTabSelected } = useTabsWithQueryParams({
+    tabIds: tabs.map((tab) => tab.props.id),
+    queryGroup,
+  })
+  const [selected, setSelected] = useState(tabs[0]?.props.id)
+  const activeTab = value ?? queryTab ?? selected
+
+  const handleValueChange = (next: string) => {
+    setSelected(next)
+    onTabSelected(next)
+    onValueChange?.(next)
+  }
+
+  return (
+    <TabsRoot
+      value={activeTab}
+      onValueChange={handleValueChange}
+      className="shiki-wrapper w-full isolate [&_.shiki]:my-0!"
+    >
+      <TabsList
+        className={cn(
+          'not-prose relative z-1 -mb-px border-b-0 overflow-x-auto no-scrollbar has-focus-visible:z-2',
+          'has-[[data-tab-indicator]]:after:hidden'
+        )}
+      >
+        {tabs.map((tab) => (
+          <TabsTrigger
+            key={tab.props.id}
+            value={tab.props.id}
+            className="relative z-1 rounded-md py-2 text-xs data-[state=active]:shadow-none"
+          >
+            <span className="flex items-center gap-2 px-3 [&_img]:size-3.5">
+              {tab.props.icon}
+              {tab.props.label ?? tab.props.id}
+            </span>
+          </TabsTrigger>
+        ))}
+        <TabsFolderIndicator />
+      </TabsList>
+      <TabsFolderCorner active={activeTab === tabs[0]?.props.id} />
+      {children}
+    </TabsRoot>
   )
 }

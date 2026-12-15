@@ -1,8 +1,9 @@
+import type { SafeSqlFragment } from '@supabase/pg-meta'
 import React from 'react'
 
 import type { Datum } from '@/components/ui/Charts/Charts.types'
 
-interface Metadata {
+export interface Metadata {
   [key: string]: string | number | Object | Object[] | any
 }
 
@@ -27,6 +28,7 @@ export interface LogsEndpointParams {
 }
 
 export interface CustomLogData {
+  query?: SafeSqlFragment | undefined
   [other: string]: unknown
 }
 
@@ -93,23 +95,8 @@ export type QueryType =
   | 'pg_upgrade'
   | 'pg_cron'
   | 'pgbouncer'
-  | 'etl'
-
-export type Mode = 'simple' | 'custom'
-
-export type Table = 'edge_logs' | 'postgres_logs'
-
-export interface FilterObject {
-  // severity?: string[]
-  // status_code?: string[]
-
-  // `q` for the editor query.
-  q?: string
-  // `s` for search query.
-  s?: string
-  // `te` for timestamp start value.
-  te?: string
-}
+  | 'pipelines'
+  | 'multigres'
 
 export interface FilterSet {
   label: string
@@ -130,11 +117,6 @@ export type FilterTableSet = {
 
 export interface Filters {
   [key: string]: string | string[] | boolean | undefined | Filters
-}
-
-export type Override = {
-  key: string
-  value: string | string[] | undefined
 }
 
 export interface DatetimeHelper {

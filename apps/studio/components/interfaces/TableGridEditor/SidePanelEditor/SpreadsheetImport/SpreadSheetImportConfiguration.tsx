@@ -1,6 +1,7 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Checkbox_Shadcn_, cn, Collapsible, Label_Shadcn_, SidePanel } from 'ui'
+import { Button, cn, Collapsible, CollapsibleContent, CollapsibleTrigger, SidePanel } from 'ui'
+import { MultiSelector } from 'ui-patterns/multi-select'
 
 import type { SpreadsheetData } from './SpreadsheetImport.types'
 
@@ -8,29 +9,33 @@ interface SpreadSheetImportConfigurationProps {
   spreadsheetData: SpreadsheetData
   selectedHeaders: string[]
   onToggleHeader: (header: string) => void
-  treatEmptyAsNull: boolean
-  onToggleTreatEmptyAsNull: () => void
+  emptyStringAsNullHeaders: string[]
+  onEmptyStringAsNullHeadersChange: (headers: string[]) => void
 }
 
 const SpreadsheetImportConfiguration = ({
   spreadsheetData,
   selectedHeaders,
   onToggleHeader,
-  treatEmptyAsNull,
-  onToggleTreatEmptyAsNull,
+  emptyStringAsNullHeaders,
+  onEmptyStringAsNullHeadersChange,
 }: SpreadSheetImportConfigurationProps) => {
   const [expandConfiguration, setExpandConfiguration] = useState(false)
+  const importableHeaders = spreadsheetData.headers.filter((header) =>
+    selectedHeaders.includes(header)
+  )
 
   return (
     <Collapsible open={expandConfiguration} onOpenChange={setExpandConfiguration} className={''}>
-      <Collapsible.Trigger asChild>
+      <CollapsibleTrigger asChild>
         <SidePanel.Content>
           <div className="py-1 flex items-center justify-between">
             <p className="text-sm">Configure import data</p>
             <Button
-              type="text"
+              variant="text"
+              aria-label="Toggle import configuration"
               icon={
-                <ChevronDown
+                <ChevronDownIcon
                   size={18}
                   strokeWidth={2}
                   className={cn('text-foreground-light', expandConfiguration && 'rotate-180')}
@@ -41,8 +46,8 @@ const SpreadsheetImportConfiguration = ({
             />
           </div>
         </SidePanel.Content>
-      </Collapsible.Trigger>
-      <Collapsible.Content>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
         <SidePanel.Content>
           <div className="py-2 space-y-3">
             <div>
@@ -51,26 +56,15 @@ const SpreadsheetImportConfiguration = ({
                 By default, all columns are selected to be imported from your CSV
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <Checkbox_Shadcn_
-                id="treat-empty-as-null"
-                checked={treatEmptyAsNull}
-                onCheckedChange={onToggleTreatEmptyAsNull}
-              />
-              <Label_Shadcn_
-                htmlFor="treat-empty-as-null"
-                className="text-sm text-foreground-light cursor-pointer"
-              >
-                Treat empty cells as <code className="text-xs">NULL</code>
-              </Label_Shadcn_>
-            </div>
             <div className="flex items-center flex-wrap gap-2 pl-0.5 pb-0.5">
               {spreadsheetData.headers.map((header) => {
                 const isSelected = selectedHeaders.includes(header)
                 return (
                   <Button
                     key={header}
-                    type={isSelected ? 'primary' : 'default'}
+                    variant={isSelected ? 'primary' : 'default'}
+                    aria-label={`Toggle column ${header}`}
+                    aria-pressed={isSelected}
                     className={cn('transition', isSelected ? 'opacity-100' : 'opacity-75')}
                     onClick={() => onToggleHeader(header)}
                   >
@@ -79,9 +73,41 @@ const SpreadsheetImportConfiguration = ({
                 )
               })}
             </div>
+            <div className="space-y-2">
+              <div>
+                <p className="text-sm text-foreground-light">Set empty cells as NULL</p>
+                <p className="text-sm text-foreground-light">
+                  Empty cells will only be converted to NULL for the selected imported columns
+                </p>
+              </div>
+              <MultiSelector
+                values={emptyStringAsNullHeaders}
+                onValuesChange={onEmptyStringAsNullHeadersChange}
+                disabled={importableHeaders.length === 0}
+              >
+                <MultiSelector.Trigger
+                  badgeLimit="wrap"
+                  label={
+                    importableHeaders.length === 0
+                      ? 'No imported columns selected'
+                      : 'Select columns...'
+                  }
+                  mode="inline-combobox"
+                />
+                <MultiSelector.Content>
+                  <MultiSelector.List>
+                    {importableHeaders.map((header) => (
+                      <MultiSelector.Item key={header} value={header}>
+                        {header}
+                      </MultiSelector.Item>
+                    ))}
+                  </MultiSelector.List>
+                </MultiSelector.Content>
+              </MultiSelector>
+            </div>
           </div>
         </SidePanel.Content>
-      </Collapsible.Content>
+      </CollapsibleContent>
     </Collapsible>
   )
 }

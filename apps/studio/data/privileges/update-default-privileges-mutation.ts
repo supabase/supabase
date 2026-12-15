@@ -1,10 +1,11 @@
 import { buildDefaultPrivilegesSql } from '@supabase/pg-meta'
 import { useMutation } from '@tanstack/react-query'
-import { executeSql } from 'data/sql/execute-sql-query'
 import { toast } from 'sonner'
-import type { UseCustomMutationOptions } from 'types'
 
-import type { ConnectionVars } from '../common.types'
+import type { ConnectionVars } from '@/data/common.types'
+import { unguarded } from '@/data/fetchers'
+import { executeSql } from '@/data/sql/execute-sql-mutation'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type UpdateDefaultPrivilegesVariables = ConnectionVars & {
   granted: boolean
@@ -22,8 +23,11 @@ export async function updateDefaultPrivileges({
   await executeSql({
     projectRef,
     connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'update-default-privileges',
     sql,
     queryKey: ['update-default-privileges'],
+    grant: unguarded.migrating,
   })
 }
 

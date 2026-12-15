@@ -7,20 +7,23 @@ import React, {
   useState,
 } from 'react'
 import {
+  Input as BaseInput,
   cn,
   copyToClipboard,
-  Input_Shadcn_,
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
 } from 'ui'
-import styleHandler from 'ui/src/lib/theme/styleHandler'
 
-export interface Props extends Omit<ComponentProps<typeof Input_Shadcn_>, 'onCopy'> {
+export interface Props extends Omit<ComponentProps<typeof BaseInput>, 'onCopy'> {
   copy?: boolean
   showCopyOnHover?: boolean
   onCopy?: () => void
+  /** Called only after the Copy button writes to the clipboard, not on native copy events */
+  onCopied?: () => void
+  /** Called when the user clicks the Reveal button (only when `reveal` is set) */
+  onReveal?: () => void
   icon?: any
   reveal?: boolean
   actions?: React.ReactNode
@@ -29,8 +32,8 @@ export interface Props extends Omit<ComponentProps<typeof Input_Shadcn_>, 'onCop
 }
 
 const Input = forwardRef<
-  ElementRef<typeof Input_Shadcn_>,
-  ComponentPropsWithoutRef<typeof Input_Shadcn_> & Props
+  ElementRef<typeof BaseInput>,
+  ComponentPropsWithoutRef<typeof BaseInput> & Props
 >(
   (
     {
@@ -40,6 +43,8 @@ const Input = forwardRef<
       reveal = false,
       actions,
       onCopy,
+      onCopied,
+      onReveal,
       iconContainerClassName,
       containerClassName,
       size = 'small',
@@ -50,8 +55,6 @@ const Input = forwardRef<
     const [copyLabel, setCopyLabel] = useState('Copy')
     const [hidden, setHidden] = useState(true)
 
-    const __styles = styleHandler('input')
-
     function _onCopy(value: any) {
       copyToClipboard(value, () => {
         /* clipboard successfully set */
@@ -60,15 +63,14 @@ const Input = forwardRef<
           setCopyLabel('Copy')
         }, 3000)
         onCopy?.()
+        onCopied?.()
       })
     }
 
-    function onReveal() {
+    function handleReveal() {
       setHidden(false)
+      onReveal?.()
     }
-
-    let inputClasses: string[] = []
-    if (size) inputClasses.push(__styles.size[size])
 
     return (
       <InputGroup className={containerClassName}>
@@ -80,7 +82,7 @@ const Input = forwardRef<
           onCopy={onCopy}
           type={reveal && hidden ? 'password' : props.type}
           disabled={props.disabled}
-          className={cn(...inputClasses, props.className)}
+          className={props.className}
           data-1p-ignore // 1Password
           data-lpignore="true" // LastPass
           data-form-type="other" // Dashlane
@@ -88,12 +90,19 @@ const Input = forwardRef<
         />
         {icon && <InputGroupAddon align="inline-start">{icon}</InputGroupAddon>}
         {copy || actions ? (
-          <InputGroupAddon align="inline-end">
+          <InputGroupAddon
+            align="inline-end"
+            // Override defaults
+            className="pr-1 has-[>button]:mr-0 has-[>kbd]:mr-0"
+          >
             {copy && !(reveal && hidden) ? (
               <InputGroupButton
                 size="tiny"
-                type="default"
-                className={cn(showCopyOnHover && 'opacity-0 group-hover:opacity-100 transition')}
+                variant="default"
+                className={cn(
+                  showCopyOnHover &&
+                    'opacity-0 group-hover/input-group:opacity-100 group-focus-within/input-group:opacity-100 transition'
+                )}
                 icon={<Copy size={16} className="text-foreground-muted" />}
                 onClick={() => _onCopy(props.value)}
               >
@@ -101,7 +110,7 @@ const Input = forwardRef<
               </InputGroupButton>
             ) : null}
             {reveal && hidden ? (
-              <InputGroupButton size="tiny" type="default" onClick={onReveal}>
+              <InputGroupButton size="tiny" variant="default" onClick={handleReveal}>
                 Reveal
               </InputGroupButton>
             ) : null}

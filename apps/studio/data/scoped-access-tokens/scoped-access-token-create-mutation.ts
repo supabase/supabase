@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { components } from 'api-types'
 import { toast } from 'sonner'
 
-import { components } from 'api-types'
-import { handleError, post } from 'data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
 import { scopedAccessTokenKeys } from './keys'
+import { handleError, post } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type ScopedAccessTokenCreateVariables = components['schemas']['CreateScopedAccessTokenBody']
 
@@ -24,19 +25,19 @@ export async function createScopedAccessToken({
   return data
 }
 
-export type NewScopedAccessToken = components['schemas']['CreateScopedAccessTokenResponse']
+export type NewScopedAccessToken = components['schemas']['CreateScopedAccessTokenResponse_Output']
 
-export const useAccessTokenCreateMutation = ({
+export const useScopedAccessTokenCreateMutation = ({
   onSuccess,
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<NewScopedAccessToken, ResponseError, ScopedAccessTokenCreateVariables>,
+  UseCustomMutationOptions<NewScopedAccessToken, StudioError, ScopedAccessTokenCreateVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<NewScopedAccessToken, ResponseError, ScopedAccessTokenCreateVariables>({
+  return useMutation<NewScopedAccessToken, StudioError, ScopedAccessTokenCreateVariables>({
     mutationFn: (vars) => createScopedAccessToken(vars),
     async onSuccess(data, variables, context) {
       await queryClient.invalidateQueries({ queryKey: scopedAccessTokenKeys.list() })

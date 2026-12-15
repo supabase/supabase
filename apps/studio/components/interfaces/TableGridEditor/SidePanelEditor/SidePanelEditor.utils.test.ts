@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest'
 
-import { formatRowsForInsert, getRowFromSidePanel } from './SidePanelEditor.utils'
+import {
+  formatRowsForInsert,
+  getPrimaryKeyChange,
+  getRowFromSidePanel,
+} from './SidePanelEditor.utils'
 import type { SupaRow } from '@/components/grid/types'
 import type { SidePanel } from '@/state/table-editor'
 
@@ -38,6 +42,31 @@ describe('SidePanelEditor.utils.test.ts', () => {
       { id: 1, text: 'A' },
       { id: 2, text: null },
       { id: 3, text: 'C' },
+    ])
+  })
+
+  test('formatRowsForInsert should only convert empty strings to null for selected columns', () => {
+    const rows = [
+      { id: 1, name: '', email: '' },
+      { id: 2, name: 'Bob', email: '' },
+    ]
+    const headers = ['id', 'name', 'email']
+    const columns = [
+      { id: '1', name: 'id', data_type: 'bigint', format: 'int8', is_nullable: false },
+      { id: '2', name: 'name', data_type: 'text', format: 'text', is_nullable: true },
+      { id: '3', name: 'email', data_type: 'text', format: 'text', is_nullable: true },
+    ]
+
+    const formattedRows = formatRowsForInsert({
+      rows,
+      headers,
+      columns: columns as any,
+      emptyStringAsNullHeaders: ['email'],
+    })
+
+    expect(formattedRows).toEqual([
+      { id: 1, name: '', email: null },
+      { id: 2, name: 'Bob', email: null },
     ])
   })
 
@@ -153,40 +182,104 @@ describe('getRowFromSidePanel', () => {
     expect(getRowFromSidePanel(sidePanel)).toEqual(mockRow)
   })
 
-  test('returns undefined for table side panel', () => {
-    const sidePanel: SidePanel = {
-      type: 'table',
-      mode: 'new',
-    }
+  test.each<SidePanel>([
+    { type: 'table', mode: 'new' },
+    { type: 'column' },
+    { type: 'schema', mode: 'new' },
+    { type: 'csv-import' },
+    { type: 'operation-queue' },
+  ])('returns undefined for $type side panel', (sidePanel) => {
     expect(getRowFromSidePanel(sidePanel)).toBeUndefined()
   })
+})
 
-  test('returns undefined for column side panel', () => {
-    const sidePanel: SidePanel = {
-      type: 'column',
-    }
-    expect(getRowFromSidePanel(sidePanel)).toBeUndefined()
+describe('getPrimaryKeyChange', () => {
+  const tableColumns = [
+    { id: '1.1', name: 'tenant_id' },
+    { id: '1.2', name: 'user_id' },
+    { id: '1.3', name: 'note' },
+  ]
+  const primaryKeys = (...names: string[]) =>
+    names.map((name) => ({ table_id: 1, name, schema: 'public', table_name: 't' }))
+  const table = { columns: tableColumns, primary_keys: primaryKeys('tenant_id', 'user_id') } as any
+
+  test('is unchanged when the key columns are untouched', () => {
+    const columns = [
+      { id: '1.1', name: 'tenant_id', isPrimaryKey: true },
+      { id: '1.2', name: 'user_id', isPrimaryKey: true },
+      { id: '1.3', name: 'note', isPrimaryKey: false },
+    ]
+    expect(getPrimaryKeyChange({ table, columns })).toEqual({
+      isUpdated: false,
+      columnNames: ['tenant_id', 'user_id'],
+    })
   })
 
-  test('returns undefined for schema side panel', () => {
-    const sidePanel: SidePanel = {
-      type: 'schema',
-      mode: 'new',
-    }
-    expect(getRowFromSidePanel(sidePanel)).toBeUndefined()
+  test('is unchanged when a key column is only renamed', () => {
+    const columns = [
+      { id: '1.1', name: 'org_id', isPrimaryKey: true },
+      { id: '1.2', name: 'user_id', isPrimaryKey: true },
+    ]
+    expect(getPrimaryKeyChange({ table, columns }).isUpdated).toBe(false)
   })
 
-  test('returns undefined for csv-import side panel', () => {
-    const sidePanel: SidePanel = {
-      type: 'csv-import',
-    }
-    expect(getRowFromSidePanel(sidePanel)).toBeUndefined()
+  test('is unchanged when the form lists key columns in a different order', () => {
+    const columns = [
+      { id: '1.2', name: 'user_id', isPrimaryKey: true },
+      { id: '1.1', name: 'tenant_id', isPrimaryKey: true },
+    ]
+    expect(getPrimaryKeyChange({ table, columns })).toEqual({
+      isUpdated: false,
+      columnNames: ['tenant_id', 'user_id'],
+    })
   })
 
-  test('returns undefined for operation-queue side panel', () => {
-    const sidePanel: SidePanel = {
-      type: 'operation-queue',
-    }
-    expect(getRowFromSidePanel(sidePanel)).toBeUndefined()
+  test('detects a column added to the key and keeps the existing order first', () => {
+    const columns = [
+      { id: '1.3', name: 'note', isPrimaryKey: true },
+      { id: '1.2', name: 'user_id', isPrimaryKey: true },
+      { id: '1.1', name: 'tenant_id', isPrimaryKey: true },
+    ]
+    expect(getPrimaryKeyChange({ table, columns })).toEqual({
+      isUpdated: true,
+      columnNames: ['tenant_id', 'user_id', 'note'],
+    })
+  })
+
+  test('returns trimmed column names for the key', () => {
+    const columns = [
+      { id: '1.1', name: 'tenant_id ', isPrimaryKey: true },
+      { id: '1.2', name: 'user_id', isPrimaryKey: true },
+    ]
+    expect(getPrimaryKeyChange({ table, columns }).columnNames).toEqual(['tenant_id', 'user_id'])
+  })
+
+  test('detects a column removed from the key', () => {
+    const columns = [
+      { id: '1.1', name: 'tenant_id', isPrimaryKey: true },
+      { id: '1.2', name: 'user_id', isPrimaryKey: false },
+    ]
+    expect(getPrimaryKeyChange({ table, columns })).toEqual({
+      isUpdated: true,
+      columnNames: ['tenant_id'],
+    })
+  })
+
+  test('detects a new column that is flagged as key', () => {
+    const noKeyTable = { columns: tableColumns, primary_keys: [] } as any
+    const columns = [
+      { id: '1.3', name: 'note', isPrimaryKey: false },
+      { id: 'a-new-uuid', name: 'id', isPrimaryKey: true },
+    ]
+    expect(getPrimaryKeyChange({ table: noKeyTable, columns })).toEqual({
+      isUpdated: true,
+      columnNames: ['id'],
+    })
+  })
+
+  test('treats a key it cannot map to column ids as changed', () => {
+    const unmapped = { columns: tableColumns, primary_keys: primaryKeys('gone') } as any
+    const columns = [{ id: '1.1', name: 'tenant_id', isPrimaryKey: true }]
+    expect(getPrimaryKeyChange({ table: unmapped, columns }).isUpdated).toBe(true)
   })
 })

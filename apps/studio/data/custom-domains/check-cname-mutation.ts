@@ -1,9 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
-import { fetchHandler, handleError } from 'data/fetchers'
-import { BASE_PATH } from 'lib/constants'
 import { toast } from 'sonner'
 
-import type { ResponseError, UseCustomMutationOptions } from 'types'
+import { constructHeaders, fetchHandler, handleError } from '@/data/fetchers'
+import { BASE_PATH } from '@/lib/constants'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type CheckCNAMERecordVariables = {
   domain: string
@@ -24,8 +25,10 @@ export type CheckCNAMERecordResponse = {
 // [Joshen] Should tally with https://github.com/supabase/cli/blob/63790a1bd43bee06f82c4f510e709925526a4daa/internal/utils/api.go#L98
 export async function checkCNAMERecord({ domain }: CheckCNAMERecordVariables) {
   try {
+    const headers = await constructHeaders()
     const res: CheckCNAMERecordResponse = await fetchHandler(
-      `${BASE_PATH}/api/check-cname?domain=${domain}`
+      `${BASE_PATH}/api/check-cname?domain=${domain}`,
+      { headers }
     ).then((res) => res.json())
 
     if (res.Answer === undefined) {
@@ -47,10 +50,10 @@ export const useCheckCNAMERecordMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<CheckCNAMERecordData, ResponseError, CheckCNAMERecordVariables>,
+  UseCustomMutationOptions<CheckCNAMERecordData, StudioError, CheckCNAMERecordVariables>,
   'mutationFn'
 > = {}) => {
-  return useMutation<CheckCNAMERecordData, ResponseError, CheckCNAMERecordVariables>({
+  return useMutation<CheckCNAMERecordData, StudioError, CheckCNAMERecordVariables>({
     mutationFn: (vars) => checkCNAMERecord(vars),
     async onSuccess(data, variables, context) {
       await onSuccess?.(data, variables, context)

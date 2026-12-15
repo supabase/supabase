@@ -25,16 +25,6 @@ export function isArrayOfDates(arr: any): arr is Date[] {
   return arr.every((item) => item instanceof Date)
 }
 
-export function isArrayOfStrings(arr: any): arr is string[] {
-  if (!Array.isArray(arr)) return false
-  return arr.every((item) => typeof item === 'string')
-}
-
-export function isArrayOfBooleans(arr: any): arr is boolean[] {
-  if (!Array.isArray(arr)) return false
-  return arr.every((item) => typeof item === 'boolean')
-}
-
 export const inDateRange: FilterFn<any> = (row, columnId, value) => {
   const date = new Date(row.getValue(columnId))
   const [start, end] = value as Date[]
@@ -63,8 +53,9 @@ export function getLevelColor(
     case 'success':
       return {
         text: 'text-muted',
-        bg: 'bg-muted',
-        border: 'border-muted',
+        bg: 'bg-[var(--chart-muted)] group-data-[state=selected]/row:bg-foreground-lighter',
+        border:
+          'border-[var(--chart-muted)] group-data-[state=selected]/row:border-foreground-lighter',
       }
     case 'warning':
       return {
@@ -83,46 +74,6 @@ export function getLevelColor(
         text: 'text-info',
         bg: 'bg-info',
         border: 'border-info',
-      }
-  }
-}
-
-export function getStatusColor(value?: number | string): Record<'text' | 'bg' | 'border', string> {
-  switch (value) {
-    case '1':
-    case 'info':
-      return {
-        text: 'text-blue-500',
-        bg: '',
-        border: 'border-blue-200 dark:border-blue-800',
-      }
-    case '2':
-    case 'success':
-      return {
-        text: 'text-foreground-lighter',
-        bg: '',
-        border: 'border-green-200 dark:border-green-800',
-      }
-    case '4':
-    case 'warning':
-    case 'redirect':
-      return {
-        text: 'text-warning',
-        bg: 'bg-warning-300 dark:bg-warning-200',
-        border: 'border border-warning-400/50 dark:border-warning-400/50',
-      }
-    case '5':
-    case 'error':
-      return {
-        text: 'text-destructive',
-        bg: 'bg-destructive-300 dark:bg-destructive-300/50',
-        border: 'border border-destructive-400/50 dark:border-destructive-400/50',
-      }
-    default:
-      return {
-        text: 'text-foreground-lighter',
-        bg: '',
-        border: '',
       }
   }
 }

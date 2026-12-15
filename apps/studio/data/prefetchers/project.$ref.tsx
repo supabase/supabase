@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/router'
+import { useRouter } from '@tanstack/react-router'
 import { PropsWithChildren, useCallback } from 'react'
 
-import { prefetchProjectDetail } from 'data/projects/project-detail-query'
 import PrefetchableLink, { PrefetchableLinkProps } from './PrefetchableLink'
+import { prefetchProjectDetail } from '@/data/projects/project-detail-query'
 
 export function usePrefetchProjectIndexPage() {
   const router = useRouter()
@@ -12,7 +12,9 @@ export function usePrefetchProjectIndexPage() {
   return useCallback(
     ({ projectRef }: { projectRef?: string }) => {
       // Prefetch code
-      router.prefetch(`/project/${projectRef}`)
+      if (projectRef) {
+        void router.preloadRoute({ to: '/project/$ref', params: { ref: projectRef } })
+      }
 
       // Prefetch data
       prefetchProjectDetail(queryClient, {

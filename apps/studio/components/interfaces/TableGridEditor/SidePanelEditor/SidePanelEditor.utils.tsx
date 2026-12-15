@@ -1,4 +1,5 @@
-import * as Sentry from '@sentry/nextjs'
+import * as Sentry from '@sentry/react'
+import type { PGTablePrimaryKey } from '@supabase/pg-meta'
 import pgMeta, {
   getAddForeignKeySQL,
   getAddPrimaryKeySQL,
@@ -11,9 +12,9 @@ import pgMeta, {
   getUpdateIdentitySequenceSQL,
   type ForeignKey,
 } from '@supabase/pg-meta'
+import { joinSqlFragments, safeSql, type SafeSqlFragment } from '@supabase/pg-meta/src/pg-format'
 import { Query } from '@supabase/pg-meta/src/query'
-import type { PostgresPrimaryKey } from '@supabase/postgres-meta'
-import { chunk, find, isEmpty, isEqual } from 'lodash'
+import { chunk, find, isEmpty } from 'lodash'
 import Papa from 'papaparse'
 import { toast } from 'sonner'
 
@@ -25,43 +26,38 @@ import type { ColumnField, CreateColumnPayload, UpdateColumnPayload } from './Si
 import { checkIfRelationChanged } from './TableEditor/ForeignKeysManagement/ForeignKeysManagement.utils'
 import type { ImportContent } from './TableEditor/TableEditor.types'
 import type { SupaRow } from '@/components/grid/types'
-import { GeneratedPolicy } from '@/components/interfaces/Auth/Policies/Policies.utils'
-import SparkBar from '@/components/ui/SparkBar'
+import { SparkBar } from '@/components/ui/SparkBar'
 import { createDatabaseColumn } from '@/data/database-columns/database-column-create-mutation'
 import { deleteDatabaseColumn } from '@/data/database-columns/database-column-delete-mutation'
 import { updateDatabaseColumn } from '@/data/database-columns/database-column-update-mutation'
-import { createDatabasePolicy } from '@/data/database-policies/database-policy-create-mutation'
 import type { Constraint } from '@/data/database/constraints-query'
 import { ForeignKeyConstraint } from '@/data/database/foreign-key-constraints-query'
-import { databaseKeys } from '@/data/database/keys'
-import { entityTypeKeys } from '@/data/entity-types/keys'
-import { lintKeys } from '@/data/lint/keys'
+import { unguarded } from '@/data/fetchers'
 import { prefetchEditorTablePage } from '@/data/prefetchers/project.$ref.editor.$id'
 import { getQueryClient } from '@/data/query-client'
-import { executeSql } from '@/data/sql/execute-sql-query'
-import { tableEditorKeys } from '@/data/table-editor/keys'
+import { executeSql } from '@/data/sql/execute-sql-mutation'
 import { prefetchTableEditor } from '@/data/table-editor/table-editor-query'
-import { tableRowKeys } from '@/data/table-rows/keys'
 import { executeWithRetry } from '@/data/table-rows/table-rows-query'
 import { tableKeys } from '@/data/tables/keys'
-import {
-  getTable,
-  getTableQuery,
-  RetrievedTableColumn,
-  RetrieveTableResult,
-} from '@/data/tables/table-retrieve-query'
+import { invalidateTableMetadata } from '@/data/tables/table-metadata-invalidation'
+import { getTable, getTableQuery, RetrieveTableResult } from '@/data/tables/table-retrieve-query'
 import {
   UpdateTableBody,
   updateTable as updateTableMutation,
 } from '@/data/tables/table-update-mutation'
 import { getTables } from '@/data/tables/tables-query'
-import { sendEvent } from '@/data/telemetry/send-event-mutation'
 import { isObject, isObjectContainingKeys, timeout, tryParseJson } from '@/lib/helpers'
+import type { SafePostgresColumn } from '@/lib/postgres-types'
+import { RoleImpersonationState, wrapWithRoleImpersonation } from '@/lib/role-impersonation'
+import type { useTrack } from '@/lib/telemetry/track'
 import type { DeepReadonly } from '@/lib/type-helpers'
+import { isRoleImpersonationEnabled } from '@/state/role-impersonation-state'
 import type { SidePanel } from '@/state/table-editor'
 
 const BATCH_SIZE = 1000
 const CHUNK_SIZE = 1024 * 1024 * 0.1 // 0.1MB
+
+type Track = ReturnType<typeof useTrack>
 
 /**
  * Extracts the row data from the current side panel state.
@@ -101,8 +97,11 @@ const addPrimaryKey = async (
   return await executeSql({
     projectRef: projectRef,
     connectionString: connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'primary-keys',
     sql: query,
     queryKey: ['primary-keys'],
+    grant: unguarded.migrating,
   })
 }
 
@@ -117,8 +116,11 @@ const dropConstraint = async (
   return await executeSql({
     projectRef: projectRef,
     connectionString: connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'drop-constraint',
     sql: query,
     queryKey: ['drop-constraint'],
+    grant: unguarded.migrating,
   })
 }
 
@@ -137,8 +139,11 @@ const addForeignKey = async ({
   return await executeSql({
     projectRef: projectRef,
     connectionString: connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'foreign-keys-add',
     sql: query,
     queryKey: ['foreign-keys'],
+    grant: unguarded.migrating,
   })
 }
 
@@ -157,8 +162,11 @@ const removeForeignKey = async ({
   return await executeSql({
     projectRef: projectRef,
     connectionString: connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'foreign-keys-remove',
     sql: query,
     queryKey: ['foreign-keys'],
+    grant: unguarded.migrating,
   })
 }
 
@@ -173,18 +181,35 @@ const updateForeignKey = async ({
   table: { schema: string; name: string }
   foreignKeys: ForeignKey[]
 }) => {
-  const query = `
-  ${getRemoveForeignKeySQL({ table, foreignKeys })}
-  ${getAddForeignKeySQL({ table, foreignKeys })}
-  `
-    .replace(/\s+/g, ' ')
-    .trim()
+  const query = safeSql`${getRemoveForeignKeySQL({ table, foreignKeys })} ${getAddForeignKeySQL({ table, foreignKeys })}`
   return await executeSql({
     projectRef: projectRef,
     connectionString: connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'foreign-keys-update',
     sql: query,
     queryKey: ['foreign-keys'],
+    grant: unguarded.migrating,
   })
+}
+
+const hasColumnForeignKey = ({
+  columnName,
+  originalColumnName = columnName,
+  foreignKeyRelations,
+  existingForeignKeyRelations = [],
+}: {
+  columnName: string
+  originalColumnName?: string
+  foreignKeyRelations: ForeignKey[]
+  existingForeignKeyRelations?: ForeignKeyConstraint[]
+}) => {
+  if (foreignKeyRelations.length > 0) {
+    return foreignKeyRelations.some(
+      (fk) => !fk.toRemove && fk.columns.some((col) => col.source === columnName)
+    )
+  }
+  return existingForeignKeyRelations.some((fk) => fk.source_columns.includes(originalColumnName))
 }
 
 /**
@@ -202,6 +227,7 @@ export const createColumn = async ({
   foreignKeyRelations = [],
   skipSuccessMessage = false,
   toastId: _toastId,
+  track,
 }: {
   projectRef: string
   connectionString?: string | null
@@ -211,6 +237,7 @@ export const createColumn = async ({
   foreignKeyRelations?: ForeignKey[]
   skipSuccessMessage?: boolean
   toastId?: string | number
+  track?: Track
 }) => {
   const toastId = _toastId ?? toast.loading(`Creating column "${payload.name}"...`)
   try {
@@ -258,6 +285,18 @@ export const createColumn = async ({
       })
     }
 
+    track?.(
+      'table_column_created',
+      {
+        hasForeignKey: hasColumnForeignKey({
+          columnName: formattedPayload.name,
+          foreignKeyRelations,
+        }),
+        isArray: Boolean(payload.type.isArray),
+      },
+      { project: projectRef }
+    )
+
     if (!skipSuccessMessage) {
       toast.success(`Successfully created column "${formattedPayload.name}"`, { id: toastId })
     }
@@ -280,10 +319,11 @@ export const updateColumn = async ({
   existingForeignKeyRelations = [],
   skipPKCreation,
   skipSuccessMessage = false,
+  track,
 }: {
   projectRef: string
   connectionString?: string | null
-  originalColumn: RetrievedTableColumn
+  originalColumn: DeepReadonly<SafePostgresColumn>
   payload: UpdateColumnPayload
   selectedTable: RetrieveTableResult
   primaryKey?: Constraint
@@ -291,9 +331,12 @@ export const updateColumn = async ({
   existingForeignKeyRelations?: ForeignKeyConstraint[]
   skipPKCreation?: boolean
   skipSuccessMessage?: boolean
+  track?: Track
 }) => {
   try {
     const { isPrimaryKey, ...formattedPayload } = payload
+    const hasColumnFieldChanges = Object.keys(formattedPayload).length > 0
+    const hasPrimaryKeyChange = !skipPKCreation && isPrimaryKey !== undefined
     await updateDatabaseColumn({
       projectRef,
       connectionString,
@@ -301,7 +344,7 @@ export const updateColumn = async ({
       payload: formattedPayload,
     })
 
-    if (!skipPKCreation && isPrimaryKey !== undefined) {
+    if (hasPrimaryKeyChange) {
       const existingPrimaryKeys = selectedTable.primary_keys.map((x) => x.name)
 
       // Primary key is getting updated for the column
@@ -332,14 +375,34 @@ export const updateColumn = async ({
     }
 
     // Then update foreign keys
-    if (foreignKeyRelations.length > 0) {
-      await updateForeignKeys({
-        projectRef,
-        connectionString,
-        table: { schema: originalColumn.schema, name: originalColumn.table },
-        foreignKeys: foreignKeyRelations,
-        existingForeignKeyRelations,
-      })
+    const hasForeignKeyChange =
+      foreignKeyRelations.length > 0
+        ? await updateForeignKeys({
+            projectRef,
+            connectionString,
+            table: { schema: originalColumn.schema, name: originalColumn.table },
+            foreignKeys: foreignKeyRelations,
+            existingForeignKeyRelations,
+          })
+        : false
+
+    if (hasColumnFieldChanges || hasPrimaryKeyChange || hasForeignKeyChange) {
+      track?.(
+        'table_column_updated',
+        {
+          hasForeignKey: hasColumnForeignKey({
+            columnName: formattedPayload.name ?? originalColumn.name,
+            originalColumnName: originalColumn.name,
+            foreignKeyRelations,
+            existingForeignKeyRelations,
+          }),
+          isArray:
+            payload.type !== undefined
+              ? Boolean(payload.type.isArray)
+              : originalColumn.data_type === 'ARRAY',
+        },
+        { project: projectRef }
+      )
     }
 
     if (!skipSuccessMessage) toast.success(`Successfully updated column "${originalColumn.name}"`)
@@ -370,12 +433,15 @@ export const duplicateTable = async (
   await executeSql({
     projectRef,
     connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'table-duplicate',
     sql: getDuplicateTableSQL({
       sourceTableName,
       sourceTableSchema,
       duplicatedTableName,
       comment: payload.comment,
     }),
+    grant: unguarded.migrating,
   })
   await queryClient.invalidateQueries({ queryKey: tableKeys.list(projectRef, sourceTableSchema) })
 
@@ -394,11 +460,14 @@ export const duplicateTable = async (
     await executeSql({
       projectRef,
       connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'table-duplicate-rows',
       sql: getDuplicateRowsSQL({
         sourceTableName,
         sourceTableSchema,
         duplicatedTableName,
       }),
+      grant: unguarded.migrating,
     })
 
     // Insert into does not copy over auto increment sequences, so we manually do it next if any
@@ -408,12 +477,15 @@ export const duplicateTable = async (
       await executeSql({
         projectRef,
         connectionString,
+        sqlOrigin: 'studio',
+        queryName: 'table-duplicate-identity-sequence',
         sql: getDuplicateIdentitySequenceSQL({
           sourceTableName,
           sourceTableSchema,
           duplicatedTableName,
           columnName: column.name,
         }),
+        grant: unguarded.migrating,
       })
     })
   }
@@ -449,9 +521,7 @@ export const createTable = async ({
   foreignKeyRelations,
   isRLSEnabled,
   importContent,
-  organizationSlug,
-  generatedPolicies = [],
-  onCreatePoliciesSuccess,
+  track,
 }: {
   projectRef: string
   connectionString?: string | null
@@ -465,15 +535,13 @@ export const createTable = async ({
   foreignKeyRelations: ForeignKey[]
   isRLSEnabled: boolean
   importContent?: ImportContent
-  organizationSlug?: string
-  generatedPolicies?: GeneratedPolicy[]
-  onCreatePoliciesSuccess?: () => void
+  track: Track
 }) => {
   const queryClient = getQueryClient()
 
   // Build all SQL statements for table creation, columns, and constraints
   // to execute in a single transaction for better performance and atomicity
-  const sqlStatements: string[] = []
+  const sqlStatements: Array<SafeSqlFragment> = []
 
   // 1. Create table SQL
   const { sql: createTableSql } = pgMeta.tables.create({ ...payload, no_transaction: true })
@@ -531,8 +599,8 @@ export const createTable = async ({
       table: { schema: payload.schema, name: payload.name },
       foreignKeys: foreignKeyRelations,
     })
-    // Remove trailing semicolon since we join with semicolons
-    sqlStatements.push(fkSql.replace(/;+$/, ''))
+    const fkSqlWithoutTrailingSemicolon = fkSql.replace(/;+$/, '') as SafeSqlFragment
+    sqlStatements.push(fkSqlWithoutTrailingSemicolon)
   }
 
   // Execute all table creation SQL in a single transaction
@@ -545,88 +613,26 @@ export const createTable = async ({
       await executeSql({
         projectRef,
         connectionString,
-        sql: `BEGIN; ${sqlStatements.join(';\n')}; COMMIT;`,
+        sqlOrigin: 'studio',
+        queryName: 'table-create-with-columns',
+        sql: safeSql`BEGIN; ${joinSqlFragments(sqlStatements, ';\n')}; COMMIT;`,
         queryKey: ['table', 'create-with-columns'],
+        grant: unguarded.migrating,
       })
     }
   )
 
-  // 6. Create generated RLS policies if any
-  // [Joshen] Possible area for optimization to create all policies in a single query call
-  // Can be subsequently added to the table creation SQL as well for a single transaction
-
-  const failedPolicies: GeneratedPolicy[] = []
-  if (generatedPolicies.length > 0 && isRLSEnabled) {
-    await Sentry.startSpan(
-      { name: 'create_table.create_policies', op: 'db.policies.create' },
-      async (span) => {
-        span.setAttribute('policies.count', generatedPolicies.length)
-        toast.loading(`Creating ${generatedPolicies.length} policies for table...`, { id: toastId })
-        await Promise.all(
-          generatedPolicies.map(async (policy) => {
-            try {
-              return await createDatabasePolicy({
-                projectRef,
-                connectionString,
-                payload: {
-                  name: policy.name,
-                  table: policy.table,
-                  schema: policy.schema,
-                  definition: policy.definition,
-                  check: policy.check,
-                  action: policy.action,
-                  command: policy.command,
-                  roles: policy.roles,
-                },
-              })
-            } catch (error: any) {
-              console.error('Failed to generate policy', error.message)
-              failedPolicies.push(policy)
-            }
-          })
-        )
-        span.setAttribute('policies.failed_count', failedPolicies.length)
-        onCreatePoliciesSuccess?.()
-      }
-    )
-  }
-
-  // Track table creation event (fire-and-forget to avoid blocking)
-  sendEvent({
-    event: {
-      action: 'table_created',
-      properties: {
-        method: 'table_editor',
-        schema_name: payload.schema,
-        table_name: payload.name,
-        has_generated_policies: generatedPolicies.length > 0 && isRLSEnabled,
-      },
-      groups: {
-        project: projectRef,
-        ...(organizationSlug && { organization: organizationSlug }),
-      },
-    },
-  }).catch((error) => {
-    console.error('Failed to track table creation event:', error)
+  track('table_created', {
+    method: 'table_editor',
+    schema_name: payload.schema,
+    table_name: payload.name,
   })
 
-  // Track RLS enablement event if enabled (fire-and-forget)
   if (isRLSEnabled) {
-    sendEvent({
-      event: {
-        action: 'table_rls_enabled',
-        properties: {
-          method: 'table_editor',
-          schema_name: payload.schema,
-          table_name: payload.name,
-        },
-        groups: {
-          project: projectRef,
-          ...(organizationSlug && { organization: organizationSlug }),
-        },
-      },
-    }).catch((error) => {
-      console.error('Failed to track RLS enablement event:', error)
+    track('table_rls_enabled', {
+      method: 'table_editor',
+      schema_name: payload.schema,
+      table_name: payload.name,
     })
   }
 
@@ -669,7 +675,7 @@ export const createTable = async ({
                     value={progress}
                     max={100}
                     type="horizontal"
-                    barClass="bg-brand"
+                    barClass="bg-primary-bright"
                     labelBottom={`Adding ${importContent.rowCount.toLocaleString()} rows to ${table.name}`}
                     labelBottomClass=""
                     labelTop={`${progress.toFixed(2)}%`}
@@ -679,7 +685,7 @@ export const createTable = async ({
                 { id: toastId }
               )
             },
-            treatEmptyAsNull: importContent.treatEmptyAsNull,
+            emptyStringAsNullHeaders: importContent.emptyStringAsNullHeaders,
           })
 
           if (error !== undefined) {
@@ -706,7 +712,7 @@ export const createTable = async ({
                     value={progress}
                     max={100}
                     type="horizontal"
-                    barClass="bg-brand"
+                    barClass="bg-primary-bright"
                     labelBottom={`Adding ${importContent.rows.length.toLocaleString()} rows to ${table.name}`}
                     labelTop={`${progress.toFixed(2)}%`}
                     labelTopClass="tabular-nums"
@@ -715,27 +721,31 @@ export const createTable = async ({
                 { id: toastId }
               )
             },
-            treatEmptyAsNull: importContent.treatEmptyAsNull,
+            emptyStringAsNullHeaders: importContent.emptyStringAsNullHeaders,
           })
         }
 
         // For identity columns, manually raise the sequences (batched for performance)
         const identityColumns = columns.filter((column) => column.isIdentity)
         if (identityColumns.length > 0) {
-          const updateSequenceSQL = identityColumns
-            .map((column) =>
+          const updateSequenceSQL = joinSqlFragments(
+            identityColumns.map((column) =>
               getUpdateIdentitySequenceSQL({
                 schema: table.schema,
                 table: table.name,
                 column: column.name,
               })
-            )
-            .join(';\n')
+            ),
+            ';\n'
+          )
           await executeSql({
             projectRef,
             connectionString,
+            sqlOrigin: 'studio',
+            queryName: 'sequences-update-batch-create-table',
             sql: updateSequenceSQL,
             queryKey: ['sequences', 'update-batch'],
+            grant: unguarded.migrating,
           })
         }
       }
@@ -755,10 +765,49 @@ export const createTable = async ({
   )
 
   // Finally, return the created table
-  return { table, failedPolicies }
+  return { table }
 }
 
 /** TODO: Refactor to do in a single transaction */
+/**
+ * Compares the primary key in the form against the one on the table by column id, so that
+ * renaming a key column or reordering columns in the form is not mistaken for a primary key
+ * change (which would drop and re-add the constraint, and fail if foreign keys reference it).
+ * `columnNames` keeps the existing key order and appends newly added key columns.
+ */
+export const getPrimaryKeyChange = ({
+  table,
+  columns,
+}: {
+  table: Pick<RetrieveTableResult, 'columns' | 'primary_keys'>
+  columns: Pick<ColumnField, 'id' | 'name' | 'isPrimaryKey'>[]
+}) => {
+  const columnIdByName = new Map((table.columns ?? []).map((column) => [column.name, column.id]))
+  const existingIds = table.primary_keys.flatMap((pk: PGTablePrimaryKey) => {
+    const id = columnIdByName.get(pk.name)
+    return id === undefined ? [] : [id]
+  })
+
+  const nextColumns = columns.filter((column) => column.isPrimaryKey)
+  const nextColumnById = new Map(nextColumns.map((column) => [column.id, column]))
+
+  const isUpdated =
+    existingIds.length !== table.primary_keys.length ||
+    existingIds.length !== nextColumnById.size ||
+    existingIds.some((id) => !nextColumnById.has(id))
+
+  const existingIdSet = new Set(existingIds)
+  const orderedIds = [
+    ...existingIds.filter((id) => nextColumnById.has(id)),
+    ...nextColumns.map((column) => column.id).filter((id) => !existingIdSet.has(id)),
+  ]
+
+  return {
+    isUpdated,
+    columnNames: orderedIds.map((id) => nextColumnById.get(id)!.name.trim()),
+  }
+}
+
 export const updateTable = async ({
   projectRef,
   connectionString,
@@ -769,7 +818,7 @@ export const updateTable = async ({
   foreignKeyRelations,
   existingForeignKeyRelations,
   primaryKey,
-  organizationSlug,
+  track,
 }: {
   projectRef: string
   connectionString?: string | null
@@ -780,16 +829,14 @@ export const updateTable = async ({
   foreignKeyRelations: ForeignKey[]
   existingForeignKeyRelations: ForeignKeyConstraint[]
   primaryKey?: Constraint
-  organizationSlug?: string
+  track: Track
 }) => {
   const queryClient = getQueryClient()
 
-  // Prepare a check to see if primary keys to the tables were updated or not
-  const primaryKeyColumns = columns
-    .filter((column) => column.isPrimaryKey)
-    .map((column) => column.name)
-  const existingPrimaryKeyColumns = table.primary_keys.map((pk: PostgresPrimaryKey) => pk.name)
-  const isPrimaryKeyUpdated = !isEqual(primaryKeyColumns, existingPrimaryKeyColumns)
+  const { isUpdated: isPrimaryKeyUpdated, columnNames: primaryKeyColumns } = getPrimaryKeyChange({
+    table,
+    columns,
+  })
 
   if (isPrimaryKeyUpdated) {
     // Remove any primary key constraints first (we'll add it back later)
@@ -810,28 +857,22 @@ export const updateTable = async ({
       schema: table.schema,
       payload,
     })
+    await queryClient.invalidateQueries({
+      queryKey: tableKeys.infiniteListPrefix(projectRef, table.schema),
+    })
+    if (payload.schema && payload.schema !== table.schema) {
+      await queryClient.invalidateQueries({
+        queryKey: tableKeys.infiniteListPrefix(projectRef, payload.schema),
+      })
+    }
   }
 
-  // Track RLS enablement if it's being turned on
   if (payload.rls_enabled === true) {
-    try {
-      await sendEvent({
-        event: {
-          action: 'table_rls_enabled',
-          properties: {
-            method: 'table_editor',
-            schema_name: table.schema,
-            table_name: payload.name ?? table.name,
-          },
-          groups: {
-            project: projectRef,
-            ...(organizationSlug && { organization: organizationSlug }),
-          },
-        },
-      })
-    } catch (error) {
-      console.error('Failed to track RLS enablement event:', error)
-    }
+    track('table_rls_enabled', {
+      method: 'table_editor',
+      schema_name: table.schema,
+      table_name: payload.name ?? table.name,
+    })
   }
 
   const updatedTable = await queryClient.fetchQuery({
@@ -868,6 +909,7 @@ export const updateTable = async ({
 
   // Add any new columns / Update any existing columns
   let hasError = false
+  let hasColumnChanges = columnsToRemove.length > 0
   for (const column of columns) {
     if (!column.id.includes(table.id.toString())) {
       toast.loading(`Adding column ${column.name} to ${updatedTable.name}`, { id: toastId })
@@ -886,6 +928,7 @@ export const updateTable = async ({
         toastId,
       })
       if (!!error) hasError = true
+      else hasColumnChanges = true
     } else {
       const originalColumn = find(table.columns, { id: column.id })
       if (originalColumn) {
@@ -910,6 +953,8 @@ export const updateTable = async ({
           if (res?.error) {
             hasError = true
             toast.error(`Failed to update column "${column.name}": ${res.error.message}`)
+          } else {
+            hasColumnChanges = true
           }
         }
       }
@@ -928,7 +973,7 @@ export const updateTable = async ({
   }
 
   // Foreign keys will get updated here accordingly
-  await updateForeignKeys({
+  const hasForeignKeyChanges = await updateForeignKeys({
     projectRef,
     connectionString,
     table: updatedTable,
@@ -936,22 +981,22 @@ export const updateTable = async ({
     existingForeignKeyRelations,
   })
 
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: tableEditorKeys.tableEditor(projectRef, table.id) }),
-    queryClient.invalidateQueries({
-      queryKey: databaseKeys.foreignKeyConstraints(projectRef, table.schema),
-    }),
-    queryClient.invalidateQueries({ queryKey: databaseKeys.tableDefinition(projectRef, table.id) }),
-    queryClient.invalidateQueries({ queryKey: entityTypeKeys.list(projectRef) }),
-    queryClient.invalidateQueries({ queryKey: tableKeys.list(projectRef, table.schema, true) }),
-    queryClient.invalidateQueries({ queryKey: lintKeys.lint(projectRef) }),
-  ])
-
-  // We need to invalidate tableRowsAndCount after tableEditor
-  // to ensure the query sent is correct
-  await queryClient.invalidateQueries({
-    queryKey: tableRowKeys.tableRowsAndCount(projectRef, table.id),
+  await invalidateTableMetadata(queryClient, {
+    projectRef,
+    schema: table.schema,
+    tableId: table.id,
+    tableName: table.name,
+    newSchema: updatedTable.schema,
+    newTableName: updatedTable.name,
+    includeRows: true,
+    includeLint: true,
   })
+
+  const hasChanges =
+    Object.keys(payload).length > 0 ||
+    hasColumnChanges ||
+    isPrimaryKeyUpdated ||
+    hasForeignKeyChanges
 
   return {
     table: await prefetchTableEditor(queryClient, {
@@ -960,6 +1005,8 @@ export const updateTable = async ({
       id: table.id,
     }),
     hasError,
+    hasChanges,
+    columnCountChanged: columns.length !== originalColumns.length,
   }
 }
 
@@ -970,12 +1017,12 @@ export const formatRowsForInsert = ({
   rows,
   headers,
   columns = [],
-  treatEmptyAsNull = true,
+  emptyStringAsNullHeaders = headers,
 }: {
   rows: unknown[]
   headers: string[]
   columns?: RetrieveTableResult['columns']
-  treatEmptyAsNull?: boolean
+  emptyStringAsNullHeaders?: string[]
 }) => {
   return rows.map((row) => {
     const formattedRow: Record<string, unknown> = {}
@@ -988,9 +1035,7 @@ export const formatRowsForInsert = ({
 
       const originalValue = row[header]
 
-      if (originalValue === '' && treatEmptyAsNull && column?.is_nullable) {
-        formattedRow[header] = null
-      } else if ((column?.format ?? '').includes('json')) {
+      if ((column?.format ?? '').includes('json')) {
         formattedRow[header] = tryParseJson(originalValue)
       } else if ((column?.data_type ?? '') === 'ARRAY') {
         if (
@@ -1004,7 +1049,8 @@ export const formatRowsForInsert = ({
           formattedRow[header] = tryParseJson(originalValue)
         }
       } else if (originalValue === '') {
-        formattedRow[header] = ''
+        formattedRow[header] =
+          column?.is_nullable && emptyStringAsNullHeaders.includes(header) ? null : ''
       } else {
         formattedRow[header] = originalValue
       }
@@ -1019,16 +1065,18 @@ export async function insertRowsViaSpreadsheet({
   file,
   table,
   selectedHeaders,
+  emptyStringAsNullHeaders = selectedHeaders,
+  roleImpersonationState,
   onProgressUpdate,
-  treatEmptyAsNull = true,
 }: {
   projectRef: string
   connectionString: string | undefined | null
   file: File
   table: RetrieveTableResult
   selectedHeaders: string[]
+  emptyStringAsNullHeaders?: string[]
+  roleImpersonationState?: RoleImpersonationState
   onProgressUpdate: (progress: number) => void
-  treatEmptyAsNull: boolean
 }): Promise<{ error: unknown }> {
   let chunkNumber = 0
   let insertError: unknown = undefined
@@ -1048,13 +1096,24 @@ export async function insertRowsViaSpreadsheet({
           rows: results.data,
           headers: selectedHeaders,
           columns: table.columns,
-          treatEmptyAsNull,
+          emptyStringAsNullHeaders,
         })
 
-        const insertQuery = new Query().from(table.name, table.schema).insert(formattedData).toSql()
+        const insertQuery = wrapWithRoleImpersonation(
+          new Query().from(table.name, table.schema).insert(formattedData).toSql(),
+          roleImpersonationState
+        )
         try {
           await executeWithRetry(() =>
-            executeSql({ projectRef, connectionString, sql: insertQuery })
+            executeSql({
+              projectRef,
+              connectionString,
+              sqlOrigin: 'studio',
+              queryName: 'table-rows-spreadsheet-import',
+              sql: insertQuery,
+              isRoleImpersonationEnabled: isRoleImpersonationEnabled(roleImpersonationState?.role),
+              grant: unguarded.migrating,
+            })
           )
         } catch (error) {
           console.warn(error)
@@ -1073,6 +1132,44 @@ export async function insertRowsViaSpreadsheet({
         console.log(
           `Total time taken for importing spreadsheet: ${(t2.getTime() - t1.getTime()) / 1000} seconds`
         )
+        if (insertError === undefined) {
+          const sequenceColumns = (table.columns ?? []).filter(
+            (column) =>
+              column.is_identity ||
+              (typeof column.default_value === 'string' &&
+                column.default_value.includes('nextval('))
+          )
+
+          if (sequenceColumns.length === 0) {
+            resolve({ error: insertError })
+            return
+          }
+
+          const updateSequenceSQL = joinSqlFragments(
+            sequenceColumns.map((column) =>
+              getUpdateIdentitySequenceSQL({
+                schema: table.schema,
+                table: table.name,
+                column: column.name,
+              })
+            ),
+            ';\n'
+          )
+
+          executeSql({
+            projectRef,
+            connectionString,
+            sqlOrigin: 'studio',
+            queryName: 'sequences-update-batch-spreadsheet-import',
+            sql: updateSequenceSQL,
+            queryKey: ['sequences', 'update-batch'],
+            grant: unguarded.migrating,
+          })
+            .then(() => resolve({ error: insertError }))
+            .catch((error) => resolve({ error }))
+          return
+        }
+
         resolve({ error: insertError })
       },
     })
@@ -1085,16 +1182,18 @@ export async function insertTableRows({
   table,
   rows,
   selectedHeaders,
+  emptyStringAsNullHeaders = selectedHeaders,
+  roleImpersonationState,
   onProgressUpdate,
-  treatEmptyAsNull = true,
 }: {
   projectRef: string
   connectionString: string | undefined | null
   table: RetrieveTableResult
   rows: unknown[]
   selectedHeaders: string[]
+  emptyStringAsNullHeaders?: string[]
+  roleImpersonationState?: RoleImpersonationState
   onProgressUpdate: (progress: number) => void
-  treatEmptyAsNull: boolean
 }): Promise<{ error: unknown }> {
   let insertError: unknown = undefined
   let insertProgress = 0
@@ -1103,7 +1202,7 @@ export async function insertTableRows({
     rows,
     headers: selectedHeaders,
     columns: table.columns,
-    treatEmptyAsNull,
+    emptyStringAsNullHeaders,
   })
 
   const batches = chunk(formattedRows, BATCH_SIZE)
@@ -1111,9 +1210,20 @@ export async function insertTableRows({
     return () => {
       return Promise.race([
         new Promise(async (resolve, reject) => {
-          const insertQuery = new Query().from(table.name, table.schema).insert(batch).toSql()
+          const insertQuery = wrapWithRoleImpersonation(
+            new Query().from(table.name, table.schema).insert(batch).toSql(),
+            roleImpersonationState
+          )
           try {
-            await executeSql({ projectRef, connectionString, sql: insertQuery })
+            await executeSql({
+              projectRef,
+              connectionString,
+              sqlOrigin: 'studio',
+              queryName: 'table-rows-insert-batch',
+              sql: insertQuery,
+              isRoleImpersonationEnabled: isRoleImpersonationEnabled(roleImpersonationState?.role),
+              grant: unguarded.migrating,
+            })
           } catch (error) {
             insertError = error
             reject(error)
@@ -1130,11 +1240,53 @@ export async function insertTableRows({
   const batchedPromises = chunk(tasks, 10)
   for (const batchedPromise of batchedPromises) {
     const res = await Promise.allSettled(batchedPromise.map((batch) => batch()))
-    const hasFailedBatch = find(res, { status: 'rejected' })
-    if (hasFailedBatch) break
+    const failedBatch = res.find((result) => result.status === 'rejected')
+    if (failedBatch?.status === 'rejected') {
+      if (insertError === undefined) insertError = failedBatch.reason
+      break
+    }
     onProgressUpdate(insertProgress * 100)
   }
-  return { error: insertError }
+
+  if (insertError !== undefined) {
+    return { error: insertError }
+  }
+
+  const sequenceColumns = (table.columns ?? []).filter(
+    (column) =>
+      column.is_identity ||
+      (typeof column.default_value === 'string' && column.default_value.includes('nextval('))
+  )
+
+  if (sequenceColumns.length === 0) {
+    return { error: insertError }
+  }
+
+  const updateSequenceSQL = joinSqlFragments(
+    sequenceColumns.map((column) =>
+      getUpdateIdentitySequenceSQL({
+        schema: table.schema,
+        table: table.name,
+        column: column.name,
+      })
+    ),
+    ';\n'
+  )
+
+  try {
+    await executeSql({
+      projectRef,
+      connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'sequences-update-batch-insert-rows',
+      sql: updateSequenceSQL,
+      queryKey: ['sequences', 'update-batch'],
+      grant: unguarded.migrating,
+    })
+    return { error: insertError }
+  } catch (error) {
+    return { error }
+  }
 }
 
 const updateForeignKeys = async ({
@@ -1186,4 +1338,6 @@ const updateForeignKeys = async ({
       foreignKeys: relationsToUpdate,
     })
   }
+
+  return relationsToAdd.length > 0 || relationsToRemove.length > 0 || relationsToUpdate.length > 0
 }

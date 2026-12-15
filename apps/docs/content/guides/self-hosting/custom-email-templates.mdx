@@ -1,10 +1,10 @@
 ---
 title: 'Custom Email Templates'
-description: 'Configure custom email templates with self-hosted Supabase instance'
-subtitle: 'Configure custom email templates with self-hosted Supabase instance'
+description: 'Configure custom email templates with self-hosted Supabase instance.'
+subtitle: 'Configure custom email templates with self-hosted Supabase instance.'
 ---
 
-When running a self-hosted Supabase instance, you can fully customize emails sent by Supabase Auth.
+When running a self-hosted Supabase instance, you can fully customize emails sent by [Supabase Auth](/docs/guides/auth).
 
 ## Overview
 
@@ -16,11 +16,11 @@ This URL:
 - Must be reachable from `auth` service
 - Must return a valid Golang HTML template
 
-To provide templates to Supabase Auth, you need a service that serves static HTML files. This can be any server of your choice. You can even use `kong` service which is included with the default Supabase docker configuration. The only requirement is that the `auth` service must be able to reach it via a HTTP GET request.
+To provide templates to Supabase Auth, you need a service that serves static HTML files. This can be any server of your choice. The only requirement is that the `auth` service must be able to reach it via a HTTP GET request.
 
 This guide uses [Caddy](https://github.com/caddyserver/caddy) for serving templates.
 
-<Admonition type="tip">
+<Admonition type="note">
 
 If Supabase Auth cannot fetch the template or if the fetched template is invalid, it falls back to the default template.
 
@@ -69,7 +69,7 @@ volumes/
 
 Update the `auth` service to depend on `templates-server`, and pass the email template environment variables. Then add a `templates-server` service to serve the templates from `./volumes/templates`.
 
-```yml
+```yml name=docker-compose.yml
 services:
   auth:
     depends_on:
@@ -90,7 +90,7 @@ services:
 
 #### What this configuration does
 
-- Adds a `templates-server`service that runs alongside the Supabase services in the same docker network.
+- Adds a `templates-server` service that runs alongside the Supabase services in the same docker network.
 - Serves your custom email template files from the `./volumes/templates` directory.
 - Keeps the templates-server private to the Docker network (no published ports), so it is not accessible from outside.
 - Allows the `auth` service to fetch templates via `http://templates-server/<template>.html`.
@@ -98,7 +98,7 @@ services:
 ### Step 3: Restart containers
 
 ```sh
-docker compose up -d --force-recreate --no-deps auth templates-server
+sh run.sh recreate auth templates-server
 ```
 
 ## Notification email templates
@@ -127,7 +127,7 @@ GOTRUE_MAILER_TEMPLATES_EMAIL_CHANGED_NOTIFICATION='<template_url>'
 GOTRUE_MAILER_SUBJECTS_EMAIL_CHANGED_NOTIFICATION='<custom_subject>'
 ```
 
-### Example
+### Example [#notification-email-templates-example]
 
 Below is an example configuration for setting up a custom password changed notification template.
 
@@ -144,11 +144,11 @@ volumes/
     password_changed_notification.html
 ```
 
-### Step 2: Update `docker-compose.yml`
+### Step 2: Update `docker-compose.yml` [#notification-email-templates-step-2-update-docker-composeyml]
 
 Update the `auth` service in `docker-compose.yml` to enable password changed notification
 
-```yml
+```yml name=docker-compose.yml
 services:
   auth:
     depends_on:
@@ -159,7 +159,7 @@ services:
     environment:
       GOTRUE_MAILER_NOTIFICATIONS_PASSWORD_CHANGED_ENABLED: 'true' # 👈 enabling the notification is required
       GOTRUE_MAILER_TEMPLATES_PASSWORD_CHANGED_NOTIFICATION: 'http://templates-server/password_changed_notification.html'
-      GOTRUE_MAILER_SUBJECTS_PASSWORD_CHANGED_NOTIFICATION: 'Your password has been changed'
+      GOTRUE_MAILER_SUBJECTS_PASSWORD_CHANGED_NOTIFICATION: 'Your password was changed'
 
   templates-server:
     image: caddy:2-alpine
@@ -168,8 +168,8 @@ services:
       - ./volumes/templates:/templates
 ```
 
-### Step 3: Restart containers
+### Step 3: Restart containers [#notification-email-templates-step-3-restart-containers]
 
 ```sh
-docker compose up -d --force-recreate --no-deps auth templates-server
+sh run.sh recreate auth templates-server
 ```

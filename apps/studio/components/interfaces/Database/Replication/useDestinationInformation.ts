@@ -1,17 +1,25 @@
 import { useParams } from 'common'
 
-import { DestinationType } from './DestinationPanel/DestinationPanel.types'
 import { getStatusName } from './Pipeline.utils'
+import { getReplicationDestinationType } from './ReplicationDiagram/Nodes.utils'
 import { useReplicationDestinationByIdQuery } from '@/data/replication/destination-by-id-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import { useReplicationPipelinesQuery } from '@/data/replication/pipelines-query'
 import { useReplicationSourcesQuery } from '@/data/replication/sources-query'
 
-export const useDestinationInformation = ({ id }: { id?: number | null }) => {
+export const useDestinationInformation = ({
+  id,
+  clusterId,
+}: {
+  id?: number | null
+  /** The cluster this destination belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
+}) => {
   const { ref: projectRef } = useParams()
 
   const { data: sourcesData, isSuccess: isSourcesSuccess } = useReplicationSourcesQuery({
     projectRef,
+    clusterId,
   })
   const sourceId = sourcesData?.sources.find((s) => s.name === projectRef)?.id
   const replicationNotEnabled = isSourcesSuccess && !sourceId
@@ -24,15 +32,10 @@ export const useDestinationInformation = ({ id }: { id?: number | null }) => {
     isSuccess: isDestinationSuccess,
   } = useReplicationDestinationByIdQuery({
     projectRef,
+    clusterId,
     destinationId: id,
   })
-  const destinationType: DestinationType | undefined = !destination
-    ? undefined
-    : 'big_query' in destination.config
-      ? 'BigQuery'
-      : 'iceberg' in destination.config
-        ? 'Analytics Bucket'
-        : undefined
+  const destinationType = getReplicationDestinationType(destination?.config)
 
   const {
     data: pipelinesData,
@@ -40,11 +43,12 @@ export const useDestinationInformation = ({ id }: { id?: number | null }) => {
     isPending: isPipelinePending,
     isError: isPipelineError,
     isSuccess: isPipelineSuccess,
-  } = useReplicationPipelinesQuery({ projectRef })
+  } = useReplicationPipelinesQuery({ projectRef, clusterId })
   const pipeline = pipelinesData?.pipelines.find((p) => p.destination_id === id)
 
   const { data: pipelineStatus } = useReplicationPipelineStatusQuery({
     projectRef,
+    clusterId,
     pipelineId: pipeline?.id,
   })
   const statusName = getStatusName(pipelineStatus?.status)

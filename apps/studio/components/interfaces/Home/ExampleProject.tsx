@@ -1,11 +1,7 @@
-import { useParams } from 'common'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Link from 'next/link'
 import { cn } from 'ui'
 
-import { useSendEventMutation } from '@/data/telemetry/send-event-mutation'
-import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { BASE_PATH } from '@/lib/constants'
 
 interface ExampleProjectProps {
@@ -24,10 +20,6 @@ export const ExampleProject = ({
   iconUrl,
 }: ExampleProjectProps) => {
   const { resolvedTheme } = useTheme()
-  const { ref: projectRef } = useParams()
-  const { data: org } = useSelectedOrganizationQuery()
-
-  const { mutate: sendEvent } = useSendEventMutation()
   const iconImgSrc = iconUrl
     ? iconUrl
     : !!framework
@@ -41,18 +33,7 @@ export const ExampleProject = ({
       : ''
 
   return (
-    <Link
-      href={url}
-      target="_blank"
-      rel="noreferrer"
-      onClick={() =>
-        sendEvent({
-          action: 'example_project_card_clicked',
-          properties: { cardTitle: title },
-          groups: { project: projectRef ?? 'Unknown', organization: org?.slug ?? 'Unknown' },
-        })
-      }
-    >
+    <a href={url} target="_blank" rel="noreferrer noopener" aria-label={title}>
       <div
         className={cn(
           'group relative',
@@ -81,9 +62,9 @@ export const ExampleProject = ({
             'group-hover:right-3 group-hover:text-foreground'
           )}
         >
-          <ChevronRight />
+          <ChevronRightIcon />
         </div>
       </div>
-    </Link>
+    </a>
   )
 }

@@ -1,16 +1,22 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { IS_PLATFORM, useParams } from 'common'
-import { isEqual } from 'lodash'
-import { Copy, Eye, EyeOff, Play, X as XIcon } from 'lucide-react'
+import { CopyIcon, EyeIcon, EyeOffIcon, PlayIcon } from 'lucide-react'
 import { Key, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Item, Menu, useContextMenu } from 'react-contexify'
-import DataGrid, { Column, RenderRowProps, Row } from 'react-data-grid'
-import { createPortal } from 'react-dom'
+import DataGrid, {
+  Column,
+  RenderCellProps,
+  RenderRowProps,
+  Row,
+  useRowSelection,
+} from 'react-data-grid'
 import { toast } from 'sonner'
 import {
   Button,
-  Checkbox_Shadcn_,
+  Checkbox,
   cn,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
   copyToClipboard,
   ResizableHandle,
   ResizablePanel,
@@ -23,19 +29,30 @@ import DatabasePostgresColumnRender from './LogColumnRenderers/DatabasePostgresC
 import DefaultPreviewColumnRenderer from './LogColumnRenderers/DefaultPreviewColumnRenderer'
 import FunctionsEdgeColumnRender from './LogColumnRenderers/FunctionsEdgeColumnRender'
 import FunctionsLogsColumnRender from './LogColumnRenderers/FunctionsLogsColumnRender'
+import MultigresColumnRender from './LogColumnRenderers/MultigresColumnRender'
 import type { LogData, LogQueryError, QueryType } from './Logs.types'
-import { formatLogsAsJson, formatLogsAsMarkdown, isDefaultLogPreviewFormat } from './Logs.utils'
+import {
+  formatLogsAsCsv,
+  formatLogsAsJson,
+  formatLogsAsMarkdown,
+  isDefaultLogPreviewFormat,
+} from './Logs.utils'
 import LogSelection from './LogSelection'
 import { DefaultErrorRenderer } from './LogsErrorRenderers/DefaultErrorRenderer'
+import { MissingLimitErrorRenderer } from './LogsErrorRenderers/MissingLimitErrorRenderer'
 import ResourcesExceededErrorRenderer from './LogsErrorRenderers/ResourcesExceededErrorRenderer'
 import { LogsTableEmptyState } from './LogsTableEmptyState'
-import { MultiSelectActionBar } from './MultiSelectActionBar'
+import { MultiSelectActionBar, type LogCopyFormat } from './MultiSelectActionBar'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DownloadResultsButton } from '@/components/ui/DownloadResultsButton'
 import { useSelectedLog } from '@/hooks/analytics/useSelectedLog'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
-import { useProfile } from '@/lib/profile'
-import type { ResponseError } from '@/types'
+import {
+  FGA_PERMISSIONS,
+  useAsyncCheckUserContentPermissions,
+} from '@/hooks/misc/useCheckPermissionsV2'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 interface Props {
   data?: LogData[]
@@ -56,11 +73,52 @@ interface Props {
   showHistogramToggle?: boolean
   selectedLog?: LogData
   isSelectedLogLoading?: boolean
-  selectedLogError?: LogQueryError | ResponseError
+  selectedLogError?: LogQueryError | StudioError
   onSelectedLogChange?: (log: LogData | null) => void
   sqlQuery?: string
+  columnRenderers?: Column<LogData>[]
 }
 type LogMap = { [id: string]: LogData }
+
+/**
+ * Checkbox cell for the multi-select column. Reads and writes the grid's own row
+ * selection, which gives us react-data-grid's native shift-click range selection.
+ */
+const LogSelectCell = ({ row }: RenderCellProps<LogData>) => {
+  const { isRowSelected, onRowSelectionChange } = useRowSelection()
+
+  const handleSelect = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    onRowSelectionChange({ row, checked: !isRowSelected, isShiftClick: e.shiftKey })
+  }
+
+  return (
+    <div
+      className="absolute group inset-0 flex justify-center px-2 items-center cursor-pointer"
+      // Prevent a shift-click from starting a browser text selection across rows
+      onMouseDown={(e) => {
+        if (e.shiftKey) e.preventDefault()
+      }}
+      onClick={handleSelect}
+    >
+      <Checkbox
+        className="group-hover:border-foreground-muted"
+        checked={isRowSelected}
+        // use onClick instead of onCheckedChange so the shift key is available for range selection
+        onClick={handleSelect}
+      />
+    </div>
+  )
+}
+
+const checkboxColumn: Column<LogData> = {
+  key: 'multi-select',
+  name: '',
+  width: 32,
+  maxWidth: 32,
+  minWidth: 32,
+  renderCell: (props) => <LogSelectCell {...props} />,
+}
 
 /**
  * Logs table view with focus side panel
@@ -88,25 +146,38 @@ export const LogTable = ({
   selectedLogError,
   onSelectedLogChange,
   sqlQuery,
+  columnRenderers,
 }: Props) => {
   const { ref } = useParams()
-  const { profile } = useProfile()
   const [selectedLogId] = useSelectedLog()
-  const { show: showContextMenu } = useContextMenu()
-
-  const [cellPosition, setCellPosition] = useState<any>()
   const [selectedRow, setSelectedRow] = useState<LogData | null>(null)
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set())
-  const [anchorRowId, setAnchorRowId] = useState<string | null>(null)
-  const [copiedFormat, setCopiedFormat] = useState<'json' | 'markdown' | null>(null)
+  const [copiedFormat, setCopiedFormat] = useState<LogCopyFormat | null>(null)
+  const triggerRef = useRef<HTMLDivElement>(null)
+  const [activeRow, setActiveRow] = useState<LogData | null>(null)
+  const [contextMenuKey, setContextMenuKey] = useState(0)
 
-  const { can: canCreateLogQuery } = useAsyncCheckPermissions(
-    PermissionAction.CREATE,
-    'user_content',
-    {
-      resource: { type: 'log_sql', owner_id: profile?.id },
-      subject: { id: profile?.id },
-    }
+  const handleRowContextMenu = useCallback((e: React.MouseEvent, row: LogData) => {
+    e.preventDefault()
+    setActiveRow(row)
+    // Force re-render of ContextMenuContent to update the current position.
+    setContextMenuKey((prev) => prev + 1)
+    const trigger = triggerRef.current
+    if (!trigger) return
+    trigger.style.left = `${e.clientX}px`
+    trigger.style.top = `${e.clientY}px`
+    trigger.dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        clientX: e.clientX,
+        clientY: e.clientY,
+      })
+    )
+  }, [])
+
+  const { can: canCreateLogQuery } = useAsyncCheckUserContentPermissions(
+    FGA_PERMISSIONS.PROJECT.SNIPPETS_WRITE,
+    { mode: 'create', type: 'log_sql' }
   )
 
   const firstRow = data[0]
@@ -124,8 +195,6 @@ export const LogTable = ({
 
   const panelContentMinSize = 40
   const panelContentMaxSize = 60
-
-  const LOGS_EXPLORER_CONTEXT_MENU_ID = 'logs-explorer-context-menu'
 
   const getRowKey = useCallback(
     (row: LogData): string => {
@@ -161,45 +230,13 @@ export const LogTable = ({
     [logDataRows, selectedRows, getRowKey]
   )
 
-  const checkboxColumn: Column<LogData> = {
-    key: 'multi-select',
-    name: '',
-    width: 32,
-    maxWidth: 32,
-    minWidth: 32,
-    renderCell: ({ row }) => {
-      const key = getRowKey(row)
-      const toggle = () => {
-        const next = new Set(selectedRows)
-        if (next.has(key)) {
-          next.delete(key)
-        } else {
-          next.add(key)
-        }
-        setSelectedRows(next)
-        setAnchorRowId(key)
-        if (next.size > 0) {
-          setSelectedRow(null)
-          onSelectedLogChange?.(null)
-        }
-      }
-      return (
-        <div
-          className="absolute group inset-0 flex justify-center px-2 items-center cursor-pointer"
-          onClick={(e) => {
-            e.stopPropagation()
-            toggle()
-          }}
-        >
-          <Checkbox_Shadcn_
-            className="group-hover:border-foreground-muted"
-            checked={selectedRows.has(key)}
-            onClick={(e: React.MouseEvent) => e.stopPropagation()}
-            onCheckedChange={toggle}
-          />
-        </div>
-      )
-    },
+  const handleSelectedRowsChange = (nextSelectedRows: Set<string>) => {
+    setSelectedRows(nextSelectedRows)
+    // Checking a row switches from the single-row side panel to multi-select
+    if (nextSelectedRows.size > 0) {
+      setSelectedRow(null)
+      onSelectedLogChange?.(null)
+    }
   }
 
   const DEFAULT_COLUMNS = columnNames.map((v: keyof LogData, idx) => {
@@ -209,17 +246,7 @@ export const LogTable = ({
       name: v as string,
       resizable: true,
       renderCell: ({ row }) => {
-        return (
-          <span
-            onContextMenu={(e) => {
-              e.preventDefault()
-              setCellPosition({ row, column: { name: v } })
-              showContextMenu(e, { id: LOGS_EXPLORER_CONTEXT_MENU_ID })
-            }}
-          >
-            {formatCellValue(row?.[v])}
-          </span>
-        )
+        return <span>{formatCellValue(row?.[v])}</span>
       },
       renderHeaderCell: () => {
         return <div className="flex items-center">{v}</div>
@@ -231,7 +258,9 @@ export const LogTable = ({
 
   let columns = DEFAULT_COLUMNS
 
-  if (!queryType) {
+  if (columnRenderers) {
+    columns = columnRenderers
+  } else if (!queryType) {
     columns
   } else {
     switch (queryType) {
@@ -253,6 +282,9 @@ export const LogTable = ({
       case 'pg_cron':
         columns = DatabasePostgresColumnRender
         break
+      case 'multigres':
+        columns = MultigresColumnRender
+        break
       default:
         if (firstRow && isDefaultLogPreviewFormat(firstRow)) {
           columns = DefaultPreviewColumnRenderer
@@ -267,15 +299,18 @@ export const LogTable = ({
     columns = [checkboxColumn, ...columns]
   }
 
+  const onRowClick = useCallback(
+    (row: LogData) => {
+      // Regular single click — clear multi-select, open side panel
+      setSelectedRows(new Set())
+      setSelectedRow(row)
+      onSelectedLogChange?.(row)
+    },
+    [onSelectedLogChange]
+  )
+
   const RowRenderer = useCallback<(key: Key, props: RenderRowProps<LogData, unknown>) => ReactNode>(
     (key, props) => {
-      const handleContextMenu = (e: React.MouseEvent) => {
-        const firstDataColumn = columns.find((c) => c.key !== 'multi-select')
-        if (firstDataColumn) {
-          setCellPosition({ row: props.row, column: firstDataColumn })
-        }
-        showContextMenu(e, { id: LOGS_EXPLORER_CONTEXT_MENU_ID })
-      }
       const handleClick = (e: React.MouseEvent) => {
         // Check if clicking on the checkbox column - let that handler handle it
         const target = e.target as HTMLElement
@@ -286,14 +321,13 @@ export const LogTable = ({
         <Row
           key={key}
           {...props}
-          isRowSelected={false}
           selectedCellIdx={undefined}
-          onContextMenu={handleContextMenu}
           onClick={handleClick}
+          onContextMenu={(e) => handleRowContextMenu(e, props.row)}
         />
       )
     },
-    [columns, showContextMenu]
+    [handleRowContextMenu, onRowClick]
   )
 
   const formatCellValue = (value: any) => {
@@ -304,47 +338,86 @@ export const LogTable = ({
         : String(value)
   }
 
-  const onCopyCell = () => {
-    if (!cellPosition) return
-    const eventMessage = cellPosition.row.event_message
-    copyToClipboard(eventMessage, () => {
-      toast.success('Copied to clipboard')
-    })
+  // Arrow-key navigation. Unlike mouse-click (`onRowClick`), keyboard nav must
+  // preserve any existing multi-select checkmarks — clearing `selectedRows`
+  // here would wipe the user's checked rows the moment they press an arrow.
+  const navigate = (direction: 'down' | 'up') => {
+    if (logDataRows.length === 0) return
+    const focusRow = (row: LogData) => {
+      setSelectedRow(row)
+      onSelectedLogChange?.(row)
+    }
+    if (!selectedRow) {
+      focusRow(logDataRows[0])
+      return
+    }
+    const selectedKey = getRowKey(selectedRow)
+    const currentIdx = logDataRows.findIndex((row) => getRowKey(row) === selectedKey)
+    if (currentIdx === -1) {
+      focusRow(logDataRows[0])
+      return
+    }
+    if (direction === 'down' && currentIdx < logDataRows.length - 1) {
+      focusRow(logDataRows[currentIdx + 1])
+    } else if (direction === 'up' && currentIdx > 0) {
+      focusRow(logDataRows[currentIdx - 1])
+    }
   }
 
-  function onRowClick(row: LogData) {
-    const key = getRowKey(row)
+  useShortcut(SHORTCUT_IDS.LOGS_PREVIEW_START_NAV_DOWN, () => navigate('down'), {
+    enabled: logDataRows.length > 0,
+  })
 
-    // Regular single click — clear multi-select, open side panel
-    setSelectedRows(new Set())
-    setAnchorRowId(key)
-    setSelectedRow(row)
-    onSelectedLogChange?.(row)
-  }
+  useShortcut(SHORTCUT_IDS.LOGS_PREVIEW_START_NAV_UP, () => navigate('up'), {
+    enabled: logDataRows.length > 0,
+  })
 
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+  useShortcut(
+    SHORTCUT_IDS.LOGS_PREVIEW_TOGGLE_ALL_SELECTION,
+    () => {
+      if (selectedRows.size === logDataRows.length) {
         setSelectedRows(new Set())
-        setAnchorRowId(null)
-        return
-      }
-
-      // Arrow navigation only in single-select mode
-      if (!logDataRows.length || !selectedRow || selectedRows.size > 0) return
-
-      const currentIndex = logDataRows.findIndex((row) => isEqual(row, selectedRow))
-      if (currentIndex === -1) return
-
-      if (event.key === 'ArrowUp' && currentIndex > 0) {
-        const prevRow = logDataRows[currentIndex - 1]
-        onRowClick(prevRow)
-      } else if (event.key === 'ArrowDown' && currentIndex < logDataRows.length - 1) {
-        const nextRow = logDataRows[currentIndex + 1]
-        onRowClick(nextRow)
+      } else {
+        setSelectedRows(new Set(logDataRows.map((row) => getRowKey(row))))
+        setSelectedRow(null)
+        onSelectedLogChange?.(null)
       }
     },
-    [logDataRows, selectedRow, selectedRows, onRowClick]
+    { enabled: logDataRows.length > 0 }
+  )
+
+  useShortcut(
+    SHORTCUT_IDS.LOGS_PREVIEW_TOGGLE_ROW_SELECTION,
+    () => {
+      if (!selectedRow) return
+      const key = getRowKey(selectedRow)
+      const next = new Set(selectedRows)
+      if (next.has(key)) {
+        next.delete(key)
+      } else {
+        next.add(key)
+      }
+      setSelectedRows(next)
+    },
+    { enabled: selectedRow !== null }
+  )
+
+  useShortcut(
+    SHORTCUT_IDS.LOGS_PREVIEW_CLOSE_PANEL,
+    () => {
+      onSelectedLogChange?.(null)
+      setSelectedRow(null)
+    },
+    { enabled: selectionOpen }
+  )
+
+  useShortcut(
+    SHORTCUT_IDS.LOGS_PREVIEW_EXIT_SELECTION,
+    () => {
+      setSelectedRows(new Set())
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    },
+    { enabled: !selectionOpen && selectedRows.size > 0 }
   )
 
   useEffect(() => {
@@ -352,13 +425,6 @@ export const LogTable = ({
       setSelectedRow(null)
     }
   }, [selectedLog, isSelectedLogLoading])
-
-  useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [handleKeyDown])
 
   useEffect(() => {
     if (!isLoading && !selectedRow) {
@@ -371,7 +437,6 @@ export const LogTable = ({
   useEffect(() => {
     if (isLoading) {
       setSelectedRows(new Set())
-      setAnchorRowId(null)
     }
   }, [isLoading])
 
@@ -382,11 +447,12 @@ export const LogTable = ({
     return () => clearTimeout(timer)
   }, [copiedFormat])
 
-  function handleCopySelectedRows(format: 'json' | 'markdown') {
-    const text =
-      format === 'json'
-        ? formatLogsAsJson(selectedRowsData)
-        : formatLogsAsMarkdown(selectedRowsData)
+  function handleCopySelectedRows(format: LogCopyFormat) {
+    let text = ''
+    if (format === 'json') text = formatLogsAsJson(selectedRowsData)
+    if (format === 'markdown') text = formatLogsAsMarkdown(selectedRowsData)
+    if (format === 'csv') text = formatLogsAsCsv(selectedRowsData)
+
     copyToClipboard(text, () => {
       setCopiedFormat(format)
       toast.success(
@@ -395,7 +461,22 @@ export const LogTable = ({
     })
   }
 
-  const LogsExplorerTableHeader = () => (
+  useShortcut(SHORTCUT_IDS.RESULTS_COPY_JSON, () => handleCopySelectedRows('json'), {
+    enabled: selectedRowsData.length > 0,
+    conflictBehavior: 'allow',
+  })
+
+  useShortcut(SHORTCUT_IDS.RESULTS_COPY_MARKDOWN, () => handleCopySelectedRows('markdown'), {
+    enabled: selectedRowsData.length > 0,
+    conflictBehavior: 'allow',
+  })
+
+  useShortcut(SHORTCUT_IDS.RESULTS_COPY_CSV, () => handleCopySelectedRows('csv'), {
+    enabled: selectedRowsData.length > 0,
+    conflictBehavior: 'allow',
+  })
+
+  const logsExplorerTableHeader = (
     <div
       className={cn(
         'flex w-full items-center justify-between border-t bg-surface-100 px-5 py-2',
@@ -405,18 +486,18 @@ export const LogTable = ({
     >
       <div className="flex items-center gap-2">
         <DownloadResultsButton
-          type="text"
+          variant="text"
           text={`Results ${data && data.length ? `(${data.length})` : ''}`}
           results={data}
           fileName={`supabase-logs-${ref}.csv`}
+          enableCopyShortcuts={selectedRowsData.length === 0}
         />
       </div>
 
       {showHistogramToggle && (
         <div className="flex items-center gap-2">
           <Button
-            type="default"
-            icon={isHistogramShowing ? <Eye /> : <EyeOff />}
+            icon={isHistogramShowing ? <EyeIcon /> : <EyeOffIcon />}
             onClick={onHistogramToggle}
           >
             Histogram
@@ -424,10 +505,9 @@ export const LogTable = ({
         </div>
       )}
 
-      <div className="space-x-2">
+      <div className="gap-x-2 flex items-center">
         {IS_PLATFORM && (
           <ButtonTooltip
-            type="default"
             onClick={onSave}
             loading={isSaving}
             disabled={!canCreateLogQuery || !hasEditorValue}
@@ -445,10 +525,10 @@ export const LogTable = ({
         )}
         <Button
           title="run-logs-query"
-          type={hasEditorValue ? 'primary' : 'alternative'}
+          variant="primary"
           disabled={!hasEditorValue}
           onClick={onRun}
-          iconRight={<Play size={12} />}
+          iconRight={<PlayIcon size={12} />}
           loading={isLoading}
         >
           Run
@@ -457,11 +537,17 @@ export const LogTable = ({
     </div>
   )
 
-  const RenderErrorAlert = () => {
+  const renderErrorAlert = () => {
     if (!error) return null
     const childProps = {
       isCustomQuery: queryType ? false : true,
       error: error!,
+    }
+    if (
+      typeof error === 'object' &&
+      error.error?.errors.find((err) => err.reason === 'missingLimit')
+    ) {
+      return <MissingLimitErrorRenderer />
     }
     if (
       typeof error === 'object' &&
@@ -476,16 +562,16 @@ export const LogTable = ({
     )
   }
 
-  const RenderNoResultAlert = () => {
+  const renderNoResultAlert = () => {
     if (EmptyState) return EmptyState
-    else return <LogsTableEmptyState />
+    return <LogsTableEmptyState />
   }
 
   if (!data) return null
 
   return (
     <section className={'h-full flex w-full flex-col flex-1'}>
-      {!queryType && <LogsExplorerTableHeader />}
+      {!queryType && logsExplorerTableHeader}
       <ResizablePanelGroup orientation="horizontal">
         <ResizablePanel
           id="log-table-content"
@@ -508,65 +594,68 @@ export const LogTable = ({
                 onCopy={handleCopySelectedRows}
                 queryType={queryType}
                 sqlQuery={sqlQuery}
-                onClear={() => {
-                  setSelectedRows(new Set())
-                  setAnchorRowId(null)
-                }}
+                onClear={() => setSelectedRows(new Set())}
               />
             </div>
+            <ContextMenu modal={false}>
+              <ContextMenuTrigger asChild>
+                <div ref={triggerRef} className="fixed pointer-events-none w-0 h-0" />
+              </ContextMenuTrigger>
+              <ContextMenuContent key={contextMenuKey}>
+                <ContextMenuItem
+                  className="gap-x-2"
+                  onSelect={() => {
+                    const eventMessage = activeRow?.event_message
+                    if (eventMessage) {
+                      copyToClipboard(eventMessage, () => {
+                        toast.success('Copied to clipboard')
+                      })
+                    }
+                  }}
+                >
+                  <CopyIcon size={14} />
+                  <span className="text-xs">Copy event message</span>
+                </ContextMenuItem>
+              </ContextMenuContent>
+            </ContextMenu>
             <DataGrid
               role="table"
               style={{ flex: '1 1 0%', minHeight: 0 }}
-              className={cn('border-0', {
+              className={cn('border-t-0! border-b-0!', {
                 'data-grid--simple-logs': queryType,
                 'data-grid--logs-explorer': !queryType,
               })}
               rowHeight={40}
-              headerRowHeight={queryType ? 0 : 28}
-              onSelectedCellChange={(row) => {
-                setCellPosition(row)
-              }}
+              headerRowHeight={queryType || columnRenderers ? 0 : 28}
               columns={columns}
               rowClass={(row: LogData) => {
                 const key = getRowKey(row)
                 const isMultiSelected = selectedRows.has(key)
-                const isSingleSelected = isEqual(row, selectedRow)
+                const isSingleSelected = selectedRow !== null && getRowKey(selectedRow) === key
                 return cn(
-                  'font-mono tracking-tight !bg-studio hover:!bg-surface-100 cursor-pointer',
+                  'font-mono tracking-tight bg-studio! hover:bg-surface-100! cursor-pointer',
                   {
-                    '!bg-surface-200 rdg-row--focused': isSingleSelected || isMultiSelected,
+                    'bg-surface-200! rdg-row--focused': isSingleSelected || isMultiSelected,
                   }
                 )
               }}
               rows={logDataRows}
-              rowKeyGetter={(r) => {
-                if (!hasId) return JSON.stringify(r)
-                const row = r as LogData
-                return row.id
-              }}
+              rowKeyGetter={getRowKey}
+              selectedRows={selectedRows}
+              onSelectedRowsChange={handleSelectedRowsChange}
               renderers={{
                 renderRow: RowRenderer,
                 noRowsFallback: !isLoading ? (
                   // gridColumn: '1 / -1' makes the fallback span all CSS grid columns,
                   // including the checkbox column we prepend, so it fills the full width.
                   <div style={{ gridColumn: '1 / -1' }}>
-                    {logDataRows.length === 0 && !error && <RenderNoResultAlert />}
-                    {error && <RenderErrorAlert />}
+                    {logDataRows.length === 0 && !error && renderNoResultAlert()}
+                    {error && renderErrorAlert()}
                   </div>
                 ) : null,
               }}
             />
           </div>
-          {typeof window !== 'undefined' &&
-            createPortal(
-              <Menu id={LOGS_EXPLORER_CONTEXT_MENU_ID} animation={false}>
-                <Item onClick={onCopyCell}>
-                  <Copy size={14} />
-                  <span className="ml-2 text-xs">Copy event message</span>
-                </Item>
-              </Menu>,
-              document.body
-            )}
         </ResizablePanel>
 
         {selectionOpen && (

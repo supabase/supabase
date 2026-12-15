@@ -5,34 +5,22 @@ import type { JitUserRuleDraft } from './JitDbAccess.types'
 import {
   computeStatusFromGrants,
   createEmptyGrant,
-  getInvalidCidrs,
+  getAssignableJitRoleOptions,
+  getInvalidIpRangeRows,
   getJitMemberOptions,
-  getRelativeDatetimeByMode,
-  parseCommaSeparatedCidrs,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
+import type { PgRole } from '@/data/database-roles/database-roles-query'
 import type { OrganizationMembersData } from '@/data/organizations/organization-members-query'
 
 describe('jitDbAccess.utils', () => {
-  it('returns empty expiry string for never/custom-only fallback modes', () => {
-    expect(getRelativeDatetimeByMode('never')).toBe('')
-    expect(getRelativeDatetimeByMode('custom')).toBe('')
-  })
-
-  it('creates future datetimes for preset expiry modes', () => {
-    const inOneHour = dayjs(getRelativeDatetimeByMode('1h'))
-    expect(inOneHour.isValid()).toBe(true)
-    expect(inOneHour.isAfter(dayjs())).toBe(true)
-  })
-
   it('computes active and expired status counts including IP counts', () => {
     const activeGrant = {
       ...createEmptyGrant('role_active'),
       enabled: true,
       hasExpiry: true,
       expiry: dayjs().add(1, 'day').toISOString(),
-      hasIpRestriction: true,
-      ipRanges: '192.0.2.0/24',
+      ipRanges: [{ value: '192.0.2.0/24' }],
     }
 
     const expiredGrant = {
@@ -40,8 +28,7 @@ describe('jitDbAccess.utils', () => {
       enabled: true,
       hasExpiry: true,
       expiry: dayjs().subtract(1, 'day').toISOString(),
-      hasIpRestriction: true,
-      ipRanges: '203.0.113.0/24',
+      ipRanges: [{ value: '203.0.113.0/24' }],
     }
 
     const perpetualGrant = {
@@ -60,17 +47,15 @@ describe('jitDbAccess.utils', () => {
     })
   })
 
-  it('parses comma-separated CIDR lists and trims whitespace', () => {
-    expect(parseCommaSeparatedCidrs('192.0.2.0/24, 2001:db8::/64 , ,203.0.113.4/32')).toEqual([
-      '192.0.2.0/24',
-      '2001:db8::/64',
-      '203.0.113.4/32',
-    ])
-  })
-
-  it('returns invalid CIDRs from comma-separated input', () => {
+  it('returns invalid CIDRs from repeated input rows', () => {
     expect(
-      getInvalidCidrs('192.0.2.0/24, not-a-cidr, 10.0.0.1/33, 2001:db8::/64, 2001:db8::/129')
+      getInvalidIpRangeRows([
+        { value: '192.0.2.0/24' },
+        { value: 'not-a-cidr' },
+        { value: '10.0.0.1/33' },
+        { value: '2001:db8::/64' },
+        { value: '2001:db8::/129' },
+      ])
     ).toEqual(['not-a-cidr', '10.0.0.1/33', '2001:db8::/129'])
   })
 })
@@ -84,11 +69,11 @@ describe('serializeDraftRolesForGrantMutation', () => {
         {
           ...createEmptyGrant('postgres'),
           enabled: true,
+          branchesOnly: true,
           hasExpiry: true,
           expiryMode: 'custom',
           expiry,
-          hasIpRestriction: true,
-          ipRanges: '192.0.2.0/24, 2001:db8::/64',
+          ipRanges: [{ value: '192.0.2.0/24' }, { value: '   ' }, { value: '2001:db8::/64' }],
         },
         {
           ...createEmptyGrant('supabase_read_only_user'),
@@ -107,6 +92,7 @@ describe('serializeDraftRolesForGrantMutation', () => {
     expect(serializeDraftRolesForGrantMutation(draft)).toEqual([
       {
         role: 'postgres',
+        branches_only: true,
         expires_at: dayjs(expiry).unix(),
         allowed_networks: {
           allowed_cidrs: [{ cidr: '192.0.2.0/24' }],
@@ -125,6 +111,7 @@ describe('getJitMemberOptions', () => {
     const organizationMembers: OrganizationMembersData = [
       {
         gotrue_id: 'de305d54-75b4-431b-adb2-eb6b9e546014',
+        avatar_url: null,
         primary_email: 'active@example.com',
         username: 'Active User',
         is_sso_user: false,
@@ -134,6 +121,7 @@ describe('getJitMemberOptions', () => {
       },
       {
         gotrue_id: '',
+        avatar_url: null,
         invited_id: 123,
         invited_at: '2026-03-01T00:00:00.000Z',
         primary_email: 'expired-invite@example.com',
@@ -152,5 +140,57 @@ describe('getJitMemberOptions', () => {
         name: 'Active User',
       },
     ])
+  })
+})
+
+describe('getAssignableJitRoleOptions', () => {
+  const role = (name: string, overrides: Partial<PgRole> = {}): PgRole => ({
+    id: 1,
+    name,
+    isSuperuser: false,
+    canCreateDb: false,
+    canCreateRole: false,
+    inheritRole: true,
+    canLogin: true,
+    isReplicationRole: false,
+    canBypassRls: false,
+    activeConnections: 0,
+    connectionLimit: 100,
+    validUntil: null,
+    config: {},
+    comment: null,
+    ...overrides,
+  })
+
+  it('leaves out Supabase support and Trusted Partner roles', () => {
+    const options = getAssignableJitRoleOptions([
+      role('postgres'),
+      role('supabase_read_only_user'),
+      role('support_ro_1a2b3c'),
+      role('acme_user', { comment: '{"_supabase":{"oauth_app_id":"app"}}' }),
+      role('reporting', { comment: 'Role for reporting' }),
+    ])
+
+    expect(options.map((option) => option.id)).toEqual([
+      'postgres',
+      'reporting',
+      'supabase_read_only_user',
+    ])
+  })
+
+  it('leaves out Supabase system roles, superusers, pg_ roles and roles that cannot log in', () => {
+    const options = getAssignableJitRoleOptions([
+      role('supabase_auth_admin'),
+      role('supabase_admin'),
+      role('pgbouncer'),
+      role('authenticator'),
+      role('anon'),
+      role('pg_monitor'),
+      role('root', { isSuperuser: true }),
+      role('no_login', { canLogin: false }),
+      role('reporting'),
+    ])
+
+    expect(options.map((option) => option.id)).toEqual(['reporting'])
   })
 })

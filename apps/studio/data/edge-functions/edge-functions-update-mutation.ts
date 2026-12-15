@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { handleError, patch } from 'data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
 import { edgeFunctionsKeys } from './keys'
+import { handleError, patch, unguarded } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
+
 export type EdgeFunctionsUpdateVariables = {
   projectRef: string
   slug: string
@@ -26,6 +28,7 @@ export async function updateEdgeFunction({
       path: { ref: projectRef, function_slug: slug },
     },
     body: payload,
+    grant: unguarded.migrating,
   })
 
   if (error) handleError(error)
@@ -39,12 +42,12 @@ export const useEdgeFunctionUpdateMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<EdgeFunctionsUpdateData, ResponseError, EdgeFunctionsUpdateVariables>,
+  UseCustomMutationOptions<EdgeFunctionsUpdateData, StudioError, EdgeFunctionsUpdateVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<EdgeFunctionsUpdateData, ResponseError, EdgeFunctionsUpdateVariables>({
+  return useMutation<EdgeFunctionsUpdateData, StudioError, EdgeFunctionsUpdateVariables>({
     mutationFn: (vars) => updateEdgeFunction(vars),
     async onSuccess(data, variables, context) {
       const { projectRef, slug } = variables

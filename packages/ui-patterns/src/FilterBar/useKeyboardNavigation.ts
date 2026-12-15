@@ -6,22 +6,27 @@ import {
   KeyboardNavigationConfig,
   NavigationDirection,
 } from './types'
-import { findConditionByPath, findGroupByPath, removeFromGroup } from './utils'
+import {
+  findConditionByPath,
+  findGroupByPath,
+  removeConditionAndEmptiedGroups,
+  removeFromGroup,
+} from './utils'
 
 export function useKeyboardNavigation({
   activeInput,
   setActiveInput,
   activeFilters,
-  onFilterChange,
+  commitFilters,
   highlightedConditionPath,
   setHighlightedConditionPath,
 }: KeyboardNavigationConfig) {
   const removeByPath = useCallback(
     (path: ConditionPath) => {
       const updatedFilters = removeFromGroup(activeFilters, path)
-      onFilterChange(updatedFilters)
+      commitFilters(updatedFilters)
     },
-    [activeFilters, onFilterChange]
+    [activeFilters, commitFilters]
   )
 
   const findFirstConditionInGroup = useCallback(
@@ -133,8 +138,21 @@ export function useKeyboardNavigation({
         e.preventDefault()
 
         if (highlightedConditionPath) {
-          removeByPath(highlightedConditionPath)
+          const updatedFilters = removeConditionAndEmptiedGroups(
+            activeFilters,
+            highlightedConditionPath
+          )
+          commitFilters(updatedFilters)
           setHighlightedConditionPath(null)
+          // Removing a group's last condition removes the group, so move focus to the nearest
+          // group that survived.
+          let survivingPath = activeInput.path
+          while (survivingPath.length > 0 && !findGroupByPath(updatedFilters, survivingPath)) {
+            survivingPath = survivingPath.slice(0, -1)
+          }
+          if (survivingPath.length !== activeInput.path.length) {
+            setActiveInput({ type: 'group', path: survivingPath })
+          }
         } else {
           const result = getHighlightNavigationPath('prev')
           applyHighlightNavigation(result)
@@ -162,6 +180,7 @@ export function useKeyboardNavigation({
       activeInput,
       activeFilters,
       removeByPath,
+      commitFilters,
       setActiveInput,
       highlightedConditionPath,
       setHighlightedConditionPath,
@@ -278,6 +297,10 @@ export function useKeyboardNavigation({
           setHighlightedConditionPath(null)
         } else if (activeInput?.type === 'value') {
           e.preventDefault()
+          // Enter from a value input (with no menu item highlighted) is the user committing
+          // the typed value. `handleInputChange` has already pushed it through onFilterChange
+          // on each keystroke, so we just need to surface the commit via onApply here.
+          commitFilters(activeFilters)
           setActiveInput({ type: 'group', path: activeInput.path.slice(0, -1) })
         } else if (activeInput?.type === 'operator') {
           e.preventDefault()
@@ -288,6 +311,8 @@ export function useKeyboardNavigation({
     },
     [
       activeInput,
+      activeFilters,
+      commitFilters,
       handleBackspace,
       handleArrowLeft,
       handleArrowRight,

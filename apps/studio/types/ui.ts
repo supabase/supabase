@@ -1,20 +1,4 @@
-import type { PostgresColumn } from '@supabase/postgres-meta'
-import { ProjectLogStatsVariables } from 'data/analytics/project-log-stats-query'
-
-export interface Notification {
-  category: 'info' | 'error' | 'success' | 'loading'
-  message: string // Readable message for users to understand
-  description?: string
-  id?: string
-  error?: any // Optional: Any other errors that needs to be logged out in the console
-  progress?: number // Optional: For loading messages to show a progress bar (Out of 100)
-  duration?: number // Optional: How long to show the message for (ms)
-  metadata?: NotificationMetadata
-}
-
-interface NotificationMetadata {
-  [key: string]: any
-}
+import { ProjectLogStatsVariables } from '@/data/analytics/project-log-stats-query'
 
 export interface ChartIntervals {
   key: Exclude<ProjectLogStatsVariables['interval'], undefined>
@@ -26,19 +10,11 @@ export interface ChartIntervals {
 
 export interface VaultSecret {
   id: string
+  key_id: string | null
   name: string
   description: string
   secret: string
   decryptedSecret?: string
   created_at: string
   updated_at: string
-}
-
-export interface SchemaView {
-  id: number
-  name: string
-  schema: string
-  is_updatable: boolean
-  comment?: string
-  columns: PostgresColumn[]
 }

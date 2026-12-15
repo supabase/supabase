@@ -1,20 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ChevronDown, Trash2 } from 'lucide-react'
+import { ChevronDownIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import {
-  Accordion_Shadcn_ as Accordion,
-  AccordionContent_Shadcn_ as AccordionContent,
-  AccordionItem_Shadcn_ as AccordionItem,
-  AccordionTrigger_Shadcn_ as AccordionTrigger,
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
   Button,
-  Checkbox_Shadcn_ as Checkbox,
+  Checkbox,
   cn,
-  Form_Shadcn_,
-  FormControl_Shadcn_,
-  FormField_Shadcn_,
-  Input_Shadcn_ as InputField,
-  Label_Shadcn_ as Label,
+  Form,
+  FormControl,
+  FormField,
+  Input,
+  Label,
   Separator,
   Sheet,
   SheetContent,
@@ -24,10 +24,14 @@ import {
   SheetSection,
   SheetTitle,
   Switch,
-  TextArea_Shadcn_ as Textarea,
+  Textarea,
 } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { KeyValueFieldArray } from 'ui-patterns/form/KeyValueFieldArray/KeyValueFieldArray'
+import {
+  getKeyValueFieldArrayValidationIssues,
+  stripEmptyKeyValueFieldArrayRows,
+} from 'ui-patterns/form/KeyValueFieldArray/validation'
 import * as z from 'zod'
 
 import type {
@@ -35,44 +39,71 @@ import type {
   WebhookEndpoint,
   WebhookScope,
 } from './PlatformWebhooks.types'
-import { generateWebhookEndpointName } from './PlatformWebhooks.utils'
+import { generateSigningSecret } from './PlatformWebhooks.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { Shortcut } from '@/components/ui/Shortcut'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { httpEndpointUrlSchema } from '@/lib/validation/http-url'
+import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
-const endpointFormSchema = z
-  .object({
-    name: z.string().trim().max(64, 'Name cannot exceed 64 characters'),
-    url: httpEndpointUrlSchema({
-      requiredMessage: 'Please provide a URL',
-      invalidMessage: 'Please provide a valid URL',
-      prefixMessage: 'Please prefix your URL with http:// or https://',
-    }),
-    description: z.string().trim().max(512, 'Description cannot exceed 512 characters'),
-    enabled: z.boolean().default(true),
-    subscribeAll: z.boolean().default(false),
-    eventTypes: z.array(z.string()).default([]),
-    customHeaders: z
-      .array(
-        z.object({
-          key: z.string().trim(),
-          value: z.string().trim(),
+const buildEndpointFormSchema = (mode: 'create' | 'edit') =>
+  z
+    .object({
+      url: httpEndpointUrlSchema({
+        requiredMessage: 'Please provide a URL',
+        invalidMessage: 'Please provide a valid URL',
+        prefixMessage: 'Please prefix your URL with http:// or https://',
+      }),
+      description: z.string().trim().max(512, 'Description cannot exceed 512 characters'),
+      enabled: z.boolean().default(true),
+      subscribeAll: z.boolean().default(false),
+      eventTypes: z.array(z.string()).default([]),
+      customHeaders: z
+        .array(
+          z.object({
+            key: z.string().trim(),
+            value: z.string().trim(),
+          })
+        )
+        .default([]),
+      // Only required on create — the API only accepts a new secret on create,
+      // rotating it on an existing endpoint is a separate flow (regenerateSecret).
+      signingSecret: z.string().trim().default(''),
+    })
+    .superRefine((data, ctx) => {
+      if (!data.subscribeAll && data.eventTypes.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Select at least one event type',
+          path: ['eventTypes'],
         })
-      )
-      .default([]),
-  })
-  .superRefine((data, ctx) => {
-    if (!data.subscribeAll && data.eventTypes.length === 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Select at least one event type',
-        path: ['eventTypes'],
-      })
-    }
-  })
+      }
 
-export type EndpointFormValues = z.infer<typeof endpointFormSchema>
+      if (mode === 'create' && data.signingSecret.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Please provide a signing secret',
+          path: ['signingSecret'],
+        })
+      }
+
+      getKeyValueFieldArrayValidationIssues({
+        rows: data.customHeaders,
+        keyFieldName: 'key',
+        valueFieldName: 'value',
+        keyRequiredMessage: 'Header name is required',
+        valueRequiredMessage: 'Header value is required',
+      }).forEach((issue) => {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: issue.message,
+          path: ['customHeaders', ...issue.path],
+        })
+      })
+    })
+
+export type EndpointFormValues = z.infer<ReturnType<typeof buildEndpointFormSchema>>
 
 const toEventTypes = (values: EndpointFormValues) =>
   values.subscribeAll ? ['*'] : values.eventTypes
@@ -88,10 +119,12 @@ const buildEventTypeGroups = (scope: WebhookScope, eventTypes: string[]): EventT
     return [{ id: 'project', label: 'Project events', eventTypes }]
   }
 
-  const organizationEvents = eventTypes.filter((eventType) => eventType.startsWith('organization.'))
-  const projectEvents = eventTypes.filter((eventType) => eventType.startsWith('project.'))
+  const organizationEvents = eventTypes.filter((eventType) =>
+    eventType.startsWith('v1.organization.')
+  )
+  const projectEvents = eventTypes.filter((eventType) => eventType.startsWith('v1.project.'))
   const ungroupedEvents = eventTypes.filter(
-    (eventType) => !eventType.startsWith('organization.') && !eventType.startsWith('project.')
+    (eventType) => !eventType.startsWith('v1.organization.') && !eventType.startsWith('v1.project.')
   )
 
   return [
@@ -119,12 +152,16 @@ const toControlId = (prefix: string, value: string) =>
   `${prefix}-${value.replace(/[^a-zA-Z0-9_-]/g, '-')}`
 
 export const toEndpointPayload = (values: EndpointFormValues): UpsertWebhookEndpointInput => ({
-  name: values.name,
   url: values.url,
   description: values.description,
   enabled: values.enabled,
   eventTypes: toEventTypes(values),
-  customHeaders: values.customHeaders,
+  customHeaders: stripEmptyKeyValueFieldArrayRows({
+    rows: values.customHeaders,
+    keyFieldName: 'key',
+    valueFieldName: 'value',
+  }),
+  signingSecret: values.signingSecret,
 })
 
 interface EndpointSheetProps {
@@ -151,15 +188,15 @@ export const PlatformWebhooksEndpointSheet = ({
   onSubmit,
 }: EndpointSheetProps) => {
   const form = useForm<EndpointFormValues>({
-    resolver: zodResolver(endpointFormSchema),
+    resolver: zodResolver(buildEndpointFormSchema(mode)),
     defaultValues: {
-      name: generateWebhookEndpointName(),
       url: '',
       description: '',
       enabled: true,
       subscribeAll: false,
       eventTypes: [],
       customHeaders: [],
+      signingSecret: mode === 'create' ? generateSigningSecret() : '',
     },
   })
   const isDirty = form.formState.isDirty
@@ -172,8 +209,8 @@ export const PlatformWebhooksEndpointSheet = ({
     onClose,
   })
 
-  const subscribeAll = form.watch('subscribeAll')
-  const selectedEventTypes = form.watch('eventTypes')
+  const subscribeAll = useWatch({ control: form.control, name: 'subscribeAll' })
+  const selectedEventTypes = useWatch({ control: form.control, name: 'eventTypes' })
   const groupedEventTypes = useMemo(
     () => buildEventTypeGroups(scope, eventTypes),
     [scope, eventTypes]
@@ -185,19 +222,18 @@ export const PlatformWebhooksEndpointSheet = ({
 
     if (!endpoint) {
       form.reset({
-        name: generateWebhookEndpointName(),
         url: '',
         description: '',
         enabled: true,
         subscribeAll: false,
         eventTypes: [],
         customHeaders: [],
+        signingSecret: generateSigningSecret(),
       })
       return
     }
 
     form.reset({
-      name: endpoint.name,
       url: endpoint.url,
       description: endpoint.description,
       enabled: enabledOverride ?? endpoint.enabled,
@@ -207,6 +243,7 @@ export const PlatformWebhooksEndpointSheet = ({
         key: header.key,
         value: header.value,
       })),
+      signingSecret: '',
     })
   }, [enabledOverride, endpoint, eventTypes, form, visible])
 
@@ -236,56 +273,59 @@ export const PlatformWebhooksEndpointSheet = ({
           <SheetTitle>{mode === 'create' ? 'Create endpoint' : 'Edit endpoint'}</SheetTitle>
           <SheetDescription className="sr-only">
             {mode === 'create'
-              ? 'Create a webhook endpoint by setting a name, URL, and event subscriptions.'
-              : 'Edit this webhook endpoint name, URL, and event subscriptions.'}
+              ? 'Create a webhook endpoint by setting a URL and event subscriptions.'
+              : 'Edit this webhook endpoint URL and event subscriptions.'}
           </SheetDescription>
         </SheetHeader>
         <Separator />
-        <SheetSection className="overflow-auto flex-grow px-0 py-0">
-          <Form_Shadcn_ {...form}>
+        <SheetSection className="overflow-auto grow px-0 py-0">
+          <Form {...form}>
             <form
               id="platform-webhook-endpoint-form"
               className="space-y-5 py-5"
               onSubmit={form.handleSubmit(onSubmit)}
             >
               <div className="px-5 space-y-5">
-                <FormField_Shadcn_
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItemLayout
-                      label={
-                        <>
-                          Name
-                          {/* Technically optional but encourage, so no (optional) label */}
-                        </>
-                      }
-                      layout="vertical"
-                      className="gap-1"
-                    >
-                      <FormControl_Shadcn_>
-                        <InputField {...field} placeholder="winged-envelope" maxLength={64} />
-                      </FormControl_Shadcn_>
-                    </FormItemLayout>
-                  )}
-                />
-
-                <FormField_Shadcn_
+                <FormField
                   control={form.control}
                   name="url"
                   render={({ field }) => (
                     <FormItemLayout label="Endpoint URL" layout="vertical" className="gap-1">
-                      <FormControl_Shadcn_>
-                        <InputField
-                          {...field}
-                          placeholder="https://api.example.com/webhooks/supabase"
-                        />
-                      </FormControl_Shadcn_>
+                      <FormControl>
+                        <Input {...field} placeholder="https://api.example.com/webhooks/supabase" />
+                      </FormControl>
                     </FormItemLayout>
                   )}
                 />
 
-                <FormField_Shadcn_
+                {mode === 'create' && (
+                  <FormField
+                    control={form.control}
+                    name="signingSecret"
+                    render={({ field }) => (
+                      <FormItemLayout
+                        label="Signing secret"
+                        description="Shown only once after creation — used to verify delivery payloads."
+                        layout="vertical"
+                        className="gap-1"
+                      >
+                        <div className="flex gap-2">
+                          <FormControl>
+                            <Input {...field} placeholder="whsec_..." className="font-mono" />
+                          </FormControl>
+                          <Button
+                            type="button"
+                            onClick={() => field.onChange(generateSigningSecret())}
+                          >
+                            Generate
+                          </Button>
+                        </div>
+                      </FormItemLayout>
+                    )}
+                  />
+                )}
+
+                <FormField
                   control={form.control}
                   name="description"
                   render={({ field }) => (
@@ -298,20 +338,20 @@ export const PlatformWebhooksEndpointSheet = ({
                       layout="vertical"
                       className="gap-1"
                     >
-                      <FormControl_Shadcn_>
+                      <FormControl>
                         <Textarea
                           {...field}
                           rows={4}
                           placeholder="Optional description for this endpoint"
                           className="resize-none"
                         />
-                      </FormControl_Shadcn_>
+                      </FormControl>
                     </FormItemLayout>
                   )}
                 />
 
                 {mode === 'edit' && (
-                  <FormField_Shadcn_
+                  <FormField
                     control={form.control}
                     name="enabled"
                     render={({ field }) => {
@@ -328,13 +368,13 @@ export const PlatformWebhooksEndpointSheet = ({
                                 Disabled endpoints won’t receive deliveries
                               </p>
                             </div>
-                            <FormControl_Shadcn_>
+                            <FormControl>
                               <Switch
                                 id={enabledId}
                                 checked={field.value}
                                 onCheckedChange={field.onChange}
                               />
-                            </FormControl_Shadcn_>
+                            </FormControl>
                           </Label>
                         </div>
                       )
@@ -346,7 +386,7 @@ export const PlatformWebhooksEndpointSheet = ({
               <Separator />
 
               <div className="px-5 space-y-3">
-                <FormField_Shadcn_
+                <FormField
                   control={form.control}
                   name="eventTypes"
                   render={({ field, fieldState }) => {
@@ -379,7 +419,7 @@ export const PlatformWebhooksEndpointSheet = ({
                         layout="vertical"
                         className="gap-2"
                       >
-                        <FormField_Shadcn_
+                        <FormField
                           control={form.control}
                           name="subscribeAll"
                           render={({ field }) => {
@@ -393,7 +433,7 @@ export const PlatformWebhooksEndpointSheet = ({
                                     field.value ? 'bg-surface-100' : 'bg-surface-200'
                                   )}
                                 >
-                                  <FormControl_Shadcn_>
+                                  <FormControl>
                                     <Checkbox
                                       id={subscribeAllId}
                                       checked={field.value}
@@ -415,10 +455,9 @@ export const PlatformWebhooksEndpointSheet = ({
                                         })
                                       }}
                                     />
-                                  </FormControl_Shadcn_>
+                                  </FormControl>
                                   <span className="text-sm text-foreground">
-                                    Subscribe to all events{' '}
-                                    <code className="text-code-inline">(*)</code>
+                                    Subscribe to all events <code>(*)</code>
                                   </span>
                                 </Label>
                               </div>
@@ -426,7 +465,7 @@ export const PlatformWebhooksEndpointSheet = ({
                           }}
                         />
 
-                        <FormControl_Shadcn_>
+                        <FormControl>
                           <Accordion
                             type="multiple"
                             value={openEventGroups}
@@ -483,7 +522,7 @@ export const PlatformWebhooksEndpointSheet = ({
                                             {allSelected ? 'Clear all' : 'Select all'}
                                           </span>
                                         )}
-                                        <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                                        <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-open:rotate-180" />
                                       </div>
                                     </div>
                                   </AccordionTrigger>
@@ -515,7 +554,7 @@ export const PlatformWebhooksEndpointSheet = ({
                                                 )
                                               }}
                                             />
-                                            <code className="text-code-inline">{eventType}</code>
+                                            <code>{eventType}</code>
                                           </Label>
                                         )
                                       })}
@@ -525,7 +564,7 @@ export const PlatformWebhooksEndpointSheet = ({
                               )
                             })}
                           </Accordion>
-                        </FormControl_Shadcn_>
+                        </FormControl>
                       </FormItemLayout>
                     )
                   }}
@@ -558,15 +597,19 @@ export const PlatformWebhooksEndpointSheet = ({
                 </FormItemLayout>
               </div>
             </form>
-          </Form_Shadcn_>
+          </Form>
         </SheetSection>
         <SheetFooter>
-          <Button type="default" onClick={confirmOnClose}>
-            Cancel
-          </Button>
-          <Button form="platform-webhook-endpoint-form" htmlType="submit">
-            {mode === 'create' ? 'Create endpoint' : 'Save changes'}
-          </Button>
+          <Button onClick={confirmOnClose}>Cancel</Button>
+          <Shortcut
+            id={SHORTCUT_IDS.ACTION_BAR_SAVE}
+            label={mode === 'create' ? 'Create endpoint' : 'Save changes'}
+            onTrigger={() => form.handleSubmit(onSubmit)()}
+          >
+            <Button variant="primary" form="platform-webhook-endpoint-form" type="submit">
+              {mode === 'create' ? 'Create endpoint' : 'Save changes'}
+            </Button>
+          </Shortcut>
         </SheetFooter>
       </SheetContent>
       <DiscardChangesConfirmationDialog {...discardChangesModalProps} />

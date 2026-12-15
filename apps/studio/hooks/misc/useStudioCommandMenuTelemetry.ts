@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { sendTelemetryEvent, useFramework, useParams } from 'common'
 import type {
   CommandMenuClosedEvent,
   CommandMenuCommandClickedEvent,
@@ -7,13 +7,14 @@ import type {
 } from 'common/telemetry-constants'
 import { useCallback } from 'react'
 
-import { useSendEventMutation } from '@/data/telemetry/send-event-mutation'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { API_URL } from '@/lib/constants'
+import { getStudioSharedTelemetryProperties } from '@/lib/telemetry/shared-properties'
 
 export function useStudioCommandMenuTelemetry() {
   const { ref: projectRef } = useParams()
   const { data: organization } = useSelectedOrganizationQuery()
-  const { mutate: sendEvent } = useSendEventMutation()
+  const { pathname } = useFramework()
 
   const onTelemetry = useCallback(
     (
@@ -23,19 +24,27 @@ export function useStudioCommandMenuTelemetry() {
         | CommandMenuCommandClickedEvent
         | CommandMenuSearchSubmittedEvent
     ) => {
-      // Add studio-specific groups (project and organization)
-      const eventWithGroups = {
-        ...event,
-        groups: {
-          ...event.groups,
-          ...(projectRef && { project: projectRef }),
-          ...(organization?.slug && { organization: organization.slug }),
-        },
-      }
+      const sharedProperties = getStudioSharedTelemetryProperties({
+        pathname,
+        action: event.action,
+        properties: 'properties' in event ? event.properties : undefined,
+      })
 
-      sendEvent(eventWithGroups)
+      sendTelemetryEvent(
+        API_URL,
+        {
+          ...event,
+          groups: {
+            ...event.groups,
+            ...(projectRef && { project: projectRef }),
+            ...(organization?.slug && { organization: organization.slug }),
+          },
+        },
+        pathname,
+        sharedProperties
+      )
     },
-    [projectRef, organization?.slug, sendEvent]
+    [projectRef, organization?.slug, pathname]
   )
 
   return { onTelemetry }

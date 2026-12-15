@@ -1,9 +1,8 @@
-import RGL, { WidthProvider } from 'react-grid-layout'
-
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
 
 import { useParams } from 'common'
+import RGL, { WidthProvider } from 'react-grid-layout'
 import { toast } from 'sonner'
 
 import { createSqlSnippetSkeletonV2 } from '../SQLEditor/SQLEditor.utils'
@@ -16,8 +15,6 @@ import {
   UpsertContentPayload,
   useContentUpsertMutation,
 } from '@/data/content/content-upsert-mutation'
-import { useSendEventMutation } from '@/data/telemetry/send-event-mutation'
-import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useProfile } from '@/lib/profile'
 import type { Dashboards } from '@/types'
@@ -56,9 +53,7 @@ export const GridResize = ({
   const { ref } = useParams()
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
-  const { data: selectedOrg } = useSelectedOrganizationQuery()
 
-  const { mutate: sendEvent } = useSendEventMutation()
   const { mutate: upsertContent } = useContentUpsertMutation()
 
   const onUpdateLayout = (layout: RGL.Layout[]) => {
@@ -135,10 +130,6 @@ export const GridResize = ({
         },
       }
     )
-    sendEvent({
-      action: 'custom_report_assistant_sql_block_added',
-      groups: { project: ref ?? 'Unknown', organization: selectedOrg?.slug ?? 'Unknown' },
-    })
   }
 
   if (!editableReport) return null

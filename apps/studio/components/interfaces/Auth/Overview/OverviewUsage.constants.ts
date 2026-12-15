@@ -1,9 +1,4 @@
-import {
-  RawAuthMetricsResponseSchema,
-  type RawAuthMetricsResponse,
-  type RawAuthMetricsRow,
-} from './OverviewUsage.schema'
-import { get } from '@/data/fetchers'
+import type { RawAuthMetricsResponse, RawAuthMetricsRow } from './OverviewUsage.schema'
 
 export type AuthMetricsResponse = RawAuthMetricsResponse
 
@@ -26,28 +21,6 @@ const metricKeyMap: Record<MetricName, NumericMetricKey> = {
   authTotalRequests: 'auth_total_requests',
   authTotalErrors: 'auth_total_errors',
   passwordResetRequests: 'password_reset_requests',
-}
-
-export const fetchAllAuthMetrics = async (projectRef: string): Promise<RawAuthMetricsResponse> => {
-  const { data, error } = await get(
-    `/platform/projects/{ref}/analytics/endpoints/auth.metrics` as any,
-    {
-      params: {
-        path: { ref: projectRef },
-        query: {
-          interval: '1day',
-        },
-      },
-    }
-  )
-  if (error) throw error
-
-  const parsed = RawAuthMetricsResponseSchema.safeParse(data)
-  if (!parsed.success) {
-    const first = parsed.error.issues[0]
-    throw new Error(`Invalid auth metrics response: ${first?.message ?? 'Invalid shape'}`)
-  }
-  return parsed.data
 }
 
 export const getMetricValues = (
@@ -73,9 +46,9 @@ export const getApiSuccessRates = (metrics: AuthMetricsResponse | undefined) => 
     'apiErrorRequests'
   )
   const current =
-    apiTotalCurrent > 0 ? Math.max(0, 100 - (apiErrorCurrent / apiTotalCurrent) * 100) : 0
+    apiTotalCurrent > 0 ? Math.max(0, 100 - (apiErrorCurrent / apiTotalCurrent) * 100) : null
   const previous =
-    apiTotalPrevious > 0 ? Math.max(0, 100 - (apiErrorPrevious / apiTotalPrevious) * 100) : 0
+    apiTotalPrevious > 0 ? Math.max(0, 100 - (apiErrorPrevious / apiTotalPrevious) * 100) : null
   return { current, previous }
 }
 
@@ -89,19 +62,23 @@ export const getAuthSuccessRates = (metrics: AuthMetricsResponse | undefined) =>
   const current =
     authTotalRequestsCurrent > 0
       ? Math.max(0, 100 - (authTotalErrorsCurrent / authTotalRequestsCurrent) * 100)
-      : 0
+      : null
   const previous =
     authTotalRequestsPrevious > 0
       ? Math.max(0, 100 - (authTotalErrorsPrevious / authTotalRequestsPrevious) * 100)
-      : 0
+      : null
   return { current, previous }
 }
 
-export const calculatePercentageChange = (current: number, previous: number): number => {
-  if (previous === 0) return current > 0 ? 100 : 0
+export const calculatePercentageChange = (current: number, previous: number): number | null => {
+  if (previous === 0) return null
   return ((current - previous) / previous) * 100
 }
 
-export const getChangeColor = (percentageChange: number): string => {
-  return percentageChange >= 0 ? 'text-brand' : 'text-destructive'
+export const calculatePercentagePointChange = (
+  current: number | null,
+  previous: number | null
+): number | null => {
+  if (current === null || previous === null) return null
+  return current - previous
 }

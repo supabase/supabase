@@ -1,12 +1,14 @@
 import { getExposeQueuesSQL, HIDE_QUEUES_FROM_POSTGREST_SQL } from '@supabase/pg-meta'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { databaseKeys } from 'data/database/keys'
-import { executeSql } from 'data/sql/execute-sql-query'
-import { isGreaterThanOrEqual } from 'lib/semver'
 import { toast } from 'sonner'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
 
 import { databaseQueuesKeys } from './keys'
+import { databaseKeys } from '@/data/database/keys'
+import { unguarded } from '@/data/fetchers'
+import { executeSql } from '@/data/sql/execute-sql-mutation'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { isGreaterThanOrEqual } from '@/lib/semver'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type DatabaseQueueExposePostgrestVariables = {
   projectRef: string
@@ -33,8 +35,11 @@ export async function toggleQueuesExposurePostgrest({
   const { result } = await executeSql({
     projectRef,
     connectionString,
+    sqlOrigin: 'studio',
+    queryName: 'toggle-queues-exposure',
     sql,
     queryKey: ['toggle-queues-exposure'],
+    grant: unguarded.migrating,
   })
 
   return result
@@ -49,7 +54,7 @@ export const useDatabaseQueueToggleExposeMutation = ({
 }: Omit<
   UseCustomMutationOptions<
     DatabaseQueueExposePostgrestData,
-    ResponseError,
+    StudioError,
     DatabaseQueueExposePostgrestVariables
   >,
   'mutationFn'
@@ -58,7 +63,7 @@ export const useDatabaseQueueToggleExposeMutation = ({
 
   return useMutation<
     DatabaseQueueExposePostgrestData,
-    ResponseError,
+    StudioError,
     DatabaseQueueExposePostgrestVariables
   >({
     mutationFn: (vars) => toggleQueuesExposurePostgrest(vars),

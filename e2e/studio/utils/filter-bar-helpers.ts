@@ -2,14 +2,6 @@ import { expect, Page } from '@playwright/test'
 
 import { createApiResponseWaiter, waitForTableToLoad } from './wait-for-response.js'
 
-const FILTER_BAR_KEY = 'supabase-ui-table-filter-bar'
-
-export async function enableFilterBar(page: Page) {
-  await page.evaluate((key) => {
-    localStorage.setItem(key, 'true')
-  }, FILTER_BAR_KEY)
-}
-
 export function getFilterBarInput(page: Page) {
   return page.getByTestId('filter-bar-freeform-input')
 }
@@ -76,8 +68,7 @@ export async function addFilterWithDropdownValue(
 export async function switchProperty(page: Page, currentColumnName: string, newColumnName: string) {
   const conditionEl = page.getByTestId(`filter-condition-${currentColumnName}`)
   await conditionEl
-    .locator(`span`, { hasText: new RegExp(`^${currentColumnName}$`, 'i') })
-    .first()
+    .getByRole('button', { name: `Change property from ${currentColumnName}` })
     .click()
 
   const searchInput = page.getByTestId(`filter-property-search-${currentColumnName}`)
@@ -95,8 +86,4 @@ export async function setupFilterBarPage(page: Page, ref: string, editorUrl: str
   const loadPromise = waitForTableToLoad(page, ref)
   await page.goto(editorUrl)
   await loadPromise
-  await enableFilterBar(page)
-  const reloadPromise = waitForTableToLoad(page, ref)
-  await page.reload({ waitUntil: 'networkidle' })
-  await reloadPromise
 }

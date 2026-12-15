@@ -1,17 +1,14 @@
-import { yupResolver } from '@hookform/resolvers/yup'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useParams } from 'common'
-import { Check } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useQueryState } from 'nuqs'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import ReactMarkdown from 'react-markdown'
 import { toast } from 'sonner'
 import {
+  Badge,
   Button,
-  Form_Shadcn_,
-  FormControl_Shadcn_,
+  Form,
   Sheet,
   SheetContent,
   SheetFooter,
@@ -19,14 +16,14 @@ import {
   SheetSection,
   SheetTitle,
 } from 'ui'
-import { Admonition } from 'ui-patterns'
+import { Admonition } from 'ui-patterns/Admonition'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { NO_REQUIRED_CHARACTERS } from '../Auth.constants'
 import { AuthAlert } from './AuthAlert'
 import type { Provider } from './AuthProvidersForm.types'
-import FormField from './FormField'
+import { FormField } from './FormField'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DocsButton } from '@/components/ui/DocsButton'
@@ -35,9 +32,8 @@ import type { components } from '@/data/api'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useHasEntitlementAccess } from '@/hooks/misc/useCheckEntitlements'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { useStaticEffectEvent } from '@/hooks/useStaticEffectEvent'
 import { BASE_PATH } from '@/lib/constants'
 
 interface ProviderFormProps {
@@ -46,7 +42,14 @@ interface ProviderFormProps {
   isActive: boolean
 }
 
-const doubleNegativeKeys = ['SMS_AUTOCONFIRM']
+const doubleNegativeKeys = ['SMS_AUTOCONFIRM', 'EXTERNAL_EMAIL_MAGIC_LINK_DISABLED']
+
+// Keys the backend may not return yet. Without a stored value we can't know the current
+// setting, so the field is hidden and never sent, to avoid changing it unintentionally.
+const optionalConfigKeys = ['EXTERNAL_EMAIL_MAGIC_LINK_DISABLED']
+
+const isMissingOptionalKey = (config: object, key: string) =>
+  optionalConfigKeys.includes(key) && (config as Record<string, unknown>)[key] === undefined
 
 export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) => {
   const { resolvedTheme } = useTheme()
@@ -59,9 +62,8 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
 
   const { data: endpoint } = useProjectApiUrl({ projectRef })
 
-  const { can: canUpdateConfig } = useAsyncCheckPermissions(
-    PermissionAction.UPDATE,
-    'custom_config_gotrue'
+  const { can: canUpdateConfig } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.AUTH_CONFIG_WRITE
   )
 
   const shouldDisableField = (field: string): boolean => {
@@ -85,10 +87,16 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
 
   const hasEntitlementAccess = useHasEntitlementAccess()
 
-  const getValuesForProvider = useStaticEffectEvent(
+  const getValuesForProvider = useCallback(
     (config: components['schemas']['GoTrueConfigResponse']) => {
       const values: { [x: string]: string | boolean } = {}
       Object.keys(provider.properties).forEach((key) => {
+        // This ensures the default value is visibly selected
+        if (key === 'PASSWORD_REQUIRED_CHARACTERS' && config.PASSWORD_REQUIRED_CHARACTERS === '') {
+          values[key] = NO_REQUIRED_CHARACTERS
+          return
+        }
+
         const isDoubleNegative = doubleNegativeKeys.includes(key)
         if (provider.title === 'SAML 2.0') {
           const configValue = (config as any)[key]
@@ -107,18 +115,24 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
         }
       })
       return values
-    }
+    },
+    [provider]
   )
 
   const INITIAL_VALUES = useMemo(() => {
+    // This check will always be true but let us avoid adding an eslint disable comment on unused memo dependencies
+    // which could hide real issues in the future.
+    // Adding the provider in the memo dependencies ensures the INITIAL_VALUES is properly applied
+    if (!provider) return
     return getValuesForProvider(config)
-  }, [config, getValuesForProvider])
+  }, [config, getValuesForProvider, provider])
 
   const onSubmit = (values: any) => {
     const payload = { ...values }
     Object.keys(values).map((x: string) => {
       if (doubleNegativeKeys.includes(x)) payload[x] = !values[x]
       if (payload[x] === '') payload[x] = null
+      if (isMissingOptionalKey(config, x)) delete payload[x]
     })
 
     // The backend uses empty string to represent no required characters in the password
@@ -155,8 +169,8 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
 
   const form = useForm({
     defaultValues: INITIAL_VALUES,
-    resolver: yupResolver(provider.validationSchema),
-    shouldUnregister: true,
+    resolver: zodResolver(provider.validationSchema),
+    shouldUnregister: false,
   })
 
   useEffect(() => {
@@ -179,18 +193,9 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
           />
         }
         meta={
-          isActive ? (
-            <div className="flex items-center gap-1 rounded-full border border-brand-400 bg-brand-200 py-1 px-1 text-xs text-brand">
-              <span className="rounded-full bg-brand p-0.5 text-xs text-brand-200">
-                <Check strokeWidth={2} size={12} />
-              </span>
-              <span className="px-1">Enabled</span>
-            </div>
-          ) : (
-            <div className="rounded-md border border-strong bg-surface-100 py-1 px-3 text-xs text-foreground-lighter">
-              Disabled
-            </div>
-          )
+          <Badge variant={isActive ? 'success' : 'default'}>
+            {isActive ? 'Enabled' : 'Disabled'}
+          </Badge>
         }
       >
         {provider.title}
@@ -207,11 +212,11 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
             />
             <SheetTitle>{provider.title}</SheetTitle>
           </SheetHeader>
-          <Form_Shadcn_ {...form}>
+          <Form {...form}>
             <form
               id={formId}
               name={formId}
-              className="overflow-y-auto flex-grow px-0"
+              className="overflow-y-auto grow px-0"
               onSubmit={form.handleSubmit(onSubmit)}
             >
               <AuthAlert
@@ -220,6 +225,7 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
               />
 
               {Object.keys(provider.properties).map((x: string) => {
+                if (isMissingOptionalKey(config, x)) return null
                 const { entitlementKey } = provider.properties[x]
                 const hasAccess = entitlementKey == null || hasEntitlementAccess(entitlementKey)
 
@@ -231,7 +237,7 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
                     name={x}
                     properties={provider.properties[x]}
                     control={form.control}
-                    disabled={shouldDisableField(x) || !canUpdateConfig}
+                    readOnly={shouldDisableField(x) || !canUpdateConfig}
                     hasAccess={hasAccess}
                   />
                 )
@@ -242,7 +248,7 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
                   <Admonition
                     type="warning"
                     title={provider.misc.alert.title}
-                    description={<ReactMarkdown>{provider.misc.alert.description}</ReactMarkdown>}
+                    description={<Markdown>{provider.misc.alert.description}</Markdown>}
                   />
                 </SheetSection>
               )}
@@ -253,10 +259,9 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
                     layout="horizontal"
                     label="Callback URL (for OAuth)"
                     description={
-                      <Markdown
-                        content={provider.misc.helper}
-                        className="text-foreground-lighter"
-                      />
+                      <Markdown className="text-foreground-lighter">
+                        {provider.misc.helper}
+                      </Markdown>
                     }
                   >
                     <Input copy readOnly value={endpoint ? `${endpoint}/auth/v1/callback` : ''} />
@@ -264,14 +269,13 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
                 </SheetSection>
               )}
             </form>
-          </Form_Shadcn_>
+          </Form>
           <SheetFooter className="shrink-0">
             <div className="flex items-center justify-between w-full">
               <DocsButton href={provider.link} />
               <div className="flex items-center gap-x-3">
                 <Button
-                  type="default"
-                  htmlType="reset"
+                  type="reset"
                   onClick={() => {
                     setOpen(false)
                     setUrlProvider(null)
@@ -282,8 +286,9 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
                   Cancel
                 </Button>
                 <ButtonTooltip
+                  variant="primary"
                   form={formId}
-                  htmlType="submit"
+                  type="submit"
                   loading={isUpdatingConfig}
                   disabled={isUpdatingConfig || !canUpdateConfig || !form.formState.isDirty}
                   tooltip={{

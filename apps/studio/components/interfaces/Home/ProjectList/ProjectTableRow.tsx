@@ -1,5 +1,5 @@
-import { Check, Copy, Github, MoreVertical, Settings } from 'lucide-react'
-import { useRouter } from 'next/router'
+import { useNavigate } from '@tanstack/react-router'
+import { CheckIcon, CopyIcon, MoreVerticalIcon, SettingsIcon } from 'lucide-react'
 import { useState } from 'react'
 import InlineSVG from 'react-inlinesvg'
 import { toast } from 'sonner'
@@ -10,20 +10,28 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  GithubIcon,
   TableCell,
   TableRow,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from 'ui'
-import { TimestampInfo } from 'ui-patterns'
+import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { inferProjectStatus } from './ProjectCard.utils'
 import { ProjectCardStatus } from './ProjectCardStatus'
 import { ComputeBadgeWrapper } from '@/components/ui/ComputeBadgeWrapper'
+import PartnerIcon from '@/components/ui/PartnerIcon'
 import type { IntegrationProjectConnection } from '@/data/integrations/integrations.types'
+import { getManagedByFromOrganizationPartner } from '@/data/organizations/managed-by-utils'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { getComputeSize, OrgProject } from '@/data/projects/org-projects-infinite-query'
 import type { ResourceWarning } from '@/data/usage/resource-warnings-query'
 import { BASE_PATH } from '@/lib/constants'
+import { MANAGED_BY } from '@/lib/constants/infrastructure'
 import { createNavigationHandler } from '@/lib/navigation'
-import type { Organization } from '@/types'
+import { useTrack } from '@/lib/telemetry/track'
 
 export interface ProjectTableRowProps {
   project: OrgProject
@@ -42,7 +50,8 @@ export const ProjectTableRow = ({
   vercelIntegration,
   resourceWarnings,
 }: ProjectTableRowProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
+  const track = useTrack()
   const { name, ref: projectRef } = project
   const projectStatus = inferProjectStatus(project.status)
   const [isCopied, setIsCopied] = useState(false)
@@ -51,20 +60,26 @@ export const ProjectTableRow = ({
   const isGithubIntegrated = githubIntegration !== undefined
   const isVercelIntegrated = vercelIntegration !== undefined
   const githubRepository = githubIntegration?.metadata.name ?? undefined
-  const handleNavigation = createNavigationHandler(url, router)
+  const projectManagedBy = getManagedByFromOrganizationPartner(
+    undefined,
+    project.integration_source
+  )
+  const hasPartnerIcon = projectManagedBy !== MANAGED_BY.SUPABASE
+  const handleNavigation = createNavigationHandler(url, navigate)
 
   const handleCopyProjectRef = (e: React.SyntheticEvent) => {
     e.stopPropagation()
     copyToClipboard(projectRef)
     setIsCopied(true)
     toast.success('Copied project ID to clipboard')
+    track('org_project_card_action_clicked', { action: 'copy_id', viewMode: 'table' })
     setTimeout(() => setIsCopied(false), 2000)
   }
 
   return (
     <>
       <TableRow
-        className="cursor-pointer hover:bg-surface-200 inset-focus"
+        className="cursor-pointer hover:bg-surface-200 focus-inset"
         onClick={handleNavigation}
         onAuxClick={handleNavigation}
         onKeyDown={handleNavigation}
@@ -73,31 +88,36 @@ export const ProjectTableRow = ({
         <TableCell>
           <div className="flex flex-col gap-y-2">
             <div>
-              <h5 className="text-sm">{name}</h5>
-              <button
-                tabIndex={0}
-                onClick={handleCopyProjectRef}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    handleCopyProjectRef(e)
-                  }
-                }}
-                className="inline-flex items-center gap-x-1 cursor-pointer border border-transparent border-dashed rounded transition-colors hover:bg-surface-100 hover:border hover:border-strong group font-mono text-xs text-foreground-lighter hover:text-foreground-light px-1 -ml-1"
-              >
-                {projectRef}
-                {isCopied ? (
-                  <Check size={12} strokeWidth={1.25} className="text-brand" />
-                ) : (
-                  <Copy
-                    size={12}
-                    strokeWidth={1.25}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity"
-                  />
-                )}
-              </button>
+              <h2 className="text-sm">{name}</h2>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    tabIndex={0}
+                    onClick={handleCopyProjectRef}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        handleCopyProjectRef(e)
+                      }
+                    }}
+                    className="inline-flex items-center gap-x-1 cursor-pointer border border-transparent border-dashed rounded-sm transition-colors hover:bg-surface-100 hover:border hover:border-strong group font-mono text-xs text-foreground-lighter hover:text-foreground-light px-1 -ml-1"
+                  >
+                    {projectRef}
+                    {isCopied ? (
+                      <CheckIcon size={12} strokeWidth={1.25} className="text-primary" />
+                    ) : (
+                      <CopyIcon
+                        size={12}
+                        strokeWidth={1.25}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity"
+                      />
+                    )}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Copy project reference</TooltipContent>
+              </Tooltip>
             </div>
-            {(isGithubIntegrated || isVercelIntegrated) && (
+            {(isGithubIntegrated || isVercelIntegrated || hasPartnerIcon) && (
               <div className="flex items-center gap-x-1.5">
                 {isVercelIntegrated && (
                   <div className="bg-surface-100 w-5 h-5 p-1 border border-strong rounded-md flex items-center text-black dark:text-white">
@@ -108,10 +128,11 @@ export const ProjectTableRow = ({
                     />
                   </div>
                 )}
+                <PartnerIcon organization={{ managed_by: projectManagedBy }} />
                 {isGithubIntegrated && (
                   <div className="bg-surface-100 flex items-center gap-x-0.5 h-5 pr-1 border border-strong rounded-md">
                     <div className="w-5 h-5 p-1 flex items-center">
-                      <Github size={12} strokeWidth={1.5} />
+                      <GithubIcon size={12} strokeWidth={1.5} />
                     </div>
                     {githubRepository && (
                       <p className="text-xs text-foreground-light truncate">{githubRepository}</p>
@@ -137,7 +158,6 @@ export const ProjectTableRow = ({
                 projectRef={project.ref}
                 cloudProvider={project.cloud_provider}
                 computeSize={getComputeSize(project)}
-                resourceWarnings={resourceWarnings}
               />
             ) : (
               <span className="text-xs text-foreground-muted">–</span>
@@ -145,9 +165,7 @@ export const ProjectTableRow = ({
           </div>
         </TableCell>
         <TableCell>
-          <span className="lowercase text-sm text-foreground-light">
-            {project.cloud_provider} | {project.region || 'N/A'}
-          </span>
+          <span className="lowercase text-sm text-foreground-light">{project.region || 'N/A'}</span>
         </TableCell>
         <TableCell>
           {project.inserted_at ? (
@@ -164,9 +182,8 @@ export const ProjectTableRow = ({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  type="default"
-                  icon={<MoreVertical />}
-                  aria-label="More actions"
+                  icon={<MoreVerticalIcon />}
+                  aria-label={`Project ${name} actions`}
                   className="w-7"
                   onClick={(e) => e.stopPropagation()}
                 />
@@ -176,10 +193,17 @@ export const ProjectTableRow = ({
                   className="gap-x-2"
                   onClick={(e) => {
                     e.stopPropagation()
-                    router.push(`/project/${projectRef}/settings/general`)
+                    track('org_project_card_action_clicked', {
+                      action: 'settings',
+                      viewMode: 'table',
+                    })
+                    navigate({
+                      to: '/project/$ref/settings/general',
+                      params: { ref: projectRef },
+                    })
                   }}
                 >
-                  <Settings size={14} />
+                  <SettingsIcon size={14} />
                   <span>Settings</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

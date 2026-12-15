@@ -1,9 +1,11 @@
 import { getTableColumnsSql } from '@supabase/pg-meta'
 import { useQuery } from '@tanstack/react-query'
-import { UseCustomQueryOptions } from 'types'
 
-import { executeSql, ExecuteSqlError } from '../sql/execute-sql-query'
 import { databaseKeys } from './keys'
+import { unguarded } from '@/data/fetchers'
+import { executeSql } from '@/data/sql/execute-sql-mutation'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import { UseCustomQueryOptions } from '@/types'
 
 export type TableColumn = {
   schemaname: string
@@ -27,7 +29,15 @@ export async function getTableColumns(
   const sql = getTableColumnsSql({ table, schema })
 
   const { result } = await executeSql(
-    { projectRef, connectionString, sql, queryKey: ['table-columns', schema, table] },
+    {
+      projectRef,
+      connectionString,
+      sqlOrigin: 'studio',
+      queryName: 'table-columns',
+      sql,
+      queryKey: ['table-columns', schema, table],
+      grant: unguarded.migrating,
+    },
     signal
   )
 
@@ -35,7 +45,7 @@ export async function getTableColumns(
 }
 
 export type TableColumnsData = Awaited<ReturnType<typeof getTableColumns>>
-export type TableColumnsError = ExecuteSqlError
+export type TableColumnsError = StudioError
 
 export const useTableColumnsQuery = <TData = TableColumnsData>(
   { projectRef, connectionString, schema, table }: TableColumnsVariables,

@@ -1,7 +1,7 @@
 import { type NavMenuConstant } from '~/components/Navigation/Navigation.types'
 import {
-  GLOBAL_MENU_ITEMS,
   ai,
+  ai_tools,
   api,
   auth,
   cron,
@@ -9,7 +9,9 @@ import {
   deployment,
   functions,
   gettingstarted,
+  GLOBAL_MENU_ITEMS,
   graphql,
+  iac,
   integrations,
   local_development,
   platform,
@@ -32,7 +34,9 @@ const SECTION_NAV_MAPS: Record<string, NavMenuConstant> = {
   functions,
   'getting-started': gettingstarted,
   graphql,
+  iac,
   integrations,
+  'ai-tools': ai_tools,
   'local-development': local_development,
   platform,
   queues,

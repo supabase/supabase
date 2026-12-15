@@ -15,9 +15,9 @@ import {
   isCustomOptionObject,
   isFilterOptionObject,
   isSyncOptionsFunction,
+  removeConditionAndEmptiedGroups,
   removeFromGroup,
   resolvePropertyChange,
-  truncateText,
   updateNestedLogicalOperator,
   updateNestedOperator,
   updateNestedPropertyName,
@@ -136,6 +136,23 @@ describe('FilterBar Utils', () => {
         conditions: [],
       })
     })
+
+    it('uses the given logical operator for the new group', () => {
+      const result = addGroupToGroup(sampleFilterGroup, [], 'OR')
+      expect(result.conditions[2]).toEqual({ logicalOperator: 'OR', conditions: [] })
+    })
+
+    it('uses the given logical operator for a nested new group', () => {
+      const nested = {
+        logicalOperator: 'AND' as const,
+        conditions: [{ logicalOperator: 'AND' as const, conditions: [] }],
+      }
+      const result = addGroupToGroup(nested, [0], 'OR')
+      expect((result.conditions[0] as typeof nested).conditions[0]).toEqual({
+        logicalOperator: 'OR',
+        conditions: [],
+      })
+    })
   })
 
   describe('removeFromGroup', () => {
@@ -149,6 +166,47 @@ describe('FilterBar Utils', () => {
       const result = removeFromGroup(sampleFilterGroup, [1, 0])
       const nestedGroup = result.conditions[1] as FilterGroup
       expect(nestedGroup.conditions).toHaveLength(0)
+    })
+  })
+
+  describe('removeConditionAndEmptiedGroups', () => {
+    const single = { propertyName: 'status', value: 'active', operator: '=' }
+    const level = { propertyName: 'level', value: 'error', operator: '=' }
+
+    it('removes a nested group when its last condition is removed', () => {
+      const result = removeConditionAndEmptiedGroups(
+        {
+          logicalOperator: 'AND',
+          conditions: [level, { logicalOperator: 'OR', conditions: [single] }],
+        },
+        [1, 0]
+      )
+      expect(result.conditions).toEqual([level])
+    })
+
+    it('keeps a nested group that still has conditions', () => {
+      const other = { propertyName: 'status', value: 'pending', operator: '=' }
+      const result = removeConditionAndEmptiedGroups(
+        {
+          logicalOperator: 'AND',
+          conditions: [{ logicalOperator: 'OR', conditions: [single, other] }],
+        },
+        [0, 0]
+      )
+      expect(result.conditions).toEqual([{ logicalOperator: 'OR', conditions: [other] }])
+    })
+
+    it('leaves other empty groups alone and keeps an emptied root', () => {
+      const emptyGroup: FilterGroup = { logicalOperator: 'OR', conditions: [] }
+      expect(
+        removeConditionAndEmptiedGroups(
+          { logicalOperator: 'AND', conditions: [level, emptyGroup] },
+          [0]
+        ).conditions
+      ).toEqual([emptyGroup])
+      expect(
+        removeConditionAndEmptiedGroups({ logicalOperator: 'AND', conditions: [level] }, [0])
+      ).toEqual({ logicalOperator: 'AND', conditions: [] })
     })
   })
 
@@ -477,24 +535,6 @@ describe('FilterBar Utils', () => {
     })
   })
 
-  describe('truncateText', () => {
-    it('returns text unchanged if under max length', () => {
-      expect(truncateText('hello', 10)).toBe('hello')
-    })
-
-    it('returns text unchanged if exactly max length', () => {
-      expect(truncateText('hello', 5)).toBe('hello')
-    })
-
-    it('truncates text and adds ellipsis if over max length', () => {
-      expect(truncateText('hello world', 5)).toBe('hello...')
-    })
-
-    it('handles empty string', () => {
-      expect(truncateText('', 10)).toBe('')
-    })
-  })
-
   describe('getActionItemLabel', () => {
     it('returns original label for non-action items', () => {
       const item: MenuItem = { value: 'test', label: 'Test Label' }
@@ -516,14 +556,16 @@ describe('FilterBar Utils', () => {
       expect(getActionItemLabel(item)).toBe('Ask AI: "Find users"')
     })
 
-    it('truncates long input values at 30 characters', () => {
+    it('returns full input value (no truncation — CSS handles overflow)', () => {
       const item: MenuItem = {
         value: 'ai',
         label: 'Filter by AI',
         isAction: true,
         actionInputValue: 'Find all users who registered in the last 30 days',
       }
-      expect(getActionItemLabel(item)).toBe('Ask AI: "Find all users who registered ..."')
+      expect(getActionItemLabel(item)).toBe(
+        'Ask AI: "Find all users who registered in the last 30 days"'
+      )
     })
   })
 

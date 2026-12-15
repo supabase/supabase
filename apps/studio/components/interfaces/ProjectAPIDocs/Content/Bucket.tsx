@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { Badge } from 'ui'
 
@@ -10,7 +9,6 @@ import { formatBytes } from '@/lib/helpers'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 export const Bucket = ({ language, apikey, endpoint }: ContentProps) => {
-  const queryClient = useQueryClient()
   const { ref } = useParams()
 
   const snap = useAppStateSnapshot()
@@ -33,17 +31,23 @@ export const Bucket = ({ language, apikey, endpoint }: ContentProps) => {
         </div>
         <p className="text-sm text-foreground-light">
           Allowed MIME types:{' '}
-          {allowedMimeTypes === null
-            ? 'All types are allowed'
-            : (allowedMimeTypes ?? []).length === 0
-              ? 'No types are allowed'
-              : (allowedMimeTypes ?? []).length > 1
-                ? (allowedMimeTypes ?? []).join(', ')
-                : 'Unknown'}
+          {allowedMimeTypes === null ? (
+            <span>All types are allowed</span>
+          ) : (allowedMimeTypes ?? []).length === 0 ? (
+            <span>No types are allowed</span>
+          ) : (allowedMimeTypes ?? []).length > 1 ? (
+            (allowedMimeTypes ?? []).join(', ')
+          ) : (
+            <span>Unknown</span>
+          )}
         </p>
         <p className="text-sm text-foreground-light">
           Max file size limit:{' '}
-          {maxFileSizeLimit === null ? 'No limit' : `${formatBytes(maxFileSizeLimit)}`}
+          {maxFileSizeLimit === null ? (
+            <span>No limit</span>
+          ) : (
+            <span>{`${formatBytes(maxFileSizeLimit)}`}</span>
+          )}
         </p>
       </div>
 

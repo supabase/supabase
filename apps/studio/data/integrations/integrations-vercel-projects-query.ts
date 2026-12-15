@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { get, handleError } from 'data/fetchers'
+
 import { integrationKeys } from './keys'
-import { UseCustomQueryOptions } from 'types'
+import { get, handleError } from '@/data/fetchers'
+import { UseCustomQueryOptions } from '@/types'
 
 export type VercelProjectsVariables = {
   organization_integration_id: string | undefined
@@ -35,7 +36,6 @@ export async function getVercelProjects(
 }
 
 export type VercelProjectsData = Awaited<ReturnType<typeof getVercelProjects>>
-export type VercelProjectsResponse = VercelProjectsData[0]
 export type VercelProjectsError = unknown
 
 export const useVercelProjectsQuery = <TData = VercelProjectsData>(

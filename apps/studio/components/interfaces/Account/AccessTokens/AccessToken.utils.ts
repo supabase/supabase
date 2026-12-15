@@ -8,6 +8,9 @@ import {
   BaseToken,
 } from './AccessToken.types'
 
+/** Custom expiry dates are capped at one year from today, for classic and scoped tokens alike. */
+export const getMaxCustomExpiryDate = (): dayjs.Dayjs => dayjs().add(1, 'year').endOf('day')
+
 export const handleSortChange = (
   currentSort: AccessTokenSort,
   column: AccessTokenSortColumn,
@@ -62,17 +65,6 @@ export const filterAndSortTokens = <T extends BaseToken>(
     }
     return 0
   })
-}
-
-export const mapPermissionToFGA = (
-  resourceKey: string,
-  action: string
-): ScopedAccessTokenPermission[] => {
-  const [scope, resource] = resourceKey.split(':')
-  const match = PERMISSION_LIST.find(
-    (p) => p.scope === scope && p.resource === resource && p.action === action
-  )
-  return match ? [match.id as ScopedAccessTokenPermission] : []
 }
 
 // [kemal]: Not sure how efficient this will be, but it should get permissions from shared types and transform them whenever @supabase/shared-types updates.
@@ -141,8 +133,6 @@ export const getExpirationDate = (key: string): string | undefined => {
       return dayjs().add(7, 'days').toISOString()
     case 'month':
       return dayjs().add(30, 'days').toISOString()
-    case 'never':
-      return undefined
     default:
       return undefined
   }

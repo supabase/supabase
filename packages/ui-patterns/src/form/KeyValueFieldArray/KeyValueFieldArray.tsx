@@ -17,11 +17,12 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  FormControl_Shadcn_,
-  FormField_Shadcn_,
-  FormItem_Shadcn_,
-  FormMessage_Shadcn_,
-  Input_Shadcn_,
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+  Input,
+  SplitButtonGroup,
 } from 'ui'
 
 export type KeyValueFieldArrayAction<TItem> = {
@@ -50,7 +51,7 @@ export interface KeyValueFieldArrayProps<
   addLabel: string
   addActions?: KeyValueFieldArrayAction<TItem>[]
   disabled?: boolean
-  inputSize?: React.ComponentProps<typeof Input_Shadcn_>['size']
+  inputSize?: React.ComponentProps<typeof Input>['size']
   className?: string
   rowsClassName?: string
   rowClassName?: string
@@ -77,6 +78,12 @@ const appendRows = <
   append(Array.isArray(rows) && rows.length === 1 ? rows[0] : rows)
 }
 
+/**
+ * Rendering-only field array for text/text pairs.
+ *
+ * Consumers own validation in their resolver schema and can rely on the nested
+ * `FormMessage` instances here to display per-cell errors.
+ */
 export const KeyValueFieldArray = <
   TFieldValues extends FieldValues,
   TFieldArrayName extends FieldArrayPath<TFieldValues>,
@@ -120,48 +127,47 @@ export const KeyValueFieldArray = <
       <div className={rowsClassName}>
         {typedFields.map((field, index) => (
           <div key={field.fieldId} className={cn('flex items-start space-x-2', rowClassName)}>
-            <FormField_Shadcn_
+            <FormField
               control={control}
               name={toFieldPath<TFieldValues>(`${name}.${index}.${keyFieldName}`)}
               render={({ field }) => (
-                <FormItem_Shadcn_ className="flex-1">
-                  <FormControl_Shadcn_>
-                    <Input_Shadcn_
+                <FormItem className="flex-1">
+                  <FormControl>
+                    <Input
                       {...field}
                       size={inputSize}
                       className={cn('w-full', keyInputClassName)}
                       placeholder={keyPlaceholder}
                       disabled={disabled}
                     />
-                  </FormControl_Shadcn_>
-                  <FormMessage_Shadcn_ />
-                </FormItem_Shadcn_>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
             />
 
-            <FormField_Shadcn_
+            <FormField
               control={control}
               name={toFieldPath<TFieldValues>(`${name}.${index}.${valueFieldName}`)}
               render={({ field }) => (
-                <FormItem_Shadcn_ className="flex-1">
-                  <FormControl_Shadcn_>
-                    <Input_Shadcn_
+                <FormItem className="flex-1">
+                  <FormControl>
+                    <Input
                       {...field}
                       size={inputSize}
                       className={cn('w-full', valueInputClassName)}
                       placeholder={valuePlaceholder}
                       disabled={disabled}
                     />
-                  </FormControl_Shadcn_>
-                  <FormMessage_Shadcn_ />
-                </FormItem_Shadcn_>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
             />
 
             <Button
-              type="default"
               size="tiny"
-              htmlType="button"
+              type="button"
               icon={<Trash size={12} />}
               aria-label={removeLabel}
               disabled={disabled}
@@ -172,15 +178,14 @@ export const KeyValueFieldArray = <
         ))}
       </div>
 
-      <div className="flex items-center">
+      <SplitButtonGroup className="items-center">
         <Button
-          type="default"
           size="tiny"
-          htmlType="button"
+          type="button"
           icon={<Plus />}
           disabled={disabled}
           onClick={() => append(createEmptyRow())}
-          className={cn(hasAddActions && 'rounded-r-none border-r-0 px-3', addButtonClassName)}
+          className={cn(hasAddActions && 'px-3', addButtonClassName)}
         >
           {addLabel}
         </Button>
@@ -189,13 +194,12 @@ export const KeyValueFieldArray = <
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
-                type="default"
                 size="tiny"
-                htmlType="button"
+                type="button"
                 icon={<ChevronDown size={14} />}
                 aria-label={addActionsLabel}
                 disabled={disabled}
-                className="rounded-l-none px-[4px] py-[5px]"
+                className="shrink-0 px-1 py-1.25"
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" side="bottom">
@@ -226,7 +230,7 @@ export const KeyValueFieldArray = <
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-      </div>
+      </SplitButtonGroup>
     </div>
   )
 }

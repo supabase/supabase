@@ -1,12 +1,12 @@
-import { screen, waitFor } from '@testing-library/dom'
+import { safeSql } from '@supabase/pg-meta'
+import { fireEvent, screen, waitFor } from '@testing-library/dom'
 import userEvent from '@testing-library/user-event'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
-import { customRender } from 'tests/lib/custom-render'
-import { routerMock } from 'tests/lib/route-mock'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { IntegrationDefinition } from '../../Landing/Integrations.constants'
-import { InstallIntegrationSheet } from './InstallIntegrationSheet'
+import { InstallIntegrationSheet } from './InstallIntegrationSheet/InstallIntegrationSheet'
+import { customRender } from '@/tests/lib/custom-render'
 
 mockAnimationsApi()
 
@@ -14,6 +14,7 @@ vi.mock('@/hooks/misc/useSelectedProject', () => ({
   useSelectedProjectQuery: () => ({
     data: { ref: 'default', connectionString: 'postgres://localhost' },
   }),
+  useIsHighAvailability: () => false,
 }))
 
 vi.mock('@/hooks/useProtectedSchemas', () => ({
@@ -43,7 +44,7 @@ vi.mock('@/components/interfaces/Database/Extensions/Extensions.constants', () =
 }))
 
 vi.mock('./IntegrationOverviewTabV2.utils', () => ({
-  getEnableExtensionsSQL: () => 'CREATE EXTENSION IF NOT EXISTS pg_net;',
+  getEnableExtensionsSQL: () => safeSql`CREATE EXTENSION IF NOT EXISTS pg_net;`,
   getExtensionDefaultSchema: () => 'extensions',
 }))
 
@@ -68,37 +69,25 @@ const getInstallButton = () => {
 
 describe('InstallIntegrationSheet', () => {
   beforeEach(() => {
-    routerMock.setCurrentUrl('/project/default/integrations/test-integration/overview')
     mockExecuteSql.mockReset()
   })
 
-  it('install button is disabled when extensions are missing even if installationCommand exists', async () => {
-    mockExtensions.mockReturnValue([])
+  it.each([
+    { case: 'with', installationCommand: vi.fn().mockResolvedValue(undefined) },
+    { case: 'without', installationCommand: undefined },
+  ])(
+    'install button is disabled when extensions are missing, $case an installationCommand',
+    async ({ installationCommand }) => {
+      mockExtensions.mockReturnValue([])
 
-    customRender(
-      <InstallIntegrationSheet
-        integration={createIntegration({
-          installationCommand: vi.fn().mockResolvedValue(undefined),
-        })}
-      />
-    )
+      customRender(
+        <InstallIntegrationSheet integration={createIntegration({ installationCommand })} />
+      )
 
-    await userEvent.click(screen.getByRole('button', { name: 'Install integration' }))
-    expect(getInstallButton()).toBeDisabled()
-  })
-
-  it('install button is disabled when extensions are missing and no installationCommand', async () => {
-    mockExtensions.mockReturnValue([])
-
-    customRender(
-      <InstallIntegrationSheet
-        integration={createIntegration({ installationCommand: undefined })}
-      />
-    )
-
-    await userEvent.click(screen.getByRole('button', { name: 'Install integration' }))
-    expect(getInstallButton()).toBeDisabled()
-  })
+      await userEvent.click(screen.getByRole('button', { name: 'Install integration' }))
+      expect(getInstallButton()).toBeDisabled()
+    }
+  )
 
   it('uses installationCommand instead of SQL when provided', async () => {
     mockExtensions.mockReturnValue([
@@ -113,10 +102,15 @@ describe('InstallIntegrationSheet', () => {
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'Install integration' }))
-    await userEvent.click(getInstallButton())
+
+    // SheetContent renders via a Radix portal, placing the submit button outside
+    // the <form> in the DOM. jsdom doesn't support the HTML `form` attribute on
+    // buttons, so we submit the form directly instead of clicking the button.
+    const form = document.getElementById('installation-settings')!
+    fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(mockCommand).toHaveBeenCalledWith({ ref: 'default' })
+      expect(mockCommand).toHaveBeenCalledWith(expect.objectContaining({ ref: 'default' }))
     })
     expect(mockExecuteSql).not.toHaveBeenCalled()
   })

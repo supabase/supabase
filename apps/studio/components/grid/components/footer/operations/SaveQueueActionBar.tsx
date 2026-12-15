@@ -1,5 +1,5 @@
-import { AnimatePresence, motion } from 'framer-motion'
-import { Eye, MoreVertical, Trash } from 'lucide-react'
+import { EyeIcon, MoreVerticalIcon, TrashIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { createPortal } from 'react-dom'
 import {
   Button,
@@ -13,14 +13,12 @@ import {
 
 import { useOperationQueueActions } from '@/components/grid/hooks/useOperationQueueActions'
 import { useOperationQueueShortcuts } from '@/components/grid/hooks/useOperationQueueShortcuts'
-import { useIsQueueOperationsEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useIsQueueOperationsEnabled } from '@/components/interfaces/Account/Preferences/useDashboardSettings'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
-import { getModKeyLabel } from '@/lib/helpers'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 
 export const SaveQueueActionBar = () => {
-  const modKey = getModKeyLabel()
   const snap = useTableEditorStateSnapshot()
   const isQueueOperationsEnabled = useIsQueueOperationsEnabled()
   const { handleSave, handleCancel } = useOperationQueueActions()
@@ -57,25 +55,29 @@ export const SaveQueueActionBar = () => {
             >
               <div className="flex items-center gap-x-12 pl-4 pr-2 py-2 bg-surface-100 border rounded-lg shadow-lg">
                 <p className="text-xs text-foreground-light max-w-40 truncate">
-                  {operationCount} pending change{operationCount !== 1 ? 's' : ''}
+                  {operationCount} pending change{operationCount !== 1 ? <span>s</span> : ''}
                 </p>
                 <div className="flex items-center gap-x-2">
                   <Button
                     size="tiny"
-                    type="primary"
+                    variant="primary"
                     onClick={handleSave}
                     disabled={isSaving}
                     loading={isSaving}
+                    iconRight={
+                      isSaving ? undefined : (
+                        <KeyboardShortcut keys={['Meta', 's']} variant="inline" />
+                      )
+                    }
                   >
                     Save
-                    <span className="text-[10px] text-foreground/40 ml-1.5">{`${modKey}S`}</span>
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
-                        type="outline"
+                        variant="outline"
                         className="w-7"
-                        icon={<MoreVertical />}
+                        icon={<MoreVerticalIcon />}
                         aria-label="More options"
                       />
                     </DropdownMenuTrigger>
@@ -85,7 +87,7 @@ export const SaveQueueActionBar = () => {
                         onClick={() => snap.toggleViewOperationQueue()}
                       >
                         <div className="flex items-center gap-x-2">
-                          <Eye size={14} />
+                          <EyeIcon size={14} />
                           <span>Review</span>
                         </div>
                         <KeyboardShortcut keys={['Meta', '.']} />
@@ -93,7 +95,7 @@ export const SaveQueueActionBar = () => {
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={confirmOnClose}>
                         <div className="flex items-center gap-x-2">
-                          <Trash size={14} />
+                          <TrashIcon size={14} />
                           <span>Discard</span>
                         </div>
                       </DropdownMenuItem>

@@ -1,7 +1,7 @@
 export * from './api/Badges'
 export { CommandHeader } from './api/CommandHeader'
-export { CommandInput } from './api/CommandInput'
-export { CommandList } from './api/CommandList'
+export { CommandMenuInput } from './api/CommandMenuInput'
+export { CommandMenuList } from './api/CommandMenuList'
 export {
   Breadcrumb,
   CommandMenu,
@@ -15,7 +15,6 @@ export * from './api/hooks/commandsHooks'
 export * from './api/hooks/pagesHooks'
 export * from './api/hooks/queryHooks'
 export { useCommandFilterState } from './api/hooks/useCommandFilterState'
-export { useCrossCompatRouter } from './api/hooks/useCrossCompatRouter'
 export {
   useCommandMenuOpenedTelemetry,
   useCommandMenuTelemetry,

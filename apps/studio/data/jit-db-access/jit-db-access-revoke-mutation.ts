@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { del, handleError } from 'data/fetchers'
 import { toast } from 'sonner'
-import type { ResponseError, UseCustomMutationOptions } from 'types'
 
 import { jitDbAccessKeys } from './keys'
+import { del, handleError, unguarded } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 type JitDbAccessRevokeVariables = {
   projectRef: string
@@ -16,6 +17,7 @@ async function revokeJitDbAccess({ projectRef, userId }: JitDbAccessRevokeVariab
 
   const { data, error } = await del('/v1/projects/{ref}/database/jit/{user_id}', {
     params: { path: { ref: projectRef, user_id: userId } },
+    grant: unguarded.migrating,
   })
 
   if (error) handleError(error)
@@ -29,22 +31,25 @@ export const useJitDbAccessRevokeMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<JitDbAccessRevokeData, ResponseError, JitDbAccessRevokeVariables>,
+  UseCustomMutationOptions<JitDbAccessRevokeData, StudioError, JitDbAccessRevokeVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<JitDbAccessRevokeData, ResponseError, JitDbAccessRevokeVariables>({
+  return useMutation<JitDbAccessRevokeData, StudioError, JitDbAccessRevokeVariables>({
     mutationFn: (vars) => revokeJitDbAccess(vars),
 
     async onSuccess(data, variables, context) {
       const { projectRef } = variables
-      await queryClient.invalidateQueries({ queryKey: jitDbAccessKeys.members(projectRef) })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: jitDbAccessKeys.members(projectRef) }),
+        queryClient.invalidateQueries({ queryKey: jitDbAccessKeys.status(projectRef) }),
+      ])
       await onSuccess?.(data, variables, context)
     },
     async onError(data, variables, context) {
       if (onError === undefined) {
-        toast.error(`Failed to revoke JIT database access: ${data.message}`)
+        toast.error(`Failed to delete member access rule: ${data.message}`)
       } else {
         onError(data, variables, context)
       }

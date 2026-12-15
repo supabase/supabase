@@ -1,11 +1,32 @@
-import { Auth, Database, EdgeFunctions, Realtime, SqlEditor, Storage, TableEditor } from 'icons'
-import { Blocks, FileText, Lightbulb, List, Settings, Telescope } from 'lucide-react'
+import { useFlag, useParams } from 'common'
+import {
+  Auth,
+  Compute,
+  Database,
+  EdgeFunctions,
+  Inbox,
+  Issues,
+  Realtime,
+  SqlEditor,
+  Storage,
+  TableEditor,
+} from 'icons'
+import { BlocksIcon, LightbulbIcon, ListIcon, SettingsIcon, TelescopeIcon } from 'lucide-react'
 
+import {
+  useIsExplorerEnabled,
+  useUnifiedLogsPreview,
+} from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { ICON_SIZE, ICON_STROKE_WIDTH } from '@/components/interfaces/Sidebar'
 import type { Route } from '@/components/ui/ui.types'
+import { useProjectIssues } from '@/data/issues/useProjectIssues'
 import { EditorIndexPageLink } from '@/data/prefetchers/project.$ref.editor'
 import type { Project } from '@/data/projects/project-detail-query'
+import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM, PROJECT_STATUS } from '@/lib/constants'
+import { PRODUCT_NAME } from '@/lib/constants/compute'
+import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface RouteContext {
   ref?: string
@@ -20,17 +41,31 @@ interface ProductFeatures {
   storage?: boolean
   realtime?: boolean
   authOverviewPage?: boolean
+  compute?: boolean
 }
 
 interface OtherFeatures {
+  isHealthAdvisorEnabled?: boolean
+  issuesInbox?: boolean
+  hasIssues?: boolean
   isPlatform?: boolean
   unifiedLogs?: boolean
   showReports?: boolean
-  apiDocsSidePanel?: boolean
+  showLogs?: boolean
 }
 
-interface SettingsFeatures {
-  isPlatform?: boolean
+function getIssuesIcon({
+  isIssuesInboxEnabled,
+  hasIssues,
+}: {
+  isIssuesInboxEnabled: boolean
+  hasIssues: boolean
+}) {
+  if (!isIssuesInboxEnabled)
+    return <LightbulbIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />
+
+  const Icon = hasIssues ? Issues : Inbox
+  return <Icon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />
 }
 
 function getRouteContext(ref?: string, project?: Project): RouteContext {
@@ -42,8 +77,12 @@ function getRouteContext(ref?: string, project?: Project): RouteContext {
   }
 }
 
-export const generateToolRoutes = (ref?: string, project?: Project): Route[] => {
+export const useGenerateToolRoutes = (): Route[] => {
+  const { ref } = useParams()
+  const { data: project } = useSelectedProjectQuery()
+
   const { isProjectActive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
+  const isExplorerEnabled = useIsExplorerEnabled()
 
   return [
     {
@@ -53,14 +92,29 @@ export const generateToolRoutes = (ref?: string, project?: Project): Route[] => 
       icon: <TableEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/editor`),
       linkElement: <EditorIndexPageLink projectRef={ref} />,
+      shortcutId: SHORTCUT_IDS.NAV_TABLE_EDITOR,
     },
-    {
-      key: 'sql',
-      label: 'SQL Editor',
-      disabled: !isProjectActive,
-      icon: <SqlEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-      link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/sql`),
-    },
+    ...(isExplorerEnabled
+      ? [
+          {
+            key: 'explorer',
+            label: 'Explorer',
+            disabled: !isProjectActive,
+            icon: <SqlEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+            link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/explorer`),
+            shortcutId: SHORTCUT_IDS.NAV_SQL_EDITOR,
+          },
+        ]
+      : [
+          {
+            key: 'sql',
+            label: 'SQL Editor',
+            disabled: !isProjectActive,
+            icon: <SqlEditor size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+            link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/sql`),
+            shortcutId: SHORTCUT_IDS.NAV_SQL_EDITOR,
+          },
+        ]),
   ]
 }
 
@@ -76,6 +130,7 @@ export const generateProductRoutes = (
   const storageEnabled = features?.storage ?? true
   const realtimeEnabled = features?.realtime ?? true
   const authOverviewPageEnabled = features?.authOverviewPage ?? false
+  const computeEnabled = features?.compute ?? false
 
   return [
     {
@@ -90,6 +145,7 @@ export const generateProductRoutes = (
           : isProjectActive
             ? `/project/${ref}/database/schemas`
             : `/project/${ref}/database/backups/scheduled`),
+      shortcutId: SHORTCUT_IDS.NAV_DATABASE,
     },
     ...(authEnabled
       ? [
@@ -105,6 +161,7 @@ export const generateProductRoutes = (
                 : authOverviewPageEnabled
                   ? `/project/${ref}/auth/overview`
                   : `/project/${ref}/auth/users`),
+            shortcutId: SHORTCUT_IDS.NAV_AUTH,
           },
         ]
       : []),
@@ -116,6 +173,7 @@ export const generateProductRoutes = (
             disabled: !isProjectActive,
             icon: <Storage size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/storage/files`),
+            shortcutId: SHORTCUT_IDS.NAV_STORAGE,
           },
         ]
       : []),
@@ -127,6 +185,20 @@ export const generateProductRoutes = (
             disabled: false,
             icon: <EdgeFunctions size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && `/project/${ref}/functions`,
+            shortcutId: SHORTCUT_IDS.NAV_FUNCTIONS,
+          },
+        ]
+      : []),
+    ...(computeEnabled
+      ? [
+          {
+            key: 'compute',
+            label: PRODUCT_NAME,
+            disabled: !isProjectActive,
+            icon: <Compute size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+            link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/compute`),
+            isNew: true,
+            shortcutId: SHORTCUT_IDS.NAV_COMPUTE,
           },
         ]
       : []),
@@ -138,6 +210,7 @@ export const generateProductRoutes = (
             disabled: !isProjectActive,
             icon: <Realtime size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/realtime/inspector`),
+            shortcutId: SHORTCUT_IDS.NAV_REALTIME,
           },
         ]
       : []),
@@ -151,48 +224,54 @@ export const generateOtherRoutes = (
 ): Route[] => {
   const { isProjectActive, isProjectBuilding, buildingUrl } = getRouteContext(ref, project)
 
-  const isPlatform = features?.isPlatform ?? IS_PLATFORM
+  const isIssuesInboxEnabled = features?.issuesInbox ?? false
+  const hasIssues = features?.hasIssues ?? false
+  const legacyCategory = features?.isHealthAdvisorEnabled ? 'health' : 'security'
+  const advisorDestination = isIssuesInboxEnabled
+    ? `/project/${ref}/issues`
+    : `/project/${ref}/advisors/${legacyCategory}`
   const unifiedLogsEnabled = features?.unifiedLogs ?? false
   const reportsEnabled = features?.showReports ?? true
-  const apiDocsSidePanelEnabled = features?.apiDocsSidePanel ?? false
+  const logsEnabled = features?.showLogs ?? true
 
   return [
     {
-      key: 'advisors',
-      label: 'Advisors',
+      key: isIssuesInboxEnabled ? 'issues' : 'advisors',
+      label: isIssuesInboxEnabled ? 'Issues' : 'Advisors',
       disabled: !isProjectActive,
-      icon: <Lightbulb size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-      link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/advisors/security`),
+      icon: getIssuesIcon({ isIssuesInboxEnabled, hasIssues }),
+      link: ref && (isProjectBuilding ? buildingUrl : advisorDestination),
+      shortcutId: SHORTCUT_IDS.NAV_ADVISORS,
     },
-    // Observability is only available on the platform, not for self-hosted/CLI
-    ...(isPlatform && reportsEnabled
+    ...(reportsEnabled
       ? [
           {
             key: 'observability',
             label: 'Observability',
             disabled: !isProjectActive,
-            icon: <Telescope size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-            link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/observability`),
+            icon: <TelescopeIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+            link:
+              ref &&
+              (isProjectBuilding
+                ? buildingUrl
+                : IS_PLATFORM
+                  ? `/project/${ref}/observability`
+                  : `/project/${ref}/query-performance`),
+            shortcutId: SHORTCUT_IDS.NAV_OBSERVABILITY,
           },
         ]
       : []),
-    {
-      key: 'logs',
-      label: 'Logs',
-      disabled: false,
-      icon: <List size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-      link: ref && (unifiedLogsEnabled ? `/project/${ref}/logs` : `/project/${ref}/logs/explorer`),
-    },
-    ...(apiDocsSidePanelEnabled
+    ...(logsEnabled
       ? [
           {
-            key: 'api',
-            label: 'API Docs',
-            disabled: !isProjectActive,
-            icon: <FileText size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+            key: 'logs',
+            label: 'Logs',
+            disabled: false,
+            icon: <ListIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
             link:
               ref &&
-              (isProjectBuilding ? buildingUrl : `/project/${ref}/integrations/data_api/docs`),
+              (unifiedLogsEnabled ? `/project/${ref}/logs` : `/project/${ref}/logs/explorer`),
+            shortcutId: SHORTCUT_IDS.NAV_LOGS,
           },
         ]
       : []),
@@ -200,24 +279,43 @@ export const generateOtherRoutes = (
       key: 'integrations',
       label: 'Integrations',
       disabled: !isProjectActive,
-      icon: <Blocks size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+      icon: <BlocksIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
       link: ref && (isProjectBuilding ? buildingUrl : `/project/${ref}/integrations`),
+      shortcutId: SHORTCUT_IDS.NAV_INTEGRATIONS,
     },
   ]
 }
 
-export const generateSettingsRoutes = (ref?: string, features?: SettingsFeatures): Route[] => {
-  const isPlatform = features?.isPlatform ?? IS_PLATFORM
+// [Joshen] Main hook to consume as it standardizes the generation of the menu items
+export const useGenerateOtherRoutes = (): Route[] => {
+  const { ref } = useParams()
+  const { data: project } = useSelectedProjectQuery()
+  const { isEnabled: unifiedLogsEnabled } = useUnifiedLogsPreview()
+  const isIssuesInboxEnabled = useFlag('issuesInbox')
+  const isHealthAdvisorEnabled = useFlag('healthAdvisor')
+  const reportsEnabled = useIsFeatureEnabled('reports:all')
+  const logsEnabled = useIsFeatureEnabled('logs:all')
+  const { issues } = useProjectIssues({ projectRef: ref, enabled: isIssuesInboxEnabled })
 
+  return generateOtherRoutes(ref, project, {
+    issuesInbox: isIssuesInboxEnabled,
+    hasIssues: issues.length > 0,
+    isHealthAdvisorEnabled,
+    unifiedLogs: unifiedLogsEnabled,
+    showReports: reportsEnabled,
+    showLogs: logsEnabled,
+  })
+}
+
+export const generateSettingsRoutes = (ref?: string): Route[] => {
   return [
     {
       key: 'settings',
       label: 'Project Settings',
-      icon: <Settings size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-      link:
-        ref &&
-        (isPlatform ? `/project/${ref}/settings/general` : `/project/${ref}/settings/log-drains`),
+      icon: <SettingsIcon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+      link: ref && `/project/${ref}/settings/general`,
       disabled: false,
+      shortcutId: SHORTCUT_IDS.NAV_SETTINGS,
     },
   ]
 }
