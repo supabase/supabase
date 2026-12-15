@@ -5,14 +5,11 @@
 
 import { createClient } from '@supabase/supabase-js'
 import fs from 'fs'
-import { globby } from 'globby'
-import matter from 'gray-matter'
 import { format } from 'oxfmt'
-import { checkGuidePageEnabled } from '~/features/docs/NavigationPageStatus.utils'
 import { fetchGuidePageDates } from '~/lib/last-changed.utils'
 import { type Database } from '~/lib/supabase'
 
-import { generateReferencePages } from './files/reference-lib'
+import { getSitemapPages } from './files/sitemap-pages'
 
 const LOOKUP_TIMEOUT_MS = 30_000
 
@@ -43,34 +40,11 @@ async function loadGuideDates(): Promise<Map<string, string>> {
 }
 
 async function generate() {
-  const [referencePages, guideDates] = await Promise.all([
-    generateReferencePages(),
-    loadGuideDates(),
-  ])
-
-  const contentFiles = await globby(['content/guides/**/!(_)*.mdx'])
-  const contentPages = await Promise.all(
-    contentFiles.map(async (filePath) => {
-      const fileContents = await fs.promises.readFile(filePath, 'utf8')
-      const {
-        data: { sitemapPriority },
-      } = matter(fileContents)
-
-      const lastUpdated = guideDates.get(`/${filePath}`)
-
-      return {
-        link: filePath.replace(/^content\//, '').replace(/\.mdx$/, ''),
-        priority: sitemapPriority ?? 0.8,
-        lastmod: lastUpdated ? new Date(lastUpdated).toISOString() : undefined,
-      }
-    })
-  )
-
-  const allPages = (contentPages as Array<{ link: string; priority: number; lastmod?: string }>)
-    .filter(({ link }) => checkGuidePageEnabled(`/${link}`))
-    .concat(referencePages)
-  // Keep the output order stable across builds
-  allPages.sort((a, b) => (a.link < b.link ? -1 : a.link > b.link ? 1 : 0))
+  const [pages, guideDates] = await Promise.all([getSitemapPages(), loadGuideDates()])
+  const allPages = pages.map((page) => {
+    const lastUpdated = guideDates.get(`/content/${page.link}.mdx`)
+    return { ...page, lastmod: lastUpdated ? new Date(lastUpdated).toISOString() : undefined }
+  })
 
   const sitemap = `
     <?xml version="1.0" encoding="UTF-8"?>
