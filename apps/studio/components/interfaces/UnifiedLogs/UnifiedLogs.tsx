@@ -365,6 +365,9 @@ export const UnifiedLogs = ({
   const {
     rows: flatData,
     batches,
+    unreadCount,
+    sessionKey,
+    acknowledgeLiveLogs,
     fetchLiveLogs,
   } = useLiveLogBatches({
     scope: JSON.stringify([projectRef, useOtel, searchParameters, columnFilters, sorting]),
@@ -1021,6 +1024,14 @@ export const UnifiedLogs = ({
               >
                 <ResizablePanel defaultSize="100" minSize="10" className="bg">
                   <LogsTable
+                    scrollPreservation={{
+                      key: sessionKey,
+                      onScrollToTop: acknowledgeLiveLogs,
+                      scrollToTopLabel:
+                        unreadCount > 0
+                          ? `${unreadCount} new ${unreadCount === 1 ? 'log' : 'logs'}`
+                          : undefined,
+                    }}
                     rowDecorations={rowDecorations}
                     columns={UNIFIED_LOGS_COLUMNS}
                     totalRows={totalDBRowCount}
