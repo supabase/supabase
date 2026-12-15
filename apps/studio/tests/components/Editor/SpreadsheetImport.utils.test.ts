@@ -60,6 +60,25 @@ describe('SpreadsheetImport.utils: inferColumnType', () => {
       expect(inferColumnType('date', [{ date }])).toBe('timestamptz')
     }
   )
+  test.each([
+    '2022-99-99 99:99:99',
+    '2023-02-29T12:00:00Z',
+    '2022-04-31',
+    '2022-12-25T24:01:00Z',
+    '2022-12-25T00:00:00+16:00',
+  ])('should keep an epoch-first column as text when a later date is invalid: %s', (date) => {
+    expect(inferColumnType('date', [{ date: '1970-01-01T00:00:00.000Z' }, { date }])).toBe('text')
+  })
+  test('should infer valid mixed ISO-style dates in an epoch-first column', () => {
+    expect(
+      inferColumnType('date', [
+        { date: '1970-01-01T00:00:00.000Z' },
+        { date: '2024-02-29' },
+        { date: '2022-12-25 17:45:23 UTC' },
+        { date: '1969-12-31T19:00:00-05:00' },
+      ])
+    ).toBe('timestamptz')
+  })
   test('should infer date type correctly', () => {
     const mockData4 = [
       { event: 'christmas', date: '2022-12-25 17:45:23 UTC' },
