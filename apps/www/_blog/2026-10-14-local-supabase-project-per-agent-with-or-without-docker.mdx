@@ -83,7 +83,7 @@ When the pull request opens, a remote branch gives reviewers a URL to point a bu
 Update to CLI v2.119.0 or later and turn on the experimental engine. For a new app:
 
 ```bash
-SUPABASE_EXPERIMENTAL_STACK=1 supabase init
+SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 supabase init
 ```
 
 For an existing app, add `stack = true` under `[experimental]` in `supabase/config.toml` and follow the [port-removal checklist](https://supabase.com/docs/guides/local-development/running-multiple-local-projects#remove-fixed-ports-from-configtoml) before your first start. Commit the file so every worktree gets the setting.
