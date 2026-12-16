@@ -1060,6 +1060,7 @@ describe('UnifiedLogs', () => {
       let start = 0
       let live = false
       const now = Date.now()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
       addAPIMock({
         method: 'post',
         path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
@@ -1067,7 +1068,7 @@ describe('UnifiedLogs', () => {
           const { sql } = z.object({ sql: z.string() }).parse(await request.json())
           if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
           const offset = live ? -1 : start
-          const page = Array.from({ length: live || start >= 100 ? 1 : 50 }, (_, index) =>
+          const page = Array.from({ length: live ? 1 : 50 }, (_, index) =>
             functionLog(
               offset + index,
               (now - offset - index) * 1000,
@@ -1094,36 +1095,59 @@ describe('UnifiedLogs', () => {
         clientHeight: { value: 400 },
         scrollHeight: { value: 2000 },
       })
+      const sequence = () =>
+        within(screen.getByRole('table'))
+          .getAllByRole('row')
+          .flatMap((row) => {
+            const content = within(row)
+            if (content.queryByRole('button', { name: 'Load more' })) return []
+            const label = content.queryByText(/^(Invocation -?\d+|Load more|Refresh)$/)
+            return label ? [label.textContent] : []
+          })
+      const olderStatus = screen.getByRole('status', { name: 'Older log updates' })
+      expect(olderStatus).toBeEmptyDOMElement()
+      let firstAnnouncement = ''
       for (const index of sorted ? [50] : [50, 100]) {
         if (index === 50) {
           fireEvent.scroll(scrollContainer, { target: { scrollTop: 1350 } })
         } else {
           fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
         }
-        const row = (await screen.findByText(`Invocation ${index}`)).closest('tr')
+        await screen.findByText(`Invocation ${index}`)
         if (sorted) {
           const labels = within(screen.getByRole('table')).queryAllByText('Load more')
           expect(labels.filter((label) => !label.closest('button'))).toEqual([])
           continue
         }
-        const marker = row?.previousElementSibling
-        expect(marker).toHaveTextContent(/\d{2}:\d{2}:\d{2}Load more/)
-        expect(marker?.previousElementSibling).toHaveTextContent(`Invocation ${index - 1}`)
+        expect(olderStatus).toHaveTextContent(`Loaded 50 older logs (batch ${index / 50})`)
+        if (index === 50) firstAnnouncement = olderStatus.textContent ?? ''
+        else expect(olderStatus.textContent).not.toBe(firstAnnouncement)
+        const rows = sequence()
+        const position = rows.indexOf(`Invocation ${index}`)
+        expect(rows.slice(position - 2, position + 1)).toEqual([
+          `Invocation ${index - 1}`,
+          'Load more',
+          `Invocation ${index}`,
+        ])
       }
+      clock.mockRestore()
       if (sorted) return
       live = true
       fireEvent.click(screen.getByRole('button', { name: 'Live' }))
-      const arrival = (await screen.findByText('Invocation -1')).closest('tr')
-      expect(arrival?.nextElementSibling).toHaveTextContent('Refresh')
-      expect(arrival?.nextElementSibling?.nextElementSibling).toHaveTextContent('Invocation 0')
+      await screen.findByText('Invocation -1')
+      expect(sequence().slice(0, 3)).toEqual(['Invocation -1', 'Refresh', 'Invocation 0'])
       await waitFor(() => expect(queryClient.isFetching()).toBe(0))
       fireEvent.click(screen.getByRole('button', { name: /Live|Pause/ }))
-      expect(
-        screen.getByText('Invocation 50').closest('tr')?.previousElementSibling
-      ).toHaveTextContent('Load more')
+      const rows = sequence()
+      const olderPosition = rows.indexOf('Invocation 50')
+      expect(rows.slice(olderPosition - 2, olderPosition + 1)).toEqual([
+        'Invocation 49',
+        'Load more',
+        'Invocation 50',
+      ])
     }
   )
-  it('identifies a failed older page and keeps the loaded logs visible', async () => {
+  it('retains older rows on failure and announces one batch after retry while ignoring duplicate and empty pages', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const timestamp = Date.now() * 1000
     let pageRequests = 0
@@ -1133,21 +1157,26 @@ describe('UnifiedLogs', () => {
       response: async ({ request }) => {
         const { sql } = z.object({ sql: z.string() }).parse(await request.json())
         if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
-        if (++pageRequests > 1)
+        pageRequests += 1
+        if (pageRequests === 2)
           return HttpResponse.json<AnalyticsResponse>({ error: 'Page unavailable' })
+        const offset = pageRequests > 2 ? 50 : 0
         return HttpResponse.json<AnalyticsResponse>({
-          result: Array.from({ length: 50 }, (_, index) => ({
-            id: `log-${index}`,
-            log_type: 'edge function runtime',
-            timestamp: timestamp - index,
-            event_message: `Loaded log ${index}`,
-            level: 'error',
-            method: null,
-            pathname: null,
-            status: null,
-            log_count: null,
-            logs: null,
-          })),
+          result: Array.from({ length: pageRequests >= 5 ? 0 : 50 }, (_, pageIndex) => {
+            const index = offset + pageIndex
+            return {
+              id: `log-${index}`,
+              log_type: 'edge function runtime',
+              timestamp: timestamp - index,
+              event_message: `Loaded log ${index}`,
+              level: 'error',
+              method: null,
+              pathname: null,
+              status: null,
+              log_count: null,
+              logs: null,
+            }
+          }),
         })
       },
     })
@@ -1161,6 +1190,24 @@ describe('UnifiedLogs', () => {
     fireEvent.click(loadMore)
     expect(await screen.findByText('Failed to load older logs')).toBeInTheDocument()
     expect(screen.getByText('Loaded log 0')).toBeInTheDocument()
+    const status = screen.getByRole('status', { name: 'Older log updates' })
+    expect(status).toBeEmptyDOMElement()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Load more' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(await screen.findByText('Loaded log 50')).toBeVisible()
+    await waitFor(() => expect(status).toHaveTextContent('Loaded 50 older logs (batch 1)'))
+    expect(screen.getByText('Loaded log 0')).toBeVisible()
+    expect(
+      within(screen.getByRole('table')).getAllByText('Load more', { exact: true })
+    ).toHaveLength(2)
+    const announcement = status.textContent
+    for (const requestCount of [4, 5]) {
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Load more' })).toBeEnabled())
+      fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+      await waitFor(() => expect(pageRequests).toBe(requestCount))
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+      expect(status.textContent).toBe(announcement)
+    }
   })
 
   it('keeps loaded logs readable without claiming zero matches when counts fail', async () => {

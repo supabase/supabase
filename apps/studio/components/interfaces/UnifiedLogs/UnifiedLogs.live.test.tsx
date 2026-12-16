@@ -229,6 +229,20 @@ describe('UnifiedLogs Live counts and arrival batches', () => {
       expect(screen.queryByText('paused-arrival')).not.toBeInTheDocument()
       expect(postgresFilter).toHaveAccessibleName(/\b4\b/)
       expect(screen.getAllByText('Refresh', { exact: true })).toHaveLength(2)
+
+      const sameTimestamp = Date.now()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(sameTimestamp)
+      fireEvent.click(refreshButton)
+      await waitForLiveUpdate(() => expect(screen.getByText('paused-arrival')).toBeVisible())
+      const refreshStatus = screen.getByRole('status', { name: 'Refresh updates' })
+      const firstAnnouncement = refreshStatus.textContent
+      expect(refreshStatus).toHaveTextContent('added 1 new log')
+      rows.push(createRow('manual-arrival'))
+      fireEvent.click(refreshButton)
+      await waitForLiveUpdate(() => expect(screen.getByText('manual-arrival')).toBeVisible())
+      expect(refreshStatus).toHaveTextContent('added 1 new log')
+      expect(refreshStatus.textContent).not.toBe(firstAnnouncement)
+      clock.mockRestore()
       unmount()
     },
     20_000

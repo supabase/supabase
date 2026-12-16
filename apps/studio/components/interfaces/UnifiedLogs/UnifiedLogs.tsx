@@ -123,6 +123,7 @@ import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useShowMultigresLogs } from '@/hooks/misc/useShowMultigresLogs'
 import { useShowPipelinesLogs } from '@/hooks/misc/useShowPipelinesLogs'
+import { pluralize } from '@/lib/helpers'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -474,6 +475,7 @@ export const UnifiedLogs = ({
 
   const selectedRows = table.getSelectedRowModel().rows
   const visibleBatches = sorting.length === 0 ? batches : []
+  const latestOlderBatch = olderBatches.at(-1)
   const visibleRowIds = new Set(
     sorting.length === 0 && (visibleBatches.length || olderBatches.length)
       ? table.getRowModel().rows.map((row) => row.id)
@@ -1070,9 +1072,13 @@ export const UnifiedLogs = ({
                 orientation={dock === 'bottom' ? 'vertical' : 'horizontal'}
               >
                 <ResizablePanel defaultSize="100" minSize="10" className="bg">
-                  <span className="sr-only" role="status">
+                  <span className="sr-only" role="status" aria-label="Refresh updates">
                     {visibleBatches[0] &&
-                      `${visibleBatches[0].ids.length} new logs in the latest refresh`}
+                      `Refresh ${visibleBatches.length} added ${visibleBatches[0].ids.length} new ${pluralize(visibleBatches[0].ids.length, 'log')}`}
+                  </span>
+                  <span className="sr-only" role="status" aria-label="Older log updates">
+                    {latestOlderBatch &&
+                      `Loaded ${latestOlderBatch.ids.length} older ${pluralize(latestOlderBatch.ids.length, 'log')} (batch ${olderBatches.length})`}
                   </span>
                   <LogsTable
                     beforeRowDecorations={beforeRowDecorations}
