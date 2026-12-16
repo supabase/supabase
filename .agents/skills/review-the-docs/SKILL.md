@@ -272,9 +272,17 @@ a screenshot of an old UI.
 - **Example:** each new example, such as a code block or a table, follows
   [Model an example on the page's other examples](../../../apps/docs/style-guide/02-elements.md#model-an-example-on-the-pages-other-examples).
   An example built around the reported case, with its own tables, names, or scenario,
-  is a blocker.
+  is a blocker. So is an example copied from another page, or moved into a partial that
+  both pages render, when a link to that page's section would do. See
+  [Link to an example that another page already shows](../../../apps/docs/style-guide/02-elements.md#link-to-an-example-that-another-page-already-shows).
 - **Link:** each new link follows
   [Link selectively](../../../apps/docs/style-guide/02-elements.md#link-selectively).
+  Open each new link's target, and check that the section shows what the sentence sends
+  the reader there for, on its first screen or in its first subsection, and doesn't
+  contradict the new text. A target that resolves and agrees with the page can still
+  show something else, such as another way to import the same module. When it doesn't
+  show it, the fix is the deeper anchor or a reworded sentence. See
+  [Link to a section with its anchor](../../../apps/docs/style-guide/02-elements.md#link-to-a-section-with-its-anchor).
 
 **4. Run the style pass** on each new and changed sentence. No CI or local check
 covers style or terminology. CodeRabbit reviews style, terminology, and structure on

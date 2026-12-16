@@ -284,10 +284,19 @@ the page's other examples, unless they break another rule in this guide. When th
 has none, follow the closest examples in the docs. Show the general rule that the text
 teaches, not one reader's case.
 
-#### Show a file that the reader copies in full
+#### Link to an example that another page already shows
 
-Show a file that the reader copies, such as a `_shared` module, in full, with a partial
-or `$CodeSample`. A `// ...` stub won't run.
+When another page already shows the example, state the rule in a sentence and link to
+the section that shows it. Don't copy the block, and don't move it into a partial that
+both pages render: either way, the reader sees the same block and its caveats twice.
+
+When the page needs its own block, keep it generic: a line or two, with `YOUR_`
+placeholders, and nothing copied from another page.
+
+#### Show a file that only this page shows in full
+
+When the reader copies a file that no other page shows, such as a `_shared` module, show
+it in full. A `// ...` stub won't run.
 
 #### Keep code lines short so the reader doesn't scroll
 
@@ -635,6 +644,11 @@ Across pages, append the anchor to the path:
 `[Chunking](./03-page-structure.md#chunking)`. Anchors come from heading text, so
 renaming a heading breaks every link to it. See [Headings](#headings).
 
+Pick the anchor whose section shows what the sentence sends the reader there for, on its
+first screen or in its first subsection, and doesn't contradict the sentence. When that
+content appears only under a later heading, link that heading, or reword the sentence to
+match the section.
+
 For when to cross-reference a section rather than repeat it, see [Navigation and
 glue](./03-page-structure.md#navigation-and-glue).
 
@@ -642,8 +656,9 @@ glue](./03-page-structure.md#navigation-and-glue).
 
 #### Reuse shared content with `$Partial`
 
-If you copy the same content across files, put it in
-[`apps/docs/content/_partials`](../content/_partials) and include it with `$Partial`:
+When two pages must each show the same content in full, such as setup steps or a
+warning, put it in [`apps/docs/content/_partials`](../content/_partials) and include it
+with `$Partial`:
 
 ```mdx
 <$Partial path="path/to/file.mdx" variables={{ "substitute": "this" }} />
@@ -651,6 +666,11 @@ If you copy the same content across files, put it in
 
 In the partial, write `{{ .substitute }}` where the value goes. Only string replacement
 is supported. For anything more complex, make a custom component.
+
+A partial isn't for reusing a code example. Link to the section that shows the example
+instead, as
+[Link to an example that another page already shows](#link-to-an-example-that-another-page-already-shows)
+says.
 
 ### Content listings
 
