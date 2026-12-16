@@ -3654,6 +3654,24 @@ export interface ProjectComplianceModeUpdatedEvent {
 }
 
 /**
+ * Triggered when a user saves the log volume control setting in project settings.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface LogVolumeControlUpdatedEvent {
+  action: 'log_volume_control_updated'
+  properties: {
+    /**
+     * The log volume control mode that was saved
+     */
+    mode: 'all' | 'errors_only'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * Triggered when a user submits a step of the custom domain flow: adding the hostname,
  * verifying its DNS records, activating it, or deleting the active custom domain.
  *
@@ -6445,6 +6463,7 @@ export type TelemetryEvent =
   | ProjectSettingsValueCopiedEvent
   | ProjectLifecycleActionSubmittedEvent
   | ProjectComplianceModeUpdatedEvent
+  | LogVolumeControlUpdatedEvent
   | CustomDomainStepSubmittedEvent
   | CustomDomainDnsRecordCopiedEvent
   | BranchCreateMergeRequestButtonClickedEvent
