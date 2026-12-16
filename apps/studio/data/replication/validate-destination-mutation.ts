@@ -5,7 +5,8 @@ import { buildCreateDestinationApiConfig } from './create-destination-pipeline-m
 import type { DestinationConfig, TableSyncCopyConfig } from './types'
 import { buildPipelineApiConfig } from './utils'
 import { handleError, post } from '@/data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 type ValidateDestinationParams = {
   projectRef: string
@@ -17,6 +18,7 @@ type ValidateDestinationParams = {
   maxCopyConnectionsPerTable?: number
   invalidatedSlotBehavior?: 'error' | 'recreate'
   tableSyncCopy?: TableSyncCopyConfig
+  clusterId?: string
 }
 
 type ValidateDestinationResponse = components['schemas']['ValidateDestinationResponse_Output']
@@ -33,13 +35,14 @@ async function validateDestination(
     maxCopyConnectionsPerTable,
     invalidatedSlotBehavior,
     tableSyncCopy,
+    clusterId,
   }: ValidateDestinationParams,
   signal?: AbortSignal
 ): Promise<ValidateDestinationResponse> {
   if (!projectRef) throw new Error('projectRef is required')
 
   const { data, error } = await post('/platform/replication/{ref}/destinations/validate', {
-    params: { path: { ref: projectRef } },
+    params: { path: { ref: projectRef }, query: { cluster_id: clusterId } },
     body: {
       config: buildCreateDestinationApiConfig(destinationConfig),
       source_id: sourceId,
@@ -66,11 +69,11 @@ type ValidateDestinationData = Awaited<ReturnType<typeof validateDestination>>
 
 export const useValidateDestinationMutation = (
   options?: Omit<
-    UseCustomMutationOptions<ValidateDestinationData, ResponseError, ValidateDestinationParams>,
+    UseCustomMutationOptions<ValidateDestinationData, StudioError, ValidateDestinationParams>,
     'mutationFn'
   >
 ) => {
-  return useMutation<ValidateDestinationData, ResponseError, ValidateDestinationParams>({
+  return useMutation<ValidateDestinationData, StudioError, ValidateDestinationParams>({
     mutationFn: (vars) => validateDestination(vars),
     ...options,
   })

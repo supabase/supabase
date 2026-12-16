@@ -1,14 +1,12 @@
 import { useBreakpoint } from 'common'
-import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowUp, Loader2, Square } from 'lucide-react'
+import { ArrowUpIcon, Loader2Icon, SquareIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { ChangeEvent, FormEvent, forwardRef, KeyboardEvent, memo, ReactNode, useRef } from 'react'
 import { Button, cn, ExpandingTextArea } from 'ui'
 
 import { ButtonTooltip } from '../ButtonTooltip'
 import { formatAttachedSnippets } from './AIAssistant.utils'
-import { ModelSelector } from './ModelSelector'
 import { SnippetRow } from './SnippetRow'
-import type { AssistantModelId } from '@/lib/ai/model.utils'
 import { type SqlSnippet } from '@/state/ai-assistant-state'
 
 export interface FormProps {
@@ -46,17 +44,13 @@ export interface FormProps {
   className?: string
   /* If currently editing an existing message */
   isEditing?: boolean
-  /* The currently selected AI model */
-  selectedModel?: AssistantModelId
-  /* Callback when a model is chosen */
-  onSelectModel?: (model: AssistantModelId) => void
   /* Icon for the submit button when not loading, defaults to an up arrow */
   submitIcon?: ReactNode
   /* Label for the submit button when not loading, used for both aria-label and tooltip text, defaults to "Send message" */
   submitLabel?: string
   /**
    * An additional action shown beside the main submit button, transitioned in/out with
-   * framer-motion. Pass undefined to hide it (e.g. when the input doesn't match its condition).
+   * Motion. Pass undefined to hide it (e.g. when the input doesn't match its condition).
    */
   secondaryAction?: {
     label: string
@@ -81,9 +75,7 @@ const AssistantChatFormComponent = forwardRef<HTMLFormElement, FormProps>(
       includeSnippetsInMessage = false,
       className,
       isEditing = false,
-      selectedModel,
-      onSelectModel,
-      submitIcon = <ArrowUp />,
+      submitIcon = <ArrowUpIcon />,
       submitLabel = 'Send message',
       secondaryAction,
       ...props
@@ -115,7 +107,6 @@ const AssistantChatFormComponent = forwardRef<HTMLFormElement, FormProps>(
     }
 
     const canSubmit = !disabled && !loading && !!value
-    const showModelSelector = selectedModel !== undefined && onSelectModel !== undefined
 
     return (
       <div className="w-full">
@@ -138,7 +129,7 @@ const AssistantChatFormComponent = forwardRef<HTMLFormElement, FormProps>(
             ref={textAreaRef}
             disabled={disabled}
             className={cn(
-              'text-base md:text-sm pr-10 pb-9 max-h-64 rounded-lg',
+              'text-sm pr-10 pb-9 max-h-64 rounded-lg',
               sqlSnippets && sqlSnippets.length > 0 && 'pt-10'
             )}
             placeholder={placeholder}
@@ -148,18 +139,7 @@ const AssistantChatFormComponent = forwardRef<HTMLFormElement, FormProps>(
             onChange={(event) => onValueChange(event)}
             onKeyDown={handleKeyDown}
           />
-          <div
-            className={cn(
-              'absolute inset-x-2 bottom-2 flex items-center pointer-events-none',
-              showModelSelector ? 'justify-between' : 'justify-end'
-            )}
-          >
-            {showModelSelector && (
-              <div className="pointer-events-auto">
-                <ModelSelector selectedModel={selectedModel} onSelectModel={onSelectModel} />
-              </div>
-            )}
-
+          <div className="absolute inset-x-2 bottom-2 flex items-center justify-end pointer-events-none">
             <div className="flex gap-x-1.5 items-center pointer-events-auto">
               <AnimatePresence>
                 {!loading && secondaryAction && (
@@ -187,13 +167,17 @@ const AssistantChatFormComponent = forwardRef<HTMLFormElement, FormProps>(
                   <ButtonTooltip
                     variant="outline"
                     aria-label="Stop response"
-                    icon={<Square fill="currentColor" className="scale-75" />}
+                    icon={<SquareIcon fill="currentColor" className="scale-75" />}
                     onClick={onStop}
                     className="w-7 h-7 rounded-full p-0 text-center flex items-center justify-center"
                     tooltip={{ content: { side: 'top', text: 'Stop response' } }}
                   />
                 ) : (
-                  <Loader2 size={22} className="animate-spin size-7 text-muted" strokeWidth={1} />
+                  <Loader2Icon
+                    size={22}
+                    className="animate-spin size-7 text-muted"
+                    strokeWidth={1}
+                  />
                 )
               ) : (
                 <ButtonTooltip

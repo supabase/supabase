@@ -119,7 +119,7 @@ export const getResourceWarningMetricsHref = (
     isHelper: 'true',
     helperText: REPORT_DATERANGE_HELPER_LABELS.LAST_3_HOURS,
   })
-  return `/project/${projectRef}/observability/database?${params}#${chartId}`
+  return `/project/${projectRef}/observability/database?${params}`
 }
 
 export const getResourceWarningAiPrompt = (activeWarnings: string[]): string | undefined => {

@@ -1,11 +1,13 @@
 import { CodeBlock } from 'ui-patterns/CodeBlock'
 
 import type { StepContentProps } from '@/components/interfaces/ConnectSheet/Connect.types'
+import { useTrackConnectCopy } from '@/components/interfaces/ConnectSheet/useTrackConnectCopy'
 
 const DEFAULT_SKILLS_COMMAND = 'npx skills add supabase/agent-skills'
 const SERVER_SKILLS_COMMAND = 'npx skills add supabase/server'
 
 function SkillsInstallContent({ state }: StepContentProps) {
+  const trackCopy = useTrackConnectCopy(state)
   const skillsCommand = state.mode === 'server' ? SERVER_SKILLS_COMMAND : DEFAULT_SKILLS_COMMAND
 
   return (
@@ -15,6 +17,7 @@ function SkillsInstallContent({ state }: StepContentProps) {
       value={skillsCommand}
       hideLineNumbers
       language="bash"
+      onCopyCallback={() => trackCopy('Install command')}
     >
       {skillsCommand}
     </CodeBlock>

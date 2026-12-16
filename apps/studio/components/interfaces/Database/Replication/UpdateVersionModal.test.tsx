@@ -8,10 +8,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { PipelineStatePill } from './PipelineStatePill'
 import { UpdateVersionModal } from './UpdateVersionModal'
 import { replicationKeys } from '@/data/replication/keys'
-import {
-  useReplicationPipelineStatusQuery,
-  type ReplicationPipelineStatusResponse,
-} from '@/data/replication/pipeline-status-query'
+import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import type { Pipeline } from '@/data/replication/pipelines-query'
 import {
   PipelineRequestStatusProvider,
@@ -21,20 +18,22 @@ import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
 const pipeline: Pipeline = {
-  id: 9,
+  id: '9',
+  cluster_id: 'cluster',
   tenant_id: 'test',
   source_id: 1,
   source_name: 'main',
   destination_id: 1,
   destination_name: 'Analytics',
   replicator_id: 1,
+  lifecycle_state: 'ready',
   config: { publication_name: 'analytics' },
 }
 
 const StatusView = () => {
   const { data, error, isPending, isError, isSuccess } = useReplicationPipelineStatusQuery({
     projectRef: 'default',
-    pipelineId: 9,
+    pipelineId: '9',
   })
   const { getRequestStatus, isRequestPending } = usePipelineRequestStatus()
   return (
@@ -45,9 +44,9 @@ const StatusView = () => {
         isLoading={isPending}
         isError={isError}
         isSuccess={isSuccess}
-        requestStatus={getRequestStatus(9)}
+        requestStatus={getRequestStatus('9')}
       />
-      <Button disabled={isRequestPending(9)}>Another action</Button>
+      <Button disabled={isRequestPending('9')}>Another action</Button>
     </>
   )
 }
@@ -86,8 +85,8 @@ describe('pipeline version updates', () => {
         method: 'get',
         path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
         response: () =>
-          HttpResponse.json<ReplicationPipelineStatusResponse>({
-            pipeline_id: 9,
+          HttpResponse.json<components['schemas']['PipelineStatusResponse_Output']>({
+            pipeline_id: '9',
             status: { name: status },
           }),
       })
@@ -96,7 +95,7 @@ describe('pipeline version updates', () => {
         path: '/platform/replication/:ref/pipelines/:pipeline_id/version',
         response: () =>
           HttpResponse.json<components['schemas']['PipelineVersionResponse_Output']>({
-            pipeline_id: 9,
+            pipeline_id: '9',
             version: { id: 1, name: 'v1' },
             new_version: { id: 2, name: 'v2' },
           }),
@@ -113,7 +112,7 @@ describe('pipeline version updates', () => {
       customRender(
         <PipelineRequestStatusProvider>
           <StatusView />
-          <UpdateVersionModal visible pipeline={pipeline} onClose={onClose} />
+          <UpdateVersionModal clusterId={undefined} visible pipeline={pipeline} onClose={onClose} />
         </PipelineRequestStatusProvider>,
         { queryClient }
       )
@@ -124,7 +123,7 @@ describe('pipeline version updates', () => {
       expect(screen.getByText('Another action').closest('button')).toBeDisabled()
       await act(async () => {
         await queryClient.invalidateQueries(
-          { queryKey: replicationKeys.pipelinesStatus('default', 9) },
+          { queryKey: replicationKeys.pipelinesStatus('default', '9') },
           { cancelRefetch: false }
         )
       })
