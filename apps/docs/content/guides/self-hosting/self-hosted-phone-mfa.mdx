@@ -15,7 +15,7 @@ You need:
 - A working self-hosted Supabase installation. See [Self-Hosting with Docker](/docs/guides/self-hosting/docker).
 - An account with an SMS provider (e.g., Twilio)
 
-Phone auth is **enabled by default** in the Docker setup (`ENABLE_PHONE_SIGNUP=true` in `.env`). However, without an SMS provider configured, the Auth service has no way to deliver OTP codes.
+Phone sign-in is **disabled by default** in the Docker setup (`ENABLE_PHONE_SIGNUP=false` in `.env`). Phone sign-in and phone MFA both need an SMS provider to deliver OTP codes.
 
 ## SMS provider configuration
 
@@ -79,6 +79,25 @@ Auth includes built-in integrations for Twilio, Twilio Verify, MessageBird, Text
 If you want to use a regional SMS Provider, you can implement the [Send SMS Hook](/docs/guides/self-hosting/self-hosted-auth-hooks#step-by-step-http-endpoint-hook).
 
 </Admonition>
+
+## Phone sign-in
+
+To let users sign up and sign in with a phone number, enable phone sign-up in `.env` after you configure the SMS provider:
+
+```sh name=.env
+ENABLE_PHONE_SIGNUP=true
+ENABLE_PHONE_AUTOCONFIRM=false
+```
+
+Then recreate the Auth service:
+
+```sh
+sh run.sh recreate auth
+```
+
+Keep `ENABLE_PHONE_AUTOCONFIRM=false`. When it's `true`, Auth confirms phone numbers without sending an OTP.
+
+If you only need [phone MFA](#phone-mfa), skip this section and leave `ENABLE_PHONE_SIGNUP=false`. Phone MFA uses the SMS provider and the `MFA_PHONE_*` settings.
 
 ## OTP settings
 

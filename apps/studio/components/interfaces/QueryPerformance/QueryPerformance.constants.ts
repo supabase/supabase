@@ -73,22 +73,3 @@ export const QUERY_PERFORMANCE_ROLE_DESCRIPTION = [
       'PgBouncer is a lightweight connection pooler for PostgreSQL. Available on paid plans only.',
   },
 ] as const
-
-export const QUERY_PERFORMANCE_CHART_TABS = [
-  {
-    id: 'query_latency',
-    label: 'Query latency',
-  },
-  {
-    id: 'rows_read',
-    label: 'Rows read',
-  },
-  {
-    id: 'calls',
-    label: 'Calls',
-  },
-  {
-    id: 'cache_hits',
-    label: 'Cache hits',
-  },
-]

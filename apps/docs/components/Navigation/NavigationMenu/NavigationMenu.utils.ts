@@ -138,6 +138,8 @@ export const getMenuId = (pathname: string | null) => {
       return MenuId.GettingStarted
     case pathname.startsWith('graphql'):
       return MenuId.Graphql
+    case pathname.startsWith('iac'):
+      return MenuId.Iac
     case pathname.startsWith('integrations'):
       return MenuId.Integrations
     case pathname.startsWith('local-development'):

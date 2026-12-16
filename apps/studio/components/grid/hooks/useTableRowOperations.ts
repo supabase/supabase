@@ -18,13 +18,12 @@ import type { TableRowsData } from '@/data/table-rows/table-rows-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGetImpersonatedRoleState } from '@/state/role-impersonation-state'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
-import type { Dictionary } from '@/types'
 
 export interface EditCellParams {
   table: Entity
   tableId: number
   row: SupaRow
-  rowIdentifiers: Dictionary<unknown>
+  rowIdentifiers: Record<string, unknown>
   columnName: string
   oldValue: unknown
   newValue: unknown
@@ -44,8 +43,8 @@ export interface UpdateRowParams {
   table: Entity
   tableId: number
   row: SupaRow
-  rowIdentifiers: Dictionary<unknown>
-  payload: Dictionary<unknown>
+  rowIdentifiers: Record<string, unknown>
+  payload: Record<string, unknown>
   enumArrayColumns?: string[]
   onSuccess?: () => void
 }

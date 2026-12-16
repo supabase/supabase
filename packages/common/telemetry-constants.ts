@@ -18,6 +18,57 @@ export type TelemetryGroups = {
 }
 
 /**
+ * Category of a failed data-changing action, sent as `errorType` next to `result: 'error'`. A fixed
+ * list so the event never carries an error message, which can quote the customer's data.
+ */
+export type MutationErrorType =
+  | 'validation'
+  | 'permission'
+  | 'not_found'
+  | 'rate_limited'
+  | 'timeout'
+  | 'network'
+  | 'server'
+  | 'unknown'
+
+/**
+ * The user actions tracked by `resource_action_completed`, in `resource_action` form. A mutation
+ * hook opts in with `meta: { telemetry: '<name>' }`. Only add user-initiated actions that create,
+ * edit or delete data: never a mutation that only reads data or runs in the background.
+ */
+export type MutationTelemetryName =
+  | 'api_key_create'
+  | 'api_key_delete'
+  | 'project_update'
+  | 'project_pause'
+  | 'project_resume'
+  | 'project_restart'
+  | 'project_restart_services'
+  | 'project_transfer'
+  | 'replica_restart'
+
+/**
+ * Triggered once when the request of a mutation that opted in with `meta: { telemetry }` settles,
+ * after any retries and before the mutation hook's own callbacks run. Fires on success and on error.
+ *
+ * @group Events
+ * @source studio
+ * @page any
+ */
+export interface ResourceActionCompletedEvent {
+  action: 'resource_action_completed'
+  properties: {
+    /** The user action, in `resource_action` form */
+    resourceAction: MutationTelemetryName
+    /** Whether the request succeeded or failed */
+    result: 'success' | 'error'
+    /** Category of the error. Only on error. Never the error message. */
+    errorType?: MutationErrorType
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * Product area attached automatically to Studio telemetry events from the active route.
  */
 export const TELEMETRY_FEATURE_AREAS = [
@@ -97,6 +148,30 @@ export interface SignUpEvent {
   action: 'sign_up'
   properties: {
     category: 'conversion'
+    /**
+     * The provider the account was created with, in the sign_in event's method vocabulary, e.g.
+     * email, github, chatgpt. SSO providers are reported as sso, and unknown when the session
+     * carries no provider.
+     */
+    method: string
+  }
+}
+
+/**
+ * Triggered when a user submits the email and password sign-up form, including submits that
+ * fail client-side validation, before the sign-up request resolves. OAuth and custom-provider
+ * clicks on the sign-up page send sign_in_submitted instead.
+ * Pre-auth, so distinct_id is the anonymous cookie: not a person-level join key.
+ *
+ * @group Events
+ * @source studio
+ * @page /sign-up
+ */
+export interface SignUpSubmittedEvent {
+  action: 'sign_up_submitted'
+  properties: {
+    category: 'account'
+    method: 'email'
   }
 }
 
@@ -129,7 +204,7 @@ export interface SignInEvent {
  *
  * @group Events
  * @source studio
- * @page /sign-in, /sign-in-sso, /sign-in-partner
+ * @page /sign-in, /sign-up, /sign-in-sso, /sign-in-partner
  */
 export interface SignInSubmittedEvent {
   action: 'sign_in_submitted'
@@ -153,7 +228,10 @@ export interface ConnectionStringCopiedEvent {
   properties: {
     /**
      * Method selected by user, e.g. URI, PSQL, SQLAlchemy, MCP URL, Framework snippet, Command Line, Install command, JSON, etc.
-     * Required for Connection String, App Frameworks, and Mobile Frameworks tabs
+     * In the Connection String tab also File snippet and Connection parameters. In the Server tab the item copied:
+     * Install command, Skills install command, Environment variables, Project URL, Publishable key, Secret key or JWKS URL.
+     * Never the copied value.
+     * Required for Connection String, App Frameworks, Mobile Frameworks and Server tabs
      */
     connectionType?: string
     /**
@@ -169,7 +247,13 @@ export interface ConnectionStringCopiedEvent {
     /**
      * Tab from which the connection string was copied
      */
-    connectionTab: 'Connection String' | 'App Frameworks' | 'Mobile Frameworks' | 'ORMs' | 'MCP'
+    connectionTab:
+      | 'Connection String'
+      | 'App Frameworks'
+      | 'Mobile Frameworks'
+      | 'ORMs'
+      | 'MCP'
+      | 'Server'
     /**
      * Selected framework, tool, or client (e.g., 'Next.js', 'Prisma', 'Cursor')
      */
@@ -1251,6 +1335,110 @@ export interface AssistantEditInSqlEditorClickedEvent {
 }
 
 /**
+ * User took a chat-level action in the AI Assistant side panel: from the header buttons and its
+ * "More options" menu, from the chat history popover, or with the matching keyboard shortcut.
+ * `rename` fires only when a chat gets a new name. `new_chat` also fires from the "New chat"
+ * button shown when a chat exceeds its context.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantChatActionClickedEvent {
+  action: 'assistant_chat_action_clicked'
+  properties: {
+    /** The chat action the user took. */
+    action:
+      | 'new_chat'
+      | 'rename'
+      | 'copy_chat_id'
+      | 'maximize'
+      | 'minimize'
+      | 'open_in_explorer'
+      | 'permission_settings'
+      | 'history_opened'
+      | 'history_selected'
+      | 'delete'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked a suggestion card on the empty state of an AI Assistant chat, which puts the
+ * suggested prompt in the chat input.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantSuggestionClickedEvent {
+  action: 'assistant_suggestion_clicked'
+  properties: {
+    /**
+     * Which set of cards the suggestion came from: the default templates, the templates shown
+     * when SQL snippets are attached, or suggestions that a Studio page passed in when it opened
+     * the chat.
+     */
+    suggestionSource: 'default' | 'sql_snippet' | 'contextual'
+    /** Title of the built-in template. Omitted for contextual suggestions. */
+    suggestion?: string
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the Stop response button while the AI Assistant was responding.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantStopButtonClickedEvent {
+  action: 'assistant_stop_button_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User took an action on a single AI Assistant message: copied a response, branched a chat
+ * from a response, or confirmed deleting their own message.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantMessageActionClickedEvent {
+  action: 'assistant_message_action_clicked'
+  properties: {
+    /** The message action the user took. */
+    action: 'copy' | 'branch' | 'delete'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User approved or skipped a tool action that the AI Assistant asked to run, from the confirm
+ * bar under the tool preview.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/*
+ */
+export interface AssistantToolConfirmationClickedEvent {
+  action: 'assistant_tool_confirmation_clicked'
+  properties: {
+    /**
+     * The tool the Assistant asked to run: a SQL query, an Edge Function deploy, a notebook
+     * create, update or delete, or a notebook run. Opt-in level requests
+     * (`update_opt_in_level`) are not tracked.
+     */
+    toolType: 'sql' | 'edge_function' | 'notebook' | 'notebook_run'
+    /** Whether the user approved or skipped the tool action. */
+    decision: 'approve' | 'deny'
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User clicked on Add block -> SQL Snippets -> a SQL snippet in a custom reports page.
  *
  * @group Events
@@ -2078,6 +2266,25 @@ export interface SignInButtonClickedEvent {
  */
 export interface HelpButtonClickedEvent {
   action: 'help_button_clicked'
+  groups: Partial<TelemetryGroups>
+}
+
+/**
+ * User clicked an option in the help options list, either in the Help & Support side panel or in
+ * the "Issue with my project" step of the header Feedback dropdown. On the side panel, the
+ * Discord card under the list also sends `option: 'discord'`.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface HelpOptionClickedEvent {
+  action: 'help_option_clicked'
+  properties: {
+    /** The help option the user picked. */
+    option: 'assistant' | 'docs' | 'troubleshooting' | 'discord' | 'status' | 'support'
+    /** Where the help options were shown. */
+    source: 'help_panel' | 'feedback_dropdown'
+  }
   groups: Partial<TelemetryGroups>
 }
 
@@ -3172,6 +3379,95 @@ export interface OrgListSearchSubmittedEvent {
 }
 
 /**
+ * Triggered when accepting an organization invite succeeds on the invite page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteCompletedEvent {
+  action: 'organization_invite_completed'
+  properties: {
+    /**
+     * Whether the joined organization was in the organizations list refetched after the accept.
+     * Omitted when that list has not loaded.
+     */
+    orgInListAfterAccept?: boolean
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when the Decline link is clicked on the organization invite page.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteDeclineButtonClickedEvent {
+  action: 'organization_invite_decline_button_clicked'
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered once when the invite lookup on the organization invite page resolves to a screen
+ * where the invite cannot be accepted.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/join
+ */
+export interface OrganizationInviteFailedEvent {
+  action: 'organization_invite_failed'
+  properties: {
+    /** Why the invite cannot be accepted. `no_longer_valid` means already accepted or declined. */
+    failureReason:
+      | 'expired'
+      | 'wrong_account'
+      | 'invalid'
+      | 'no_longer_valid'
+      | 'mfa_required'
+      | 'error'
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Studio showed the toast that prompts a project to review the indexes affected by a collation
+ * change after a Postgres upgrade. Fires once per project load, when the toast is shown.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastExposedEvent {
+  action: 'collation_check_toast_exposed'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the action in the collation check toast, which opens the collation section in
+ * General settings.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastActionClickedEvent {
+  action: 'collation_check_toast_action_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the dismiss button in the collation check toast.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastDismissButtonClickedEvent {
+  action: 'collation_check_toast_dismiss_button_clicked'
+  groups: TelemetryGroups
+}
+
+/**
  * Triggered when a new foreign data wrapper is created in a project.
  *
  * @group Events
@@ -3421,6 +3717,24 @@ export interface ProjectComplianceModeUpdatedEvent {
      * Whether the project is marked as storing sensitive data after the toggle
      */
     isSensitive: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user saves the log volume control setting in project settings.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface LogVolumeControlUpdatedEvent {
+  action: 'log_volume_control_updated'
+  properties: {
+    /**
+     * The log volume control mode that was saved
+     */
+    mode: 'all' | 'errors_only'
   }
   groups: TelemetryGroups
 }
@@ -3778,6 +4092,35 @@ export interface HomeNotebookActionClickedEvent {
      * The action clicked: creating a new notebook, or analyzing an existing one
      */
     action: 'create' | 'analyze'
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User copied the agent setup prompt from the Get started section on the project homepage.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeAgentPromptCopiedEvent {
+  action: 'home_agent_prompt_copied'
+  groups: TelemetryGroups
+}
+
+/**
+ * User saw the Get started section on the project homepage while enrolled in the homeAgentPrompt
+ * experiment: control shows the connect tiles, test shows the agent prompt card.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}
+ */
+export interface HomeAgentPromptExperimentExposedEvent {
+  action: 'home_agent_prompt_experiment_exposed'
+  properties: {
+    /** The experiment variant the user is enrolled in */
+    variant: 'control' | 'test'
   }
   groups: TelemetryGroups
 }
@@ -5691,18 +6034,18 @@ export interface AccountRecoveryReminderExposedEvent {
  */
 export interface AccountRecoveryActionClickedEvent {
   action: 'account_recovery_action_clicked'
-  properties: { actionType: 'generate_codes' | 'regenerate_codes' | 'add_factor' }
+  properties: { actionType: 'generate_codes' | 'regenerate_codes' | 'add_factor' | 'set_password' }
   groups: TelemetryGroups
 }
 
 /**
  * @group Events
- * @source User saves recovery codes or verifies another authenticator
+ * @source User saves recovery codes, verifies another authenticator, or adds a password
  * @page /organizations, /org/*, /project/*, /new, /new/*
  */
 export interface AccountRecoveryTaskCompletedEvent {
   action: 'account_recovery_task_completed'
-  properties: { taskType: 'recovery_codes' | 'authenticator' }
+  properties: { taskType: 'recovery_codes' | 'authenticator' | 'password' }
   groups: TelemetryGroups
 }
 
@@ -5714,6 +6057,36 @@ export interface AccountRecoveryTaskCompletedEvent {
 export interface AccountRecoveryReminderClosedEvent {
   action: 'account_recovery_reminder_closed'
   properties: { hasCompletedTask: boolean }
+  groups: TelemetryGroups
+}
+
+/**
+ * @group Events
+ * @source Backup sign-in suggestion opens for an eligible account
+ * @page /organizations, /org/*, /project/*, /new, /new/*
+ */
+export interface BackupSignInSuggestionExposedEvent {
+  action: 'backup_sign_in_suggestion_exposed'
+  groups: TelemetryGroups
+}
+
+/**
+ * @group Events
+ * @source User clicks Add password in the backup sign-in suggestion
+ * @page /organizations, /org/*, /project/*, /new, /new/*
+ */
+export interface BackupSignInAddPasswordClickedEvent {
+  action: 'backup_sign_in_add_password_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * @group Events
+ * @source User clicks Connect another sign-in method in the backup sign-in suggestion
+ * @page /organizations, /org/*, /project/*, /new, /new/*
+ */
+export interface BackupSignInConnectProviderClickedEvent {
+  action: 'backup_sign_in_connect_provider_clicked'
   groups: TelemetryGroups
 }
 
@@ -5937,11 +6310,21 @@ export interface LegacyApiKeysUpdatedEvent {
  * @hidden
  */
 export type TelemetryEvent =
+  | HelpOptionClickedEvent
+  | AssistantChatActionClickedEvent
+  | AssistantSuggestionClickedEvent
+  | AssistantStopButtonClickedEvent
+  | AssistantMessageActionClickedEvent
+  | AssistantToolConfirmationClickedEvent
+  | ResourceActionCompletedEvent
   | AccountRecoveryReminderExposedEvent
   | StudioDocsLinkClickedEvent
   | AccountRecoveryActionClickedEvent
   | AccountRecoveryTaskCompletedEvent
   | AccountRecoveryReminderClosedEvent
+  | BackupSignInSuggestionExposedEvent
+  | BackupSignInAddPasswordClickedEvent
+  | BackupSignInConnectProviderClickedEvent
   | RecoveryCodesCopiedEvent
   | RecoveryCodesDownloadClickedEvent
   | DatabaseSchemaSelectorUpdatedEvent
@@ -5956,6 +6339,7 @@ export type TelemetryEvent =
   | ExplorerNotebookCreatedEvent
   | ExplorerNotebookUpdatedEvent
   | SignUpEvent
+  | SignUpSubmittedEvent
   | SignInEvent
   | SignInSubmittedEvent
   | ConnectionStringCopiedEvent
@@ -6131,6 +6515,12 @@ export type TelemetryEvent =
   | OrgProjectsViewModeUpdatedEvent
   | OrgProjectCardActionClickedEvent
   | OrgListSearchSubmittedEvent
+  | OrganizationInviteCompletedEvent
+  | OrganizationInviteDeclineButtonClickedEvent
+  | OrganizationInviteFailedEvent
+  | CollationCheckToastExposedEvent
+  | CollationCheckToastActionClickedEvent
+  | CollationCheckToastDismissButtonClickedEvent
   | ForeignDataWrapperCreatedEvent
   | StorageBucketCreatedEvent
   | StorageBucketVersioningEnabledEvent
@@ -6145,6 +6535,7 @@ export type TelemetryEvent =
   | ProjectSettingsValueCopiedEvent
   | ProjectLifecycleActionSubmittedEvent
   | ProjectComplianceModeUpdatedEvent
+  | LogVolumeControlUpdatedEvent
   | CustomDomainStepSubmittedEvent
   | CustomDomainDnsRecordCopiedEvent
   | BranchCreateMergeRequestButtonClickedEvent
@@ -6158,6 +6549,8 @@ export type TelemetryEvent =
   | BranchSelectorCreateClickedEvent
   | BranchSelectorManageClickedEvent
   | HomeConnectActionClickedEvent
+  | HomeAgentPromptCopiedEvent
+  | HomeAgentPromptExperimentExposedEvent
   | ConnectSheetOpenedEvent
   | HomeSectionRowsUpdatedEvent
   | HomeActivityStatClickedEvent
