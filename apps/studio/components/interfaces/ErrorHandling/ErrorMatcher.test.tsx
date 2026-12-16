@@ -1,9 +1,12 @@
 import { render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { ErrorMatcher } from './ErrorMatcher'
-import { ConnectionTimeoutError } from '@/types/api-errors'
-import { ResponseError } from '@/types/base'
+import {
+  ConnectionTimeoutError,
+  SupavisorSessionPoolError,
+  UnexpectedError,
+} from '@/lib/errors/studio-errors'
 
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => vi.fn() }))
 vi.mock('@/state/ai-assistant-state', () => ({
@@ -20,8 +23,6 @@ vi.mock('./RestartProjectDialog', () => ({
 }))
 
 describe('ErrorMatcher', () => {
-  beforeEach(() => vi.clearAllMocks())
-
   it('renders the provided title and error message', () => {
     render(
       <ErrorMatcher
@@ -39,23 +40,44 @@ describe('ErrorMatcher', () => {
   })
 
   it('renders troubleshooting steps for classified errors', () => {
-    const error = new ConnectionTimeoutError('CONNECTION TERMINATED DUE TO CONNECTION TIMEOUT')
+    const error = new ConnectionTimeoutError({
+      message: 'CONNECTION TERMINATED DUE TO CONNECTION TIMEOUT',
+    })
     render(<ErrorMatcher title="Failed to load tables" error={error} supportFormParams={{}} />)
     expect(screen.getByText('Try restarting your project')).toBeInTheDocument()
     expect(screen.getByText('Try our troubleshooting guide')).toBeInTheDocument()
     expect(screen.getByText('Debug with AI')).toBeInTheDocument()
   })
 
-  it('renders fallback for plain ResponseError (not a classified subclass)', () => {
+  it('renders fallback for non-timeout error class carrying a timeout message', () => {
     render(
       <ErrorMatcher
         title="Failed to load tables"
-        error={new ResponseError('CONNECTION TERMINATED DUE TO CONNECTION TIMEOUT')}
+        error={new UnexpectedError({ message: 'CONNECTION TERMINATED DUE TO CONNECTION TIMEOUT' })}
         supportFormParams={{}}
       />
     )
     expect(screen.getByText('Failed to load tables')).toBeInTheDocument()
     expect(screen.queryByText('Try restarting your project')).not.toBeInTheDocument()
+  })
+
+  it('renders the Supavisor session pool size guidance for the session limit error', () => {
+    const error = new SupavisorSessionPoolError({
+      message:
+        'MaxClientsInSessionMode: max clients reached - in Session mode max clients are limited to pool_size',
+    })
+    render(<ErrorMatcher title="Failed to connect" error={error} supportFormParams={{}} />)
+
+    expect(screen.getByText('Increase the Supavisor pool size')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'In session mode, each client holds a database connection, so the maximum number of clients is limited by pool_size. Increase the pool size in Database Settings.'
+      )
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View troubleshooting guide' })).toHaveAttribute(
+      'href',
+      'https://supabase.com/docs/guides/database/connection-management#configuring-supavisors-pool-size'
+    )
   })
 
   it('renders fallback with provided title for unmatched errors', () => {
@@ -64,6 +86,34 @@ describe('ErrorMatcher', () => {
     )
     expect(screen.getByText('Failed to load tables')).toBeInTheDocument()
     expect(screen.getByText('UNKNOWN ERROR')).toBeInTheDocument()
+  })
+
+  it('renders the caller-provided fallback when the error is unclassified', () => {
+    render(
+      <ErrorMatcher
+        title="Failed to load tables"
+        error="UNKNOWN ERROR"
+        supportFormParams={{}}
+        fallback={<div>Custom fallback</div>}
+      />
+    )
+    expect(screen.getByText('Custom fallback')).toBeInTheDocument()
+  })
+
+  it('ignores the caller-provided fallback when the error is classified', () => {
+    const error = new ConnectionTimeoutError({
+      message: 'CONNECTION TERMINATED DUE TO CONNECTION TIMEOUT',
+    })
+    render(
+      <ErrorMatcher
+        title="Failed to load tables"
+        error={error}
+        supportFormParams={{}}
+        fallback={<div>Custom fallback</div>}
+      />
+    )
+    expect(screen.queryByText('Custom fallback')).not.toBeInTheDocument()
+    expect(screen.getByText('Try restarting your project')).toBeInTheDocument()
   })
 
   it('accepts error as object with message property', () => {

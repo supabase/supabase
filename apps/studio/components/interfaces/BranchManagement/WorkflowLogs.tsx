@@ -1,5 +1,5 @@
 import { groupBy } from 'lodash'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
   Button,
@@ -14,11 +14,12 @@ import {
   DialogTrigger,
   StatusIcon,
 } from 'ui'
-import { GenericSkeletonLoader, TimestampInfo } from 'ui-patterns'
+import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
+import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { ActionStatusBadge, ActionStatusBadgeCondensed, STATUS_TO_LABEL } from './ActionStatusBadge'
 import BranchStatusBadge from './BranchStatusBadge'
-import AlertError from '@/components/ui/AlertError'
+import { AlertError } from '@/components/ui/AlertError'
 import { ActionRunData } from '@/data/actions/action-detail-query'
 import { useActionRunLogsQuery } from '@/data/actions/action-logs-query'
 import {
@@ -69,7 +70,6 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button
-          variant="default"
           icon={
             showStatusIcon ? (
               <StatusIcon variant={isUnhealthy ? 'destructive' : 'default'} hideBackground />
@@ -114,6 +114,7 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
                       <li key={workflowRun.id} className="flex justify-between px-4 py-3 gap-2">
                         <button
                           type="button"
+                          tabIndex={workflowRun.id === projectRef ? -1 : 0}
                           disabled={workflowRun.id === projectRef}
                           onClick={() => setSelectedWorkflowRun(workflowRun)}
                           className="flex items-center gap-2 w-full justify-between"
@@ -130,7 +131,7 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
                               utcTimestamp={workflowRun.created_at}
                             />
                           </div>
-                          {workflowRun.id !== projectRef && <ArrowRight size={16} />}
+                          {workflowRun.id !== projectRef && <ArrowRightIcon size={16} />}
                         </button>
                       </li>
                     ))}
@@ -146,7 +147,7 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
               <Button
                 onClick={() => setSelectedWorkflowRun(undefined)}
                 variant="text"
-                icon={<ArrowLeft />}
+                icon={<ArrowLeftIcon />}
                 className="self-start"
               >
                 Back to workflow runs

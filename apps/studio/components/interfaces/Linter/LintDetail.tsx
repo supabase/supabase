@@ -1,5 +1,4 @@
-import { ExternalLink } from 'lucide-react'
-import Link from 'next/link'
+import { ExternalLinkIcon } from 'lucide-react'
 import { Button } from 'ui'
 
 import { Markdown } from '../Markdown'
@@ -92,19 +91,19 @@ export const LintDetail = ({
         />
 
         <Button asChild variant="text">
-          <Link
+          <a
             href={
               lintInfoMap.find((item) => item.name === lint.name)?.docsLink ||
-              `${DOCS_URL}/guides/database/database-linter`
+              `${DOCS_URL}/guides/observability/advisors`
             }
             target="_blank"
             rel="noreferrer"
             className="no-underline"
           >
             <span className="flex items-center gap-2">
-              Learn more <ExternalLink size={14} />
+              Learn more <ExternalLinkIcon size={14} />
             </span>
-          </Link>
+          </a>
         </Button>
       </div>
     </div>

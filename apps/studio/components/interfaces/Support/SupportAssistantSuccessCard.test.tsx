@@ -1,21 +1,30 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SubmittedSupportRequest } from './SupportForm.state'
 import { NO_PROJECT_MARKER } from './SupportForm.utils'
 import { SupportAssistantSuccessCardContent as SupportAssistantSuccessCard } from '@/components/ui/AIAssistantPanel/SupportAssistantSuccessCardContent'
+import { customRender } from '@/tests/lib/custom-render'
 
-const { chatInstances, mockNewChat, mockOpenSidebar, mockSelectChat, mockTrack } = vi.hoisted(
-  () => ({
-    chatInstances: {} as Record<string, MockChat>,
-    mockNewChat: vi.fn(),
-    mockOpenSidebar: vi.fn(),
-    mockSelectChat: vi.fn(),
-    mockTrack: vi.fn(),
-  })
-)
+const {
+  chatInstances,
+  chats,
+  mockNewChat,
+  mockOpenSidebar,
+  mockSelectChat,
+  mockSyncSupportChatToFront,
+  mockTrack,
+} = vi.hoisted(() => ({
+  chatInstances: {} as Record<string, MockChat>,
+  chats: {} as Record<string, { messages: unknown[]; supportMetadata?: unknown }>,
+  mockNewChat: vi.fn(),
+  mockOpenSidebar: vi.fn(),
+  mockSelectChat: vi.fn(),
+  mockSyncSupportChatToFront: vi.fn(),
+  mockTrack: vi.fn(),
+}))
 
 type MockChat = {
   messages: Array<{ id: string; role: string; parts: Array<{ type: string; text: string }> }>
@@ -40,6 +49,14 @@ vi.mock('@/state/ai-assistant-state', () => ({
     newChat: mockNewChat,
     selectChat: mockSelectChat,
   }),
+  useAiAssistantState: () => ({
+    chats,
+    selectChat: mockSelectChat,
+  }),
+}))
+
+vi.mock('@/state/ai-chat-front-sync', () => ({
+  syncSupportChatToFront: mockSyncSupportChatToFront,
 }))
 
 vi.mock('@/state/sidebar-manager-state', () => ({
@@ -50,6 +67,14 @@ vi.mock('@/state/sidebar-manager-state', () => ({
 
 vi.mock('@/lib/telemetry/track', () => ({
   useTrack: () => mockTrack,
+}))
+
+let mockCurrentProjectRef: string | undefined = 'project-1'
+
+vi.mock('@/hooks/misc/useSelectedProject', () => ({
+  useSelectedProjectQuery: () => ({
+    data: mockCurrentProjectRef ? { ref: mockCurrentProjectRef } : undefined,
+  }),
 }))
 
 const supportRequest: SubmittedSupportRequest = {
@@ -63,6 +88,8 @@ const supportRequest: SubmittedSupportRequest = {
   library: 'javascript',
   allowSupportAccess: true,
   dashboardLogs: undefined,
+  threadRef: 'thread-ref-1',
+  frontConversationId: 'front-conversation-1',
 }
 
 describe('SupportAssistantSuccessCard', () => {
@@ -81,21 +108,26 @@ describe('SupportAssistantSuccessCard', () => {
 
   beforeEach(() => {
     Object.keys(chatInstances).forEach((key) => delete chatInstances[key])
+    Object.keys(chats).forEach((key) => delete chats[key])
     mockNewChat.mockReset()
     mockOpenSidebar.mockReset()
     mockSelectChat.mockReset()
+    mockSyncSupportChatToFront.mockReset()
     mockTrack.mockReset()
     nextChatMessages = []
     emitChatMessagesChange = undefined
+    mockCurrentProjectRef = 'project-1'
+    sessionStorage.clear()
 
     mockNewChat.mockImplementation(() => {
       chatInstances['chat-1'] = createMockChat(nextChatMessages)
+      chats['chat-1'] = { messages: nextChatMessages }
       return 'chat-1'
     })
   })
 
   it('creates an assistant chat with the submitted support request', async () => {
-    render(<SupportAssistantSuccessCard request={supportRequest} />)
+    customRender(<SupportAssistantSuccessCard request={supportRequest} />)
 
     await waitFor(() => {
       expect(mockNewChat).toHaveBeenCalledTimes(1)
@@ -113,11 +145,11 @@ describe('SupportAssistantSuccessCard', () => {
   })
 
   it('shows a loading preview before the assistant responds', async () => {
-    const { container } = render(<SupportAssistantSuccessCard request={supportRequest} />)
+    customRender(<SupportAssistantSuccessCard request={supportRequest} />)
 
     expect(await screen.findByRole('heading', { name: 'While you wait' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /open assistant response/i })).toBeInTheDocument()
-    expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0)
+    expect(screen.queryByTestId('assistant-preview-message')).not.toBeInTheDocument()
   })
 
   it('renders the full assistant response preview inside the clipped content area', async () => {
@@ -130,7 +162,7 @@ describe('SupportAssistantSuccessCard', () => {
       },
     ]
 
-    render(<SupportAssistantSuccessCard request={supportRequest} />)
+    customRender(<SupportAssistantSuccessCard request={supportRequest} />)
 
     const preview = await screen.findByTestId('assistant-preview-message')
     expect(preview).toHaveTextContent(longResponse)
@@ -138,7 +170,7 @@ describe('SupportAssistantSuccessCard', () => {
   })
 
   it('updates the preview when the shared chat receives an assistant message', async () => {
-    render(<SupportAssistantSuccessCard request={supportRequest} />)
+    customRender(<SupportAssistantSuccessCard request={supportRequest} />)
 
     await waitFor(() => {
       expect(chatInstances['chat-1']?.['~registerMessagesCallback']).toHaveBeenCalled()
@@ -162,7 +194,7 @@ describe('SupportAssistantSuccessCard', () => {
 
   it('opens the generated assistant chat when the action is clicked', async () => {
     const user = userEvent.setup()
-    render(<SupportAssistantSuccessCard request={supportRequest} />)
+    customRender(<SupportAssistantSuccessCard request={supportRequest} />)
 
     const button = await screen.findByRole('button', { name: /open assistant response/i })
     await user.click(button)
@@ -179,20 +211,50 @@ describe('SupportAssistantSuccessCard', () => {
     expect(mockOpenSidebar).toHaveBeenCalledWith('ai-assistant')
   })
 
-  it('opens the generated assistant chat with keyboard activation', async () => {
+  it('tags the chat as a support chat and syncs it to Front on first open', async () => {
     const user = userEvent.setup()
-    render(<SupportAssistantSuccessCard request={supportRequest} />)
+    customRender(<SupportAssistantSuccessCard request={supportRequest} />)
 
     const button = await screen.findByRole('button', { name: /open assistant response/i })
-    button.focus()
-    await user.keyboard('{Enter}')
+    await user.click(button)
 
-    expect(mockSelectChat).toHaveBeenCalledWith('chat-1')
-    expect(mockOpenSidebar).toHaveBeenCalledWith('ai-assistant')
+    expect(chats['chat-1'].supportMetadata).toMatchObject({
+      isSupportChat: true,
+      lifecycleStatus: 'bot_active',
+      subject: 'API requests fail',
+      category: SupportCategories.PROBLEM,
+      severity: 'Normal',
+      organizationSlug: 'org-1',
+      projectRef: 'project-1',
+      allowSupportAccess: true,
+      threadRef: 'thread-ref-1',
+      frontConversationId: 'front-conversation-1',
+      lastSyncedMessageCount: 0,
+      isSyncing: false,
+      isLifecycleSyncing: false,
+    })
+
+    // The initial flush is behind a dynamic import, so it lands asynchronously
+    await waitFor(() => {
+      expect(mockSyncSupportChatToFront).toHaveBeenCalledWith(
+        'chat-1',
+        expect.objectContaining({ chats })
+      )
+    })
+
+    // A second open must not re-tag the chat or trigger another initial flush
+    const taggedMetadata = chats['chat-1'].supportMetadata
+    await user.click(button)
+
+    await waitFor(() => {
+      expect(mockSelectChat).toHaveBeenCalledTimes(2)
+    })
+    expect(chats['chat-1'].supportMetadata).toBe(taggedMetadata)
+    expect(mockSyncSupportChatToFront).toHaveBeenCalledTimes(1)
   })
 
   it('does not render or create a chat when no project is selected', () => {
-    render(
+    customRender(
       <SupportAssistantSuccessCard
         request={{ ...supportRequest, projectRef: NO_PROJECT_MARKER, organizationSlug: 'org-1' }}
       />
@@ -200,5 +262,46 @@ describe('SupportAssistantSuccessCard', () => {
 
     expect(screen.queryByText(/assistant response/i)).not.toBeInTheDocument()
     expect(mockNewChat).not.toHaveBeenCalled()
+  })
+
+  describe('when not already on the ticket project page', () => {
+    beforeEach(() => {
+      mockCurrentProjectRef = undefined
+    })
+
+    it('renders a handoff link with an opaque token, keeping the ticket content out of the URL', async () => {
+      customRender(<SupportAssistantSuccessCard request={supportRequest} />)
+
+      expect(await screen.findByRole('heading', { name: 'While you wait' })).toBeInTheDocument()
+      const link = screen.getByRole('link', { name: /open assistant in project/i })
+      expect(link).toHaveAttribute('href', expect.stringContaining('/project/project-1?'))
+
+      const href = link.getAttribute('href') ?? ''
+      const token = new URL(href, 'https://example.com').searchParams.get('assistantHandoff')
+      expect(token).toBeTruthy()
+      // The message (and the rest of the ticket) must never appear in the URL itself.
+      expect(href).not.toContain(encodeURIComponent(supportRequest.message))
+
+      // The actual ticket content is stashed in sessionStorage instead, keyed by that token.
+      expect(sessionStorage.getItem(`assistant-handoff:${token}`)).toBe(
+        JSON.stringify(supportRequest)
+      )
+      expect(mockNewChat).not.toHaveBeenCalled()
+    })
+
+    it('tracks the click and does not touch the sidebar manager directly', async () => {
+      const user = userEvent.setup()
+      customRender(<SupportAssistantSuccessCard request={supportRequest} />)
+
+      const link = await screen.findByRole('link', { name: /open assistant in project/i })
+      await user.click(link)
+
+      expect(mockTrack).toHaveBeenCalledWith(
+        'support_assistant_follow_up_card_clicked',
+        { ticketCategory: SupportCategories.PROBLEM },
+        { project: 'project-1', organization: 'org-1' }
+      )
+      expect(mockOpenSidebar).not.toHaveBeenCalled()
+    })
   })
 })

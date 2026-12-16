@@ -1,6 +1,8 @@
 import { QuerySearchParamsType } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.types'
 
 export const logsKeys = {
+  otelLogKeys: (projectRef: string | undefined, source: string | undefined) =>
+    ['projects', projectRef, 'otel-log-keys', source] as const,
   unifiedLogsInfinite: (
     projectRef: string | undefined,
     searchParams: QuerySearchParamsType | undefined
@@ -12,6 +14,11 @@ export const logsKeys = {
       'logs-data',
       ...(searchParams ? [searchParams].filter(Boolean) : []),
     ] as const,
+  unifiedLog: (
+    projectRef: string | undefined,
+    searchParams: QuerySearchParamsType,
+    id: string | undefined
+  ) => ['projects', projectRef, 'unified-logs', 'single-log', searchParams, id] as const,
   unifiedLogsCount: (
     projectRef: string | undefined,
     searchParams: QuerySearchParamsType | undefined
@@ -49,6 +56,34 @@ export const logsKeys = {
       facetSearch,
       ...(searchParams ? [searchParams].filter(Boolean) : []),
     ] as const,
+  logAttributes: (
+    projectRef: string | undefined,
+    logId: string | undefined,
+    source: string | undefined,
+    logTimestampMs: number | null | undefined
+  ) =>
+    [
+      'projects',
+      projectRef,
+      'unified-logs',
+      'log-attributes',
+      logId,
+      { source, logTimestampMs },
+    ] as const,
+  requestTimeline: (
+    projectRef: string | undefined,
+    logId: string | undefined,
+    source: string | undefined,
+    logTimestampMs: number | null | undefined
+  ) =>
+    [
+      'projects',
+      projectRef,
+      'unified-logs',
+      'request-timeline',
+      logId,
+      { source, logTimestampMs },
+    ] as const,
   serviceFlow: (
     projectRef: string | undefined,
     searchParams: QuerySearchParamsType | undefined,
@@ -62,4 +97,6 @@ export const logsKeys = {
       logId,
       ...(searchParams ? [searchParams].filter(Boolean) : []),
     ] as const,
+  traceSpans: (projectRef: string | undefined, traceId: string | undefined) =>
+    ['projects', projectRef, 'unified-logs', 'trace-spans', traceId] as const,
 }

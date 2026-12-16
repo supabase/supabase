@@ -1,16 +1,17 @@
+import { Link, useLocation } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import { ChevronLeftIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { ReactNode, useMemo } from 'react'
 import { Badge, cn } from 'ui'
-import { CommandMenuTriggerInput } from 'ui-patterns'
+import { CommandMenuTriggerInput } from 'ui-patterns/CommandMenu'
 
+import { AdminStudioButton } from './AdminStudioButton'
 import { BreadcrumbsView } from './BreadcrumbsView'
 import { FeedbackDropdown } from './FeedbackDropdown/FeedbackDropdown'
 import { HomeIcon } from './HomeIcon'
+import { LayoutHeaderDivider } from './LayoutHeaderDivider'
 import { LocalVersionPopover } from './LocalVersionPopover'
 import { MergeRequestButton } from './MergeRequestButton'
 import { ConnectButton } from '@/components/interfaces/ConnectButton/ConnectButton'
@@ -23,6 +24,7 @@ import { BranchDropdown } from '@/components/layouts/AppLayout/BranchDropdown'
 import { InlineEditorButton } from '@/components/layouts/AppLayout/InlineEditorButton'
 import { OrganizationDropdown } from '@/components/layouts/AppLayout/OrganizationDropdown'
 import { ProjectDropdown } from '@/components/layouts/AppLayout/ProjectDropdown'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { HelpButton } from '@/components/ui/HelpPanel/HelpButton'
 import { getResourcesExceededLimitsOrg } from '@/components/ui/OveragesBanner/OveragesBanner.utils'
 import { useOrgUsageQuery } from '@/data/usage/org-usage-query'
@@ -32,25 +34,6 @@ import { IS_PLATFORM } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
-
-const LayoutHeaderDivider = ({ className, ...props }: React.HTMLProps<HTMLSpanElement>) => (
-  <span className={cn('text-border-stronger pr-2', className)} {...props}>
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      stroke="currentColor"
-      strokeWidth="1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      fill="none"
-      shapeRendering="geometricPrecision"
-      aria-hidden={true}
-    >
-      <path d="M16 3.549L7.12 20.600" />
-    </svg>
-  </span>
-)
 
 interface LayoutHeaderProps {
   customHeaderComponents?: ReactNode
@@ -65,7 +48,7 @@ export const LayoutHeader = ({
   headerTitle,
   backToDashboardURL,
 }: LayoutHeaderProps) => {
-  const router = useRouter()
+  const pathname = useLocation({ select: (location) => location.pathname })
   const { ref: projectRef, slug } = useParams()
   const { data: selectedProject } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
@@ -73,7 +56,7 @@ export const LayoutHeader = ({
 
   const commandMenuEnabled = useIsShortcutEnabled(SHORTCUT_IDS.COMMAND_MENU_OPEN)
 
-  const isAccountPage = router.pathname.startsWith('/account')
+  const isAccountPage = pathname.startsWith('/account')
 
   // We only want to query the org usage and check for possible over-ages for plans without usage billing enabled (free or pro with spend cap)
   const { data: orgUsage } = useOrgUsageQuery(
@@ -103,13 +86,13 @@ export const LayoutHeader = ({
       <header className="hidden md:flex h-11 md:h-12 items-center shrink-0 border-b">
         {backToDashboardURL && isAccountPage && (
           <div className="flex items-center justify-center border-r flex-0 md:hidden h-full aspect-square">
-            <Link
+            <DynamicLink
               href={backToDashboardURL}
               onClick={() => track('header_back_to_dashboard_clicked')}
               className="flex items-center justify-center border-none bg-transparent! rounded-md min-w-[30px] w-[30px] h-[30px] text-foreground-lighter hover:text-foreground transition-colors"
             >
-              <ChevronLeft strokeWidth={1.5} size={16} />
-            </Link>
+              <ChevronLeftIcon strokeWidth={1.5} size={16} />
+            </DynamicLink>
           </div>
         )}
         <div
@@ -166,7 +149,8 @@ export const LayoutHeader = ({
                     {exceedingLimits && (
                       <div className="ml-2">
                         <Link
-                          href={`/org/${selectedOrganization?.slug}/usage`}
+                          to="/org/$slug/usage"
+                          params={{ slug: selectedOrganization?.slug ?? '_' }}
                           onClick={() => track('header_exceeding_usage_badge_clicked')}
                         >
                           <Badge variant="destructive">Exceeding usage limits</Badge>
@@ -216,6 +200,7 @@ export const LayoutHeader = ({
                   }}
                 >
                   {IS_PLATFORM && <MergeRequestButton />}
+                  <AdminStudioButton />
                   <ConnectButton buttonVariant={connectButtonVariant} />
                 </motion.div>
               )}
@@ -233,7 +218,7 @@ export const LayoutHeader = ({
                     showShortcut={commandMenuEnabled}
                     placeholder="Search..."
                     className={cn(
-                      'hidden md:flex md:min-w-32 xl:min-w-32 rounded-full bg-transparent',
+                      'hidden md:flex md:min-w-32 xl:min-w-32 rounded-full',
                       '[&_.command-shortcut]:border-none',
                       '[&_.command-shortcut]:pr-2',
                       '[&_.command-shortcut]:bg-transparent',
@@ -260,13 +245,14 @@ export const LayoutHeader = ({
                 <div className="flex items-center gap-1 md:gap-2">
                   <CommandMenuTriggerInput
                     placeholder="Search..."
-                    className="hidden md:flex md:min-w-32 xl:min-w-32 rounded-full bg-transparent
-                        [&_.command-shortcut]:border-none
-                        [&_.command-shortcut]:pr-2
-                        [&_.command-shortcut]:bg-transparent
-                        [&_.command-shortcut]:text-foreground-lighter
-                        [&_.command-shortcut]:shadow-none
-                      "
+                    className={cn(
+                      'hidden md:flex md:min-w-32 xl:min-w-32 rounded-full',
+                      '[&_.command-shortcut]:border-none',
+                      '[&_.command-shortcut]:pr-2',
+                      '[&_.command-shortcut]:bg-transparent',
+                      '[&_.command-shortcut]:text-foreground-lighter',
+                      '[&_.command-shortcut]:shadow-none'
+                    )}
                   />
                   <HelpButton />
                   <AdvisorButton projectRef={projectRef} />

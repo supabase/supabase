@@ -1,5 +1,3 @@
-import { withContentlayer } from 'next-contentlayer2'
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ['ui', 'common', 'shared-data', 'icons', 'tsconfig'],
@@ -26,10 +24,6 @@ const nextConfig = {
         : []),
     ]
   },
-  eslint: {
-    // We are already running linting via GH action, this will skip linting during production build on Vercel
-    ignoreDuringBuilds: true,
-  },
 }
 
-export default withContentlayer(nextConfig)
+export default nextConfig

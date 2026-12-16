@@ -1,11 +1,11 @@
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useRouter } from 'next/router'
+import { useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Button, Form, FormControl, FormField, Input } from 'ui'
-import { Admonition } from 'ui-patterns'
+import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
@@ -35,7 +35,7 @@ export const ForgotPasswordWizard = () => {
 }
 
 const ConfirmResetCodeForm = ({ email }: { email: string }) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const [isLoading, setIsLoading] = useState(false)
 
   const codeForm = useForm<CodeFormData>({
@@ -58,17 +58,10 @@ const ConfirmResetCodeForm = ({ email }: { email: string }) => {
       setIsLoading(false)
       toast.error(`Failed to verify code: ${error.message}`)
     } else {
-      if (user?.factors?.length) {
-        await router.push({
-          pathname: '/forgot-password-mfa',
-          query: router.query,
-        })
-      } else {
-        await router.push({
-          pathname: '/reset-password',
-          query: router.query,
-        })
-      }
+      await navigate({
+        to: user?.factors?.length ? '/forgot-password-mfa' : '/reset-password',
+        search: true,
+      })
     }
   }
 
@@ -76,6 +69,7 @@ const ConfirmResetCodeForm = ({ email }: { email: string }) => {
     <Form {...codeForm}>
       <form
         id="code-input-form"
+        method="POST"
         className="flex flex-col pt-4 space-y-4"
         onSubmit={codeForm.handleSubmit(onCodeEntered)}
       >
@@ -98,7 +92,14 @@ const ConfirmResetCodeForm = ({ email }: { email: string }) => {
 
         <div className="border-t border-overlay-border" />
 
-        <Button block form="code-input-form" type="submit" size="medium" loading={isLoading}>
+        <Button
+          variant="primary"
+          block
+          form="code-input-form"
+          type="submit"
+          size="medium"
+          loading={isLoading}
+        >
           Confirm reset code
         </Button>
       </form>
@@ -148,6 +149,7 @@ const ForgotPasswordForm = ({ onSuccess }: { onSuccess: (email: string) => void 
     <Form {...forgotPasswordForm}>
       <form
         id="forgot-password-form"
+        method="POST"
         className="flex flex-col pt-4 space-y-4"
         onSubmit={forgotPasswordForm.handleSubmit(onForgotPassword)}
       >
@@ -186,6 +188,7 @@ const ForgotPasswordForm = ({ onSuccess }: { onSuccess: (email: string) => void 
         <div className="border-t border-overlay-border" />
 
         <Button
+          variant="primary"
           block
           form="forgot-password-form"
           type="submit"

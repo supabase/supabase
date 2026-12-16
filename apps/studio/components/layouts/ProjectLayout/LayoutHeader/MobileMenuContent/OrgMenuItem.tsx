@@ -1,7 +1,7 @@
-import Link from 'next/link'
 import { cn, sidebarMenuButtonVariants, SidebarMenuItem } from 'ui'
 
 import type { OrgNavItem } from './OrgMenuContent.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 export interface OrgMenuItemProps {
   item: OrgNavItem
@@ -39,6 +39,7 @@ export function OrgMenuItem({
       {onSubmenuClick ? (
         <button
           type="button"
+          tabIndex={disabled ? -1 : 0}
           data-active={isActive}
           onClick={() => onSubmenuClick?.(item)}
           disabled={disabled}
@@ -46,8 +47,12 @@ export function OrgMenuItem({
         >
           {content}
         </button>
+      ) : disabled ? (
+        <span aria-disabled="true" data-active={isActive} className={menuButtonClass}>
+          {content}
+        </span>
       ) : (
-        <Link
+        <DynamicLink
           href={item.href}
           onClick={() => {
             onSelect?.()
@@ -57,7 +62,7 @@ export function OrgMenuItem({
           className={menuButtonClass}
         >
           {content}
-        </Link>
+        </DynamicLink>
       )}
     </SidebarMenuItem>
   )

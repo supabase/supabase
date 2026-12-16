@@ -1,9 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
 import type { components } from 'api-types'
+import type { MutationTelemetryName } from 'common/telemetry-constants'
 import { toast } from 'sonner'
 
-import { handleError, post } from '@/data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
+import { handleError, post, unguarded } from '@/data/fetchers'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type ProjectRestartVariables = {
   ref: string
@@ -19,6 +21,7 @@ export async function restartProject({ ref, identifier }: ProjectRestartVariable
   const { data, error } = await post('/platform/projects/{ref}/restart', {
     params: { path: { ref } },
     body: payload,
+    grant: unguarded.migrating,
   })
   if (error) handleError(error)
   return data
@@ -26,15 +29,16 @@ export async function restartProject({ ref, identifier }: ProjectRestartVariable
 
 type ProjectRestartData = Awaited<ReturnType<typeof restartProject>>
 
-export const useProjectRestartMutation = ({
-  onSuccess,
-  onError,
-  ...options
-}: Omit<
-  UseCustomMutationOptions<ProjectRestartData, ResponseError, ProjectRestartVariables>,
+type ProjectRestartMutationOptions = Omit<
+  UseCustomMutationOptions<ProjectRestartData, StudioError, ProjectRestartVariables>,
   'mutationFn'
-> = {}) => {
-  return useMutation<ProjectRestartData, ResponseError, ProjectRestartVariables>({
+>
+
+const useRestartMutation = (
+  telemetry: MutationTelemetryName,
+  { onSuccess, onError, ...options }: ProjectRestartMutationOptions = {}
+) => {
+  return useMutation<ProjectRestartData, StudioError, ProjectRestartVariables>({
     mutationFn: (vars) => restartProject(vars),
     async onSuccess(data, variables, context) {
       await onSuccess?.(data, variables, context)
@@ -47,5 +51,12 @@ export const useProjectRestartMutation = ({
       }
     },
     ...options,
+    meta: { telemetry },
   })
 }
+
+export const useProjectRestartMutation = (options?: ProjectRestartMutationOptions) =>
+  useRestartMutation('project_restart', options)
+
+export const useReplicaRestartMutation = (options?: ProjectRestartMutationOptions) =>
+  useRestartMutation('replica_restart', options)

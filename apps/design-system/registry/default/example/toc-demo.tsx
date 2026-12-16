@@ -1,7 +1,13 @@
 'use client'
 
 import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react'
-import { AnchorProvider, Toc, TOCItems, TOCScrollArea, type AnchorProviderProps } from 'ui-patterns'
+import {
+  AnchorProvider,
+  Toc,
+  TOCItems,
+  TOCScrollArea,
+  type AnchorProviderProps,
+} from 'ui-patterns/Toc'
 
 export default function MultiSelectDemo() {
   return (
@@ -213,7 +219,7 @@ const TocAnchorsProvider = ({ children }: PropsWithChildren) => {
      * window.location.href needed to recalculate toc when page changes,
      * `useSubscribeTocRerender` above will trigger the rerender
      */
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [typeof window !== 'undefined' && window.location.href])
 
   return (

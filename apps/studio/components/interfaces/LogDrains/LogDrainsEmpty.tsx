@@ -1,5 +1,4 @@
 import { IS_PLATFORM } from 'common'
-import Link from 'next/link'
 import { Button, Card, cn } from 'ui'
 
 import { AnimatedLogos } from './AnimatedLogos'
@@ -61,10 +60,10 @@ export const LogDrainsEmpty = () => {
                   <h3 className="heading-default">{item.title}</h3>
                 </div>
                 <p className="text-foreground-light text-sm mb-4 flex-1">{item.description}</p>
-                <Button variant="default" className="w-full" asChild>
-                  <Link href={item.link} target="_blank">
+                <Button className="w-full" asChild>
+                  <a href={item.link} target="_blank" rel="noreferrer noopener">
                     {item.label}
-                  </Link>
+                  </a>
                 </Button>
               </div>
             ))}

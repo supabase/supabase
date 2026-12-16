@@ -1,23 +1,29 @@
-import { useMDXComponent } from 'next-contentlayer2/hooks'
 import Link from 'next/link'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, cn } from 'ui'
 
 import { BlockItem } from './block-item'
+import { BlockOverview } from './block-overview'
 import { BlockPreview } from './block-preview'
 import { Callout } from './callout'
+import { CatalogPreview } from './catalog-preview'
 import { ComponentPreview } from './component-preview'
 import { CopyButton } from './copy-button'
 import { DualRealtimeChat } from './dual-realtime-chat'
 import { DualRealtimeFlow } from './dual-realtime-flow'
 import { DualRealtimeMonaco } from './dual-realtime-monaco'
-import { RegistryBlock } from './registry-block'
+import { FrameworkQuickstart, FrameworkQuickstartTab, QuickstartStep } from './framework-quickstart'
 import { StyleWrapper } from './style-wrapper'
 import TanStackBeta from './tanstack-beta'
 import { TanstackDBGenerator } from './tanstack-db-generator'
+import { useMDXComponent } from '@/lib/use-mdx-component'
 import type { Style } from '@/registry/styles'
 
 const components = {
-  RegistryBlock,
+  BlockOverview,
+  CatalogPreview,
+  FrameworkQuickstart,
+  FrameworkQuickstartTab,
+  QuickstartStep,
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -55,7 +61,7 @@ const components = {
   a: ({ className, ...props }: React.HTMLAttributes<HTMLAnchorElement>) => (
     <a
       className={cn(
-        'text-foreground underline decoration-1 decoration-foreground-muted underline-offset-4 transition-colors hover:decoration-brand hover:decoration-2',
+        'text-foreground underline decoration-1 decoration-foreground-muted underline-offset-4 transition-colors hover:decoration-primary hover:decoration-2',
         className
       )}
       {...props}
@@ -77,7 +83,7 @@ const components = {
     <blockquote className={cn('mt-6 border-l-2 pl-6 italic', className)} {...props} />
   ),
   img: ({ className, alt, ...props }: React.ImgHTMLAttributes<HTMLImageElement>) => (
-    // eslint-disable-next-line @next/next/no-img-element
+    // oxlint-disable-next-line nextjs/no-img-element
     <img className={cn('rounded-md', className)} alt={alt} {...props} />
   ),
   hr: ({ ...props }: React.HTMLAttributes<HTMLHRElement>) => (
@@ -142,13 +148,7 @@ const components = {
     )
   },
   code: ({ className, ...props }: React.HTMLAttributes<HTMLElement>) => (
-    <code
-      className={cn(
-        'relative rounded-sm bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm',
-        className
-      )}
-      {...props}
-    />
+    <code className={className} {...props} />
   ),
   Callout,
   ComponentPreview,

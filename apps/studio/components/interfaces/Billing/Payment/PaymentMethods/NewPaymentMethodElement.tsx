@@ -5,16 +5,16 @@
  */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AddressElement, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
-import type { PaymentMethod } from '@stripe/stripe-js'
 import {
+  type PaymentMethod,
   StripeAddressElementChangeEvent,
   StripeAddressElementOptions,
   type SetupIntent,
+  StripeError,
 } from '@stripe/stripe-js'
-import { Form } from '@ui/components/shadcn/ui/form'
-import { Check, ChevronsUpDown, HelpCircle } from 'lucide-react'
+import { CheckIcon, ChevronsUpDownIcon, HelpCircleIcon } from 'lucide-react'
 import { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
   Button,
@@ -26,6 +26,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  Form,
   FormControl,
   FormField,
   FormItem,
@@ -51,7 +52,7 @@ import { getURL } from '@/lib/helpers'
 
 export const BillingCustomerDataSchema = z.object({
   tax_id_type: z.string(),
-  tax_id_value: z.string().min(2, {
+  tax_id_value: z.string().trim().min(2, {
     message: 'Tax ID needs to be set.',
   }),
   tax_id_name: z.string(),
@@ -86,6 +87,40 @@ export type PaymentMethodElementRef = {
       }
     | undefined
   >
+}
+
+export function failureReason(cardError: StripeError): string | undefined {
+  const code = cardError.decline_code
+  if (!code) {
+    return cardError?.message
+  }
+
+  const internationalChargeInUsdHint = `Make sure to allow international payments in USD out of Singapore.`
+
+  switch (code) {
+    case 'do_not_honor':
+    case 'transaction_not_allowed':
+    case 'generic_decline':
+    case 'stolen_card':
+    case 'lost_card':
+      return `Your card has been declined by your card issuer. Please contact your card issuer or try a different card. ${internationalChargeInUsdHint}`
+    case 'expired_card':
+      return 'Your card has expired. Please use a different card.'
+    case 'insufficient_funds':
+      return 'Your card has insufficient funds. Please make sure your account has sufficient funds or try a different card. Contact your card issuer if you believe this is an error.'
+    case 'processing_error':
+      return `There was an error processing the payment. Please try again later or use a different card. ${internationalChargeInUsdHint}`
+    case 'card_velocity_exceeded':
+      return `Your card has exceeded its transaction- or credit-limit. Please use a different card or contact your card issuer. ${internationalChargeInUsdHint}`
+    case 'incorrect_cvc':
+      return 'Your CVC was incorrect. Please try again or contact your card issuer if it persists.'
+    case 'incorrect_number':
+      return 'Your card number was incorrect. Please try again or contact your card issuer if it persists.'
+    case 'card_not_supported':
+      return 'Card not supported. Contact your card issuer to make sure your card can be used to make this type of purchase.'
+  }
+
+  return cardError?.message
 }
 
 export const NewPaymentMethodElement = forwardRef(
@@ -140,7 +175,11 @@ export const NewPaymentMethodElement = forwardRef(
       form.setValue('tax_id_name', name)
     }
 
-    const { tax_id_name, tax_id_value } = form.watch()
+    const [tax_id_name, rawTaxIdValue] = useWatch({
+      control: form.control,
+      name: ['tax_id_name', 'tax_id_value'],
+    })
+    const taxIdValue = rawTaxIdValue?.trim() ?? ''
     const selectedTaxId = TAX_IDS.find((option) => option.name === tax_id_name)
 
     const [purchasingAsBusiness, setPurchasingAsBusiness] = useState(currentTaxId != null)
@@ -149,16 +188,16 @@ export const NewPaymentMethodElement = forwardRef(
     >(undefined)
     useEffect(() => {
       if (!onTaxIdChange) return
-      if (purchasingAsBusiness && selectedTaxId && tax_id_value) {
+      if (purchasingAsBusiness && selectedTaxId && taxIdValue) {
         onTaxIdChange({
           country: getEffectiveTaxCountry(selectedTaxId),
           type: selectedTaxId.type,
-          value: tax_id_value,
+          value: taxIdValue,
         })
       } else {
         onTaxIdChange(null)
       }
-    }, [purchasingAsBusiness, selectedTaxId, tax_id_value, onTaxIdChange])
+    }, [purchasingAsBusiness, selectedTaxId, taxIdValue, onTaxIdChange])
 
     const addressCountry = stripeAddress?.address.country
     const availableTaxIds = useMemo(() => {
@@ -190,7 +229,11 @@ export const NewPaymentMethodElement = forwardRef(
         elements,
       })
       if (error || paymentMethod == null) {
-        toast.error(error?.message ?? ' Failed to process card details')
+        toast.error(failureReason(error) ?? ' Failed to process card details', {
+          dismissible: true,
+          position: 'bottom-center',
+          duration: 10_000,
+        })
         return
       }
 
@@ -212,7 +255,7 @@ export const NewPaymentMethodElement = forwardRef(
         ? {
             country: getEffectiveTaxCountry(selectedTaxId),
             type: selectedTaxId.type,
-            value: form.getValues('tax_id_value'),
+            value: form.getValues('tax_id_value').trim(),
           }
         : null
     }
@@ -229,7 +272,12 @@ export const NewPaymentMethodElement = forwardRef(
       })
 
       if (error || setupIntent == null) {
-        toast.error(error?.message ?? ' Failed to process card details')
+        toast.error(failureReason(error) ?? ' Failed to process card details', {
+          dismissible: true,
+          position: 'bottom-center',
+          duration: 10_000,
+        })
+
         return
       }
 
@@ -327,30 +375,31 @@ export const NewPaymentMethodElement = forwardRef(
     return (
       <div className="space-y-2">
         <p className="text-sm text-foreground-lighter">
-          Please ensure CVC and postal codes match what’s on file for your card.
+          Ensure CVC and postal code match your card’s records.
         </p>
 
         <PaymentElement
           options={{
             layout: 'tabs',
+            wallets: { link: 'never' }, // prevent Stripe Link from auto-registering
             defaultValues: { billingDetails: { email: email ?? undefined } },
             readOnly,
           }}
         />
 
         {fullyLoaded && (
-          <div className="flex items-center space-x-2 py-4">
+          <div className="flex items-center space-x-2 py-2 mt-4">
             <Checkbox
               id="business"
               checked={purchasingAsBusiness}
               onCheckedChange={() => setPurchasingAsBusiness(!purchasingAsBusiness)}
             />
-            <label htmlFor="business" className="text-foreground text-sm leading-none">
+            <label htmlFor="business" className="text-foreground text-xs leading-none">
               I’m purchasing as a business
             </label>
             <Tooltip>
               <TooltipTrigger asChild>
-                <HelpCircle
+                <HelpCircleIcon
                   size={14}
                   className="text-foreground-lighter hover:text-foreground transition"
                 />
@@ -363,6 +412,17 @@ export const NewPaymentMethodElement = forwardRef(
               </TooltipContent>
             </Tooltip>
           </div>
+        )}
+
+        {/*
+          Stripe renders the AddressElement's "Full name" label inside its iframe and exposes
+          no option to reword it (display.name only toggles full/split/organization), so the
+          business-name case is spelled out here instead.
+        */}
+        {!purchasingAsBusiness && (
+          <p className="text-sm text-foreground-lighter">
+            Enter your full name or your business name
+          </p>
         )}
 
         <AddressElement
@@ -395,7 +455,6 @@ export const NewPaymentMethodElement = forwardRef(
                       <PopoverTrigger asChild>
                         <FormControl>
                           <Button
-                            variant="default"
                             role="combobox"
                             size="medium"
                             aria-expanded={showTaxIDsPopover}
@@ -405,7 +464,7 @@ export const NewPaymentMethodElement = forwardRef(
                               !selectedTaxId && 'text-muted'
                             )}
                             iconRight={
-                              <ChevronsUpDown
+                              <ChevronsUpDownIcon
                                 className="ml-2 h-4 w-4 shrink-0 opacity-50"
                                 strokeWidth={1.5}
                               />
@@ -437,7 +496,7 @@ export const NewPaymentMethodElement = forwardRef(
                                     setShowTaxIDsPopover(false)
                                   }}
                                 >
-                                  <Check
+                                  <CheckIcon
                                     className={cn(
                                       'mr-2 h-4 w-4',
                                       selectedTaxId?.name === option.name

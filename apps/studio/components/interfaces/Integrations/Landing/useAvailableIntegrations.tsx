@@ -1,33 +1,42 @@
-import { FeatureFlagContext, IS_PLATFORM, useFlag } from 'common'
+import {
+  FeatureFlagContext,
+  FeatureFlagContextType,
+  IS_PLATFORM,
+  useFeatureFlags,
+  useFlag,
+} from 'common'
 import { fullImageUrl } from 'common/marketplace-client'
-import { Boxes } from 'lucide-react'
-import dynamic from 'next/dynamic'
-import Image from 'next/image'
-import { useContext, useMemo } from 'react'
+import { BoxesIcon } from 'lucide-react'
+import { lazy, useContext, useMemo } from 'react'
 import { cn } from 'ui'
 
-import { INTEGRATIONS, Loading, type IntegrationDefinition } from './Integrations.constants'
-import { useIsMarketplaceEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { INTEGRATIONS, type IntegrationDefinition } from './Integrations.constants'
 import {
   useMarketplaceIntegrationsQuery,
   type MarketplaceIntegration,
 } from '@/data/marketplace/integrations-query'
 import { useCLIReleaseVersionQuery } from '@/data/misc/cli-release-version-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useIsWarehouseEnabled } from '@/hooks/misc/useIsWarehouseEnabled'
+
+const MarketplaceIntegrationSettingsTab = lazy(() =>
+  import('@/components/interfaces/Integrations/Integration/MarketplaceIntegrationSettingsTab').then(
+    (mod) => ({ default: mod.MarketplaceIntegrationSettingsTab })
+  )
+)
 
 const renderMarketplaceLogo = (listingLogo?: string | null) => {
   const MarketplaceLogo = ({ className, ...props }: { className?: string } = {}) => (
     <div className="relative w-full h-full">
       {listingLogo ? (
-        <Image
-          fill
+        <img
           src={fullImageUrl(listingLogo)}
           alt=""
-          className={cn('p-2', className)}
+          className={cn('w-full h-full p-2', className)}
           {...props}
         />
       ) : (
-        <Boxes className={cn('inset-0 p-2 text-black w-full h-full', className)} {...props} />
+        <BoxesIcon className={cn('inset-0 p-2 text-black w-full h-full', className)} {...props} />
       )}
     </div>
   )
@@ -39,36 +48,68 @@ function isForeignDataWrapper(integration: MarketplaceIntegration) {
 }
 
 /**
+ * Use per-listing feature flags with a templated naming convention in order to independently
+ * enable/disable previews for users where the global `previewMarketplaceListingsEnabled` flag is not set.
+ */
+const isPreviewEnabled = (featureFlags: FeatureFlagContextType, listingSlug: string) => {
+  const flagName = `${listingSlug}DashboardIntegrationEnabled`
+  return (featureFlags.configcat[flagName] ?? false) as boolean
+}
+
+const useMarketplaceListings = () => {
+  const { hasLoaded } = useContext(FeatureFlagContext)
+  const { data: marketplaceData, error } = useMarketplaceIntegrationsQuery()
+  const isPending = IS_PLATFORM && (!hasLoaded || (!marketplaceData && !error))
+  const isSuccess = !IS_PLATFORM || (hasLoaded && !!marketplaceData && !error)
+  const isError = IS_PLATFORM && !!error
+
+  // This flag can globally enable preview listings for all partners for a given user (i.e. for Supabase users)
+  const previewAllListingsEnabled = useFlag<boolean>('previewMarketplaceListingsEnabled')
+
+  const featureFlags = useFeatureFlags()
+
+  const enabledListings = useMemo(
+    () =>
+      (marketplaceData ?? []).filter(
+        (integration) =>
+          integration.review_status === 'approved' ||
+          (integration.review_status === 'preview' &&
+            (previewAllListingsEnabled || isPreviewEnabled(featureFlags, integration.slug)))
+      ),
+    [marketplaceData, previewAllListingsEnabled, featureFlags]
+  )
+
+  return { isPending, isSuccess, isError, data: enabledListings, error }
+}
+
+/**
  * [Joshen] Returns a combination of
  * - Marketplace integrations retrieved remotely (Only if feature flag enabled)
  * - Existing integrations that are defined within studio
  */
 export const useAvailableIntegrations = () => {
-  const { hasLoaded } = useContext(FeatureFlagContext)
-  const isMarketplaceEnabled = useIsMarketplaceEnabled()
   const { integrationsWrappers } = useIsFeatureEnabled(['integrations:wrappers'])
-
-  const grafanaEnabled = useFlag('grafanaDashboardIntegrationEnabled')
-  const resendEnabled = useFlag('resendDashboardIntegrationEnabled')
-  const aikidoEnabled = useFlag('aikidoDashboardIntegrationEnabled')
-  const dopplerEnabled = useFlag('dopplerDashboardIntegrationEnabled')
+  const isWarehouseAvailable = useIsWarehouseEnabled()
 
   const { data: cliData } = useCLIReleaseVersionQuery()
   const isCLI = !!cliData?.current
 
-  const { data, error } = useMarketplaceIntegrationsQuery({ enabled: isMarketplaceEnabled })
-  const isPending = IS_PLATFORM && (!hasLoaded || (isMarketplaceEnabled && !data && !error))
-  const isSuccess = !IS_PLATFORM || (hasLoaded && (!isMarketplaceEnabled || (!!data && !error)))
-  const isError = IS_PLATFORM && isMarketplaceEnabled && !!error
+  const {
+    isPending,
+    isSuccess,
+    isError,
+    data: marketplaceListings,
+    error,
+  } = useMarketplaceListings()
 
   // [Joshen] Format marketplace integrations into existing ones for now
   // Likely that we might need to change, but can look into separately
-  // Wrappers from marketplace are excluded here — they are merged into the
+  // Wrappers from marketplace are excluded here. They are merged into the
   // hardcoded studio wrappers below as content overrides.
   const marketplaceIntegrations: IntegrationDefinition[] = useMemo(
     () =>
-      (data ?? [])
-        ?.filter((integration) => !isForeignDataWrapper(integration))
+      marketplaceListings
+        .filter((integration) => !isForeignDataWrapper(integration))
         .map((integration) => {
           const {
             id: listingId,
@@ -125,37 +166,34 @@ export const useAvailableIntegrations = () => {
                 route: 'overview',
                 label: 'Overview',
               },
+              {
+                route: 'settings',
+                label: 'Settings',
+                layout: 'constrained',
+              },
             ],
             navigate: ({ pageId = 'overview' }) => {
               switch (pageId) {
-                case 'overview':
-                  return dynamic(
-                    () =>
-                      import('@/components/interfaces/Integrations/Integration/MarketplaceIntegrationOverviewTab').then(
-                        (mod) => mod.MarketplaceIntegrationOverviewTab
-                      ),
-                    {
-                      loading: Loading,
-                    }
-                  )
+                case 'settings':
+                  return MarketplaceIntegrationSettingsTab
               }
               return null
             },
           }
         }),
-    [data]
+    [marketplaceListings]
   )
 
   // Marketplace wrapper listings keyed by their studio-equivalent id
   // (marketplace uses dash-separated slugs, studio uses underscore-separated ids).
   const marketplaceWrappers = useMemo(() => {
     const map: Record<string, MarketplaceIntegration> = {}
-    ;(data ?? []).forEach((integration) => {
+    marketplaceListings.forEach((integration) => {
       if (!isForeignDataWrapper(integration)) return
       map[integration.slug.replaceAll('-', '_')] = integration
     })
     return map
-  }, [data])
+  }, [marketplaceListings])
 
   // [Joshen] Existing integrations that are defined within studio
   // Available integrations are all integrations that can be installed. If an integration can't be installed (needed
@@ -167,6 +205,13 @@ export const useAvailableIntegrations = () => {
       }
 
       if (integration.id === 'stripe_sync_engine' && isCLI) {
+        return false
+      }
+
+      // Warehouse is gated to an allow-list of orgs, and the API rejects every
+      // `/platform/warehouse/{ref}/*` call for the rest, so hide it entirely instead of showing an
+      // integration whose every request would fail.
+      if (integration.id === 'warehouse' && !isWarehouseAvailable) {
         return false
       }
 
@@ -208,27 +253,13 @@ export const useAvailableIntegrations = () => {
         ...Object.fromEntries(Object.entries(overrides).filter(([, v]) => v != null)),
       }
     })
-  }, [integrationsWrappers, isCLI, marketplaceWrappers])
+  }, [integrationsWrappers, isCLI, isWarehouseAvailable, marketplaceWrappers])
 
   const dataWithMarketplace = useMemo(() => {
-    const flagGatedIds: Record<string, boolean> = {
-      grafana: grafanaEnabled,
-      resend: resendEnabled,
-      aikido: aikidoEnabled,
-      doppler: dopplerEnabled,
-    }
-
-    return [...marketplaceIntegrations, ...allIntegrations]
-      .filter((integration) => flagGatedIds[integration.id] !== false)
-      .sort((a, b) => a.name.localeCompare(b.name))
-  }, [
-    marketplaceIntegrations,
-    allIntegrations,
-    grafanaEnabled,
-    resendEnabled,
-    aikidoEnabled,
-    dopplerEnabled,
-  ])
+    return [...marketplaceIntegrations, ...allIntegrations].sort((a, b) =>
+      a.name.localeCompare(b.name)
+    )
+  }, [marketplaceIntegrations, allIntegrations])
 
   return {
     data: dataWithMarketplace,

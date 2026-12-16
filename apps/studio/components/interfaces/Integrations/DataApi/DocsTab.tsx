@@ -1,14 +1,14 @@
 import { useParams } from 'common'
 import { useMemo, useState } from 'react'
-import { ShimmeringLoader } from 'ui-patterns'
+import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import type { ShowApiKey } from '../../Docs/Docs.types'
 import { LangSelector } from '../../Docs/LangSelector'
+import { generateDocsMenu, getActivePage } from './DocsTabs.utils'
 import { DataApiDisabledState } from '@/components/interfaces/Integrations/DataApi/DataApiDisabledState'
 import { DocsMenu } from '@/components/interfaces/Integrations/DataApi/DocsMenu'
 import { DocsMobileNav } from '@/components/interfaces/Integrations/DataApi/DocsMobileNav'
 import { DocView } from '@/components/interfaces/Integrations/DataApi/DocView'
-import { generateDocsMenu, getActivePage } from '@/components/layouts/DocsLayout/DocsLayout.utils'
 import { NotExposedEntitiesIndicator } from '@/components/ui/NotExposedEntitiesIndicator'
 import { useOpenAPISpecQuery } from '@/data/open-api/api-spec-query'
 import { partitionExposedDocsEntities } from '@/data/privileges/exposed-docs-entities'
@@ -133,7 +133,7 @@ export const DataApiDocsTab = () => {
   }
 
   return (
-    <div className="flex w-full bg-surface-100 flex-1 items-stretch">
+    <div className="flex w-full bg-surface-100 flex-1 items-stretch divide-x">
       <aside className="hidden lg:flex flex-col gap-y-6 w-60 shrink-0 p-10">
         <LangSelector
           selectedLang={selectedLang}

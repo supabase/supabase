@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import { Badge, NavMenu, NavMenuItem } from 'ui'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -9,7 +9,7 @@ type Props = {
 }
 
 function DatabaseBackupsNav({ active }: Props) {
-  const { ref, cloud_provider } = useSelectedProjectQuery()?.data || {}
+  const { ref } = useSelectedProjectQuery()?.data || {}
   const { databaseRestoreToNewProject } = useIsFeatureEnabled(['database:restore_to_new_project'])
 
   const navMenuItems = [
@@ -26,7 +26,7 @@ function DatabaseBackupsNav({ active }: Props) {
       href: `/project/${ref}/database/backups/pitr`,
     },
     {
-      enabled: databaseRestoreToNewProject && cloud_provider !== 'FLY',
+      enabled: databaseRestoreToNewProject,
       id: 'rtnp',
       label: (
         <div className="flex items-center gap-2">
@@ -43,7 +43,7 @@ function DatabaseBackupsNav({ active }: Props) {
         (item) =>
           item.enabled && (
             <NavMenuItem key={item.id} active={item.id === active}>
-              <Link href={item.href}>{item.label}</Link>
+              <DynamicLink href={item.href}>{item.label}</DynamicLink>
             </NavMenuItem>
           )
       )}

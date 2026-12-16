@@ -67,9 +67,7 @@ export default function DrawerDemo() {
   return (
     <Drawer>
       <DrawerTrigger asChild>
-        <Button variant="default" size="small">
-          Open Drawer
-        </Button>
+        <Button size="small">Open Drawer</Button>
       </DrawerTrigger>
       <DrawerContent>
         <div className="mx-auto w-full max-w-sm">
@@ -111,7 +109,7 @@ export default function DrawerDemo() {
                     dataKey="goal"
                     style={
                       {
-                        fill: 'hsl(var(--foreground-default))',
+                        fill: 'var(--foreground-default)',
                         opacity: 0.9,
                       } as React.CSSProperties
                     }
@@ -121,7 +119,7 @@ export default function DrawerDemo() {
             </div>
           </div>
           <DrawerFooter>
-            <Button>Submit</Button>
+            <Button variant="primary">Submit</Button>
             <DrawerClose asChild>
               <Button variant="outline">Cancel</Button>
             </DrawerClose>

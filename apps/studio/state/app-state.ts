@@ -1,6 +1,6 @@
 import { LOCAL_STORAGE_KEYS as COMMON_LOCAL_STORAGE_KEYS, safeLocalStorage } from 'common'
 import { type ConnectSheetSource } from 'common/telemetry-constants'
-import { proxy, snapshot, useSnapshot } from 'valtio'
+import { proxy, useSnapshot } from 'valtio'
 
 const getInitialState = () => {
   return {
@@ -9,7 +9,6 @@ const getInitialState = () => {
     showProjectApiDocs: false,
     showCreateBranchModal: false,
     showAiSettingsModal: false,
-    ongoingQueriesPanelOpen: false,
     mobileMenuOpen: false,
     showSidebar: true,
     showEditorPanel: false,
@@ -61,11 +60,6 @@ export const appState = proxy({
     appState.showSidebar = value
   },
 
-  showOngoingQueriesPanelOpen: false,
-  setOnGoingQueriesPanelOpen: (value: boolean) => {
-    appState.ongoingQueriesPanelOpen = value
-  },
-
   mobileMenuOpen: false,
   setMobileMenuOpen: (value: boolean) => {
     appState.mobileMenuOpen = value
@@ -81,8 +75,6 @@ export const appState = proxy({
     appState.lastRouteBeforeVisitingAccountPage = value
   },
 })
-
-export const getAppStateSnapshot = () => snapshot(appState)
 
 export const useAppStateSnapshot = (options?: Parameters<typeof useSnapshot>[1]) =>
   useSnapshot(appState, options)

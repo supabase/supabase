@@ -4,11 +4,7 @@ export interface SavedState {
   filters?: string[]
   sorts?: string[]
   gridColumns: CalculatedColumn<any, any>[]
-}
-
-export interface DragItem {
-  index: number
-  key: string
+  sensitiveDataColumns?: string[]
 }
 
 export type ColumnType =

@@ -1,4 +1,4 @@
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2Icon } from 'lucide-react'
 import { Button } from 'ui'
 
 import { ProjectClaimLayout } from './layout'
@@ -18,70 +18,68 @@ export const ProjectClaimBenefits = ({
     <ProjectClaimLayout
       title={
         <>
-          Claim a project <span className="text-brand">{projectClaim?.project?.name}</span> from{' '}
-          <span className="text-brand">{requester?.name}</span>
+          Claim a project <span className="text-primary">{projectClaim?.project?.name}</span> from{' '}
+          <span className="text-primary">{requester?.name}</span>
         </>
       }
     >
       <div className="space-y-8 text-sm flex flex-col items-center">
         <div className="space-y-4 mt-6">
-          <h3 className="">Why manage your database project on Supabase?</h3>
+          <h3 className="">Managing this project in Supabase</h3>
           <ul className="space-y-3">
             <li className="flex space-x-2">
-              <CheckCircle2 className="text-brand w-5 h-5" />
-              <span>
-                <span className="text-foreground-light">Excellent Technical Support</span>
-                <span className="block text-foreground-lighter">
-                  Get expert help when you need it, with support ready to assist your development
-                  process.
-                </span>
-              </span>
-            </li>
-            <li className="flex space-x-2">
-              <CheckCircle2 className="text-brand w-5 h-5" />
-              <span>
-                <span className="text-foreground-light">Unrestricted usage.</span>
-                <span className="block text-foreground-lighter">
-                  Grow your application without hitting arbitrary usage caps—built to scale with
-                  you.
-                </span>
-              </span>
-            </li>
-            <li className="flex space-x-2">
-              <CheckCircle2 className="text-brand w-5 h-5" />
-              <span>
-                <span className="text-foreground-light">Visibility into your data.</span>
-                <span className="block text-foreground-lighter">
-                  You'll have full control over your data to help your users get the best
-                  experience.
-                </span>
-              </span>
-            </li>
-            <li className="flex space-x-2">
-              <CheckCircle2 className="text-brand w-5 h-5" />
-              <span>
-                <span className="text-foreground-light">Observability and easy debugging.</span>
-                <span className="block text-foreground-lighter">
-                  You'll have full view when things go wrong.
-                </span>
-              </span>
-            </li>
-            <li className="flex space-x-2">
               <div>
-                <CheckCircle2 className="text-brand w-5 h-5" />
+                <CheckCircle2Icon className="text-primary w-5 h-5" />
               </div>
               <span>
-                <span className="text-foreground-light">Easy Compute Scaling.</span>
+                <span className="text-foreground-light">Ownership</span>
                 <span className="block text-foreground-lighter">
-                  Upgrade compute resources to handle increased traffic and larger database
-                  operations smoothly.
+                  The project is transferred to the organization you choose. You become responsible
+                  for maintaining it.
+                </span>
+              </span>
+            </li>
+            <li className="flex space-x-2">
+              <CheckCircle2Icon className="text-primary w-5 h-5" />
+              <span>
+                <span className="text-foreground-light">Direct access to your data</span>
+                <span className="block text-foreground-lighter">
+                  Browse, query, and export your data in the Supabase dashboard.
+                </span>
+              </span>
+            </li>
+            <li className="flex space-x-2">
+              <CheckCircle2Icon className="text-primary w-5 h-5" />
+              <span>
+                <span className="text-foreground-light">Support</span>
+                <span className="block text-foreground-lighter">
+                  Access to Supabase support, based on your plan.
+                </span>
+              </span>
+            </li>
+            <li className="flex space-x-2">
+              <CheckCircle2Icon className="text-primary w-5 h-5" />
+              <span>
+                <span className="text-foreground-light">Usage limits</span>
+                <span className="block text-foreground-lighter">
+                  Usage limits are set by your Supabase plan. You can review them and change plans
+                  at any time.
+                </span>
+              </span>
+            </li>
+            <li className="flex space-x-2">
+              <CheckCircle2Icon className="text-primary w-5 h-5" />
+              <span>
+                <span className="text-foreground-light">Logs and reports</span>
+                <span className="block text-foreground-lighter">
+                  View database logs and usage reports in the Supabase dashboard.
                 </span>
               </span>
             </li>
           </ul>
         </div>
         <div className="flex justify-center sticky bottom-0">
-          <Button size="medium" onClick={onContinue}>
+          <Button variant="primary" size="medium" onClick={onContinue}>
             Continue connection
           </Button>
         </div>

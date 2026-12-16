@@ -1,10 +1,10 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { Book, BookOpen } from 'lucide-react'
-import Link from 'next/link'
+import { BookIcon, BookOpenIcon } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import SVG from 'react-inlinesvg'
 import { Button, cn } from 'ui'
-import { ShimmeringLoader } from 'ui-patterns'
+import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { navigateToSection } from './Content/Content.utils'
 import { API_DOCS_CATEGORIES, DOCS_CONTENT, DOCS_MENU } from './ProjectAPIDocs.constants'
@@ -86,6 +86,7 @@ export const FirstLevelNav = (): ReactNode => {
           return (
             <Fragment key={item.key}>
               <button
+                tabIndex={0}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'w-full px-3 py-2 rounded-md',
@@ -119,37 +120,46 @@ export const FirstLevelNav = (): ReactNode => {
           }
           onClick={() => snap.setShowProjectApiDocs(false)}
         >
-          <Link className="justify-start!" href={`/project/${ref}/integrations/graphiql`}>
+          <Link
+            className="justify-start!"
+            to="/project/$ref/integrations/$id"
+            params={{ ref: ref ?? '_', id: 'graphiql' }}
+          >
             GraphiQL
           </Link>
         </Button>
-        <Button block asChild variant="text" size="small" icon={<BookOpen />}>
-          <Link
+        <Button block asChild variant="text" size="small" icon={<BookOpenIcon />}>
+          <a
             href={`${DOCS_URL}/guides/graphql`}
             target="_blank"
-            rel="noreferrer"
+            rel="noreferrer noopener"
             className="justify-start!"
           >
             GraphQL guide
-          </Link>
+          </a>
         </Button>
       </div>
 
       <div className="px-2 py-4">
-        <Button block asChild variant="text" size="small" icon={<Book />}>
-          <Link href={`${DOCS_URL}`} target="_blank" rel="noreferrer" className="justify-start!">
+        <Button block asChild variant="text" size="small" icon={<BookIcon />}>
+          <a
+            href={`${DOCS_URL}`}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="justify-start!"
+          >
             Documentation
-          </Link>
+          </a>
         </Button>
-        <Button block asChild variant="text" size="small" icon={<BookOpen />}>
-          <Link
+        <Button block asChild variant="text" size="small" icon={<BookOpenIcon />}>
+          <a
             href={`${DOCS_URL}/guides/api`}
             target="_blank"
-            rel="noreferrer"
+            rel="noreferrer noopener"
             className="justify-start!"
           >
             REST guide
-          </Link>
+          </a>
         </Button>
       </div>
     </>
@@ -168,6 +178,7 @@ const Subsections = ({ category }: SubsectionsProps): ReactNode => {
       {snippets.map((snippet) => (
         <button
           key={snippet.key}
+          tabIndex={0}
           className={MENU_BUTTON_CLASSES}
           onClick={() => {
             navigateToSection(snippet.key)
@@ -197,6 +208,7 @@ const TablesSubsections = (): ReactNode => {
       {tables.map((table) => (
         <button
           key={table.name}
+          tabIndex={0}
           className={MENU_BUTTON_CLASSES}
           onClick={() => snap.setActiveDocsSection([API_DOCS_CATEGORIES.ENTITIES, table.name])}
         >
@@ -226,6 +238,7 @@ const DbFunctionsSubsections = (): ReactNode => {
       {functions.map((fn) => (
         <button
           key={fn.name}
+          tabIndex={0}
           className={MENU_BUTTON_CLASSES}
           onClick={() =>
             snap.setActiveDocsSection([API_DOCS_CATEGORIES.STORED_PROCEDURES, fn.name])
@@ -250,6 +263,7 @@ const BucketButton = ({ item: bucket, style }: RowComponentBaseProps<Bucket>) =>
   return (
     <button
       key={bucket.name}
+      tabIndex={0}
       className={cn(MENU_BUTTON_CLASSES, 'py-1')}
       style={style}
       onClick={() => snap.setActiveDocsSection([API_DOCS_CATEGORIES.STORAGE, bucket.name])}
@@ -301,6 +315,7 @@ const EdgeFunctionsSubsections = (): ReactNode => {
       {(edgeFunctions ?? []).map((fn) => (
         <button
           key={fn.name}
+          tabIndex={0}
           className={MENU_BUTTON_CLASSES}
           onClick={() => snap.setActiveDocsSection([API_DOCS_CATEGORIES.EDGE_FUNCTIONS, fn.name])}
         >

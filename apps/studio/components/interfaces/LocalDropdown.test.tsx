@@ -1,41 +1,40 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { MouseEventHandler, ReactElement, ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import type { ReactElement, ReactNode } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { LocalDropdown } from './LocalDropdown'
+import { customRender } from '@/tests/lib/custom-render'
 
-const { mockRouter, mockSetTheme, mockSetLastRoute, mockToggleFeaturePreviewModal } = vi.hoisted(
-  () => ({
-    mockRouter: {
-      pathname: '/project/[ref]/editor',
-      asPath: '/project/default/editor',
-    },
-    mockSetTheme: vi.fn(),
-    mockSetLastRoute: vi.fn(),
-    mockToggleFeaturePreviewModal: vi.fn(),
-  })
-)
-
-vi.mock('next/router', () => ({
-  useRouter: () => mockRouter,
+const {
+  mockSetTheme,
+  mockSetLastRoute,
+  mockToggleFeaturePreviewModal,
+  mockEnableToolbar,
+  mockDismissDevToolbar,
+  mockSetDevToolbarOpen,
+  mockUseDevToolbar,
+} = vi.hoisted(() => ({
+  mockSetTheme: vi.fn(),
+  mockSetLastRoute: vi.fn(),
+  mockToggleFeaturePreviewModal: vi.fn(),
+  mockEnableToolbar: vi.fn(),
+  mockDismissDevToolbar: vi.fn(),
+  mockSetDevToolbarOpen: vi.fn(),
+  mockUseDevToolbar: vi.fn(() => ({
+    isAvailable: false,
+    isEnabled: false,
+    isOpen: false,
+    setIsOpen: mockSetDevToolbarOpen,
+    enableToolbar: mockEnableToolbar,
+    dismissToolbar: mockDismissDevToolbar,
+    events: [],
+    setEvents: vi.fn(),
+  })),
 }))
 
-vi.mock('next/link', () => ({
-  default: ({
-    href,
-    children,
-    onClick,
-  }: {
-    href: string
-    children: ReactNode
-    onClick?: MouseEventHandler<HTMLAnchorElement>
-  }) => (
-    <a href={href} onClick={onClick}>
-      {children}
-    </a>
-  ),
-}))
+const renderLocalDropdown = (initialUrl = '/project/default/editor') =>
+  customRender(<LocalDropdown />, { initialUrl })
 
 vi.mock('next-themes', () => ({
   useTheme: () => ({
@@ -62,15 +61,22 @@ vi.mock('./App/FeaturePreview/FeaturePreviewContext', () => ({
 
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => vi.fn() }))
 
-vi.mock('ui', async () => {
+vi.mock('dev-tools', () => ({
+  useDevToolbar: () => mockUseDevToolbar(),
+}))
+
+vi.mock('ui', async (importOriginal) => {
   const React = await import('react')
 
   return {
+    ...(await importOriginal<typeof import('ui')>()),
     Button: ({
       children,
       ...props
     }: React.ButtonHTMLAttributes<HTMLButtonElement> & { children?: ReactNode }) => (
-      <button {...props}>{children}</button>
+      <button tabIndex={0} {...props}>
+        {children}
+      </button>
     ),
     cn: (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(' '),
     DropdownMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -92,6 +98,7 @@ vi.mock('ui', async () => {
         <div>{children}</div>
       ) : (
         <button
+          tabIndex={0}
           onClick={() => {
             onClick?.()
             onSelect?.()
@@ -101,6 +108,19 @@ vi.mock('ui', async () => {
         </button>
       ),
     DropdownMenuLabel: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+    DropdownMenuCheckboxItem: ({
+      children,
+      checked,
+      onCheckedChange,
+    }: {
+      children: ReactNode
+      checked?: boolean
+      onCheckedChange?: (checked: boolean) => void
+    }) => (
+      <button tabIndex={0} onClick={() => onCheckedChange?.(!checked)}>
+        {children}
+      </button>
+    ),
     DropdownMenuSeparator: () => <hr />,
     DropdownMenuRadioGroup: ({
       children,
@@ -125,7 +145,11 @@ vi.mock('ui', async () => {
     }: {
       children: ReactNode
       onClick?: () => void
-    }) => <button onClick={onClick}>{children}</button>,
+    }) => (
+      <button tabIndex={0} onClick={onClick}>
+        {children}
+      </button>
+    ),
     Tooltip: ({ children }: { children: ReactNode }) => <div>{children}</div>,
     TooltipContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
     TooltipTrigger: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -137,22 +161,82 @@ vi.mock('ui', async () => {
 })
 
 describe('LocalDropdown', () => {
+  beforeEach(() => {
+    mockUseDevToolbar.mockReturnValue({
+      isAvailable: false,
+      isEnabled: false,
+      isOpen: false,
+      setIsOpen: mockSetDevToolbarOpen,
+      enableToolbar: mockEnableToolbar,
+      dismissToolbar: mockDismissDevToolbar,
+      events: [],
+      setEvents: vi.fn(),
+    })
+  })
+
   it('shows Preferences, removes Command menu, and keeps theme controls wired', async () => {
     const user = userEvent.setup()
 
-    render(<LocalDropdown />)
+    renderLocalDropdown('/project/default/editor?schema=public#keys')
 
     expect(screen.getByText('Preferences')).toBeInTheDocument()
     expect(screen.queryByText('Command menu')).not.toBeInTheDocument()
     expect(screen.getByText('Theme')).toBeInTheDocument()
+    expect(screen.queryByText('Dev toolbar')).not.toBeInTheDocument()
 
     await user.click(screen.getByText('Preferences'))
-    expect(mockSetLastRoute).toHaveBeenCalledWith('/project/default/editor')
+    expect(mockSetLastRoute).toHaveBeenCalledWith('/project/default/editor?schema=public#keys')
 
     await user.click(screen.getByText('Feature previews'))
     expect(mockToggleFeaturePreviewModal).toHaveBeenCalledWith(true)
 
     await user.click(screen.getByText('Light'))
     expect(mockSetTheme).toHaveBeenCalledWith('light')
+  })
+
+  it('toggles Dev toolbar visibility from the menu', async () => {
+    mockUseDevToolbar.mockReturnValue({
+      isAvailable: true,
+      isEnabled: false,
+      isOpen: false,
+      setIsOpen: mockSetDevToolbarOpen,
+      enableToolbar: mockEnableToolbar,
+      dismissToolbar: mockDismissDevToolbar,
+      events: [],
+      setEvents: vi.fn(),
+    })
+
+    const user = userEvent.setup()
+
+    renderLocalDropdown()
+
+    expect(screen.getByText('Local tools')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Dev toolbar' }))
+
+    expect(mockEnableToolbar).toHaveBeenCalled()
+    expect(mockDismissDevToolbar).not.toHaveBeenCalled()
+  })
+
+  it('hides Dev toolbar from the menu when toggled off', async () => {
+    mockUseDevToolbar.mockReturnValue({
+      isAvailable: true,
+      isEnabled: true,
+      isOpen: false,
+      setIsOpen: mockSetDevToolbarOpen,
+      enableToolbar: mockEnableToolbar,
+      dismissToolbar: mockDismissDevToolbar,
+      events: [],
+      setEvents: vi.fn(),
+    })
+
+    const user = userEvent.setup()
+
+    renderLocalDropdown()
+
+    await user.click(screen.getByRole('button', { name: 'Dev toolbar' }))
+
+    expect(mockDismissDevToolbar).toHaveBeenCalled()
+    expect(mockEnableToolbar).not.toHaveBeenCalled()
   })
 })

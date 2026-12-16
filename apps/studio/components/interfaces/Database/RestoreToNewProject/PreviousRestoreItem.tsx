@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
-import Link from 'next/link'
-import { TimestampInfo } from 'ui-patterns'
+import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { StatusBadge } from './StatusBadge'
 import { CloneStatus } from '@/data/projects/clone-status-query'
@@ -26,7 +26,8 @@ export const PreviousRestoreItem = ({ clone }: { clone: CloneStatus['clones'][nu
   } else {
     return (
       <Link
-        href={`/project/${clone.target_project?.ref ?? '_'}`}
+        to="/project/$ref"
+        params={{ ref: clone.target_project?.ref ?? '_' }}
         className="grid grid-cols-4 gap-2 text-sm p-4 group"
       >
         <div className="min-w-24 truncate">{clone.target_project?.name ?? 'Unknown project'}</div>

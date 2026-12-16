@@ -1,36 +1,25 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardFooter,
-  Form,
-  FormControl,
-  FormField,
-  Switch,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from 'ui'
+import { Button, Card, CardContent, CardFooter, Form, FormControl, FormField, Switch } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
+import { PageContainer } from 'ui-patterns/PageContainer'
+import { PageSection } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { z } from 'zod'
 
-import { ScaffoldContainer, ScaffoldSection } from '@/components/layouts/Scaffold'
-import AlertError from '@/components/ui/AlertError'
-import { InlineLink } from '@/components/ui/InlineLink'
-import NoPermission from '@/components/ui/NoPermission'
+import { AlertError } from '@/components/ui/AlertError'
+import { NoPermission } from '@/components/ui/NoPermission'
 import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
 import { useOrganizationMfaToggleMutation } from '@/data/organizations/organization-mfa-mutation'
 import { useOrganizationMfaQuery } from '@/data/organizations/organization-mfa-query'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useProfile } from '@/lib/profile'
 import { useTrack } from '@/lib/telemetry/track'
 
@@ -41,15 +30,19 @@ const schema = z.object({
 export const SecuritySettings = () => {
   const { slug } = useParams()
   const { profile } = useProfile()
-  const { data: members } = useOrganizationMembersQuery({ slug })
+  const {
+    data: members,
+    error: membersError,
+    isPending: isLoadingMembers,
+    isError: isMembersError,
+    isSuccess: isSuccessMembers,
+  } = useOrganizationMembersQuery({ slug })
 
-  const { can: canReadMfaConfig, isLoading: isLoadingPermissions } = useAsyncCheckPermissions(
-    PermissionAction.READ,
-    'organizations'
+  const { can: canReadMfaConfig, isLoading: isLoadingPermissions } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.CONFIG_READ
   )
-  const { can: canUpdateMfaConfig } = useAsyncCheckPermissions(
-    PermissionAction.UPDATE,
-    'organizations'
+  const { can: canUpdateMfaConfig } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.ORGANIZATION.CONFIG_WRITE
   )
   const track = useTrack()
 
@@ -89,7 +82,19 @@ export const SecuritySettings = () => {
   }, [mfaConfig, form])
 
   const hasMFAEnabled =
-    members?.find((member) => member.primary_email == profile?.primary_email)?.mfa_enabled || false
+    members?.find((member) => member.primary_email == profile?.primary_email)?.mfa_enabled ?? false
+
+  const requiresPersonalMfa = isSuccessMembers && canUpdateMfaConfig && !hasMFAEnabled
+
+  const isLoadingMfaEnforcementSettings =
+    isLoadingMfa || isLoadingPermissions || isLoadingEntitlement || isLoadingMembers
+  const hasMfaConfigError = (isErrorMfa || Boolean(mfaError)) && hasAccessToEnforceMfa
+  const canShowMfaEnforcementForm =
+    isSuccessMfa && hasAccessToEnforceMfa && isSuccessMembers && !requiresPersonalMfa
+  const isMfaEnforcementSwitchDisabled =
+    !hasAccessToEnforceMfa || !canUpdateMfaConfig || isUpdatingMfa
+  const isSaveMfaEnforcementDisabled =
+    isMfaEnforcementSwitchDisabled || isLoadingMfa || !form.formState.isDirty
 
   const onSubmit = (values: { enforceMfa: boolean }) => {
     if (!slug || !hasAccessToEnforceMfa) return
@@ -97,8 +102,8 @@ export const SecuritySettings = () => {
   }
 
   return (
-    <ScaffoldContainer size="small" className="px-6 xl:px-10">
-      <ScaffoldSection isFullWidth>
+    <PageContainer size="small">
+      <PageSection>
         {!hasAccessToEnforceMfa && !isLoadingEntitlement ? (
           <UpgradeToPro
             source="organizationMfa"
@@ -108,7 +113,7 @@ export const SecuritySettings = () => {
           />
         ) : (
           <>
-            {isLoadingMfa || isLoadingPermissions || isLoadingEntitlement ? (
+            {isLoadingMfaEnforcementSettings ? (
               <Card>
                 <CardContent>
                   <GenericSkeletonLoader />
@@ -116,13 +121,31 @@ export const SecuritySettings = () => {
               </Card>
             ) : !canReadMfaConfig ? (
               <NoPermission resourceText="view organization security settings" />
-            ) : null}
+            ) : (
+              requiresPersonalMfa && (
+                <Admonition
+                  type="note"
+                  layout="horizontal"
+                  title="Enable MFA on your account first"
+                  description="You need to set up multi-factor authentication (MFA) on your own account before you can enforce it on your organization."
+                  actions={
+                    <Button asChild>
+                      <Link to="/account/security">Set up MFA</Link>
+                    </Button>
+                  }
+                />
+              )
+            )}
 
-            {(isErrorMfa || mfaError) && hasAccessToEnforceMfa && (
+            {isMembersError && (
+              <AlertError error={membersError} subject="Failed to retrieve organization members" />
+            )}
+
+            {hasMfaConfigError && (
               <AlertError error={mfaError} subject="Failed to retrieve MFA enforcement status" />
             )}
 
-            {isSuccessMfa && hasAccessToEnforceMfa && (
+            {canShowMfaEnforcementForm && (
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)}>
                   <Card>
@@ -133,36 +156,16 @@ export const SecuritySettings = () => {
                         render={({ field }) => (
                           <FormItemLayout
                             layout="flex-row-reverse"
+                            className="justify-between"
                             label="Require MFA to access organization"
                             description="Team members must have MFA enabled and a valid MFA session to access the organization and any projects."
                           >
                             <FormControl>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Switch
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                    disabled={
-                                      !hasAccessToEnforceMfa ||
-                                      !canUpdateMfaConfig ||
-                                      !hasMFAEnabled ||
-                                      isUpdatingMfa
-                                    }
-                                  />
-                                </TooltipTrigger>
-                                {(!canUpdateMfaConfig || !hasMFAEnabled) && (
-                                  <TooltipContent side="bottom">
-                                    {!canUpdateMfaConfig ? (
-                                      "You don't have permission to update MFA settings"
-                                    ) : (
-                                      <>
-                                        <InlineLink href="/account/security">Enable MFA</InlineLink>{' '}
-                                        on your own account first
-                                      </>
-                                    )}
-                                  </TooltipContent>
-                                )}
-                              </Tooltip>
+                              <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                disabled={isMfaEnforcementSwitchDisabled}
+                              />
                             </FormControl>
                           </FormItemLayout>
                         )}
@@ -171,7 +174,6 @@ export const SecuritySettings = () => {
                     <CardFooter className="justify-end space-x-2">
                       {form.formState.isDirty && (
                         <Button
-                          variant="default"
                           disabled={isLoadingMfa || isUpdatingMfa}
                           onClick={() =>
                             form.reset({ enforceMfa: hasAccessToEnforceMfa ? mfaConfig : false })
@@ -183,16 +185,10 @@ export const SecuritySettings = () => {
                       <Button
                         variant="primary"
                         type="submit"
-                        disabled={
-                          !hasAccessToEnforceMfa ||
-                          !canUpdateMfaConfig ||
-                          isUpdatingMfa ||
-                          isLoadingMfa ||
-                          !form.formState.isDirty
-                        }
+                        disabled={isSaveMfaEnforcementDisabled}
                         loading={isUpdatingMfa}
                       >
-                        Save changes
+                        Save
                       </Button>
                     </CardFooter>
                   </Card>
@@ -201,7 +197,7 @@ export const SecuritySettings = () => {
             )}
           </>
         )}
-      </ScaffoldSection>
-    </ScaffoldContainer>
+      </PageSection>
+    </PageContainer>
   )
 }

@@ -21,16 +21,17 @@ import { useOnRowsChange } from './Grid.utils'
 import { GridError } from './GridError'
 import { useTableFilter } from '@/components/grid/hooks/useTableFilter'
 import { handleCellKeyDown } from '@/components/grid/SupabaseGrid.utils'
+import { getStableRowIdentifiers } from '@/components/grid/utils/queueOperationUtils'
 import { formatForeignKeys } from '@/components/interfaces/TableGridEditor/SidePanelEditor/ForeignKeySelector/ForeignKeySelector.utils'
 import { useForeignKeyConstraintsQuery } from '@/data/database/foreign-key-constraints-query'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import { isTableLike } from '@/data/table-editor/table-editor-types'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useCsvFileDrop } from '@/hooks/ui/useCsvFileDrop'
+import type { StudioError } from '@/lib/errors/studio-errors'
 import { useTrack } from '@/lib/telemetry/track'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
-import { ResponseError } from '@/types'
 
 const rowKeyGetter = (row: SupaRow) => {
   return row?.idx ?? -1
@@ -38,7 +39,7 @@ const rowKeyGetter = (row: SupaRow) => {
 
 interface IGrid extends GridProps {
   rows: SupaRow[]
-  error: ResponseError | null
+  error: StudioError | null
   isDisabled?: boolean
   isLoading: boolean
   isSuccess: boolean
@@ -166,7 +167,7 @@ export const Grid = memo(
               // Check if this cell has pending changes
               const isDirty = tableEditorSnap.hasPendingCellChange(
                 snap.table.id,
-                rowIdentifiers,
+                getStableRowIdentifiers(row, rowIdentifiers),
                 col.key
               )
               return isDirty ? 'rdg-cell--dirty' : undefined
@@ -299,11 +300,7 @@ export const Grid = memo(
                     <div className="flex flex-col items-center justify-center">
                       <p className="text-sm text-light">This page does not have any data</p>
                       <div className="flex items-center space-x-2 mt-4">
-                        <Button
-                          variant="default"
-                          className="pointer-events-auto"
-                          onClick={() => snap.setPage(1)}
-                        >
+                        <Button className="pointer-events-auto" onClick={() => snap.setPage(1)}>
                           Head back to first page
                         </Button>
                       </div>
@@ -312,7 +309,9 @@ export const Grid = memo(
                     <div
                       className={cn(
                         'flex flex-col items-center justify-center w-full h-full mt-9 transition',
-                        isTableEmpty && isDraggedOver && 'border-2 border-dashed border-brand'
+                        isTableEmpty &&
+                          isDraggedOver &&
+                          'border-2 border-dashed border-primary-bright'
                       )}
                     >
                       <p className="text-sm text-light pointer-events-auto">This table is empty</p>
@@ -326,7 +325,6 @@ export const Grid = memo(
                       ) : canImportData ? (
                         <div className="flex flex-col items-center gap-4 mt-4">
                           <Button
-                            variant="default"
                             className="pointer-events-auto"
                             onClick={() => {
                               tableEditorSnap.onImportData()
@@ -347,11 +345,7 @@ export const Grid = memo(
                         The filters applied have returned no results from this table
                       </p>
                       <div className="flex items-center space-x-2 mt-4">
-                        <Button
-                          variant="default"
-                          className="pointer-events-auto"
-                          onClick={() => removeAllFilters()}
-                        >
+                        <Button className="pointer-events-auto" onClick={() => removeAllFilters()}>
                           Remove all filters
                         </Button>
                       </div>
@@ -428,6 +422,7 @@ export const Grid = memo(
                       rows: rows ?? [],
                       columns: snap.table.columns,
                       onRowsChange,
+                      sensitiveDataColumns: snap.sensitiveDataColumns,
                     })
                   }
                 />
