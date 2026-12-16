@@ -47,6 +47,8 @@ A presence key is limited to 1,024 bytes on every plan. You can't change the lim
 
 When the key is larger than the limit, Realtime refuses the Channel join and the WebSocket connection stays open. The join reply has a `reason` that starts with `PresenceKeyTooLarge`.
 
+To recover, shorten the presence key or use a different key. Then join the Channel again.
+
 ## Limit errors
 
 When you exceed a limit, errors appear in the following places:
