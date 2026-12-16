@@ -1,8 +1,11 @@
 import { act, renderHook } from '@testing-library/react'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { parseSpreadsheet, parseSpreadsheetText } from './SpreadsheetImport.utils'
 import { useSpreadsheetImport } from './useSpreadsheetImport'
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 
 vi.mock('./SpreadsheetImport.utils', () => ({
   parseSpreadsheet: vi.fn(),
@@ -204,6 +207,87 @@ describe('useSpreadsheetImport', () => {
     expect(result.current.state).toMatchObject({
       _tag: 'file_parsed',
       data: { rows: [{ name: 'uploaded' }] },
+    })
+  })
+
+  test('identifies file errors when pasted text is active', async () => {
+    const pendingFile = deferred<Awaited<ReturnType<typeof parseSpreadsheet>>>()
+    vi.mocked(parseSpreadsheet).mockReturnValueOnce(pendingFile.promise)
+    vi.mocked(parseSpreadsheetText).mockResolvedValueOnce(textResult('pasted'))
+    const { result } = renderHook(() => useSpreadsheetImport({ debounceDuration: 250 }))
+
+    act(() => {
+      void result.current.handleUploadFile(csvFile('uploaded'))
+    })
+    act(() => result.current.handleSwitchTab())
+    await act(async () => {
+      void result.current.handleInputText('name\npasted')
+      await vi.advanceTimersByTimeAsync(250)
+    })
+    await act(async () => {
+      pendingFile.resolve({
+        ...fileResult('uploaded'),
+        errors: [
+          {
+            type: 'FieldMismatch',
+            code: 'TooFewFields',
+            message: 'Too few fields',
+            row: 0,
+            data: { name: 'uploaded' },
+          },
+        ],
+      })
+      await pendingFile.promise
+    })
+
+    expect(result.current.state._tag).toBe('text_parsed')
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Upload CSV'))
+    expect(toast.error).toHaveBeenCalledTimes(1)
+    act(() => result.current.handleSwitchTab())
+    expect(result.current.state).toMatchObject({
+      _tag: 'file_parsed',
+      errors: [{ code: 'TooFewFields' }],
+    })
+  })
+
+  test('identifies pasted text errors when the file tab is active', async () => {
+    const pendingText = deferred<Awaited<ReturnType<typeof parseSpreadsheetText>>>()
+    vi.mocked(parseSpreadsheetText).mockReturnValueOnce(pendingText.promise)
+    vi.mocked(parseSpreadsheet).mockResolvedValueOnce(fileResult('uploaded'))
+    const { result } = renderHook(() => useSpreadsheetImport({ debounceDuration: 250 }))
+
+    act(() => result.current.handleSwitchTab())
+    await act(async () => {
+      void result.current.handleInputText('name\npasted')
+      await vi.advanceTimersByTimeAsync(250)
+    })
+    act(() => result.current.handleSwitchTab())
+    await act(async () => {
+      await result.current.handleUploadFile(csvFile('uploaded'))
+    })
+    await act(async () => {
+      pendingText.resolve({
+        ...textResult('pasted'),
+        errors: [
+          {
+            type: 'FieldMismatch',
+            code: 'TooFewFields',
+            message: 'Too few fields',
+            row: 0,
+            data: { name: 'pasted' },
+          },
+        ],
+      })
+      await pendingText.promise
+    })
+
+    expect(result.current.state._tag).toBe('file_parsed')
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Paste text'))
+    expect(toast.error).toHaveBeenCalledTimes(1)
+    act(() => result.current.handleSwitchTab())
+    expect(result.current.state).toMatchObject({
+      _tag: 'text_parsed',
+      errors: [{ code: 'TooFewFields' }],
     })
   })
 })
