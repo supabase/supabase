@@ -111,6 +111,16 @@ for bucket in $(rclone lsf platform: | tr -d '/'); do
 done
 ```
 
+When you restored your platform database with the [restore guide](/docs/guides/self-hosting/restore-from-platform) before this step, add `--ignore-times` to these commands:
+
+```sh
+rclone copy platform:your-storage-bucket self-hosted:your-storage-bucket --ignore-times --progress
+```
+
+The restore also copies the object records, so your self-hosted instance lists every object before any file exists. Without `--ignore-times`, rclone finds the objects in the destination listing, transfers nothing, and reports no error. With the flag, rclone transfers every object each time you run the command.
+
+rclone doesn't copy the `Cache-Control` value of an object by default. To keep it, add `--metadata`. With this flag, rclone also stores the object's creation time in its user metadata.
+
 <Admonition type="note">
 
 For large migrations, consider adding `--transfers 4` to increase parallelism, or `--checkers 8` to speed up the comparison phase. See the [flags documentation](https://rclone.org/flags/) for all options.
@@ -124,6 +134,19 @@ Compare object counts between source and destination:
 ```sh
 rclone size platform:your-storage-bucket && \
 rclone size self-hosted:your-storage-bucket
+```
+
+`rclone size` compares the object listings. After a database restore, the listings match even when no file was copied. To confirm that the files exist, compare the content of the objects:
+
+```sh
+rclone check --download platform:your-storage-bucket self-hosted:your-storage-bucket \
+  --retries 1 --low-level-retries 1
+```
+
+This command downloads every object from both sides, and reports each object that is missing or different. For a large bucket, download a single object instead:
+
+```sh
+rclone cat self-hosted:your-storage-bucket/path/to/object --low-level-retries 1 > /dev/null
 ```
 
 Open Studio on your self-hosted instance and browse the storage buckets to confirm files are accessible.
