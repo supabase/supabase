@@ -177,6 +177,7 @@ export const ExplorerSnippetTab = () => {
       id={id}
       location={{ surface: 'snippet_tab', snippetId: id }}
       variant="viewport"
+      runVariant="primary"
       isReadOnly={!canEdit}
       title={snippet.name}
       toolbarTitle={

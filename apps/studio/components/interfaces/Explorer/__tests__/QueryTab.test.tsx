@@ -292,7 +292,7 @@ describe('QueryTab save as snippet', () => {
       createMockProfileContext()
     )
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Save query' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Save as snippet' }))
 
     await waitFor(() => expect(saves).toHaveLength(1), { timeout: 3000 })
@@ -311,7 +311,7 @@ describe('QueryTab save as snippet', () => {
       createMockProfileContext()
     )
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Save query' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('menuitem', { name: 'Add to new notebook' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: 'Save as snippet' })).not.toBeInTheDocument()
   })

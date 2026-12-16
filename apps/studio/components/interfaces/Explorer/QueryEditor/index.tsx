@@ -34,7 +34,7 @@ import { type QueryDisplay, type QueryResult } from '../types'
 import { DisplaySettingsButton } from './DisplaySettingsButton'
 import { QueryResultFooter } from './QueryResultFooter'
 import { QueryResultRenderer } from './QueryResultRenderer'
-import { QueryRunButton } from './QueryRunButton'
+import { QueryRunButton, type QueryRunVariant } from './QueryRunButton'
 import { QuerySourceMenu } from './QuerySourceMenu'
 import { useQueryEditorAi } from './useQueryEditorAi'
 import { LegacyLogsRewriteBanner } from '@/components/interfaces/Settings/Logs/LegacyLogsRewriteBanner'
@@ -145,6 +145,8 @@ type QueryEditorProps = {
   onShowQueryChange: (showQuery: boolean) => void
   /** Disables editor run actions and hides the toolbar run button (e.g. while an external confirm footer owns the run). */
   isRunDisabled?: boolean
+  /** Weight of the Run button. A tab whose main action is this query makes it primary. */
+  runVariant?: QueryRunVariant
   /** Set while the query runs outside this editor (e.g. an approved Assistant tool call). */
   isExternallyExecuting?: boolean
   onTitleChange?: (title: string) => void
@@ -183,6 +185,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
     showQuery,
     onShowQueryChange,
     isRunDisabled = false,
+    runVariant = 'default',
     isExternallyExecuting = false,
     onTitleChange,
     onSqlChange,
@@ -668,6 +671,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
                 isExecuting={isExecuting}
                 disabled={isBusy || pendingProposal !== null || sql.trim().length === 0}
                 hasSelection={showQuery && hasSelection}
+                variant={runVariant}
                 onRun={() => handleRunQuery({ rawSql: sql })}
                 onRunSelected={() => {
                   const editorInstance = editorInstanceRef.current

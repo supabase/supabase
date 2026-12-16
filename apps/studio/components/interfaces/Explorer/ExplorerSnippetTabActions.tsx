@@ -39,7 +39,6 @@ export const ExplorerSnippetTabActions = ({
   return (
     <>
       <SavingIndicator id={id} />
-      {isManualSaveEnabled && canEdit && <SqlSaveButton id={id} />}
       <ExplorerQueryMoreMenu
         onPrettify={onPrettify}
         preferences={
@@ -67,6 +66,7 @@ export const ExplorerSnippetTabActions = ({
       >
         <AddToNotebookMenuItems query={{ title: name, sql }} />
       </ExplorerQueryMoreMenu>
+      {isManualSaveEnabled && canEdit && <SqlSaveButton id={id} className="ml-1" />}
     </>
   )
 }

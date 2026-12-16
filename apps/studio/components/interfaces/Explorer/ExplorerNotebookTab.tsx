@@ -438,18 +438,6 @@ export const ExplorerNotebookTab = () => {
           >
             Analyze
           </ExplorerToolbarAction>
-          <ShortcutTooltip
-            side="bottom"
-            shortcutId={SHORTCUT_IDS.EXPLORER_NOTEBOOK_SAVE}
-            label="Save changes"
-          >
-            <ExplorerToolbarAction
-              aria-label="Save changes"
-              icon={<SaveIcon size={16} strokeWidth={2} />}
-              loading={isUpdating}
-              onClick={handleSaveNotebook}
-            />
-          </ShortcutTooltip>
           <ExplorerToolbarActions>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -496,9 +484,27 @@ export const ExplorerNotebookTab = () => {
               </DropdownMenuContent>
             </DropdownMenu>
           </ExplorerToolbarActions>
+          <ShortcutTooltip
+            side="bottom"
+            shortcutId={SHORTCUT_IDS.EXPLORER_NOTEBOOK_SAVE}
+            label="Save changes"
+          >
+            <Button
+              type="button"
+              variant="default"
+              size="tiny"
+              className="ml-1"
+              aria-label="Save changes"
+              icon={<SaveIcon />}
+              loading={isUpdating}
+              onClick={handleSaveNotebook}
+            >
+              Save
+            </Button>
+          </ShortcutTooltip>
           <ButtonTooltip
             type="button"
-            variant="default"
+            variant="primary"
             size="tiny"
             className="ml-1"
             aria-label="Run notebook"
