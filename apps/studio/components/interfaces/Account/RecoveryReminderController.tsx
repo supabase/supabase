@@ -1,4 +1,4 @@
-import { safeLocalStorage, useAuth, useFeatureFlags, useFlag, useUser } from 'common'
+import { useAuth, useFeatureFlags, useFlag, useUser } from 'common'
 import dayjs from 'dayjs'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -16,11 +16,10 @@ import {
   isRecoveryReminderSnoozed,
   readRecoveryReminderSnooze,
   resetRecoveryReminderSession,
+  writeAccountSecuritySuggestionSnooze,
 } from '@/lib/account-recovery/recovery-reminder'
 import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
-
-const getSuggestionSnoozeKey = (userId: string) => `account-security-suggestion:${userId}`
 
 export const RecoveryReminderController = ({
   href,
@@ -68,7 +67,6 @@ export const RecoveryReminderController = ({
   const candidate = gap ?? (canSuggestPassword ? 'password' : null)
 
   const dismissedGap = useRef<string | null>(null)
-  const suggestionSnoozeFallback = useRef<{ userId: string; expiresAt: number } | null>(null)
   const previousFocus = useRef<HTMLElement | null>(null)
   const isShowing = hasVerifiedSession && reminder?.userId === user?.id
 
@@ -87,23 +85,12 @@ export const RecoveryReminderController = ({
     if (reminder || !candidate || !user?.id) return
 
     const userId = user.id
-    const isSnoozed = () => {
-      if (candidate !== 'password') {
-        return isRecoveryReminderSnoozed(readRecoveryReminderSnooze(userId), candidate)
-      }
-      const fallback = suggestionSnoozeFallback.current
-      const expiresAt =
-        fallback?.userId === userId
-          ? fallback.expiresAt
-          : Number(safeLocalStorage.getItem(getSuggestionSnoozeKey(userId)))
-      return Number.isFinite(expiresAt) && expiresAt > Date.now()
-    }
-    if (isSnoozed()) return
+    if (isRecoveryReminderSnoozed(userId, candidate)) return
 
     const show = () => {
       if (
         dismissedGap.current === `${userId}:${candidate}` ||
-        isSnoozed() ||
+        isRecoveryReminderSnoozed(userId, candidate) ||
         document.querySelector(
           '[role="dialog"]:not([data-state="closed"]), [role="alertdialog"]:not([data-state="closed"]), [role="menu"][data-state="open"]'
         )
@@ -152,12 +139,7 @@ export const RecoveryReminderController = ({
   const dismissSuggestion = () => {
     if (reminder?.gap !== 'password') return
     const { userId } = reminder
-    const key = getSuggestionSnoozeKey(userId)
-    const expiresAt = dayjs().add(30, 'day').valueOf()
-    const value = String(expiresAt)
-    safeLocalStorage.setItem(key, value)
-    suggestionSnoozeFallback.current =
-      safeLocalStorage.getItem(key) === value ? null : { userId, expiresAt }
+    writeAccountSecuritySuggestionSnooze(userId)
     setReminder(null)
   }
 
@@ -166,6 +148,7 @@ export const RecoveryReminderController = ({
       <div className="contents" inert={isShowing}>
         {children}
       </div>
+
       {isShowing && reminder?.gap === 'password' && (
         <RecoveryTakeover
           title={ACCOUNT_SECURITY_SUGGESTION_TITLE}
@@ -179,6 +162,7 @@ export const RecoveryReminderController = ({
           />
         </RecoveryTakeover>
       )}
+
       {isShowing && reminder && reminder.gap !== 'password' && (
         <RecoveryTakeover restoreFocusTo={previousFocus.current}>
           <RecoveryInterstitial
