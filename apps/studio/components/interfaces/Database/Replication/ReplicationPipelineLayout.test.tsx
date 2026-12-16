@@ -39,7 +39,7 @@ const renderLayout = (children?: ReactNode, queryClient?: QueryClient, clusterId
     {
       queryClient,
       initialUrl: '/project/default/database/pipelines/42',
-      nuqs: { searchParams: clusterId ? { cluster_id: clusterId } : undefined },
+      nuqs: { hasMemory: true, searchParams: clusterId ? { cluster_id: clusterId } : undefined },
     }
   )
 
@@ -243,6 +243,32 @@ describe('ReplicationPipelineLayout', () => {
     expect(await screen.findByText(label)).toBeVisible()
     expect(screen.getByText(code)).toBeVisible()
     expect(screen.queryByText('Pipeline region:')).not.toBeInTheDocument()
+  })
+
+  test('shows configuration from the pipeline cluster and opens the existing editor', async () => {
+    const user = userEvent.setup()
+    mockStatus('stopped')
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines/:pipeline_id',
+      response: ({ request }) => {
+        const isIreland = new URL(request.url).searchParams.get('cluster_id') === 'eu-west-1'
+        return HttpResponse.json<PipelineResponse>({
+          ...PIPELINE,
+          config: { publication_name: isIreland ? 'ireland_publication' : 'default_publication' },
+        })
+      },
+    })
+
+    renderLayout(undefined, undefined, 'eu-west-1')
+
+    expect(await screen.findByRole('heading', { name: 'Configuration' })).toBeVisible()
+    expect(screen.getByText('ireland_publication')).toBeVisible()
+    expect(screen.queryByText('default_publication')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Edit pipeline' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: 'Edit pipeline' })).toBeVisible()
   })
 
   test.each(['started', 'stopped', 'failed'] as const)(

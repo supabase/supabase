@@ -20,6 +20,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
   Button,
+  Card,
+  CardContent,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -37,6 +39,14 @@ import {
   PageHeaderSummary,
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
+import {
+  PageSection,
+  PageSectionAside,
+  PageSectionContent,
+  PageSectionMeta,
+  PageSectionSummary,
+  PageSectionTitle,
+} from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { DeleteDestination } from './DeleteDestination'
@@ -56,6 +66,10 @@ import {
   canModifyDestination,
   getReplicationDestinationType,
 } from './ReplicationDiagram/Nodes.utils'
+import {
+  PIPELINE_DETAIL_GRID_CLASS_NAME,
+  PipelineDetailItem,
+} from './ReplicationPipelineStatus/PipelineDetailItem'
 import { UnknownDestinationNotice } from './UnknownDestinationNotice'
 import { UpdateVersionModal } from './UpdateVersionModal'
 import { useReplicationClusters } from './useReplicationClusters'
@@ -194,6 +208,10 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   const canRestart =
     canModify && canUseMenuActions && !isPipelineRequestPending && primaryAction !== 'restart'
   const canStop = canUseMenuActions && !isPipelineRequestPending && primaryAction !== 'stop'
+
+  const handleEditPipeline = () => {
+    if (pipeline !== undefined) setEdit(pipeline.destination_id)
+  }
 
   const onLifecycleAction = async (action?: LifecycleAction) => {
     const resolvedAction = action ?? primaryAction
@@ -438,9 +456,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
                       <DropdownMenuItem
                         className="gap-x-2"
                         disabled={pipeline === undefined}
-                        onClick={() => {
-                          if (pipeline !== undefined) setEdit(pipeline.destination_id)
-                        }}
+                        onClick={handleEditPipeline}
                       >
                         <EditIcon size={14} />
                         <span>Edit pipeline</span>
@@ -485,6 +501,44 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
       )}
 
       {!isUnknownDestination && (canModify || pipelineError) && children}
+
+      {canModify && pipeline !== undefined && (
+        <PageContainer size="large">
+          <PageSection>
+            <PageSectionMeta>
+              <PageSectionSummary>
+                <PageSectionTitle>Configuration</PageSectionTitle>
+              </PageSectionSummary>
+              <PageSectionAside>
+                <Button
+                  variant="default"
+                  icon={<EditIcon />}
+                  disabled={isPipelineRequestPending || isTransitioning}
+                  onClick={handleEditPipeline}
+                >
+                  Edit pipeline
+                </Button>
+              </PageSectionAside>
+            </PageSectionMeta>
+
+            <PageSectionContent>
+              <Card>
+                <CardContent className="pb-5">
+                  <dl className={PIPELINE_DETAIL_GRID_CLASS_NAME}>
+                    <PipelineDetailItem label="Destination">
+                      {pipeline.destination_name}
+                    </PipelineDetailItem>
+                    <PipelineDetailItem label="Source">{pipeline.source_name}</PipelineDetailItem>
+                    <PipelineDetailItem label="Publication">
+                      {pipeline.config.publication_name}
+                    </PipelineDetailItem>
+                  </dl>
+                </CardContent>
+              </Card>
+            </PageSectionContent>
+          </PageSection>
+        </PageContainer>
+      )}
 
       <DestinationPanel clusterId={clusterId} />
 
