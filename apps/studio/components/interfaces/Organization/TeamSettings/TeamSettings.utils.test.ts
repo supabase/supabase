@@ -93,9 +93,5 @@ describe('matchesOrgRole', () => {
       expect(matchesOrgRole(noRole, [noAccessId], orgRoles)).toBe(true)
       expect(matchesOrgRole(noRole, [developerId], orgRoles)).toBe(false)
     })
-
-    it('does not match a pending invite with no role ids to the No-access filter', () => {
-      expect(matchesOrgRole({ role_ids: [], invited_id: 1 }, [noAccessId], orgRoles)).toBe(false)
-    })
   })
 })

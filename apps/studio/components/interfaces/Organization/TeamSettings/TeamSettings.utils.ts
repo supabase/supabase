@@ -28,10 +28,10 @@ export const hasMultipleOwners = (
  * load, or when the org's plan has no No-access role (Free and Pro).
  */
 export const getMemberRoleIds = (
-  member: Pick<OrganizationMember, 'role_ids' | 'invited_id'>,
+  member: Pick<OrganizationMember, 'role_ids'>,
   roles?: OrganizationRolesResponse
 ) => {
-  if (member.role_ids.length > 0 || member.invited_id) return member.role_ids
+  if (member.role_ids.length > 0) return member.role_ids
   const noAccessRole = roles?.org_scoped_roles.find((role) => role.name === 'No-access')
   return noAccessRole ? [noAccessRole.id] : []
 }
@@ -88,7 +88,7 @@ export const matchesMfaFilter = (
 }
 
 export const matchesOrgRole = (
-  member: Pick<OrganizationMember, 'role_ids' | 'invited_id'>,
+  member: Pick<OrganizationMember, 'role_ids'>,
   roleIds: number[],
   roles?: OrganizationRolesResponse
 ) => {
