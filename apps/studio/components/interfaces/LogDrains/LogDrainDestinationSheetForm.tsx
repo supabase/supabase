@@ -402,6 +402,16 @@ export function LogDrainDestinationSheetForm({
     form.clearErrors('headerEntries')
   }, [form, mode, open, type])
 
+  // Destination types share field names such as `api_key` and `region`, so a type change
+  // resets every provider field to keep one provider's credentials from reaching another.
+  const handleTypeChange = (nextType: LogDrainDestinationFormValues['type']) => {
+    const { name, description } = form.getValues()
+    form.reset()
+    form.setValue('name', name)
+    form.setValue('description', description)
+    form.setValue('type', nextType)
+  }
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent showClose={false} size="lg" className="overflow-y-auto flex flex-col">
@@ -430,310 +440,154 @@ export function LogDrainDestinationSheetForm({
                 })(e)
               }}
             >
-              <div className="space-y-8 px-content">
-                <LogDrainFormItem
-                  value="name"
-                  placeholder="My Destination"
-                  label="Name"
-                  formControl={form.control}
-                />
-                <LogDrainFormItem
-                  value="description"
-                  placeholder="Optional description"
-                  label="Description"
-                  formControl={form.control}
-                />
-                {mode === 'create' && (
-                  <FormItemLayout
-                    layout="horizontal"
-                    label="Type"
-                    description={LOG_DRAIN_TYPES.find((t) => t.value === type)?.description || ''}
-                  >
-                    <Select
-                      defaultValue={defaultType}
-                      value={type}
-                      onValueChange={(v: LogDrainDestinationFormValues['type']) =>
-                        form.setValue('type', v)
-                      }
+              <fieldset disabled={isLoading} className="contents">
+                <div className="space-y-8 px-content">
+                  <LogDrainFormItem
+                    value="name"
+                    placeholder="My Destination"
+                    label="Name"
+                    formControl={form.control}
+                  />
+                  <LogDrainFormItem
+                    value="description"
+                    placeholder="Optional description"
+                    label="Description"
+                    formControl={form.control}
+                  />
+                  {mode === 'create' && (
+                    <FormItemLayout
+                      layout="horizontal"
+                      label="Type"
+                      description={LOG_DRAIN_TYPES.find((t) => t.value === type)?.description || ''}
                     >
-                      <SelectTrigger>
-                        {LOG_DRAIN_TYPES.find((t) => t.value === type)?.name}
-                      </SelectTrigger>
-                      <SelectContent>
-                        {enabledLogDrainTypes.map((type) => (
-                          <SelectItem
-                            value={type.value}
-                            key={type.value}
-                            id={type.value}
-                            className="text-left"
-                          >
-                            {type.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormItemLayout>
-                )}
-              </div>
+                      <Select
+                        defaultValue={defaultType}
+                        value={type}
+                        onValueChange={handleTypeChange}
+                      >
+                        <SelectTrigger>
+                          {LOG_DRAIN_TYPES.find((t) => t.value === type)?.name}
+                        </SelectTrigger>
+                        <SelectContent>
+                          {enabledLogDrainTypes.map((type) => (
+                            <SelectItem
+                              value={type.value}
+                              key={type.value}
+                              id={type.value}
+                              className="text-left"
+                            >
+                              {type.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItemLayout>
+                  )}
+                </div>
 
-              <div className="space-y-8 mt-4">
-                {type === 'webhook' && (
-                  <>
-                    <div className="px-content space-y-8">
-                      <LogDrainFormItem
-                        value="url"
-                        label="Endpoint URL"
-                        formControl={form.control}
-                        placeholder="https://example.com/log-drain"
-                      />
+                <div className="space-y-8 mt-4">
+                  {type === 'webhook' && (
+                    <>
+                      <div className="px-content space-y-8">
+                        <LogDrainFormItem
+                          value="url"
+                          label="Endpoint URL"
+                          formControl={form.control}
+                          placeholder="https://example.com/log-drain"
+                        />
+                        <FormField
+                          control={form.control}
+                          name="http"
+                          render={({ field }) => (
+                            <FormItemLayout layout="horizontal" label="HTTP Version">
+                              <FormControl>
+                                <RadioGroupCard
+                                  className="flex gap-2"
+                                  onValueChange={field.onChange}
+                                  value={field.value}
+                                >
+                                  <RadioGroupCardItem value="http1" label="HTTP/1" />
+                                  <RadioGroupCardItem value="http2" label="HTTP/2" />
+                                </RadioGroupCard>
+                              </FormControl>
+                            </FormItemLayout>
+                          )}
+                        />
+                      </div>
+
                       <FormField
                         control={form.control}
-                        name="http"
+                        name="gzip"
                         render={({ field }) => (
-                          <FormItemLayout layout="horizontal" label="HTTP Version">
-                            <FormControl>
-                              <RadioGroupCard
-                                className="flex gap-2"
-                                onValueChange={field.onChange}
-                                value={field.value}
-                              >
-                                <RadioGroupCardItem value="http1" label="HTTP/1" />
-                                <RadioGroupCardItem value="http2" label="HTTP/2" />
-                              </RadioGroupCard>
-                            </FormControl>
-                          </FormItemLayout>
+                          <FormItem className="space-y-2 px-4">
+                            <div className="flex gap-2 items-center">
+                              <FormControl>
+                                <Switch checked={field.value} onCheckedChange={field.onChange} />
+                              </FormControl>
+                              <FormLabel className="text-base">Gzip</FormLabel>
+                              <InfoTooltip align="start">
+                                Gzip compresses logs before sending it to the destination.
+                              </InfoTooltip>
+                            </div>
+                          </FormItem>
                         )}
                       />
-                    </div>
-
-                    <FormField
-                      control={form.control}
-                      name="gzip"
-                      render={({ field }) => (
-                        <FormItem className="space-y-2 px-4">
-                          <div className="flex gap-2 items-center">
-                            <FormControl>
-                              <Switch checked={field.value} onCheckedChange={field.onChange} />
-                            </FormControl>
-                            <FormLabel className="text-base">Gzip</FormLabel>
-                            <InfoTooltip align="start">
-                              Gzip compresses logs before sending it to the destination.
-                            </InfoTooltip>
-                          </div>
-                        </FormItem>
-                      )}
-                    />
-                  </>
-                )}
-                {type === 'datadog' && (
-                  <div className="grid gap-4 px-content">
-                    <LogDrainFormItem
-                      type="password"
-                      value="api_key"
-                      label="API Key"
-                      formControl={form.control}
-                      description={
-                        <>
-                          The API Key obtained from the Datadog dashboard{' '}
-                          <a
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sm underline transition hover:text-foreground"
-                            href="https://app.datadoghq.com/organization-settings/api-keys"
-                          >
-                            here
-                          </a>
-                        </>
-                      }
-                    />
-                    <FormField
-                      name="region"
-                      control={form.control}
-                      render={({ field }) => (
-                        <FormItemLayout
-                          layout="horizontal"
-                          label={'Region'}
-                          description={
-                            <p>
-                              The Datadog region to send logs to. Read more about Datadog regions{' '}
-                              <a
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="underline hover:text-foreground transition"
-                                href="https://docs.datadoghq.com/getting_started/site/#access-the-datadog-site"
-                              >
-                                here
-                              </a>
-                              .
-                            </p>
-                          }
-                        >
-                          <FormControl>
-                            <Select value={field.value} onValueChange={field.onChange}>
-                              <SelectTrigger className="col-span-3">
-                                <SelectValue placeholder="Select a region" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectGroup>
-                                  <SelectLabel>Region</SelectLabel>
-                                  {DATADOG_REGIONS.map((reg) => (
-                                    <SelectItem key={reg.value} value={reg.value}>
-                                      {reg.label}
-                                    </SelectItem>
-                                  ))}
-                                </SelectGroup>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                        </FormItemLayout>
-                      )}
-                    />
-                  </div>
-                )}
-                {type === 'loki' && (
-                  <div className="grid gap-4 px-content">
-                    <LogDrainFormItem
-                      type="url"
-                      value="url"
-                      placeholder="https://my-logs-endpoint.grafana.net/loki/api/v1/push"
-                      label="Loki URL"
-                      formControl={form.control}
-                      description="The Loki HTTP(S) endpoint to send events."
-                    />
-                    <LogDrainFormItem
-                      value="username"
-                      label="Username"
-                      placeholder="123456789"
-                      formControl={form.control}
-                    />
-                    <LogDrainFormItem
-                      type="password"
-                      value="password"
-                      label="Password"
-                      placeholder="glc_ABCD1234567890"
-                      formControl={form.control}
-                    />
-                  </div>
-                )}
-                {type === 'sentry' && (
-                  <div className="grid gap-4 px-content">
-                    <LogDrainFormItem
-                      type="text"
-                      value="dsn"
-                      label="DSN"
-                      placeholder="https://<project_id>@o<organization_id>.ingest.sentry.io/<project_id>"
-                      formControl={form.control}
-                      description={
-                        <>
-                          The DSN obtained from the Sentry dashboard. Read more about DSNs{' '}
-                          <a
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sm underline transition hover:text-foreground"
-                            href="https://docs.sentry.io/concepts/key-terms/dsn-explainer/"
-                          >
-                            here
-                          </a>
-                          .
-                        </>
-                      }
-                    />
-                  </div>
-                )}
-                {type === 's3' && (
-                  <div className="grid gap-4 px-content">
-                    <LogDrainFormItem
-                      value="s3_bucket"
-                      label="S3 Bucket"
-                      placeholder="my-log-bucket"
-                      formControl={form.control}
-                      description="The name of an existing S3 bucket."
-                    />
-                    <LogDrainFormItem
-                      value="storage_region"
-                      label="Region"
-                      placeholder="us-east-1"
-                      formControl={form.control}
-                      description="AWS region where the bucket is located."
-                    />
-                    <LogDrainFormItem
-                      value="access_key_id"
-                      label="Access Key ID"
-                      placeholder="AKIA..."
-                      formControl={form.control}
-                    />
-                    <LogDrainFormItem
-                      type="password"
-                      value="secret_access_key"
-                      label="Secret Access Key"
-                      placeholder="••••••••••••••••"
-                      formControl={form.control}
-                    />
-                    <LogDrainFormItem
-                      type="number"
-                      value="batch_timeout"
-                      label="Batch Timeout (ms)"
-                      placeholder="3000"
-                      formControl={form.control}
-                      description="Recommended 2000–5000ms."
-                    />
-                    <p className="text-xs text-foreground-lighter">
-                      Ensure the account tied to the Access Key ID can write to the specified
-                      bucket.
-                    </p>
-                  </div>
-                )}
-                {type === 'axiom' && (
-                  <div className="grid gap-4 px-content">
-                    <LogDrainFormItem
-                      type="text"
-                      value="dataset_name"
-                      label="Dataset name"
-                      placeholder="dataset"
-                      formControl={form.control}
-                      description="Name of the dataset in Axiom where the logs will be sent."
-                    />
-                    <LogDrainFormItem
-                      type="text"
-                      value="api_token"
-                      label="API Token"
-                      placeholder="xaat-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                      formControl={form.control}
-                      description="Token allowing ingest access to the specified dataset"
-                    />
-                  </div>
-                )}
-                {type === 'otlp' && (
-                  <>
+                    </>
+                  )}
+                  {type === 'datadog' && (
                     <div className="grid gap-4 px-content">
                       <LogDrainFormItem
-                        type="url"
-                        value="endpoint"
-                        label="OTLP Endpoint"
-                        placeholder="https://otlp.example.com:4318/v1/logs"
+                        type="password"
+                        value="api_key"
+                        label="API Key"
                         formControl={form.control}
-                        description="The HTTP endpoint for OTLP log ingestion (typically ends with /v1/logs)"
+                        description={
+                          <>
+                            The API Key obtained from the Datadog dashboard{' '}
+                            <a
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-sm underline transition hover:text-foreground"
+                              href="https://app.datadoghq.com/organization-settings/api-keys"
+                            >
+                              here
+                            </a>
+                          </>
+                        }
                       />
                       <FormField
-                        name="protocol"
+                        name="region"
                         control={form.control}
                         render={({ field }) => (
                           <FormItemLayout
                             layout="horizontal"
-                            label="Protocol"
-                            description="Only HTTP with Protocol Buffers is currently supported"
+                            label={'Region'}
+                            description={
+                              <p>
+                                The Datadog region to send logs to. Read more about Datadog regions{' '}
+                                <a
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="underline hover:text-foreground transition"
+                                  href="https://docs.datadoghq.com/getting_started/site/#access-the-datadog-site"
+                                >
+                                  here
+                                </a>
+                                .
+                              </p>
+                            }
                           >
                             <FormControl>
                               <Select value={field.value} onValueChange={field.onChange}>
                                 <SelectTrigger className="col-span-3">
-                                  <SelectValue placeholder="Select protocol" />
+                                  <SelectValue placeholder="Select a region" />
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectGroup>
-                                    <SelectLabel>Protocol</SelectLabel>
-                                    {OTLP_PROTOCOLS.map((proto) => (
-                                      <SelectItem key={proto.value} value={proto.value}>
-                                        {proto.label}
+                                    <SelectLabel>Region</SelectLabel>
+                                    {DATADOG_REGIONS.map((reg) => (
+                                      <SelectItem key={reg.value} value={reg.value}>
+                                        {reg.label}
                                       </SelectItem>
                                     ))}
                                   </SelectGroup>
@@ -744,301 +598,453 @@ export function LogDrainDestinationSheetForm({
                         )}
                       />
                     </div>
-
-                    <FormField
-                      control={form.control}
-                      name="gzip"
-                      render={({ field }) => (
-                        <FormItem className="space-y-2 px-4">
-                          <div className="flex gap-2 items-center">
-                            <FormControl>
-                              <Switch checked={field.value} onCheckedChange={field.onChange} />
-                            </FormControl>
-                            <FormLabel className="text-base">Gzip Compression</FormLabel>
-                            <InfoTooltip align="start">
-                              Enable gzip compression for log data sent to the OTLP endpoint.
-                            </InfoTooltip>
-                          </div>
-                        </FormItem>
-                      )}
-                    />
-                  </>
-                )}
-                {type === 'last9' && (
-                  <div className="grid gap-4 px-content">
-                    <FormField
-                      name="region"
-                      control={form.control}
-                      render={({ field }) => (
-                        <FormItemLayout
-                          layout="horizontal"
-                          label={'Region'}
-                          description={
-                            <p>
-                              The Last9 region to send logs to. Credentials can be obtained from the
-                              Last9 OTEL integration panel.
-                            </p>
-                          }
-                        >
-                          <FormControl>
-                            <Select value={field.value} onValueChange={field.onChange}>
-                              <SelectTrigger className="col-span-3">
-                                <SelectValue placeholder="Select a region" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectGroup>
-                                  <SelectLabel>Region</SelectLabel>
-                                  {LAST9_REGIONS.map((reg) => (
-                                    <SelectItem key={reg.value} value={reg.value}>
-                                      {reg.label}
-                                    </SelectItem>
-                                  ))}
-                                </SelectGroup>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                        </FormItemLayout>
-                      )}
-                    />
-                    <LogDrainFormItem
-                      type="text"
-                      value="username"
-                      label="Username"
-                      placeholder="username"
-                      formControl={form.control}
-                      description="Username for authentication from Last9 OTEL integration."
-                    />
-                    <LogDrainFormItem
-                      type="password"
-                      value="password"
-                      label="Password"
-                      placeholder="••••••••••••••••"
-                      formControl={form.control}
-                      description="Password for authentication from Last9 OTEL integration."
-                    />
-                  </div>
-                )}
-                {type === 'syslog' && (
-                  <>
+                  )}
+                  {type === 'loki' && (
                     <div className="grid gap-4 px-content">
                       <LogDrainFormItem
-                        value="host"
-                        label="Host"
-                        placeholder="logs.example.com"
+                        type="url"
+                        value="url"
+                        placeholder="https://my-logs-endpoint.grafana.net/loki/api/v1/push"
+                        label="Loki URL"
                         formControl={form.control}
-                        description="Hostname or IP address of the syslog receiver."
+                        description="The Loki HTTP(S) endpoint to send events."
                       />
                       <LogDrainFormItem
-                        type="number"
-                        value="port"
-                        label="Port"
-                        placeholder="514"
+                        value="username"
+                        label="Username"
+                        placeholder="123456789"
                         formControl={form.control}
-                        description="Port of the syslog receiver (0–65535)."
-                      />
-                      <LogDrainFormItem
-                        value="structured_data"
-                        label="Structured Data"
-                        placeholder='[exampleSDID@32473 iut="3" eventSource="Application"]'
-                        formControl={form.control}
-                        description="Static RFC 5424 Structured Data included in every log frame."
                       />
                       <LogDrainFormItem
                         type="password"
-                        value="cipher_key"
-                        label="Cipher Key"
-                        placeholder="••••••••••••••••"
+                        value="password"
+                        label="Password"
+                        placeholder="glc_ABCD1234567890"
                         formControl={form.control}
-                        description="Base64-encoded 32-byte key for AES-256-GCM encryption of the log body."
                       />
                     </div>
-
-                    <FormField
-                      control={form.control}
-                      name="tls"
-                      render={({ field }) => (
-                        <FormItem className="space-y-2 px-4">
-                          <div className="flex gap-2 items-center">
-                            <FormControl>
-                              <Switch checked={field.value} onCheckedChange={field.onChange} />
-                            </FormControl>
-                            <FormLabel className="text-base">TLS</FormLabel>
-                            <InfoTooltip align="start">
-                              Connect via SSL/TLS instead of plain TCP.
-                            </InfoTooltip>
-                          </div>
-                        </FormItem>
-                      )}
-                    />
-
-                    {tls && (
+                  )}
+                  {type === 'sentry' && (
+                    <div className="grid gap-4 px-content">
+                      <LogDrainFormItem
+                        type="text"
+                        value="dsn"
+                        label="DSN"
+                        placeholder="https://<project_id>@o<organization_id>.ingest.sentry.io/<project_id>"
+                        formControl={form.control}
+                        description={
+                          <>
+                            The DSN obtained from the Sentry dashboard. Read more about DSNs{' '}
+                            <a
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-sm underline transition hover:text-foreground"
+                              href="https://docs.sentry.io/concepts/key-terms/dsn-explainer/"
+                            >
+                              here
+                            </a>
+                            .
+                          </>
+                        }
+                      />
+                    </div>
+                  )}
+                  {type === 's3' && (
+                    <div className="grid gap-4 px-content">
+                      <LogDrainFormItem
+                        value="s3_bucket"
+                        label="S3 Bucket"
+                        placeholder="my-log-bucket"
+                        formControl={form.control}
+                        description="The name of an existing S3 bucket."
+                      />
+                      <LogDrainFormItem
+                        value="storage_region"
+                        label="Region"
+                        placeholder="us-east-1"
+                        formControl={form.control}
+                        description="AWS region where the bucket is located."
+                      />
+                      <LogDrainFormItem
+                        value="access_key_id"
+                        label="Access Key ID"
+                        placeholder="AKIA..."
+                        formControl={form.control}
+                      />
+                      <LogDrainFormItem
+                        type="password"
+                        value="secret_access_key"
+                        label="Secret Access Key"
+                        placeholder="••••••••••••••••"
+                        formControl={form.control}
+                      />
+                      <LogDrainFormItem
+                        type="number"
+                        value="batch_timeout"
+                        label="Batch Timeout (ms)"
+                        placeholder="3000"
+                        formControl={form.control}
+                        description="Recommended 2000–5000ms."
+                      />
+                      <p className="text-xs text-foreground-lighter">
+                        Ensure the account tied to the Access Key ID can write to the specified
+                        bucket.
+                      </p>
+                    </div>
+                  )}
+                  {type === 'axiom' && (
+                    <div className="grid gap-4 px-content">
+                      <LogDrainFormItem
+                        type="text"
+                        value="dataset_name"
+                        label="Dataset name"
+                        placeholder="dataset"
+                        formControl={form.control}
+                        description="Name of the dataset in Axiom where the logs will be sent."
+                      />
+                      <LogDrainFormItem
+                        type="text"
+                        value="api_token"
+                        label="API Token"
+                        placeholder="xaat-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                        formControl={form.control}
+                        description="Token allowing ingest access to the specified dataset"
+                      />
+                    </div>
+                  )}
+                  {type === 'otlp' && (
+                    <>
                       <div className="grid gap-4 px-content">
-                        <FormField
-                          name="ca_cert"
-                          control={form.control}
-                          render={({ field }) => (
-                            <FormItemLayout
-                              layout="horizontal"
-                              label="CA Certificate"
-                              description="PEM encoded CA certificate for verifying the server. Falls back to the system CA bundle if omitted."
-                            >
-                              <FormControl>
-                                <TextArea
-                                  className="font-mono text-xs"
-                                  placeholder="-----BEGIN CERTIFICATE-----"
-                                  rows={4}
-                                  {...field}
-                                />
-                              </FormControl>
-                            </FormItemLayout>
-                          )}
+                        <LogDrainFormItem
+                          type="url"
+                          value="endpoint"
+                          label="OTLP Endpoint"
+                          placeholder="https://otlp.example.com:4318/v1/logs"
+                          formControl={form.control}
+                          description="The HTTP endpoint for OTLP log ingestion (typically ends with /v1/logs)"
                         />
                         <FormField
-                          name="client_cert"
+                          name="protocol"
                           control={form.control}
                           render={({ field }) => (
                             <FormItemLayout
                               layout="horizontal"
-                              label="Client Certificate"
-                              description="PEM encoded client certificate for mTLS."
+                              label="Protocol"
+                              description="Only HTTP with Protocol Buffers is currently supported"
                             >
                               <FormControl>
-                                <TextArea
-                                  className="font-mono text-xs"
-                                  placeholder="-----BEGIN CERTIFICATE-----"
-                                  rows={4}
-                                  {...field}
-                                />
-                              </FormControl>
-                            </FormItemLayout>
-                          )}
-                        />
-                        <FormField
-                          name="client_key"
-                          control={form.control}
-                          render={({ field }) => (
-                            <FormItemLayout
-                              layout="horizontal"
-                              label="Client Key"
-                              description="PEM encoded client private key for mTLS. Required when a client certificate is provided."
-                            >
-                              <FormControl>
-                                <TextArea
-                                  className="font-mono text-xs"
-                                  placeholder="-----BEGIN PRIVATE KEY-----"
-                                  rows={4}
-                                  {...field}
-                                />
+                                <Select value={field.value} onValueChange={field.onChange}>
+                                  <SelectTrigger className="col-span-3">
+                                    <SelectValue placeholder="Select protocol" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectGroup>
+                                      <SelectLabel>Protocol</SelectLabel>
+                                      {OTLP_PROTOCOLS.map((proto) => (
+                                        <SelectItem key={proto.value} value={proto.value}>
+                                          {proto.label}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectGroup>
+                                  </SelectContent>
+                                </Select>
                               </FormControl>
                             </FormItemLayout>
                           )}
                         />
                       </div>
-                    )}
-                  </>
-                )}
 
-                {type === 'bronto' ? (
-                  <div className="grid gap-4 px-content">
-                    <LogDrainFormItem
-                      type="password"
-                      value="api_key"
-                      label="Bronto API Key"
-                      formControl={form.control}
-                      description={
-                        <>
-                          The API Key created within Bronto.{' '}
-                          <a
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sm underline transition hover:text-foreground"
-                            href="https://app.eu.bronto.io/settings/api-keys"
+                      <FormField
+                        control={form.control}
+                        name="gzip"
+                        render={({ field }) => (
+                          <FormItem className="space-y-2 px-4">
+                            <div className="flex gap-2 items-center">
+                              <FormControl>
+                                <Switch checked={field.value} onCheckedChange={field.onChange} />
+                              </FormControl>
+                              <FormLabel className="text-base">Gzip Compression</FormLabel>
+                              <InfoTooltip align="start">
+                                Enable gzip compression for log data sent to the OTLP endpoint.
+                              </InfoTooltip>
+                            </div>
+                          </FormItem>
+                        )}
+                      />
+                    </>
+                  )}
+                  {type === 'last9' && (
+                    <div className="grid gap-4 px-content">
+                      <FormField
+                        name="region"
+                        control={form.control}
+                        render={({ field }) => (
+                          <FormItemLayout
+                            layout="horizontal"
+                            label={'Region'}
+                            description={
+                              <p>
+                                The Last9 region to send logs to. Credentials can be obtained from
+                                the Last9 OTEL integration panel.
+                              </p>
+                            }
                           >
-                            https://app.eu.bronto.io/settings/api-keys
-                          </a>
-                        </>
-                      }
-                    />
-                    <FormField
-                      name="region"
-                      control={form.control}
-                      render={({ field }) => (
-                        <FormItemLayout
-                          layout="horizontal"
-                          label={'Region'}
-                          description={
-                            <p>
-                              Region that the Bronto account is in.
-                            </p>
-                          }
-                        >
-                          <FormControl>
-                            <Select value={field.value} onValueChange={field.onChange}>
-                              <SelectTrigger className="col-span-3">
-                                <SelectValue placeholder="Select a region" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectGroup>
-                                  <SelectLabel>Region</SelectLabel>
-                                  {BRONTO_REGIONS.map((reg) => (
-                                    <SelectItem key={reg.value} value={reg.value}>
-                                      {reg.label}
-                                    </SelectItem>
-                                  ))}
-                                </SelectGroup>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                        </FormItemLayout>
-                      )}
-                    />
-                    <LogDrainFormItem
-                      type="text"
-                      value="dataset"
-                      label="Dataset"
-                      placeholder="unknown_dataset"
-                      formControl={form.control}
-                      description="Optional Name of the dataset to send logs to."
-                    />
-                    <LogDrainFormItem
-                      type="text"
-                      value="collection"
-                      label="Collection"
-                      placeholder="default"
-                      formControl={form.control}
-                      description="Optional namespace of the dataset for grouping datasets."
-                    />
-                  </div>
-                ): null}
-                {HEADER_ENABLED_TYPES.includes(type as (typeof HEADER_ENABLED_TYPES)[number]) && (
-                  <div className="px-content">
-                    <FormField
-                      control={form.control}
-                      name="headerEntries"
-                      render={({ fieldState }) => (
-                        <FormItemLayout
-                          layout="horizontal"
-                          label="Custom Headers"
-                          description={getHeadersDescription(type)}
-                          hideMessage={!fieldState.error?.message}
-                        >
-                          <KeyValueFieldArray
+                            <FormControl>
+                              <Select value={field.value} onValueChange={field.onChange}>
+                                <SelectTrigger className="col-span-3">
+                                  <SelectValue placeholder="Select a region" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectGroup>
+                                    <SelectLabel>Region</SelectLabel>
+                                    {LAST9_REGIONS.map((reg) => (
+                                      <SelectItem key={reg.value} value={reg.value}>
+                                        {reg.label}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectGroup>
+                                </SelectContent>
+                              </Select>
+                            </FormControl>
+                          </FormItemLayout>
+                        )}
+                      />
+                      <LogDrainFormItem
+                        type="text"
+                        value="username"
+                        label="Username"
+                        placeholder="username"
+                        formControl={form.control}
+                        description="Username for authentication from Last9 OTEL integration."
+                      />
+                      <LogDrainFormItem
+                        type="password"
+                        value="password"
+                        label="Password"
+                        placeholder="••••••••••••••••"
+                        formControl={form.control}
+                        description="Password for authentication from Last9 OTEL integration."
+                      />
+                    </div>
+                  )}
+                  {type === 'syslog' && (
+                    <>
+                      <div className="grid gap-4 px-content">
+                        <LogDrainFormItem
+                          value="host"
+                          label="Host"
+                          placeholder="logs.example.com"
+                          formControl={form.control}
+                          description="Hostname or IP address of the syslog receiver."
+                        />
+                        <LogDrainFormItem
+                          type="number"
+                          value="port"
+                          label="Port"
+                          placeholder="514"
+                          formControl={form.control}
+                          description="Port of the syslog receiver (0–65535)."
+                        />
+                        <LogDrainFormItem
+                          value="structured_data"
+                          label="Structured Data"
+                          placeholder='[exampleSDID@32473 iut="3" eventSource="Application"]'
+                          formControl={form.control}
+                          description="Static RFC 5424 Structured Data included in every log frame."
+                        />
+                        <LogDrainFormItem
+                          type="password"
+                          value="cipher_key"
+                          label="Cipher Key"
+                          placeholder="••••••••••••••••"
+                          formControl={form.control}
+                          description="Base64-encoded 32-byte key for AES-256-GCM encryption of the log body."
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="tls"
+                        render={({ field }) => (
+                          <FormItem className="space-y-2 px-4">
+                            <div className="flex gap-2 items-center">
+                              <FormControl>
+                                <Switch checked={field.value} onCheckedChange={field.onChange} />
+                              </FormControl>
+                              <FormLabel className="text-base">TLS</FormLabel>
+                              <InfoTooltip align="start">
+                                Connect via SSL/TLS instead of plain TCP.
+                              </InfoTooltip>
+                            </div>
+                          </FormItem>
+                        )}
+                      />
+
+                      {tls && (
+                        <div className="grid gap-4 px-content">
+                          <FormField
+                            name="ca_cert"
                             control={form.control}
-                            name="headerEntries"
-                            keyFieldName="key"
-                            valueFieldName="value"
-                            createEmptyRow={() => ({ key: '', value: '' })}
-                            keyPlaceholder="Header name"
-                            valuePlaceholder="Header value"
-                            addLabel="Add a new header"
-                            removeLabel="Remove header"
+                            render={({ field }) => (
+                              <FormItemLayout
+                                layout="horizontal"
+                                label="CA Certificate"
+                                description="PEM encoded CA certificate for verifying the server. Falls back to the system CA bundle if omitted."
+                              >
+                                <FormControl>
+                                  <TextArea
+                                    className="font-mono text-xs"
+                                    placeholder="-----BEGIN CERTIFICATE-----"
+                                    rows={4}
+                                    {...field}
+                                  />
+                                </FormControl>
+                              </FormItemLayout>
+                            )}
                           />
-                        </FormItemLayout>
+                          <FormField
+                            name="client_cert"
+                            control={form.control}
+                            render={({ field }) => (
+                              <FormItemLayout
+                                layout="horizontal"
+                                label="Client Certificate"
+                                description="PEM encoded client certificate for mTLS."
+                              >
+                                <FormControl>
+                                  <TextArea
+                                    className="font-mono text-xs"
+                                    placeholder="-----BEGIN CERTIFICATE-----"
+                                    rows={4}
+                                    {...field}
+                                  />
+                                </FormControl>
+                              </FormItemLayout>
+                            )}
+                          />
+                          <FormField
+                            name="client_key"
+                            control={form.control}
+                            render={({ field }) => (
+                              <FormItemLayout
+                                layout="horizontal"
+                                label="Client Key"
+                                description="PEM encoded client private key for mTLS. Required when a client certificate is provided."
+                              >
+                                <FormControl>
+                                  <TextArea
+                                    className="font-mono text-xs"
+                                    placeholder="-----BEGIN PRIVATE KEY-----"
+                                    rows={4}
+                                    {...field}
+                                  />
+                                </FormControl>
+                              </FormItemLayout>
+                            )}
+                          />
+                        </div>
                       )}
-                    />
-                  </div>
-                )}
-              </div>
+                    </>
+                  )}
+
+                  {type === 'bronto' ? (
+                    <div className="grid gap-4 px-content">
+                      <LogDrainFormItem
+                        type="password"
+                        value="api_key"
+                        label="Bronto API Key"
+                        formControl={form.control}
+                        description={
+                          <>
+                            The API Key created within Bronto.{' '}
+                            <a
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-sm underline transition hover:text-foreground"
+                              href="https://app.eu.bronto.io/settings/api-keys"
+                            >
+                              https://app.eu.bronto.io/settings/api-keys
+                            </a>
+                          </>
+                        }
+                      />
+                      <FormField
+                        name="region"
+                        control={form.control}
+                        render={({ field }) => (
+                          <FormItemLayout
+                            layout="horizontal"
+                            label={'Region'}
+                            description={<p>Region that the Bronto account is in.</p>}
+                          >
+                            <FormControl>
+                              <Select value={field.value} onValueChange={field.onChange}>
+                                <SelectTrigger className="col-span-3">
+                                  <SelectValue placeholder="Select a region" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectGroup>
+                                    <SelectLabel>Region</SelectLabel>
+                                    {BRONTO_REGIONS.map((reg) => (
+                                      <SelectItem key={reg.value} value={reg.value}>
+                                        {reg.label}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectGroup>
+                                </SelectContent>
+                              </Select>
+                            </FormControl>
+                          </FormItemLayout>
+                        )}
+                      />
+                      <LogDrainFormItem
+                        type="text"
+                        value="dataset"
+                        label="Dataset"
+                        placeholder="unknown_dataset"
+                        formControl={form.control}
+                        description="Optional Name of the dataset to send logs to."
+                      />
+                      <LogDrainFormItem
+                        type="text"
+                        value="collection"
+                        label="Collection"
+                        placeholder="default"
+                        formControl={form.control}
+                        description="Optional namespace of the dataset for grouping datasets."
+                      />
+                    </div>
+                  ) : null}
+                  {HEADER_ENABLED_TYPES.includes(type as (typeof HEADER_ENABLED_TYPES)[number]) && (
+                    <div className="px-content">
+                      <FormField
+                        control={form.control}
+                        name="headerEntries"
+                        render={({ fieldState }) => (
+                          <FormItemLayout
+                            layout="horizontal"
+                            label="Custom Headers"
+                            description={getHeadersDescription(type)}
+                            hideMessage={!fieldState.error?.message}
+                          >
+                            <KeyValueFieldArray
+                              control={form.control}
+                              name="headerEntries"
+                              keyFieldName="key"
+                              valueFieldName="value"
+                              createEmptyRow={() => ({ key: '', value: '' })}
+                              keyPlaceholder="Header name"
+                              valuePlaceholder="Header value"
+                              addLabel="Add a new header"
+                              removeLabel="Remove header"
+                            />
+                          </FormItemLayout>
+                        )}
+                      />
+                    </div>
+                  )}
+                </div>
+              </fieldset>
             </form>
           </Form>
         </SheetSection>

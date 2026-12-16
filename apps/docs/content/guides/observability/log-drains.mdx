@@ -1,7 +1,7 @@
 ---
-id: "log-drains"
-title: "Log Drains"
-description: "Getting started with Supabase Log Drains"
+id: 'log-drains'
+title: 'Log Drains'
+description: 'Getting started with Supabase Log Drains'
 tocVideo: A4GFmvgxS-E
 ---
 
@@ -47,17 +47,15 @@ supabase functions new log-receiver
 Update the function body to log the incoming payload:
 
 ```ts
-import "npm:@supabase/functions-js/edge-runtime.d.ts";
+import 'npm:@supabase/functions-js/edge-runtime.d.ts'
 
 Deno.serve(async (req) => {
-  const data = await req.json();
-  console.log(
-    `Received ${data.length} logs, first log:\n ${JSON.stringify(data[0])}`,
-  );
-  return new Response(JSON.stringify({ message: "ok" }), {
-    headers: { "Content-Type": "application/json" },
-  });
-});
+  const data = await req.json()
+  console.log(`Received ${data.length} logs, first log:\n ${JSON.stringify(data[0])}`)
+  return new Response(JSON.stringify({ message: 'ok' }), {
+    headers: { 'Content-Type': 'application/json' },
+  })
+})
 ```
 
 Deploy it:
@@ -88,28 +86,28 @@ Deploying an Edge Function as a log drain target will create a feedback loop —
 Gzip payloads can be decompressed using Node-compatible built-in APIs. See the Edge Function [compression guide](/docs/guides/functions/compression) for more details.
 
 ```ts
-import { gunzipSync } from "node:zlib";
+import { gunzipSync } from 'node:zlib'
 
 Deno.serve(async (req) => {
   try {
-    const contentEncoding = req.headers.get("content-encoding");
-    if (contentEncoding !== "gzip") {
-      return new Response("Request body is not gzip compressed", {
+    const contentEncoding = req.headers.get('content-encoding')
+    if (contentEncoding !== 'gzip') {
+      return new Response('Request body is not gzip compressed', {
         status: 400,
-      });
+      })
     }
 
-    const compressedBody = await req.arrayBuffer();
-    const decompressedBody = gunzipSync(new Uint8Array(compressedBody));
-    const data = JSON.parse(new TextDecoder().decode(decompressedBody));
-    console.log(`Received: ${data.length} logs.`);
+    const compressedBody = await req.arrayBuffer()
+    const decompressedBody = gunzipSync(new Uint8Array(compressedBody))
+    const data = JSON.parse(new TextDecoder().decode(decompressedBody))
+    console.log(`Received: ${data.length} logs.`)
 
-    return new Response("ok", { headers: { "Content-Type": "text/plain" } });
+    return new Response('ok', { headers: { 'Content-Type': 'text/plain' } })
   } catch (error) {
-    console.error("Error:", error);
-    return new Response("Error processing request", { status: 500 });
+    console.error('Error:', error)
+    return new Response('Error processing request', { status: 500 })
   }
-});
+})
 ```
 
 </details>
@@ -317,19 +315,19 @@ Logs are sent to Last9 using its OpenTelemetry-native ingestion endpoint. Creden
 
 ## Bronto
 
-Logs are sent to Bronto using its OpenTelemetry-native ingestion endpoint and an api key.
+Logs are sent to Bronto using its OpenTelemetry-native ingestion endpoint and an API key.
 
-**Required configuration:**
+A Bronto drain requires the following configuration:
 
-- Region — your Bronto account region (US/EU, etc.).
-- API Key — a Bronto API key with ingestion permissions.
+- Region — your Bronto account region, either US or EU
+- API Key — a Bronto API key with ingestion permissions
 
-**Optional Additional Configuration**
+You can also set the following optional configuration:
 
-- Dataset — Name of the Bronto dataset in which to store data.
-- Collection - Namespace of the data in the event you want to group multiple datasets.
+- Dataset — the name of the Bronto dataset to store logs in
+- Collection — a namespace that groups multiple datasets
 
-**Steps:**
+To send logs to Bronto, complete the following steps:
 
 1. In Bronto, create an API key with ingestion permissions.
 2. Create the drain in [Project Settings > Log Drains](/dashboard/project/_/settings/log-drains).

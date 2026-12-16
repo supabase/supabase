@@ -257,4 +257,38 @@ describe('LogDrainDestinationSheetForm', () => {
       expect(screen.queryByText('undefined')).not.toBeInTheDocument()
     }
   )
+
+  it.each([
+    ['datadog', 'bronto', 'Datadog', 'API Key', 'Bronto', 'Bronto API Key'],
+    ['bronto', 'datadog', 'Bronto', 'Bronto API Key', 'Datadog', 'API Key'],
+  ] as const)(
+    'clears %s credentials when switching to %s',
+    async (fromType, _toType, fromName, fromKeyLabel, toName, toKeyLabel) => {
+      const user = userEvent.setup()
+      const { onSubmit } = renderForm({ defaultValues: { type: fromType } })
+
+      await screen.findByRole('dialog')
+
+      await fillInput(user, screen.getByPlaceholderText('My Destination'), 'Switched drain')
+      await fillInput(user, screen.getByLabelText(fromKeyLabel), 'secret-from-previous-provider')
+      const [typeSelect, regionSelect] = screen.getAllByRole('combobox')
+      expect(typeSelect).toHaveTextContent(fromName)
+      await user.click(regionSelect)
+      await user.click(
+        await screen.findByRole('option', { name: fromType === 'datadog' ? 'US1' : 'EU' })
+      )
+
+      await user.click(typeSelect)
+      await user.click(await screen.findByRole('option', { name: toName }))
+
+      expect(screen.getByLabelText(toKeyLabel)).toHaveValue('')
+      expect(screen.getByPlaceholderText('My Destination')).toHaveValue('Switched drain')
+
+      submitForm()
+
+      expect(await screen.findByText('API key is required')).toBeInTheDocument()
+      expect(screen.getByText('Region is required')).toBeInTheDocument()
+      expect(onSubmit).not.toHaveBeenCalled()
+    }
+  )
 })
