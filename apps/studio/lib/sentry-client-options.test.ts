@@ -540,6 +540,20 @@ describe('which errors Studio sends to Sentry', () => {
     consentState.hasConsented = true
   })
 
+  it('redacts PII from metric attributes', () => {
+    const result = beforeSendMetric({
+      name: 'support.prefilled_landing',
+      type: 'counter',
+      value: 1,
+      attributes: { subject: 'Cannot log in as jane.doe@example.com', category: 'Login_issues' },
+    })
+
+    expect(result?.attributes).toEqual({
+      subject: 'Cannot log in as [REDACTED]',
+      category: 'Login_issues',
+    })
+  })
+
   it('drops errors from outside the app', async () => {
     expect(await beforeSend({ type: undefined, tags: { third_party_code: true } }, {})).toBeNull()
   })
