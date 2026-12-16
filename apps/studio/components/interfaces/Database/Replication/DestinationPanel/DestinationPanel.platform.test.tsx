@@ -221,7 +221,7 @@ test('keeps the form open when preparation cannot refresh its only enabled sourc
   )
   renderPanel()
 
-  expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
+  expect(await screen.findByText('Couldn’t set up your pipeline in this region')).toBeVisible()
   expect(screen.queryByText('Failed to retrieve pipeline sources')).not.toBeInTheDocument()
   await userEvent.type(screen.getByLabelText('Pipeline name'), 'Warehouse')
   expect(screen.getByRole('button', { name: 'Start pipeline' })).toBeDisabled()
@@ -246,7 +246,7 @@ test('prepares the region again when browser history reopens a failed sheet', as
     (cluster) => cluster === FRANKFURT.cluster_id && shouldFail && ++regionalReads > 1
   )
   renderPanel(undefined, undefined, true)
-  expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
+  expect(await screen.findByText('Couldn’t set up your pipeline in this region')).toBeVisible()
 
   const moveInHistory = (delta: number) =>
     act(
@@ -262,7 +262,7 @@ test('prepares the region again when browser history reopens a failed sheet', as
   shouldFail = false
   await moveInHistory(1)
   expect(await screen.findByLabelText('Pipeline name')).toBeVisible()
-  expect(screen.queryByText('Failed to prepare pipeline region')).not.toBeInTheDocument()
+  expect(screen.queryByText('Couldn’t set up your pipeline in this region')).not.toBeInTheDocument()
 })
 
 test('blocks creation with an unknown region until Retry', async () => {
@@ -367,7 +367,7 @@ test('retries a failed source creation in the preferred region', async () => {
   )
   renderPanel()
 
-  expect(await screen.findByText('Failed to prepare pipeline region')).toBeVisible()
+  expect(await screen.findByText('Couldn’t set up your pipeline in this region')).toBeVisible()
   await expectRegion(FRANKFURT)
   expect(screen.getByRole('button', { name: 'Start pipeline' })).toBeDisabled()
 

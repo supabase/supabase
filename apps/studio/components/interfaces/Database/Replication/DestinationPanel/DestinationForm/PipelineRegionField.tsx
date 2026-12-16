@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
+import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { AWS_REGIONS } from 'shared-data'
-import { cn } from 'ui'
+import { Button } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
-import type { DestinationType } from '../DestinationPanel.types'
+import { AlertError } from '@/components/ui/AlertError'
 import { RegionFlag } from '@/components/ui/RegionFlag'
 import { replicationClustersQueryOptions } from '@/data/replication/clusters-query'
 import { IS_STAGING_OR_LOCAL } from '@/lib/constants'
@@ -18,13 +19,23 @@ export const PipelineRegionField = ({
   databaseRegion,
   isPreparing = false,
   isEditing = false,
+  isFieldHidden = false,
+  error,
+  onRetry,
+  isRetrying = false,
 }: {
-  destinationType?: DestinationType
   clusterId?: string
   databaseRegion?: string
   isPreparing?: boolean
   isEditing?: boolean
+  /** Hide the field but still surface `error` */
+  isFieldHidden?: boolean
+  /** Set when preparing the pipeline region failed; renders an alert with a Retry action */
+  error?: { message: string } | null
+  onRetry?: () => void
+  isRetrying?: boolean
 }) => {
+  const { ref: projectRef } = useParams()
   const cluster = usePipelineRegion(clusterId)
 
   let description: string | undefined
@@ -39,14 +50,32 @@ export const PipelineRegionField = ({
   }
 
   return (
-    <FormItemLayout
-      isReactForm={false}
-      layout="horizontal"
-      label="Pipeline region"
-      description={description}
-    >
-      <PipelineRegionDisplay cluster={cluster} isPreparing={isPreparing} />
-    </FormItemLayout>
+    <>
+      {!isFieldHidden && (
+        <FormItemLayout
+          isReactForm={false}
+          layout="horizontal"
+          label="Pipeline region"
+          description={description}
+        >
+          <PipelineRegionDisplay cluster={cluster} isPreparing={isPreparing} />
+        </FormItemLayout>
+      )}
+      {error && (
+        <AlertError
+          error={error}
+          subject="Couldn’t set up your pipeline in this region"
+          showInstructions={false}
+          hideContactSupport
+          projectRef={projectRef}
+          additionalActions={
+            <Button type="button" loading={isRetrying} onClick={onRetry}>
+              Retry
+            </Button>
+          }
+        />
+      )}
+    </>
   )
 }
 
@@ -56,21 +85,11 @@ const usePipelineRegion = (selectedClusterId: string | undefined) => {
   return data?.regions.find((item) => item.cluster_id === clusterId)
 }
 
-export const PipelineRegionReadonly = ({
-  clusterId: selectedClusterId,
-  className,
-}: {
-  clusterId?: string
-  className?: string
-}) => <PipelineRegionDisplay cluster={usePipelineRegion(selectedClusterId)} className={className} />
-
 const PipelineRegionDisplay = ({
   cluster,
-  className,
   isPreparing = false,
 }: {
   cluster: ReturnType<typeof usePipelineRegion>
-  className?: string
   isPreparing?: boolean
 }) => {
   const regionCode = cluster ? cluster.region_code : PIPELINE_REGION.code
@@ -79,10 +98,7 @@ const PipelineRegionDisplay = ({
     <div
       aria-live="polite"
       aria-atomic="true"
-      className={cn(
-        'flex h-9 min-w-0 items-center gap-x-2 rounded-md border bg-surface-200 px-3 text-sm',
-        className
-      )}
+      className="flex h-9 min-w-0 items-center gap-x-2 rounded-md border bg-surface-200 px-3 text-sm"
     >
       {regionCode && <RegionFlag className="w-5 shrink-0" region={regionCode} />}
       <span className="min-w-0 truncate text-foreground">
