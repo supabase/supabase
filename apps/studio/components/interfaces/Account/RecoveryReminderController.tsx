@@ -30,11 +30,20 @@ export const RecoveryReminderController = ({
   href: string
 }) => {
   const user = useUser()
+  const track = useTrack()
   const { session, isLoading } = useAuth()
   const { configcat, hasLoaded, isConfigCatStale } = useFeatureFlags()
+
   const isRolloutEnabled = useFlag('enableAccountRecoveryInterstitial')
+
+  const [reminder, setReminder] = useState<{
+    userId: string
+    gap: RecoveryGap | 'password'
+  } | null>(null)
+
   const internalHref =
     BASE_PATH && href.startsWith(`${BASE_PATH}/`) ? href.slice(BASE_PATH.length) : href
+
   const isEnabled =
     IS_PLATFORM &&
     hasLoaded === true &&
@@ -55,11 +64,7 @@ export const RecoveryReminderController = ({
     dayjs(user.created_at).add(6, 'month').valueOf() <= Date.now() &&
     recovery.findings.some((finding) => finding.id === 'single-oauth-identity')
   const candidate = gap ?? (canSuggestPassword ? 'password' : null)
-  const track = useTrack()
-  const [reminder, setReminder] = useState<{
-    userId: string
-    gap: RecoveryGap | 'password'
-  } | null>(null)
+
   const dismissedGap = useRef<string | null>(null)
   const suggestionSnoozeFallback = useRef<{ userId: string; expiresAt: number } | null>(null)
   const previousFocus = useRef<HTMLElement | null>(null)
@@ -78,6 +83,7 @@ export const RecoveryReminderController = ({
       return
     }
     if (reminder || !candidate || !user?.id) return
+
     const userId = user.id
     const isSnoozed = () => {
       if (candidate !== 'password') {
@@ -91,6 +97,7 @@ export const RecoveryReminderController = ({
       return Number.isFinite(expiresAt) && expiresAt > Date.now()
     }
     if (isSnoozed()) return
+
     const show = () => {
       if (
         dismissedGap.current === `${userId}:${candidate}` ||
@@ -110,6 +117,7 @@ export const RecoveryReminderController = ({
         track('account_recovery_reminder_exposed', { gap: candidate })
       }
     }
+
     const observer = new MutationObserver(show)
     observer.observe(document.body, {
       childList: true,
@@ -118,6 +126,7 @@ export const RecoveryReminderController = ({
       attributeFilter: ['data-state'],
     })
     show()
+
     return () => observer.disconnect()
   }, [
     hasVerifiedSession,
