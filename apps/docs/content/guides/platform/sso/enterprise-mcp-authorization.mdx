@@ -19,7 +19,7 @@ This page covers the Supabase MCP Server. If you're building your own MCP server
 
 - **Plans.** Your Supabase organization needs a Team or Enterprise Plan. Your AI tool also needs a business plan: Claude Team or Enterprise, or ChatGPT Business or Enterprise.
 - **SSO.** Your Supabase organization must have [single sign-on (SSO) configured](/docs/guides/platform/sso). Each member must have signed in through SSO at least once.
-- **Supabase owners or admins.** You need an owner or admin of your Supabase organization. If Claude or ChatGPT issues the grants, you also need an admin of your Claude organization or ChatGPT workspace.
+- **Supabase owners or admins.** You need an owner or admin of your Supabase organization. If Claude or ChatGPT issues the grants, you also need an admin of your Claude organization or an owner or admin of your ChatGPT workspace.
 - **Matching email addresses.** Each member's email in your IdP, Claude, or ChatGPT must match their Supabase email. Matching is case-insensitive but doesn't work with aliases or plus-addresses.
 
 ## Set up managed authorization
@@ -71,18 +71,22 @@ Members now see Supabase already connected in Claude with no sign-in or consent 
 
 #### Use ChatGPT as the ID-JAG issuer [#use-chatgpt-as-the-id-jag-issuer]
 
-OpenAI calls this managed authentication. It's in beta. You need to be an admin of a ChatGPT Business or Enterprise workspace.
+OpenAI calls this feature managed authorization. It's in beta for ChatGPT Business and Enterprise workspaces. You need to be an owner or admin of the workspace.
 
-{/* TODO(before merge): confirm plan names and any steps after a passing test. */}
+If your members sign in to ChatGPT with Okta SAML SSO, ChatGPT can use Okta as the identity source instead. Okta then issues the grants, so follow [Issue ID-JAGs for MCP clients](/docs/guides/platform/sso/okta#id-jag-issuer) instead of these steps.
 
 To use ChatGPT as the issuer:
 
-1. In ChatGPT, open your profile menu and go to **Workspace settings** > **Plugins** > **Supabase**.
-2. Next to **Managed authentication**, click **Set up**.
-3. In the **Choose identity source** step, select **OpenAI** and click **Continue**.
+1. In ChatGPT, open your profile menu, go to **Workspace settings** > **Plugins**, and select the Supabase plugin.
+2. Under **Managed authorization**, click **Set up**.
+3. In the **Choose an identity source** step, select **OpenAI** and click **Continue**.
 4. In the **Configure authentication** step, copy the **Issuer URL**. It looks like `https://auth.openai.com/issuers/YOUR_WORKSPACE_ID`. Leave **Tenant ID (optional)** empty because Supabase doesn't use one.
 5. In the Supabase Dashboard, follow [Configure your ID-JAG issuer](#configure-your-id-jag-issuer) and enter the ChatGPT issuer URL in the **ID-JAG Issuer** field.
-6. In ChatGPT, click **Run test** and confirm that every check passes, including **Get an app access token** and **Connect to the MCP server**. If a check fails, see [Troubleshooting AI tool–issued setup](#troubleshooting-claude-issued-setup), then click **Retry test**.
+6. In ChatGPT, click **Run test**. If the test fails, check that the issuer URL is saved on the right Supabase organization, that the Supabase plugin is authorized for the organization, and that an SSO member of the organization has your email. When the test passes, click **Continue** if prompted.
+7. Choose who connects automatically. On Business, it's everyone with plugin access. On Enterprise, choose **Everyone with plugin access** or select **Specific roles** and turn on the roles you want. This doesn't change who can access the plugin.
+8. If you see **Installation**, choose **Available to install** to let members install the plugin themselves, or **Installed by default** to install it for them. Then click **Enable** or **Enable and install**.
+
+Members now connect to Supabase in ChatGPT without a separate sign-in.
 
 ## Manage access
 
@@ -106,21 +110,21 @@ When Claude or ChatGPT is the issuer, it confirms only that the person belongs t
 - **To switch issuers**, enter the new URL in the **ID-JAG Issuer** field. Supabase rejects grants from the previous issuer from then on.
 - **If Claude or ChatGPT later shows a different issuer URL** for your organization or workspace, update the field to match. Supabase rejects that tool's grants until the two values agree.
 - **To stop using Claude as the issuer**, open the connector's **Managed authorization** settings in Claude and choose **Disable**. Members then connect to Supabase themselves. To stop trusting Claude entirely, also remove the Claude issuer URL in the Supabase Dashboard or restore your IdP's URL.
-- **To stop using ChatGPT as the issuer**, open the Supabase plugin's **Managed authentication** settings in ChatGPT and turn it off. Members then connect to Supabase themselves. To stop trusting ChatGPT entirely, also remove the ChatGPT issuer URL in the Supabase Dashboard or restore your IdP's URL.
+- **To stop using ChatGPT as the issuer**, go to **Workspace settings** > **Plugins** in ChatGPT and select the Supabase plugin. Under **Managed authorization**, click **Manage**, then **Turn off**. Members then connect to Supabase themselves. To stop trusting ChatGPT entirely, also remove the ChatGPT issuer URL in the Supabase Dashboard or restore your IdP's URL.
 
-{/* TODO(before merge): confirm the ChatGPT disable step and that IdP deprovisioning doesn't revoke ChatGPT-issued grants. */}
+{/* TODO(before merge): confirm that IdP deprovisioning doesn't revoke ChatGPT-issued grants. */}
 
-## Troubleshooting AI tool–issued setup [#troubleshooting-claude-issued-setup]
+## Troubleshooting Claude-issued setup [#troubleshooting-claude-issued-setup]
 
-**Run test** stops at the first check that fails. Claude and ChatGPT name some checks differently. A dash means the tool has no check under that name.
+In Claude, **Run test** stops at the first check that fails.
 
-| Check in Claude               | Check in ChatGPT          | Usual cause                                                                                                                                                                                         | What to do                                                                                            |
-| ----------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Check eligibility             | —                         | Your Claude organization or the Supabase connector can't use Claude as the issuer.                                                                                                                  | Contact Claude support or set up with your IdP.                                                       |
-| Discover authorization server | —                         | Supabase didn't publish its sign-in details.                                                                                                                                                        | [Contact Supabase support](/dashboard/support/new).                                                   |
-| Mint ID-JAG                   | —                         | Your Claude account has no email address or you aren't a current member of the Claude organization.                                                                                                 | Fix the account and run the test again.                                                               |
-| Exchange for access token     | Get an app access token   | The issuer URL isn't saved in Supabase or is saved on a different Supabase organization, the MCP client isn't authorized for the organization, or no SSO member of the organization has your email. | Check each value in the Supabase Dashboard and run the test again.                                    |
-| Probe connector               | Connect to the MCP server | Supabase issued a token but the MCP Server refused it.                                                                                                                                              | [Contact Supabase support](/dashboard/support/new) with the client name and the time the test failed. |
+| Check                         | Usual cause                                                                                                                                                                                                 | What to do                                                                                               |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Check eligibility             | Your Claude organization or the Supabase connector can't use Claude as the issuer.                                                                                                                          | Contact Claude support or set up with your IdP.                                                          |
+| Discover authorization server | Supabase didn't publish its sign-in details.                                                                                                                                                                | [Contact Supabase support](/dashboard/support/new).                                                      |
+| Mint ID-JAG                   | Your Claude account has no email address or you aren't a current member of the Claude organization.                                                                                                         | Fix the account and run the test again.                                                                  |
+| Exchange for access token     | The issuer URL isn't saved in Supabase or is saved on a different Supabase organization, the Supabase connector isn't authorized for the organization, or no SSO member of the organization has your email. | Check each value in the Supabase Dashboard and run the test again.                                       |
+| Probe connector               | Supabase issued a token but the MCP Server refused it.                                                                                                                                                      | [Contact Supabase support](/dashboard/support/new) with the connector name and the time the test failed. |
 
 If Claude says Supabase's authorization server address changed, run the test again, check the new address, and confirm it.
 
