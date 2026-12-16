@@ -31,6 +31,7 @@ export const useShowPipelinesLogs = () => {
 
   return {
     showPipelinesLogs: isPipelinesEnabled && (data?.sources?.length ?? 0) > 0,
+    isLoadingSources: isPipelinesEnabled && isLoadingSources,
     isLoading: isLoadingAccess || (isPipelinesEnabled && isLoadingSources),
   }
 }

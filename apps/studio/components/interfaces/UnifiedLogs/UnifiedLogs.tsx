@@ -158,7 +158,12 @@ export const UnifiedLogs = ({
   const track = useTrack()
   const [search, setSearch] = useQueryStates(SEARCH_PARAMS_PARSER)
   const showMultigresLogs = useShowMultigresLogs()
-  const { showPipelinesLogs, isLoading: isLoadingPipelinesLogs } = useShowPipelinesLogs()
+  const {
+    showPipelinesLogs,
+    isLoading: isLoadingPipelinesLogs,
+    isLoadingSources: isLoadingPipelineSources,
+  } = useShowPipelinesLogs()
+  const canQueryPipelinesLogs = showPipelinesLogs || isLoadingPipelineSources
   const canShowPipelinesLogs = showPipelinesLogs || isLoadingPipelinesLogs
   const { hasLoaded: flagsLoaded, isConfigCatStale } = useFeatureFlags()
   const computeEnabled = useFlag('compute')
@@ -279,8 +284,13 @@ export const UnifiedLogs = ({
     if (parameters.filter) {
       parameters.filter = gateLogTypeFilters(parameters.filter, queryLogTypeVisibility) ?? undefined
     }
+    // Keep bookmarked pipeline filters while access loads, but query Pipelines only after project access is known.
+    parameters.logTypeVisibility = {
+      ...queryLogTypeVisibility,
+      pipelines: canQueryPipelinesLogs && queryLogTypeVisibility.pipelines !== false,
+    }
     return parameters
-  }, [search, scope, queryLogTypeVisibility])
+  }, [search, scope, queryLogTypeVisibility, canQueryPipelinesLogs])
   const urlFilterScope = JSON.stringify([projectRef, search.filter, search.date, scope])
   const parsedFilters = parseLogsFilterUrlParams(searchParameters.filter)
   const selectedLogTypes = [...parsedFilters, ...(scope?.filters ?? [])].filter(
@@ -298,7 +308,7 @@ export const UnifiedLogs = ({
   useEffect(() => syncUrlFilters(), [urlFilterScope])
 
   const { selection, selectRow, clearSelection } = useTableRowSelection({
-    scope: JSON.stringify([projectRef, searchParameters]),
+    scope: JSON.stringify([projectRef, { ...searchParameters, logTypeVisibility: undefined }]),
     initialId: search.id ?? undefined,
   })
   const previousUrlId = useRef(search.id)
@@ -362,6 +372,19 @@ export const UnifiedLogs = ({
     () => getUniqueLogRows(unifiedLogsData?.pages),
     [unifiedLogsData?.pages]
   )
+  const usesOtel = useUnifiedLogsBackend(searchParameters)
+  const legacyAuthRow =
+    !usesOtel && search.id && !flatData.some((row) => row.id === search.id)
+      ? flatData.find((row) => row.log_type === 'auth' && row.source_id === search.id)
+      : undefined
+  useEffect(() => {
+    if (!legacyAuthRow) return
+    selectRow(
+      flatData.map((row) => row.id),
+      legacyAuthRow.id
+    )
+    setSearch({ id: legacyAuthRow.id })
+  }, [legacyAuthRow, flatData, selectRow, setSearch])
   const missingSelectedId =
     scope && selection.activeId && !flatData.some((row) => row.id === selection.activeId)
       ? selection.activeId
@@ -678,7 +701,7 @@ export const UnifiedLogs = ({
   }, [sorting])
 
   useEffect(() => {
-    if (isLoading || isFetching || hasUrlSelectionChanged) return
+    if (isLoading || isFetching || hasUrlSelectionChanged || legacyAuthRow) return
     if (missingSelectedId && (!selectedLogQuery.isSuccess || isPlaceholderData)) return
 
     if (openRowId && !selectedRow) {
