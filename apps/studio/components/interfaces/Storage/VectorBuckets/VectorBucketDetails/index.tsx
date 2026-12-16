@@ -1,8 +1,7 @@
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { SqlEditor, TableEditor } from 'icons'
-import { MoreVertical, Search, Trash2 } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import { MoreVerticalIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import {
@@ -22,6 +21,14 @@ import {
   TableRow,
 } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
+import { PageContainer } from 'ui-patterns/PageContainer'
+import {
+  PageSection,
+  PageSectionDescription,
+  PageSectionMeta,
+  PageSectionSummary,
+  PageSectionTitle,
+} from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { CreateVectorTableSheet } from '../CreateVectorTableSheet'
@@ -37,20 +44,14 @@ import {
   WrapperMissing,
 } from './VectorBucketCallouts'
 import { VectorBucketTableExamplesSheet } from './VectorBucketTableExamplesSheet'
-import {
-  ScaffoldContainer,
-  ScaffoldHeader,
-  ScaffoldSection,
-  ScaffoldSectionDescription,
-  ScaffoldSectionTitle,
-} from '@/components/layouts/Scaffold'
 import { AlertError } from '@/components/ui/AlertError'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
 import { useVectorBucketQuery } from '@/data/storage/vector-bucket-query'
 import { useVectorBucketsIndexesQuery } from '@/data/storage/vector-buckets-indexes-query'
+import { navigateToUrl } from '@/lib/navigation'
 
 export const VectorBucketDetails = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref: projectRef, bucketId } = useParams()
   const { data: _bucket, isSuccess } = useSelectedVectorBucket()
 
@@ -111,27 +112,29 @@ export const VectorBucketDetails = () => {
   return (
     <>
       {isErrorBucket ? (
-        <ScaffoldContainer bottomPadding>
-          <ScaffoldSection isFullWidth>
+        <PageContainer size="default">
+          <PageSection>
             <AlertError subject="Failed to fetch vector buckets" error={bucketError} />
-          </ScaffoldSection>
-        </ScaffoldContainer>
+          </PageSection>
+        </PageContainer>
       ) : (
-        <ScaffoldContainer bottomPadding>
-          <ScaffoldSection isFullWidth className="gap-y-4">
-            <ScaffoldHeader className="pt-0 pb-3">
-              <ScaffoldSectionTitle>Tables</ScaffoldSectionTitle>
-              <ScaffoldSectionDescription>
-                Vector tables stored in this bucket.
-              </ScaffoldSectionDescription>
-            </ScaffoldHeader>
+        <PageContainer size="default">
+          <PageSection className="gap-y-4">
+            <PageSectionMeta>
+              <PageSectionSummary>
+                <PageSectionTitle>Tables</PageSectionTitle>
+                <PageSectionDescription>
+                  Vector tables stored in this bucket.
+                </PageSectionDescription>
+              </PageSectionSummary>
+            </PageSectionMeta>
             <div className="flex flex-row justify-between">
               <Input
                 size="tiny"
                 placeholder="Search for a table"
                 value={filterString}
                 onChange={(e) => setFilterString(e.target.value)}
-                icon={<Search />}
+                icon={<SearchIcon />}
                 className="w-48"
               />
               <div className="flex items-center gap-x-2">
@@ -223,7 +226,7 @@ export const VectorBucketDetails = () => {
                                     <Button
                                       aria-label="More options"
                                       className="w-7"
-                                      icon={<MoreVertical />}
+                                      icon={<MoreVerticalIcon />}
                                       onClick={(e) => e.stopPropagation()}
                                     />
                                   </DropdownMenuTrigger>
@@ -235,7 +238,11 @@ export const VectorBucketDetails = () => {
                                           asChild
                                         >
                                           <Link
-                                            href={`/project/${projectRef}/sql/new?content=${encodeURIComponent(`select * from "${foreignTable.schema}"."${foreignTable.name}";`)}`}
+                                            to="/project/$ref/sql/$id"
+                                            params={{ ref: projectRef ?? '_', id: 'new' }}
+                                            search={{
+                                              content: `select * from "${foreignTable.schema}"."${foreignTable.name}";`,
+                                            }}
                                             onClick={(e) => e.stopPropagation()}
                                           >
                                             <SqlEditor
@@ -250,7 +257,12 @@ export const VectorBucketDetails = () => {
                                           asChild
                                         >
                                           <Link
-                                            href={`/project/${projectRef}/editor/${foreignTable.id}?schema=${foreignTable.schema}`}
+                                            to="/project/$ref/editor/$id"
+                                            params={{
+                                              ref: projectRef ?? '_',
+                                              id: String(foreignTable.id),
+                                            }}
+                                            search={{ schema: foreignTable.schema }}
                                             onClick={(e) => e.stopPropagation()}
                                           >
                                             <TableEditor
@@ -270,7 +282,7 @@ export const VectorBucketDetails = () => {
                                         setSelectedTableIdToDelete(index.indexName)
                                       }}
                                     >
-                                      <Trash2 size={12} className="text-foreground-lighter" />
+                                      <Trash2Icon size={12} className="text-foreground-lighter" />
                                       <p>Delete table</p>
                                     </DropdownMenuItem>
                                   </DropdownMenuContent>
@@ -285,12 +297,14 @@ export const VectorBucketDetails = () => {
                 </Table>
               </Card>
             )}
-          </ScaffoldSection>
+          </PageSection>
 
-          <ScaffoldSection isFullWidth className="flex flex-col gap-y-4">
-            <header>
-              <ScaffoldSectionTitle>Manage</ScaffoldSectionTitle>
-            </header>
+          <PageSection>
+            <PageSectionMeta>
+              <PageSectionSummary>
+                <PageSectionTitle>Manage</PageSectionTitle>
+              </PageSectionSummary>
+            </PageSectionMeta>
             <Card>
               <CardContent className="flex flex-col md:flex-row md:justify-between gap-y-4 gap-x-8 md:items-center">
                 <div className="flex flex-col">
@@ -309,8 +323,8 @@ export const VectorBucketDetails = () => {
                 </Button>
               </CardContent>
             </Card>
-          </ScaffoldSection>
-        </ScaffoldContainer>
+          </PageSection>
+        </PageContainer>
       )}
 
       <DeleteVectorTableModal />
@@ -321,7 +335,7 @@ export const VectorBucketDetails = () => {
         onCancel={() => setShowDeleteModal(false)}
         onSuccess={() => {
           setShowDeleteModal(false)
-          router.push(`/project/${projectRef}/storage/vectors`)
+          void navigateToUrl(navigate, `/project/${projectRef}/storage/vectors`)
         }}
       />
     </>

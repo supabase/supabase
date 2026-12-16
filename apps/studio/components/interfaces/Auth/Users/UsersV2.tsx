@@ -1,19 +1,18 @@
 import type { OptimizedSearchColumns } from '@supabase/pg-meta'
 import { USER_SEARCH_INDEXES } from '@supabase/pg-meta'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
 import AwesomeDebouncePromise from 'awesome-debounce-promise'
 import { LOCAL_STORAGE_KEYS, useFlag, useParams } from 'common'
 import {
   ExternalLinkIcon,
   InfoIcon,
-  RefreshCw,
-  Trash,
-  Users,
+  RefreshCwIcon,
+  TrashIcon,
+  UsersIcon,
   WandSparklesIcon,
-  X,
+  XIcon,
 } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { parseAsArrayOf, parseAsString, parseAsStringEnum, useQueryState } from 'nuqs'
 import { UIEvent, useEffect, useMemo, useRef, useState } from 'react'
 import DataGrid, { Column, DataGridHandle, Row } from 'react-data-grid'
@@ -77,6 +76,7 @@ import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants/infrastructure'
 import { cleanPointerEventsNoneOnBody, isAtBottom } from '@/lib/helpers'
+import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 import { useRoleImpersonationStateSnapshot } from '@/state/role-impersonation-state'
 
@@ -116,7 +116,7 @@ const INDEX_WORKER_LOGS_QUERY_OTEL = safeSql`
 `
 
 export const UsersV2 = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { ref: projectRef } = useParams()
   const {
@@ -318,6 +318,10 @@ export const UsersV2 = () => {
     authConfig?.INDEX_WORKER_ENSURE_USER_SEARCH_INDEXES_EXIST === true &&
     indexWorkerStatus?.is_in_progress === true
 
+  // Avoids refetching an identical query when only the filter column changes (column is part of the query key).
+  const shouldUseColumnSearch =
+    filterKeywords.length > 0 && (improvedSearchEnabled || specificFilterColumn !== 'freeform')
+
   const {
     data,
     error,
@@ -343,7 +347,7 @@ export const UsersV2 = () => {
       sort: sortColumn as 'id' | 'created_at' | 'email' | 'phone',
       order: sortOrder as 'asc' | 'desc',
       // improved search will always have a column specified
-      ...(specificFilterColumn !== 'freeform' || improvedSearchEnabled
+      ...(shouldUseColumnSearch
         ? { column: specificFilterColumn as OptimizedSearchColumns }
         : { column: undefined }),
 
@@ -372,7 +376,6 @@ export const UsersV2 = () => {
     sort_order: sortOrder,
     providers: selectedProviders,
     user_type: filterUserType === 'all' ? undefined : filterUserType,
-    keywords: filterKeywords,
     filter_column: specificFilterColumn === 'freeform' ? undefined : specificFilterColumn,
   }
 
@@ -399,16 +402,16 @@ export const UsersV2 = () => {
     })
 
     if (destination === 'sql') {
-      router.push(`/project/${projectRef}/sql`)
+      navigateToUrl(navigate, `/project/${projectRef}/sql`)
     } else {
-      router.push(`/project/${projectRef}/editor`)
+      navigateToUrl(navigate, `/project/${projectRef}/editor`)
     }
   }
 
   const onSelectViewLogs = (user: User) => {
     const identifier = user.id || user.email
     if (!projectRef || !identifier) return
-    router.push(buildUnifiedLogsUrl({ projectRef, user: identifier }))
+    navigateToUrl(navigate, buildUnifiedLogsUrl({ projectRef, user: identifier }))
   }
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
@@ -569,7 +572,7 @@ export const UsersV2 = () => {
                 onClick={() => setImprovedSearchDismissed(true)}
                 className="absolute top-3 right-3 opacity-30 hover:opacity-100 transition-opacity"
               >
-                <X size={14} className="text-foreground-light" />
+                <XIcon size={14} className="text-foreground-light" />
               </TooltipTrigger>
               <TooltipContent side="bottom">Dismiss</TooltipContent>
             </Tooltip>
@@ -602,7 +605,9 @@ export const UsersV2 = () => {
 
               <Button variant="link" iconRight={<ExternalLinkIcon />} asChild>
                 <Link
-                  href={`/project/${projectRef}/logs/explorer?q=${encodeURIComponent(indexWorkerLogsQuery)}`}
+                  to="/project/$ref/logs/explorer"
+                  params={{ ref: projectRef ?? '_' }}
+                  search={{ q: indexWorkerLogsQuery }}
                   target="_blank"
                 >
                   View logs
@@ -615,11 +620,11 @@ export const UsersV2 = () => {
         <div className="bg-surface-200 py-3 px-4 md:px-6 flex flex-col lg:flex-row lg:items-start justify-between gap-2">
           {selectedUsers.size > 0 ? (
             <div className="flex items-center gap-x-2">
-              <Button icon={<Trash />} onClick={() => setShowDeleteModal(true)}>
+              <Button icon={<TrashIcon />} onClick={() => setShowDeleteModal(true)}>
                 Delete {selectedUsers.size} users
               </Button>
               <ButtonTooltip
-                icon={<X />}
+                icon={<XIcon />}
                 className="px-1.5"
                 onClick={() => setSelectedUsers(new Set([]))}
                 tooltip={{ content: { side: 'bottom', text: 'Cancel selection' } }}
@@ -786,7 +791,7 @@ export const UsersV2 = () => {
               <div className="flex items-center gap-x-2">
                 <ButtonTooltip
                   size="tiny"
-                  icon={<RefreshCw />}
+                  icon={<RefreshCwIcon />}
                   className="w-7"
                   loading={isRefetching && !isFetchingNextPage}
                   onClick={handleRefresh}
@@ -883,7 +888,7 @@ export const UsersV2 = () => {
                     </div>
                   ) : isSuccess ? (
                     <div className="absolute top-20 px-6 flex flex-col items-center justify-center w-full gap-y-2">
-                      <Users className="text-foreground-lighter" strokeWidth={1} />
+                      <UsersIcon className="text-foreground-lighter" strokeWidth={1} />
                       <div className="text-center">
                         <p className="text-foreground">
                           {filterUserType !== 'all' || filterKeywords.length > 0
@@ -928,15 +933,18 @@ export const UsersV2 = () => {
       >
         <p className="text-sm text-foreground-light">
           This is permanent! Are you sure you want to delete the{' '}
-          {selectedUsers.size === 1 ? '' : `selected ${selectedUsers.size} `}user
-          {selectedUsers.size > 1 ? 's' : ''}
+          {selectedUsers.size === 1 ? '' : <span>{`selected ${selectedUsers.size} `}</span>}
+          <span>user</span>
+          {selectedUsers.size > 1 ? <span>s</span> : ''}
           {selectedUsers.size === 1 ? (
             <span className="text-foreground">
               {' '}
-              {selectedUserFromCheckbox?.email ?? selectedUserFromCheckbox?.phone ?? 'this user'}
+              {selectedUserFromCheckbox?.email ?? selectedUserFromCheckbox?.phone ?? (
+                <span>this user</span>
+              )}
             </span>
           ) : null}
-          ?
+          <span>?</span>
         </p>
       </ConfirmationModal>
 

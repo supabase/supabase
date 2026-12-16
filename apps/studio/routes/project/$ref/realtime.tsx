@@ -10,9 +10,7 @@ function RealtimeShell() {
   // `select` form: only re-render when the selected title changes. See
   // routes/_app.tsx for the full rationale.
   const title = useMatches({
-    select: (matches) =>
-      (matches[matches.length - 1]?.staticData as { realtimeLayoutTitle?: string } | undefined)
-        ?.realtimeLayoutTitle ?? '',
+    select: (matches) => matches[matches.length - 1]?.staticData.realtimeLayoutTitle ?? '',
   })
 
   return (

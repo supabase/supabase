@@ -1,4 +1,4 @@
-import { PermissionAction } from '@supabase/shared-types/out/constants'
+import { useQuery } from '@tanstack/react-query'
 import { IS_PLATFORM, useParams } from 'common'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo } from 'react'
@@ -12,16 +12,16 @@ import { AlertError } from '@/components/ui/AlertError'
 import { FormHeader } from '@/components/ui/Forms/FormHeader'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useAPIKeyDeleteMutation } from '@/data/api-keys/api-key-delete-mutation'
-import type { APIKeysData } from '@/data/api-keys/api-keys-query'
-import { useAPIKeysQuery } from '@/data/api-keys/api-keys-query'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { apiKeysQueryOptions, type APIKeysData } from '@/data/api-keys/api-keys-query'
+import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
+import { useTrack } from '@/lib/telemetry/track'
 
 export const SecretAPIKeys = () => {
   const { ref: projectRef } = useParams()
-  const { can: canReadAPIKeys, isLoading: isLoadingPermissions } = useAsyncCheckPermissions(
-    PermissionAction.SECRETS_READ,
-    '*'
-  )
+  const track = useTrack()
+  // Lists keys without their secret values (revealing happens per key), so a plain grant is enough
+  const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
+  const deleteGrant = useGrant('DELETE /v1/projects/{ref}/api-keys/{id}', { projectRef })
 
   const {
     data: apiKeysData,
@@ -29,7 +29,8 @@ export const SecretAPIKeys = () => {
     isSuccess: isSuccessApiKeys,
     isPending: isLoadingApiKeys,
     isError: isErrorApiKeys,
-  } = useAPIKeysQuery({ projectRef, reveal: false }, { enabled: canReadAPIKeys })
+  } = useQuery(apiKeysQueryOptions({ projectRef, grant: apiKeysGrant.grant }))
+  const isLoadingGrant = apiKeysGrant.status === 'loading'
 
   const secretApiKeys = useMemo(
     () =>
@@ -39,7 +40,7 @@ export const SecretAPIKeys = () => {
     [apiKeysData]
   )
 
-  const empty = secretApiKeys?.length === 0 && !isLoadingApiKeys && !isLoadingPermissions
+  const empty = secretApiKeys?.length === 0 && !isLoadingApiKeys
 
   const [deleteId, setDeleteId] = useQueryState('deleteSecretKey', parseAsString)
   const apiKeyToDelete = secretApiKeys?.find((key) => key.id === deleteId)
@@ -49,7 +50,9 @@ export const SecretAPIKeys = () => {
     isPending: isDeletingAPIKey,
     isSuccess: isDeleteSuccess,
   } = useAPIKeyDeleteMutation({
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      // Attribute to the project the key was deleted from, not whichever project the route is on now
+      track('api_key_removed', { keyType: 'secret' }, { project: variables.projectRef })
       toast.success('Successfully deleted secret key')
       setDeleteId(null)
     },
@@ -58,7 +61,11 @@ export const SecretAPIKeys = () => {
   const onDeleteAPIKey = (apiKey: Extract<APIKeysData[number], { type: 'secret' }>) => {
     if (!projectRef) return console.error('Project ref is required')
     if (!apiKey.id) return console.error('API key ID is required')
-    deleteAPIKey({ projectRef, id: apiKey.id })
+    if (!deleteGrant.grant) {
+      toast.error(getWriteGrantToastMessage(deleteGrant.status, 'delete', 'API keys'))
+      return
+    }
+    deleteAPIKey({ projectRef, id: apiKey.id, grant: deleteGrant.grant })
   }
 
   useEffect(() => {
@@ -76,9 +83,11 @@ export const SecretAPIKeys = () => {
         actions={IS_PLATFORM ? <CreateSecretAPIKeyDialog /> : null}
       />
 
-      {!canReadAPIKeys && !isLoadingPermissions ? (
+      {apiKeysGrant.status === 'denied' ? (
         <NoPermission resourceText="view API keys" />
-      ) : isLoadingApiKeys || isLoadingPermissions ? (
+      ) : apiKeysGrant.status === 'error' ? (
+        <AlertError error={apiKeysGrant.error} subject="Failed to check API key permissions" />
+      ) : isLoadingGrant || isLoadingApiKeys ? (
         <GenericSkeletonLoader />
       ) : isErrorApiKeys ? (
         <AlertError error={error} subject="Failed to load secret API keys" />

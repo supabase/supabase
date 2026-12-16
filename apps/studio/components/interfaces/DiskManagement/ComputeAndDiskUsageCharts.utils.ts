@@ -6,7 +6,7 @@ export type ComputeUsageChartDatum = {
   timestamp: string
   maxCpuUsage: number
   ramUsage: number
-  diskIoConsumption: number
+  diskIoBalance?: number
 }
 
 export type DiskUsageChartDatum = {
@@ -24,6 +24,12 @@ export type DiskUsageChartDatum = {
 export const toNumber = (value: string | number | undefined) => {
   const parsedValue = Number(value)
   return Number.isFinite(parsedValue) ? parsedValue : 0
+}
+
+function readDiskBytes(value: string | undefined) {
+  if (!value?.trim()) return undefined
+  const bytes = Number(value)
+  return Number.isFinite(bytes) && bytes >= 0 ? bytes : undefined
 }
 
 /** Constrains a percentage to the [0, 100] range so charts never overflow their axis. */
@@ -64,7 +70,7 @@ export const getPeakChartValue = <T extends Record<string, unknown>>(
 
 /**
  * Transforms a raw infra-monitoring response into the compute and disk chart series.
- * Disk points without a known disk size are dropped so usage percentages stay meaningful.
+ * A disk percentage requires capacity and all three usage readings from the same sample.
  */
 export const buildUsageChartData = (
   usageData: InfraMonitoringResponse | undefined
@@ -73,19 +79,32 @@ export const buildUsageChartData = (
     return { computeChartData: [], diskChartData: [] }
   }
 
-  const computeChartData = usageData.data.map((point) => ({
-    timestamp: point.period_start,
-    maxCpuUsage: clampPercentage(toNumber(point.values.max_cpu_usage)),
-    ramUsage: clampPercentage(toNumber(point.values.ram_usage)),
-    diskIoConsumption: clampPercentage(toNumber(point.values.disk_io_consumption)),
-  }))
+  const computeChartData = usageData.data.map((point) => {
+    const datum: ComputeUsageChartDatum = {
+      timestamp: point.period_start,
+      maxCpuUsage: clampPercentage(toNumber(point.values.max_cpu_usage)),
+      ramUsage: clampPercentage(toNumber(point.values.ram_usage)),
+    }
+    const balance = point.values.disk_io_budget
+    const parsedBalance = balance?.trim() ? Number(balance) : undefined
+    if (parsedBalance !== undefined && Number.isFinite(parsedBalance)) {
+      datum.diskIoBalance = clampPercentage(parsedBalance)
+    }
+    return datum
+  })
 
   const diskChartData = usageData.data.flatMap((point) => {
-    const databaseBytes = toNumber(point.values.pg_database_size)
-    const walBytes = toNumber(point.values.disk_fs_used_wal)
-    const systemBytes = toNumber(point.values.disk_fs_used_system)
-    const totalBytes = toNumber(point.values.disk_fs_size)
-    if (totalBytes <= 0) return []
+    const databaseBytes = readDiskBytes(point.values.pg_database_size)
+    const walBytes = readDiskBytes(point.values.disk_fs_used_wal)
+    const systemBytes = readDiskBytes(point.values.disk_fs_used_system)
+    const totalBytes = readDiskBytes(point.values.disk_fs_size)
+    if (
+      databaseBytes === undefined ||
+      walBytes === undefined ||
+      systemBytes === undefined ||
+      !totalBytes
+    )
+      return []
 
     return {
       timestamp: point.period_start,
@@ -109,12 +128,16 @@ export const getComputeUsageSummary = (
 ) => {
   const peakCpuUsage = getPeakChartValue(data, 'maxCpuUsage')
   const peakMemoryUsage = getPeakChartValue(data, 'ramUsage')
-  const peakDiskIoUsage = getPeakChartValue(data, 'diskIoConsumption')
+  const balances = data.flatMap(({ diskIoBalance }) =>
+    diskIoBalance === undefined ? [] : [diskIoBalance]
+  )
+  const minDiskIoBalance = balances.length > 0 ? Math.min(...balances) : undefined
+  const peakDiskIoConsumption = minDiskIoBalance === undefined ? undefined : 100 - minDiskIoBalance
 
   const supportedPeaks = [
     peakCpuUsage,
     peakMemoryUsage,
-    ...(includeDiskIo ? [peakDiskIoUsage] : []),
+    ...(includeDiskIo ? [peakDiskIoConsumption] : []),
   ]
   const peaks = supportedPeaks.filter((value): value is number => value !== undefined)
   const peakComputeUsage = peaks.length > 0 ? Math.max(...peaks) : undefined
@@ -122,7 +145,8 @@ export const getComputeUsageSummary = (
   return {
     peakCpuUsage,
     peakMemoryUsage,
-    peakDiskIoUsage,
+    minDiskIoBalance,
+    diskIoStatus: getUsageMetricStatus(peakDiskIoConsumption),
     peakComputeUsage,
     status: getWorstUsageMetricStatus(...supportedPeaks),
   }

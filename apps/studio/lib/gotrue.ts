@@ -1,5 +1,4 @@
 import type { JwtPayload } from '@supabase/supabase-js'
-import { type User } from 'common/auth'
 import { gotrueClient } from 'common/gotrue'
 
 export const auth = gotrueClient
@@ -28,6 +27,16 @@ export function getSignUpReturnTo(returnTo: string | string[] | undefined): stri
   return value
 }
 
+/**
+ * Query for the link from sign-up back to sign-in. The sign-up link sets returnTo=/new by default,
+ * which is only meant for new users, so existing users fall back to the default path instead.
+ */
+export function getSignInQuery(query: Record<string, string | string[] | undefined>) {
+  const { returnTo, ...rest } = query
+  const value = Array.isArray(returnTo) ? returnTo[0] : returnTo
+  return value === DEFAULT_SIGNUP_RETURN_PATH ? rest : query
+}
+
 /** Post-signup redirect path, normalising returnTo and excluding it from merged query params. */
 export function buildSignUpReturnPath(returnTo: string | string[] | undefined): string {
   const basePath = validateReturnTo(getSignUpReturnTo(returnTo), DEFAULT_SIGNUP_RETURN_PATH)
@@ -39,7 +48,7 @@ export function buildSignUpReturnPath(returnTo: string | string[] | undefined): 
     return queryString ? `${pathOnly}?${queryString}` : pathOnly
   }
 
-  const mergedParams = new URLSearchParams(location.search)
+  const mergedParams = stripTransientAuthParams(new URLSearchParams(location.search))
   mergedParams.delete('returnTo')
   for (const [key, val] of pathnameSearchParams.entries()) {
     mergedParams.set(key, val)
@@ -80,19 +89,11 @@ export const getUserClaims = async (
   }
 }
 
-export const getAuth0Id = (provider: String, providerId: String): String => {
-  return `${provider}|${providerId}`
-}
+const TRANSIENT_AUTH_PARAMS = ['error', 'error_code', 'error_description']
 
-export const getIdentity = (gotrueUser: User) => {
-  try {
-    if (gotrueUser !== undefined && gotrueUser.identities !== undefined) {
-      return { identity: gotrueUser.identities[0], error: null }
-    }
-    throw 'Missing identity'
-  } catch (err) {
-    return { identity: null, error: err }
-  }
+const stripTransientAuthParams = (params: URLSearchParams) => {
+  TRANSIENT_AUTH_PARAMS.forEach((key) => params.delete(key))
+  return params
 }
 
 /**
@@ -105,7 +106,7 @@ export const buildPathWithParams = (pathname: string) => {
 
   // Merge the parameters, with pathname parameters taking precedence
   // over the current location's search parameters
-  const mergedParams = new URLSearchParams(location.search)
+  const mergedParams = stripTransientAuthParams(new URLSearchParams(location.search))
   for (const [key, value] of pathnameSearchParams.entries()) {
     mergedParams.set(key, value)
   }
@@ -120,7 +121,7 @@ export const getReturnToPath = (fallback = DEFAULT_FALLBACK_PATH) => {
     return fallback
   }
 
-  const searchParams = new URLSearchParams(location.search)
+  const searchParams = stripTransientAuthParams(new URLSearchParams(location.search))
 
   let returnTo = searchParams.get('returnTo') ?? fallback
 
