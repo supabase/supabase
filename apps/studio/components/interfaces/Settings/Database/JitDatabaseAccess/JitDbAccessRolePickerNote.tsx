@@ -18,6 +18,8 @@ export function JitDbAccessRolePickerNote({
   hasCustomRoles,
 }: JitDbAccessRolePickerNoteProps) {
   const rolesHref = `/project/${projectRef}/database/roles`
+  // Open in a new tab so following the link doesn't discard a rule that is being edited
+  const rolesLinkProps = { href: rolesHref, target: '_blank', rel: 'noopener noreferrer' }
 
   if (rolesWithoutLogin.length > 0) {
     const listedRoles = rolesWithoutLogin.slice(0, MAX_LISTED_ROLES)
@@ -40,7 +42,7 @@ export function JitDbAccessRolePickerNote({
               </span>
             ))}
             {hiddenCount > 0 && <span> and {hiddenCount} more</span>} <span>{explanation}</span>{' '}
-            <InlineLink href={rolesHref}>Open Database roles</InlineLink>
+            <InlineLink {...rolesLinkProps}>Open Database roles</InlineLink>
           </>
         }
       />
@@ -59,7 +61,7 @@ export function JitDbAccessRolePickerNote({
         <>
           Only roles that can log in appear here. Create a role with narrow permissions and turn on
           "User can login" to grant it instead of <code>postgres</code>.{' '}
-          <InlineLink href={rolesHref}>Create a role in Database roles</InlineLink>
+          <InlineLink {...rolesLinkProps}>Create a role in Database roles</InlineLink>
         </>
       }
     />
