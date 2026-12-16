@@ -11,6 +11,8 @@ Direct file copy (e.g., downloading files and placing them into `volumes/storage
 
 </Admonition>
 
+To keep the owner of each object, restore your platform database with the [restore guide](/docs/guides/self-hosting/restore-from-platform) before you copy the objects. Objects that you copy into an instance without the restored object records have no owner, so Row Level Security policies that check `owner_id` don't match them.
+
 ## Before you begin
 
 You need:
