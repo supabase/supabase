@@ -53,7 +53,7 @@ Before restoring, check the following on your self-hosted instance:
 - **Extensions**: Enable any non-default extensions your Supabase project uses. You can check which extensions are active by querying `select * from pg_extension;` on your managed database (or check Database Extensions in Dashboard).
 - **Default privileges**: Reset the default privileges of the `public` schema, so that restored tables, sequences, and functions get only the grants of your platform project.
 
-A new self-hosted instance grants the `anon`, `authenticated`, and `service_role` roles all privileges on every new table, sequence, and function in `public`. Your platform project can grant fewer privileges, depending on when you created it and on its Data API settings. The dump only adds the grants of your platform project. Without a reset, each restored object also keeps the self-hosted grants, and a table or function that the Data API didn't expose on the platform can become reachable.
+Your self-hosted instance may grant the `anon`, `authenticated`, and `service_role` roles more privileges on new tables, sequences, and functions in `public` than your platform project does. The self-hosted defaults depend on when you installed your instance. The platform defaults depend on when you created the project and on its Data API settings. The dump only adds the grants of your platform project. When the self-hosted defaults are broader, each restored object also keeps the self-hosted grants, and a table or function that the Data API didn't expose on the platform can become reachable.
 
 Save the following statements as `privileges.sql`. The restore command runs this file before the dump files:
 
@@ -68,7 +68,7 @@ alter default privileges for role postgres in schema public
   revoke all on functions from anon, authenticated, service_role;
 ```
 
-The schema dump then sets the default privileges of your platform project. For more information about default privileges, see [Securing your API](/docs/guides/api/securing-your-api#default-privileges).
+The schema dump then sets the default privileges of your platform project, so the reset is safe when the defaults already match. For more information about default privileges, see [Securing your API](/docs/guides/api/securing-your-api#default-privileges).
 
 ## Step 4: Restore to your self-hosted database
 
