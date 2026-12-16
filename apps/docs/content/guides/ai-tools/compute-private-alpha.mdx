@@ -2,7 +2,7 @@
 title: 'Supabase Compute (Private Alpha) — Agent Guide'
 ---
 
-This guide is for AI coding agents deploying and operating Supabase Compute, currently in private alpha. It combines the [`supabase-compute` Agent Skill](https://github.com/supabase/compute-agent-starter) — its `SKILL.md` and worked examples — into a single reference.
+This guide is for AI coding agents deploying and operating Supabase Compute, currently in private alpha. It is a single, self-contained reference: everything an agent needs to follow it is on this page.
 
 <Admonition type="caution">
 
@@ -241,8 +241,3 @@ exposure = "public"
 supabase compute push pyapi --project-ref <ref>   # builds ~1–2 min
 curl https://<ref>.supabase.co/compute/v1/pyapi/items/7        # {"item_id":7}
 ```
-
-## Go deeper
-
-- Scripting without the CLI, upload/deploy wire format, log SQL: see [`references/management-api.md`](https://github.com/supabase/compute-agent-starter/blob/main/.claude/skills/supabase-compute/references/management-api.md) in the `compute-agent-starter` repo.
-- Error messages and their remedies: see [`references/troubleshooting.md`](https://github.com/supabase/compute-agent-starter/blob/main/.claude/skills/supabase-compute/references/troubleshooting.md) in the `compute-agent-starter` repo.
