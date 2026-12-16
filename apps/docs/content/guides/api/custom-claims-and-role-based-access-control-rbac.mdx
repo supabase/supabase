@@ -35,7 +35,7 @@ Create the tables that store each user's role and what each role can do:
 
 1. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
-   ```sql supabase/migrations/init.sql
+   ```sql
    -- Custom types
    create type public.app_permission as enum ('channels.delete', 'messages.delete');
    create type public.app_role as enum ('admin', 'moderator');
@@ -65,7 +65,7 @@ Create the tables that store each user's role and what each role can do:
 
 2. Add the permissions for each role. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
-   ```sql supabase/seed.sql
+   ```sql
    insert into public.role_permissions (role, permission)
    values
      ('admin', 'channels.delete'),
@@ -87,7 +87,7 @@ Create a Postgres function that reads the user's role and adds it to the token's
 
 1. Create the function. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
-   ```sql supabase/migrations/auth_hook.sql
+   ```sql
    -- Create the auth hook function
    create or replace function public.custom_access_token_hook(event jsonb)
    returns jsonb
@@ -121,7 +121,7 @@ Create a Postgres function that reads the user's role and adds it to the token's
 
 2. Let `supabase_auth_admin` run the function and read `user_roles`. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
-   ```sql supabase/migrations/auth_hook.sql
+   ```sql
    grant usage on schema public to supabase_auth_admin;
 
    grant execute
@@ -173,7 +173,7 @@ The function does nothing until you enable the hook. Until then, tokens have no 
 
 1. Add the hook to `supabase/config.toml`:
 
-   ```toml supabase/config.toml
+   ```toml name=supabase/config.toml
    [auth.hook.custom_access_token]
    enabled = true
    uri = "pg-functions://postgres/public/custom_access_token_hook"
@@ -230,7 +230,7 @@ To use RBAC in RLS policies, create an `authorize` function that reads the user'
 
 1. Create the `authorize` function. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
-   ```sql supabase/migrations/init.sql
+   ```sql
    create or replace function public.authorize(
      requested_permission app_permission
    )
