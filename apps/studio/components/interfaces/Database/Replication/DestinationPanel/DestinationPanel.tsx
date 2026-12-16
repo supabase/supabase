@@ -127,10 +127,7 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     !sourceAvailabilityError &&
     hasPipelinesDestinationAccess
   const showEnablement = canRenderForm && replicationNotEnabled
-  const isFormAllowed =
-    canRenderForm &&
-    !replicationNotEnabled &&
-    canEditDestination
+  const isFormAllowed = canRenderForm && !replicationNotEnabled && canEditDestination
 
   const canPrepareRegion = isFormAllowed && !editMode && !isDatabaseRegionBlocked
   const {
