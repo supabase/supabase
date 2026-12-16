@@ -5974,6 +5974,26 @@ export interface AccountRecoveryReminderClosedEvent {
   groups: TelemetryGroups
 }
 
+/**
+ * @group Events
+ * @source Backup sign-in suggestion opens for an eligible account
+ * @page /organizations, /org/*, /project/*, /new, /new/*
+ */
+export interface BackupSignInSuggestionExposedEvent {
+  action: 'backup_sign_in_suggestion_exposed'
+  groups: TelemetryGroups
+}
+
+/**
+ * @group Events
+ * @source User clicks Add password in the backup sign-in suggestion
+ * @page /organizations, /org/*, /project/*, /new, /new/*
+ */
+export interface BackupSignInAddPasswordClickedEvent {
+  action: 'backup_sign_in_add_password_clicked'
+  groups: TelemetryGroups
+}
+
 export type RecoveryCodesSurface = 'account_security' | 'mfa_setup' | 'recovery_interstitial'
 
 /**
@@ -6206,6 +6226,8 @@ export type TelemetryEvent =
   | AccountRecoveryActionClickedEvent
   | AccountRecoveryTaskCompletedEvent
   | AccountRecoveryReminderClosedEvent
+  | BackupSignInSuggestionExposedEvent
+  | BackupSignInAddPasswordClickedEvent
   | RecoveryCodesCopiedEvent
   | RecoveryCodesDownloadClickedEvent
   | DatabaseSchemaSelectorUpdatedEvent

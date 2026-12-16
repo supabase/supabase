@@ -273,10 +273,14 @@ describe('RecoveryReminderController', () => {
       expect(
         screen.getByText('Keep access to your Supabase account if you lose access to GitHub.')
       ).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Add password' })).toHaveAttribute(
-        'href',
-        '/account/security?securityAction=set-password'
-      )
+      expect(mock.track.mock.calls).toEqual([['backup_sign_in_suggestion_exposed']])
+      const addPassword = screen.getByRole('link', { name: 'Add password' })
+      expect(addPassword).toHaveAttribute('href', '/account/security?securityAction=set-password')
+      fireEvent.click(addPassword, { ctrlKey: true })
+      expect(mock.track.mock.calls).toEqual([
+        ['backup_sign_in_suggestion_exposed'],
+        ['backup_sign_in_add_password_clicked'],
+      ])
       fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
       await waitFor(() => expect(screen.getByRole('textbox')).toBeInTheDocument())
       view.unmount()

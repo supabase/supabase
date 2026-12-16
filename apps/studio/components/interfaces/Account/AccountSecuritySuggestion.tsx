@@ -14,9 +14,11 @@ export const ACCOUNT_SECURITY_SUGGESTION_TITLE = 'Add a backup sign-in'
 
 export const AccountSecuritySuggestion = ({
   provider,
+  onAddPasswordClick,
   onDismiss,
 }: {
   provider?: string
+  onAddPasswordClick: () => void
   onDismiss: () => void
 }) => (
   <InterstitialLayout
@@ -46,6 +48,7 @@ export const AccountSecuritySuggestion = ({
             to="/account/security"
             search={{ securityAction: 'set-password' }}
             onClick={(event) => {
+              onAddPasswordClick()
               if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onDismiss()
             }}
           >

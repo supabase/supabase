@@ -102,7 +102,11 @@ export const RecoveryReminderController = ({
       previousFocus.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null
       setReminder({ userId, gap: candidate })
-      if (candidate !== 'password') track('account_recovery_reminder_exposed', { gap: candidate })
+      if (candidate === 'password') {
+        track('backup_sign_in_suggestion_exposed')
+      } else {
+        track('account_recovery_reminder_exposed', { gap: candidate })
+      }
     }
     const observer = new MutationObserver(show)
     observer.observe(document.body, {
@@ -155,6 +159,7 @@ export const RecoveryReminderController = ({
         >
           <AccountSecuritySuggestion
             provider={recovery.singleIdentityProvider}
+            onAddPasswordClick={() => track('backup_sign_in_add_password_clicked')}
             onDismiss={dismissSuggestion}
           />
         </RecoveryTakeover>
