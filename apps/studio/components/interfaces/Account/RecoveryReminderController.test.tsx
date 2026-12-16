@@ -322,6 +322,53 @@ describe('RecoveryReminderController', () => {
       }
     )
 
+    it('closes the suggestion when an identity refresh shows a password was added', async () => {
+      const { client } = renderController()
+      await screen.findByRole('dialog', { name: suggestionTitle })
+      mock.getUser.mockResolvedValue({
+        data: {
+          user: {
+            identities: [{ provider: 'github' }, { provider: 'email' }],
+            email: 'person@example.com',
+          },
+        },
+        error: null,
+      })
+      await act(() => client.invalidateQueries({ queryKey: profileKeys.identities(mock.userId) }))
+      expect(await screen.findByRole('textbox', { name: 'Unsaved editor' })).toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: suggestionTitle })).not.toBeInTheDocument()
+    })
+
+    it('shows the MFA warning when a refresh discovers exhausted codes', async () => {
+      const { client } = renderController()
+      await screen.findByRole('dialog', { name: suggestionTitle })
+      mock.getStatus.mockResolvedValue({ data: { remaining: 0 }, error: null })
+      await act(() => client.invalidateQueries({ queryKey: ['recovery-code-status-query'] }))
+      await waitForTakeover()
+      expect(screen.queryByRole('dialog', { name: suggestionTitle })).not.toBeInTheDocument()
+    })
+
+    it.each(['available', 'blocked'])(
+      'offers the suggestion again after the snooze expires with storage %s',
+      async (storage) => {
+        const { rerender } = renderController()
+        await screen.findByRole('dialog', { name: suggestionTitle })
+        if (storage === 'blocked') {
+          vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new DOMException('Storage is unavailable', 'QuotaExceededError')
+          })
+        }
+
+        fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
+        rerender('/new')
+        await screen.findByRole('textbox', { name: 'Unsaved editor' })
+
+        vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 24 * 60 * 60 * 1000)
+        rerender('/organizations')
+        expect(await screen.findByRole('dialog', { name: suggestionTitle })).toBeInTheDocument()
+      }
+    )
+
     it.each(['recent account', 'flag off'])('skips the suggestion for %s', async (reason) => {
       if (reason === 'recent account') mock.createdAt = new Date().toISOString()
       if (reason === 'flag off') mock.suggestionEnabled = false
