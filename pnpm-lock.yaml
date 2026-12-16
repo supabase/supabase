@@ -3224,6 +3224,12 @@ importers:
       '@hookform/resolvers':
         specifier: ^3.1.1
         version: 3.3.1(react-hook-form@7.72.1(react@19.2.6))
+      '@storybook/addon-docs':
+        specifier: 'catalog:'
+        version: 11.0.5(@types/react@19.2.14)(storybook@11.0.5(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6))
+      '@storybook/react':
+        specifier: 'catalog:'
+        version: 11.0.5(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(storybook@11.0.5(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6))(typescript@6.0.2)
       '@testing-library/dom':
         specifier: ^10.0.0
         version: 10.4.1
@@ -3260,6 +3266,9 @@ importers:
       config:
         specifier: workspace:*
         version: link:../config
+      storybook:
+        specifier: 'catalog:'
+        version: 11.0.5(@types/react@19.2.14)(prettier@3.9.9)(react@19.2.6)
       tsconfig:
         specifier: workspace:*
         version: link:../tsconfig
