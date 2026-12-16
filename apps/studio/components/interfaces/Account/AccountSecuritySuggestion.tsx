@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { useMemo, type MouseEvent } from 'react'
+import { useMemo, useState, type MouseEvent } from 'react'
 import { Button, CardFooter, cn } from 'ui'
 import { InfoIcon } from 'ui-patterns/Admonition'
 
+import { AddPasswordModal } from './AddPasswordModal'
 import { RecoveryTaskRow } from './RecoveryInterstitial/RecoveryTaskRow'
 import { useUnlinkedExternalProviders } from './useUnlinkedExternalProviders'
 import {
@@ -17,23 +18,28 @@ export const ACCOUNT_SECURITY_SUGGESTION_TITLE = 'Add a backup sign-in'
 
 export const AccountSecuritySuggestion = ({
   provider,
+  email,
   onDismiss,
 }: {
   provider?: string
+  email: string
   onDismiss: () => void
 }) => {
   const track = useTrack()
+  const [isAddPasswordOpen, setIsAddPasswordOpen] = useState(false)
   const linkedIdentities = useMemo(() => (provider ? [{ provider }] : []), [provider])
   const unlinkedProviders = useUnlinkedExternalProviders(linkedIdentities)
   const canConnectProvider = !!provider && unlinkedProviders.length > 0
 
-  const handleActionClick = (event: MouseEvent<HTMLAnchorElement>, onClick: () => void) => {
-    onClick()
-    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onDismiss()
+  const onAddPasswordClick = () => {
+    track('backup_sign_in_add_password_clicked')
+    setIsAddPasswordOpen(true)
   }
 
-  const onAddPasswordClick = () => track('backup_sign_in_add_password_clicked')
-  const onConnectProviderClick = () => track('backup_sign_in_connect_provider_clicked')
+  const onConnectProviderClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    track('backup_sign_in_connect_provider_clicked')
+    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onDismiss()
+  }
 
   return (
     <InterstitialLayout
@@ -62,14 +68,8 @@ export const AccountSecuritySuggestion = ({
           description="Sign in with the email address already on your account."
           isComplete={false}
         >
-          <Button asChild variant="primary" size="tiny" className="w-full">
-            <Link
-              to="/account/security"
-              search={{ securityAction: 'set-password' }}
-              onClick={(event) => handleActionClick(event, onAddPasswordClick)}
-            >
-              Add password
-            </Link>
+          <Button variant="primary" size="tiny" className="w-full" onClick={onAddPasswordClick}>
+            Add password
           </Button>
         </RecoveryTaskRow>
         {canConnectProvider && (
@@ -79,11 +79,7 @@ export const AccountSecuritySuggestion = ({
             isComplete={false}
           >
             <Button asChild variant="default" size="tiny" className="w-full">
-              <Link
-                to="/account/security"
-                hash="sign-in-methods"
-                onClick={(event) => handleActionClick(event, onConnectProviderClick)}
-              >
+              <Link to="/account/security" hash="sign-in-methods" onClick={onConnectProviderClick}>
                 Connect account
               </Link>
             </Button>
@@ -95,6 +91,9 @@ export const AccountSecuritySuggestion = ({
           Skip for now
         </Button>
       </CardFooter>
+      {isAddPasswordOpen && (
+        <AddPasswordModal email={email} onClose={() => setIsAddPasswordOpen(false)} />
+      )}
     </InterstitialLayout>
   )
 }

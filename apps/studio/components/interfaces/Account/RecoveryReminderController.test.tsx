@@ -283,13 +283,18 @@ describe('RecoveryReminderController', () => {
         screen.getByText('Keep access to your Supabase account if you lose access to GitHub.')
       ).toBeInTheDocument()
       expect(mock.track.mock.calls).toEqual([['backup_sign_in_suggestion_exposed']])
-      const addPassword = screen.getByRole('link', { name: 'Add password' })
-      expect(addPassword).toHaveAttribute('href', '/account/security?securityAction=set-password')
-      fireEvent.click(addPassword, { ctrlKey: true })
+      fireEvent.click(screen.getByRole('button', { name: 'Add password' }))
       expect(mock.track.mock.calls).toEqual([
         ['backup_sign_in_suggestion_exposed'],
         ['backup_sign_in_add_password_clicked'],
       ])
+      expect(await screen.findByDisplayValue('person@example.com')).toBeDisabled()
+      expect(screen.getByRole('dialog', { name: 'Add password' })).toBeInTheDocument()
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'Add password' })).not.toBeInTheDocument()
+      )
+      expect(screen.getByRole('dialog', { name: suggestionTitle })).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
       await waitFor(() => expect(screen.getByRole('textbox')).toBeInTheDocument())
       view.unmount()
@@ -303,7 +308,7 @@ describe('RecoveryReminderController', () => {
         mock.chatgptEnabled = hasAnotherProvider
         renderController()
         await screen.findByRole('dialog', { name: suggestionTitle })
-        expect(screen.getByRole('link', { name: 'Add password' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Add password' })).toBeInTheDocument()
 
         if (!hasAnotherProvider) {
           expect(
