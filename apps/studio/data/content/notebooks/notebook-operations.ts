@@ -45,10 +45,6 @@ export const notebookOperationSchema = z.discriminatedUnion('_tag', [
 
 export const notebookOperationsSchema = z.array(notebookOperationSchema)
 
-export type InsertCellOperation = z.infer<typeof insertCellOperationSchema>
-export type ReplaceCellOperation = z.infer<typeof replaceCellOperationSchema>
-export type DeleteCellOperation = z.infer<typeof deleteCellOperationSchema>
-export type MoveCellOperation = z.infer<typeof moveCellOperationSchema>
 export type NotebookOperation = z.infer<typeof notebookOperationSchema>
 
 export type OperationResultCell = CellWire | AgentCell

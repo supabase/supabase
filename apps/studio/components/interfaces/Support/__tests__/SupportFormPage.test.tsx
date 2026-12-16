@@ -7,7 +7,8 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { NO_PROJECT_MARKER } from '../SupportForm.utils'
-import { SupportForm, SupportFormPage, SupportFormStatusButton } from '../SupportFormPage'
+import { SupportFormPage } from '../SupportFormPage'
+import { SupportForm, SupportFormStatusButton } from '../SupportSidebarForm'
 // End of third-party imports
 
 import { API_URL, BASE_PATH } from '@/lib/constants'

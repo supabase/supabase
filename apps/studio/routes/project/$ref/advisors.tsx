@@ -8,16 +8,11 @@ export const Route = createFileRoute('/project/$ref/advisors')({
   component: AdvisorsShell,
 })
 
-type AdvisorsStaticData = {
-  skipAdvisorsLayout?: boolean
-}
-
 function AdvisorsShell() {
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const Layout = isIssuesInboxEnabled ? IssuesLayout : AdvisorsLayout
   const skip = useMatches({
-    select: (matches) =>
-      matches.some((m) => (m.staticData as AdvisorsStaticData | undefined)?.skipAdvisorsLayout),
+    select: (matches) => matches.some((m) => m.staticData.skipAdvisorsLayout),
   })
 
   if (skip) return <Outlet />

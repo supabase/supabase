@@ -329,6 +329,7 @@ export const UnifiedLogs = ({
     isError,
     isLoading,
     isFetching,
+    isFetchNextPageError,
     isSuccess: hasLoadedLogs,
     isPlaceholderData,
     hasNextPage,
@@ -946,7 +947,9 @@ export const UnifiedLogs = ({
                 {isError && flatData.length > 0 && (
                   <AlertError
                     error={error}
-                    subject="Failed to refresh logs"
+                    subject={
+                      isFetchNextPageError ? 'Failed to load older logs' : 'Failed to refresh logs'
+                    }
                     projectRef={projectRef}
                   />
                 )}

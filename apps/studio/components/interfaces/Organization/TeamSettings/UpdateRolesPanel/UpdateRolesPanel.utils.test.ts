@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest'
 
-import { deriveRoleChangeActions, hasRoleConfigurationChanges } from './UpdateRolesPanel.utils'
+import {
+  deriveChanges,
+  deriveRoleChangeActions,
+  hasRoleConfigurationChanges,
+} from './UpdateRolesPanel.utils'
 
 // [Joshen] This is specifically testing the project scope changes
 describe('UpdateRolesPanel.utils.ts:deriveRoleChangeActions', () => {
@@ -450,6 +454,21 @@ describe('UpdateRolesPanel.utils.ts:hasRoleConfigurationChanges', () => {
   test('ignores baseRoleId when the role is unchanged', () => {
     const reAdded = [original[0], { ref: 'b', name: 'B', roleId: 11 }]
     expect(hasRoleConfigurationChanges(original, reAdded)).toBe(false)
+  })
+
+  test('returns false when a project role is changed and then reverted to its base role', () => {
+    const reverted = [original[0], { ref: 'b', name: 'B', roleId: 3 }]
+    expect(hasRoleConfigurationChanges(original, reverted)).toBe(false)
+    expect(hasRoleConfigurationChanges(reverted, original)).toBe(false)
+    expect(deriveChanges(original, reverted)).toEqual({ removed: [], added: [], updated: [] })
+  })
+
+  test('returns true when a project role changes to another base role', () => {
+    const changed = [original[0], { ref: 'b', name: 'B', roleId: 1 }]
+    expect(hasRoleConfigurationChanges(original, changed)).toBe(true)
+    expect(deriveChanges(original, changed).updated).toEqual([
+      { ref: 'b', name: 'B', originalRole: 11, originalBaseRole: 3, updatedRole: 1 },
+    ])
   })
 
   test('returns true when a project is added, removed or its role changes', () => {

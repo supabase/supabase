@@ -169,6 +169,12 @@ export const GLOBAL_MENU_ITEMS: GlobalMenuItems = [
             level: 'local_development',
           },
           {
+            label: 'Infrastructure-as-Code',
+            icon: 'deployment',
+            href: '/guides/iac' as `/${string}`,
+            level: 'iac',
+          },
+          {
             label: 'Deployment & Branching',
             icon: 'git-branch',
             href: '/guides/deployment' as `/${string}`,
@@ -435,8 +441,23 @@ export const gettingstarted: NavMenuConstant = {
           url: '/guides/getting-started/quickstarts/flutter',
         },
         {
+          name: 'ASP.NET Core',
+          url: '/guides/getting-started/quickstarts/aspnet-core',
+          enabled: sdkCsharpEnabled,
+        },
+        {
           name: 'Unity',
           url: '/guides/getting-started/quickstarts/unity',
+          enabled: sdkCsharpEnabled,
+        },
+        {
+          name: 'Blazor WebAssembly',
+          url: '/guides/getting-started/quickstarts/blazor-webassembly',
+          enabled: sdkCsharpEnabled,
+        },
+        {
+          name: '.NET MAUI',
+          url: '/guides/getting-started/quickstarts/dotnet-maui',
           enabled: sdkCsharpEnabled,
         },
         {
@@ -996,8 +1017,12 @@ const ormQuickstarts: NavMenuSection = {
       items: [
         { name: 'Connecting with Prisma', url: '/guides/database/prisma' as `/${string}` },
         {
-          name: 'Prisma troubleshooting',
+          name: 'Prisma connection errors',
           url: '/guides/database/prisma/prisma-troubleshooting' as `/${string}`,
+        },
+        {
+          name: 'Prisma migration errors',
+          url: '/guides/database/prisma/prisma-migration-errors' as `/${string}`,
         },
       ],
     },
@@ -2145,6 +2170,10 @@ export const storage: NavMenuConstant = {
               url: '/guides/storage/security/access-control' as `/${string}`,
             },
             {
+              name: 'Permissions',
+              url: '/guides/storage/security/permissions' as `/${string}`,
+            },
+            {
               name: 'URL Signing Keys',
               url: '/guides/storage/security/signing-keys' as `/${string}`,
             },
@@ -2925,6 +2954,10 @@ export const platform: NavMenuConstant = {
               name: 'Member access rules',
               url: '/guides/platform/database-token-access/member-access-rules' as `/${string}`,
             },
+            {
+              name: 'Token connection errors',
+              url: '/guides/platform/database-token-access/connection-errors' as `/${string}`,
+            },
           ],
         },
         { name: 'Performance Tuning', url: '/guides/platform/performance' as `/${string}` },
@@ -3294,6 +3327,25 @@ export const self_hosting: NavMenuConstant = {
   ],
 }
 
+export const iac: NavMenuConstant = {
+  title: 'Infrastructure-as-Code',
+  url: '/guides/iac',
+  icon: 'deployment',
+  items: [
+    { name: 'Overview', url: '/guides/iac' },
+    {
+      name: 'Terraform',
+      items: [
+        { name: 'Terraform Overview', url: '/guides/iac/terraform' },
+        {
+          name: 'Reference docs',
+          url: 'https://registry.terraform.io/providers/supabase/supabase/latest/docs',
+        },
+      ],
+    },
+  ],
+}
+
 export const deployment: NavMenuConstant = {
   title: 'Deployment & Branching',
   url: '/guides/deployment',
@@ -3330,14 +3382,6 @@ export const deployment: NavMenuConstant = {
         },
         { name: 'Troubleshooting', url: '/guides/deployment/branching/troubleshooting' },
         { name: 'Billing', url: '/guides/platform/manage-your-usage/branching' },
-      ],
-    },
-    {
-      name: 'Terraform',
-      items: [
-        { name: 'Terraform provider', url: '/guides/deployment/terraform' },
-        { name: 'Terraform tutorial', url: '/guides/deployment/terraform/tutorial' },
-        { name: 'Terraform reference', url: '/guides/deployment/terraform/reference' },
       ],
     },
     {

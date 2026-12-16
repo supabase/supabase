@@ -161,6 +161,120 @@ describe('UnifiedLogs', () => {
     }
   )
 
+  it.each([true, false])(
+    'shows only eligible sources for an exclusion (OTEL=%s)',
+    async (useOtel) => {
+      let rowSql = ''
+      addAPIMock({
+        method: 'post',
+        path: useOtel
+          ? '/platform/projects/:ref/analytics/endpoints/logs.all.otel'
+          : '/platform/projects/:ref/analytics/endpoints/logs.all',
+        response: async ({ request }) => {
+          const { sql } = z.object({ sql: z.string() }).parse(await request.json())
+          const isList = sql.includes(useOtel ? 'row list' : 'ORDER BY timestamp DESC')
+          if (isList) rowSql = sql
+          return HttpResponse.json<AnalyticsResponse>({
+            result: isList
+              ? [
+                  {
+                    id: 'auth-row',
+                    log_type: 'auth',
+                    event_message: 'Auth event',
+                    level: 'success',
+                    timestamp: Date.now() * 1000,
+                    pathname: null,
+                    status: null,
+                    method: null,
+                    logs: null,
+                    log_count: null,
+                  },
+                ]
+              : [],
+          })
+        },
+      })
+      customRender(
+        <FeatureFlagContext.Provider
+          value={{ configcat: { otelUnifiedLogs: useOtel }, posthog: {}, hasLoaded: true }}
+        >
+          <UnifiedLogs />
+        </FeatureFlagContext.Provider>,
+        {
+          nuqs: {
+            hasMemory: true,
+            searchParams: useOtel
+              ? '?user=test-user&filter=log_type:neq:edge'
+              : '?filter=log_type:neq:postgres',
+          },
+        }
+      )
+      await screen.findByText('Auth event')
+      const checkbox = (name: RegExp) => screen.getByRole('checkbox', { name })
+      expect(checkbox(/^Auth/)).toBeChecked()
+      expect(rowSql).toContain('auth_logs')
+      const unavailable = useOtel ? 'Postgres' : 'Realtime'
+      expect(checkbox(new RegExp('^' + unavailable + '\\b'))).toBeDisabled()
+      const label = screen.getByText(unavailable, { selector: 'label span' }).closest('label')
+      if (!label) throw new Error('Missing source label')
+      expect(within(label).getByText('Only').closest('button')).toBeDisabled()
+      if (useOtel) {
+        fireEvent.click(within(label).getByRole('button', { name: 'Expand' }))
+        expect(checkbox(/^Connection logs/)).toBeDisabled()
+        expect(checkbox(/^Auth/)).toBeDisabled()
+        for (const name of [/^API Gateway/, /^Postgres\b/, /^Storage/])
+          expect(checkbox(name)).not.toBeChecked()
+        expect(rowSql).toContain('test-user')
+        expect(rowSql).toContain("NOT (source = 'edge_logs')")
+      } else {
+        expect(checkbox(/^API Gateway/)).toBeChecked()
+        for (const name of [/^Postgres\b/, /^Realtime/, /^Supavisor/, /^PgBouncer/])
+          expect(checkbox(name)).not.toBeChecked()
+        for (const source of ['postgres_logs', 'realtime_logs', 'supavisor_logs', 'pgbouncer_logs'])
+          expect(rowSql).not.toContain(source)
+        const postgres = checkbox(/^Postgres\b/)
+        const label = screen.getByText('Postgres', { selector: 'label span' }).closest('label')
+        if (!label) throw new Error('Missing Postgres label')
+        fireEvent.click(within(label).getByRole('button', { name: 'Expand' }))
+        const connections = checkbox(/^Connection logs/)
+        expect(connections).not.toBeChecked()
+        fireEvent.click(connections)
+        await waitFor(() => expect(postgres).toBeChecked())
+        expect(connections).toBeChecked()
+        await waitFor(() => expect(rowSql).toContain('postgres_logs'))
+        fireEvent.click(postgres)
+        await waitFor(() => expect(connections).not.toBeChecked())
+      }
+    }
+  )
+
+  it('repairs an incompatible explicit user log type through an eligible sidebar choice', async () => {
+    const onUrlUpdate = vi.fn()
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+      response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
+    })
+    customRender(<UnifiedLogs />, {
+      nuqs: {
+        hasMemory: true,
+        onUrlUpdate,
+        searchParams: '?user=test-user&filter=log_type:eq:postgres',
+      },
+    })
+    const postgres = await screen.findByRole('checkbox', { name: /^Postgres\b/ })
+    expect(postgres).toBeDisabled()
+    expect(postgres).not.toBeChecked()
+    const auth = screen.getByRole('checkbox', { name: /^Auth/ })
+    fireEvent.click(auth)
+    await waitFor(() => {
+      const params = onUrlUpdate.mock.lastCall?.[0].searchParams
+      expect(params?.get('filter')).toBe('log_type:eq:auth')
+      expect(params?.get('user')).toBe('test-user')
+    })
+    expect(auth).toBeChecked()
+  })
+
   it('refreshes pathname options for a sidebar filter change before the URL updates', async () => {
     let pathnameOption: string | null = null
     const onUrlUpdate = vi.fn()
@@ -1009,6 +1123,45 @@ describe('UnifiedLogs', () => {
       ).toHaveTextContent('Load more')
     }
   )
+  it('identifies a failed older page and keeps the loaded logs visible', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const timestamp = Date.now() * 1000
+    let pageRequests = 0
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+      response: async ({ request }) => {
+        const { sql } = z.object({ sql: z.string() }).parse(await request.json())
+        if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
+        if (++pageRequests > 1)
+          return HttpResponse.json<AnalyticsResponse>({ error: 'Page unavailable' })
+        return HttpResponse.json<AnalyticsResponse>({
+          result: Array.from({ length: 50 }, (_, index) => ({
+            id: `log-${index}`,
+            log_type: 'edge function runtime',
+            timestamp: timestamp - index,
+            event_message: `Loaded log ${index}`,
+            level: 'error',
+            method: null,
+            pathname: null,
+            status: null,
+            log_count: null,
+            logs: null,
+          })),
+        })
+      },
+    })
+    customRender(
+      <UnifiedLogs scope={FUNCTION_SCOPE} hasFilterSideBar={false} {...EDGE_FUNCTION_LOGS_VIEW} />,
+      { queryClient }
+    )
+
+    const loadMore = await screen.findByText('Load more')
+    await waitFor(() => expect(loadMore.closest('button')).toBeEnabled())
+    fireEvent.click(loadMore)
+    expect(await screen.findByText('Failed to load older logs')).toBeInTheDocument()
+    expect(screen.getByText('Loaded log 0')).toBeInTheDocument()
+  })
 
   it('keeps loaded logs readable without claiming zero matches when counts fail', async () => {
     let releaseCount: () => void = () => {}

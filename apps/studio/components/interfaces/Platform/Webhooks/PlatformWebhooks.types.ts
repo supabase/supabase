@@ -34,17 +34,6 @@ export interface WebhookDelivery {
   attemptAt: string
 }
 
-export interface PlatformWebhooksMockSeed {
-  eventTypes: string[]
-  endpoints: WebhookEndpoint[]
-  deliveries: WebhookDelivery[]
-}
-
-export interface PlatformWebhooksState {
-  endpoints: WebhookEndpoint[]
-  deliveries: WebhookDelivery[]
-}
-
 export interface UpsertWebhookEndpointInput {
   url: string
   description: string

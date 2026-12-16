@@ -11,6 +11,7 @@ Next.js app router + MDX. Dev server: `pnpm dev:docs` → http://localhost:3001/
 - `style-guide/01-voice-and-tone.md` — person, tense, sentence length, brevity
 - `style-guide/02-elements.md` — admonitions, code blocks, procedures, tabs, images
 - `style-guide/03-page-structure.md` — document type, section grouping, chunking
+- `style-guide/templates/` — one template per page type; pick it with Choose a template in `03-page-structure.md`
 
 Load the file you need rather than the whole directory. No tool enforces the guide, so applying it is the author's job, or the skill's.
 

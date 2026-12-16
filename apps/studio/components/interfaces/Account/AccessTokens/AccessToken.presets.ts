@@ -79,9 +79,6 @@ export const PERMISSION_PRESETS: PermissionPreset[] = [
   },
 ]
 
-export const getPreset = (id: PermissionPresetId): PermissionPreset | undefined =>
-  PERMISSION_PRESETS.find((preset) => preset.id === id)
-
 export const resolvePresetMode = (
   preset: PermissionPreset,
   entry: PermissionCatalogEntry,
@@ -106,15 +103,9 @@ export const applyPreset = (
 }
 
 /**
- * The preset `selection` currently matches across `entries`, or null when it matches none of them
- * — the "Custom" state, which is displayed but never selectable.
+ * The preset `selection` currently matches across `entries`, or undefined when it matches none of
+ * them — the "Custom" state, which is displayed but never selectable.
  */
-export const getActivePresetId = (
-  selection: PermissionSelection,
-  resourceAccess: ResourceAccessMode,
-  entries: PermissionCatalogEntry[] = getVisibleEntries(resourceAccess)
-): PermissionPresetId | null => getActivePreset(selection, resourceAccess, entries)?.id ?? null
-
 export const getActivePreset = (
   selection: PermissionSelection,
   resourceAccess: ResourceAccessMode,

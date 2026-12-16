@@ -3,6 +3,7 @@ import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import {
+  Button,
   DialogSectionSeparator,
   Sheet,
   SheetContent,
@@ -14,12 +15,16 @@ import {
 import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { getCreationStatusText } from '../CreatePipeline/getCreationStatusText.utils'
+import { useCreationRegionPreparation } from '../CreatePipeline/useCreationRegionPreparation'
+import { usePipelineCreationSourceAvailability } from '../CreatePipeline/usePipelineCreationSourceAvailability'
 import { EnablePipelinesCallout } from '../EnablePipelinesCallout'
 import { PipelineStatusName } from '../Replication.constants'
 import { canModifyDestination } from '../ReplicationDiagram/Nodes.utils'
 import { UnknownDestinationNotice } from '../UnknownDestinationNotice'
 import { useDestinationInformation } from '../useDestinationInformation'
 import { useIsPipelinesEnabled } from '../useIsPipelinesEnabled'
+import { usePreferredPipelineClusterId } from '../usePreferredPipelineClusterId'
 import { DestinationForm } from './DestinationForm'
 import { NoDestinationsAvailable } from './DestinationForm/NoDestinationsAvailable'
 import { DESTINATION_DOCS_PATHS } from './DestinationPanel.constants'
@@ -76,24 +81,79 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
     sourceId,
     pipeline,
     statusName,
-    replicationNotEnabled,
+    replicationNotEnabled: isEditSourceMissing,
     type: existingDestinationType,
     destinationFetcher,
   } = useDestinationInformation({ id: edit, clusterId })
+
   const isUnknownDestination = editMode && existingDestinationType === 'Unknown'
   const destinationType =
     existingDestinationType === 'Unknown' ? null : (existingDestinationType ?? urlDestinationType)
   const invalidExistingDestination = destinationFetcher.error?.code === 404
   const hasDestinationError = editMode && destinationFetcher.isError && !invalidExistingDestination
+
   const showNoDestinations = !isAccessLoading && !hasPipelinesDestinationAccess
-  const showEnablement = !isAccessLoading && hasPipelinesDestinationAccess && replicationNotEnabled
   const isEditLoading = editMode && destinationFetcher.isPending
-  const canEditDestination = !editMode || canModifyDestination(existingDestinationType)
-  const showDestinationForm =
+
+  const canCheckCreation = visible && !editMode && !isAccessLoading && hasPipelinesDestinationAccess
+  const {
+    hasSource,
+    isPending: isSourceAvailabilityPending,
+    error: sourceAvailabilityError,
+    retry: retrySourceAvailability,
+  } = usePipelineCreationSourceAvailability({ projectRef, enabled: canCheckCreation })
+
+  const preferredCluster = usePreferredPipelineClusterId({ enabled: canCheckCreation && hasSource })
+  const isDatabaseRegionBlocked = !editMode && !preferredCluster.isReady
+
+  const replicationNotEnabled = editMode ? isEditSourceMissing : !hasSource
+  const canRenderForm =
+    visible &&
     !isAccessLoading &&
-    hasPipelinesDestinationAccess &&
+    !isSourceAvailabilityPending &&
+    !sourceAvailabilityError &&
+    hasPipelinesDestinationAccess
+  const showEnablement = canRenderForm && replicationNotEnabled
+  const isFormAllowed =
+    canRenderForm &&
     !replicationNotEnabled &&
-    canEditDestination
+    (!editMode || canModifyDestination(existingDestinationType))
+
+  const canPrepareRegion = isFormAllowed && !editMode && !isDatabaseRegionBlocked
+  const {
+    creationClusterId,
+    databaseRegion,
+    isPreparingRegion,
+    isInitialPreparation,
+    hasFinishedInitialPreparation,
+    regionSourceError,
+    retryRegionPreparation,
+    lockCreationPlacement,
+  } = useCreationRegionPreparation({
+    projectRef,
+    canPrepareRegion,
+    isDatabaseRegionBlocked,
+    preferredCluster,
+    isActive: visible && !editMode,
+  })
+
+  const showDestinationForm =
+    isFormAllowed && (!isDatabaseRegionBlocked || hasFinishedInitialPreparation)
+
+  const isCreationLoading =
+    isSourceAvailabilityPending ||
+    (isDatabaseRegionBlocked &&
+      !preferredCluster.hasDatabaseRegionLookupFailed &&
+      !hasFinishedInitialPreparation)
+
+  const creationStatusText = getCreationStatusText({
+    isSourceAvailabilityPending,
+    hasDatabaseRegionLookupFailed: preferredCluster.hasDatabaseRegionLookupFailed,
+    isDatabaseRegionBlocked,
+    isPreparingRegion,
+    hasRegionPreparationFailed: regionSourceError !== null,
+    canPrepareRegion,
+  })
 
   const existingDestination = editMode
     ? {
@@ -173,7 +233,10 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
               />
             </SheetHeader>
 
-            {(isAccessLoading || isEditLoading) && (
+            <p role="status" aria-live="polite" className="sr-only">
+              {creationStatusText}
+            </p>
+            {(isAccessLoading || isEditLoading || isCreationLoading || isInitialPreparation) && (
               <SheetSection>
                 <GenericSkeletonLoader />
               </SheetSection>
@@ -181,6 +244,39 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
             {isUnknownDestination && (
               <SheetSection>
                 <UnknownDestinationNotice />
+              </SheetSection>
+            )}
+            {sourceAvailabilityError && (
+              <SheetSection>
+                <AlertError
+                  error={sourceAvailabilityError}
+                  subject="Failed to retrieve pipeline sources"
+                  showInstructions={false}
+                  hideContactSupport
+                  projectRef={projectRef}
+                  additionalActions={
+                    <Button onClick={() => void retrySourceAvailability()}>Retry</Button>
+                  }
+                />
+              </SheetSection>
+            )}
+            {preferredCluster.hasDatabaseRegionLookupFailed && (
+              <SheetSection>
+                <AlertError
+                  error={preferredCluster.databaseRegionError}
+                  subject="Couldn’t load your database region"
+                  showInstructions={false}
+                  hideContactSupport
+                  projectRef={projectRef}
+                  additionalActions={
+                    <Button
+                      loading={preferredCluster.isFetchingDatabaseRegion}
+                      onClick={() => void preferredCluster.retryDatabaseRegion()}
+                    >
+                      Retry
+                    </Button>
+                  }
+                />
               </SheetSection>
             )}
             {hasDestinationError && (
@@ -205,9 +301,9 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
                 </SheetSection>
               </div>
             )}
-            {showDestinationForm && (
+            {showDestinationForm && !isInitialPreparation && (
               <DestinationForm
-                clusterId={clusterId}
+                clusterId={editMode ? clusterId : creationClusterId}
                 visible={visible}
                 selectedType={destinationType ?? 'BigQuery'}
                 existingDestination={existingDestination}
@@ -215,6 +311,18 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
                 checkIsDirtyRef={checkIsDirtyRef}
                 onClose={onClose}
                 onCancel={confirmOnClose}
+                databaseRegion={editMode ? undefined : databaseRegion}
+                isPreparingRegion={isPreparingRegion}
+                isDatabaseRegionBlocked={isDatabaseRegionBlocked}
+                regionPreparationFailure={
+                  regionSourceError
+                    ? {
+                        error: regionSourceError,
+                        onRetry: retryRegionPreparation,
+                      }
+                    : undefined
+                }
+                onStartCreationValidation={lockCreationPlacement}
               />
             )}
           </div>
