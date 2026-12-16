@@ -15,6 +15,7 @@ import { FieldList, TypeText, type HiddenLabels, type TypeLinks } from './Refere
 import { ReferenceBetaMarkdown } from './ReferenceBeta.markdown'
 import { ReferenceBetaPageTemplate } from './ReferenceBeta.pageTemplate'
 import type { Method } from './ReferenceBeta.schema'
+import type { TypeInfo } from './ReferenceBeta.typeCard'
 import {
   definitionLabels,
   getDefinitions,
@@ -311,9 +312,9 @@ export async function ReferenceBetaDefinitionLayout({ definition }: { definition
   const definitions = await getDefinitions(library)
   const typeLinks: TypeLinks = new Map([
     ...Object.entries(library.meta.type_links ?? {}),
-    ...definitions.map((other): [string, string] => [
+    ...definitions.map((other): [string, TypeInfo] => [
       other.meta.title,
-      referenceBetaHref(library.slug, other.meta.id),
+      { href: referenceBetaHref(library.slug, other.meta.id), summary: other.meta.summary },
     ]),
   ])
   const symbolLabel = meta.symbol && meta.symbol !== meta.title
