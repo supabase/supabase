@@ -11,6 +11,7 @@ const snoozeSchema = z.object({
 })
 
 const DAY = 24 * 60 * 60 * 1000
+const SUGGESTION_SNOOZE_DAYS = 30
 const fallback = new Map<string, RecoveryReminderSnooze | null>()
 const getRecoveryReminderStorageKey = (userId: string) => `account-recovery-reminder:${userId}`
 const getAccountSecuritySuggestionStorageKey = (userId: string) =>
@@ -88,10 +89,11 @@ export function readAccountSecuritySuggestionSnooze(userId: string) {
 }
 
 export function writeAccountSecuritySuggestionSnooze(userId: string, now = Date.now()) {
-  return writeSnooze(
-    getAccountSecuritySuggestionStorageKey(userId),
-    createRecoveryReminderSnooze('missing', now)
-  )
+  return writeSnooze(getAccountSecuritySuggestionStorageKey(userId), {
+    version: 1,
+    severity: 'warning',
+    expiresAt: now + SUGGESTION_SNOOZE_DAYS * DAY,
+  })
 }
 
 export function canInterruptRecoveryRoute(href: string) {
