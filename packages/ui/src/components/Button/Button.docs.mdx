@@ -1,0 +1,90 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+import { AsChild } from './stories/as-child.stories'
+import { Basic } from './stories/basic.stories'
+import { Block } from './stories/block.stories'
+import { FocusableWhenDisabled } from './stories/focusable-when-disabled.stories'
+import { IconOnly } from './stories/icon-only.stories'
+import { Icons } from './stories/icons.stories'
+import { Sizes } from './stories/sizes.stories'
+import { States } from './stories/states.stories'
+import { Variants } from './stories/variants.stories'
+
+<Meta title="UI/Button" />
+
+# Button
+
+Triggers an action, such as submitting a form or opening a dialog.
+
+<Canvas of={Basic} />
+
+## Usage
+
+```tsx
+import { Button } from 'ui'
+```
+
+```tsx
+<Button variant="primary">Save changes</Button>
+```
+
+Write labels that start with a verb and name the outcome, such as "Delete project" or "Enable RLS", not "Remove" or "Configure".
+
+## Examples
+
+### Variants
+
+Pick the variant based on the importance and intent of the action:
+
+- `default`: the variant used when none is set. Prefer it unless another variant fits better.
+- `primary`: strong positive actions, such as inserting data or confirming a purchase. Because it's so prominent, aim for at most one primary button in a viewport.
+- `secondary`: data or configuration changes that are less serious than a primary action.
+- `outline` and `dashed`: actions that are less important than the main action.
+- `text` and `link`: low-emphasis actions, such as actions in toolbars or inline with text.
+- `warning`: actions that might have a side effect, but are less serious than a destructive action.
+- `danger`: destructive actions, such as deleting data.
+
+<Canvas of={Variants} />
+
+### Sizes
+
+Use the `size` prop to change the height and padding of the button. The default size is `tiny`.
+
+<Canvas of={Sizes} />
+
+### Icons
+
+Use `iconLeft` to reinforce the action and `iconRight` to suggest direction, such as moving to the next step. Icons are decorative and hidden from assistive technology, so the label must describe the action on its own.
+
+<Canvas of={Icons} />
+
+### Icon-only
+
+Pass an `icon` without children to render a square icon button. Always give it an `aria-label` for screen readers, and wrap it in a `Tooltip` with the same text for sighted users. When the tooltip repeats the label, set `aria-describedby={undefined}` so screen readers don't read it twice.
+
+<Canvas of={IconOnly} />
+
+### Loading and disabled
+
+Set `loading` while the action is in progress. A loading button shows a spinner in place of its left icon and is disabled.
+
+Set `disabled` when the action isn't available. A disabled button is removed from the tab order.
+
+<Canvas of={States} />
+
+### Focusable when disabled
+
+Add `focusableWhenDisabled` when a disabled button needs to explain why it's unavailable, usually with a tooltip. The button uses `aria-disabled` in place of the native `disabled` attribute, so it stays in the tab order but ignores clicks.
+
+<Canvas of={FocusableWhenDisabled} />
+
+### Block
+
+Set `block` to make the button fill the width of its container, for example in narrow forms.
+
+<Canvas of={Block} />
+
+### As child
+
+Set `asChild` to apply the button styles to its child element. Use it to render a link that looks like a button, so navigation keeps link semantics.
+
+<Canvas of={AsChild} />
