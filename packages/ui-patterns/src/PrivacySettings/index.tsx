@@ -3,7 +3,7 @@
 import { useConsentState } from 'common/consent-state'
 import { FrameworkLink } from 'common/framework'
 import { getPrivacyLinkLabel, isUSCountry, readVisitorCountry } from 'common/visitor-country'
-import { PropsWithChildren, useEffect, useMemo, useState } from 'react'
+import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react'
 import {
   Button,
   cn,
@@ -30,14 +30,13 @@ import {
 import { Admonition } from '../Admonition'
 import { UsPrivacyChoices } from './UsPrivacyChoices'
 
-export const PrivacySettingsLabel = () => {
-  const [country, setCountry] = useState<string>()
-  const [hasReadCountry, setHasReadCountry] = useState(false)
+const VisitorCountryContext = createContext<{
+  country: string | undefined
+  hasReadCountry: boolean
+}>({ country: undefined, hasReadCountry: false })
 
-  useEffect(() => {
-    setCountry(readVisitorCountry(document.cookie))
-    setHasReadCountry(true)
-  }, [])
+export const PrivacySettingsLabel = () => {
+  const { country, hasReadCountry } = useContext(VisitorCountryContext)
 
   // Hidden until the country cookie is read, so US visitors never see the default label flash.
   return (
@@ -55,7 +54,9 @@ export const PrivacySettings = ({
   ...props
 }: PropsWithChildren<PrivacySettingsProps>) => {
   const [isOpen, setIsOpen] = useState(false)
-  const [isUsVisitor, setIsUsVisitor] = useState(false)
+  const [country, setCountry] = useState<string>()
+  const [hasReadCountry, setHasReadCountry] = useState(false)
+  const isUsVisitor = isUSCountry(country)
   const { categories, updateServices } = useConsentState()
 
   const [categoryChoices, setCategoryChoices] = useState(() => new Map<string, boolean>())
@@ -82,12 +83,26 @@ export const PrivacySettings = ({
       category.services.map((service) => ({ serviceId: service.id, status: checked }))
     )
 
+  const readCountry = () => {
+    setCountry(readVisitorCountry(document.cookie))
+    setHasReadCountry(true)
+  }
+
   useEffect(() => {
-    setIsUsVisitor(isUSCountry(readVisitorCountry(document.cookie)))
+    readCountry()
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') readCountry()
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
   }, [])
 
   const handleOpenChange = (open: boolean) => {
-    if (!open) setCategoryChoices(new Map())
+    if (open) {
+      readCountry()
+    } else {
+      setCategoryChoices(new Map())
+    }
     setIsOpen(open)
   }
 
@@ -117,7 +132,9 @@ export const PrivacySettings = ({
           className={cn('cursor-pointer', className)}
           onClick={() => handleOpenChange(true)}
         >
-          {children}
+          <VisitorCountryContext.Provider value={{ country, hasReadCountry }}>
+            {children}
+          </VisitorCountryContext.Provider>
         </button>
       </DialogTrigger>
       <DialogContent size="medium">

@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { PrivacySettings } from '.'
+import { PrivacySettings, PrivacySettingsLabel } from '.'
 
 const service = (id: string, status: boolean) => ({ id, consent: { status } })
 
@@ -93,14 +93,49 @@ describe('PrivacySettings', () => {
     expect(screen.queryByText(/allow sale and sharing/i)).not.toBeInTheDocument()
   })
 
-  it('keeps the US modal when the country cookie expires after the label renders', async () => {
-    document.cookie = '_sb_country=US'
-    const user = userEvent.setup()
-    render(<PrivacySettings>Privacy</PrivacySettings>)
-    document.cookie = '_sb_country=; max-age=0'
-    await user.click(screen.getByRole('button', { name: 'Privacy' }))
+  it.each([
+    ['moves to the UK', 'GB'],
+    ['loses its country', ''],
+  ])(
+    'shows the default label and per-category settings when a US visitor %s',
+    async (_, country) => {
+      document.cookie = '_sb_country=US'
+      const user = userEvent.setup()
+      render(
+        <PrivacySettings>
+          <PrivacySettingsLabel />
+        </PrivacySettings>
+      )
+      expect(
+        screen.getByRole('button', { name: 'Do Not Sell or Share My Personal Information' })
+      ).toBeInTheDocument()
 
-    expect(screen.getByRole('heading', { name: 'Your privacy choices' })).toBeInTheDocument()
+      document.cookie = country ? `_sb_country=${country}` : '_sb_country=; max-age=0'
+      await user.click(screen.getByRole('button'))
+
+      expect(screen.getByRole('heading', { name: 'Privacy settings' })).toBeInTheDocument()
+      expect(screen.queryByText(/allow sale and sharing/i)).not.toBeInTheDocument()
+      expect(screen.getByText('Privacy Settings')).toBeInTheDocument()
+    }
+  )
+
+  it('updates the label when the tab becomes visible with a new country', async () => {
+    document.cookie = '_sb_country=DE'
+    render(
+      <PrivacySettings>
+        <PrivacySettingsLabel />
+      </PrivacySettings>
+    )
+    expect(screen.getByRole('button', { name: 'Privacy Settings' })).toBeInTheDocument()
+
+    document.cookie = '_sb_country=US'
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+
+    expect(
+      screen.getByRole('button', { name: 'Do Not Sell or Share My Personal Information' })
+    ).toBeInTheDocument()
   })
 
   it('keeps per-category settings for non-US visitors', async () => {
