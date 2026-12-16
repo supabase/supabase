@@ -148,6 +148,30 @@ export interface SignUpEvent {
   action: 'sign_up'
   properties: {
     category: 'conversion'
+    /**
+     * The provider the account was created with, in the sign_in event's method vocabulary, e.g.
+     * email, github, chatgpt. SSO providers are reported as sso, and unknown when the session
+     * carries no provider.
+     */
+    method: string
+  }
+}
+
+/**
+ * Triggered when a user submits the email and password sign-up form, including submits that
+ * fail client-side validation, before the sign-up request resolves. OAuth and custom-provider
+ * clicks on the sign-up page send sign_in_submitted instead.
+ * Pre-auth, so distinct_id is the anonymous cookie: not a person-level join key.
+ *
+ * @group Events
+ * @source studio
+ * @page /sign-up
+ */
+export interface SignUpSubmittedEvent {
+  action: 'sign_up_submitted'
+  properties: {
+    category: 'account'
+    method: 'email'
   }
 }
 
@@ -180,7 +204,7 @@ export interface SignInEvent {
  *
  * @group Events
  * @source studio
- * @page /sign-in, /sign-in-sso, /sign-in-partner
+ * @page /sign-in, /sign-up, /sign-in-sso, /sign-in-partner
  */
 export interface SignInSubmittedEvent {
   action: 'sign_in_submitted'
@@ -6306,6 +6330,7 @@ export type TelemetryEvent =
   | ExplorerNotebookCreatedEvent
   | ExplorerNotebookUpdatedEvent
   | SignUpEvent
+  | SignUpSubmittedEvent
   | SignInEvent
   | SignInSubmittedEvent
   | ConnectionStringCopiedEvent
