@@ -33,7 +33,11 @@ const pipeline: PipelineResponse = {
 
 const mockPipelineQueries = ({
   tableStatuses = [],
+  walStatus = 'reserved',
+  isSlotActive = true,
 }: {
+  walStatus?: NonNullable<PipelineReplicationStatusResponse['apply_lag']>['wal_status']
+  isSlotActive?: boolean
   tableStatuses?: PipelineReplicationStatusResponse['table_statuses']
 } = {}) => {
   addAPIMock({
@@ -57,8 +61,8 @@ const mockPipelineQueries = ({
       HttpResponse.json<PipelineReplicationStatusResponse>({
         pipeline_id: '42',
         apply_lag: {
-          active: true,
-          wal_status: 'reserved',
+          active: isSlotActive,
+          wal_status: walStatus,
           restart_lsn_bytes: 0,
           confirmed_flush_lsn_bytes: 0,
           safe_wal_size_bytes: null,
@@ -69,6 +73,28 @@ const mockPipelineQueries = ({
 }
 
 describe('ReplicationPipelineStatus', () => {
+  test.each([
+    ['lost', 'Replication cannot continue', 'Review recovery steps'],
+    ['unreserved', 'Replication changes at risk', 'Review how to protect changes'],
+  ] as const)(
+    'shows a %s WAL warning ahead of a disconnected slot',
+    async (walStatus, title, action) => {
+      mockPipelineQueries({ walStatus, isSlotActive: false })
+      customRender(
+        <PipelineRequestStatusProvider>
+          <ReplicationPipelineStatus />
+        </PipelineRequestStatusProvider>
+      )
+
+      expect(await screen.findByText(title)).toBeVisible()
+      expect(screen.getByRole('link', { name: action })).toHaveAttribute(
+        'href',
+        expect.stringContaining('#respond-based-on-the-slot-status')
+      )
+      expect(screen.queryByText('Pipeline disconnected')).not.toBeInTheDocument()
+    }
+  )
+
   test('preserves the overview structure while pipeline details load', async () => {
     let resolvePipeline: (value: PipelineResponse) => void = () => {}
     let resolvePipelineStatus: (value: PipelineStatusResponse) => void = () => {}
