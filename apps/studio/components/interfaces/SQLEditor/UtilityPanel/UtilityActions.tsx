@@ -26,6 +26,7 @@ import {
   TooltipTrigger,
 } from 'ui'
 
+import { SnippetFavoriteLabel } from '../SnippetFavoriteLabel'
 import { ROWS_PER_PAGE_OPTIONS } from '../SQLEditor.constants'
 import { AutosaveStatus } from './AutosaveStatus'
 import { QuerySourceMenu } from './QuerySourceMenu/QuerySourceMenu'
@@ -195,19 +196,7 @@ export const UtilityActions = ({
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="gap-x-2" onClick={() => updateFavorite(!isFavorite)}>
-                <HeartIcon
-                  size={14}
-                  strokeWidth={2}
-                  className={
-                    isFavorite
-                      ? 'fill-primary-bright stroke-none'
-                      : 'fill-none stroke-foreground-light'
-                  }
-                />
-                <span>
-                  {isFavorite ? <span>Remove from</span> : <span>Add to</span>}{' '}
-                  <span>favorites</span>
-                </span>
+                <SnippetFavoriteLabel isFavorite={isFavorite} />
               </DropdownMenuItem>
             </>
           )}
