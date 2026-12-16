@@ -106,8 +106,15 @@ export const CATEGORY_OPTIONS: {
   },
 ]
 
+export const MFA_RESET_SECURITY_ISSUE = 'MFA reset'
+
 // The value is added to the start of the ticket subject, for example "[Security: Access] ..."
-export const SECURITY_ISSUE_OPTIONS = [
+export const SECURITY_ISSUE_OPTIONS: {
+  value: string
+  label: string
+  description: string
+  ownerOnly?: boolean
+}[] = [
   {
     value: 'Access',
     label: 'Someone may have accessed my project or account',
@@ -123,6 +130,12 @@ export const SECURITY_ISSUE_OPTIONS = [
     value: 'Pentest',
     label: 'Pentest notice',
     description: 'Tell us about a penetration test on your own project',
+  },
+  {
+    value: MFA_RESET_SECURITY_ISSUE,
+    label: 'Reset MFA for a member of my organization',
+    description: 'For organization owners. Ask us to reset MFA for a member who lost access',
+    ownerOnly: true,
   },
   {
     value: 'Other',

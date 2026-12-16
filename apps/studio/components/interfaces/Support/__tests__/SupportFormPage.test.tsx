@@ -1143,6 +1143,140 @@ describe('SupportFormPage', () => {
     })
   }, 10_000)
 
+  test('lets an owner ask for an MFA reset of a member, with a search to find the member', async () => {
+    const submitSpy = vi.fn()
+
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations/:slug/members',
+      response: [
+        {
+          gotrue_id: '00000000-0000-0000-0000-000000000000',
+          username: 'owner',
+          primary_email: 'owner@example.com',
+          role_ids: [1],
+          mfa_enabled: true,
+          avatar_url: null,
+          is_sso_user: false,
+          metadata: {},
+        },
+        {
+          gotrue_id: '11111111-1111-1111-1111-111111111111',
+          username: 'alice',
+          primary_email: 'alice@example.com',
+          role_ids: [2],
+          mfa_enabled: true,
+          avatar_url: null,
+          is_sso_user: false,
+          metadata: {},
+        },
+        {
+          gotrue_id: '22222222-2222-2222-2222-222222222222',
+          username: 'bob',
+          primary_email: 'bob@example.com',
+          role_ids: [2],
+          mfa_enabled: true,
+          avatar_url: null,
+          is_sso_user: false,
+          metadata: {},
+        },
+      ],
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations/:slug/members/invitations',
+      response: { invitations: [] },
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/feedback/send',
+      response: async ({ request }) => {
+        submitSpy(await request.json())
+        return HttpResponse.json<SendFeedbackResponse>({ result: 'ok' })
+      },
+    })
+
+    renderSupportFormPage()
+
+    await waitFor(
+      () => {
+        expect(getOrganizationSelector(screen)).toHaveTextContent('Organization 1')
+      },
+      { timeout: 5_000 }
+    )
+
+    await selectCategoryOption(screen, 'Security issue')
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Select a security issue type' }))
+    await userEvent.click(
+      await screen.findByRole('option', {
+        name: (accessibleName) =>
+          accessibleName.toLowerCase().startsWith('reset mfa for a member of my organization'),
+      })
+    )
+
+    expect(await screen.findByText('The member must also contact us')).toBeInTheDocument()
+
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Select a member' }))
+    await userEvent.type(await screen.findByPlaceholderText('Search by name or email'), 'bob')
+
+    expect(screen.queryByRole('option', { name: /alice/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /owner@example.com/ })).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('option', { name: /bob@example.com/ }))
+
+    const summaryField = getSummaryField(screen)
+    await userEvent.clear(summaryField)
+    await userEvent.paste('Bob lost his phone')
+
+    const messageField = getMessageField(screen)
+    await userEvent.clear(messageField)
+    await userEvent.paste('Please reset MFA for Bob')
+
+    await userEvent.click(getSubmitButton(screen))
+
+    await waitFor(() => {
+      expect(submitSpy).toHaveBeenCalledTimes(1)
+    })
+
+    expect(submitSpy.mock.calls[0]?.[0]).toMatchObject({
+      subject: '[Security: MFA reset for bob@example.com] Bob lost his phone',
+      category: 'Security',
+    })
+    expect(submitSpy.mock.calls[0]?.[0]).not.toHaveProperty('mfaResetMemberEmail')
+  }, 15_000)
+
+  test('does not show the MFA reset option to members who are not owners', async () => {
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations',
+      response: mockOrganizations.map((organization) => ({ ...organization, is_owner: false })),
+    })
+
+    renderSupportFormPage()
+
+    await waitFor(
+      () => {
+        expect(getOrganizationSelector(screen)).toHaveTextContent('Organization 1')
+      },
+      { timeout: 5_000 }
+    )
+
+    await selectCategoryOption(screen, 'Security issue')
+    await userEvent.click(screen.getByRole('combobox', { name: 'Select a security issue type' }))
+
+    expect(
+      await screen.findByRole('option', {
+        name: (accessibleName) => accessibleName.toLowerCase().startsWith('pentest notice'),
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('option', {
+        name: (accessibleName) =>
+          accessibleName.toLowerCase().startsWith('reset mfa for a member of my organization'),
+      })
+    ).not.toBeInTheDocument()
+  }, 10_000)
+
   test('does not submit a security ticket without a security issue type', async () => {
     const submitSpy = vi.fn()
 

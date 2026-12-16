@@ -12,7 +12,11 @@ import {
   type UseQueryStatesKeysMap,
 } from 'nuqs'
 
-import { CATEGORY_OPTIONS, type ExtendedSupportCategories } from './Support.constants'
+import {
+  CATEGORY_OPTIONS,
+  MFA_RESET_SECURITY_ISSUE,
+  type ExtendedSupportCategories,
+} from './Support.constants'
 import type { Organization } from '@/data/organizations/organizations-query'
 import { getProjectDetail } from '@/data/projects/project-detail-query'
 
@@ -29,11 +33,20 @@ export function formatSubject({
   subject,
   category,
   securityIssueType,
+  mfaResetMemberEmail,
 }: {
   subject: string
   category: ExtendedSupportCategories
   securityIssueType?: string
+  mfaResetMemberEmail?: string
 }): string {
+  if (
+    category === 'Security' &&
+    securityIssueType === MFA_RESET_SECURITY_ISSUE &&
+    mfaResetMemberEmail
+  ) {
+    return `[Security: ${MFA_RESET_SECURITY_ISSUE} for ${mfaResetMemberEmail}] ${subject}`
+  }
   if (category === 'Security' && securityIssueType) {
     return `[Security: ${securityIssueType}] ${subject}`
   }

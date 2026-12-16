@@ -1,5 +1,6 @@
 // End of third-party imports
 
+import { useEffect } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { useWatch } from 'react-hook-form'
 import {
@@ -15,9 +16,15 @@ import {
 import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
-import { SECURITY_ISSUE_OPTIONS, type ExtendedSupportCategories } from './Support.constants'
+import { MfaResetMemberSelector } from './MfaResetMemberSelector'
+import {
+  MFA_RESET_SECURITY_ISSUE,
+  SECURITY_ISSUE_OPTIONS,
+  type ExtendedSupportCategories,
+} from './Support.constants'
 import type { SupportFormValues } from './SupportForm.schema'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 
 interface SecurityIssueInfoProps {
   form: UseFormReturn<SupportFormValues>
@@ -25,7 +32,22 @@ interface SecurityIssueInfoProps {
 }
 
 export function SecurityIssueInfo({ form, category }: SecurityIssueInfoProps) {
-  const securityIssueType = useWatch({ control: form.control, name: 'securityIssueType' })
+  const [securityIssueType, organizationSlug] = useWatch({
+    control: form.control,
+    name: ['securityIssueType', 'organizationSlug'],
+  })
+  const { data: organizations } = useOrganizationsQuery()
+  const isOwner =
+    organizations?.find((organization) => organization.slug === organizationSlug)?.is_owner ?? false
+  const options = SECURITY_ISSUE_OPTIONS.filter((option) => !option.ownerOnly || isOwner)
+
+  // Only owners can ask for an MFA reset of a member, so clear it if the organization changes
+  useEffect(() => {
+    if (!isOwner && securityIssueType === MFA_RESET_SECURITY_ISSUE) {
+      form.setValue('securityIssueType', '')
+      form.setValue('mfaResetMemberEmail', '')
+    }
+  }, [form, isOwner, securityIssueType])
 
   if (category !== 'Security') return null
 
@@ -50,14 +72,12 @@ export function SecurityIssueInfo({ form, category }: SecurityIssueInfoProps) {
                     aria-label="Select a security issue type"
                   >
                     <SelectValue placeholder="Select a security issue type">
-                      {field.value
-                        ? SECURITY_ISSUE_OPTIONS.find((o) => o.value === field.value)?.label
-                        : null}
+                      {field.value ? options.find((o) => o.value === field.value)?.label : null}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      {SECURITY_ISSUE_OPTIONS.map((option) => (
+                      {options.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
                           {option.label}
                           <span className="block text-xs text-foreground-lighter">
@@ -73,6 +93,17 @@ export function SecurityIssueInfo({ form, category }: SecurityIssueInfoProps) {
           )
         }}
       />
+
+      {securityIssueType === MFA_RESET_SECURITY_ISSUE && (
+        <>
+          <MfaResetMemberSelector form={form} organizationSlug={organizationSlug} />
+          <Admonition type="default" title="The member must also contact us">
+            We only reset MFA after the member confirms the request. Ask them to email{' '}
+            <InlineLink href="mailto:support@supabase.com">support@supabase.com</InlineLink> from
+            the email address of their Supabase account.
+          </Admonition>
+        </>
+      )}
 
       {securityIssueType === 'Vulnerability' && (
         <Admonition type="default" title="Report vulnerabilities on HackerOne">
