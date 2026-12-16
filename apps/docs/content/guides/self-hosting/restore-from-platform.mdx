@@ -156,13 +156,9 @@ The schema dump excludes the `auth` and `storage` schemas, so the policies and t
 2. Extract the policies, and the triggers that call your own functions, into `custom.sql`:
 
    ```sh
-   awk '
-     /^CREATE (POLICY|OR REPLACE TRIGGER) / { stmt = ""; keep = 1 }
-     keep { stmt = stmt $0 "\n" }
-     keep && /;$/ {
-       if (stmt !~ /EXECUTE FUNCTION "(auth|storage)"\./) printf "%s", stmt
-       keep = 0
-     }
+   awk -v RS= '
+     /^CREATE (POLICY|OR REPLACE TRIGGER|CONSTRAINT TRIGGER) / &&
+     !/EXECUTE FUNCTION "(auth|storage)"\./ { print $0 "\n" }
    ' auth_storage.sql > custom.sql
    ```
 
@@ -187,8 +183,11 @@ The dump excludes the `cron` schema, so the jobs that you scheduled with [Cron](
    ```sh
    psql --tuples-only --no-align --dbname "[CONNECTION_STRING]" --command "
      select format(
-       'select cron.schedule(%L, %L, %L);',
-       coalesce(jobname, 'job-' || jobid), schedule, command
+       case when active then 'select %s;'
+         else 'select cron.alter_job(%s, active := false);' end,
+       case when jobname is null
+         then format('cron.schedule(%L, %L)', schedule, command)
+         else format('cron.schedule(%L, %L, %L)', jobname, schedule, command) end
      )
      from cron.job" > cron.sql
    ```
@@ -199,7 +198,7 @@ The dump excludes the `cron` schema, so the jobs that you scheduled with [Cron](
    psql --file cron.sql --dbname "postgres://postgres.your-tenant-id:[POSTGRES_PASSWORD]@[your-domain]:5432/postgres"
    ```
 
-A job runs on its schedule from the moment you create it. Apply `cron.sql` when you want the jobs to start running on your self-hosted instance.
+An active job runs on its schedule from the moment you create it, and a job that is inactive on your platform project stays inactive. Apply `cron.sql` when you want the jobs to start running on your self-hosted instance.
 
 ## Auth considerations
 
