@@ -43,7 +43,7 @@ jwt_expiry = 3600
 enable_signup = true
 
 [auth.email]
-enable_signup = true
+enabled = true
 # Confirmations are off so local sign-ups can reach the app immediately.
 enable_confirmations = false
 
