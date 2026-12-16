@@ -1,11 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Factor } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { useAuthError, useFlag, useParams } from 'common'
-import { Lock } from 'lucide-react'
-import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
-import { useRouter } from 'next/router'
+import { LockIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { Button, Form, FormControl, FormField, Input } from 'ui'
@@ -13,6 +11,11 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import z from 'zod'
 
+import {
+  getFactorDisplayName,
+  getFactorFriendlyName,
+  MFA_SUPPORT_EMAIL_HREF,
+} from './SignInMfa.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { useAddLoginEvent } from '@/data/misc/audit-login-mutation'
 import { useMfaChallengeAndVerifyMutation } from '@/data/profile/mfa-challenge-and-verify-mutation'
@@ -20,6 +23,8 @@ import { useMfaListFactorsQuery } from '@/data/profile/mfa-list-factors-query'
 import { useRecoveryCodesStatusQuery } from '@/data/recovery-codes/recovery-codes-status-query'
 import { useSignOut } from '@/lib/auth'
 import { getReturnToPath } from '@/lib/gotrue'
+import { navigateToUrl } from '@/lib/navigation'
+import { searchParamsToRecord } from '@/lib/router-search-params'
 import { useTrack } from '@/lib/telemetry/track'
 
 const schema = z.object({
@@ -28,22 +33,20 @@ const schema = z.object({
 
 const formId = 'sign-in-mfa-form'
 
-const SUPPORT_EMAIL_HREF = `mailto:support@supabase.com?subject=${encodeURIComponent('Unable to sign in via MFA')}`
-
-function getFactorDisplayName(factor: Pick<Factor, 'friendly_name'> | null | undefined): string {
-  const name = factor?.friendly_name?.trim()
-  return name && name.length > 0 ? name : 'your authenticator app'
-}
-
 interface SignInMfaFormProps {
   context?: 'forgot-password' | 'sign-in'
 }
 
 export const SignInMfaForm = ({ context = 'sign-in' }: SignInMfaFormProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const signOut = useSignOut()
   const queryClient = useQueryClient()
-  const searchParams = useSearchParams()
+  const searchStr = useLocation({ select: (location) => location.searchStr })
+  const recoveryCodeSearchParams = new URLSearchParams(searchStr)
+  if (context === 'forgot-password') {
+    recoveryCodeSearchParams.set('context', 'forgot-password')
+  }
+  const recoveryCodeSearch = searchParamsToRecord(recoveryCodeSearchParams)
   const { method: signInMethod = 'unknown' } = useParams()
   const enableAuthRecoveryCodes = useFlag('enableAuthRecoveryCodes')
   const { data: recoveryCodesStatus } = useRecoveryCodesStatusQuery({
@@ -82,19 +85,19 @@ export const SignInMfaForm = ({ context = 'sign-in' }: SignInMfaFormProps) => {
       await queryClient.resetQueries()
 
       if (context === 'forgot-password') {
-        router.push({
-          pathname: '/reset-password',
-          query: router.query,
+        void navigate({
+          to: '/reset-password',
+          search: true,
         })
       } else {
-        router.push(getReturnToPath())
+        void navigateToUrl(navigate, getReturnToPath())
       }
     },
   })
 
   const onClickLogout = async () => {
     await signOut()
-    await router.replace('/sign-in')
+    await navigate({ to: '/sign-in', replace: true })
   }
 
   const onSubmit: SubmitHandler<z.infer<typeof schema>> = async ({ code }) => {
@@ -107,19 +110,20 @@ export const SignInMfaForm = ({ context = 'sign-in' }: SignInMfaFormProps) => {
     if (isSuccessFactors) {
       // if the user wanders into this page and he has no MFA setup, send the user to the next screen
       if (factors.totp.length === 0) {
-        queryClient.resetQueries().then(() => router.push(getReturnToPath()))
+        queryClient.resetQueries().then(() => navigateToUrl(navigate, getReturnToPath()))
       }
       if (factors.totp.length > 0) {
         setSelectedFactor(factors.totp[0])
       }
     }
-  }, [factors?.totp, isSuccessFactors, router, queryClient])
+  }, [factors?.totp, isSuccessFactors, navigate, queryClient])
 
   useEffect(() => {
     if (code.length === 6) form.handleSubmit(onSubmit)()
   }, [code])
 
   const error = useAuthError()
+  const selectedFactorName = getFactorFriendlyName(selectedFactor)
 
   if (error) {
     return (
@@ -130,10 +134,10 @@ export const SignInMfaForm = ({ context = 'sign-in' }: SignInMfaFormProps) => {
         additionalActions={
           <>
             <Button asChild>
-              <Link href="/sign-in">Back to sign in</Link>
+              <Link to="/sign-in">Back to sign in</Link>
             </Button>
             <Button asChild>
-              <a href={SUPPORT_EMAIL_HREF}>Email support</a>
+              <a href={MFA_SUPPORT_EMAIL_HREF}>Email support</a>
             </Button>
           </>
         }
@@ -169,21 +173,22 @@ export const SignInMfaForm = ({ context = 'sign-in' }: SignInMfaFormProps) => {
               render={({ field }) => (
                 <FormItemLayout
                   name="code"
-                  label={
-                    selectedFactor ? (
+                  label="Authentication code"
+                  description={
+                    selectedFactorName ? (
                       <>
-                        Code generated by{' '}
-                        <strong className="text-foreground">
-                          {getFactorDisplayName(selectedFactor)}
-                        </strong>
+                        From the authenticator app registered as{' '}
+                        <strong className="text-foreground">{selectedFactorName}</strong>
                       </>
-                    ) : null
+                    ) : (
+                      'From the authenticator app registered to this account'
+                    )
                   }
                 >
                   <FormControl>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-foreground-light [&_svg]:stroke-[1.5] [&_svg]:h-[20px] [&_svg]:w-[20px]">
-                        <Lock />
+                        <LockIcon />
                       </div>
                       <Input
                         id="code"
@@ -255,7 +260,8 @@ export const SignInMfaForm = ({ context = 'sign-in' }: SignInMfaFormProps) => {
           {enableAuthRecoveryCodes && recoveryCodesStatus?.status === 'available' && (
             <li>
               <Link
-                href={`/sign-in-recovery-code?${searchParams}`}
+                to="/sign-in-recovery-code"
+                search={recoveryCodeSearch}
                 className="text-sm transition text-foreground-light hover:text-foreground"
               >
                 Authenticate using a recovery code
@@ -264,11 +270,19 @@ export const SignInMfaForm = ({ context = 'sign-in' }: SignInMfaFormProps) => {
           )}
           <li>
             <Link
-              href="/logout"
+              to="/logout"
               className="text-sm transition text-foreground-light hover:text-foreground"
             >
               Force sign out and clear cookies
             </Link>
+          </li>
+          <li>
+            <a
+              href={MFA_SUPPORT_EMAIL_HREF}
+              className="text-sm transition text-foreground-light hover:text-foreground"
+            >
+              Email support to regain access
+            </a>
           </li>
         </ul>
       </div>

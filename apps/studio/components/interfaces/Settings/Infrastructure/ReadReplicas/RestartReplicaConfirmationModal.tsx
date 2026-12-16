@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { REPLICA_STATUS } from './ReadReplicas.constants'
-import { useProjectRestartMutation } from '@/data/projects/project-restart-mutation'
+import { useReplicaRestartMutation } from '@/data/projects/project-restart-mutation'
 import { replicaKeys } from '@/data/read-replicas/keys'
 import { Database } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
@@ -24,7 +24,7 @@ export const RestartReplicaConfirmationModal = ({
   const queryClient = useQueryClient()
   const formattedId = formatDatabaseID(selectedReplica?.identifier ?? '')
 
-  const { mutate: restartProject, isPending: isRestartingProject } = useProjectRestartMutation({
+  const { mutate: restartProject, isPending: isRestartingProject } = useReplicaRestartMutation({
     onSuccess: () => {
       toast.success(`Restarting read replica (ID: ${formattedId})`)
 

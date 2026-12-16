@@ -1,12 +1,9 @@
-import { useParams } from 'common'
-import { ArrowUpRight } from 'lucide-react'
-import Link from 'next/link'
+import { useFeatureFlags, useParams } from 'common'
 import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
-  cn,
   DialogSectionSeparator,
   Sheet,
   SheetContent,
@@ -16,32 +13,50 @@ import {
   SheetTitle,
 } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
+import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { getCreationStatusText } from '../CreatePipeline/getCreationStatusText.utils'
+import { useCreationRegionPreparation } from '../CreatePipeline/useCreationRegionPreparation'
+import { usePipelineCreationSourceAvailability } from '../CreatePipeline/usePipelineCreationSourceAvailability'
 import { EnablePipelinesCallout } from '../EnablePipelinesCallout'
 import { PipelineStatusName } from '../Replication.constants'
+import { canModifyDestination } from '../ReplicationDiagram/Nodes.utils'
+import { UnknownDestinationNotice } from '../UnknownDestinationNotice'
 import { useDestinationInformation } from '../useDestinationInformation'
-import { useIsETLPrivateAlpha } from '../useIsETLPrivateAlpha'
+import { useIsPipelinesEnabled } from '../useIsPipelinesEnabled'
+import { usePreferredPipelineClusterId } from '../usePreferredPipelineClusterId'
 import { DestinationForm } from './DestinationForm'
+import { NoDestinationsAvailable } from './DestinationForm/NoDestinationsAvailable'
+import { DESTINATION_DOCS_PATHS } from './DestinationPanel.constants'
 import { DestinationType } from './DestinationPanel.types'
 import { DestinationTypeSelection } from './DestinationTypeSelection'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
+import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useReplicationDestinationsQuery } from '@/data/replication/destinations-query'
-import { checkLocalETLNotSetUp } from '@/data/replication/utils'
+import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
+import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
-import { DOCS_URL } from '@/lib/constants'
+import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 
-export const DestinationPanel = () => {
+interface DestinationPanelProps {
+  /** The cluster of the destination being added or edited. `undefined` means the default cluster. */
+  clusterId: string | undefined
+}
+
+export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
   const { ref: projectRef } = useParams()
-  const enablePgReplicate = useIsETLPrivateAlpha()
-  const { error: destinationsError } = useReplicationDestinationsQuery({ projectRef })
-  const isLocalETLNotSetUp = checkLocalETLNotSetUp(destinationsError)
+  const { hasLoaded: flagsLoaded } = useFeatureFlags()
+  const { isPending: isOrganizationPending } = useSelectedOrganizationQuery()
+  const hasPipelinesDestinationAccess = useIsPipelinesEnabled()
+  const isAccessLoading = IS_PLATFORM && (!flagsLoaded || isOrganizationPending)
+  const { error: destinationsError } = useReplicationDestinationsQuery({ projectRef, clusterId })
+  const isLocalPipelinesNotSetUp = checkLocalPipelinesNotSetUp(destinationsError)
 
   const [urlDestinationType, setDestinationType] = useQueryState(
     'destinationType',
     parseAsStringEnum<DestinationType>([
       'BigQuery',
-      'Analytics Bucket',
       'DuckLake',
       'Snowflake',
       'ClickHouse',
@@ -66,12 +81,79 @@ export const DestinationPanel = () => {
     sourceId,
     pipeline,
     statusName,
-    replicationNotEnabled,
+    replicationNotEnabled: isEditSourceMissing,
     type: existingDestinationType,
     destinationFetcher,
-  } = useDestinationInformation({ id: edit })
-  const destinationType = existingDestinationType ?? urlDestinationType
+  } = useDestinationInformation({ id: edit, clusterId })
+
+  const isUnknownDestination = editMode && existingDestinationType === 'Unknown'
+  const destinationType =
+    existingDestinationType === 'Unknown' ? null : (existingDestinationType ?? urlDestinationType)
   const invalidExistingDestination = destinationFetcher.error?.code === 404
+  const hasDestinationError = editMode && destinationFetcher.isError && !invalidExistingDestination
+
+  const showNoDestinations = !isAccessLoading && !hasPipelinesDestinationAccess
+  const isEditLoading = editMode && destinationFetcher.isPending
+
+  const canCheckCreation = visible && !editMode && !isAccessLoading && hasPipelinesDestinationAccess
+  const {
+    hasSource,
+    isPending: isSourceAvailabilityPending,
+    error: sourceAvailabilityError,
+    retry: retrySourceAvailability,
+  } = usePipelineCreationSourceAvailability({ projectRef, enabled: canCheckCreation })
+
+  const preferredCluster = usePreferredPipelineClusterId({ enabled: canCheckCreation && hasSource })
+  const isDatabaseRegionBlocked = !editMode && !preferredCluster.isReady
+
+  const replicationNotEnabled = editMode ? isEditSourceMissing : !hasSource
+  const canRenderForm =
+    visible &&
+    !isAccessLoading &&
+    !isSourceAvailabilityPending &&
+    !sourceAvailabilityError &&
+    hasPipelinesDestinationAccess
+  const showEnablement = canRenderForm && replicationNotEnabled
+  const isFormAllowed =
+    canRenderForm &&
+    !replicationNotEnabled &&
+    (!editMode || canModifyDestination(existingDestinationType))
+
+  const canPrepareRegion = isFormAllowed && !editMode && !isDatabaseRegionBlocked
+  const {
+    creationClusterId,
+    databaseRegion,
+    isPreparingRegion,
+    isInitialPreparation,
+    hasFinishedInitialPreparation,
+    regionSourceError,
+    retryRegionPreparation,
+    lockCreationPlacement,
+  } = useCreationRegionPreparation({
+    projectRef,
+    canPrepareRegion,
+    isDatabaseRegionBlocked,
+    preferredCluster,
+    isActive: visible && !editMode,
+  })
+
+  const showDestinationForm =
+    isFormAllowed && (!isDatabaseRegionBlocked || hasFinishedInitialPreparation)
+
+  const isCreationLoading =
+    isSourceAvailabilityPending ||
+    (isDatabaseRegionBlocked &&
+      !preferredCluster.hasDatabaseRegionLookupFailed &&
+      !hasFinishedInitialPreparation)
+
+  const creationStatusText = getCreationStatusText({
+    isSourceAvailabilityPending,
+    hasDatabaseRegionLookupFailed: preferredCluster.hasDatabaseRegionLookupFailed,
+    isDatabaseRegionBlocked,
+    isPreparingRegion,
+    hasRegionPreparationFailed: regionSourceError !== null,
+    canPrepareRegion,
+  })
 
   const existingDestination = editMode
     ? {
@@ -97,10 +179,10 @@ export const DestinationPanel = () => {
     onClose,
   })
 
-  const docsUrl =
-    destinationType === 'BigQuery'
-      ? `${DOCS_URL}/guides/database/replication/bigquery#configure-bigquery-as-a-destination`
-      : `${DOCS_URL}/guides/database/replication/pipelines#step-3-configure-a-destination`
+  const destinationDocsPath = destinationType ? DESTINATION_DOCS_PATHS[destinationType] : undefined
+  const docsUrl = `${DOCS_URL}${
+    destinationDocsPath ?? '/guides/database/replication/pipelines#step-3-configure-a-destination'
+  }`
 
   useEffect(() => {
     if (edit !== null && invalidExistingDestination) {
@@ -111,7 +193,7 @@ export const DestinationPanel = () => {
 
   const typeSelection = (
     <>
-      <DestinationTypeSelection />
+      <DestinationTypeSelection clusterId={clusterId} />
       <DialogSectionSeparator />
     </>
   )
@@ -119,7 +201,7 @@ export const DestinationPanel = () => {
   const pipelinesTypeSelection = (
     <>
       {typeSelection}
-      {destinationType != null && isLocalETLNotSetUp && (
+      {destinationType != null && isLocalPipelinesNotSetUp && (
         <SheetSection className="pb-0!">
           <Admonition
             type="warning"
@@ -151,46 +233,77 @@ export const DestinationPanel = () => {
               />
             </SheetHeader>
 
-            {!enablePgReplicate ? (
+            <p role="status" aria-live="polite" className="sr-only">
+              {creationStatusText}
+            </p>
+            {(isAccessLoading || isEditLoading || isCreationLoading || isInitialPreparation) && (
+              <SheetSection>
+                <GenericSkeletonLoader />
+              </SheetSection>
+            )}
+            {isUnknownDestination && (
+              <SheetSection>
+                <UnknownDestinationNotice />
+              </SheetSection>
+            )}
+            {sourceAvailabilityError && (
+              <SheetSection>
+                <AlertError
+                  error={sourceAvailabilityError}
+                  subject="Failed to retrieve pipeline sources"
+                  showInstructions={false}
+                  hideContactSupport
+                  projectRef={projectRef}
+                  additionalActions={
+                    <Button onClick={() => void retrySourceAvailability()}>Retry</Button>
+                  }
+                />
+              </SheetSection>
+            )}
+            {preferredCluster.hasDatabaseRegionLookupFailed && (
+              <SheetSection>
+                <AlertError
+                  error={preferredCluster.databaseRegionError}
+                  subject="Couldn’t load your database region"
+                  showInstructions={false}
+                  hideContactSupport
+                  projectRef={projectRef}
+                  additionalActions={
+                    <Button
+                      loading={preferredCluster.isFetchingDatabaseRegion}
+                      onClick={() => void preferredCluster.retryDatabaseRegion()}
+                    >
+                      Retry
+                    </Button>
+                  }
+                />
+              </SheetSection>
+            )}
+            {hasDestinationError && (
+              <SheetSection>
+                <AlertError
+                  error={destinationFetcher.error}
+                  subject="Failed to retrieve destination information"
+                  projectRef={projectRef}
+                />
+              </SheetSection>
+            )}
+            {showNoDestinations && (
+              <div className="grow overflow-auto min-h-0">
+                <NoDestinationsAvailable />
+              </div>
+            )}
+            {showEnablement && (
               <div className="grow overflow-auto min-h-0">
                 {pipelinesTypeSelection}
                 <SheetSection>
-                  <div className={cn('border rounded-md p-6 flex flex-col gap-y-4')}>
-                    <div className="flex flex-col gap-y-1">
-                      <h4>Request Pipelines access</h4>
-                      <p className="text-sm text-foreground-light">
-                        Pipelines is in <span className="text-foreground">public alpha</span> and
-                        being rolled out gradually. Request access below to join the waitlist.
-                      </p>
-                    </div>
-                    <div className="flex gap-x-2">
-                      <Button
-                        asChild
-                        variant="secondary"
-                        iconRight={<ArrowUpRight size={16} strokeWidth={1.5} />}
-                      >
-                        <Link
-                          target="_blank"
-                          rel="noreferrer"
-                          href="https://forms.supabase.com/pg_replicate"
-                        >
-                          Request Pipelines access
-                        </Link>
-                      </Button>
-                      <DocsButton href={`${DOCS_URL}/guides/database/replication#pipelines`} />
-                    </div>
-                  </div>
+                  <EnablePipelinesCallout type={destinationType} clusterId={clusterId} />
                 </SheetSection>
               </div>
-            ) : replicationNotEnabled ? (
-              <div className="grow overflow-auto min-h-0">
-                {pipelinesTypeSelection}
-                <SheetSection>
-                  <EnablePipelinesCallout className="p-6!" type={destinationType} />
-                </SheetSection>
-              </div>
-            ) : (
+            )}
+            {showDestinationForm && !isInitialPreparation && (
               <DestinationForm
+                clusterId={editMode ? clusterId : creationClusterId}
                 visible={visible}
                 selectedType={destinationType ?? 'BigQuery'}
                 existingDestination={existingDestination}
@@ -198,6 +311,18 @@ export const DestinationPanel = () => {
                 checkIsDirtyRef={checkIsDirtyRef}
                 onClose={onClose}
                 onCancel={confirmOnClose}
+                databaseRegion={editMode ? undefined : databaseRegion}
+                isPreparingRegion={isPreparingRegion}
+                isDatabaseRegionBlocked={isDatabaseRegionBlocked}
+                regionPreparationFailure={
+                  regionSourceError
+                    ? {
+                        error: regionSourceError,
+                        onRetry: retryRegionPreparation,
+                      }
+                    : undefined
+                }
+                onStartCreationValidation={lockCreationPlacement}
               />
             )}
           </div>

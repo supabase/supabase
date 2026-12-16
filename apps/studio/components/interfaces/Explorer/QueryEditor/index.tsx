@@ -1,7 +1,9 @@
 import { useMonaco } from '@monaco-editor/react'
 import { acceptUntrustedSql, untrustedSql, type UntrustedSqlFragment } from '@supabase/pg-meta'
+import { useQuery } from '@tanstack/react-query'
 import { useFlag } from 'common'
-import { CodeSquare, Eye, EyeOff } from 'lucide-react'
+import type { ExplorerQueryLocation } from 'common/telemetry-constants'
+import { CodeSquareIcon, EyeIcon, EyeOffIcon } from 'lucide-react'
 import type { editor as monacoEditor, Selection } from 'monaco-editor'
 import {
   forwardRef,
@@ -53,8 +55,8 @@ import {
   type DatabaseSourceParameters,
   type LogsSourceParameters,
 } from '@/data/content/notebooks/notebook-schema'
-import { useDatabaseEventTriggersQuery } from '@/data/database-event-triggers/database-event-triggers-query'
-import { isValidConnString } from '@/data/fetchers'
+import { databaseEventTriggersQueryOptions } from '@/data/database-event-triggers/database-event-triggers-query'
+import { isValidConnString, unguarded } from '@/data/fetchers'
 import { useExecuteLogsSqlMutation } from '@/data/logs/execute-logs-sql-mutation'
 import {
   acceptUntrustedLogsSql,
@@ -71,8 +73,10 @@ import { useExecuteSqlMutation } from '@/data/sql/execute-sql-mutation'
 import { applyAutoLimit } from '@/data/sql/utils'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { useGrant } from '@/lib/grants'
 import { detectOS } from '@/lib/helpers'
 import { wrapWithRoleImpersonation } from '@/lib/role-impersonation'
+import { useTrack } from '@/lib/telemetry/track'
 import {
   isRoleImpersonationEnabled,
   type RoleImpersonationController,
@@ -122,6 +126,7 @@ export type QueryEditorHandle = {
 
 type QueryEditorProps = {
   id: string
+  location?: ExplorerQueryLocation
   isReadOnly?: boolean
   variant: 'embedded' | 'viewport'
   title: string
@@ -135,6 +140,8 @@ type QueryEditorProps = {
   onShowQueryChange: (showQuery: boolean) => void
   /** Disables editor run actions and hides the toolbar run button (e.g. while an external confirm footer owns the run). */
   isRunDisabled?: boolean
+  /** Set while the query runs outside this editor (e.g. an approved Assistant tool call). */
+  isExternallyExecuting?: boolean
   onTitleChange: (title: string) => void
   onSqlChange: (sql: string) => void
   onSqlCommit?: (sql: string) => void
@@ -154,6 +161,7 @@ type QueryEditorProps = {
 export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(function QueryEditor(
   {
     id,
+    location,
     isReadOnly = false,
     variant,
     title,
@@ -166,6 +174,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
     showQuery,
     onShowQueryChange,
     isRunDisabled = false,
+    isExternallyExecuting = false,
     onTitleChange,
     onSqlChange,
     onSqlCommit,
@@ -179,6 +188,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
   ref
 ) {
   const os = detectOS()
+  const track = useTrack()
   const sql = query.uncheckedSql
   const sqlRef = useLatest<string>(sql)
   const onSqlCommitRef = useLatest(onSqlCommit)
@@ -224,9 +234,16 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
       ? project?.connectionString
       : databases?.find((database) => database.identifier === databaseIdentifier)?.connectionString
 
-  const { data: eventTriggers } = useDatabaseEventTriggersQuery(
-    { projectRef: project?.ref, connectionString },
-    { enabled: query._tag === 'database' && isValidConnString(connectionString) }
+  const readGrant = useGrant(
+    'POST /platform/pg-meta/{ref}/query',
+    { projectRef: project?.ref },
+    { variant: 'read' }
+  )
+  const { data: eventTriggers } = useQuery(
+    databaseEventTriggersQueryOptions(
+      { projectRef: project?.ref, connectionString, grant: readGrant.grant },
+      { enabled: query._tag === 'database' && isValidConnString(connectionString) }
+    )
   )
 
   const { mutateAsync: executeSql, isPending: isExecutingSql } = useExecuteSqlMutation({
@@ -239,7 +256,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
 
   const isResolvingDatabase =
     databaseIdentifier !== undefined && databaseIdentifier !== project?.ref && isLoadingDatabases
-  const isExecuting = isExecutingSql || isExecutingLogs
+  const isExecuting = isExecutingSql || isExecutingLogs || isExternallyExecuting
   const isBusy = isLoadingProject || isResolvingDatabase || isExecuting
 
   const handleRunQuery = async ({
@@ -260,13 +277,33 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
     }
 
     onRun?.()
+
     const querySnapshot = { sql: rawSql, source: query._tag }
+    const runProperties = location
+      ? { ...location, runId: crypto.randomUUID(), source: query._tag }
+      : undefined
+    const groups = { project: project.ref }
+
+    if (runProperties) track('explorer_query_submitted', runProperties, groups)
+
+    const trackRunResult = (
+      failureReason?: 'logs_unavailable' | 'connection_unavailable' | 'execution_error'
+    ) => {
+      if (!runProperties) return
+      if (failureReason) {
+        track('explorer_query_failed', { ...runProperties, failureReason }, groups)
+      } else {
+        track('explorer_query_completed', runProperties, groups)
+      }
+    }
+
     // [Joshen] This is deliberate to commit the sql, rather than the passed rawSql
     // As we want to save the cell's content into the store, rather than what's getting run
     onSqlCommit?.(sql)
 
     if (query._tag === 'logs') {
       if (!isOtelLogsEnabled) {
+        trackRunResult('logs_unavailable')
         onResultChange({
           error: { message: "Querying logs isn't available for this project yet." },
           ...querySnapshot,
@@ -280,12 +317,17 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
         range: resolveLogTimeRange(query.time_range),
         endpoint: QUERY_SOURCE_REGISTRY.logs.endpoint,
       }).then(
-        (data) =>
+        (data) => {
+          trackRunResult()
           onResultChange({
             rows: data.rows as readonly Record<string, unknown>[],
             ...querySnapshot,
-          }),
-        (error) => onResultChange({ error, ...querySnapshot })
+          })
+        },
+        (error) => {
+          trackRunResult('execution_error')
+          onResultChange({ error, ...querySnapshot })
+        }
       )
       return
     }
@@ -294,6 +336,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
     const limitedSql = applyAutoLimit(safeSql, rowLimit)
 
     if (!isValidConnString(connectionString)) {
+      trackRunResult('connection_unavailable')
       onResultChange({
         error: { message: 'Unable to run query: Connection string is missing' },
         ...querySnapshot,
@@ -305,13 +348,21 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
       projectRef: project.ref,
       connectionString,
       sql: wrapWithRoleImpersonation(limitedSql.sql, roleImpersonationState),
+      sqlOrigin: 'user',
       autoLimit: limitedSql.appendAutoLimit ? rowLimit : undefined,
       contextualInvalidation: true,
       isStatementTimeoutDisabled: true,
       isRoleImpersonationEnabled: isRoleImpersonationEnabled(roleImpersonationState?.role),
+      grant: unguarded.migrating,
     }).then(
-      (data) => onResultChange({ rows: data.result, ...querySnapshot }),
-      (error) => onResultChange({ error, ...querySnapshot })
+      (data) => {
+        trackRunResult()
+        onResultChange({ rows: data.result, ...querySnapshot })
+      },
+      (error) => {
+        trackRunResult('execution_error')
+        onResultChange({ error, ...querySnapshot })
+      }
     )
   }
 
@@ -398,6 +449,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
       <QueryResultRenderer
         view={view}
         result={result}
+        isExecuting={isExecuting}
         chart={display?.chart}
         sql={result?.sql}
         source={result?.source}
@@ -441,6 +493,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
           options={{
             minimap: { enabled: false },
             padding: { top: 8 },
+            scrollBeyondLastLine: true,
           }}
           onInputChange={(value) => onSqlChange(value ?? '')}
           onMount={(editor, monaco) => {
@@ -538,7 +591,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
       <Shell className={className}>
         <ExplorerToolbar className={cn(variant === 'viewport' && 'px-4')}>
           <ExplorerToolbarIcon>
-            <CodeSquare size={16} strokeWidth={2} />
+            <CodeSquareIcon size={16} strokeWidth={2} />
           </ExplorerToolbarIcon>
           {variant === 'viewport' ? (
             <ExplorerToolbarTitle className="text-muted text-xs italic">
@@ -573,7 +626,11 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
             )}
             <ExplorerToolbarAction
               icon={
-                showQuery ? <EyeOff size={16} strokeWidth={2} /> : <Eye size={16} strokeWidth={2} />
+                showQuery ? (
+                  <EyeOffIcon size={16} strokeWidth={2} />
+                ) : (
+                  <EyeIcon size={16} strokeWidth={2} />
+                )
               }
               disabled={pendingProposal !== null}
               tooltip={showQuery ? 'Hide query' : 'Show query'}

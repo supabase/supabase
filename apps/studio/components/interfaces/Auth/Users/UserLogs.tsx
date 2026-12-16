@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
-import { ExternalLink, RefreshCw } from 'lucide-react'
-import Link from 'next/link'
+import { ExternalLinkIcon, RefreshCwIcon } from 'lucide-react'
 import { useQueryState } from 'nuqs'
 import { useEffect } from 'react'
 import { Button, cn, CriticalIcon, Separator } from 'ui'
@@ -8,7 +8,6 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
-import { UserHeader } from './UserHeader'
 import { PANEL_PADDING } from './Users.constants'
 import { LOGS_TABLES } from '@/components/interfaces/Settings/Logs/Logs.constants'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -78,10 +77,6 @@ export const UserLogs = ({ user }: UserLogsProps) => {
 
   return (
     <div>
-      <UserHeader user={user} />
-
-      <Separator />
-
       <div className={cn('flex flex-col gap-y-3', PANEL_PADDING)}>
         <div>
           <p>Auth API logs</p>
@@ -89,7 +84,11 @@ export const UserLogs = ({ user }: UserLogsProps) => {
         </div>
 
         <Button asChild className="w-min">
-          <Link href={`/project/${ref}/logs/explorer?q=${encodeURIComponent(apiLogsQuery)}`}>
+          <Link
+            to="/project/$ref/logs/explorer"
+            params={{ ref: ref ?? '_' }}
+            search={{ q: apiLogsQuery }}
+          >
             Open in Log Explorer
           </Link>
         </Button>
@@ -134,7 +133,7 @@ export const UserLogs = ({ user }: UserLogsProps) => {
           <Button
             loading={isLoadingAuthLogs}
             disabled={isLoadingAuthLogs}
-            icon={<RefreshCw />}
+            icon={<RefreshCwIcon />}
             onClick={() => refresh()}
           >
             Refresh
@@ -192,8 +191,12 @@ export const UserLogs = ({ user }: UserLogsProps) => {
                         tooltip={{ content: { text: 'Open in logs' } }}
                         className="px-1.5 absolute right-0 top-0 opacity-0 group-hover:opacity-100 transition bg-background focus-visible:opacity-100"
                       >
-                        <Link href={`/project/${ref}/logs/auth-logs?log=${log.id}`}>
-                          <ExternalLink size="12" className="text-foreground-light" />
+                        <Link
+                          to="/project/$ref/logs/auth-logs"
+                          params={{ ref: ref ?? '_' }}
+                          search={{ log: log.id }}
+                        >
+                          <ExternalLinkIcon size="12" className="text-foreground-light" />
                         </Link>
                       </ButtonTooltip>
                     </p>
@@ -207,7 +210,13 @@ export const UserLogs = ({ user }: UserLogsProps) => {
               variant="outline"
               className="transition rounded-t-none text-foreground-light hover:text-foreground"
             >
-              <Link href={`/project/${ref}/logs/auth-logs?s=${user.id}`}>See more logs</Link>
+              <Link
+                to="/project/$ref/logs/auth-logs"
+                params={{ ref: ref ?? '_' }}
+                search={{ s: user.id }}
+              >
+                See more logs
+              </Link>
             </Button>
           </div>
         )}

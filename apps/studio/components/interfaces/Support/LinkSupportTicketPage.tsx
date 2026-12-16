@@ -1,6 +1,6 @@
-import { Check, Mail } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import { Link } from '@tanstack/react-router'
+import { useParams } from 'common'
+import { CheckIcon, MailIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, cn, DialogSectionSeparator } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -16,14 +16,8 @@ export function LinkSupportTicketPage() {
 }
 
 function LinkSupportTicketPageContent() {
-  const router = useRouter()
-  const conversationId = router.query.conversationId as string | undefined
+  const { conversationId } = useParams()
   const [isSuccess, setIsSuccess] = useState(false)
-
-  // Wait for router to be ready before checking for conversationId
-  if (!router.isReady) {
-    return null
-  }
 
   if (!conversationId) {
     return (
@@ -58,9 +52,9 @@ function LinkSupportTicketSuccess() {
     <div className="w-full flex flex-col items-center">
       <div className="flex flex-col items-center gap-y-4 py-8">
         <div className="relative">
-          <Mail strokeWidth={1.5} size={60} className="text-primary" />
+          <MailIcon strokeWidth={1.5} size={60} className="text-primary" />
           <div className="h-6 w-6 rounded-full bg-brand-default absolute bottom-1 -right-1.5 flex items-center justify-center">
-            <Check strokeWidth={4} size={16} className="text-contrast" />
+            <CheckIcon strokeWidth={4} size={16} className="text-contrast" />
           </div>
         </div>
         <div className="flex items-center flex-col gap-y-2 text-center">
@@ -73,7 +67,7 @@ function LinkSupportTicketSuccess() {
       <DialogSectionSeparator />
       <div className="w-full py-4 px-4 flex items-center justify-end">
         <Button asChild>
-          <Link href="/">Finish</Link>
+          <Link to="/">Finish</Link>
         </Button>
       </div>
     </div>

@@ -4,6 +4,7 @@ title: 'Getting Started with Realtime'
 description: 'Learn how to build real-time applications with Supabase Realtime'
 subtitle: 'Learn how to build real-time applications with Supabase Realtime'
 sidebar_label: 'Getting Started'
+tocVideo: _-y_Lnujq64
 ---
 
 ## Quick start
@@ -70,7 +71,7 @@ pip install supabase
 ```
 
 </TabPanel>
-<TabPanel id="python" label="Python - Conda">
+<TabPanel id="python-conda" label="Python - Conda">
 
 ```bash
 conda install -c conda-forge supabase
@@ -199,7 +200,10 @@ const channel = supabase.channel('room:lobby:messages', {
 
 ```dart
 // Create a channel with a descriptive topic name
-final channel = supabase.channel('room:lobby:messages');
+final channel = supabase.channel(
+  'room:lobby:messages',
+  opts: const RealtimeChannelConfig(private: true),
+);
 ```
 
 </TabPanel>
@@ -242,7 +246,7 @@ var channel = supabase.Realtime.Channel("room:lobby:messages");
 
 ### 4. Set up authorization
 
-Since we're using a private channel, you need to create a basic RLS policy on the `realtime.messages` table to allow authenticated users to connect. Row Level Security (RLS) policies control who can access your Realtime channels based on user authentication and custom rules:
+Since we're using a private channel, you need to create a basic RLS policy on the `realtime.messages` table to allow authenticated users to connect. [Row Level Security](/docs/guides/database/postgres/row-level-security) (RLS) policies control who can access your Realtime channels based on user authentication and custom rules:
 
 ```sql
 -- Allow authenticated users to receive broadcasts
@@ -417,21 +421,25 @@ Send messages via HTTP requests, perfect for server-side applications:
 
 ```ts
 // Send message via REST API
-const response = await fetch(`https://<project>.supabase.co/rest/v1/rpc/broadcast`, {
+const response = await fetch('https://<project>.supabase.co/realtime/v1/api/broadcast', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
-    -H "apikey: <SECRET_KEY>"
+    apikey: '<SECRET_KEY>',
   },
   body: JSON.stringify({
-    topic: 'room:lobby:messages',
-    event: 'message_sent',
-    payload: {
-      text: 'Hello from server!',
-      user: 'system',
-      timestamp: new Date().toISOString(),
-    },
-    private: true,
+    messages: [
+      {
+        topic: 'room:lobby:messages',
+        event: 'message_sent',
+        payload: {
+          text: 'Hello from server!',
+          user: 'system',
+          timestamp: new Date().toISOString(),
+        },
+        private: true,
+      },
+    ],
   }),
 })
 ```
@@ -446,20 +454,24 @@ import 'dart:convert';
 
 // Send message via REST API
 final response = await http.post(
-  Uri.parse('https://<project>.supabase.co/rest/v1/rpc/broadcast'),
+  Uri.parse('https://<project>.supabase.co/realtime/v1/api/broadcast'),
   headers: {
     'Content-Type': 'application/json',
-    -H "apikey: <SECRET_KEY>"
+    'apikey': '<SECRET_KEY>',
   },
   body: jsonEncode({
-    'topic': 'room:lobby:messages',
-    'event': 'message_sent',
-    'payload': {
-      'text': 'Hello from server!',
-      'user': 'system',
-      'timestamp': DateTime.now().toIso8601String(),
-    },
-    'private': true,
+    'messages': [
+      {
+        'topic': 'room:lobby:messages',
+        'event': 'message_sent',
+        'payload': {
+          'text': 'Hello from server!',
+          'user': 'system',
+          'timestamp': DateTime.now().toIso8601String(),
+        },
+        'private': true,
+      },
+    ],
   }),
 );
 ```
@@ -473,21 +485,25 @@ final response = await http.post(
 import Foundation
 
 // Send message via REST API
-let url = URL(string: "https://<project>.supabase.co/rest/v1/rpc/broadcast")!
+let url = URL(string: "https://<project>.supabase.co/realtime/v1/api/broadcast")!
 var request = URLRequest(url: url)
 request.httpMethod = "POST"
 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 request.setValue("<SECRET_KEY>", forHTTPHeaderField: "apikey")
 
 let payload = [
-  "topic": "room:lobby:messages",
-  "event": "message_sent",
-  "payload": [
-    "text": "Hello from server!",
-    "user": "system",
-    "timestamp": ISO8601DateFormatter().string(from: Date())
-  ],
-  "private": true
+  "messages": [
+    [
+      "topic": "room:lobby:messages",
+      "event": "message_sent",
+      "payload": [
+        "text": "Hello from server!",
+        "user": "system",
+        "timestamp": ISO8601DateFormatter().string(from: Date())
+      ],
+      "private": true
+    ]
+  ]
 ] as [String: Any]
 
 request.httpBody = try JSONSerialization.data(withJSONObject: payload)
@@ -506,20 +522,24 @@ from datetime import datetime
 
 # Send message via REST API
 response = requests.post(
-    'https://<project>.supabase.co/rest/v1/rpc/broadcast',
+    'https://<project>.supabase.co/realtime/v1/api/broadcast',
     headers={
         'Content-Type': 'application/json',
         'apikey': '<SECRET_KEY>'
     },
     json={
-        'topic': 'room:lobby:messages',
-        'event': 'message_sent',
-        'payload': {
-            'text': 'Hello from server!',
-            'user': 'system',
-            'timestamp': datetime.now().isoformat()
-        },
-        'private': True
+        'messages': [
+            {
+                'topic': 'room:lobby:messages',
+                'event': 'message_sent',
+                'payload': {
+                    'text': 'Hello from server!',
+                    'user': 'system',
+                    'timestamp': datetime.now().isoformat()
+                },
+                'private': True
+            }
+        ]
     }
 )
 ```
@@ -541,7 +561,7 @@ RETURNS TRIGGER AS $$
 BEGIN
   -- Broadcast to room-specific channel
   PERFORM realtime.broadcast_changes(
-    'room:' || NEW.room_id::text || ':messages',
+    'room:' || coalesce(NEW.room_id, OLD.room_id)::text || ':messages',
     TG_OP,
     TG_OP,
     TG_TABLE_NAME,
@@ -773,6 +793,11 @@ Now that you understand the basics, dive deeper into each feature:
 - **[Realtime with Next.js](/docs/guides/realtime/realtime-with-nextjs)** - Build real-time Next.js applications
 - **[User Presence](/docs/guides/realtime/realtime-user-presence)** - Implement user presence features
 - **[Database Changes](/docs/guides/realtime/subscribing-to-database-changes)** - Listen to database changes
+
+### UI components
+
+- **[Realtime components](/library?category=Realtime)** - Install live cursors, avatar stacks, and collaborative editors from the Supabase Library
+- **[Messaging components](/library?category=Messaging)** - Install a realtime chat from the Supabase Library
 
 ### Framework examples
 

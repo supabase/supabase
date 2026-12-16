@@ -11,7 +11,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import matter from 'gray-matter'
 
-import redirects from '../lib/redirects.js'
+import redirects from '../lib/redirects/index.js'
 import { mdxBodyToMarkdown } from './lib/mdxToMarkdown.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -43,6 +43,7 @@ const MDX_SECTIONS = [
     urlPrefix: 'blog',
     stripDatePrefix: true,
     frontmatterFields: ['title', 'description', 'author', 'date', 'tags', 'categories'],
+    index: { title: 'Supabase Blog', label: (data) => data.title, note: (data) => data.date },
   },
   {
     dir: '_customers',
@@ -59,6 +60,11 @@ const MDX_SECTIONS = [
       'supabase_products',
       'date',
     ],
+    index: {
+      title: 'Supabase Customer Stories',
+      label: (data) => data.name,
+      note: (data) => data.title,
+    },
   },
   {
     dir: '_events',
@@ -133,7 +139,7 @@ async function ingestMdxSection(section) {
         const slug = `${section.urlPrefix}/${deriveSlug(filename, section.stripDatePrefix)}`
         const body = await mdxBodyToMarkdown(parsed.content)
         const content = matter.stringify(body, pickFields(data, section.frontmatterFields))
-        return { slug, content }
+        return { slug, content, data }
       } catch (err) {
         throw new Error(`${section.dir}/${filename}: ${err.message}`, { cause: err })
       }
@@ -162,21 +168,33 @@ const staticEntries = await Promise.all(
   }))
 )
 
-const mdxEntries = []
-for (const section of MDX_SECTIONS) {
-  console.log(`📚 Ingesting ${section.dir}...`)
-  const sectionEntries = await ingestMdxSection(section)
-  console.log(`   ${sectionEntries.length} entries`)
-  mdxEntries.push(...sectionEntries)
-}
-
-const allEntries = [...staticEntries, ...mdxEntries]
-
 const redirectedSlugs = new Set(
   redirects
     .filter((redirect) => !redirect.has && !redirect.missing && /^\/[^:*]+$/.test(redirect.source))
     .map((redirect) => redirect.source.slice(1))
 )
+
+const mdxEntries = []
+for (const section of MDX_SECTIONS) {
+  console.log(`📚 Ingesting ${section.dir}...`)
+  const sectionEntries = await ingestMdxSection(section)
+  console.log(`   ${sectionEntries.length} entries`)
+  mdxEntries.push(...sectionEntries.map(({ slug, content }) => ({ slug, content })))
+  if (section.index) {
+    const { title, label, note } = section.index
+    const links = sectionEntries
+      // a redirected slug has no .md page, so the index must not link it
+      .filter((e) => !redirectedSlugs.has(e.slug))
+      .sort((a, b) => String(b.data.date).localeCompare(String(a.data.date)))
+      .map((e) => `- [${label(e.data)}](https://supabase.com/${e.slug}.md): ${note(e.data)}`)
+    mdxEntries.push({
+      slug: section.urlPrefix,
+      content: `# ${title}\n\n${links.join('\n')}\n`,
+    })
+  }
+}
+
+const allEntries = [...staticEntries, ...mdxEntries]
 
 // The index slug is exempt: its HTML page is /, not /index, so a /index
 // redirect never refers to the homepage and must not strip its markdown.

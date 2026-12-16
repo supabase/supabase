@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router'
+import { useLocation } from '@tanstack/react-router'
 import { PropsWithChildren } from 'react'
 
 import { ProjectLayout } from '../ProjectLayout'
@@ -11,9 +11,9 @@ export interface AdvisorsLayoutProps {
   title?: string
 }
 
-const AdvisorsLayout = ({ children }: PropsWithChildren<AdvisorsLayoutProps>) => {
-  const router = useRouter()
-  const page = router.pathname.split('/')[4]
+const AdvisorsLayoutContent = ({ children }: PropsWithChildren<AdvisorsLayoutProps>) => {
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const page = pathname.split('/')[4]
   const menu = useGenerateAdvisorsMenu()
 
   return (
@@ -28,4 +28,4 @@ const AdvisorsLayout = ({ children }: PropsWithChildren<AdvisorsLayoutProps>) =>
   )
 }
 
-export default withAuth(AdvisorsLayout)
+export const AdvisorsLayout = withAuth(AdvisorsLayoutContent)

@@ -30,8 +30,9 @@ describe('#Button', () => {
     render(<Button>Neutral</Button>)
 
     const button = screen.getByRole('button', { name: 'Neutral' })
-    expect(button.className).toContain('bg-card')
-    expect(button.className).toContain('hover:bg-muted')
+    expect(button.className).toContain('control-surface-shadows')
+    expect(button.className).toContain('raised-control-surface')
+    expect(button.className).toContain('border-0')
     expect(button.className).not.toContain('bg-primary-solid')
   })
 
@@ -168,6 +169,26 @@ describe('#Button', () => {
 
     expect(screen.getByTestId('button-icon').parentElement).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
+
+  it('should size an asChild link with only an icon as a square icon button', () => {
+    render(
+      <Button asChild icon={<svg />}>
+        <a href="/docs" aria-label="Docs" />
+      </Button>
+    )
+
+    expect(screen.getByRole('link', { name: 'Docs' })).toHaveClass('w-6.5')
+  })
+
+  it('should keep text padding on an asChild link with a label', () => {
+    render(
+      <Button asChild icon={<svg />}>
+        <a href="/docs">Docs</a>
+      </Button>
+    )
+
+    expect(screen.getByRole('link', { name: 'Docs' })).not.toHaveClass('w-6.5')
   })
 
   it('should forward ref', () => {

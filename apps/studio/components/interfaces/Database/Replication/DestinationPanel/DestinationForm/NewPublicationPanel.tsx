@@ -5,11 +5,14 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
   Button,
-  Checkbox,
   Form,
   FormControl,
   FormField,
   Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -35,10 +38,16 @@ import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 
 interface NewPublicationPanelProps {
   visible: boolean
+  clusterId?: string
   onClose: (newPublication?: string) => void
 }
 
 const FORM_ID = 'publication-editor'
+
+const PARTITION_HANDLING_OPTIONS = {
+  parent: 'Use parent table identity',
+  partition: 'Replicate each partition separately',
+} as const
 
 const FormSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -53,9 +62,9 @@ const defaultValues: FormValues = {
   publishViaPartitionRoot: true,
 }
 
-export const NewPublicationPanel = ({ visible, onClose }: NewPublicationPanelProps) => {
+export const NewPublicationPanel = ({ visible, clusterId, onClose }: NewPublicationPanelProps) => {
   const { ref: projectRef } = useParams()
-  const sourceId = useReplicationSourceId({ projectRef })
+  const sourceId = useReplicationSourceId({ projectRef, clusterId })
   const [shouldLoadTables, setShouldLoadTables] = useState(false)
 
   const {
@@ -64,7 +73,10 @@ export const NewPublicationPanel = ({ visible, onClose }: NewPublicationPanelPro
     isFetching,
     isError,
     refetch: refetchTables,
-  } = useReplicationTablesQuery({ projectRef, sourceId }, { enabled: visible && shouldLoadTables })
+  } = useReplicationTablesQuery(
+    { projectRef, clusterId, sourceId },
+    { enabled: visible && shouldLoadTables }
+  )
   const isLoadingTables = isMetadataListLoading(isPending || isFetching, tables.length)
   const { handleOpenChange: handleRefreshTablesOnOpen } = useRefreshOnOpen({
     isEnabled: shouldLoadTables,
@@ -110,6 +122,7 @@ export const NewPublicationPanel = ({ visible, onClose }: NewPublicationPanelPro
 
     createPublication({
       projectRef,
+      clusterId,
       sourceId,
       name: data.name,
       tableIds: data.tableIds.map(Number),
@@ -201,17 +214,31 @@ export const NewPublicationPanel = ({ visible, onClose }: NewPublicationPanelPro
                     name="publishViaPartitionRoot"
                     render={({ field }) => (
                       <FormItemLayout
-                        hideMessage
-                        label="Publish partitions as the parent table"
-                        description="Changes from partitioned tables appear in one destination table. Turn off to create a table for each partition."
-                        layout="flex"
+                        label="Postgres partition handling"
+                        description="Determines whether changes use the parent table or each partition."
+                        layout="horizontal"
                       >
                         <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            aria-label="Publish partitions as the parent table"
-                            onCheckedChange={(checked) => field.onChange(checked === true)}
-                          />
+                          <Select
+                            value={field.value ? 'parent' : 'partition'}
+                            onValueChange={(value) => field.onChange(value === 'parent')}
+                          >
+                            <SelectTrigger aria-label="Postgres partition handling">
+                              <span className="min-w-0">
+                                {field.value
+                                  ? PARTITION_HANDLING_OPTIONS.parent
+                                  : PARTITION_HANDLING_OPTIONS.partition}
+                              </span>
+                            </SelectTrigger>
+                            <SelectContent className="w-max">
+                              <SelectItem value="parent" className="whitespace-nowrap">
+                                {PARTITION_HANDLING_OPTIONS.parent}
+                              </SelectItem>
+                              <SelectItem value="partition" className="whitespace-nowrap">
+                                {PARTITION_HANDLING_OPTIONS.partition}
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
                         </FormControl>
                       </FormItemLayout>
                     )}

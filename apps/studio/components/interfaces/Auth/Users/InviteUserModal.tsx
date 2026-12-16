@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useParams } from 'common'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -21,7 +20,8 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
 import { useUserInviteMutation } from '@/data/auth/user-invite-mutation'
-import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
+import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useTrack } from '@/lib/telemetry/track'
 
 export type InviteUserModalProps = {
   visible: boolean
@@ -35,6 +35,7 @@ const formId = 'invite-user-form'
 
 const InviteUserModal = ({ visible, setVisible }: InviteUserModalProps) => {
   const { ref: projectRef } = useParams()
+  const track = useTrack()
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -45,13 +46,13 @@ const InviteUserModal = ({ visible, setVisible }: InviteUserModalProps) => {
   const handleToggle = () => setVisible(!visible)
   const { mutate: inviteUser, isPending: isInviting } = useUserInviteMutation({
     onSuccess: (_, variables) => {
+      track('auth_user_created', { method: 'invite' }, { project: variables.projectRef })
       toast.success(`Sent invite email to ${variables.email}`)
       setVisible(false)
     },
   })
-  const { can: canInviteUsers } = useAsyncCheckPermissions(
-    PermissionAction.AUTH_EXECUTE,
-    'invite_user'
+  const { can: canInviteUsers } = useAsyncCheckPermissionsV2(
+    FGA_PERMISSIONS.PROJECT.AUTH_USERS_WRITE
   )
 
   const onInviteUser: SubmitHandler<z.infer<typeof formSchema>> = async (values) => {

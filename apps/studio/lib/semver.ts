@@ -74,16 +74,6 @@ export function compareSemver(a: string, b: string): -1 | 0 | 1 | null {
 }
 
 /**
- * Checks if version a is greater than version b
- * @param a - First version string
- * @param b - Second version string
- * @returns true if a > b, false otherwise
- */
-export function isGreaterThan(a: string, b: string): boolean {
-  return compareSemver(a, b) === 1
-}
-
-/**
  * Checks if version a is less than version b
  * @param a - First version string
  * @param b - Second version string
@@ -91,16 +81,6 @@ export function isGreaterThan(a: string, b: string): boolean {
  */
 export function isLessThan(a: string, b: string): boolean {
   return compareSemver(a, b) === -1
-}
-
-/**
- * Checks if version a is equal to version b
- * @param a - First version string
- * @param b - Second version string
- * @returns true if a === b, false otherwise
- */
-export function isEqual(a: string, b: string): boolean {
-  return compareSemver(a, b) === 0
 }
 
 /**
@@ -112,24 +92,4 @@ export function isEqual(a: string, b: string): boolean {
 export function isGreaterThanOrEqual(a: string, b: string): boolean {
   const result = compareSemver(a, b)
   return result === 1 || result === 0
-}
-
-/**
- * Checks if version a is less than or equal to version b
- * @param a - First version string
- * @param b - Second version string
- * @returns true if a <= b, false otherwise
- */
-export function isLessThanOrEqual(a: string, b: string): boolean {
-  const result = compareSemver(a, b)
-  return result === -1 || result === 0
-}
-
-/**
- * Checks if a version string is valid
- * @param version - The version string to validate
- * @returns true if the version is valid, false otherwise
- */
-export function isValidSemver(version: string): boolean {
-  return parseSemver(version) !== null
 }

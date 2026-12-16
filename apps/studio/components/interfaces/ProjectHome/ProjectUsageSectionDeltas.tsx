@@ -1,17 +1,16 @@
-import { useParams } from 'common'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
-import { useMemo, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, cn, Loading } from 'ui'
 import { LogsBarChart } from 'ui-patterns/LogsBarChart'
 import { Row } from 'ui-patterns/Row'
 
+import { isChartIntervalKey, resolveChartInterval } from './ChartInterval.utils'
 import {
-  buildSortedServiceCards,
+  buildServiceCards,
   computeSuccessAndNonSuccessRates,
   getBucketLogRange,
   isServiceDisabled,
-  type ChartIntervalKey,
   type LogsBarChartDatum,
 } from './ProjectUsage.metrics'
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -20,20 +19,20 @@ import {
   buildUnifiedLogsUrl,
   type UnifiedLogType,
 } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
-import NoDataPlaceholder from '@/components/ui/Charts/NoDataPlaceholder'
+import { NoDataPlaceholder } from '@/components/ui/Charts/NoDataPlaceholder'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ChartIntervalDropdown } from '@/components/ui/Logs/ChartIntervalDropdown'
 import { CHART_INTERVALS } from '@/components/ui/Logs/logs.utils'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 
 // Services the homepage shows; matches the telemetry event types.
 type HomeServiceKey = 'db' | 'functions' | 'auth' | 'storage' | 'realtime' | 'data_api'
-
-const isChartIntervalKey = (value: string): value is ChartIntervalKey =>
-  value === '1hr' || value === '1day' || value === '7day'
 
 type ServiceEntry = {
   key: HomeServiceKey
@@ -45,7 +44,7 @@ type ServiceEntry = {
 }
 
 export const ProjectUsageSectionDeltas = () => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref: projectRef } = useParams()
   const { data: organization } = useSelectedOrganizationQuery()
   const track = useTrack()
@@ -58,9 +57,11 @@ export const ProjectUsageSectionDeltas = () => {
   const { getEntitlementMax } = useCheckEntitlements('log.retention_days')
   const retentionDays = getEntitlementMax()
 
-  const [userInterval, setUserInterval] = useState<ChartIntervalKey | undefined>(undefined)
-  const interval: ChartIntervalKey =
-    userInterval ?? (retentionDays !== undefined && retentionDays < 7 ? '1hr' : '1day')
+  const [storedInterval, setStoredInterval] = useLocalStorageQuery<string | undefined>(
+    LOCAL_STORAGE_KEYS.HOME_CHART_INTERVAL(projectRef ?? ''),
+    undefined
+  )
+  const interval = resolveChartInterval(storedInterval, retentionDays)
 
   const selectedInterval = CHART_INTERVALS.find((i) => i.key === interval) || CHART_INTERVALS[1]
   const datetimeFormat = selectedInterval.format || 'MMM D, ha'
@@ -126,7 +127,7 @@ export const ProjectUsageSectionDeltas = () => {
   )
 
   const services = useMemo(
-    () => buildSortedServiceCards(serviceBase, serviceData),
+    () => buildServiceCards(serviceBase, serviceData),
     [serviceBase, serviceData]
   )
 
@@ -146,14 +147,15 @@ export const ProjectUsageSectionDeltas = () => {
     const { start, end } = getBucketLogRange(datum.timestamp, interval)
 
     if (isUnifiedLogsEnabled) {
-      router.push(
+      navigateToUrl(
+        navigate,
         buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })
       )
     } else {
       // Logs explorer reads the range from `its`/`ite` (iso_timestamp_start/end
       // only set the label).
       const queryParams = new URLSearchParams({ its: start, ite: end })
-      router.push(`/project/${projectRef}${service.route}?${queryParams.toString()}`)
+      navigateToUrl(navigate, `/project/${projectRef}${service.route}?${queryParams.toString()}`)
     }
 
     track('home_project_usage_chart_clicked', {
@@ -178,7 +180,7 @@ export const ProjectUsageSectionDeltas = () => {
         <ChartIntervalDropdown
           value={interval}
           onChange={(next) => {
-            if (isChartIntervalKey(next)) setUserInterval(next)
+            if (isChartIntervalKey(next)) setStoredInterval(next)
           }}
           organizationSlug={organization?.slug}
           dropdownAlign="end"
@@ -198,7 +200,7 @@ export const ProjectUsageSectionDeltas = () => {
                   <div className="flex flex-col">
                     <CardTitle className="text-xs font-mono uppercase text-foreground-light">
                       {s.href && !disabled ? (
-                        <Link
+                        <DynamicLink
                           href={s.href}
                           onClick={() => {
                             track('home_project_usage_service_clicked', {
@@ -209,7 +211,7 @@ export const ProjectUsageSectionDeltas = () => {
                           }}
                         >
                           {s.title}
-                        </Link>
+                        </DynamicLink>
                       ) : (
                         s.title
                       )}

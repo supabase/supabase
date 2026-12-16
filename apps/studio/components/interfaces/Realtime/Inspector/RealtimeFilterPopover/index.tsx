@@ -1,6 +1,5 @@
 import { useParams } from 'common'
-import { PlusCircle } from 'lucide-react'
-import Link from 'next/link'
+import { PlusCircleIcon } from 'lucide-react'
 import { Dispatch, SetStateAction, useEffect, useState } from 'react'
 import {
   Badge,
@@ -88,7 +87,7 @@ export const RealtimeFilterPopover = ({
   const filterPopoverTrigger = (
     <PopoverTrigger asChild>
       <Button
-        icon={<PlusCircle size="16" />}
+        icon={<PlusCircleIcon size="16" />}
         variant={isFiltered ? 'primary' : 'dashed'}
         className={cn('rounded-full px-1 text-xs h-[26px]')}
         size="small"
@@ -239,14 +238,11 @@ export const RealtimeFilterPopover = ({
                 </div>
                 <p className="text-xs text-foreground-light pl-[80px]">
                   Learn more about realtime filtering in{' '}
-                  <Link
-                    className="underline"
-                    target="_blank"
-                    rel="noreferrer"
+                  <InlineLink
                     href={`${DOCS_URL}/guides/realtime/postgres-changes#available-filters`}
                   >
                     our docs
-                  </Link>
+                  </InlineLink>
                 </p>
               </div>
             </>
