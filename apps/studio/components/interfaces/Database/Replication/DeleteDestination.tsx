@@ -1,4 +1,6 @@
-import type { PipelineLifecycleState } from './Pipeline.utils'
+import { useEffect } from 'react'
+
+import { getPipelineLifecycleActions, type PipelineLifecycleState } from './Pipeline.utils'
 import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
 
 interface DeleteDestinationProps {
@@ -19,11 +21,16 @@ export const DeleteDestination = ({
   onDelete,
 }: DeleteDestinationProps) => {
   const isUnfinishedDeletion = lifecycleState === 'deleting'
+  const canDelete = getPipelineLifecycleActions(lifecycleState).canDelete
+
+  useEffect(() => {
+    if (visible && !canDelete) setVisible(false)
+  }, [visible, canDelete, setVisible])
 
   return (
     <TextConfirmModal
       variant="destructive"
-      visible={visible}
+      visible={visible && canDelete}
       loading={isLoading}
       title="Delete this pipeline"
       confirmLabel={isLoading ? 'Deleting…' : 'Delete pipeline'}

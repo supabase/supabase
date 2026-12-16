@@ -29,7 +29,10 @@ export const usePipelineLifecycleState = (
     }),
   })
   if (!pipeline) return undefined
-  if (pipeline.lifecycle_state === 'ready' && results.some(({ isPending }) => isPending))
+  if (
+    pipeline.lifecycle_state === 'ready' &&
+    results.some(({ isPending, isError, data }) => isPending || (isError && !data))
+  )
     return 'unknown'
   const clusterIndex = clusters.findIndex(
     (cluster) => (cluster.isDefault ? undefined : cluster.clusterId) === clusterId

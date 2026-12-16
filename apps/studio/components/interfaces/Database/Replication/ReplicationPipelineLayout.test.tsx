@@ -2,6 +2,7 @@ import { QueryClient, useQueryClient } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components } from 'api-types'
+import { FeatureFlagContext } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { ReactNode, useRef } from 'react'
@@ -386,6 +387,92 @@ describe('ReplicationPipelineLayout', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Pipeline options' }))
     expect(screen.queryByRole('menuitem', { name: 'Edit pipeline' })).not.toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Delete pipeline' })).toBeAriaDisabled()
+  })
+
+  test('shows a retry when the edit pipeline lookup fails', async () => {
+    mockStatus('stopped')
+    let fails = true
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines',
+      response: () =>
+        fails
+          ? HttpResponse.json<APIErrorBody>(
+              { message: 'Replication feature flag is required' },
+              { status: 503 }
+            )
+          : HttpResponse.json<PipelinesResponse>({ pipelines: [PIPELINE] }),
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    customRender(
+      <FeatureFlagContext.Provider
+        value={{
+          hasLoaded: true,
+          configcat: { etlEnableBigQueryPrivateAlpha: 'all' },
+          posthog: {},
+        }}
+      >
+        <PipelineRequestStatusProvider>
+          <ReplicationPipelineLayout />
+        </PipelineRequestStatusProvider>
+      </FeatureFlagContext.Provider>,
+      {
+        queryClient: client,
+        nuqs: { searchParams: '?edit=7', hasMemory: true },
+      }
+    )
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText(/Failed to retrieve pipeline information/)).toBeVisible()
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
+    fails = false
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Retry' }))
+    expect(await within(dialog).findByRole('textbox', { name: 'Pipeline name' })).toBeEnabled()
+  })
+
+  test('preserves an edit draft when lifecycle changes block the form', async () => {
+    mockStatus('stopped')
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    customRender(
+      <FeatureFlagContext.Provider
+        value={{
+          hasLoaded: true,
+          configcat: { etlEnableBigQueryPrivateAlpha: 'all' },
+          posthog: {},
+        }}
+      >
+        <PipelineRequestStatusProvider>
+          <ReplicationPipelineLayout />
+        </PipelineRequestStatusProvider>
+      </FeatureFlagContext.Provider>,
+      {
+        queryClient: client,
+        nuqs: { searchParams: '?edit=7', hasMemory: true },
+      }
+    )
+    const dialog = await screen.findByRole('dialog')
+    const input = await within(dialog).findByRole('textbox', { name: 'Pipeline name' })
+    fireEvent.change(input, { target: { value: 'Unsaved draft' } })
+    await act(async () => {
+      client.setQueryData(replicationKeys.pipelines('default'), {
+        pipelines: [{ ...PIPELINE, id: '42', lifecycle_state: 'moving' }],
+      })
+    })
+    expect(await within(dialog).findByText('Pipeline settings are unavailable')).toBeVisible()
+    expect(input).toBeInTheDocument()
+    expect(input).toHaveValue('Unsaved draft')
+    expect(input).toBeDisabled()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(await screen.findByRole('button', { name: 'Discard changes' })).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(input).toHaveValue('Unsaved draft')
+    expect(within(dialog).getByRole('button', { name: 'Apply changes' })).toBeDisabled()
+    await act(async () => {
+      client.setQueryData(replicationKeys.pipelines('default'), {
+        pipelines: [{ ...PIPELINE, id: '42', lifecycle_state: 'ready' }],
+      })
+    })
+    expect(input).toHaveValue('Unsaved draft')
+    await waitFor(() => expect(input).toBeEnabled())
   })
 
   test('blocks direct edit URLs for unknown destinations even with a creation type in the URL', async () => {
