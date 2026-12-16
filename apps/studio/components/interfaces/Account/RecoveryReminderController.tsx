@@ -65,6 +65,7 @@ export const RecoveryReminderController = ({
     gap: RecoveryGap | 'password'
   } | null>(null)
   const dismissedGap = useRef<string | null>(null)
+  const suggestionSnoozeFallback = useRef<{ userId: string; expiresAt: number } | null>(null)
   const previousFocus = useRef<HTMLElement | null>(null)
   const isShowing = hasVerifiedSession && reminder?.userId === user?.id
 
@@ -75,21 +76,22 @@ export const RecoveryReminderController = ({
       return
     }
     if (!candidate) dismissedGap.current = null
-    if (
-      reminder ||
-      recovery.isPending ||
-      recovery.isFetching ||
-      recovery.isError ||
-      !candidate ||
-      !user?.id
-    )
+    if (recovery.isPending || recovery.isFetching || recovery.isError) return
+    if (reminder?.gap === 'password' && candidate !== 'password') {
+      setReminder(null)
       return
+    }
+    if (reminder || !candidate || !user?.id) return
     const userId = user.id
     const isSnoozed = () => {
       if (candidate !== 'password') {
         return isRecoveryReminderSnoozed(readRecoveryReminderSnooze(userId), candidate)
       }
-      const expiresAt = Number(safeLocalStorage.getItem(getSuggestionSnoozeKey(userId)))
+      const fallback = suggestionSnoozeFallback.current
+      const expiresAt =
+        fallback?.userId === userId
+          ? fallback.expiresAt
+          : Number(safeLocalStorage.getItem(getSuggestionSnoozeKey(userId)))
       return Number.isFinite(expiresAt) && expiresAt > Date.now()
     }
     if (isSnoozed()) return
@@ -142,11 +144,13 @@ export const RecoveryReminderController = ({
 
   const dismissSuggestion = () => {
     if (reminder?.gap !== 'password') return
-    dismissedGap.current = `${reminder.userId}:password`
-    safeLocalStorage.setItem(
-      getSuggestionSnoozeKey(reminder.userId),
-      String(dayjs().add(30, 'day').valueOf())
-    )
+    const { userId } = reminder
+    const key = getSuggestionSnoozeKey(userId)
+    const expiresAt = dayjs().add(30, 'day').valueOf()
+    const value = String(expiresAt)
+    safeLocalStorage.setItem(key, value)
+    suggestionSnoozeFallback.current =
+      safeLocalStorage.getItem(key) === value ? null : { userId, expiresAt }
     setReminder(null)
   }
 
