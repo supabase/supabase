@@ -21,12 +21,12 @@ const useTocRerenderTrigger = () => {
 
 const tocRenderSwitch = proxy({
   renderFlag: 0,
-  toggleRenderFlag: () => void (tocRenderSwitch.renderFlag = (tocRenderSwitch.renderFlag + 1) % 2),
+  toggleRenderFlag: () => void (tocRenderSwitch.renderFlag = tocRenderSwitch.renderFlag + 1),
 })
 
 const useSubscribeTocRerender = () => {
   const { renderFlag } = useSnapshot(tocRenderSwitch)
-  return void renderFlag // Prevent it from being detected as unused code
+  return renderFlag
 }
 
 export { TocAnchorsContext, useSubscribeTocRerender, useTocAnchors, useTocRerenderTrigger }

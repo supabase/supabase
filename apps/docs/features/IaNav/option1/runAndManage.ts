@@ -348,6 +348,7 @@ export const runAndManage: NavMenuConstant = {
             { name: 'Logs in Studio', url: '/guides/observability/logs' },
             { name: 'Logs in the CLI', url: '/guides/observability/cli-logs' },
             { name: 'Log sources and fields', url: '/guides/observability/log-field-reference' },
+            { name: 'Issue Inbox', url: '/guides/observability/issues' },
             { name: 'Advisors', url: '/guides/observability/advisors' },
             { name: 'Reports', url: '/guides/observability/reports' },
           ],
