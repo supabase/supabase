@@ -126,11 +126,11 @@ Use a split button when the menu offers variations of the same action. The main 
 
 <ComponentPreview name="button-split-dropdown" peekCode />
 
-For the default variant, wrap the button and its chevron trigger in `SplitButtonGroup`. To name the group for screen readers, pass an `aria-label` to it.
+Wrap the button and its chevron trigger in `SplitButtonGroup`, whatever the variant. To name the group for screen readers, pass an `aria-label` to it.
 
 Give the chevron trigger `shrink-0` and `px-1 py-1.25`. The chevron icon is decorative, so also give the trigger an `aria-label` that names the menu.
 
-The `primary`, `danger`, and `warning` variants have an opaque fill, so they use per-button classes in place of `SplitButtonGroup`. Add `rounded-r-none hover:z-10` to the primary action and `rounded-l-none -ml-px` to the chevron trigger.
+The other variants draw their own edge, so for them the group only squares the inner corners, overlaps the buttons by one pixel, and lifts the focused button above its neighbor. Both buttons in a group use the same variant.
 
 In [Admonition](../fragments/admonition#split-button-with-dropdown) actions with `layout="responsive"`, add `w-full @lg:w-auto` to `SplitButtonGroup` and `flex-1 @lg:flex-none` to the primary action.
 
