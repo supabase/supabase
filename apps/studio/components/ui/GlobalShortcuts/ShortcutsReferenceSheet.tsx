@@ -1,5 +1,6 @@
 import { useHotkeyRegistrations, type SequenceRegistrationView } from '@tanstack/react-hotkeys'
-import { CircleX } from 'lucide-react'
+import { useFlag } from 'common'
+import { CircleXIcon } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
 import {
   Button,
@@ -13,6 +14,7 @@ import {
 } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { hotkeyToKeys } from '@/state/shortcuts/formatShortcut'
 import {
   SHORTCUT_REFERENCE_GROUP_LABELS,
@@ -42,7 +44,7 @@ interface ShortcutGroup {
 const GROUP_LABELS: Record<string, string> = {
   ...SHORTCUT_REFERENCE_GROUP_LABELS,
   'action-bar': 'Actions',
-  'advisors-page': 'Advisors',
+  'advisors-page': 'Issues',
   'ai-assistant': 'AI Assistant',
   'api-keys': 'API Keys',
   'auth-users': 'Auth Users',
@@ -179,9 +181,20 @@ const ShortcutSequence = ({ sequence }: Pick<ActiveShortcutDefinition, 'sequence
 )
 
 function ShortcutsReferenceSheetContent() {
+  const isIssuesInboxEnabled = useFlag('issuesInbox')
+  const routePattern = useRoutePattern()
+  const isLegacyAdvisors = !isIssuesInboxEnabled && routePattern.includes('/advisors')
   const [search, setSearch] = useState('')
   const activeShortcuts = useActiveShortcuts()
-  const groups = filterGroups(groupDefinitions(activeShortcuts), search)
+  const shortcutGroups = groupDefinitions(activeShortcuts).map((group) => {
+    const isAdvisorGroup =
+      group.group === SHORTCUT_REFERENCE_GROUPS.NAVIGATION_ADVISORS ||
+      group.group === 'advisors-page'
+    return isLegacyAdvisors && isAdvisorGroup
+      ? { ...group, label: group.label.replace('Issues', 'Advisors') }
+      : group
+  })
+  const groups = filterGroups(shortcutGroups, search)
 
   return (
     <>
@@ -205,7 +218,7 @@ function ShortcutsReferenceSheetContent() {
                 aria-label="Clear search"
                 size="tiny"
                 variant="text"
-                icon={<CircleX size={14} />}
+                icon={<CircleXIcon size={14} />}
                 onClick={() => setSearch('')}
                 className="h-5 w-5 p-0"
               />

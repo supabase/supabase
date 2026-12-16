@@ -1,4 +1,3 @@
-import type { IncomingHttpHeaders } from 'node:http'
 import { snakeCase } from 'lodash'
 import z from 'zod'
 
@@ -72,21 +71,6 @@ export const toSnakeCase = (object) => {
 }
 
 /**
- * Converts Node.js `IncomingHttpHeaders` to Fetch API `Headers`.
- */
-export function fromNodeHeaders(nodeHeaders: IncomingHttpHeaders): Headers {
-  const headers = new Headers()
-  for (const [key, value] of Object.entries(nodeHeaders)) {
-    if (Array.isArray(value)) {
-      value.forEach((v) => headers.append(key, v))
-    } else if (value !== undefined) {
-      headers.append(key, value)
-    }
-  }
-  return headers
-}
-
-/**
  * Zod transformer to parse boolean values from strings.
  *
  * Use when accepting a boolean value in a query parameter.
@@ -121,6 +105,37 @@ export function commaSeparatedStringIntoArray(value: string): string[] {
     .filter(Boolean)
 }
 
+/**
+ * Collect URL search params into a record. A key that appears more than once maps to an array of
+ * its values, so zod string schemas reject repeated params.
+ */
+export function getSearchParamsRecord(searchParams: URLSearchParams) {
+  const record: Record<string, string | string[]> = {}
+  for (const key of new Set(searchParams.keys())) {
+    const values = searchParams.getAll(key)
+    record[key] = values.length === 1 ? values[0] : values
+  }
+  return record
+}
+
+const BEARER_SCHEME = 'bearer'
+
+/**
+ * Extract the token from a `Bearer <token>` Authorization header (scheme is case-insensitive).
+ *
+ * Returns `null` for a missing, array-valued, non-Bearer or empty header. Parsed without a regex
+ * over the token so untrusted input can't trigger backtracking.
+ */
+export function getBearerToken(authorization: string | string[] | undefined | null) {
+  if (typeof authorization !== 'string') return null
+
+  const scheme = authorization.slice(0, BEARER_SCHEME.length)
+  const rest = authorization.slice(BEARER_SCHEME.length)
+  if (scheme.toLowerCase() !== BEARER_SCHEME || !/^\s/.test(rest)) return null
+
+  return rest.trim() || null
+}
+
 export class InternalServerError extends Error {
   constructor(
     message: string,
@@ -128,5 +143,26 @@ export class InternalServerError extends Error {
   ) {
     super(message)
     this.name = 'InternalServerError'
+  }
+}
+
+export class InvalidJsonError extends Error {
+  constructor(message = 'Invalid JSON') {
+    super(message)
+    this.name = 'InvalidJsonError'
+  }
+}
+
+/**
+ * Parse a JSON request body. Empty bodies resolve to `{}` (matching prior API behavior);
+ * malformed JSON throws `InvalidJsonError` so route wrappers can return a 400 response.
+ */
+export async function parseJsonBody<T = unknown>(request: Request): Promise<T> {
+  const text = await request.text()
+  if (!text) return {} as T
+  try {
+    return JSON.parse(text) as T
+  } catch {
+    throw new InvalidJsonError()
   }
 }

@@ -15,7 +15,7 @@ You need:
 - A working self-hosted Supabase installation. See [Self-Hosting with Docker](/docs/guides/self-hosting/docker).
 - An account with an SMS provider (e.g., Twilio)
 
-Phone auth is **enabled by default** in the Docker setup (`ENABLE_PHONE_SIGNUP=true` in `.env`). However, without an SMS provider configured, the Auth service has no way to deliver OTP codes.
+Phone sign-in is **disabled by default** in the Docker setup (`ENABLE_PHONE_SIGNUP=false` in `.env`). Phone sign-in and phone MFA both need an SMS provider to deliver OTP codes.
 
 ## SMS provider configuration
 
@@ -80,6 +80,25 @@ If you want to use a regional SMS Provider, you can implement the [Send SMS Hook
 
 </Admonition>
 
+## Phone sign-in
+
+To let users sign up and sign in with a phone number, enable phone sign-up in `.env` after you configure the SMS provider:
+
+```sh name=.env
+ENABLE_PHONE_SIGNUP=true
+ENABLE_PHONE_AUTOCONFIRM=false
+```
+
+Then recreate the Auth service:
+
+```sh
+sh run.sh recreate auth
+```
+
+Keep `ENABLE_PHONE_AUTOCONFIRM=false`. When it's `true`, Auth confirms phone numbers without sending an OTP.
+
+If you only need [phone MFA](#phone-mfa), skip this section and leave `ENABLE_PHONE_SIGNUP=false`. Phone MFA uses the SMS provider and the `MFA_PHONE_*` settings.
+
 ## OTP settings
 
 ### Expiration
@@ -130,7 +149,7 @@ When a test phone number requests an OTP, the Auth service skips SMS delivery an
 
 <Admonition type="caution">
 
-Remove test OTPs before deploying to production. You can also set an expiration with `SMS_TEST_OTP_VALID_UNTIL` (ISO 8601 datetime, e.g., `2026-12-31T23:59:59Z`) so they stop working automatically.
+Remove test OTPs before deploying to production.
 
 </Admonition>
 

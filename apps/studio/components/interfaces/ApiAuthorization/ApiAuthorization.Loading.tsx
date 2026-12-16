@@ -4,10 +4,12 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { InterstitialLayout, SupabaseLogo } from '@/components/layouts/InterstitialLayout'
 
-export function ApiAuthorizationLoadingScreen(): ReactNode {
+export function ApiAuthorizationLoadingScreen({
+  logo = <SupabaseLogo />,
+}: { logo?: ReactNode } = {}): ReactNode {
   return (
     <InterstitialLayout
-      logo={<SupabaseLogo />}
+      logo={logo}
       title={<ShimmeringLoader className="mx-auto h-7 w-28 max-w-full py-0" />}
       description={<ShimmeringLoader className="mx-auto h-4 w-56 max-w-full py-0" />}
     >

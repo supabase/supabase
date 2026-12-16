@@ -55,10 +55,15 @@ const createMockInvoice = (details: Partial<Invoice> = {}): Invoice => ({
   id: 'in_123',
   number: 'ABCD-0001',
   amount_due: 0,
+  amount_refunded_cents: 0,
+  credit_notes_applied_cents: 0,
+  payment_details: null,
+  total_cents: 0,
   invoice_pdf: 'https://example.com/invoice.pdf',
   payment_attempted: false,
   payment_is_processing: false,
   period_end: 1_700_000_000,
+  prepaid_credits_applied_cents: 0,
   status: 'draft',
   subscription: null,
   subtotal: 0,
@@ -122,7 +127,9 @@ describe('InvoicesSettings', () => {
 
     render(<InvoicesSettings />)
 
-    expect(screen.getByRole('button', { name: 'Download invoice' })).toBeAriaDisabled()
+    expect(
+      screen.getByRole('button', { name: 'Download invoice PDF for ABCD-0001' })
+    ).toBeAriaDisabled()
   })
 
   it('shows an error when the fetched invoice has no PDF', async () => {
@@ -136,7 +143,9 @@ describe('InvoicesSettings', () => {
     vi.mocked(getInvoice).mockResolvedValue(createMockInvoiceWithoutPdf())
 
     render(<InvoicesSettings />)
-    await userEvent.click(screen.getByRole('button', { name: 'Download invoice' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Download invoice PDF for ABCD-0001' })
+    )
 
     expect(toast.error).toHaveBeenCalledWith(
       'Invoice PDF is not available yet. Please try again later.'

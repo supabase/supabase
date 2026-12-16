@@ -71,9 +71,9 @@ export const isValidRetryPolicy = (policy: any): policy is RetryPolicy => {
   }
 }
 
-const formatLagBytesValue = (value?: number) => {
-  if (typeof value !== 'number' || Number.isNaN(value)) {
-    return { display: 'n/a', detail: undefined }
+const formatLagBytesValue = (value?: number | null) => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return { display: 'Unavailable', detail: undefined }
   }
 
   // Scale to the most readable unit (e.g. "4 GB"). We intentionally don't surface the raw byte
@@ -83,9 +83,9 @@ const formatLagBytesValue = (value?: number) => {
 }
 
 // Scale to a single readable unit (ms, s, min, h) based on size, with no precise sub-line.
-const formatLagDurationValue = (value?: number) => {
-  if (typeof value !== 'number' || Number.isNaN(value)) {
-    return { display: 'n/a', detail: undefined }
+const formatLagDurationValue = (value?: number | null) => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return { display: 'Unavailable', detail: undefined }
   }
 
   const sign = value < 0 ? '-' : ''
@@ -110,7 +110,7 @@ const formatLagDurationValue = (value?: number) => {
   return { display: `${sign}${hours.toFixed(hours >= 10 ? 1 : 2)} h`, detail: undefined }
 }
 
-export const getFormattedLagValue = (type: 'bytes' | 'duration', value?: number) =>
+export const getFormattedLagValue = (type: 'bytes' | 'duration', value?: number | null) =>
   type === 'bytes' ? formatLagBytesValue(value) : formatLagDurationValue(value)
 
 const COPYING_STATES: TableState['state']['name'][] = ['queued', 'copying_table', 'copied_table']
@@ -156,7 +156,7 @@ export const WAL_STATUS_META: Record<SlotWalStatus, WalStatusMeta> = {
     label: 'Reserved',
     variant: 'success',
     severity: 'normal',
-    description: 'Postgres will keep the WAL for every change until this pipeline sends it.',
+    description: 'Postgres is retaining the WAL this slot needs within the normal WAL size limit.',
     tableDescription:
       "Healthy. Your database is keeping the WAL files this table's replication slot needs, and they are within the normal WAL size limit.",
   },
@@ -165,15 +165,15 @@ export const WAL_STATUS_META: Record<SlotWalStatus, WalStatusMeta> = {
     variant: 'warning',
     severity: 'normal',
     description:
-      'The pipeline is behind. Postgres is retaining more WAL than usual, but nothing is discarded yet.',
+      'Postgres is retaining WAL beyond the normal size limit, and the slot’s required changes are still available.',
     tableDescription:
-      "Healthy, but growing. This table's replication slot is holding on to more WAL than usual, but your database is still keeping everything it needs.",
+      "Available. This table's slot needs WAL beyond the normal size limit, and Postgres is still retaining it.",
   },
   unreserved: {
     label: 'Unreserved',
     variant: 'warning',
     severity: 'warning',
-    description: 'Postgres may discard WAL this pipeline has not sent yet.',
+    description: 'Postgres may remove WAL this replication slot still needs.',
     tableDescription:
       "At risk. Your database is no longer reserving all WAL files this table's replication slot needs. If the pipeline does not catch up soon, those files may be removed.",
   },
@@ -200,68 +200,6 @@ export const WAL_STATUS_META: Record<SlotWalStatus, WalStatusMeta> = {
 export const getWalStatusMeta = (status?: SlotWalStatus | null): WalStatusMeta =>
   WAL_STATUS_META[status ?? 'unknown']
 
-// Legend entries from healthiest to most severe, ending with the unknown/unavailable case.
-export const WAL_STATUS_LEGEND: WalStatusMeta[] = [
-  WAL_STATUS_META.reserved,
-  WAL_STATUS_META.extended,
-  WAL_STATUS_META.unreserved,
-  WAL_STATUS_META.lost,
-  WAL_STATUS_META.unknown,
-]
-
-export const getWalStatusSeverity = (status?: SlotWalStatus | null): LagSeverity =>
-  getWalStatusMeta(status).severity
-
-// Slot-loss risk from how much of the slot's WAL budget has been consumed, rather than fixed byte
-// thresholds: max_slot_wal_keep_size ≈ retained WAL (restart_lsn_bytes) + remaining headroom
-// (safe_wal_size_bytes), so the consumed fraction is how close the slot is to the "lost" state.
-// A null/absent safe_wal_size_bytes now means unlimited retention, so it carries no budget risk.
-export const SLOT_LOSS_WARNING_RATIO = 0.75
-export const SLOT_LOSS_CRITICAL_RATIO = 0.9
-
-export const getSlotBudgetSeverity = (
-  retainedBytes?: number,
-  safeWalSizeBytes?: number | null
-): LagSeverity => {
-  if (
-    typeof retainedBytes !== 'number' ||
-    typeof safeWalSizeBytes !== 'number' ||
-    !Number.isFinite(retainedBytes) ||
-    !Number.isFinite(safeWalSizeBytes)
-  ) {
-    return 'normal'
-  }
-
-  const total = retainedBytes + safeWalSizeBytes
-  // Nothing retained and no headroom left: nothing to flag (also avoids a 0/0 division). When the
-  // headroom is 0 but WAL is still retained, the ratio is 1 and the slot is correctly critical.
-  if (total <= 0) return 'normal'
-
-  const consumedRatio = retainedBytes / total
-  if (consumedRatio >= SLOT_LOSS_CRITICAL_RATIO) return 'critical'
-  if (consumedRatio >= SLOT_LOSS_WARNING_RATIO) return 'warning'
-  return 'normal'
-}
-
-const SEVERITY_RANK: Record<LagSeverity, number> = { normal: 0, warning: 1, critical: 2 }
-
-const maxSeverity = (a: LagSeverity, b: LagSeverity): LagSeverity =>
-  SEVERITY_RANK[a] >= SEVERITY_RANK[b] ? a : b
-
-// Overall slot health = the worse of the reported WAL status and how close the WAL budget is to
-// running out. Used to color/flag the lag value in the destinations list.
-export const getSlotHealthSeverity = (slot?: {
-  restart_lsn_bytes?: number
-  safe_wal_size_bytes?: number | null
-  wal_status?: SlotWalStatus
-}): LagSeverity => {
-  if (!slot) return 'normal'
-  return maxSeverity(
-    getWalStatusSeverity(slot.wal_status),
-    getSlotBudgetSeverity(slot.restart_lsn_bytes, slot.safe_wal_size_bytes)
-  )
-}
-
 /**
  * A table's own replication slot, as a short list of phrases for one table cell. Skips anything
  * that carries no signal, such as a zero backlog or a reserved WAL status, so the line only ever
@@ -273,19 +211,19 @@ export const getTableSyncLagLabel = (metrics: SlotLagMetrics): string[] => {
 
   const pendingBytes = metrics.confirmed_flush_lsn_bytes
   if (typeof pendingBytes === 'number' && pendingBytes > 0) {
-    parts.push(`${formatBytes(pendingBytes, pendingBytes < 1024 ? 0 : 1)} waiting to sync`)
+    parts.push(`${formatBytes(pendingBytes, pendingBytes < 1024 ? 0 : 1)} WAL backlog`)
+  } else if (pendingBytes == null) {
+    parts.push('Lag unavailable')
   }
 
   const safeWalSizeBytes = metrics.safe_wal_size_bytes
-  if (safeWalSizeBytes === null) {
-    parts.push('Unlimited WAL retention')
-  } else if (
-    typeof safeWalSizeBytes === 'number' &&
-    Number.isFinite(safeWalSizeBytes) &&
-    safeWalSizeBytes >= 0
-  ) {
-    const formattedBytes = formatBytes(safeWalSizeBytes, safeWalSizeBytes < 1024 ? 0 : 1)
-    parts.push(`${formattedBytes} WAL retention remaining`)
+  if (typeof safeWalSizeBytes === 'number' && Number.isFinite(safeWalSizeBytes)) {
+    if (safeWalSizeBytes < 0) {
+      parts.push('WAL retention budget exceeded')
+    } else {
+      const formattedBytes = formatBytes(safeWalSizeBytes, safeWalSizeBytes < 1024 ? 0 : 1)
+      parts.push(`${formattedBytes} WAL retention remaining`)
+    }
   }
 
   if (metrics.wal_status === 'unreserved') parts.push('Some changes at risk')

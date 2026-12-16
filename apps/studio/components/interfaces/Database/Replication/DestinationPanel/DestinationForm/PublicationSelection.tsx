@@ -5,31 +5,69 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import type { DestinationPanelSchemaType } from './DestinationForm.schema'
+import { PUBLICATION_FIELD_COPY } from './DestinationFormFieldCopy'
 import { PublicationsComboBox } from './PublicationsComboBox'
 import { useReplicationPublicationNamesQuery } from '@/data/replication/publication-names-query'
-import { useReplicationSourceId } from '@/data/replication/sources-query'
+import { useReplicationPublicationQuery } from '@/data/replication/publication-query'
+import { useReplicationSourcesQuery } from '@/data/replication/sources-query'
 
 type PublicationSelectionProps = {
   form: UseFormReturn<DestinationPanelSchemaType>
   onSelectNewPublication: () => void
+  showLoadError?: boolean
+  clusterId?: string
 }
 
 export const PublicationSelection = ({
   form,
   onSelectNewPublication,
+  clusterId,
+  showLoadError = true,
 }: PublicationSelectionProps) => {
   const { ref: projectRef } = useParams()
   const publicationName = useWatch({ control: form.control, name: 'publicationName' })
 
-  const sourceId = useReplicationSourceId({ projectRef })
+  const {
+    data: sourcesData,
+    isError: isSourcesError,
+    isSuccess: isSourcesSuccess,
+  } = useReplicationSourcesQuery({ projectRef, clusterId })
+  const sourceId = sourcesData?.sources.find((source) => source.name === projectRef)?.id
+  const isSourceUnavailable = isSourcesError || (isSourcesSuccess && sourceId === undefined)
 
   const { data: publications, isSuccess: isSuccessPublications } =
-    useReplicationPublicationNamesQuery({ projectRef, sourceId })
-
+    useReplicationPublicationNamesQuery({ projectRef, clusterId, sourceId })
+  const { data: selectedPublication, isError: isPublicationError } = useReplicationPublicationQuery(
+    { projectRef, clusterId, sourceId, publicationName }
+  )
   const isSelectedPublicationMissing =
     isSuccessPublications &&
     !!publicationName &&
     !(publications ?? []).some((publication) => publication.name === publicationName)
+
+  let partitionHandlingMessage = ''
+  let isPartitionHandlingLoading = false
+
+  if (publicationName && !isSelectedPublicationMissing) {
+    if (selectedPublication?.name === publicationName) {
+      partitionHandlingMessage = selectedPublication.config.publish_via_partition_root
+        ? 'Partitioned tables use the parent table identity.'
+        : 'Each partition is replicated separately.'
+    } else if (isPublicationError || isSourceUnavailable) {
+      if (showLoadError || isSourceUnavailable) {
+        partitionHandlingMessage = 'Partition handling could not be loaded.'
+      }
+    } else {
+      isPartitionHandlingLoading = true
+    }
+  }
+
+  const publicationDescription = [
+    PUBLICATION_FIELD_COPY.description,
+    isPartitionHandlingLoading ? 'Loading partition handling...' : partitionHandlingMessage,
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <FormField
@@ -38,11 +76,17 @@ export const PublicationSelection = ({
       render={({ field }) => (
         <FormItemLayout
           layout="horizontal"
-          label="Publication"
-          description="Tables in the selected publication will be replicated to this destination."
+          label={PUBLICATION_FIELD_COPY.label}
+          description={publicationDescription}
         >
+          <span role="status" className="sr-only">
+            {isPartitionHandlingLoading
+              ? 'Loading partition handling...'
+              : partitionHandlingMessage}
+          </span>
           <FormControl>
             <PublicationsComboBox
+              clusterId={clusterId}
               field={{
                 ...field,
                 onChange: (value) => {
@@ -65,6 +109,7 @@ export const PublicationSelection = ({
                     })
                   }
                   field.onChange(value)
+                  form.clearErrors('publicationName')
                 },
               }}
               sourceId={sourceId}

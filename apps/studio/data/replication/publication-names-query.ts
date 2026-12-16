@@ -3,12 +3,17 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { REPLICATION_METADATA_FRESHNESS_MS } from './constants'
 import { replicationKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
-import type { ResponseError, UseCustomQueryOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomQueryOptions } from '@/types'
 
-type ReplicationPublicationNamesParams = { projectRef?: string; sourceId?: number }
+type ReplicationPublicationNamesParams = {
+  projectRef?: string
+  sourceId?: number
+  clusterId?: string
+}
 
 async function fetchReplicationPublicationNames(
-  { projectRef, sourceId }: ReplicationPublicationNamesParams,
+  { projectRef, sourceId, clusterId }: ReplicationPublicationNamesParams,
   signal?: AbortSignal
 ) {
   if (!projectRef) throw new Error('projectRef is required')
@@ -17,7 +22,7 @@ async function fetchReplicationPublicationNames(
   const { data, error } = await get(
     '/platform/replication/v2/{ref}/sources/{source_id}/publications',
     {
-      params: { path: { ref: projectRef, source_id: sourceId } },
+      params: { path: { ref: projectRef, source_id: sourceId }, query: { cluster_id: clusterId } },
       signal,
     }
   )
@@ -33,23 +38,26 @@ export type ReplicationPublicationNamesData = Awaited<
 >
 
 type ReplicationPublicationNamesQueryOptions<TData> = Omit<
-  UseCustomQueryOptions<ReplicationPublicationNamesData, ResponseError, TData>,
+  UseCustomQueryOptions<ReplicationPublicationNamesData, StudioError, TData>,
   'enabled'
 > & { enabled?: boolean }
 
 export const replicationPublicationNamesQueryOptions = <TData = ReplicationPublicationNamesData>(
-  { projectRef, sourceId }: ReplicationPublicationNamesParams,
+  { projectRef, sourceId, clusterId }: ReplicationPublicationNamesParams,
   { enabled = true, ...options }: ReplicationPublicationNamesQueryOptions<TData> = {}
 ) =>
-  queryOptions<ReplicationPublicationNamesData, ResponseError, TData>({
-    queryKey: replicationKeys.publicationNames(projectRef, sourceId),
-    queryFn: ({ signal }) => fetchReplicationPublicationNames({ projectRef, sourceId }, signal),
+  queryOptions<ReplicationPublicationNamesData, StudioError, TData>({
+    queryKey: replicationKeys.publicationNames(projectRef, sourceId, clusterId),
+    queryFn: ({ signal }) =>
+      fetchReplicationPublicationNames({ projectRef, sourceId, clusterId }, signal),
     enabled: enabled && typeof projectRef !== 'undefined' && typeof sourceId !== 'undefined',
     staleTime: REPLICATION_METADATA_FRESHNESS_MS,
     ...options,
   })
 
 export const useReplicationPublicationNamesQuery = <TData = ReplicationPublicationNamesData>(
-  { projectRef, sourceId }: ReplicationPublicationNamesParams,
+  variables: ReplicationPublicationNamesParams,
   options: ReplicationPublicationNamesQueryOptions<TData> = {}
-) => useQuery(replicationPublicationNamesQueryOptions({ projectRef, sourceId }, options))
+) => {
+  return useQuery(replicationPublicationNamesQueryOptions(variables, options))
+}
