@@ -5,6 +5,7 @@ import { getCrumbName, resolveBreadcrumbs, type BreadcrumbItem as Crumb } from '
 import Link from 'next/link'
 import { useDocsPathname } from '~/features/IaNav/IaNavRouteProvider'
 import * as option1NavItems from '~/features/IaNav/option1.constants'
+import { usePageCrumbs } from '~/layouts/PageCrumbs'
 import { Fragment, type Ref } from 'react'
 import {
   Breadcrumb,
@@ -31,19 +32,19 @@ interface BreadcrumbCrumbProps {
 
 export const HeaderBreadcrumbs = ({ headingSlotRef, className }: HeaderBreadcrumbsProps) => {
   const pathname = useDocsPathname()
+  const pageCrumbs = usePageCrumbs()
   // the v2 bar shows only for option-1, so the server html gets the option-1 crumbs too
   // a group with an overview page links to it, so on that page the group is the current crumb
-  const linkedCrumbs = resolveBreadcrumbs(pathname, option1NavItems).reduce<Crumb[]>(
-    (chain, crumb) => {
+  const linkedCrumbs =
+    pageCrumbs ??
+    resolveBreadcrumbs(pathname, option1NavItems).reduce<Crumb[]>((chain, crumb) => {
       const firstItem = crumb.items?.[0]
       const url =
         crumb.url ??
         (firstItem && getCrumbName(firstItem) === 'Overview' ? firstItem.url : undefined)
       if (url && url === chain.at(-1)?.url) return chain
       return [...chain, url === crumb.url ? crumb : { ...crumb, url }]
-    },
-    []
-  )
+    }, [])
   // the sidebar top row names the section, so the header keeps only the parent and the page
   const crumbs = (linkedCrumbs.length > 1 ? linkedCrumbs.slice(1) : linkedCrumbs).slice(-2)
 

@@ -1,18 +1,21 @@
 import { safeLocalStorage } from 'common'
 import { z } from 'zod'
 
-export type RecoveryReminderGap = 'missing' | 'exhausted'
+type RecoveryReminderGap = 'missing' | 'exhausted'
+type RecoveryReminderSnooze = z.infer<typeof snoozeSchema>
 
 const snoozeSchema = z.object({
   version: z.literal(1),
   severity: z.enum(['critical', 'warning']),
   expiresAt: z.number().finite().nonnegative(),
 })
-export type RecoveryReminderSnooze = z.infer<typeof snoozeSchema>
 
 const DAY = 24 * 60 * 60 * 1000
+const SUGGESTION_SNOOZE_DAYS = 30
 const fallback = new Map<string, RecoveryReminderSnooze | null>()
-const getStorageKey = (userId: string) => `account-recovery-reminder:${userId}`
+const getRecoveryReminderStorageKey = (userId: string) => `account-recovery-reminder:${userId}`
+const getAccountSecuritySuggestionStorageKey = (userId: string) =>
+  `account-security-suggestion:${userId}`
 
 export function getRecoveryReminderSeverity(gap: RecoveryReminderGap) {
   return gap === 'exhausted' ? 'critical' : 'warning'
@@ -30,16 +33,20 @@ export function createRecoveryReminderSnooze(
 }
 
 export function isRecoveryReminderSnoozed(
-  record: RecoveryReminderSnooze | null,
-  gap: RecoveryReminderGap,
+  userId: string,
+  gap: RecoveryReminderGap | 'password',
   now = Date.now()
 ) {
+  const record =
+    gap === 'password'
+      ? readAccountSecuritySuggestionSnooze(userId)
+      : readRecoveryReminderSnooze(userId)
+
   if (!record || record.expiresAt <= now) return false
-  return record.severity === 'critical' || gap === 'missing'
+  return record.severity === 'critical' || gap !== 'exhausted'
 }
 
-export function readRecoveryReminderSnooze(userId: string): RecoveryReminderSnooze | null {
-  const key = getStorageKey(userId)
+function readSnooze(key: string): RecoveryReminderSnooze | null {
   if (fallback.has(key)) return fallback.get(key) ?? null
   const value = safeLocalStorage.getItem(key)
   if (!value) return null
@@ -51,13 +58,7 @@ export function readRecoveryReminderSnooze(userId: string): RecoveryReminderSnoo
   }
 }
 
-export function writeRecoveryReminderSnooze(
-  userId: string,
-  gap: RecoveryReminderGap,
-  now = Date.now()
-) {
-  const key = getStorageKey(userId)
-  const record = createRecoveryReminderSnooze(gap, now)
+function writeSnooze(key: string, record: RecoveryReminderSnooze) {
   const value = JSON.stringify(record)
   safeLocalStorage.setItem(key, value)
   if (safeLocalStorage.getItem(key) === value) fallback.delete(key)
@@ -65,10 +66,34 @@ export function writeRecoveryReminderSnooze(
   return record
 }
 
+export function readRecoveryReminderSnooze(userId: string) {
+  return readSnooze(getRecoveryReminderStorageKey(userId))
+}
+
+export function writeRecoveryReminderSnooze(
+  userId: string,
+  gap: RecoveryReminderGap,
+  now = Date.now()
+) {
+  return writeSnooze(getRecoveryReminderStorageKey(userId), createRecoveryReminderSnooze(gap, now))
+}
+
 export function clearRecoveryReminderSnooze(userId: string) {
-  const key = getStorageKey(userId)
+  const key = getRecoveryReminderStorageKey(userId)
   safeLocalStorage.removeItem(key)
   fallback.set(key, null)
+}
+
+export function readAccountSecuritySuggestionSnooze(userId: string) {
+  return readSnooze(getAccountSecuritySuggestionStorageKey(userId))
+}
+
+export function writeAccountSecuritySuggestionSnooze(userId: string, now = Date.now()) {
+  return writeSnooze(getAccountSecuritySuggestionStorageKey(userId), {
+    version: 1,
+    severity: 'warning',
+    expiresAt: now + SUGGESTION_SNOOZE_DAYS * DAY,
+  })
 }
 
 export function canInterruptRecoveryRoute(href: string) {
@@ -105,5 +130,6 @@ export function getRemainingRecoveryGap({
 }
 
 export function resetRecoveryReminderSession(userId: string) {
-  fallback.delete(getStorageKey(userId))
+  fallback.delete(getRecoveryReminderStorageKey(userId))
+  fallback.delete(getAccountSecuritySuggestionStorageKey(userId))
 }

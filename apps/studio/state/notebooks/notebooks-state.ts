@@ -1,7 +1,6 @@
 import { type UniqueIdentifier } from '@dnd-kit/core'
 import { arrayMove } from '@dnd-kit/sortable'
 import { useParams } from 'common'
-import { useMemo } from 'react'
 import { proxy, snapshot, useSnapshot, type Snapshot } from 'valtio'
 import { proxyMap } from 'valtio/utils'
 
@@ -336,17 +335,6 @@ export const getNotebooksStateSnapshot = () => snapshot(notebooksState)
 
 export const useNotebooksStateSnapshot = (options?: Parameters<typeof useSnapshot>[1]) =>
   useSnapshot(notebooksState, options)
-
-export const useNotebooks = (projectRef: string) => {
-  const snapshot = useNotebooksStateSnapshot()
-  return useMemo(
-    () =>
-      Object.values(snapshot.notebooks)
-        .filter((x) => x.projectRef === projectRef)
-        .map((x) => x.notebook),
-    [projectRef, snapshot.notebooks]
-  )
-}
 
 export const useCurrentNotebook = () => {
   const { id, ref } = useParams()

@@ -102,7 +102,7 @@ The database dump includes your schema, data, roles, RLS policies, [database fun
 | Requires manual setup                       | How to configure                                  |
 | ------------------------------------------- | ------------------------------------------------- |
 | JWT secrets and API keys                    | Generate new ones and update `.env`               |
-| Auth provider settings (OAuth, Apple, etc.) | Configure `GOTRUE_EXTERNAL_*` variables in `.env` |
+| Auth provider settings (OAuth, Apple, etc.) | Configure in both `.env` and `docker-compose.yml` |
 | Edge functions                              | Manually copy to your self-hosted instance        |
 | Storage objects                             | Transfer separately (not covered in this guide)   |
 | SMTP / email settings                       | Configure `SMTP_*` variables in `.env`            |
@@ -113,16 +113,16 @@ The database dump includes your schema, data, roles, RLS policies, [database fun
 Your `auth.users` table and related data are included in the database dump, so user accounts are preserved. However:
 
 - **JWT secrets differ** between your platform and self-hosted instances. Existing tokens issued by the platform project will not be valid. Users will need to re-authenticate.
-- **Social sign-in providers**, such as Apple, Google, and GitHub, need to be configured in your self-hosted `.env` file. Set the relevant `GOTRUE_EXTERNAL_*` variables. See the Auth repository [README](https://github.com/supabase/auth) for all available options.
+- **Social sign-in providers**, such as Apple, Google, and GitHub, need to be configured on your self-hosted instance. Set the provider variables in `.env` and pass them to the `auth` service as `GOTRUE_EXTERNAL_*` variables in `docker-compose.yml`. A `GOTRUE_EXTERNAL_*` variable that is set only in `.env` doesn't reach the Auth service. See [Configure social sign-in (OAuth) providers](/docs/guides/self-hosting/self-hosted-oauth) for the steps, and the Auth repository [README](https://github.com/supabase/auth) for all available options.
 - **Redirect URLs** in your OAuth provider consoles (Apple Developer, Google Cloud Console, etc.) must be updated to point to your self-hosted hostname instead of `*.supabase.co`.
 
 ## Postgres version compatibility
 
-Managed Supabase may run a newer Postgres version (Postgres 17) than the self-hosted Docker image (currently it's Postgres 15 by default). The `supabase db dump` command produces plain SQL files that work across major Postgres versions.
+The self-hosted Docker setup uses Postgres 17 by default. If your self-hosted deployment still runs Postgres 15 with the `docker-compose.pg15.yml` override, managed Supabase may run a newer Postgres version (Postgres 17). The `supabase db dump` command produces plain SQL files that work across major Postgres versions.
 
 <Admonition type="note">
 
-If your managed project runs Postgres 17, consider starting your self-hosted deployment with Postgres 17 as well. See the [Postgres 17 guide](/docs/guides/self-hosting/postgres-upgrade-17) for setup instructions.
+If your managed project runs Postgres 17, consider restoring to a self-hosted deployment that also runs Postgres 17. A new deployment uses it by default. To upgrade a Postgres 15 deployment, see the [Postgres 17 guide](/docs/guides/self-hosting/postgres-upgrade-17).
 
 </Admonition>
 
@@ -136,7 +136,7 @@ Keep in mind:
 
 ### Version mismatches between platform and self-hosted
 
-The platform may run a newer Postgres version (17 vs 15) and newer Auth service versions than self-hosted. The data dump can contain settings, tables, or columns that don't exist on your new self-hosted instance.
+The platform may run newer Auth service versions than self-hosted, and a newer Postgres version (17 vs 15) if your deployment uses the `docker-compose.pg15.yml` override. The data dump can contain settings, tables, or columns that don't exist on your new self-hosted instance.
 
 **Common issues in `data.sql`:**
 
@@ -147,8 +147,8 @@ The platform may run a newer Postgres version (17 vs 15) and newer Auth service 
 **Workaround:** Edit `data.sql` before restoring:
 
 ```sh
-# Comment out PG17-only transaction_timeout
-sed -i 's/^SET transaction_timeout/-- &/' data.sql
+# Comment out PG17-only transaction_timeout (keeps the original as data.sql.bak)
+sed -i.bak 's/^SET transaction_timeout/-- &/' data.sql
 ```
 
 For missing tables or column mismatches, comment out the relevant `COPY ... FROM stdin;` line and its corresponding `\.` terminator. Run the restore without `--single-transaction` first to identify all failures, then fix them and run the final restore with `--single-transaction`.

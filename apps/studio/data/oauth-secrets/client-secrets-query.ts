@@ -13,12 +13,6 @@ export type Secret =
 
 export type CreatedSecret = components['schemas']['CreateOAuthAppClientSecretResponse_Output']
 
-export interface SecretRowProps {
-  secret: Secret
-  appId?: string
-  isNew?: boolean
-}
-
 type ClientSecretsVariables = {
   slug?: string
   appId?: string

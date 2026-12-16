@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { LLMS_TXT_URL } from 'common/markdown-affordance'
 import { configFormatsRemark } from '~/features/directives/ConfigFormats'
 import { parsePartialVariables, substitutePartialVars } from '~/lib/partials.utils'
@@ -35,6 +36,7 @@ import { AgentWatchSchedule } from './markdown-schema/AgentWatchSchedule'
 import { AiPrompt } from './markdown-schema/AiPrompt'
 import { AiSkillsIndex } from './markdown-schema/AiSkillsIndex'
 import { AuthProviders } from './markdown-schema/AuthProviders'
+import { CodeSample } from './markdown-schema/CodeSample'
 import { ComputeDiskLimitsTable } from './markdown-schema/ComputeDiskLimitsTable'
 import { ContentListings } from './markdown-schema/ContentListings'
 import { CustomContent } from './markdown-schema/CustomContent'
@@ -130,6 +132,7 @@ const SCHEMA: ComponentSchema = {
   IconX,
   Image,
   AuthProviders,
+  $CodeSample: CodeSample,
   ComputeDiskLimitsTable,
   CustomContent,
   DatabaseAdvisorsIndex,
@@ -159,7 +162,7 @@ function parseFrontmatter(raw: string, frontmatter: FrontmatterFormat) {
   return matter(raw)
 }
 
-async function transformBody(
+export async function transformBody(
   content: string,
   data: Record<string, unknown>,
   slug: string
@@ -257,7 +260,9 @@ async function generate() {
   )
 }
 
-generate().catch((error) => {
-  console.error(error)
-  process.exit(1)
-})
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  generate().catch((error) => {
+    console.error(error)
+    process.exit(1)
+  })
+}
