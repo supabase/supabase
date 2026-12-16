@@ -292,6 +292,8 @@ export const ReplicationPipelineLayout = ({
           </BreadcrumbList>
         </PageBreadcrumbs>
 
+        {navigation}
+
         <PageHeader size="full" className="border-b py-4 [&>div]:px-4 [&>div]:xl:px-4">
           <PageHeaderMeta>
             <PageHeaderIcon>
@@ -488,7 +490,6 @@ export const ReplicationPipelineLayout = ({
         </PageContainer>
       )}
 
-      {navigation}
       {!isUnknownDestination && (canModify || pipelineError) && children}
 
       {!isSettings && <DestinationPanel clusterId={clusterId} />}
