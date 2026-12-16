@@ -64,7 +64,7 @@ export const PipelineRegionField = ({
       {error && (
         <AlertError
           error={error}
-          subject="Couldn’t set up your pipeline"
+          subject="Couldn’t set up your pipeline in this region"
           showInstructions={false}
           hideContactSupport
           projectRef={projectRef}
