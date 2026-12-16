@@ -39,10 +39,17 @@ export const useTabRouter = (): TabRouter => {
 export const editorEntityTypes = {
   table: ['r', 'v', 'm', 'f', 'p'],
   sql: ['sql'],
-  explorer: ['notebook', 'query', 'chat'],
+  explorer: ['notebook', 'query', 'snippet', 'chat'],
 }
 
-export type TabType = ENTITY_TYPE | 'sql' | 'notebook' | 'query' | 'chat' | 'explorer-home'
+export type TabType =
+  | ENTITY_TYPE
+  | 'sql'
+  | 'notebook'
+  | 'query'
+  | 'snippet'
+  | 'chat'
+  | 'explorer-home'
 
 /** Fixed id for Explorer's pinned, non-closable Home tab. */
 export const EXPLORER_HOME_TAB_ID = 'explorer-home'
@@ -65,6 +72,7 @@ type CreateTabIdParams = {
   sql: { id: string }
   notebook: { id: string }
   query: { id: string }
+  snippet: { id: string }
   chat: { id: string }
   schema: { schema: string }
   view: never
@@ -466,6 +474,9 @@ export function createTabsState(projectRef: string) {
         case 'query':
           router.push(`/project/${router.query.ref}/explorer/query/${tab.metadata?.queryId}`)
           break
+        case 'snippet':
+          router.push(`/project/${router.query.ref}/explorer/snippet/${tab.metadata?.sqlId}`)
+          break
         case 'chat':
           router.push(`/project/${router.query.ref}/explorer/chat/${tab.metadata?.chatId}`)
           break
@@ -607,6 +618,7 @@ export function createTabsState(projectRef: string) {
               break
             case 'notebook':
             case 'query':
+            case 'snippet':
             case 'chat':
               router.push(`/project/${router.query.ref}/explorer`)
               break
@@ -734,6 +746,8 @@ export function createTabId<T extends TabType>(type: T, params: CreateTabIdParam
       return `notebook-${(params as CreateTabIdParams['notebook']).id}`
     case 'query':
       return `query-${(params as CreateTabIdParams['query']).id}`
+    case 'snippet':
+      return `snippet-${(params as CreateTabIdParams['snippet']).id}`
     case 'chat':
       return `chat-${(params as CreateTabIdParams['chat']).id}`
     default:

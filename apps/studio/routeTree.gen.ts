@@ -250,6 +250,7 @@ import { Route as ProjectRefDatabaseTriggersEventRouteImport } from './routes/pr
 import { Route as ProjectRefExplorerChatIdRouteImport } from './routes/project/$ref/explorer/chat/$id'
 import { Route as ProjectRefExplorerNotebookIdRouteImport } from './routes/project/$ref/explorer/notebook/$id'
 import { Route as ProjectRefExplorerQueryIdRouteImport } from './routes/project/$ref/explorer/query/$id'
+import { Route as ProjectRefExplorerSnippetIdRouteImport } from './routes/project/$ref/explorer/snippet/$id'
 import { Route as ProjectRefFunctionsFunctionSlugIndexRouteImport } from './routes/project/$ref/functions/$functionSlug/index'
 import { Route as ProjectRefFunctionsFunctionSlugCodeRouteImport } from './routes/project/$ref/functions/$functionSlug/code'
 import { Route as ProjectRefFunctionsFunctionSlugDetailsRouteImport } from './routes/project/$ref/functions/$functionSlug/details'
@@ -1631,6 +1632,12 @@ const ProjectRefExplorerQueryIdRoute =
     path: '/query/$id',
     getParentRoute: () => ProjectRefExplorerRoute,
   } as any)
+const ProjectRefExplorerSnippetIdRoute =
+  ProjectRefExplorerSnippetIdRouteImport.update({
+    id: '/snippet/$id',
+    path: '/snippet/$id',
+    getParentRoute: () => ProjectRefExplorerRoute,
+  } as any)
 const ProjectRefFunctionsFunctionSlugIndexRoute =
   ProjectRefFunctionsFunctionSlugIndexRouteImport.update({
     id: '/',
@@ -2266,6 +2273,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/explorer/chat/$id': typeof ProjectRefExplorerChatIdRoute
   '/project/$ref/explorer/notebook/$id': typeof ProjectRefExplorerNotebookIdRoute
   '/project/$ref/explorer/query/$id': typeof ProjectRefExplorerQueryIdRoute
+  '/project/$ref/explorer/snippet/$id': typeof ProjectRefExplorerSnippetIdRoute
   '/project/$ref/functions/$functionSlug/code': typeof ProjectRefFunctionsFunctionSlugCodeRoute
   '/project/$ref/functions/$functionSlug/details': typeof ProjectRefFunctionsFunctionSlugDetailsRoute
   '/project/$ref/functions/$functionSlug/invocations': typeof ProjectRefFunctionsFunctionSlugInvocationsRoute
@@ -2557,6 +2565,7 @@ export interface FileRoutesByTo {
   '/project/$ref/explorer/chat/$id': typeof ProjectRefExplorerChatIdRoute
   '/project/$ref/explorer/notebook/$id': typeof ProjectRefExplorerNotebookIdRoute
   '/project/$ref/explorer/query/$id': typeof ProjectRefExplorerQueryIdRoute
+  '/project/$ref/explorer/snippet/$id': typeof ProjectRefExplorerSnippetIdRoute
   '/project/$ref/functions/$functionSlug/code': typeof ProjectRefFunctionsFunctionSlugCodeRoute
   '/project/$ref/functions/$functionSlug/details': typeof ProjectRefFunctionsFunctionSlugDetailsRoute
   '/project/$ref/functions/$functionSlug/invocations': typeof ProjectRefFunctionsFunctionSlugInvocationsRoute
@@ -2868,6 +2877,7 @@ export interface FileRoutesById {
   '/project/$ref/explorer/chat/$id': typeof ProjectRefExplorerChatIdRoute
   '/project/$ref/explorer/notebook/$id': typeof ProjectRefExplorerNotebookIdRoute
   '/project/$ref/explorer/query/$id': typeof ProjectRefExplorerQueryIdRoute
+  '/project/$ref/explorer/snippet/$id': typeof ProjectRefExplorerSnippetIdRoute
   '/project/$ref/functions/$functionSlug/code': typeof ProjectRefFunctionsFunctionSlugCodeRoute
   '/project/$ref/functions/$functionSlug/details': typeof ProjectRefFunctionsFunctionSlugDetailsRoute
   '/project/$ref/functions/$functionSlug/invocations': typeof ProjectRefFunctionsFunctionSlugInvocationsRoute
@@ -3178,6 +3188,7 @@ export interface FileRouteTypes {
     | '/project/$ref/explorer/chat/$id'
     | '/project/$ref/explorer/notebook/$id'
     | '/project/$ref/explorer/query/$id'
+    | '/project/$ref/explorer/snippet/$id'
     | '/project/$ref/functions/$functionSlug/code'
     | '/project/$ref/functions/$functionSlug/details'
     | '/project/$ref/functions/$functionSlug/invocations'
@@ -3469,6 +3480,7 @@ export interface FileRouteTypes {
     | '/project/$ref/explorer/chat/$id'
     | '/project/$ref/explorer/notebook/$id'
     | '/project/$ref/explorer/query/$id'
+    | '/project/$ref/explorer/snippet/$id'
     | '/project/$ref/functions/$functionSlug/code'
     | '/project/$ref/functions/$functionSlug/details'
     | '/project/$ref/functions/$functionSlug/invocations'
@@ -3779,6 +3791,7 @@ export interface FileRouteTypes {
     | '/project/$ref/explorer/chat/$id'
     | '/project/$ref/explorer/notebook/$id'
     | '/project/$ref/explorer/query/$id'
+    | '/project/$ref/explorer/snippet/$id'
     | '/project/$ref/functions/$functionSlug/code'
     | '/project/$ref/functions/$functionSlug/details'
     | '/project/$ref/functions/$functionSlug/invocations'
@@ -5650,6 +5663,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectRefExplorerQueryIdRouteImport
       parentRoute: typeof ProjectRefExplorerRoute
     }
+    '/project/$ref/explorer/snippet/$id': {
+      id: '/project/$ref/explorer/snippet/$id'
+      path: '/snippet/$id'
+      fullPath: '/project/$ref/explorer/snippet/$id'
+      preLoaderRoute: typeof ProjectRefExplorerSnippetIdRouteImport
+      parentRoute: typeof ProjectRefExplorerRoute
+    }
     '/project/$ref/functions/$functionSlug/': {
       id: '/project/$ref/functions/$functionSlug/'
       path: '/'
@@ -6494,6 +6514,7 @@ interface ProjectRefExplorerRouteChildren {
   ProjectRefExplorerChatIdRoute: typeof ProjectRefExplorerChatIdRoute
   ProjectRefExplorerNotebookIdRoute: typeof ProjectRefExplorerNotebookIdRoute
   ProjectRefExplorerQueryIdRoute: typeof ProjectRefExplorerQueryIdRoute
+  ProjectRefExplorerSnippetIdRoute: typeof ProjectRefExplorerSnippetIdRoute
 }
 
 const ProjectRefExplorerRouteChildren: ProjectRefExplorerRouteChildren = {
@@ -6501,6 +6522,7 @@ const ProjectRefExplorerRouteChildren: ProjectRefExplorerRouteChildren = {
   ProjectRefExplorerChatIdRoute: ProjectRefExplorerChatIdRoute,
   ProjectRefExplorerNotebookIdRoute: ProjectRefExplorerNotebookIdRoute,
   ProjectRefExplorerQueryIdRoute: ProjectRefExplorerQueryIdRoute,
+  ProjectRefExplorerSnippetIdRoute: ProjectRefExplorerSnippetIdRoute,
 }
 
 const ProjectRefExplorerRouteWithChildren =

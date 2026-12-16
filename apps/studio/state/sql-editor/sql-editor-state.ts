@@ -15,6 +15,7 @@ import type { StateSnippet, StateSnippetFolder } from './types'
 import type { SnippetWithContent } from '@/data/content/sql-folders-query'
 import { Snippet, SnippetFolder } from '@/data/content/sql-folders-query'
 import { untrustedLogSql } from '@/data/logs/safe-analytics-sql'
+import { type SqlSnippets } from '@/types'
 
 export const sqlEditorState = proxy({
   // ========================================================================
@@ -138,6 +139,19 @@ export const sqlEditorState = proxy({
       // debounced save begins.
       snippet.status = statusOnEdit(snippet.status)
       sqlEditorState.needsSaving.set(id, shouldInvalidate)
+    }
+  },
+
+  /**
+   * Set the chart a database snippet is saved with. Like a SQL edit, it leaves the snippet
+   * with unsaved changes and queues a save.
+   */
+  setChart: ({ id, chart }: { id: string; chart: SqlSnippets.Content['chart'] }) => {
+    const snippet = sqlEditorState.snippets[id]?.snippet
+    if (snippet?.type === 'sql' && snippet.content) {
+      snippet.content.chart = chart
+      snippet.status = statusOnEdit(snippet.status)
+      sqlEditorState.needsSaving.set(id, false)
     }
   },
 

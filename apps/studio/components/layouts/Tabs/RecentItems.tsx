@@ -19,6 +19,8 @@ export function getRecentItemHref(item: RecentItem, projectRef: string) {
       return `/project/${projectRef}/explorer/chat/${item.metadata?.chatId}`
     case 'query':
       return `/project/${projectRef}/explorer/query/${item.metadata?.queryId}`
+    case 'snippet':
+      return `/project/${projectRef}/explorer/snippet/${item.metadata?.sqlId}`
     case 'r':
     case 'v':
     case 'm':
