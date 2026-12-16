@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   filterTablesByReferences,
@@ -253,5 +253,25 @@ describe('resolveTablesForIdent', () => {
   it('returns an empty array when the ident matches nothing', () => {
     const refs = [{ name: 'customers', alias: 'c' }]
     expect(resolveTablesForIdent(tables, refs, { isQuoted: false, name: 'x' })).toStrictEqual([])
+  })
+
+  it('folds an unquoted ident the same way in a Turkish browser', () => {
+    // Under Turkish rules, "I".toLocaleLowerCase() is the dotless "ı".
+    const toLocaleLowerCase = vi
+      .spyOn(String.prototype, 'toLocaleLowerCase')
+      .mockImplementation(function (this: string) {
+        return this.replaceAll('I', 'ı').toLowerCase()
+      })
+    try {
+      const refs = [{ name: 'invoices', alias: undefined }]
+      expect(
+        resolveTablesForIdent([{ schemaname: 'public', tablename: 'invoices' }], refs, {
+          isQuoted: false,
+          name: 'INVOICES',
+        })
+      ).toStrictEqual([{ schemaname: 'public', tablename: 'invoices' }])
+    } finally {
+      toLocaleLowerCase.mockRestore()
+    }
   })
 })
