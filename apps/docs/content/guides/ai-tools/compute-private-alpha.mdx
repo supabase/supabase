@@ -22,62 +22,75 @@ Exposure:
 
 ## Preconditions
 
-1. CLI: `npm install -g supabase@beta` (Compute ships in the beta channel and is opt-in — see below).
+1. CLI: version 3.6.0 or later — `npm install -g supabase`, then check with `supabase --version`. Compute is part of the standard CLI, but it is experimental and opt-in — see [Core workflow (CLI)](#core-workflow-cli).
 2. Auth: `supabase login`, or `SUPABASE_ACCESS_TOKEN` set to an `sbp_...` personal access token (dashboard → Account → Access Tokens).
-3. Project ref: pass `--project-ref <20-char ref>` everywhere, or run `supabase link` once in the repo.
+3. Project: run `supabase link <20-char ref>` once in the repository. Compute commands then act on the linked project. To target a different project for one command, add `--remote=<ref>` (the `=` is required). `--project-ref` still works, but it is deprecated and CLI v4 removes it.
+4. Confirmation: commands that change the hosted project — `compute push`, `compute delete`, `secrets set`, `network-restrictions update` — ask for confirmation first. An agent or CI run cannot answer the prompt, so the command stops with `Confirmation required: ...` and changes nothing. Get the user's go-ahead, then re-run with `--yes` (or export `SUPABASE_YES=1` in the shell; a value in a `.env` file does not count).
 
 ## Core workflow (CLI)
 
-Compute is experimental and opt-in: enable it in `supabase/config.toml` (or set `SUPABASE_EXPERIMENTAL_COMPUTE=1` for one shell).
+Compute is experimental and opt-in: enable it in `supabase/config.toml` (or set `SUPABASE_EXPERIMENTAL_COMPUTE_ENABLED=1` for one shell).
 
 ```toml
-[experimental]
-compute = true
+[experimental.compute]
+enabled = true
 ```
+
+The deprecated forms — `compute = true` directly under `[experimental]`, and `SUPABASE_EXPERIMENTAL_COMPUTE=1` — still work but print a warning. If the configuration file has `compute = true`, replace it with the `[experimental.compute]` table instead of keeping both.
 
 Then:
 
 ```bash
-# 1. scaffold: creates supabase/compute/<name>/ + a [compute.<name>] section
-#    in supabase/config.toml (names are DNS labels: a-z, 0-9, hyphen)
+# 1. scaffold: creates supabase/compute/<name>/ + a [compute.<name>] entry in
+#    supabase/config.toml (names are DNS labels: a-z, 0-9, hyphen). Pass every
+#    flag: with no terminal to prompt on, omitted ones fall back to
+#    deno / 2gb / public.
 supabase compute new <name> --runtime node --size 2gb --exposure public
 
-# 2. deploy: packages the directory AS-IS (for node, vendor node_modules unless
-#    `exclude = ["node_modules"]` is set; then Compute installs dependencies
-#    before first boot, see Dependency management), uploads, deploys, waits,
-#    prints the URL
-supabase compute push <name> --project-ref <ref>
+# 2. deploy: packages the directory minus the entry's `exclude` patterns (see
+#    Dependency management), uploads, deploys, waits for the build, prints the URL
+supabase compute push <name> --yes
 
 # 3. invoke
 curl https://<ref>.supabase.co/compute/v1/<name>/
 
-# 4. observe
-supabase compute list --project-ref <ref>
-supabase compute status <name> --project-ref <ref>
-supabase compute logs <name> --project-ref <ref>          # 24h, all streams
-supabase compute logs <name> -f --kind app                # follow app logs
+# 4. observe (logs cover the last hour and all streams unless you narrow them)
+supabase compute list
+supabase compute status <name>
+supabase logs --remote --service compute --resource <name>
+supabase logs --remote --service compute --resource <name> --kind app
 
 # 5. delete (keeps local files and the config entry; push restores)
-supabase compute delete <name> --project-ref <ref> --yes
+supabase compute delete <name> --yes
 ```
+
+Logs: `--kind` is `app` (the service's own output), `requests` (HTTP access), or `builds` (deploy lifecycle). `--since 30m` changes the time window and `--search <text>` filters by message. Without a terminal the command prints once and exits, so re-run it to see more recent lines. `supabase compute logs <name>` (with `--follow`, `--tail` and `--kind`) still works, but it is deprecated and CLI v4 removes it.
 
 Teardown is asynchronous: right after a delete, `list` may briefly show the compute instance as `deleting`, then — because the local files remain — as `not deployed`. Both are expected.
 
-Every change is another `push`: edit code and push; scale with `push <name> --instances 3`; resize/exposure by editing the `[compute.<name>]` TOML keys and pushing. Secrets: compute instances read the project's secrets as environment variables (`supabase secrets set KEY=value --project-ref <ref>`); running instances pick changes up within about a minute.
+Every change is another `push`: edit code and push. To scale, resize, or change exposure, edit `instances`, `size`, or `exposure` under `[compute.<name>]` and push. Each push sends the full spec from the configuration file, so the `push` flags (`--instances 3`, `--exposure private`) apply to that one deploy only — the next plain `push` goes back to what the configuration file records.
 
-Machine-readable output: `status` and `list` take `-o json`; the other compute commands already emit JSON when not attached to a terminal.
+Secrets: compute instances read the project's secrets as environment variables (`supabase secrets set KEY=value --yes`); running instances pick changes up within about a minute.
+
+`push` with no name deploys every compute in the project. `push --no-wait` returns as soon as the deploy is accepted; follow up with `compute status <name>` until the state leaves `building`.
+
+Machine-readable output: every compute command takes `-o json` (also `yaml` or `toml`). When the CLI detects that a coding agent is running it, output already defaults to JSON; pass `--output-format text` for the human-readable form.
 
 ## Dependency management
 
-For the `node` runtime, add `exclude = ["node_modules"]` to the service's entry in `supabase/config.toml`. Compute then installs your dependencies before the first boot, so you don't need to vendor `node_modules` with the service. This applies to the `node` runtime only.
+`compute push` uploads the service's directory minus the paths matched by `exclude` in its configuration entry. `push` has no built-in exclusions: an entry without `exclude` uploads the whole directory.
+
+`compute new` writes a default `exclude` list for the chosen runtime. For `node`, that list contains `node_modules`, so Compute installs your dependencies before the first boot and you don't need to vendor `node_modules` with the service. This applies to the `node` runtime only.
 
 ```toml
 [compute.my-service]
 runtime = "node"
 size = "2gb"
 exposure = "public"
-exclude = ["node_modules"]
+exclude = [".env", ".env.*", ".git", "node_modules", "*.log"]
 ```
+
+Keep the generated list, and add to it rather than writing a second `exclude` key. If you write an entry by hand, add the list yourself — and keep the `.env` patterns in it, so local environment files never ship in the build context. Patterns follow `.gitignore` path rules; re-inclusion with `!` is not supported.
 
 ## Rules
 
@@ -85,8 +98,9 @@ exclude = ["node_modules"]
 - A request during boot answers `compute instance <name> is starting` — retry within a few seconds. A 503 with `Retry-After` means the instances are saturated — scale up.
 - A public instance must accept connections on `$PORT` within 50 seconds of starting. One that misses that window is stopped and relaunched with a growing backoff, and never becomes ready. Bind the port first; load heavy libraries and models afterwards (a startup thread, or lazily on the first request) — importing `torch` or `opencv` at module scope takes over a minute on a fresh instance. Download models at build time (`RUN python -c ...` in the Dockerfile), never on boot. A private instance runs its own loop and need not listen at all.
 - Memory: `2gb` gives about 1.9 GiB to the app, `4gb` about 3.8 GiB. A process that grows past that is killed, and the instance replaced.
-- Python: set `ENV PYTHONUNBUFFERED=1` in the Dockerfile so `print` output reaches `logs` even when the process is killed mid-way.
-- Never guess at failures: `status` carries `state_reason` for a failed build, and `logs --kind builds` its history.
+- Python: set `ENV PYTHONUNBUFFERED=1` in the Dockerfile so `print` output reaches the logs even when the process is killed mid-way.
+- Never guess at failures: `compute status <name>` carries `state_reason` for a failed build, and `supabase logs --remote --service compute --resource <name> --kind builds` its history.
+- Read logs sparingly: the logs API allows 10 requests per minute per project, so don't poll it in a tight loop or run several readers at the same time.
 
 ## Network restrictions
 
@@ -102,20 +116,23 @@ Add these CIDRs — Compute's production egress ranges — to the project's allo
 Use [`network-restrictions update`](/docs/reference/cli/supabase-network-restrictions-update) with `--append` so the existing allowlist is kept:
 
 ```bash
-supabase network-restrictions update --project-ref <ref> \
+supabase network-restrictions update \
   --db-allow-cidr 44.246.156.159/32 \
   --db-allow-cidr 52.27.88.146/32 \
   --db-allow-cidr 44.237.218.47/32 \
   --db-allow-cidr 2600:1f14:777:fa00::/56 \
   --append \
-  --experimental
+  --experimental \
+  --yes
 ```
 
 Confirm with [`network-restrictions get`](/docs/reference/cli/supabase-network-restrictions-get):
 
 ```bash
-supabase network-restrictions get --project-ref <ref> --experimental
+supabase network-restrictions get --experimental
 ```
+
+Both commands act on the linked project; add `--remote=<ref>` to target another one.
 
 <Admonition type="caution">
 
@@ -169,17 +186,18 @@ export default {
 ```
 
 ```toml
-[experimental]
-compute = true
+[experimental.compute]
+enabled = true
 
 [compute.ticker]
 runtime = "deno"
 size = "2gb"
 exposure = "public"
+exclude = [".env", ".env.*", ".git", "*.log"]
 ```
 
 ```bash
-supabase compute push ticker --project-ref <ref>
+supabase compute push ticker --yes
 curl -N https://<ref>.supabase.co/compute/v1/ticker/stream   # events tick in live
 ```
 
@@ -228,16 +246,17 @@ def read_item(item_id: int):
 ```
 
 ```toml
-[experimental]
-compute = true
+[experimental.compute]
+enabled = true
 
 [compute.pyapi]
 runtime = "dockerfile"
 size = "2gb"
 exposure = "public"
+exclude = [".env", ".env.*", ".git"]
 ```
 
 ```bash
-supabase compute push pyapi --project-ref <ref>   # builds ~1–2 min
+supabase compute push pyapi --yes   # builds ~1–2 min
 curl https://<ref>.supabase.co/compute/v1/pyapi/items/7        # {"item_id":7}
 ```
