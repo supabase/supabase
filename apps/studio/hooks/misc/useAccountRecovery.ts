@@ -68,6 +68,7 @@ export const useAccountRecovery = ({ enabled = true }: { enabled?: boolean } = {
 
   return {
     findings,
+    email: identities.data?.email,
     isPending,
     isFetching,
     isError,
