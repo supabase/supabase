@@ -41,7 +41,7 @@ Before you start, you need the following:
 
 Claude needs your project's callback URL before you create the app:
 
-1. Go to [Auth Providers](/dashboard/project/_/auth/providers) in the Supabase Dashboard and scroll to the **Custom Providers** section. If the section shows **Enable Custom Providers**, click it first.
+1. Go to [Auth Providers](/dashboard/project/_/auth/providers) in the Supabase Dashboard and scroll to the **Custom Providers** section.
 2. Click **New Provider**.
 3. Copy the **Callback URL** at the bottom of the form. It has the form `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`.
 
@@ -169,8 +169,6 @@ supabase.auth.signInWith(CustomProvider("custom:claude"))
 </Tabs>
 
 Claude sets rules for how its name and logo appear in your app. Label the button with one of the approved phrases, such as **Sign in with Claude** or **Continue with Claude**, and use the HTML, CSS, and logo from Claude's [button guidelines](https://platform.claude.com/docs/en/manage-claude/oauth-apps/buttons). You can change only the button's size and its light or dark style.
-
-<$Partial path="oauth_pkce_flow.mdx" />
 
 ## Verify
 
