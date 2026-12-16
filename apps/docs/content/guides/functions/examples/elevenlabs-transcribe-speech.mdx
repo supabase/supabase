@@ -48,9 +48,9 @@ Next, create a new database table to log the transcription results:
 supabase migrations new init
 ```
 
-This will create a new [migration file](/docs/guides/deployment/database-migrations) in the `supabase/migrations` directory. Open the file and add the following SQL:
+This creates a new [migration file](/docs/guides/deployment/database-migrations) in the `supabase/migrations` directory. The CLI prefixes the filename with a timestamp, so the file is named `<timestamp>_init.sql`. Open the file and add the following SQL:
 
-```sql name=supabase/migrations/init.sql
+```sql name=supabase/migrations/<timestamp>_init.sql
 CREATE TABLE IF NOT EXISTS transcription_logs (
   id BIGSERIAL PRIMARY KEY,
   file_type VARCHAR NOT NULL,

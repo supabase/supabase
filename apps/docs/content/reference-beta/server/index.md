@@ -73,7 +73,7 @@ Add a bare import once, at the top of your entry module — no separate `deno ad
 
 Deno 2.9 and later apply a minimum dependency age to npm packages. To use a release published the same day, pass `--minimum-dependency-age 0` to `deno check`.
 
-```ts index.ts
+```ts name=index.ts
 import 'pg'
 
 import { withPostgresClient } from '@supabase/server/middleware/postgres'
@@ -122,7 +122,7 @@ export default {
 }
 ```
 
-```toml supabase/config.toml
+```toml name=supabase/config.toml
 [functions.my-function]
 verify_jwt = false
 ```
