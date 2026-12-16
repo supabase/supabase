@@ -249,6 +249,24 @@ describe('ReplicationPipelineLayout', () => {
 
   test.each(['started', 'stopped'] as const)('saves all settings once when %s', async (status) => {
     const user = userEvent.setup()
+    const queryClient = new QueryClient()
+    queryClient.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
+      default_cluster_id: '1',
+      regions: [
+        {
+          cluster_id: '1',
+          region_code: 'ap-southeast-1',
+          region_name: 'Singapore',
+          accepts_new_pipelines: true,
+        },
+        {
+          cluster_id: 'eu-west-1',
+          region_code: 'eu-west-1',
+          region_name: 'Ireland',
+          accepts_new_pipelines: true,
+        },
+      ],
+    })
     let destinationName = PIPELINE.destination_name
     let datasetId = 'analytics'
     const updates: unknown[] = []
@@ -277,6 +295,7 @@ describe('ReplicationPipelineLayout', () => {
         return HttpResponse.json<PipelineResponse>({
           ...PIPELINE,
           destination_name: destinationName,
+          cluster_id: isIreland ? 'eu-west-1' : '1',
           config: { publication_name: isIreland ? 'ireland_publication' : 'default_publication' },
         })
       },
@@ -338,12 +357,18 @@ describe('ReplicationPipelineLayout', () => {
         </PipelineClusterScope>
       </FeatureFlagContext.Provider>,
       {
+        queryClient,
         initialUrl: '/project/default/database/pipelines/42/settings',
         nuqs: { searchParams: { cluster_id: 'eu-west-1' } },
       }
     )
 
-    const name = await screen.findByDisplayValue('Analytics warehouse')
+    const general = within(await screen.findByRole('region', { name: 'General' }))
+    const name = await general.findByDisplayValue('Analytics warehouse')
+    expect(general.getByText('Pipeline region')).toBeVisible()
+    expect(general.getByText('Ireland')).toBeVisible()
+    expect(general.getByText('eu-west-1')).toBeVisible()
+    expect(general.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Data' })).toBeVisible()
     expect(screen.getByText('ireland_publication')).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Partitioning and clustering' })).toBeVisible()

@@ -706,6 +706,10 @@ export const DestinationForm = ({
                       destinationType={selectedType}
                       autoFocus={false}
                     />
+                    <PipelineRegionField
+                      clusterId={pipelineData?.cluster_id ?? clusterId}
+                      isEditing
+                    />
                   </PipelineSettingsCard>
                   <PipelineSettingsCard title="Connection">
                     {destinationFields}
@@ -719,7 +723,6 @@ export const DestinationForm = ({
                       <SnowflakeConnectionFields control={form.control} />
                     )}
                   </PipelineSettingsCard>
-                  <PipelineSettingsCard title="Data">{publicationFields}</PipelineSettingsCard>
                   {selectedType === 'BigQuery' && (
                     <PipelineSettingsCard
                       title="Partitioning and clustering"
@@ -729,6 +732,7 @@ export const DestinationForm = ({
                       <TableOptions control={form.control} clusterId={clusterId} inCard />
                     </PipelineSettingsCard>
                   )}
+                  <PipelineSettingsCard title="Data">{publicationFields}</PipelineSettingsCard>
                   <PipelineSettingsCard title="Performance">
                     <ReplicationFields control={form.control} group="performance" />
                   </PipelineSettingsCard>

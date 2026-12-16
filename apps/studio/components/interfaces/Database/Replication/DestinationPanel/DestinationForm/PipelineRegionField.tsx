@@ -58,7 +58,11 @@ export const PipelineRegionField = ({
           label="Pipeline region"
           description={description}
         >
-          <PipelineRegionDisplay cluster={cluster} isPreparing={isPreparing} />
+          <PipelineRegionDisplay
+            cluster={cluster}
+            isPreparing={isPreparing}
+            fallbackRegion={isEditing ? undefined : PIPELINE_REGION}
+          />
         </FormItemLayout>
       )}
       {error && (
@@ -88,11 +92,15 @@ const usePipelineRegion = (selectedClusterId: string | undefined) => {
 const PipelineRegionDisplay = ({
   cluster,
   isPreparing = false,
+  fallbackRegion,
 }: {
   cluster: ReturnType<typeof usePipelineRegion>
   isPreparing?: boolean
+  fallbackRegion?: typeof PIPELINE_REGION
 }) => {
-  const regionCode = cluster ? cluster.region_code : PIPELINE_REGION.code
+  const regionCode = cluster ? cluster.region_code : fallbackRegion?.code
+  const regionName =
+    cluster?.region_name || fallbackRegion?.displayName || regionCode || 'Unavailable'
 
   return (
     <div
@@ -101,10 +109,8 @@ const PipelineRegionDisplay = ({
       className="flex h-9 min-w-0 items-center gap-x-2 rounded-md border bg-surface-200 px-3 text-sm"
     >
       {regionCode && <RegionFlag className="w-5 shrink-0" region={regionCode} />}
-      <span className="min-w-0 truncate text-foreground">
-        {cluster?.region_name ?? PIPELINE_REGION.displayName}
-      </span>
-      {regionCode && (
+      <span className="min-w-0 truncate text-foreground">{regionName}</span>
+      {regionCode && regionCode !== regionName && (
         <span className="shrink-0 font-mono text-xs text-foreground-lighter">{regionCode}</span>
       )}
       <span aria-hidden="true" className="ml-auto flex size-4 shrink-0 items-center justify-center">
