@@ -52,6 +52,7 @@ mockAnimationsApi()
 
 describe('UnifiedLogs', () => {
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.useRealTimers()
     localStorage.removeItem(LOCAL_STORAGE_KEYS.UNIFIED_LOGS_DOCK)
     localStorage.removeItem(`${LOCAL_STORAGE_KEYS.UNIFIED_LOGS_DOCK}-edge-function`)
@@ -1054,9 +1055,13 @@ describe('UnifiedLogs', () => {
     ).toBe(true)
   })
 
-  it.each([false, true])(
-    'marks each older page loaded by scrolling or clicking unless explicitly sorted (sorted=%s)',
-    async (sorted) => {
+  it.each([
+    { sorted: false, withLive: false },
+    { sorted: true, withLive: false },
+    { sorted: false, withLive: true },
+  ])(
+    'marks older pages while preserving sorting and refresh boundaries (sorted=$sorted, live=$withLive)',
+    async ({ sorted, withLive }) => {
       let start = 0
       let live = false
       const now = Date.now()
@@ -1068,7 +1073,8 @@ describe('UnifiedLogs', () => {
           const { sql } = z.object({ sql: z.string() }).parse(await request.json())
           if (!sql.includes('row list')) return HttpResponse.json<AnalyticsResponse>({ result: [] })
           const offset = live ? -1 : start
-          const page = Array.from({ length: live ? 1 : 50 }, (_, index) =>
+          const pageSize = withLive && start >= 50 ? 1 : 50
+          const page = Array.from({ length: live ? 1 : pageSize }, (_, index) =>
             functionLog(
               offset + index,
               (now - offset - index) * 1000,
@@ -1090,36 +1096,43 @@ describe('UnifiedLogs', () => {
         { queryClient, nuqs: { hasMemory: true, searchParams: sorted ? '?sort=date.asc' : '' } }
       )
       await screen.findByText('Invocation 49')
-      const scrollContainer = screen.getByRole('table').parentElement!
+      const table = screen.getByRole('table')
+      const loadMoreButton = screen.getByRole('button', { name: 'Load more' })
+      const liveButton = screen.getByRole('button', { name: 'Live' })
+      const scrollContainer = table.parentElement!
       Object.defineProperties(scrollContainer, {
         clientHeight: { value: 400 },
         scrollHeight: { value: 2000 },
       })
       const sequence = () =>
-        within(screen.getByRole('table'))
-          .getAllByRole('row')
+        within(table)
+          .getAllByRole('row', { hidden: true })
           .flatMap((row) => {
             const content = within(row)
-            if (content.queryByRole('button', { name: 'Load more' })) return []
             const label = content.queryByText(/^(Invocation -?\d+|Load more|Refresh)$/)
             return label ? [label.textContent] : []
           })
       const olderStatus = screen.getByRole('status', { name: 'Older log updates' })
       expect(olderStatus).toBeEmptyDOMElement()
       let firstAnnouncement = ''
-      for (const index of sorted ? [50] : [50, 100]) {
+      for (const index of sorted || withLive ? [50] : [50, 100]) {
         if (index === 50) {
           fireEvent.scroll(scrollContainer, { target: { scrollTop: 1350 } })
         } else {
-          fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+          fireEvent.click(loadMoreButton)
         }
-        await screen.findByText(`Invocation ${index}`)
+        expect(await screen.findByText(`Invocation ${index}`)).toBeVisible()
         if (sorted) {
-          const labels = within(screen.getByRole('table')).queryAllByText('Load more')
+          const labels = within(table).queryAllByText('Load more')
           expect(labels.filter((label) => !label.closest('button'))).toEqual([])
           continue
         }
-        expect(olderStatus).toHaveTextContent(`Loaded 50 older logs (batch ${index / 50})`)
+        for (const label of within(table).getAllByText('Load more', { exact: true })) {
+          expect(label).toBeVisible()
+        }
+        expect(olderStatus).toHaveTextContent(
+          `Loaded ${withLive ? '1 older log' : '50 older logs'} (batch ${index / 50})`
+        )
         if (index === 50) firstAnnouncement = olderStatus.textContent ?? ''
         else expect(olderStatus.textContent).not.toBe(firstAnnouncement)
         const rows = sequence()
@@ -1131,13 +1144,13 @@ describe('UnifiedLogs', () => {
         ])
       }
       clock.mockRestore()
-      if (sorted) return
+      if (!withLive) return
       live = true
-      fireEvent.click(screen.getByRole('button', { name: 'Live' }))
+      fireEvent.click(liveButton)
       await screen.findByText('Invocation -1')
       expect(sequence().slice(0, 3)).toEqual(['Invocation -1', 'Refresh', 'Invocation 0'])
       await waitFor(() => expect(queryClient.isFetching()).toBe(0))
-      fireEvent.click(screen.getByRole('button', { name: /Live|Pause/ }))
+      fireEvent.click(liveButton)
       const rows = sequence()
       const olderPosition = rows.indexOf('Invocation 50')
       expect(rows.slice(olderPosition - 2, olderPosition + 1)).toEqual([
@@ -1185,25 +1198,24 @@ describe('UnifiedLogs', () => {
       { queryClient }
     )
 
-    const loadMore = await screen.findByText('Load more')
-    await waitFor(() => expect(loadMore.closest('button')).toBeEnabled())
+    const loadMore = await screen.findByRole('button', { name: 'Load more' })
+    const table = screen.getByRole('table')
+    await waitFor(() => expect(loadMore).toBeEnabled())
     fireEvent.click(loadMore)
     expect(await screen.findByText('Failed to load older logs')).toBeInTheDocument()
     expect(screen.getByText('Loaded log 0')).toBeInTheDocument()
     const status = screen.getByRole('status', { name: 'Older log updates' })
     expect(status).toBeEmptyDOMElement()
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Load more' })).toBeEnabled())
-    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    await waitFor(() => expect(loadMore).toBeEnabled())
+    fireEvent.click(loadMore)
     expect(await screen.findByText('Loaded log 50')).toBeVisible()
     await waitFor(() => expect(status).toHaveTextContent('Loaded 50 older logs (batch 1)'))
     expect(screen.getByText('Loaded log 0')).toBeVisible()
-    expect(
-      within(screen.getByRole('table')).getAllByText('Load more', { exact: true })
-    ).toHaveLength(2)
+    expect(within(table).getAllByText('Load more', { exact: true })).toHaveLength(2)
     const announcement = status.textContent
     for (const requestCount of [4, 5]) {
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Load more' })).toBeEnabled())
-      fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+      await waitFor(() => expect(loadMore).toBeEnabled())
+      fireEvent.click(loadMore)
       await waitFor(() => expect(pageRequests).toBe(requestCount))
       await waitFor(() => expect(queryClient.isFetching()).toBe(0))
       expect(status.textContent).toBe(announcement)
