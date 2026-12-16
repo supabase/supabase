@@ -399,11 +399,15 @@ Use these steps to apply a supported column change and verify it at the destinat
 
 Pipelines can rename supported columns. **Renaming a source table does not rename its destination table.** Stop affected pipelines before changing table names, primary keys, replica identity, or shared types such as enums. Check whether you need to rebuild the table before you resume.
 
+All four destinations support increasing a `varchar` limit without copying existing rows again. Other column type changes depend on the destination.
+
+Pipelines detects the new type but can't tell whether a custom `USING` expression changed existing values. For example, `USING amount * 100` multiplies amounts in Postgres but leaves previously copied amounts unchanged at the destination. If you transform existing values, stop the pipeline before the migration. Afterward, [reset the affected table](/docs/guides/database/replication/pipelines-monitoring#restarting-tables) with **Initial sync** enabled.
+
 ### Handle a schema mismatch
 
 If the destination schema differs from the source, check the replication logs for these warnings and errors.
 
-- An incompatible **column type change** can stop the pipeline. Even if replication continues, the destination can keep the old type. Later writes can fail or store different values. Rows rewritten by Postgres during a type change can also be out of date at the destination.
+- If Pipelines detects an **unsupported column type change**, such as `integer` to `text`, it stops the entire pipeline.
 - If Pipelines skips an **unsupported default** or a new **`NOT NULL` requirement**, it logs a warning. It still copies values that Postgres supplies in new rows.
 - If Pipelines **rejects a change**, check the error and fix the incompatibility first. For example, BigQuery and ClickHouse's `ReplacingMergeTree` can reject a primary key change.
 
