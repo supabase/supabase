@@ -32,9 +32,10 @@ export const RecoveryReminderController = ({
   const user = useUser()
   const track = useTrack()
   const { session, isLoading } = useAuth()
-  const { configcat, hasLoaded, isConfigCatStale } = useFeatureFlags()
+  const { hasLoaded, isConfigCatStale } = useFeatureFlags()
 
   const isRolloutEnabled = useFlag('enableAccountRecoveryInterstitial')
+  const isSuggestionEnabled = useFlag('enableAccountSecuritySuggestion')
 
   const [reminder, setReminder] = useState<{
     userId: string
@@ -46,20 +47,21 @@ export const RecoveryReminderController = ({
 
   const isEnabled =
     IS_PLATFORM &&
-    hasLoaded === true &&
+    hasLoaded &&
     !isConfigCatStale &&
-    isRolloutEnabled === true &&
+    isRolloutEnabled &&
     !!session &&
     !!user?.id &&
     !isLoading &&
     canInterruptRecoveryRoute(internalHref)
+
   const assurance = useAuthenticatorAssuranceLevelQuery({ enabled: isEnabled })
   const hasVerifiedSession =
     isEnabled && assurance.isSuccess && assurance.data.currentLevel === assurance.data.nextLevel
   const recovery = useAccountRecovery({ enabled: hasVerifiedSession })
   const gap = getRecoveryGap(recovery.findings)
   const canSuggestPassword =
-    configcat?.enableAccountSecuritySuggestion === true &&
+    isSuggestionEnabled &&
     !!user?.created_at &&
     dayjs(user.created_at).add(6, 'month').valueOf() <= Date.now() &&
     recovery.findings.some((finding) => finding.id === 'single-oauth-identity')

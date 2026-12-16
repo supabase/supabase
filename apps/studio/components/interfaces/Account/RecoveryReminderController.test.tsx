@@ -26,12 +26,12 @@ const mock = vi.hoisted(() => ({
 
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
-  useFlag: (name: string) =>
-    name === 'enableAccountRecoveryInterstitial' ? mock.rolloutEnabled : true,
-  useFeatureFlags: () => ({
-    hasLoaded: mock.flagsLoaded,
-    configcat: { enableAccountSecuritySuggestion: mock.suggestionEnabled },
-  }),
+  useFlag: (name: string) => {
+    if (name === 'enableAccountRecoveryInterstitial') return mock.rolloutEnabled
+    if (name === 'enableAccountSecuritySuggestion') return mock.suggestionEnabled
+    return true
+  },
+  useFeatureFlags: () => ({ hasLoaded: mock.flagsLoaded }),
   useUser: () => (mock.userId ? { id: mock.userId, created_at: mock.createdAt } : null),
   useAuth: () => ({
     session: mock.userId ? { user: { id: mock.userId } } : null,
