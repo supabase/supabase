@@ -35,13 +35,13 @@ Load every skill matching the task; stack them when a task spans areas:
 Older Studio code predates these conventions. Follow them in new or modified code rather than copying legacy neighbors:
 
 - **Boundary & contract honesty** — Validate untrusted inputs at entry (URL params, JSON, `process.env`, caught `unknown`) with Zod or guards; inside, trust contracts and fix drift in `packages/api-types` (`satisfies`) rather than `as` casts or defensive shims.
-- **Async & lifecycle completeness** — Walk pending, in-flight, error, empty, and closed states: unsettled queries never read as `false`/`0`, errors never collapse into empty states, slow actions lock in-flight, controlled inputs stay defined, and modals reset on close.
+- **Async & lifecycle completeness** — Walk pending, in-flight, error, empty, and closed states: unsettled queries never read as `false`/`0`, errors never collapse into empty states (nor empty results into errors), slow actions lock in-flight, controlled inputs stay defined, modals reset on close, and every state of a blocking flow (consent, invite, claim, onboarding) offers a way forward or out.
 - **State & `useEffect`** — Keep state local, derive values instead of mirroring in `useState` (`Boolean(selectedId)`), and avoid unnecessary React Context. Use `useEffect` only for external sync right before `return`; fix `exhaustive-deps` or use `useEffectEvent` from `'react'` (not `'common'`, never `eslint-disable`).
 - **Modularity & refactoring** — Split components around ~200–300 lines; co-locate sub-components, avoid barrel files, and extract non-trivial pure logic to `.utils.ts` (keep static copy in `.tsx`, unit-test only real edge cases). Update importers directly (no re-export shims) and delete dead code.
 - **Composition & React 19** — Prefer `children`, compound components, and explicit variants over boolean-prop proliferation or render props, and pass `ref` as a regular prop in new React 19 components.
 - **Types & fetch rendering** — Model multi-state values as discriminated unions and name booleans `is`/`has`/`can`/`should`. Never nest ternaries — render fetch states with early returns or mutually exclusive sibling `&&` blocks (`isPending` → `isError` → empty → data).
 - **Naming & memoization** — Prop callbacks are `onX`, internal handlers `handleX`. Custom hooks return `useMemo`-wrapped objects (not tuples); otherwise memoize only for measured cost or referential stability.
-- **Runtime matrix & blast radius** — Verify platform vs self-hosted, flag on/off, plan/provider/branch, and permissions; subtract only the exact condition when relaxing a guard. Fire each side effect in one layer and update companion surfaces together.
+- **Runtime matrix & blast radius** — Verify platform vs self-hosted, flag on/off, plan/provider/branch, and permissions; subtract only the exact condition when relaxing a guard. Fire each side effect in one layer and update companion surfaces together. When a flag swaps in a replacement screen, port every state the old one handles (and its tests) before rollout.
 
 ## Non-deducible repo traps
 
