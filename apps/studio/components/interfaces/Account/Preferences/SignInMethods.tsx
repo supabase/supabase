@@ -61,6 +61,7 @@ import { captureCriticalError } from '@/lib/error-reporting'
 import {
   buildProviderAuthRedirect,
   getProviderDisplay,
+  matchesExternalIdentityProvider,
   type ExternalIdentityProviderConfig,
 } from '@/lib/external-identity-providers'
 import { getErrorMessage } from '@/lib/get-error-message'
@@ -97,8 +98,8 @@ export const SignInMethods = ({
 
   const message = parseRedirectMessage(href)
   const unlinkedExternalProviders = connectableExternalProviders.filter((provider) => {
-    return !identities.some(
-      (identity) => identity.provider === provider.authProvider || identity.provider === provider.id
+    return !identities.some((identity) =>
+      matchesExternalIdentityProvider(identity.provider, provider)
     )
   })
 

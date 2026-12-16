@@ -14,6 +14,7 @@ const mock = vi.hoisted(() => ({
   userId: 'controller-user',
   rolloutEnabled: true,
   suggestionEnabled: false,
+  chatgptEnabled: false,
   createdAt: '2020-01-01T00:00:00Z',
   isAuthLoading: false,
   flagsLoaded: true,
@@ -54,6 +55,13 @@ vi.mock('@/lib/constants', async (importOriginal) => ({
   BASE_PATH: '/dashboard',
 }))
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => mock.track }))
+vi.mock('@/hooks/misc/useIsFeatureEnabled', () => ({
+  useIsFeatureEnabled: () => ({
+    dashboardAuthSignInWithGithub: true,
+    dashboardAuthSignInWithChatgpt: mock.chatgptEnabled,
+    dashboardAuthSignInWithClaude: false,
+  }),
+}))
 
 vi.mock('./RecoveryInterstitial/RecoveryInterstitial', () => ({
   RecoveryInterstitial: ({ onDismiss }: { onDismiss: () => void }) => (
@@ -110,6 +118,7 @@ beforeEach(() => {
   mock.userId = 'controller-user'
   mock.rolloutEnabled = true
   mock.suggestionEnabled = false
+  mock.chatgptEnabled = false
   mock.createdAt = '2020-01-01T00:00:00Z'
   mock.isAuthLoading = false
   mock.flagsLoaded = true
@@ -287,6 +296,31 @@ describe('RecoveryReminderController', () => {
       await settle(renderController().client)
       expect(screen.queryByRole('dialog', { name: suggestionTitle })).not.toBeInTheDocument()
     })
+
+    it.each([true, false])(
+      'offers another sign-in method only when an unlinked provider is enabled (%s)',
+      async (hasAnotherProvider) => {
+        mock.chatgptEnabled = hasAnotherProvider
+        renderController()
+        await screen.findByRole('dialog', { name: suggestionTitle })
+        expect(screen.getByRole('link', { name: 'Add password' })).toBeInTheDocument()
+
+        if (!hasAnotherProvider) {
+          expect(
+            screen.queryByRole('link', { name: 'Connect another sign-in method' })
+          ).not.toBeInTheDocument()
+          return
+        }
+
+        const link = screen.getByRole('link', { name: 'Connect another sign-in method' })
+        expect(link).toHaveAttribute('href', '/account/security#sign-in-methods')
+        fireEvent.click(link, { ctrlKey: true })
+        expect(mock.track.mock.calls).toEqual([
+          ['backup_sign_in_suggestion_exposed'],
+          ['backup_sign_in_connect_provider_clicked'],
+        ])
+      }
+    )
 
     it.each(['recent account', 'flag off'])('skips the suggestion for %s', async (reason) => {
       if (reason === 'recent account') mock.createdAt = new Date().toISOString()
