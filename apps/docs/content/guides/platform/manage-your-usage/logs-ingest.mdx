@@ -84,6 +84,16 @@ Custom RPC functions and stored procedures are also worth reviewing. A PL/pgSQL 
 
 Open [Project Settings](/dashboard/project/_/settings/general#logs), set **Log volume control** to **Errors Only**, and click **Save changes**. This is more than a filter: it reduces your project's ingest and the cost that comes with it, keeping only Postgres errors and HTTP 4xx and 5xx responses. Everything else is excluded, so it doesn't count toward your project's Logs Ingest usage and doesn't appear in Logs.
 
+<Image
+  alt="Project Settings page with Log volume control set to Errors Only"
+  src={{
+    light: '/docs/img/guides/platform/usage-logs-volume-control--light.png',
+    dark: '/docs/img/guides/platform/usage-logs-volume-control--dark.png',
+  }}
+  width={1546}
+  height={400}
+/>
+
 <Admonition type="caution" title="You lose visibility into non-error events">
 
 With **Errors Only** selected, you only see Postgres errors and HTTP 4xx and 5xx responses. Other activity, such as successful requests, is hidden, which can make it harder to investigate an issue that doesn't raise an error, such as a slow but successful query.
