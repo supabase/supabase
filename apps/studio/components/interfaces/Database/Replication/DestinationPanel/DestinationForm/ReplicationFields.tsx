@@ -28,8 +28,10 @@ const INVALIDATED_SLOT_BEHAVIOR_LABELS = {
 
 export const ReplicationFields = ({
   control,
+  group = 'all',
 }: {
   control: Control<DestinationPanelSchemaType>
+  group?: 'all' | 'performance' | 'recovery'
 }) => {
   const handleNumberChange =
     (field: { onChange: (value: number | '') => void }) => (e: ChangeEvent<HTMLInputElement>) => {
@@ -37,7 +39,7 @@ export const ReplicationFields = ({
       field.onChange(e.target.value === '' || Number.isNaN(parsed) ? '' : parsed)
     }
 
-  return (
+  const performanceFields = (
     <>
       <FormField
         control={control}
@@ -125,38 +127,47 @@ export const ReplicationFields = ({
           </FormItemLayout>
         )}
       />
+    </>
+  )
 
-      <FormField
-        control={control}
-        name="invalidatedSlotBehavior"
-        render={({ field }) => (
-          <FormItemLayout
-            label="Invalidated slot behavior"
-            layout="horizontal"
-            description="What the pipeline does when its replication slot becomes invalid."
-          >
-            <FormControl>
-              <Select value={field.value ?? 'error'} onValueChange={field.onChange}>
-                <SelectTrigger>
-                  {INVALIDATED_SLOT_BEHAVIOR_LABELS[field.value ?? 'error']}
-                </SelectTrigger>
-                <SelectContent side="bottom" collisionPadding={16}>
-                  <SelectItem value="error" className="[&>span]:top-2.5">
-                    <p>Block startup</p>
-                    <p className="text-foreground-lighter">Blocks startup for manual recovery.</p>
-                  </SelectItem>
-                  <SelectItem value="recreate" className="[&>span]:top-2.5">
-                    <p>Recreate slot</p>
-                    <p className="text-foreground-lighter">
-                      Replaces destination tables and runs a new, billable initial sync.
-                    </p>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </FormControl>
-          </FormItemLayout>
-        )}
-      />
+  const recoveryField = (
+    <FormField
+      control={control}
+      name="invalidatedSlotBehavior"
+      render={({ field }) => (
+        <FormItemLayout
+          label="Invalidated slot behavior"
+          layout="horizontal"
+          description="What the pipeline does when its replication slot becomes invalid."
+        >
+          <FormControl>
+            <Select value={field.value ?? 'error'} onValueChange={field.onChange}>
+              <SelectTrigger>
+                {INVALIDATED_SLOT_BEHAVIOR_LABELS[field.value ?? 'error']}
+              </SelectTrigger>
+              <SelectContent side="bottom" collisionPadding={16}>
+                <SelectItem value="error" className="[&>span]:top-2.5">
+                  <p>Block startup</p>
+                  <p className="text-foreground-lighter">Blocks startup for manual recovery.</p>
+                </SelectItem>
+                <SelectItem value="recreate" className="[&>span]:top-2.5">
+                  <p>Recreate slot</p>
+                  <p className="text-foreground-lighter">
+                    Replaces destination tables and runs a new, billable initial sync.
+                  </p>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </FormControl>
+        </FormItemLayout>
+      )}
+    />
+  )
+
+  return (
+    <>
+      {group !== 'recovery' && performanceFields}
+      {group !== 'performance' && recoveryField}
     </>
   )
 }

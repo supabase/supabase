@@ -20,8 +20,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
   Button,
-  Card,
-  CardContent,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -39,14 +37,6 @@ import {
   PageHeaderSummary,
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
-import {
-  PageSection,
-  PageSectionAside,
-  PageSectionContent,
-  PageSectionMeta,
-  PageSectionSummary,
-  PageSectionTitle,
-} from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { DeleteDestination } from './DeleteDestination'
@@ -66,10 +56,6 @@ import {
   canModifyDestination,
   getReplicationDestinationType,
 } from './ReplicationDiagram/Nodes.utils'
-import {
-  PIPELINE_DETAIL_GRID_CLASS_NAME,
-  PipelineDetailItem,
-} from './ReplicationPipelineStatus/PipelineDetailItem'
 import { UnknownDestinationNotice } from './UnknownDestinationNotice'
 import { UpdateVersionModal } from './UpdateVersionModal'
 import { useReplicationClusters } from './useReplicationClusters'
@@ -103,7 +89,11 @@ const LIFECYCLE_BY_STATUS: Partial<
   [PipelineStatusName.FAILED]: { label: 'Restart', action: 'restart', icon: <RotateCcwIcon /> },
 }
 
-export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
+export const ReplicationPipelineLayout = ({
+  children,
+  isSettings = false,
+  navigation,
+}: PropsWithChildren<{ isSettings?: boolean; navigation?: ReactNode }>) => {
   const navigate = useNavigate()
   const { ref: projectRef, pipelineId } = useParams()
   const clusterId = useUrlReplicationClusterId()
@@ -117,12 +107,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   const [showDeleteDestination, setShowDeleteDestination] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  const [inlineEditTarget, setInlineEditTarget] = useState<{
-    projectRef: string | undefined
-    pipelineId: string
-    clusterId: string | undefined
-  }>()
-  const [sheetEdit, setEdit] = useQueryState(
+  const [, setEdit] = useQueryState(
     'edit',
     parseAsInteger.withOptions({ history: 'push', clearOnDefault: true })
   )
@@ -213,19 +198,6 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   const canRestart =
     canModify && canUseMenuActions && !isPipelineRequestPending && primaryAction !== 'restart'
   const canStop = canUseMenuActions && !isPipelineRequestPending && primaryAction !== 'stop'
-
-  const isEditingInline =
-    canModify &&
-    pipeline !== undefined &&
-    inlineEditTarget !== undefined &&
-    inlineEditTarget.projectRef === projectRef &&
-    inlineEditTarget.pipelineId === pipelineId &&
-    inlineEditTarget.clusterId === clusterId &&
-    sheetEdit === null
-
-  const handleEditPipeline = () => {
-    if (pipeline !== undefined) setEdit(pipeline.destination_id)
-  }
 
   const onLifecycleAction = async (action?: LifecycleAction) => {
     const resolvedAction = action ?? primaryAction
@@ -466,11 +438,13 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
                       </DropdownMenuItem>
                     )}
                     {(canRestart || canStop) && <DropdownMenuSeparator />}
-                    {canModify && (
+                    {canModify && !isSettings && (
                       <DropdownMenuItem
                         className="gap-x-2"
-                        disabled={pipeline === undefined || isEditingInline}
-                        onClick={handleEditPipeline}
+                        disabled={pipeline === undefined}
+                        onClick={() => {
+                          if (pipeline !== undefined) setEdit(pipeline.destination_id)
+                        }}
                       >
                         <EditIcon size={14} />
                         <span>Edit pipeline</span>
@@ -514,61 +488,10 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
         </PageContainer>
       )}
 
+      {navigation}
       {!isUnknownDestination && (canModify || pipelineError) && children}
 
-      {canModify && pipeline !== undefined && (
-        <PageContainer size="large">
-          <PageSection role="region" aria-labelledby="pipeline-configuration">
-            <PageSectionMeta>
-              <PageSectionSummary>
-                <PageSectionTitle id="pipeline-configuration">Configuration</PageSectionTitle>
-              </PageSectionSummary>
-              {!isEditingInline && (
-                <PageSectionAside>
-                  <Button
-                    variant="default"
-                    icon={<EditIcon />}
-                    disabled={isPipelineRequestPending || isTransitioning || sheetEdit !== null}
-                    onClick={() =>
-                      setInlineEditTarget({ projectRef, pipelineId: pipeline.id, clusterId })
-                    }
-                  >
-                    Edit configuration
-                  </Button>
-                </PageSectionAside>
-              )}
-            </PageSectionMeta>
-
-            <PageSectionContent>
-              {isEditingInline ? (
-                <DestinationPanel
-                  clusterId={clusterId}
-                  inlineEdit={{
-                    destinationId: pipeline.destination_id,
-                    onClose: () => setInlineEditTarget(undefined),
-                  }}
-                />
-              ) : (
-                <Card>
-                  <CardContent className="pb-5">
-                    <dl className={PIPELINE_DETAIL_GRID_CLASS_NAME}>
-                      <PipelineDetailItem label="Destination">
-                        {pipeline.destination_name}
-                      </PipelineDetailItem>
-                      <PipelineDetailItem label="Source">{pipeline.source_name}</PipelineDetailItem>
-                      <PipelineDetailItem label="Publication">
-                        {pipeline.config.publication_name}
-                      </PipelineDetailItem>
-                    </dl>
-                  </CardContent>
-                </Card>
-              )}
-            </PageSectionContent>
-          </PageSection>
-        </PageContainer>
-      )}
-
-      {!isEditingInline && <DestinationPanel clusterId={clusterId} />}
+      {!isSettings && <DestinationPanel clusterId={clusterId} />}
 
       <DeleteDestination
         visible={showDeleteDestination}

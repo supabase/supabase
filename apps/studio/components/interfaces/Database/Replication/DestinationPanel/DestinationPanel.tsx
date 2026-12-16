@@ -4,8 +4,6 @@ import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
-  Card,
-  CardFooter,
   DialogSectionSeparator,
   Sheet,
   SheetContent,
@@ -44,10 +42,9 @@ import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 interface DestinationPanelProps {
   /** The cluster of the destination being added or edited. `undefined` means the default cluster. */
   clusterId: string | undefined
-  inlineEdit?: { destinationId: number; onClose: () => void }
 }
 
-export const DestinationPanel = ({ clusterId, inlineEdit }: DestinationPanelProps) => {
+export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
   const { ref: projectRef } = useParams()
   const { hasLoaded: flagsLoaded } = useFeatureFlags()
   const { isPending: isOrganizationPending } = useSelectedOrganizationQuery()
@@ -69,7 +66,7 @@ export const DestinationPanel = ({ clusterId, inlineEdit }: DestinationPanelProp
     })
   )
 
-  const [sheetEdit, setEdit] = useQueryState(
+  const [edit, setEdit] = useQueryState(
     'edit',
     parseAsInteger.withOptions({
       history: 'push',
@@ -77,7 +74,6 @@ export const DestinationPanel = ({ clusterId, inlineEdit }: DestinationPanelProp
     })
   )
 
-  const edit = inlineEdit?.destinationId ?? sheetEdit
   const visible = urlDestinationType !== null || edit !== null
   const editMode = edit !== null
 
@@ -142,9 +138,7 @@ export const DestinationPanel = ({ clusterId, inlineEdit }: DestinationPanelProp
   })
 
   const showDestinationForm =
-    isFormAllowed &&
-    (!isDatabaseRegionBlocked || hasFinishedInitialPreparation) &&
-    !isInitialPreparation
+    isFormAllowed && (!isDatabaseRegionBlocked || hasFinishedInitialPreparation)
 
   const isCreationLoading =
     isSourceAvailabilityPending ||
@@ -176,12 +170,8 @@ export const DestinationPanel = ({ clusterId, inlineEdit }: DestinationPanelProp
 
   const onClose = () => {
     checkIsDirtyRef.current = () => false
-    if (inlineEdit) {
-      inlineEdit.onClose()
-    } else {
-      setDestinationType(null)
-      setEdit(null)
-    }
+    setDestinationType(null)
+    setEdit(null)
   }
 
   const { confirmOnClose, handleOpenChange, modalProps } = useConfirmOnClose({
@@ -197,10 +187,9 @@ export const DestinationPanel = ({ clusterId, inlineEdit }: DestinationPanelProp
   useEffect(() => {
     if (edit !== null && invalidExistingDestination) {
       toast(`Unable to find destination ID ${edit}`)
-      if (inlineEdit) inlineEdit.onClose()
-      else setEdit(null)
+      setEdit(null)
     }
-  }, [edit, inlineEdit, invalidExistingDestination, setEdit])
+  }, [edit, invalidExistingDestination, setEdit])
 
   const typeSelection = (
     <>
@@ -224,140 +213,121 @@ export const DestinationPanel = ({ clusterId, inlineEdit }: DestinationPanelProp
     </>
   )
 
-  const editor = (
-    <>
-      <p role="status" aria-live="polite" className="sr-only">
-        {creationStatusText}
-      </p>
-      {(isAccessLoading || isEditLoading || isCreationLoading || isInitialPreparation) && (
-        <SheetSection>
-          <GenericSkeletonLoader />
-        </SheetSection>
-      )}
-      {isUnknownDestination && (
-        <SheetSection>
-          <UnknownDestinationNotice />
-        </SheetSection>
-      )}
-      {sourceAvailabilityError && (
-        <SheetSection>
-          <AlertError
-            error={sourceAvailabilityError}
-            subject="Failed to retrieve pipeline sources"
-            showInstructions={false}
-            hideContactSupport
-            projectRef={projectRef}
-            additionalActions={
-              <Button onClick={() => void retrySourceAvailability()}>Retry</Button>
-            }
-          />
-        </SheetSection>
-      )}
-      {preferredCluster.hasDatabaseRegionLookupFailed && (
-        <SheetSection>
-          <AlertError
-            error={preferredCluster.databaseRegionError}
-            subject="Couldn’t load your database region"
-            showInstructions={false}
-            hideContactSupport
-            projectRef={projectRef}
-            additionalActions={
-              <Button
-                loading={preferredCluster.isFetchingDatabaseRegion}
-                onClick={() => void preferredCluster.retryDatabaseRegion()}
-              >
-                Retry
-              </Button>
-            }
-          />
-        </SheetSection>
-      )}
-      {hasDestinationError && (
-        <SheetSection>
-          <AlertError
-            error={destinationFetcher.error}
-            subject="Failed to retrieve destination information"
-            projectRef={projectRef}
-          />
-        </SheetSection>
-      )}
-      {showNoDestinations && (
-        <div className="grow overflow-auto min-h-0">
-          <NoDestinationsAvailable />
-        </div>
-      )}
-      {showEnablement && (
-        <div className="grow overflow-auto min-h-0">
-          {!inlineEdit && pipelinesTypeSelection}
-          <SheetSection>
-            <EnablePipelinesCallout type={destinationType} clusterId={clusterId} />
-          </SheetSection>
-        </div>
-      )}
-      {showDestinationForm && (
-        <DestinationForm
-          clusterId={editMode ? clusterId : creationClusterId}
-          visible={visible}
-          selectedType={destinationType ?? 'BigQuery'}
-          existingDestination={existingDestination}
-          typeSelection={inlineEdit ? undefined : pipelinesTypeSelection}
-          checkIsDirtyRef={checkIsDirtyRef}
-          onClose={onClose}
-          onCancel={confirmOnClose}
-          databaseRegion={editMode ? undefined : databaseRegion}
-          isPreparingRegion={isPreparingRegion}
-          isDatabaseRegionBlocked={isDatabaseRegionBlocked}
-          regionPreparationFailure={
-            regionSourceError
-              ? {
-                  error: regionSourceError,
-                  onRetry: retryRegionPreparation,
-                }
-              : undefined
-          }
-          onStartCreationValidation={lockCreationPlacement}
-        />
-      )}
-    </>
-  )
-
   return (
     <>
-      {inlineEdit ? (
-        <Card className="overflow-hidden">
-          {editor}
-          {!showDestinationForm && (
-            <CardFooter>
-              <Button type="button" onClick={confirmOnClose}>
-                Cancel
-              </Button>
-            </CardFooter>
-          )}
-        </Card>
-      ) : (
-        <Sheet open={visible} onOpenChange={handleOpenChange}>
-          <SheetContent size="lg" showClose={false} className="max-w-3xl">
-            <div className="flex flex-col h-full min-h-0" tabIndex={-1}>
-              <SheetHeader className="flex items-center justify-between">
-                <div>
-                  <SheetTitle>{editMode ? 'Edit pipeline' : 'Add pipeline'}</SheetTitle>
-                  <SheetDescription>
-                    {editMode
-                      ? 'Update how this pipeline sends data to its destination.'
-                      : 'Send tables to an external destination for analytics workloads.'}
-                  </SheetDescription>
-                </div>
-                <DocsButton
-                  href={docsUrl}
-                  topic={`${destinationType ?? 'destination'} pipeline settings`}
-                />
-              </SheetHeader>
+      <Sheet open={visible} onOpenChange={handleOpenChange}>
+        <SheetContent size="lg" showClose={false} className="max-w-3xl">
+          <div className="flex flex-col h-full min-h-0" tabIndex={-1}>
+            <SheetHeader className="flex items-center justify-between">
+              <div>
+                <SheetTitle>{editMode ? 'Edit pipeline' : 'Add pipeline'}</SheetTitle>
+                <SheetDescription>
+                  {editMode
+                    ? 'Update how this pipeline sends data to its destination.'
+                    : 'Send tables to an external destination for analytics workloads.'}
+                </SheetDescription>
+              </div>
+              <DocsButton
+                href={docsUrl}
+                topic={`${destinationType ?? 'destination'} pipeline settings`}
+              />
+            </SheetHeader>
 
-              {editor}
-            </div>
-          </SheetContent>
-        </Sheet>
-      )}
+            <p role="status" aria-live="polite" className="sr-only">
+              {creationStatusText}
+            </p>
+            {(isAccessLoading || isEditLoading || isCreationLoading || isInitialPreparation) && (
+              <SheetSection>
+                <GenericSkeletonLoader />
+              </SheetSection>
+            )}
+            {isUnknownDestination && (
+              <SheetSection>
+                <UnknownDestinationNotice />
+              </SheetSection>
+            )}
+            {sourceAvailabilityError && (
+              <SheetSection>
+                <AlertError
+                  error={sourceAvailabilityError}
+                  subject="Failed to retrieve pipeline sources"
+                  showInstructions={false}
+                  hideContactSupport
+                  projectRef={projectRef}
+                  additionalActions={
+                    <Button onClick={() => void retrySourceAvailability()}>Retry</Button>
+                  }
+                />
+              </SheetSection>
+            )}
+            {preferredCluster.hasDatabaseRegionLookupFailed && (
+              <SheetSection>
+                <AlertError
+                  error={preferredCluster.databaseRegionError}
+                  subject="Couldn’t load your database region"
+                  showInstructions={false}
+                  hideContactSupport
+                  projectRef={projectRef}
+                  additionalActions={
+                    <Button
+                      loading={preferredCluster.isFetchingDatabaseRegion}
+                      onClick={() => void preferredCluster.retryDatabaseRegion()}
+                    >
+                      Retry
+                    </Button>
+                  }
+                />
+              </SheetSection>
+            )}
+            {hasDestinationError && (
+              <SheetSection>
+                <AlertError
+                  error={destinationFetcher.error}
+                  subject="Failed to retrieve destination information"
+                  projectRef={projectRef}
+                />
+              </SheetSection>
+            )}
+            {showNoDestinations && (
+              <div className="grow overflow-auto min-h-0">
+                <NoDestinationsAvailable />
+              </div>
+            )}
+            {showEnablement && (
+              <div className="grow overflow-auto min-h-0">
+                {pipelinesTypeSelection}
+                <SheetSection>
+                  <EnablePipelinesCallout type={destinationType} clusterId={clusterId} />
+                </SheetSection>
+              </div>
+            )}
+            {showDestinationForm && !isInitialPreparation && (
+              <DestinationForm
+                clusterId={editMode ? clusterId : creationClusterId}
+                visible={visible}
+                selectedType={destinationType ?? 'BigQuery'}
+                existingDestination={existingDestination}
+                typeSelection={pipelinesTypeSelection}
+                checkIsDirtyRef={checkIsDirtyRef}
+                onClose={onClose}
+                onCancel={confirmOnClose}
+                databaseRegion={editMode ? undefined : databaseRegion}
+                isPreparingRegion={isPreparingRegion}
+                isDatabaseRegionBlocked={isDatabaseRegionBlocked}
+                regionPreparationFailure={
+                  regionSourceError
+                    ? {
+                        error: regionSourceError,
+                        onRetry: retryRegionPreparation,
+                      }
+                    : undefined
+                }
+                onStartCreationValidation={lockCreationPlacement}
+              />
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
       <DiscardChangesConfirmationDialog {...modalProps} />
     </>
   )

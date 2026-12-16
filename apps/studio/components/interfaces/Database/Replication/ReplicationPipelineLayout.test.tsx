@@ -9,6 +9,7 @@ import { ReactNode, useRef } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { PipelineClusterScope } from './PipelineClusterScope'
+import { PipelineSettings } from './PipelineSettings'
 import { ReplicationPipelineLayout } from './ReplicationPipelineLayout'
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus/ReplicationPipelineStatus'
 import type { DestinationWireResponse, PipelineWireResponse } from '@/data/replication/api-types'
@@ -34,21 +35,13 @@ vi.mock('common', async (importOriginal) => ({
 
 const renderLayout = (children?: ReactNode, queryClient?: QueryClient, clusterId?: string) =>
   customRender(
-    <FeatureFlagContext.Provider
-      value={{
-        hasLoaded: true,
-        configcat: { etlEnableBigQueryPrivateAlpha: 'all' },
-        posthog: {},
-      }}
-    >
-      <PipelineClusterScope>
-        <ReplicationPipelineLayout>{children}</ReplicationPipelineLayout>
-      </PipelineClusterScope>
-    </FeatureFlagContext.Provider>,
+    <PipelineClusterScope>
+      <ReplicationPipelineLayout>{children}</ReplicationPipelineLayout>
+    </PipelineClusterScope>,
     {
       queryClient,
       initialUrl: '/project/default/database/pipelines/42',
-      nuqs: { hasMemory: true, searchParams: clusterId ? { cluster_id: clusterId } : undefined },
+      nuqs: { searchParams: clusterId ? { cluster_id: clusterId } : undefined },
     }
   )
 
@@ -254,10 +247,16 @@ describe('ReplicationPipelineLayout', () => {
     expect(screen.queryByText('Pipeline region:')).not.toBeInTheDocument()
   })
 
-  test('edits configuration inline in the pipeline cluster and keeps the sheet available', async () => {
+  test('shows saved settings immediately and saves changes to the pipeline cluster', async () => {
     const user = userEvent.setup()
     let destinationName = PIPELINE.destination_name
     mockStatus('stopped')
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/destinations/:destination_id',
+      response: () =>
+        HttpResponse.json<DestinationResponse>({ ...DESTINATION, name: destinationName }),
+    })
     addAPIMock({
       method: 'get',
       path: '/platform/replication/:ref/pipelines/:pipeline_id',
@@ -296,47 +295,65 @@ describe('ReplicationPipelineLayout', () => {
         if (new URL(request.url).searchParams.get('cluster_id') !== 'eu-west-1') {
           return HttpResponse.json<APIErrorBody>({ message: 'Wrong cluster' }, { status: 404 })
         }
-        const values: components['schemas']['UpdateReplicationDestinationPipelineBody'] =
-          await request.json()
-        destinationName = values.destination_name ?? destinationName
+        const values = await request.json()
+        if (
+          typeof values !== 'object' ||
+          values === null ||
+          !('destination_name' in values) ||
+          typeof values.destination_name !== 'string'
+        ) {
+          return HttpResponse.json<APIErrorBody>({ message: 'Missing name' }, { status: 400 })
+        }
+        destinationName = values.destination_name
         return HttpResponse.json({})
       },
     })
 
-    renderLayout(undefined, undefined, 'eu-west-1')
+    customRender(
+      <FeatureFlagContext.Provider
+        value={{
+          hasLoaded: true,
+          configcat: { etlEnableBigQueryPrivateAlpha: 'all' },
+          posthog: {},
+        }}
+      >
+        <PipelineClusterScope>
+          <ReplicationPipelineLayout isSettings>
+            <PipelineSettings />
+          </ReplicationPipelineLayout>
+        </PipelineClusterScope>
+      </FeatureFlagContext.Provider>,
+      {
+        initialUrl: '/project/default/database/pipelines/42/settings',
+        nuqs: { searchParams: { cluster_id: 'eu-west-1' } },
+      }
+    )
 
-    expect(await screen.findByRole('heading', { name: 'Configuration' })).toBeVisible()
-    expect(screen.getByText('ireland_publication')).toBeVisible()
-    expect(screen.queryByText('default_publication')).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Edit configuration' }))
     const name = await screen.findByDisplayValue('Analytics warehouse')
+    expect(screen.getByRole('heading', { name: 'Publication' })).toBeVisible()
+    expect(screen.getByText('ireland_publication')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'BigQuery table layout' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Performance' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Recovery' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Connection' })).toBeVisible()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    await user.type(name, ' edited')
+    const save = screen.getByRole('button', { name: 'Save changes' })
+    expect(save).toBeDisabled()
+
+    await user.type(name, ' discarded')
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    const discardDialog = await screen.findByRole('alertdialog')
-    await user.click(within(discardDialog).getByRole('button', { name: 'Discard changes' }))
-    expect(await screen.findByText('ireland_publication')).toBeVisible()
+    expect(name).toHaveValue('Analytics warehouse')
 
-    await user.click(screen.getByRole('button', { name: 'Edit configuration' }))
-    await user.type(await screen.findByDisplayValue('Analytics warehouse'), ' renamed')
-    const apply = screen.getByRole('button', { name: 'Apply changes' })
-    await waitFor(() => expect(apply).toBeEnabled())
-    await user.click(apply)
+    await user.type(name, ' renamed')
+    await waitFor(() => expect(save).toBeEnabled())
+    await user.click(save)
 
-    expect(await screen.findByRole('button', { name: 'Edit configuration' })).toBeVisible()
-    expect(screen.getByRole('heading', { name: 'Analytics warehouse renamed' })).toBeVisible()
     expect(
-      within(screen.getByRole('region', { name: 'Configuration' })).getByText(
-        'Analytics warehouse renamed'
-      )
+      await screen.findByRole('heading', { name: 'Analytics warehouse renamed' })
     ).toBeVisible()
-
-    await user.click(screen.getByRole('button', { name: 'Pipeline options' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Edit pipeline' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByRole('heading', { name: 'Edit pipeline' })).toBeVisible()
+    await waitFor(() => expect(name).toHaveValue('Analytics warehouse renamed'))
+    expect(save).toBeDisabled()
   })
 
   test.each(['started', 'stopped', 'failed'] as const)(
