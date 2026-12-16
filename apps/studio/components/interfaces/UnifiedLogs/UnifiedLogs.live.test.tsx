@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { createRootRoute, createRoute } from '@tanstack/react-router'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { platformComponents } from 'api-types'
 import { FeatureFlagContext } from 'common'
 import { mockAnimationsApi, mockResizeObserver } from 'jsdom-testing-mocks'
@@ -36,12 +36,15 @@ const createRow = (id: string) => ({
 
 afterEach(() => vi.useRealTimers())
 
-const getLogSequence = (table: HTMLTableElement) =>
-  Array.from(table.rows).flatMap((row) => {
-    if (row.hasAttribute('aria-selected')) return [row.id]
-    if (row.textContent?.endsWith('Refresh')) return ['refresh']
-    return []
-  })
+const getLogSequence = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole('row')
+    .flatMap((row) => {
+      const content = within(row)
+      if (content.queryByText('Refresh', { exact: true })) return ['refresh']
+      const message = content.queryByText(/^(initial-log|.*arrival)$/)
+      return message ? [message.textContent] : []
+    })
 
 describe('UnifiedLogs Live counts and arrival batches', () => {
   it.each([false, true])(
@@ -192,7 +195,7 @@ describe('UnifiedLogs Live counts and arrival batches', () => {
       )
       expect(separator.closest('tr')).not.toHaveAttribute('tabindex')
       fireEvent.click(separator)
-      expect(table.querySelector('tr[aria-selected="true"]')).toBeNull()
+      expect(within(table).queryAllByRole('row', { selected: true })).toEqual([])
       await act(async () => {})
 
       rows.push(createRow('second-arrival'))
