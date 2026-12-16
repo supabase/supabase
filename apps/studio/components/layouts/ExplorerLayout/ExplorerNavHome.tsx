@@ -13,7 +13,6 @@ import {
 import { formatRelativeTimeShort, getRecentlyUpdatedItems } from './ExplorerNavHome.utils'
 import { ExplorerNavItem } from './ExplorerNavItem'
 import { useExplorerDeleteItem } from './ExplorerProvider'
-import { ExplorerSqlEditorFooter } from './ExplorerSqlEditorFooter'
 import { useCreateQuery } from '@/components/interfaces/Explorer/hooks'
 import { useContentCountQuery } from '@/data/content/content-count-query'
 import { useNotebooksInfiniteQuery } from '@/data/content/notebooks/notebooks-infinite-query'
@@ -35,12 +34,23 @@ export const ExplorerNavHome = ({
   const notebooks = notebooksData?.pages.flatMap((page) => page.content) ?? []
   const chats = useAiAssistantChatList()
 
-  const { data: notebookCountData, isPending } = useContentCountQuery({
+  const { data: notebookCountData, isPending: isPendingNotebookCount } = useContentCountQuery({
     projectRef: ref,
     type: 'notebook',
   })
-  // [Joshen] Notebooks are all shared by default, none private
-  const notebookCount = notebookCountData?.shared ?? 0
+  const { data: snippetCountData, isPending: isPendingSnippetCount } = useContentCountQuery({
+    projectRef: ref,
+    type: 'sql',
+  })
+
+  const sectionCounts: Record<ExplorerResourceType, number | undefined> = {
+    // [Joshen] Notebooks are all shared by default, none private
+    notebook: isPendingNotebookCount ? undefined : (notebookCountData?.shared ?? 0),
+    snippet: isPendingSnippetCount
+      ? undefined
+      : (snippetCountData?.private ?? 0) + (snippetCountData?.shared ?? 0),
+    chat: chats.length,
+  }
 
   const recentItems = getRecentlyUpdatedItems({ notebooks, chats })
 
@@ -78,14 +88,10 @@ export const ExplorerNavHome = ({
               >
                 <Icon size={14} className="shrink-0" />
                 <span className="flex-1 text-left">{label}</span>
-                {type === 'notebook' ? (
-                  isPending ? (
-                    <ShimmeringLoader className="w-3 py-2" />
-                  ) : (
-                    <span className="text-xs text-foreground-lighter">{notebookCount}</span>
-                  )
+                {sectionCounts[type] === undefined ? (
+                  <ShimmeringLoader className="w-3 py-2" />
                 ) : (
-                  <span className="text-xs text-foreground-lighter">{chats.length}</span>
+                  <span className="text-xs text-foreground-lighter">{sectionCounts[type]}</span>
                 )}
                 <ChevronRightIcon size={14} className="shrink-0 text-foreground-muted" />
               </button>
@@ -134,8 +140,6 @@ export const ExplorerNavHome = ({
           )}
         </section>
       </div>
-
-      <ExplorerSqlEditorFooter />
     </motion.div>
   )
 }

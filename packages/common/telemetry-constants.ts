@@ -2845,19 +2845,6 @@ export interface ExplorerBannerCtaButtonClickedEvent {
 }
 
 /**
- * User clicked the SQL Editor button in the Explorer sidebar footer to temporarily switch
- * to the SQL Editor for snippet access.
- *
- * @group Events
- * @source studio
- * @page /project/{ref}/explorer
- */
-export interface ExplorerTempAccessSqlEditorClickedEvent {
-  action: 'explorer_temp_access_sql_editor_clicked'
-  groups: TelemetryGroups
-}
-
-/**
  * User clicked the Explorer sidebar nav item while on the SQL Editor page, navigating back
  * to Explorer.
  *
@@ -6390,7 +6377,6 @@ export type TelemetryEvent =
   | ExplorerBannerExposedEvent
   | ExplorerBannerDismissButtonClickedEvent
   | ExplorerBannerCtaButtonClickedEvent
-  | ExplorerTempAccessSqlEditorClickedEvent
   | SqlEditorBackExplorerClickedEvent
   | SessionTerminateButtonClickedEvent
   | SessionTerminateSubmittedEvent
