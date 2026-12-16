@@ -99,19 +99,11 @@ It's recommended to organize your functions according to the following structure
 
 ### Import shared code
 
-A function imports shared code with a relative path from its own folder. Include the `.ts` extension in the path. Without it, the function fails to load with a `Module not found` error.
-
-<$Partial path="functions_cors_headers.mdx" />
-
-This `cors.ts` holds the headers for `@supabase/supabase-js` before version 2.95.0. For version 2.95.0 or later, see [CORS](/docs/guides/functions/cors). Import `cors.ts` in `function-one/index.ts`:
-
-```ts name=supabase/functions/function-one/index.ts
-import { corsHeaders } from '../_shared/cors.ts'
-
-Deno.serve(() => new Response('ok', { headers: corsHeaders }))
-```
+A function imports shared code with a relative path from its own folder. For example, `function-one/index.ts` imports `../_shared/YOUR_FILE.ts`. Include the `.ts` extension in the path. Without it, `supabase functions serve` fails to load the function with a `Module not found` error.
 
 When the CLI serves or deploys a function, it includes each shared file that the function imports. You don't need a build or copy step.
+
+For an example of a function that imports a `_shared` file, see [CORS](/docs/guides/functions/cors#for-versions-before-2950).
 
 ---
 
