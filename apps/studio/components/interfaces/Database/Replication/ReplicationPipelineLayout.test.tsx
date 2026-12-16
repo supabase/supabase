@@ -247,9 +247,10 @@ describe('ReplicationPipelineLayout', () => {
     expect(screen.queryByText('Pipeline region:')).not.toBeInTheDocument()
   })
 
-  test('shows saved settings immediately and saves changes to the pipeline cluster', async () => {
+  test('saves only the selected settings card in the pipeline cluster', async () => {
     const user = userEvent.setup()
     let destinationName = PIPELINE.destination_name
+    const updates: unknown[] = []
     mockStatus('stopped')
     addAPIMock({
       method: 'get',
@@ -304,6 +305,7 @@ describe('ReplicationPipelineLayout', () => {
         ) {
           return HttpResponse.json<APIErrorBody>({ message: 'Missing name' }, { status: 400 })
         }
+        updates.push(values)
         destinationName = values.destination_name
         return HttpResponse.json({})
       },
@@ -338,12 +340,19 @@ describe('ReplicationPipelineLayout', () => {
     expect(screen.getByRole('heading', { name: 'Connection' })).toBeVisible()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    const save = screen.getByRole('button', { name: 'Save changes' })
+    const general = within(screen.getByRole('region', { name: 'General' }))
+    const connection = within(screen.getByRole('region', { name: 'Connection' }))
+    const dataset = connection.getByDisplayValue('analytics')
+    const save = general.getByRole('button', { name: 'Save changes' })
+    const saveConnection = connection.getByRole('button', { name: 'Save changes' })
     expect(save).toBeDisabled()
+    expect(saveConnection).toBeDisabled()
 
+    await user.type(dataset, '_draft')
     await user.type(name, ' discarded')
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user.click(general.getByRole('button', { name: 'Cancel' }))
     expect(name).toHaveValue('Analytics warehouse')
+    expect(dataset).toHaveValue('analytics_draft')
 
     await user.type(name, ' renamed')
     await waitFor(() => expect(save).toBeEnabled())
@@ -354,6 +363,21 @@ describe('ReplicationPipelineLayout', () => {
     ).toBeVisible()
     await waitFor(() => expect(name).toHaveValue('Analytics warehouse renamed'))
     expect(save).toBeDisabled()
+    expect(dataset).toHaveValue('analytics_draft')
+    expect(saveConnection).toBeEnabled()
+    expect(updates).toEqual([
+      expect.objectContaining({
+        destination_name: 'Analytics warehouse renamed',
+        destination_config: expect.objectContaining({
+          big_query: expect.objectContaining({ dataset_id: 'analytics' }),
+        }),
+      }),
+    ])
+
+    await user.click(connection.getByRole('button', { name: 'Cancel' }))
+    expect(dataset).toHaveValue('analytics')
+    expect(name).toHaveValue('Analytics warehouse renamed')
+    expect(saveConnection).toBeDisabled()
   })
 
   test.each(['started', 'stopped', 'failed'] as const)(

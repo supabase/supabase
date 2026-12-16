@@ -16,6 +16,7 @@ type PublicationSelectionProps = {
   onSelectNewPublication: () => void
   showLoadError?: boolean
   clusterId?: string
+  resetTableLayoutOnChange?: boolean
 }
 
 export const PublicationSelection = ({
@@ -23,6 +24,7 @@ export const PublicationSelection = ({
   onSelectNewPublication,
   clusterId,
   showLoadError = true,
+  resetTableLayoutOnChange = true,
 }: PublicationSelectionProps) => {
   const { ref: projectRef } = useParams()
   const publicationName = useWatch({ control: form.control, name: 'publicationName' })
@@ -103,10 +105,12 @@ export const PublicationSelection = ({
                       shouldDirty: true,
                       shouldValidate: true,
                     })
-                    form.setValue('tableOptions', [], {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    })
+                    if (resetTableLayoutOnChange) {
+                      form.setValue('tableOptions', [], {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
                   }
                   field.onChange(value)
                   form.clearErrors('publicationName')

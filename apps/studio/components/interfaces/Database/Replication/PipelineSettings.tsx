@@ -25,7 +25,7 @@ export const PipelineSettings = () => {
   )
 
   return (
-    <PageContainer size="default" className="pb-12">
+    <PageContainer size="small" className="pb-12">
       {error && <AlertError error={error} subject="Failed to load pipeline settings" />}
       {!error && !destinationFetcher.isError && type === undefined && <GenericSkeletonLoader />}
       {replicationNotEnabled && (
