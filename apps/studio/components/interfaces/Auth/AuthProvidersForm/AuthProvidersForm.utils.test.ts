@@ -56,6 +56,26 @@ describe('unescapeNewlines', () => {
       '{{ printf "%s\\n" .Code }}\n{{ printf "%s\\n" .Code }}'
     )
   })
+
+  it('ignores a }} inside a quoted string when finding the expression end', () => {
+    expect(unescapeNewlines('{{ printf "}}\\n%s" .Code }}')).toEqual('{{ printf "}}\\n%s" .Code }}')
+  })
+
+  it('converts plain-text \\n escapes after an expression with a quoted }}', () => {
+    expect(unescapeNewlines('{{ printf "}}\\n%s" .Code }}\\nThanks')).toEqual(
+      '{{ printf "}}\\n%s" .Code }}\nThanks'
+    )
+  })
+
+  it('ignores a }} inside a backtick string when finding the expression end', () => {
+    expect(unescapeNewlines('{{ printf `}}\\n%s` .Code }}')).toEqual('{{ printf `}}\\n%s` .Code }}')
+  })
+
+  it('ignores a }} after an escaped quote inside a quoted string', () => {
+    expect(unescapeNewlines('{{ printf "a\\"}}b\\n" .Code }}')).toEqual(
+      '{{ printf "a\\"}}b\\n" .Code }}'
+    )
+  })
 })
 
 describe('getNormalizedMultilineValues', () => {
