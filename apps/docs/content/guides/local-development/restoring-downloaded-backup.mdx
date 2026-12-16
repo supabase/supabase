@@ -35,10 +35,16 @@ To restore the backup into a new local database, run these steps from your proje
 1. Extract the backup:
 
    ```sh
+   chmod 600 db_cluster-YOUR_DATE.backup.gz
    gunzip db_cluster-YOUR_DATE.backup.gz
    ```
 
-   Keep the extracted `db_cluster-YOUR_DATE.backup` file readable by other users, which is the default for a new file. The database container reads it as a different user, and a private file, such as one with mode `600`, fails to restore. The file holds your production data, so keep it out of version control.
+   Check the extracted file's owner, group, and permissions with `ls -ln db_cluster-YOUR_DATE.backup`. If the container's Postgres user can't read the file as its owner, grant read access only to the group the container uses:
+
+   1. Find the Postgres group ID with `docker run --rm --entrypoint id supabase/postgres:YOUR_POSTGRES_VERSION -g postgres`. If your runtime remaps container IDs, use the corresponding group ID on the host.
+   2. Set the file's group with `chgrp YOUR_GROUP_ID db_cluster-YOUR_DATE.backup`. You might need administrator privileges to change the group. Run `chmod 640 db_cluster-YOUR_DATE.backup` to allow group reads and block access for everyone else.
+
+   The backup holds production data. Keep it out of version control and delete the extracted file when you no longer need it.
 
 2. Stop and delete any local database that already exists. Skip this step if you have never started a local stack in this project.
 
@@ -57,6 +63,7 @@ To restore the backup into a new local database, run these steps from your proje
 4. Pin the Postgres version of the backup:
 
    ```sh
+   mkdir -p supabase/.temp
    echo 'YOUR_POSTGRES_VERSION' > supabase/.temp/postgres-version
    ```
 
@@ -72,17 +79,19 @@ To restore the backup into a new local database, run these steps from your proje
 
 The CLI can report success even when the restore failed, so check that your data arrived.
 
+Use the config file your project uses (`supabase/config.jsonc` or `supabase/config.toml`) to look up `db.port` and `project_id`.
+
 To confirm the restore:
 
-1. Connect with `psql` and query a table that you know is in the backup. Replace `YOUR_TABLE` with its name and `54322` with the `db.port` in `supabase/config.toml` if it differs:
+1. Connect with `psql` and query a table that you know is in the backup. Replace `YOUR_TABLE` with its name and `54322` with `db.port` from your config file if it differs:
 
    ```sh
    psql 'postgresql://postgres:postgres@localhost:54322/postgres' -c 'select count(*) from YOUR_TABLE;'
    ```
 
-2. Check that the count matches your project. If the connection is refused, confirm that the port matches `supabase/config.toml` and that the database container is running, then read the container log below before you conclude that the restore failed.
+2. Compare the result with a row count recorded for the same backup snapshot, if you have one. If you don't know the count, query for specific records that you know were present at the time of the backup and check that their values match.
 
-If the restore failed, read the database container's log for the error, replacing `YOUR_PROJECT_ID` with the `project_id` in `supabase/config.toml`:
+If the connection is refused, check `db.port` in your config file and confirm that the database container is running. To investigate a failed restore, read the database container's log, replacing `YOUR_PROJECT_ID` with `project_id` from the same config file:
 
 ```sh
 docker logs supabase_db_YOUR_PROJECT_ID
