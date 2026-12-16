@@ -38,7 +38,7 @@ export const DeleteDestination = ({
       confirmString={name ?? 'Unknown'}
       text={
         isUnfinishedDeletion
-          ? `An earlier deletion of "${name}" didn't finish. This stops the pipeline if it's still running, then deletes it. Already replicated data stays at the destination.`
+          ? `An earlier deletion of "${name}" didn’t finish. This stops the pipeline if it’s still running, then deletes it. Already replicated data stays at the destination.`
           : `This will delete the pipeline "${name}" and stop replication. Already replicated data stays at the destination, and pipeline-hour billing ends when deletion completes.`
       }
       alert={{ description: 'You cannot recover this pipeline after deletion.' }}
