@@ -81,6 +81,19 @@ export const start: NavMenuConstant = {
             { name: 'Spring Boot', url: '/guides/getting-started/quickstarts/spring-boot' },
           ],
         },
+        {
+          name: 'C# and .NET',
+          enabled: sdkCsharpEnabled,
+          items: [
+            { name: 'Unity', url: '/guides/getting-started/quickstarts/unity' },
+            {
+              name: 'Blazor WebAssembly',
+              url: '/guides/getting-started/quickstarts/blazor-webassembly',
+            },
+            { name: 'ASP.NET Core', url: '/guides/getting-started/quickstarts/aspnet-core' },
+            { name: '.NET MAUI', url: '/guides/getting-started/quickstarts/dotnet-maui' },
+          ],
+        },
       ],
     },
     {

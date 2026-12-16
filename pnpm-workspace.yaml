@@ -111,12 +111,11 @@ minimumReleaseAgeExclude:
 overrides:
   'monaco-editor': 'catalog:'
   '@nuxt/devtools>simple-git': ^4.0.0
-  '@mapbox/node-pre-gyp>tar': ^7.5.21
+  '@mapbox/node-pre-gyp>tar': ^8.0.2
   '@sentry/webpack-plugin>uuid': ^11.1.1
   '@usercentrics/cmp-browser-sdk>uuid': ^11.1.1
   braintrust>esbuild: ^0.28.1
   braintrust>uuid: ^11.1.1
-  cacache>tar: ^7.5.21
   dompurify: ^3.3.2
   express-rate-limit>ip-address: ^10.1.1
   # Pin h3 v1 to a single version so the Nuxt registry example (vue-blocks)
@@ -126,7 +125,6 @@ overrides:
   lodash: 'catalog:'
   lodash-es: 'catalog:'
   mdx-bundler>uuid: ^11.1.1
-  node-gyp>tar: ^7.5.21
   nodemailer: ^7.0.11
   postcss: 'catalog:'
   qs: ^6.15.2

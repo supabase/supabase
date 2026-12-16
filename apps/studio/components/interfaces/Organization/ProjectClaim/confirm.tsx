@@ -13,9 +13,9 @@ import { useApiAuthorizationApproveMutation } from '@/data/api-authorization/api
 import { ApiAuthorizationResponse } from '@/data/api-authorization/api-authorization-query'
 import { useOrganizationProjectClaimMutation } from '@/data/organizations/organization-project-claim-mutation'
 import { OrganizationProjectClaimResponse } from '@/data/organizations/organization-project-claim-query'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { useInvalidateProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { BASE_PATH } from '@/lib/constants'
-import type { Organization } from '@/types'
 
 export const ProjectClaimConfirm = ({
   selectedOrganization,

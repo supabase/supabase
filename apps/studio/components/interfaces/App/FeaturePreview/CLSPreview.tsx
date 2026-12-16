@@ -14,14 +14,12 @@ export const CLSPreview = () => {
   return (
     <div className="flex flex-col gap-2">
       <div className="mb-4 flex flex-col gap-y-2">
-        <Markdown
-          className="text-foreground-light max-w-full"
-          content={`[Postgres Column-Level Privileges](${DOCS_URL}/guides/auth/column-level-security) is a feature of Postgres that allows you to grant or revoke privileges on tables and columns based on user roles.`}
-        />
-        <Markdown
-          className="text-foreground-light max-w-full"
-          content={`This is an advanced feature and should be used with caution. Unless you have a very specific use case, we recommend just using [Row-Level Security](${DOCS_URL}${docsRowLevelSecurityGuidePath}).`}
-        />
+        <Markdown className="text-foreground-light max-w-full">
+          {`[Postgres Column-Level Privileges](${DOCS_URL}/guides/auth/column-level-security) is a feature of Postgres that allows you to grant or revoke privileges on tables and columns based on user roles.`}
+        </Markdown>
+        <Markdown className="text-foreground-light max-w-full">
+          {`This is an advanced feature and should be used with caution. Unless you have a very specific use case, we recommend just using [Row-Level Security](${DOCS_URL}${docsRowLevelSecurityGuidePath}).`}
+        </Markdown>
         <Alert variant="warning" className="mt-2">
           <WarningIcon />
           <AlertTitle>

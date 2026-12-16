@@ -374,6 +374,9 @@ export const ProjectCreationForm = ({
     !!currentOrg && !isFreePlan && !isUserAtFreeProjectLimit && !isVercelIntegrationFlow
   const {
     gitHubAuthorization,
+    gitHubAuthorizationError,
+    retryGitHubAuthorization,
+    isRetryingGitHubAuthorization,
     githubRepos,
     hasPartialResponseDueToSSO,
     isLoading: isLoadingRepositoryOptions,
@@ -794,7 +797,7 @@ export const ProjectCreationForm = ({
           title={
             !isVercelIntegrationFlow && (
               <div key="panel-title">
-                <h3>Create a new project</h3>
+                <h1 className="text-base font-semibold">Create a new project</h1>
                 <p className="text-sm text-foreground-lighter text-balance">
                   Your project will have its own dedicated instance and full Postgres database. An
                   API will be set up so you can easily interact with your new database.
@@ -853,6 +856,9 @@ export const ProjectCreationForm = ({
                           disabled={isCreatingNewProject}
                           repositories={githubRepos}
                           gitHubAuthorization={gitHubAuthorization}
+                          gitHubAuthorizationError={gitHubAuthorizationError}
+                          onRetryGitHubAuthorization={retryGitHubAuthorization}
+                          isRetryingGitHubAuthorization={isRetryingGitHubAuthorization}
                           hasPartialResponseDueToSSO={hasPartialResponseDueToSSO}
                           isLoading={isLoadingRepositoryOptions}
                           refetch={refetchRepositoryOptions}

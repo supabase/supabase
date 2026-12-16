@@ -74,7 +74,7 @@ export const DisplayApiSettings = ({
 
     try {
       return getLastUsedAPIKeys(apiKeys, lastUsedLogData)
-    } catch (e: any) {
+    } catch (e) {
       toast.error('Failed to identify when the anon and service_role keys were last used')
       console.error(e)
       return {}
