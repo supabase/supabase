@@ -1,19 +1,28 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { RefObject, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Button, cn, DialogSectionSeparator, Form, SheetFooter, SheetSection } from 'ui'
+import {
+  Button,
+  cn,
+  DialogSectionSeparator,
+  FloatingPlate,
+  Form,
+  SheetFooter,
+  SheetSection,
+} from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
+import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 import * as z from 'zod'
 
 import { PipelineConnectionSection } from '../../CreatePipeline/PipelineConnectionSection'
 import { PipelineDataSection } from '../../CreatePipeline/PipelineDataSection'
 import { PipelineValidationAdmonition } from '../../CreatePipeline/PipelineValidationAdmonition'
 import { usePipelineNavigationGuard } from '../../CreatePipeline/usePipelineNavigationGuard'
+import { PipelineStatusName } from '../../Replication.constants'
 import {
   useIsPipelinesBigQueryEnabled,
   useIsPipelinesClickHouseEnabled,
@@ -50,11 +59,6 @@ import { DuckLakeFields } from './DuckLake/Fields'
 import { NewPublicationPanel } from './NewPublicationPanel'
 import { PipelineCostDialog } from './PipelineCostDialog'
 import { PipelineRegionField } from './PipelineRegionField'
-import {
-  fieldsBySettingsSection,
-  settingsFields,
-  type SettingsSection,
-} from './PipelineSettings.fields'
 import { PipelineSettingsCard } from './PipelineSettingsCard'
 import { PublicationSelection } from './PublicationSelection'
 import { ReplicationFields } from './ReplicationFields'
@@ -71,15 +75,8 @@ import { ValidationWarningsDialog } from './ValidationWarningsDialog'
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
-import {
-  type ReplicationDestinationByIdData,
-  useReplicationDestinationByIdQuery,
-} from '@/data/replication/destination-by-id-query'
-import { replicationKeys } from '@/data/replication/keys'
-import {
-  type ReplicationPipelineByIdData,
-  useReplicationPipelineByIdQuery,
-} from '@/data/replication/pipeline-by-id-query'
+import { useReplicationDestinationByIdQuery } from '@/data/replication/destination-by-id-query'
+import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-id-query'
 import { useReplicationPublicationNamesQuery } from '@/data/replication/publication-names-query'
 import { useReplicationPublicationQuery } from '@/data/replication/publication-query'
 import { useReplicationSourceId } from '@/data/replication/sources-query'
@@ -134,11 +131,7 @@ export const DestinationForm = ({
 }: DestinationFormProps) => {
   const formId = useId()
   const isSettings = layout === 'settings'
-  const queryClient = useQueryClient()
-  const [settingsSave, setSettingsSave] = useState<{
-    section: SettingsSection
-    restarts: boolean
-  } | null>(null)
+  const [showRestartConfirmation, setShowRestartConfirmation] = useState(false)
   const { ref: projectRef } = useParams()
   const isOrioleDb = useIsOrioleDb({ enabled: selectedType === 'DuckLake' })
   const {
@@ -267,19 +260,13 @@ export const DestinationForm = ({
 
   // Always destructure formState values otherwise they won't be updated
   // See https://react-hook-form.com/docs/useform/formstate
-  const { dirtyFields, isDirty } = form.formState
+  const { isDirty, isSubmitting } = form.formState
 
   const ducklakeMode = useWatch({ control: form.control, name: 'ducklakeMode' })
   const isManagedDuckLake = selectedType === 'DuckLake' && ducklakeMode === DUCKLAKE_MODE_SUPABASE
   const publicationName = useWatch({ control: form.control, name: 'publicationName' })
   const { data: selectedPublication, isSuccess: isSuccessPublication } =
     useReplicationPublicationQuery({ projectRef, clusterId, sourceId, publicationName })
-
-  const hasPublicationChange = publicationName !== defaultValues.publicationName
-  const savedPublicationQuery = useReplicationPublicationQuery(
-    { projectRef, clusterId, sourceId, publicationName: defaultValues.publicationName },
-    { enabled: isSettings && hasPublicationChange }
-  )
 
   const isSelectedPublicationMissing =
     isSuccessPublicationNames &&
@@ -315,122 +302,15 @@ export const DestinationForm = ({
     !isExistingConfigReady ||
     !isSuccessPublicationNames
 
+  const hasSettledStatus =
+    existingDestination?.statusName === PipelineStatusName.STARTED ||
+    existingDestination?.statusName === PipelineStatusName.STOPPED ||
+    existingDestination?.statusName === PipelineStatusName.FAILED
   const isSubmitDisabled =
-    isFormBlocked || (!!publicationName && !isSuccessPublication) || isSelectedPublicationMissing
-
-  const resetSettingsSection = (
-    section: SettingsSection,
-    savedValues: DestinationPanelSchemaType = defaultValues,
-    didReplacePublication = false
-  ) => {
-    const sectionFields = new Set<keyof DestinationPanelSchemaType>(
-      fieldsBySettingsSection[section]
-    )
-    if (didReplacePublication) sectionFields.add('tableOptions')
-    const draft = form.getValues()
-    // Rebase the other cards on the saved response without clearing their drafts or errors.
-    const fieldsToKeep = settingsFields.filter(
-      (field) => dirtyFields[field] && !sectionFields.has(field)
-    )
-    form.reset(savedValues, { keepErrors: true })
-    form.clearErrors([...sectionFields])
-    for (const field of fieldsToKeep) {
-      form.setValue(field, draft[field], { shouldDirty: true })
-    }
-  }
-
-  const saveSettingsSection = async (section: SettingsSection) => {
-    if (settingsSave !== null || isFormBlocked || !existingDestination) return
-
-    const fields = fieldsBySettingsSection[section]
-    const replacesPublication = section === 'publication' && hasPublicationChange
-    const values = { ...defaultValues }
-    for (const field of fields) {
-      Object.assign(values, { [field]: form.getValues(field) })
-    }
-
-    if (replacesPublication) values.tableOptions = []
-
-    const result = validationSchema.safeParse(values)
-    if (!result.success) {
-      for (const issue of result.error.issues) {
-        form.setError(issue.path.join('.') as Parameters<typeof form.setError>[0], {
-          message: issue.message,
-          type: 'validate',
-        })
-      }
-      return
-    }
-
-    setSettingsSave({ section, restarts: existingDestination.enabled })
-    try {
-      await onSubmit(
-        result.data,
-        () => {
-          const savedDestination = queryClient.getQueryData<ReplicationDestinationByIdData>(
-            replicationKeys.destinationById(
-              projectRef,
-              existingDestination.destinationId,
-              clusterId
-            )
-          )
-          const savedPipeline = queryClient.getQueryData<ReplicationPipelineByIdData>(
-            replicationKeys.pipelineById(projectRef, existingDestination.pipelineId, clusterId)
-          )
-          resetSettingsSection(
-            section,
-            generateDefaultValues({
-              destinationData: savedDestination,
-              pipelineData: savedPipeline,
-              editMode: true,
-            }),
-            replacesPublication
-          )
-        },
-        section
-      )
-    } finally {
-      setSettingsSave(null)
-    }
-  }
-
-  const settingsActions = (section: SettingsSection) => {
-    const hasChanges = fieldsBySettingsSection[section].some((field) => dirtyFields[field])
-    const needsSavedPublication = section !== 'publication' && hasPublicationChange
-    const canReadPublication = needsSavedPublication
-      ? savedPublicationQuery.isSuccess
-      : isSuccessPublication && !isSelectedPublicationMissing
-    const isTableLayoutBlocked = section === 'tableLayout' && hasPublicationChange
-    const isSavingCard = settingsSave?.section === section
-    const restarts = isSavingCard ? settingsSave.restarts : existingDestination?.enabled
-
-    return (
-      <>
-        <Button
-          type="button"
-          disabled={!hasChanges || settingsSave !== null || isTableLayoutBlocked}
-          onClick={() => resetSettingsSection(section)}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="button"
-          variant="primary"
-          disabled={
-            !hasChanges ||
-            !canReadPublication ||
-            isFormBlocked ||
-            isTableLayoutBlocked ||
-            settingsSave !== null
-          }
-          loading={isSavingCard}
-          onClick={() => void saveSettingsSection(section)}
-        >
-          {restarts ? 'Save and restart pipeline' : 'Save changes'}
-        </Button>
-      </>
-    )
-  }
+    isFormBlocked ||
+    (!!publicationName && !isSuccessPublication) ||
+    isSelectedPublicationMissing ||
+    (isSettings && !hasSettledStatus)
 
   const getSubmitButtonText = () => {
     if (isEditing) {
@@ -459,44 +339,29 @@ export const DestinationForm = ({
     setShowCostDialog(true)
   }
 
-  const onSubmit = async (
-    rawData: DestinationPanelSchemaType,
-    afterSave = () => form.reset(defaultValues),
-    section?: SettingsSection
-  ) => {
+  const onSubmit = async (rawData: DestinationPanelSchemaType, restartConfirmed = false) => {
     if (isPreparingRegion || isDatabaseRegionBlocked || regionPreparationFailure) return
     if (rawData.ducklakeMode === DUCKLAKE_MODE_SUPABASE && isDuckLakeProjectBlocked) return
-
-    const useDraftPublication = rawData.publicationName === publicationName
-    const publication = useDraftPublication ? selectedPublication : savedPublicationQuery.data
-    const isPublicationReady = useDraftPublication
-      ? isSuccessPublication
-      : savedPublicationQuery.isSuccess
-    if (!publication || !isPublicationReady) {
+    if (isSettings && (isSubmitDisabled || !isDirty)) return
+    if (!isSuccessPublication || !selectedPublication) {
       toast.error('Publication tables are unavailable. Refresh and try again.')
       return
     }
 
-    // A separate card save keeps the saved table policies unless the card owns them.
-    const data = { ...rawData }
-    if (section === undefined || section === 'publication') {
-      data.tableSyncCopyTableIds = pruneStaleSelectedTableIds({
+    // Keep table selections tied to the publication's current tables.
+    const data: DestinationPanelSchemaType = {
+      ...rawData,
+      tableSyncCopyTableIds: pruneStaleSelectedTableIds({
         mode: rawData.tableSyncCopyMode,
         selectedTableIds: rawData.tableSyncCopyTableIds,
-        publication,
+        publication: selectedPublication,
         publicationName: rawData.publicationName,
-      })
-    }
-    if (
-      section === undefined ||
-      section === 'tableLayout' ||
-      (section === 'publication' && hasPublicationChange)
-    ) {
-      data.tableOptions = pruneStaleTableOptions({
+      }),
+      tableOptions: pruneStaleTableOptions({
         tableOptions: rawData.tableOptions,
-        publication,
+        publication: selectedPublication,
         publicationName: rawData.publicationName,
-      })
+      }),
     }
 
     if (
@@ -531,11 +396,23 @@ export const DestinationForm = ({
     // account for resources already owned by an existing pipeline. Edits keep
     // the established direct-update flow after pruning stale table ids.
     if (isEditing) {
+      if (
+        isSettings &&
+        existingDestination.statusName === PipelineStatusName.STARTED &&
+        !restartConfirmed
+      ) {
+        setShowRestartConfirmation(true)
+        return
+      }
+
       await submitPipeline({
         data,
         existingDestination,
         existingBatch: pipelineData?.config.batch,
-        onSuccess: afterSave,
+        onSuccess: () => {
+          form.reset(defaultValues)
+          setShowRestartConfirmation(false)
+        },
         onClose,
       })
       return
@@ -697,7 +574,6 @@ export const DestinationForm = ({
         form={form}
         clusterId={clusterId}
         onSelectNewPublication={() => setPublicationPanelVisible(true)}
-        resetTableLayoutOnChange={!isSettings}
       />
       <TableCopySelection form={form} isEditing={isEditing} clusterId={clusterId} />
     </>
@@ -743,20 +619,13 @@ export const DestinationForm = ({
       <FieldsContainer className={isSettings ? undefined : 'grow overflow-auto px-0 py-0'}>
         {typeSelection}
         <Form {...form}>
-          <form
-            id={formId}
-            onSubmit={
-              isSettings
-                ? (event) => event.preventDefault()
-                : form.handleSubmit((data) => onSubmit(data))
-            }
-          >
+          <form id={formId} onSubmit={form.handleSubmit((data) => onSubmit(data))}>
             <fieldset
               disabled={
                 !isExistingConfigReady ||
                 isPreparingRegion ||
                 isDatabaseRegionBlocked ||
-                settingsSave !== null
+                (isSettings && isSubmitting)
               }
               className="contents"
             >
@@ -775,37 +644,28 @@ export const DestinationForm = ({
                       Refresh the page before making changes.
                     </Admonition>
                   )}
-                  <PipelineSettingsCard title="General" footer={settingsActions('general')}>
+                  <PipelineSettingsCard title="General">
                     <DestinationNameInput
                       form={form}
                       destinationType={selectedType}
                       autoFocus={false}
                     />
                   </PipelineSettingsCard>
-                  <PipelineSettingsCard title="Publication" footer={settingsActions('publication')}>
+                  <PipelineSettingsCard title="Publication">
                     {publicationFields}
                   </PipelineSettingsCard>
                   {selectedType === 'BigQuery' && (
-                    <PipelineSettingsCard
-                      title="BigQuery table layout"
-                      footer={settingsActions('tableLayout')}
-                    >
-                      {hasPublicationChange ? (
-                        <p className="text-sm text-foreground-light">
-                          Save or cancel the publication change before editing table layout.
-                        </p>
-                      ) : (
-                        <TableOptions control={form.control} clusterId={clusterId} />
-                      )}
+                    <PipelineSettingsCard title="BigQuery table layout">
+                      <TableOptions control={form.control} clusterId={clusterId} />
                     </PipelineSettingsCard>
                   )}
-                  <PipelineSettingsCard title="Performance" footer={settingsActions('performance')}>
+                  <PipelineSettingsCard title="Performance">
                     <ReplicationFields control={form.control} group="performance" />
                   </PipelineSettingsCard>
-                  <PipelineSettingsCard title="Recovery" footer={settingsActions('recovery')}>
+                  <PipelineSettingsCard title="Recovery">
                     <ReplicationFields control={form.control} group="recovery" />
                   </PipelineSettingsCard>
-                  <PipelineSettingsCard title="Connection" footer={settingsActions('connection')}>
+                  <PipelineSettingsCard title="Connection">
                     {destinationFields}
                     {selectedType === 'BigQuery' && (
                       <BigQueryConnectionFields control={form.control} />
@@ -886,7 +746,46 @@ export const DestinationForm = ({
       </FieldsContainer>
 
       {isSettings ? (
-        <SettingsNavigationGuard isDirty={isDirty} isSaving={settingsSave !== null} />
+        <>
+          {(isDirty || isSaving) && (
+            <FloatingPlate className="sticky bottom-4 z-10 mt-6 flex items-center justify-between gap-3 bg-surface-100 p-3">
+              <span className="text-sm text-foreground-light" role="status">
+                {isSaving ? 'Saving changes…' : 'Unsaved changes'}
+              </span>
+              <div className="flex shrink-0 gap-2">
+                <Button
+                  type="button"
+                  disabled={isSubmitting || isSaving}
+                  onClick={() => form.reset(defaultValues)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  type="submit"
+                  form={formId}
+                  disabled={isSubmitDisabled || isSubmitting}
+                  loading={isSaving}
+                >
+                  Save changes
+                </Button>
+              </div>
+            </FloatingPlate>
+          )}
+          <ConfirmationModal
+            size="small"
+            variant="warning"
+            visible={showRestartConfirmation}
+            title="Save changes and restart pipeline?"
+            description="Replication pauses while the pipeline restarts."
+            confirmLabel="Save and restart"
+            loading={isSaving}
+            disabled={isSubmitDisabled || isSubmitting}
+            onCancel={() => setShowRestartConfirmation(false)}
+            onConfirm={() => void form.handleSubmit((data) => onSubmit(data, true))()}
+          />
+          <SettingsNavigationGuard isDirty={isDirty} isSaving={isSubmitting || isSaving} />
+        </>
       ) : (
         <SheetFooter className="justify-between!">{actions}</SheetFooter>
       )}
@@ -904,12 +803,10 @@ export const DestinationForm = ({
               shouldDirty: true,
               shouldValidate: true,
             })
-            if (!isSettings) {
-              form.setValue('tableOptions', [], {
-                shouldDirty: true,
-                shouldValidate: true,
-              })
-            }
+            form.setValue('tableOptions', [], {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
             form.setValue('publicationName', newPublication, {
               shouldDirty: true,
               shouldValidate: true,

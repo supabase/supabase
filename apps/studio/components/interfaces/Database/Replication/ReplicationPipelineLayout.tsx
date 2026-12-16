@@ -256,44 +256,42 @@ export const ReplicationPipelineLayout = ({
 
   return (
     <div className="flex min-h-full w-full flex-col items-stretch">
+      <PageBreadcrumbs
+        slotClassName="sticky top-0 z-20 bg-sidebar"
+        actions={
+          <PageBreadcrumbsActions>
+            <DocsButton href={`${DOCS_URL}/guides/database/replication/pipelines`} />
+            <Button asChild variant="default">
+              <DynamicLink href={logsUrl}>View logs</DynamicLink>
+            </Button>
+          </PageBreadcrumbsActions>
+        }
+      >
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
+                Pipelines
+              </Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>
+              {isPipelineLoading ? (
+                <span className="inline-flex items-center">
+                  <span className="sr-only">Loading pipeline</span>
+                  <ShimmeringLoader className="h-5 w-24 py-0" />
+                </span>
+              ) : (
+                (pipeline?.destination_name ?? 'Pipeline')
+              )}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </PageBreadcrumbs>
+
       <div className="bg-surface-75">
-        <PageBreadcrumbs
-          slotClassName="sticky top-0 z-20 bg-sidebar"
-          actions={
-            <PageBreadcrumbsActions>
-              <DocsButton href={`${DOCS_URL}/guides/database/replication/pipelines`} />
-              <Button asChild variant="default">
-                <DynamicLink href={logsUrl}>View logs</DynamicLink>
-              </Button>
-            </PageBreadcrumbsActions>
-          }
-        >
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
-                  Pipelines
-                </Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>
-                {isPipelineLoading ? (
-                  <span className="inline-flex items-center">
-                    <span className="sr-only">Loading pipeline</span>
-                    <ShimmeringLoader className="h-5 w-24 py-0" />
-                  </span>
-                ) : (
-                  (pipeline?.destination_name ?? 'Pipeline')
-                )}
-              </BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </PageBreadcrumbs>
-
-        {navigation}
-
         <PageHeader size="full" className="border-b py-4 [&>div]:px-4 [&>div]:xl:px-4">
           <PageHeaderMeta>
             <PageHeaderIcon>
@@ -467,6 +465,10 @@ export const ReplicationPipelineLayout = ({
           </PageHeaderMeta>
         </PageHeader>
       </div>
+
+      {navigation && (
+        <div className="sticky top-(--header-height) z-10 bg-sidebar">{navigation}</div>
+      )}
 
       {isPipelineIdentityLoading && !pipelineError && (
         <PageContainer size="large">

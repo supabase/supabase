@@ -247,16 +247,27 @@ describe('ReplicationPipelineLayout', () => {
     expect(screen.queryByText('Pipeline region:')).not.toBeInTheDocument()
   })
 
-  test('saves only the selected settings card in the pipeline cluster', async () => {
+  test.each(['started', 'stopped'] as const)('saves all settings once when %s', async (status) => {
     const user = userEvent.setup()
     let destinationName = PIPELINE.destination_name
+    let datasetId = 'analytics'
     const updates: unknown[] = []
-    mockStatus('stopped')
+    mockStatus(status)
     addAPIMock({
       method: 'get',
       path: '/platform/replication/:ref/destinations/:destination_id',
       response: () =>
-        HttpResponse.json<DestinationResponse>({ ...DESTINATION, name: destinationName }),
+        HttpResponse.json<DestinationResponse>({
+          ...DESTINATION,
+          name: destinationName,
+          config: {
+            big_query: {
+              project_id: 'acme-analytics',
+              dataset_id: datasetId,
+              connection_pool_size: 8,
+            },
+          },
+        }),
     })
     addAPIMock({
       method: 'get',
@@ -307,6 +318,7 @@ describe('ReplicationPipelineLayout', () => {
         }
         updates.push(values)
         destinationName = values.destination_name
+        datasetId = 'analytics_renamed'
         return HttpResponse.json({})
       },
     })
@@ -340,44 +352,55 @@ describe('ReplicationPipelineLayout', () => {
     expect(screen.getByRole('heading', { name: 'Connection' })).toBeVisible()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    const general = within(screen.getByRole('region', { name: 'General' }))
     const connection = within(screen.getByRole('region', { name: 'Connection' }))
     const dataset = connection.getByDisplayValue('analytics')
-    const save = general.getByRole('button', { name: 'Save changes' })
-    const saveConnection = connection.getByRole('button', { name: 'Save changes' })
-    expect(save).toBeDisabled()
-    expect(saveConnection).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
 
-    await user.type(dataset, '_draft')
+    await user.type(dataset, '_discarded')
     await user.type(name, ' discarded')
-    await user.click(general.getByRole('button', { name: 'Cancel' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(name).toHaveValue('Analytics warehouse')
-    expect(dataset).toHaveValue('analytics_draft')
+    expect(dataset).toHaveValue('analytics')
 
     await user.type(name, ' renamed')
+    await user.type(dataset, '_renamed')
+    const save = screen.getByRole('button', { name: 'Save changes' })
     await waitFor(() => expect(save).toBeEnabled())
     await user.click(save)
+
+    if (status === 'started') {
+      const confirmation = await screen.findByRole('dialog', {
+        name: 'Save changes and restart pipeline?',
+      })
+      expect(updates).toHaveLength(0)
+      await user.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
+      expect(name).toHaveValue('Analytics warehouse renamed')
+      expect(dataset).toHaveValue('analytics_renamed')
+
+      await user.click(save)
+      const reopened = await screen.findByRole('dialog', {
+        name: 'Save changes and restart pipeline?',
+      })
+      await user.click(within(reopened).getByRole('button', { name: 'Save and restart' }))
+    } else {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    }
 
     expect(
       await screen.findByRole('heading', { name: 'Analytics warehouse renamed' })
     ).toBeVisible()
-    await waitFor(() => expect(name).toHaveValue('Analytics warehouse renamed'))
-    expect(save).toBeDisabled()
-    expect(dataset).toHaveValue('analytics_draft')
-    expect(saveConnection).toBeEnabled()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
+    )
+    expect(dataset).toHaveValue('analytics_renamed')
     expect(updates).toEqual([
       expect.objectContaining({
         destination_name: 'Analytics warehouse renamed',
         destination_config: expect.objectContaining({
-          big_query: expect.objectContaining({ dataset_id: 'analytics' }),
+          big_query: expect.objectContaining({ dataset_id: 'analytics_renamed' }),
         }),
       }),
     ])
-
-    await user.click(connection.getByRole('button', { name: 'Cancel' }))
-    expect(dataset).toHaveValue('analytics')
-    expect(name).toHaveValue('Analytics warehouse renamed')
-    expect(saveConnection).toBeDisabled()
   })
 
   test.each(['started', 'stopped', 'failed'] as const)(
