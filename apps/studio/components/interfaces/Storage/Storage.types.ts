@@ -1,21 +1,8 @@
-import type { components } from 'api-types'
-
 import { STORAGE_ROW_STATUS, STORAGE_ROW_TYPES } from './Storage.constants'
 import { PolicyFormField } from './StoragePolicies/StoragePolicies.types'
 
 export interface StoragePolicyFormField extends PolicyFormField {
   allowedOperations: string[]
-}
-
-export interface BucketUpdatePayload {
-  public?: boolean
-  file_size_limit?: number | null
-  allowed_mime_types?: string[] | null
-}
-
-export interface BucketCreatePayload extends BucketUpdatePayload {
-  id: string
-  name?: string
 }
 
 export interface StorageColumn {
@@ -59,7 +46,3 @@ export interface StorageItemMetadata {
   lastModified: string
   mimetype: string
 }
-
-/** A folder entry as returned by the storage list-v2 endpoint's `folders` array */
-export type StorageObjectV2Folder =
-  components['schemas']['StorageListResponseV2_Output']['folders'][number]

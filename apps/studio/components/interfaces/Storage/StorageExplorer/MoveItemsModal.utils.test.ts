@@ -13,7 +13,6 @@ import {
   getSourcePaths,
   isSameAsSourcePath,
   MAX_FOLDER_SEARCH_RESULTS,
-  toFolders,
 } from './MoveItemsModal.utils'
 
 const createItem = (name: string, type = STORAGE_ROW_TYPES.FILE): StorageItem => ({
@@ -131,33 +130,6 @@ describe('filterFoldersBySearch', () => {
       createFolder(`photos-${index}`)
     )
     expect(filterFoldersBySearch(many, 'photos')).toHaveLength(MAX_FOLDER_SEARCH_RESULTS)
-  })
-})
-
-describe('toFolders', () => {
-  // Objects without an id are prefixes (folders); the rest are files
-  const objects = [
-    { id: null, name: 'photos' },
-    { id: 'id-a', name: 'a.png' },
-    { id: null, name: 'videos' },
-  ] as Parameters<typeof toFolders>[0]
-
-  it('drops files and keeps folders in order, with paths relative to the bucket root', () => {
-    expect(toFolders(objects, '')).toEqual([
-      expect.objectContaining({ name: 'photos', path: 'photos' }),
-      expect.objectContaining({ name: 'videos', path: 'videos' }),
-    ])
-  })
-
-  it('prefixes paths with the parent folder', () => {
-    expect(toFolders(objects, 'archive/2024').map((folder) => folder.path)).toEqual([
-      'archive/2024/photos',
-      'archive/2024/videos',
-    ])
-  })
-
-  it('returns nothing for a folder of only files', () => {
-    expect(toFolders([{ id: 'id-a', name: 'a.png' }] as typeof objects, '')).toEqual([])
   })
 })
 

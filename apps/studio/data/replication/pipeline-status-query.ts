@@ -14,10 +14,6 @@ type ReplicationPipelinesStatusParams = {
 }
 
 const PIPELINE_STOP_TIMEOUT_MS = 30_000
-export type ReplicationPipelineStatusResponse = Awaited<
-  ReturnType<typeof fetchReplicationPipelineStatus>
->
-export type ReplicationPipelineStatus = ReplicationPipelineStatusResponse['status']['name']
 
 async function fetchReplicationPipelineStatus(
   { projectRef, pipelineId, clusterId }: ReplicationPipelinesStatusParams,

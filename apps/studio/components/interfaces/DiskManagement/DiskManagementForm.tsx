@@ -34,6 +34,10 @@ import {
   RESTRICTED_COMPUTE_FOR_THROUGHPUT_ON_GP3,
 } from './ui/DiskManagement.constants'
 import { NoticeBar } from './ui/NoticeBar'
+import {
+  useIsDiskConfigurationSupported,
+  useIsV3DiskModificationEnabled,
+} from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
 import type { RecommendedComputeForReadReplicas } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/recommendCompute'
 import { useMainScrollContainer } from '@/components/layouts/MainScrollContainerContext'
 import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
@@ -57,7 +61,6 @@ import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
   useIsAwsCloudProvider,
-  useIsAwsK8sCloudProvider,
   useIsAwsNimbusCloudProvider,
   useIsHighAvailability,
   useSelectedProjectQuery,
@@ -99,8 +102,9 @@ export function DiskManagementForm({
   )
   const isReadOnlyMode = projectResourceWarnings?.is_readonly_mode_enabled
   const isAws = useIsAwsCloudProvider()
-  const isAwsK8s = useIsAwsK8sCloudProvider()
   const isAwsNimbus = useIsAwsNimbusCloudProvider()
+  const isV3DiskModificationEnabled = useIsV3DiskModificationEnabled()
+  const isDiskConfigSupported = useIsDiskConfigurationSupported()
   const isHighAvailability = useIsHighAvailability()
 
   const { can: canUpdateDiskConfiguration, isSuccess: isPermissionsLoaded } =
@@ -120,7 +124,7 @@ export function DiskManagementForm({
     {
       refetchInterval,
       refetchOnWindowFocus: false,
-      enabled: project != null && isAws,
+      enabled: project != null && isDiskConfigSupported,
     }
   )
 
@@ -128,13 +132,13 @@ export function DiskManagementForm({
   const { isWithinCooldownWindow, isSuccess: isCooldownSuccess } =
     useRemainingDurationForDiskAttributeUpdate({
       projectRef,
-      enabled: project != null && isAws,
+      enabled: project != null && isDiskConfigSupported,
     })
   const { data: diskUtil, isSuccess: isDiskUtilizationSuccess } = useDiskUtilizationQuery(
     {
       projectRef,
     },
-    { enabled: project != null && isAws }
+    { enabled: project != null && isDiskConfigSupported }
   )
 
   const { data: diskAutoscaleConfig, isSuccess: isDiskAutoscaleConfigSuccess } =
@@ -164,6 +168,7 @@ export function DiskManagementForm({
       CreateDiskStorageSchema({
         defaultTotalSize: defaultValues.totalSize,
         cloudProvider: project?.cloud_provider as CloudProvider,
+        isV3DiskModificationEnabled,
         isSpendCapEnabled,
         currentComputeSize: computeSize,
         currentInstanceLimits: isPerInstance ? projectDiskLimits : undefined,
@@ -224,15 +229,13 @@ export function DiskManagementForm({
   const isDiskTooSmallForCustomIops =
     watchedStorageType === 'gp3' && watchedTotalSize < minDiskSizeForCustomIops
 
-  const isBranch = project?.parent_project_ref !== undefined
-
   const disableDiskSizeInput =
     isRequestingChanges ||
     isPlanUpgradeRequired ||
     isWithinCooldownWindow ||
     isHighAvailability ||
     !canUpdateDiskConfiguration ||
-    !isAws
+    !isDiskConfigSupported
 
   const disableDiskInputs = disableDiskSizeInput || isSpendCapEnabled || isHighAvailability
 
@@ -245,7 +248,7 @@ export function DiskManagementForm({
   const showPermissionsNotice =
     isEntitlementsLoaded && !isPlanUpgradeRequired && isPermissionsLoaded && noPermissions
 
-  const isDiskNoticeVisible = !isProjectPending && !(isAws || isAwsNimbus)
+  const isDiskNoticeVisible = !isProjectPending && !(isDiskConfigSupported || isAwsNimbus)
 
   const { mutateAsync: updateDiskConfiguration, isPending: isUpdatingDisk } =
     useUpdateDiskAttributesMutation({
@@ -277,11 +280,9 @@ export function DiskManagementForm({
     let willUpdateDiskConfiguration = false
     setMessageState(null)
 
-    // [Joshen] Skip disk configuration related stuff for AWS Nimbus
     try {
       if (
-        !isAwsK8s &&
-        !isAwsNimbus &&
+        isDiskConfigSupported &&
         (payload.storageType !== form.formState.defaultValues?.storageType ||
           payload.provisionedIOPS !== form.formState.defaultValues?.provisionedIOPS ||
           payload.throughput !== form.formState.defaultValues?.throughput ||
@@ -299,8 +300,7 @@ export function DiskManagementForm({
       }
 
       if (
-        !isAwsK8s &&
-        !isAwsNimbus &&
+        isAws &&
         (payload.growthPercent !== form.formState.defaultValues?.growthPercent ||
           payload.minIncrementGb !== form.formState.defaultValues?.minIncrementGb ||
           payload.maxSizeGb !== form.formState.defaultValues?.maxSizeGb)
@@ -518,9 +518,6 @@ export function DiskManagementForm({
                 showBillingBadge={showDiskBillingBadge}
                 beforePrice={Number(diskSizePrice.oldPrice)}
                 afterPrice={Number(diskSizePrice.newPrice)}
-                isAws={isAws}
-                isAwsK8s={isAwsK8s}
-                isBranch={isBranch}
                 isNoticeVisible={isDiskNoticeVisible}
                 isReadOnlyMode={!!isReadOnlyMode}
                 usedPercentage={usedPercentage}
@@ -529,7 +526,7 @@ export function DiskManagementForm({
                 disableDiskSizeInput={disableDiskSizeInput}
               />
 
-              {isAws && (
+              {isDiskConfigSupported && (
                 <AdvancedSection
                   form={form}
                   autoscaleSettingsRef={autoscaleSettingsRef}
@@ -539,6 +536,7 @@ export function DiskManagementForm({
                   afterPrice={advancedAfterPrice}
                   disableIopsThroughputConfig={disableIopsThroughputConfig}
                   canUpdateDiskConfiguration={canUpdateDiskConfiguration}
+                  isAutoscaleSupported={isAws}
                   disableAutoscaleInputs={noPermissions}
                   isDiskTooSmallForCustomIops={isDiskTooSmallForCustomIops}
                   disableDiskInputs={disableDiskInputs}

@@ -6,8 +6,8 @@ import { IRouteCommand } from 'ui-patterns/CommandMenu/internal/types'
 
 import { COMMAND_MENU_SECTIONS } from '@/components/interfaces/App/CommandMenu/CommandMenu.utils'
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useIsDiskConfigurationSupported } from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useIsAwsCloudProvider } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 
 export function useProjectSettingsGotoCommands(options?: CommandOptions) {
@@ -18,7 +18,7 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
   const showConfigDrift = useFlag('ConfigDrift')
   ref ||= '_'
   const hasOrgSlug = typeof slug === 'string' && slug.length > 0 && slug !== '_'
-  const isAws = useIsAwsCloudProvider()
+  const isDiskConfigSupported = useIsDiskConfigurationSupported()
 
   const {
     logsAll,
@@ -73,7 +73,7 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
             } as IRouteCommand,
           ]
         : []),
-      ...(isAws
+      ...(isDiskConfigSupported
         ? [
             {
               id: 'nav-project-settings-advanced-disk',
@@ -270,7 +270,7 @@ export function useProjectSettingsGotoCommands(options?: CommandOptions) {
         projectSettingsCustomDomains,
         infrastructureReadReplicas,
         projectAddonsDedicatedIpv4Address,
-        isAws,
+        isDiskConfigSupported,
         ref,
         slug,
       ],

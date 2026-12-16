@@ -471,27 +471,6 @@ ORDER BY
   `
 }
 
-type TsPair = [string | '', string | '']
-export const ensureNoTimestampConflict = (
-  [initialStart, initialEnd]: TsPair,
-  [nextStart, nextEnd]: TsPair
-): TsPair => {
-  if (initialStart && initialEnd && nextEnd && !nextStart) {
-    const end = resolveLogTimestamp(nextEnd)
-    let start = resolveLogTimestamp(initialStart)
-
-    if (end.diff(start) <= 0) {
-      const currDiff = Math.abs(resolveLogTimestamp(initialEnd).diff(start, 'minute'))
-      start = end.subtract(currDiff, 'minute')
-    }
-    return [start.toISOString(), nextEnd]
-  } else if (!nextEnd && nextStart) {
-    return [nextStart, initialEnd]
-  } else {
-    return [nextStart, nextEnd]
-  }
-}
-
 /**
  * Adds SQL code hints to logs explorer code editor
  */
@@ -761,15 +740,6 @@ export function checkForLimitClause(query: string) {
 
   const limitClauseRegex = /\b(LIMIT)\b\s+\d+(?=(?:[^']*'[^']*')*[^']*$)/i
   return limitClauseRegex.test(queryWithoutComments)
-}
-
-export function checkForWildcard(query: string) {
-  const queryWithoutComments = query.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//gm, '')
-
-  const queryWithoutCount = queryWithoutComments.replace(/count\(\*\)/gi, '')
-
-  const wildcardRegex = /\*/
-  return wildcardRegex.test(queryWithoutCount)
 }
 
 function getErrorCondition(table: LogsTableName): SafeLogSqlFragment {

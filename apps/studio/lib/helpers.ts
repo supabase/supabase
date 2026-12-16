@@ -110,34 +110,6 @@ export const pluckObjectFields = (model: any, fields: any[]) => {
   return o
 }
 
-/**
- * Returns undefined if the string isn't parse-able
- */
-export const tryParseInt = (str: string) => {
-  try {
-    const int = parseInt(str, 10)
-    return isNaN(int) ? undefined : int
-  } catch (error) {
-    return undefined
-  }
-}
-
-// Used as checker for memoized components
-export const propsAreEqual = (prevProps: any, nextProps: any) => {
-  try {
-    Object.keys(prevProps).forEach((key) => {
-      if (typeof prevProps[key] !== 'function') {
-        if (prevProps[key] !== nextProps[key]) {
-          throw new Error()
-        }
-      }
-    })
-    return true
-  } catch (e) {
-    return false
-  }
-}
-
 export const formatBytes = (
   bytes: any,
   decimals = 2,
@@ -198,11 +170,6 @@ export const detectOS = () => {
   } else {
     return undefined
   }
-}
-
-export const getModKeyLabel = () => {
-  const os = detectOS()
-  return os === 'macos' ? '⌘' : 'Ctrl+'
 }
 
 /**

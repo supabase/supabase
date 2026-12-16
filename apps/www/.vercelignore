@@ -9,7 +9,6 @@ node_modules
 .next/static/chunks/pages/_buildManifest.js
 .next/static/chunks/pages/_ssgManifest.js
 .turbo
-.eslintcache
 
 # Content that shouldn't be bundled into functions
 _blog/**/*.mdx

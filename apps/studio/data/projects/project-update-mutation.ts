@@ -12,12 +12,6 @@ export type ProjectUpdateVariables = {
   name: string
 }
 
-export type ProjectUpdateResponse = {
-  id: number
-  ref: string
-  name: string
-}
-
 export async function updateProject({ ref, name }: ProjectUpdateVariables) {
   const { data, error } = await patch('/platform/projects/{ref}', {
     params: { path: { ref } },

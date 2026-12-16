@@ -25,6 +25,7 @@ export async function GET() {
     '',
     '- [Knowledge Base](https://supabase.com/kb/sitemap.md)',
     '- [Customer Stories](https://supabase.com/customers.md)',
+    '- [Blog](https://supabase.com/blog/llms.txt)',
     '',
     '## Pricing',
     '',

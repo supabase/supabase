@@ -67,10 +67,10 @@
       "passThroughEnv": ["GH_TOKEN", "GITHUB_TOKEN"],
     },
     "build:guides-markdown": {
-      "dependsOn": ["build:federated-content"],
+      // $CodeSample reads the examples/ copy that codegen:examples makes
+      "dependsOn": ["build:federated-content", "codegen:examples"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/examples/prompts/**",
         { "mode": "jit", "globs": ["content/guides/**", "features/docs/generated/**"] },
       ],
       "env": [

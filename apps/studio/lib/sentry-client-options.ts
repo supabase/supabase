@@ -172,6 +172,12 @@ export function buildSentryClientOptions({
     },
     beforeSendMetric(metric) {
       if (!IS_PLATFORM || !hasConsented()) return null
+      // Attributes can carry free text (e.g. a prefilled support subject), so scrub PII/secrets
+      // the same way as breadcrumbs.
+      if (metric.attributes) {
+        const [attributes] = sanitizeArrayOfObjects([metric.attributes])
+        return { ...metric, attributes: attributes as typeof metric.attributes }
+      }
       return metric
     },
     beforeSend(rawEvent, hint) {

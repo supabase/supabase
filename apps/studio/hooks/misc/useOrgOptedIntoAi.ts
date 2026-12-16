@@ -29,16 +29,6 @@ export const getAiOptInLevel = (tags: string[] | undefined): AiOptInLevel => {
 }
 
 /**
- * Determines if the organization has opted into *any* level of AI features (schema or schema_and_log or schema_and_log_and_data).
- * This is primarily for backward compatibility.
- * @returns boolean (true if opted into schema or schema_and_log or schema_and_log_and_data, false otherwise)
- */
-export function useOrgOptedIntoAi(): boolean {
-  const { aiOptInLevel } = useOrgAiOptInLevel()
-  return !IS_PLATFORM || aiOptInLevel !== 'disabled'
-}
-
-/**
  * Determines the organization's specific AI opt-in level and whether schema metadata should be included.
  * @returns Object with aiOptInLevel and includeSchemaMetadata
  */

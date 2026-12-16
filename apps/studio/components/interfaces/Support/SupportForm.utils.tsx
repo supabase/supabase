@@ -1,14 +1,8 @@
 // End of third-party imports
 
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import {
-  DocsSearchResultType as PageType,
-  type DocsSearchResult as Page,
-  type DocsSearchResultSection as PageSection,
-} from 'common'
 import dayjs from 'dayjs'
 import { partition } from 'lodash'
-import { BookIcon, HashIcon, MessageSquareIcon } from 'lucide-react'
 import {
   createLoader,
   createParser,
@@ -17,12 +11,10 @@ import {
   type inferParserType,
   type UseQueryStatesKeysMap,
 } from 'nuqs'
-import { GithubIcon } from 'ui'
 
 import { CATEGORY_OPTIONS, type ExtendedSupportCategories } from './Support.constants'
 import type { Organization } from '@/data/organizations/organizations-query'
 import { getProjectDetail } from '@/data/projects/project-detail-query'
-import { DOCS_URL } from '@/lib/constants'
 
 export const NO_PROJECT_MARKER = 'no-project'
 export const NO_ORG_MARKER = 'no-org'
@@ -68,60 +60,6 @@ export const formatStudioVersion = (commit: { commitSha: string; commitTime: str
       ? 'unknown time'
       : dayjs(commit.commitTime).format('YYYY-MM-DD HH:mm:ss Z')
   return `SHA ${commit.commitSha} deployed at ${formattedTime}`
-}
-
-export function getPageIcon(page: Page) {
-  switch (page.type) {
-    case PageType.Markdown:
-    case PageType.Reference:
-    case PageType.Integration:
-      return <BookIcon strokeWidth={1.5} className="mr-0! w-4! h-4!" />
-    case PageType.GithubDiscussion:
-      return <GithubIcon strokeWidth={1.5} className="mr-0! w-4! h-4!" />
-    default:
-      throw new Error(`Unknown page type '${page.type}'`)
-  }
-}
-
-export function getPageSectionIcon(page: Page) {
-  switch (page.type) {
-    case PageType.Markdown:
-    case PageType.Reference:
-    case PageType.Integration:
-      return <HashIcon strokeWidth={1.5} className="mr-0! w-4! h-4!" />
-    case PageType.GithubDiscussion:
-      return <MessageSquareIcon strokeWidth={1.5} className="mr-0! w-4! h-4!" />
-    default:
-      throw new Error(`Unknown page type '${page.type}'`)
-  }
-}
-
-export function generateLink(pageType: PageType, link: string): string {
-  switch (pageType) {
-    case PageType.Markdown:
-    case PageType.Reference:
-      return `${DOCS_URL}${link}`
-    case PageType.Integration:
-      return `https://supabase.com${link}`
-    case PageType.GithubDiscussion:
-      return link
-    default:
-      throw new Error(`Unknown page type '${pageType}'`)
-  }
-}
-
-export function formatSectionUrl(page: Page, section: PageSection): string {
-  switch (page.type) {
-    case PageType.Markdown:
-    case PageType.GithubDiscussion:
-      return `${generateLink(page.type, page.path)}#${section.slug ?? ''}`
-    case PageType.Reference:
-      return `${generateLink(page.type, page.path)}/${section.slug ?? ''}`
-    case PageType.Integration:
-      return generateLink(page.type, page.path) // Assuming no section slug for Integration pages
-    default:
-      throw new Error(`Unknown page type '${page.type}'`)
-  }
 }
 
 export function getOrgSubscriptionPlan(orgs: Organization[] | undefined, orgSlug: string | null) {
