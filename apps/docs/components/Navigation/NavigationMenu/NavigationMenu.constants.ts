@@ -816,6 +816,10 @@ export const auth: NavMenuConstant = {
           name: 'Phone sign-in',
           url: '/guides/auth/phone-login' as `/${string}`,
           enabled: allAuthProvidersEnabled,
+          items: [
+            { name: 'Enable phone sign-in', url: '/guides/auth/phone-login' },
+            { name: 'Update a phone number', url: '/guides/auth/phone-login/update-phone-number' },
+          ],
         },
 
         {
