@@ -33,7 +33,7 @@ You also need to set up an SMS provider. Each provider has its own configuration
 
 By default, a user can only request an OTP once every <SharedData data="config">auth.rate_limits.otp.period</SharedData> and they expire after <SharedData data="config">auth.rate_limits.otp.validity</SharedData>.
 
-To test phone sign-in without sending SMS, [add test phone numbers with fixed codes](/docs/guides/auth/testing-auth-flows#test-phone-sign-in-with-test-numbers).
+To test phone sign-in without sending SMS, [add test phone numbers with fixed codes](/docs/guides/auth/testing-auth-flows#test-phone-sign-in-with-test-numbers). Test numbers still need an enabled SMS provider, but placeholder credentials work.
 
 ## Signing in with phone OTP
 
@@ -315,5 +315,8 @@ var response = await supabase.Auth.Update(new UserAttributes { Phone = "12345678
 </$Show>
 </Tabs>
 
-The user receives an SMS with a 6-digit pin that you must [verify](#verifying-a-phone-otp) within 60 seconds.
-Use the `phone_change` type when calling `verifyOTP` to update a user’s phone number.
+Auth sends a code to the new number only when phone confirmations are on. Turn on **Enable phone confirmations** on the [Auth Providers page](/dashboard/project/_/auth/providers), or set [`auth.sms.enable_confirmations`](/docs/guides/local-development/cli/config#auth.sms.enable_confirmations) to `true` in your config file for local development.
+
+With confirmations on, the user receives an SMS with a 6-digit pin that you must [verify](#verifying-a-phone-otp) within 60 seconds. Use the `phone_change` type when calling `verifyOTP`. The old number stays on the account until then.
+
+With confirmations off, the new number replaces the old one immediately and Auth sends no code.
