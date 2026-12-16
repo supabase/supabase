@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { RouterContextProvider } from '@tanstack/react-router'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Button, Dialog, DialogContent, DialogTitle, DialogTrigger } from 'ui'
@@ -7,10 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RecoveryReminderController } from './RecoveryReminderController'
 import { profileKeys } from '@/data/profile/keys'
 import { writeRecoveryReminderSnooze } from '@/lib/account-recovery/recovery-reminder'
+import { createTestRouter } from '@/tests/lib/custom-render'
 
 const mock = vi.hoisted(() => ({
   userId: 'controller-user',
   rolloutEnabled: true,
+  suggestionEnabled: false,
+  createdAt: '2020-01-01T00:00:00Z',
   isAuthLoading: false,
   flagsLoaded: true,
   getAssurance: vi.fn(),
@@ -22,10 +26,13 @@ const mock = vi.hoisted(() => ({
 
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
-  useFlag: (name: string) =>
-    name === 'enableAccountRecoveryInterstitial' ? mock.rolloutEnabled : true,
+  useFlag: (name: string) => {
+    if (name === 'enableAccountRecoveryInterstitial') return mock.rolloutEnabled
+    if (name === 'enableAccountSecuritySuggestion') return mock.suggestionEnabled
+    return true
+  },
   useFeatureFlags: () => ({ hasLoaded: mock.flagsLoaded }),
-  useUser: () => (mock.userId ? { id: mock.userId } : null),
+  useUser: () => (mock.userId ? { id: mock.userId, created_at: mock.createdAt } : null),
   useAuth: () => ({
     session: mock.userId ? { user: { id: mock.userId } } : null,
     isLoading: mock.isAuthLoading,
@@ -72,15 +79,22 @@ vi.mock('./RecoveryInterstitial/RecoveryInterstitial', () => ({
 
 function renderController(href = '/organizations') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createTestRouter()
   const createTree = (destination: string) => (
     <QueryClientProvider client={client}>
-      <RecoveryReminderController href={destination}>
-        <input aria-label="Unsaved editor" defaultValue="Unsaved work" />
-      </RecoveryReminderController>
+      <RouterContextProvider router={router}>
+        <RecoveryReminderController href={destination}>
+          <input aria-label="Unsaved editor" defaultValue="Unsaved work" />
+        </RecoveryReminderController>
+      </RouterContextProvider>
     </QueryClientProvider>
   )
   const view = render(createTree(href))
-  return { client, rerender: (destination = href) => view.rerender(createTree(destination)) }
+  return {
+    client,
+    unmount: view.unmount,
+    rerender: (destination = href) => view.rerender(createTree(destination)),
+  }
 }
 const takeover = () => screen.queryByRole('dialog', { name: 'Secure your account' })
 const waitForTakeover = () => screen.findByRole('dialog', { name: 'Secure your account' })
@@ -95,6 +109,8 @@ beforeEach(() => {
   localStorage.clear()
   mock.userId = 'controller-user'
   mock.rolloutEnabled = true
+  mock.suggestionEnabled = false
+  mock.createdAt = '2020-01-01T00:00:00Z'
   mock.isAuthLoading = false
   mock.flagsLoaded = true
   mock.getAssurance.mockResolvedValue({
@@ -232,6 +248,106 @@ describe('RecoveryReminderController', () => {
     rerender()
     await waitFor(() => expect(mock.track).toHaveBeenCalledTimes(2))
     await waitForTakeover()
+  })
+
+  describe('account security suggestion', () => {
+    const suggestionTitle = 'Add a backup sign-in'
+
+    beforeEach(() => {
+      mock.suggestionEnabled = true
+      mock.getUser.mockResolvedValue({
+        data: { user: { identities: [{ provider: 'github' }], email: 'person@example.com' } },
+        error: null,
+      })
+      mock.getStatus.mockResolvedValue({ data: { remaining: 10 }, error: null })
+    })
+
+    it('offers a password for an established account without MFA and remembers dismissal', async () => {
+      mock.getAssurance.mockResolvedValue({
+        data: { currentLevel: 'aal1', nextLevel: 'aal1' },
+        error: null,
+      })
+      mock.listFactors.mockResolvedValue({ data: { all: [] }, error: null })
+      const view = renderController()
+      expect(await screen.findByRole('dialog', { name: suggestionTitle })).toBeInTheDocument()
+      expect(
+        screen.getByText('Keep access to your Supabase account if you lose access to GitHub.')
+      ).toBeInTheDocument()
+      expect(mock.track.mock.calls).toEqual([['backup_sign_in_suggestion_exposed']])
+      const addPassword = screen.getByRole('link', { name: 'Add password' })
+      expect(addPassword).toHaveAttribute('href', '/account/security?securityAction=set-password')
+      fireEvent.click(addPassword, { ctrlKey: true })
+      expect(mock.track.mock.calls).toEqual([
+        ['backup_sign_in_suggestion_exposed'],
+        ['backup_sign_in_add_password_clicked'],
+      ])
+      fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
+      await waitFor(() => expect(screen.getByRole('textbox')).toBeInTheDocument())
+      view.unmount()
+      await settle(renderController().client)
+      expect(screen.queryByRole('dialog', { name: suggestionTitle })).not.toBeInTheDocument()
+    })
+
+    it('closes the suggestion when an identity refresh shows a password was added', async () => {
+      const { client } = renderController()
+      await screen.findByRole('dialog', { name: suggestionTitle })
+      mock.getUser.mockResolvedValue({
+        data: {
+          user: {
+            identities: [{ provider: 'github' }, { provider: 'email' }],
+            email: 'person@example.com',
+          },
+        },
+        error: null,
+      })
+      await act(() => client.invalidateQueries({ queryKey: profileKeys.identities(mock.userId) }))
+      expect(await screen.findByRole('textbox', { name: 'Unsaved editor' })).toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: suggestionTitle })).not.toBeInTheDocument()
+    })
+
+    it('shows the MFA warning when a refresh discovers exhausted codes', async () => {
+      const { client } = renderController()
+      await screen.findByRole('dialog', { name: suggestionTitle })
+      mock.getStatus.mockResolvedValue({ data: { remaining: 0 }, error: null })
+      await act(() => client.invalidateQueries({ queryKey: ['recovery-code-status-query'] }))
+      await waitForTakeover()
+      expect(screen.queryByRole('dialog', { name: suggestionTitle })).not.toBeInTheDocument()
+    })
+
+    it.each(['available', 'blocked'])(
+      'offers the suggestion again after the snooze expires with storage %s',
+      async (storage) => {
+        const { rerender } = renderController()
+        await screen.findByRole('dialog', { name: suggestionTitle })
+        if (storage === 'blocked') {
+          vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new DOMException('Storage is unavailable', 'QuotaExceededError')
+          })
+        }
+
+        fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
+        rerender('/new')
+        await screen.findByRole('textbox', { name: 'Unsaved editor' })
+
+        vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 24 * 60 * 60 * 1000)
+        rerender('/organizations')
+        expect(await screen.findByRole('dialog', { name: suggestionTitle })).toBeInTheDocument()
+      }
+    )
+
+    it.each(['recent account', 'flag off'])('skips the suggestion for %s', async (reason) => {
+      if (reason === 'recent account') mock.createdAt = new Date().toISOString()
+      if (reason === 'flag off') mock.suggestionEnabled = false
+      await settle(renderController().client)
+      expect(screen.queryByRole('dialog', { name: suggestionTitle })).not.toBeInTheDocument()
+    })
+
+    it('gives exhausted codes priority over a password suggestion', async () => {
+      mock.getStatus.mockResolvedValue({ data: { remaining: 0 }, error: null })
+      renderController()
+      await waitForTakeover()
+      expect(screen.queryByRole('dialog', { name: suggestionTitle })).not.toBeInTheDocument()
+    })
   })
 
   it.each([

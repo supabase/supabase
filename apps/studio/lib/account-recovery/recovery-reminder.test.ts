@@ -9,8 +9,10 @@ import {
   getRecoveryReminderSeverity,
   getRemainingRecoveryGap,
   isRecoveryReminderSnoozed,
+  readAccountSecuritySuggestionSnooze,
   readRecoveryReminderSnooze,
   resetRecoveryReminderSession,
+  writeAccountSecuritySuggestionSnooze,
   writeRecoveryReminderSnooze,
 } from './recovery-reminder'
 
@@ -30,24 +32,24 @@ describe('recovery reminder cadence', () => {
     expect(getRecoveryReminderSeverity(gap)).toBe(severity)
     const record = createRecoveryReminderSnooze(gap, NOW)
     expect(record).toEqual({ version: 1, severity, expiresAt: NOW + days * DAY })
-    expect(isRecoveryReminderSnoozed(record, gap, record.expiresAt - 1)).toBe(true)
-    expect(isRecoveryReminderSnoozed(record, gap, record.expiresAt)).toBe(false)
-    expect(isRecoveryReminderSnoozed(record, gap, record.expiresAt + 1)).toBe(false)
+    writeRecoveryReminderSnooze('cadence-user', gap, NOW)
+    expect(isRecoveryReminderSnoozed('cadence-user', gap, record.expiresAt - 1)).toBe(true)
+    expect(isRecoveryReminderSnoozed('cadence-user', gap, record.expiresAt)).toBe(false)
+    expect(isRecoveryReminderSnoozed('cadence-user', gap, record.expiresAt + 1)).toBe(false)
   })
 
   it('lets escalation break a warning snooze', () => {
-    const record = createRecoveryReminderSnooze('missing', NOW)
-    expect(isRecoveryReminderSnoozed(record, 'exhausted', NOW)).toBe(false)
+    writeRecoveryReminderSnooze('escalation-user', 'missing', NOW)
+    expect(isRecoveryReminderSnoozed('escalation-user', 'exhausted', NOW)).toBe(false)
   })
 
   it('keeps a critical snooze when the gap becomes less severe', () => {
-    expect(
-      isRecoveryReminderSnoozed(createRecoveryReminderSnooze('exhausted', NOW), 'missing', NOW)
-    ).toBe(true)
+    writeRecoveryReminderSnooze('critical-user', 'exhausted', NOW)
+    expect(isRecoveryReminderSnoozed('critical-user', 'missing', NOW)).toBe(true)
   })
 
   it('does not snooze without a record', () => {
-    expect(isRecoveryReminderSnoozed(null, 'missing', NOW)).toBe(false)
+    expect(isRecoveryReminderSnoozed('no-record-user', 'missing', NOW)).toBe(false)
   })
 })
 
@@ -94,6 +96,41 @@ describe('recovery reminder storage', () => {
     vi.spyOn(safeLocalStorage, 'removeItem').mockImplementation(() => {})
     clearRecoveryReminderSnooze('blocked-removal')
     expect(readRecoveryReminderSnooze('blocked-removal')).toBeNull()
+  })
+})
+
+describe('account security suggestion snooze', () => {
+  it('snoozes for 30 days without affecting the recovery codes reminder', () => {
+    writeAccountSecuritySuggestionSnooze('suggestion-user', NOW)
+    expect(isRecoveryReminderSnoozed('suggestion-user', 'password', NOW + 30 * DAY - 1)).toBe(true)
+    expect(isRecoveryReminderSnoozed('suggestion-user', 'password', NOW + 30 * DAY)).toBe(false)
+    expect(readRecoveryReminderSnooze('suggestion-user')).toBeNull()
+
+    writeRecoveryReminderSnooze('codes-user', 'missing', NOW)
+    writeAccountSecuritySuggestionSnooze('codes-user', NOW)
+    clearRecoveryReminderSnooze('codes-user')
+    expect(readRecoveryReminderSnooze('codes-user')).toBeNull()
+    expect(readAccountSecuritySuggestionSnooze('codes-user')).not.toBeNull()
+  })
+
+  it('uses memory if writes are unavailable until the session resets', () => {
+    vi.spyOn(safeLocalStorage, 'setItem').mockImplementation(() => {})
+    const record = writeAccountSecuritySuggestionSnooze('blocked-suggestion', NOW)
+    expect(readAccountSecuritySuggestionSnooze('blocked-suggestion')).toEqual(record)
+    resetRecoveryReminderSession('blocked-suggestion')
+    expect(readAccountSecuritySuggestionSnooze('blocked-suggestion')).toBeNull()
+  })
+})
+
+describe('recovery reminder snooze by gap', () => {
+  it('checks the snooze that belongs to the gap', () => {
+    writeAccountSecuritySuggestionSnooze('candidate-user')
+    expect(isRecoveryReminderSnoozed('candidate-user', 'password')).toBe(true)
+    expect(isRecoveryReminderSnoozed('candidate-user', 'missing')).toBe(false)
+
+    writeRecoveryReminderSnooze('candidate-user-2', 'missing')
+    expect(isRecoveryReminderSnoozed('candidate-user-2', 'missing')).toBe(true)
+    expect(isRecoveryReminderSnoozed('candidate-user-2', 'password')).toBe(false)
   })
 })
 
