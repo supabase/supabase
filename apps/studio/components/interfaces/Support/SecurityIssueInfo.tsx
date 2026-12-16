@@ -83,12 +83,12 @@ export function SecurityIssueInfo({ form, category }: SecurityIssueInfoProps) {
       )}
 
       {securityIssueType === 'Pentest' && (
-        <Admonition type="default" title="You do not need our approval to test your own project">
+        <Admonition type="default" title="Send this notice before you start the test">
           Read our{' '}
           <InlineLink href="https://supabase.com/docs/guides/security/security-testing">
             security testing policy
           </InlineLink>{' '}
-          before you start.
+          to see what you can test.
         </Admonition>
       )}
     </div>

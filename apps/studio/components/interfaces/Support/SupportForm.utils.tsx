@@ -40,6 +40,18 @@ export function formatSubject({
   return subject
 }
 
+// General security questions go to Support for triage, so they keep the "Others" type
+export function formatCategory({
+  category,
+  securityIssueType,
+}: {
+  category: ExtendedSupportCategories
+  securityIssueType?: string
+}): ExtendedSupportCategories {
+  if (category === 'Security' && securityIssueType === 'Other') return 'Others'
+  return category
+}
+
 export function canAllowSupportAccess(
   category: ExtendedSupportCategories | undefined,
   projectRef: string

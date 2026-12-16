@@ -1092,6 +1092,57 @@ describe('SupportFormPage', () => {
     expect(submitSpy.mock.calls[0]?.[0]).not.toHaveProperty('securityIssueType')
   }, 10_000)
 
+  test('submits a general security question with the Others category so Support can triage it', async () => {
+    const submitSpy = vi.fn()
+
+    addAPIMock({
+      method: 'post',
+      path: '/platform/feedback/send',
+      response: async ({ request }) => {
+        submitSpy(await request.json())
+        return HttpResponse.json<SendFeedbackResponse>({ result: 'ok' })
+      },
+    })
+
+    renderSupportFormPage()
+
+    await waitFor(
+      () => {
+        expect(getOrganizationSelector(screen)).toHaveTextContent('Organization 1')
+      },
+      { timeout: 5_000 }
+    )
+
+    await selectCategoryOption(screen, 'Security issue')
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Select a security issue type' }))
+    await userEvent.click(
+      await screen.findByRole('option', {
+        name: (accessibleName) =>
+          accessibleName.toLowerCase().startsWith('other security question'),
+      })
+    )
+
+    const summaryField = getSummaryField(screen)
+    await userEvent.clear(summaryField)
+    await userEvent.paste('Are backups encrypted?')
+
+    const messageField = getMessageField(screen)
+    await userEvent.clear(messageField)
+    await userEvent.paste('We need this for our compliance review')
+
+    await userEvent.click(getSubmitButton(screen))
+
+    await waitFor(() => {
+      expect(submitSpy).toHaveBeenCalledTimes(1)
+    })
+
+    expect(submitSpy.mock.calls[0]?.[0]).toMatchObject({
+      subject: '[Security: Other] Are backups encrypted?',
+      category: 'Others',
+    })
+  }, 10_000)
+
   test('does not submit a security ticket without a security issue type', async () => {
     const submitSpy = vi.fn()
 

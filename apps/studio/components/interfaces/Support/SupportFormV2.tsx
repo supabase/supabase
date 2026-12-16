@@ -32,6 +32,7 @@ import type { SupportFormActions, SupportFormState } from './SupportForm.state'
 import {
   canAllowSupportAccess,
   formatMessage,
+  formatCategory,
   formatSubject,
   formatStudioVersion,
   getOrgSubscriptionPlan,
@@ -174,6 +175,7 @@ export const SupportFormV2 = ({ form, initialError, state, dispatch }: SupportFo
         values.category === SupportCategories.PROBLEM && selectedLibrary !== undefined
           ? selectedLibrary.key
           : '',
+      category: formatCategory(values),
       subject: formatSubject(values),
       message: formatMessage({
         message: values.message,
