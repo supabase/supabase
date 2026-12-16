@@ -181,6 +181,12 @@ make_deploy() { # <dir> [conflict]
     # data dirs with sentinels (must never be touched)
     mkdir -p "$d/volumes/db/data" "$d/volumes/storage"
     printf 'DBDATA\n' > "$d/volumes/db/data/keep.txt"
+    # what utils/upgrade-pg17.sh leaves in volumes/db: the old data directory,
+    # the cached upgrade tarball, and data_migration after a failed run
+    mkdir -p "$d/volumes/db/data.bak.pg15" "$d/volumes/db/data_migration"
+    printf 'PG15DATA\n'  > "$d/volumes/db/data.bak.pg15/keep.txt"
+    printf 'MIGRATION\n' > "$d/volumes/db/data_migration/keep.txt"
+    printf 'TARBALL\n'   > "$d/volumes/db/pg17_upgrade_bin_17.6.1.063.tar.gz"
     printf 'OBJ\n'    > "$d/volumes/storage/keep.txt"
     # user adds a line to kong (upstream unchanged -> clean merge, must survive)
     printf 'user added line\n' >> "$d/volumes/api/kong.yml"
@@ -247,6 +253,9 @@ if ls backups/*.tgz >/dev/null 2>&1; then
     assert_file_contains        "$WORK/bk.list" ".env"            "backup includes .env"
     assert_file_missing_pattern "$WORK/bk.list" "volumes/db/data" "backup excludes db data dir"
     assert_file_missing_pattern "$WORK/bk.list" "volumes/storage" "backup excludes storage dir"
+    assert_file_missing_pattern "$WORK/bk.list" "data.bak.pg15"    "backup excludes the old data dir kept by upgrade-pg17.sh"
+    assert_file_missing_pattern "$WORK/bk.list" "data_migration"   "backup excludes the pg17 migration dir"
+    assert_file_missing_pattern "$WORK/bk.list" "pg17_upgrade_bin" "backup excludes the pg17 upgrade tarball"
     assert_file_missing_pattern "$WORK/bk.list" "backups/"        "backup excludes backups dir"
 else
     bad "no backup archive"

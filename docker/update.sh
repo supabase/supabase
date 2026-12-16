@@ -432,9 +432,14 @@ take_backup() {
     mkdir -p backups
     _backup="backups/pre-update-$(date +%Y%m%d-%H%M%S).tgz"
     log "Backing up current configuration to $_backup (excluding data directories)"
+    # data.bak.pg15, data_migration and pg17_upgrade_bin_*.tar.gz are left in
+    # volumes/db by utils/upgrade-pg17.sh: the old database and the upgrade binaries.
     tar czf "$_backup" \
         --exclude='./backups' \
         --exclude='./volumes/db/data' \
+        --exclude='./volumes/db/data.bak.pg15' \
+        --exclude='./volumes/db/data_migration' \
+        --exclude='./volumes/db/pg17_upgrade_bin_*.tar.gz' \
         --exclude='./volumes/storage' \
         . 2>/dev/null || warn "Backup archive reported errors; review $_backup before relying on it."
     warn "This does NOT back up your database. Back it up separately before updating."
