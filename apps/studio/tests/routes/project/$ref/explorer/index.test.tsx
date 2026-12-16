@@ -7,6 +7,7 @@ import { renderRoute } from '@/tests/lib/route-render'
 const mocks = vi.hoisted(() => ({
   activatePinnedTab: vi.fn(),
   assistantSnapshot: vi.fn(),
+  renderStartPage: vi.fn(),
   restoreDraft: vi.fn(),
   setLastVisitedExplorerTab: vi.fn(),
   useDashboardHistory: vi.fn(),
@@ -22,7 +23,10 @@ vi.mock('@/components/interfaces/Explorer/hooks', () => ({
 }))
 
 vi.mock('@/components/interfaces/Explorer/ExplorerHomeTab', () => ({
-  ExplorerHomeTab: () => <div>Explorer home</div>,
+  ExplorerHomeTab: () => {
+    mocks.renderStartPage()
+    return <div>Explorer home</div>
+  },
   ExplorerHomeLoading: () => <div>Checking last tab</div>,
 }))
 
@@ -95,6 +99,20 @@ describe('/project/$ref/explorer', () => {
     )
     expect(router.history.length).toBe(1)
     expect(mocks.activatePinnedTab).not.toHaveBeenCalled()
+  })
+
+  // The start page opens a new query as soon as it renders for people who start on one,
+  // so showing it mid-redirect left a stray "Run SQL" tab behind on every visit
+  it('holds the start page back while it returns to the last visited tab', async () => {
+    mocks.restoreDraft.mockReturnValue(true)
+    mockHistory({ type: 'query', id: 'query-1' })
+
+    const { router } = await renderExplorer()
+
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/project/default/explorer/query/query-1')
+    )
+    expect(mocks.renderStartPage).not.toHaveBeenCalled()
   })
 
   it('falls back to Home and forgets the entry when the query draft is gone', async () => {

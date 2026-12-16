@@ -27,13 +27,13 @@ const ONBOARDING_STEPS: Array<{
     Wireframe: RunSqlWireframe,
     title: 'Run SQL',
     description:
-      'Run any SQL on your database, just like in the SQL Editor. You can also query your logs and chart the results.',
+      'Run any SQL on your database, just like in the SQL Editor. Your snippets are here too, and you can query your logs and chart the results.',
   },
   {
     Wireframe: NotebooksWireframe,
     title: 'Notebooks',
     description:
-      'Snippets have evolved into notebooks. Combine multiple queries with markdown notes for you, your team, or Assistant to run later.',
+      'Combine multiple queries with markdown notes for you, your team, or Assistant to run later.',
   },
   {
     Wireframe: ChatWireframe,

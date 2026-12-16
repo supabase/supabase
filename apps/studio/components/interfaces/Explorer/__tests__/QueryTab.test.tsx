@@ -8,10 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ExplorerQueryTab } from '../ExplorerQueryTab'
 import { projectKeys } from '@/data/projects/keys'
 import type { ReadReplicasData } from '@/data/read-replicas/replicas-query'
+import { type ProfileContextType } from '@/lib/profile'
 import { explorerQueryState } from '@/state/explorer-query'
+import { SqlEditorSaveCoordinatorProvider } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { createTabId, createTabsState, TabsStateContext } from '@/state/tabs'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
+import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 import { setupSqlEditorMocks } from '@/tests/lib/sql-editor-test-utils'
 
 const testContext = vi.hoisted(() => ({
@@ -160,12 +163,18 @@ vi.mock('../QueryEditor/QueryResultChart', () => ({
   QueryResultChart: () => <div>Chart results</div>,
 }))
 
-const renderQueryTab = (tabsState = createTabsState('default'), queryClient?: QueryClient) =>
+const renderQueryTab = (
+  tabsState = createTabsState('default'),
+  queryClient?: QueryClient,
+  profileContext?: ProfileContextType
+) =>
   customRender(
     <TabsStateContext.Provider value={tabsState}>
-      <ExplorerQueryTab />
+      <SqlEditorSaveCoordinatorProvider>
+        <ExplorerQueryTab />
+      </SqlEditorSaveCoordinatorProvider>
     </TabsStateContext.Provider>,
-    { queryClient }
+    { queryClient, profileContext }
   )
 
 /**
@@ -253,6 +262,37 @@ beforeEach(() => {
 
 afterEach(() => explorerQueryState.flushPendingPersistence())
 
+describe('QueryTab save as snippet', () => {
+  // The draft only exists in this browser, so it must not be dropped until its SQL is a
+  // snippet that is being saved
+  it('turns a database draft into a saved snippet and closes the draft', async () => {
+    createDraft({ _tag: 'database' }, 'select * from orders')
+    const saves: unknown[] = []
+    addAPIMock({
+      method: 'put',
+      path: '/platform/projects/:ref/content',
+      response: async ({ request }) => {
+        const payload = (await request.json()) as { id: string }
+        saves.push(payload)
+        return HttpResponse.json({ id: payload.id })
+      },
+    })
+
+    renderQueryTab(
+      createTabsState('default'),
+      createWarmProjectQueryClient(),
+      createMockProfileContext()
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Save query' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Save as snippet' }))
+
+    await waitFor(() => expect(saves).toHaveLength(1), { timeout: 3000 })
+    expect(saves[0]).toMatchObject({ type: 'sql', content: { sql: 'select * from orders' } })
+    await waitFor(() => expect(explorerQueryState.drafts['query-test']).toBeUndefined())
+  })
+})
+
 describe('QueryTab execution', () => {
   it('keeps loading while dynamic route parameters are unavailable', () => {
     testContext.params = {}
@@ -260,7 +300,25 @@ describe('QueryTab execution', () => {
     renderQueryTab()
 
     expect(screen.getByRole('status', { name: 'Loading query' })).toBeInTheDocument()
-    expect(screen.queryByText('Query draft not found')).not.toBeInTheDocument()
+  })
+
+  // A draft lives in one browser's storage, so its tab can outlive it. Refreshing on such a
+  // tab used to stop on a dead page; it should close the tab and go back to Explorer.
+  it('closes the tab and returns to Explorer when the draft is no longer in this browser', async () => {
+    const tabsState = createTabsState('default')
+    const tabId = createTabId('query', { id: 'query-test' })
+    tabsState.addTab({
+      id: tabId,
+      type: 'query',
+      label: 'Run SQL',
+      metadata: { queryId: 'query-test' },
+      isPreview: false,
+    })
+
+    const { router } = renderQueryTab(tabsState)
+
+    await waitFor(() => expect(tabsState.hasTab(tabId)).toBe(false))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/project/default/explorer'))
   })
 
   it('auto-runs a draft created with autoRun, then clears the flag', async () => {
@@ -469,7 +527,9 @@ describe('QueryTab execution', () => {
     testContext.params = { ref: 'default', id: 'query-test-2' }
     rerender(
       <TabsStateContext.Provider value={createTabsState('default')}>
-        <ExplorerQueryTab />
+        <SqlEditorSaveCoordinatorProvider>
+          <ExplorerQueryTab />
+        </SqlEditorSaveCoordinatorProvider>
       </TabsStateContext.Provider>
     )
 

@@ -71,7 +71,7 @@ export const DashboardSettingsToggles = () => {
             <FormItemLayout
               isReactForm={false}
               label="Explorer startup"
-              description="Choose how Explorer opens."
+              description="Choose how Explorer opens. Until you choose, projects with snippets open to a SQL query."
               layout="flex-row-reverse"
             >
               <Select
@@ -83,7 +83,7 @@ export const DashboardSettingsToggles = () => {
                 disabled={!isReady}
               >
                 <SelectTrigger aria-label="Explorer startup">
-                  <SelectValue />
+                  <SelectValue placeholder="Depends on project" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="home">Start page</SelectItem>

@@ -1,10 +1,20 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LOCAL_STORAGE_KEYS } from 'common'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { ExplorerPreferencesDropdown } from './ExplorerPreferencesDropdown'
 import { customRender } from '@/tests/lib/custom-render'
+import { addAPIMock } from '@/tests/lib/msw'
+
+// With no saved preference, the start page depends on whether the project has snippets
+beforeEach(() =>
+  addAPIMock({
+    method: 'get',
+    path: '/platform/projects/:ref/content/count',
+    response: { private: 0, shared: 0, favorites: 0 },
+  })
+)
 
 afterEach(() => localStorage.clear())
 

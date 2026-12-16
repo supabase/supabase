@@ -8,14 +8,12 @@ import {
   DropdownMenuTrigger,
 } from 'ui'
 
-import {
-  explorerHomeSchema,
-  useExplorerPreferences,
-} from '@/components/interfaces/Account/Preferences/useExplorerPreferences'
+import { explorerHomeSchema } from '@/components/interfaces/Account/Preferences/useExplorerPreferences'
+import { useExplorerHome } from '@/components/interfaces/Explorer/useExplorerHome'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 
 export const ExplorerPreferencesDropdown = () => {
-  const { home, setHome, isReady } = useExplorerPreferences()
+  const { home, setHome, isReady } = useExplorerHome()
 
   return (
     <DropdownMenu>

@@ -8,7 +8,8 @@ export const explorerHomeSchema = z.enum(['home', 'query'])
 export type ExplorerHome = z.infer<typeof explorerHomeSchema>
 
 const preferencesSchema = z.object({
-  home: explorerHomeSchema.catch('home'),
+  // Unset until the user picks one, so the default can follow the project (`useExplorerHome`)
+  home: explorerHomeSchema.optional().catch(undefined),
   hasCompletedOnboarding: z.boolean().catch(false),
 })
 const accountsSchema = z.record(z.unknown())
