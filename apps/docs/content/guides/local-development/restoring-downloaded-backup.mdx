@@ -44,7 +44,7 @@ To restore the backup into a new local database, run these steps from your proje
    1. Find the Postgres group ID with `docker run --rm --entrypoint id supabase/postgres:YOUR_POSTGRES_VERSION -g postgres`. If your runtime remaps container IDs, use the corresponding group ID on the host.
    2. Set the file's group with `chgrp YOUR_GROUP_ID db_cluster-YOUR_DATE.backup`. You might need administrator privileges to change the group. Run `chmod 640 db_cluster-YOUR_DATE.backup` to allow group reads and block access for everyone else.
 
-   The backup holds production data. Keep it out of version control and delete the extracted file when you no longer need it.
+   The backup holds production data. Keep it out of version control. After you verify the restore, delete the extracted file if you no longer need it.
 
 2. Stop and delete any local database that already exists. Skip this step if you have never started a local stack in this project.
 
@@ -89,7 +89,7 @@ To confirm the restore:
    psql 'postgresql://postgres:postgres@localhost:54322/postgres' -c 'select count(*) from YOUR_TABLE;'
    ```
 
-2. Compare the result with a row count recorded for the same backup snapshot, if you have one. If you don't know the count, query for specific records that you know were present at the time of the backup and check that their values match.
+2. Compare the result with a row count recorded for the same backup snapshot, if you have one. If you don't know the count, query for specific records that you know were present at the time of the backup and check that their values match. If the table has a `created_at` column, you can also run `select max(created_at) from YOUR_TABLE;` and compare the result with the latest timestamp you expect from the backup.
 
 If the connection is refused, check `db.port` in your config file and confirm that the database container is running. To investigate a failed restore, read the database container's log, replacing `YOUR_PROJECT_ID` with `project_id` from the same config file:
 
