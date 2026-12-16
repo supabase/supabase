@@ -369,8 +369,8 @@ describe('ReplicationPipelineLayout', () => {
     await user.click(save)
 
     if (status === 'started') {
-      const confirmation = await screen.findByRole('dialog', {
-        name: 'Save changes and restart pipeline?',
+      const confirmation = await screen.findByRole('alertdialog', {
+        name: 'Restart pipeline',
       })
       expect(updates).toHaveLength(0)
       await user.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
@@ -378,8 +378,8 @@ describe('ReplicationPipelineLayout', () => {
       expect(dataset).toHaveValue('analytics_renamed')
 
       await user.click(save)
-      const reopened = await screen.findByRole('dialog', {
-        name: 'Save changes and restart pipeline?',
+      const reopened = await screen.findByRole('alertdialog', {
+        name: 'Restart pipeline',
       })
       await user.click(within(reopened).getByRole('button', { name: 'Save and restart' }))
     } else {

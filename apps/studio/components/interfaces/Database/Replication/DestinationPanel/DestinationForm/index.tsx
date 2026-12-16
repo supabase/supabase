@@ -5,9 +5,23 @@ import { AnimatePresence, motion } from 'motion/react'
 import { RefObject, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Button, cn, DialogSectionSeparator, Form, SheetFooter, SheetSection } from 'ui'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  cn,
+  DialogSectionSeparator,
+  Form,
+  SheetFooter,
+  SheetSection,
+} from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
-import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 import * as z from 'zod'
 
 import { PipelineConnectionSection } from '../../CreatePipeline/PipelineConnectionSection'
@@ -770,18 +784,30 @@ export const DestinationForm = ({
               Save changes
             </Button>
           </FloatingActionBar>
-          <ConfirmationModal
-            size="small"
-            variant="warning"
-            visible={showRestartConfirmation}
-            title="Save changes and restart pipeline?"
-            description="Replication pauses while the pipeline restarts."
-            confirmLabel="Save and restart"
-            loading={isSaving}
-            disabled={isSubmitDisabled || isSubmitting}
-            onCancel={() => setShowRestartConfirmation(false)}
-            onConfirm={() => void form.handleSubmit((data) => onSubmit(data, true))()}
-          />
+          <AlertDialog open={showRestartConfirmation} onOpenChange={setShowRestartConfirmation}>
+            <AlertDialogContent size="tiny">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Restart pipeline</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Saving these changes restarts the pipeline. Replication pauses during the restart.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  variant="warning"
+                  loading={isSaving}
+                  disabled={isSubmitDisabled || isSubmitting}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    void form.handleSubmit((data) => onSubmit(data, true))()
+                  }}
+                >
+                  Save and restart
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <SettingsNavigationGuard isDirty={isDirty} isSaving={isSubmitting || isSaving} />
         </>
       ) : (
