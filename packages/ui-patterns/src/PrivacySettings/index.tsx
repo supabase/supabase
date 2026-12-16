@@ -82,13 +82,12 @@ export const PrivacySettings = ({
       category.services.map((service) => ({ serviceId: service.id, status: checked }))
     )
 
+  useEffect(() => {
+    setIsUsVisitor(isUSCountry(readVisitorCountry(document.cookie)))
+  }, [])
+
   const handleOpenChange = (open: boolean) => {
-    if (open) {
-      const country = readVisitorCountry(document.cookie)
-      setIsUsVisitor(isUSCountry(country))
-    } else {
-      setCategoryChoices(new Map())
-    }
+    if (!open) setCategoryChoices(new Map())
     setIsOpen(open)
   }
 

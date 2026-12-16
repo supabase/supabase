@@ -93,6 +93,16 @@ describe('PrivacySettings', () => {
     expect(screen.queryByText(/allow sale and sharing/i)).not.toBeInTheDocument()
   })
 
+  it('keeps the US modal when the country cookie expires after the label renders', async () => {
+    document.cookie = '_sb_country=US'
+    const user = userEvent.setup()
+    render(<PrivacySettings>Privacy</PrivacySettings>)
+    document.cookie = '_sb_country=; max-age=0'
+    await user.click(screen.getByRole('button', { name: 'Privacy' }))
+
+    expect(screen.getByRole('heading', { name: 'Your privacy choices' })).toBeInTheDocument()
+  })
+
   it('keeps per-category settings for non-US visitors', async () => {
     document.cookie = '_sb_country=DE'
     const user = await openModal()
