@@ -633,6 +633,11 @@ export const SocialSignInItems: Array<Partial<NavMenuSection>> = [
     url: '/guides/auth/social-sign-in/auth-bitbucket',
   },
   {
+    name: 'Claude',
+    icon: '/docs/img/icons/agent-claude-icon',
+    url: '/guides/auth/social-sign-in/auth-claude',
+  },
+  {
     name: 'Discord',
     icon: '/docs/img/icons/discord-icon',
     url: '/guides/auth/social-sign-in/auth-discord',
