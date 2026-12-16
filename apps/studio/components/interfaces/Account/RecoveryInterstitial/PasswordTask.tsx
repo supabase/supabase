@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from 'ui'
 
-import { AddPasswordModal } from '../Preferences/AddPasswordModal'
+import { AddPasswordModal } from '../AddPasswordModal'
 import { RecoveryTaskRow } from './RecoveryTaskRow'
 
 export const PasswordTask = ({
