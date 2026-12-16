@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -65,21 +65,58 @@ function renderScreen(props: Partial<Parameters<typeof CliLoginScreen>[0]> = {})
   return { ...result, navigate }
 }
 
+function clickAuthorize() {
+  fireEvent.click(screen.getByRole('button', { name: 'Authorize' }))
+}
+
 describe('CliLoginScreen', () => {
-  test('creates a session and routes to the device code', async () => {
+  test('creates no token until Authorize is clicked, then creates one and routes to the code', async () => {
     createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
     const { navigate } = renderScreen()
 
-    await waitFor(() => {
-      expect(createCliLoginSessionMock).toHaveBeenCalledWith(
-        'session-test',
-        'public-key-test',
-        'local-dev'
-      )
-    })
+    expect(await screen.findByRole('button', { name: 'Authorize' })).toBeInTheDocument()
+    expect(screen.getByText('Full access to every organization')).toBeInTheDocument()
+    expect(screen.getByText('Never')).toBeInTheDocument()
+    expect(createCliLoginSessionMock).not.toHaveBeenCalled()
+
+    clickAuthorize()
+
     await waitFor(() => {
       expect(navigate).toHaveBeenCalledWith('/cli/login?device_code=ABCDEFGH')
     })
+    expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
+    expect(createCliLoginSessionMock).toHaveBeenCalledWith(
+      'session-test',
+      'public-key-test',
+      'local-dev'
+    )
+  })
+
+  test('sends one request when Authorize is clicked twice', async () => {
+    createCliLoginSessionMock.mockImplementation(() => new Promise(() => {}))
+    renderScreen()
+
+    const authorize = await screen.findByRole('button', { name: 'Authorize' })
+    fireEvent.click(authorize)
+    fireEvent.click(authorize)
+
+    expect(await screen.findByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
+    expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
+  })
+
+  test('retries after a failed request when Try again is clicked', async () => {
+    createCliLoginSessionMock
+      .mockRejectedValueOnce(new Error('Session expired'))
+      .mockResolvedValueOnce({ nonce: 'ABCDEFGH12345678' })
+    const { navigate } = renderScreen()
+
+    clickAuthorize()
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+
+    await waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/cli/login?device_code=ABCDEFGH')
+    })
+    expect(createCliLoginSessionMock).toHaveBeenCalledTimes(2)
   })
 
   test('renders ready state with verification code and copy control', async () => {
@@ -121,11 +158,12 @@ describe('CliLoginScreen', () => {
     expect(screen.getByText(/session_id/)).toBeInTheDocument()
   })
 
-  test('renders creation error state in the card', async () => {
+  test('renders the creation error in the card', async () => {
     createCliLoginSessionMock.mockRejectedValue(new Error('Session expired'))
     renderScreen()
+    clickAuthorize()
 
-    expect(await screen.findByText('Unable to create CLI sign-in')).toBeInTheDocument()
+    expect(await screen.findByText(/No token was created/)).toBeInTheDocument()
     expect(screen.getByText(/Session expired/)).toBeInTheDocument()
   })
 
@@ -136,13 +174,14 @@ describe('CliLoginScreen', () => {
       statusCode: 403,
     })
     renderScreen()
+    clickAuthorize()
 
-    expect(await screen.findByText('Unable to create CLI sign-in')).toBeInTheDocument()
+    expect(await screen.findByText(/No token was created/)).toBeInTheDocument()
     expect(screen.getByText(/User can have up to 20 personal access tokens/)).toBeInTheDocument()
     expect(screen.queryByText(/Unknown error/)).not.toBeInTheDocument()
   })
 
-  test('POSTs once and still navigates after the parent re-renders during an in-flight POST', async () => {
+  test('sends one request and still navigates after the parent re-renders mid-request', async () => {
     // Resolve manually so we can inject a re-render while the POST is in flight.
     let resolveSession: (value: { nonce: string }) => void = () => {}
     createCliLoginSessionMock.mockImplementation(
@@ -152,14 +191,12 @@ describe('CliLoginScreen', () => {
         })
     )
     const { rerender, navigate: initialNavigate } = renderScreen()
+    clickAuthorize()
 
     await waitFor(() => {
       expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
     })
 
-    // Parent re-renders mid-POST with a brand-new navigate ref. This was the
-    // production hang: the cleanup would invalidate the success handler and
-    // the ref guard would skip the retry, leaving the screen on the loader.
     const laterNavigate = vi.fn()
     rerender(
       <CliLoginScreen
@@ -180,7 +217,7 @@ describe('CliLoginScreen', () => {
     expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
   })
 
-  test('still navigates when an effect dependency changes during an in-flight POST', async () => {
+  test('still navigates when a prop changes mid-request', async () => {
     let resolveSession: (value: { nonce: string }) => void = () => {}
     createCliLoginSessionMock.mockImplementation(
       () =>
@@ -189,6 +226,7 @@ describe('CliLoginScreen', () => {
         })
     )
     const { rerender, navigate } = renderScreen()
+    clickAuthorize()
 
     await waitFor(() => {
       expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
@@ -221,6 +259,7 @@ describe('CliLoginScreen', () => {
         })
     )
     const { rerender, navigate } = renderScreen()
+    clickAuthorize()
 
     await waitFor(() => {
       expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
@@ -235,6 +274,7 @@ describe('CliLoginScreen', () => {
         navigate={navigate}
       />
     )
+    clickAuthorize()
 
     await waitFor(() => {
       expect(createCliLoginSessionMock).toHaveBeenCalledTimes(2)
@@ -255,6 +295,7 @@ describe('CliLoginScreen', () => {
     test('tracks the session once it is created, as an existing account', async () => {
       createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
       const { navigate } = renderScreen({ sessionId: loginSessionId })
+      clickAuthorize()
 
       await waitFor(() => expect(navigate).toHaveBeenCalled())
       expect(track).toHaveBeenCalledTimes(1)
@@ -276,6 +317,7 @@ describe('CliLoginScreen', () => {
         }
         createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
         const { navigate } = renderScreen({ sessionId: loginSessionId })
+        clickAuthorize()
 
         await waitFor(() => expect(navigate).toHaveBeenCalled())
         expect(track).toHaveBeenCalledWith('cli_login_session_created', {
@@ -289,6 +331,7 @@ describe('CliLoginScreen', () => {
       mockUser.current = { created_at: '' }
       createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
       const { navigate } = renderScreen({ sessionId: loginSessionId })
+      clickAuthorize()
 
       await waitFor(() => expect(navigate).toHaveBeenCalled())
       expect(track).toHaveBeenCalledWith('cli_login_session_created', {
@@ -299,8 +342,9 @@ describe('CliLoginScreen', () => {
     test('sends nothing when the session request fails', async () => {
       createCliLoginSessionMock.mockRejectedValue(new Error('Session expired'))
       renderScreen()
+      clickAuthorize()
 
-      expect(await screen.findByText('Unable to create CLI sign-in')).toBeInTheDocument()
+      expect(await screen.findByText(/No token was created/)).toBeInTheDocument()
       expect(track).not.toHaveBeenCalled()
     })
 
@@ -314,6 +358,7 @@ describe('CliLoginScreen', () => {
         const loginSessionProperties = expected ? { loginSessionId: sessionId } : {}
         createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
         const { navigate, rerender } = renderScreen({ sessionId })
+        clickAuthorize()
 
         await waitFor(() => expect(navigate).toHaveBeenCalled())
         expect(track).toHaveBeenCalledWith('cli_login_session_created', {

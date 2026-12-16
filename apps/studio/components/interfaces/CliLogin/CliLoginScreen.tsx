@@ -1,13 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import { useUser } from 'common'
-import { TerminalIcon } from 'lucide-react'
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { TerminalIcon, TriangleAlertIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, Card, CardContent } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { CliLoginSteps, type CliLoginStep } from './CliLoginSteps'
 import {
-  InterstitialAccountRow,
   InterstitialLayout,
   LogoBox,
   LogoPair,
@@ -16,6 +16,7 @@ import {
 import CopyButton from '@/components/ui/CopyButton'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { createCliLoginSession } from '@/data/cli/login'
+import { useLatest } from '@/hooks/misc/useLatest'
 import { useProfile } from '@/lib/profile'
 import { useTrack } from '@/lib/telemetry/track'
 
@@ -70,8 +71,16 @@ function getLoginSessionProperties(sessionId: string | undefined) {
   return sessionId && LOGIN_SESSION_ID_PATTERN.test(sessionId) ? { loginSessionId: sessionId } : {}
 }
 
+const PRIMARY_ACTION_LABEL = {
+  authorize: 'Authorize',
+  authorizing: 'Authorizing...',
+  error: 'Try again',
+} as const
+
 type CliLoginStatus =
   | { _tag: 'loading' }
+  | { _tag: 'authorize' }
+  | { _tag: 'authorizing' }
   | { _tag: 'ready'; deviceCode: string }
   | { _tag: 'missing-params'; missingParameters: string[] }
   | { _tag: 'error'; message?: string }
@@ -82,7 +91,7 @@ export const CliLoginScreen = ({
   publicKey,
   tokenName,
   deviceCode,
-  navigate: navigateProp,
+  navigate,
 }: {
   isLoggedIn: boolean
   sessionId?: string
@@ -96,20 +105,13 @@ export const CliLoginScreen = ({
   const track = useTrack()
   const [status, setStatus] = useState<CliLoginStatus>({ _tag: 'loading' })
   const startedForSessionIdRef = useRef<string | undefined>(undefined)
-  // Keep navigate out of the effect deps so changing the prop never re-triggers it.
-  const navigate = useEffectEvent(navigateProp)
+  const navigateRef = useLatest(navigate)
   const displayName = profile?.primary_email ?? profile?.username
 
   const getAccountProperties = () => {
     const isNewAccount = isRecentlyCreated(user?.created_at)
     return isNewAccount === undefined ? {} : { isNewAccount }
   }
-  const trackSessionCreated = useEffectEvent((createdSessionId: string | undefined) =>
-    track('cli_login_session_created', {
-      ...getAccountProperties(),
-      ...getLoginSessionProperties(createdSessionId),
-    })
-  )
   // The code view's URL has no session_id, so read the session this screen created.
   const trackCodeCopied = (copyMethod: 'button' | 'selection') =>
     track('cli_login_code_copied', {
@@ -135,36 +137,41 @@ export const CliLoginScreen = ({
       return
     }
 
-    // Guard against re-render loops triggered by unstable deps (e.g. a new
-    // `navigate` reference on each parent render) firing the POST more than
-    // once per session_id. Without this, the dashboard creates several
-    // identical access tokens before navigating to the device_code view.
+    // A request already sent for this session owns the status until it settles.
     if (startedForSessionIdRef.current === sessionId) return
-    startedForSessionIdRef.current = sessionId
+    startedForSessionIdRef.current = undefined
+    setStatus({ _tag: 'authorize' })
+  }, [deviceCode, isLoggedIn, publicKey, sessionId])
 
-    setStatus({ _tag: 'loading' })
+  // Never call this from an effect: each request creates a full-access, non-expiring token.
+  const handleAuthorize = async () => {
+    if (!sessionId || !publicKey) return
+    // A second click lands before the disabled button re-renders.
+    if (startedForSessionIdRef.current === sessionId) return
+    const requestSessionId = sessionId
+    startedForSessionIdRef.current = requestSessionId
+    setStatus({ _tag: 'authorizing' })
 
-    async function createSession() {
-      try {
-        const { nonce } = await createCliLoginSession(sessionId!, publicKey!, tokenName)
+    try {
+      const { nonce } = await createCliLoginSession(requestSessionId, publicKey, tokenName)
+      if (startedForSessionIdRef.current !== requestSessionId) return
 
-        // Ignore the response only if a different session has since started.
-        if (startedForSessionIdRef.current !== sessionId) return
-
-        if (nonce) {
-          trackSessionCreated(sessionId)
-          navigate(`/cli/login?device_code=${nonce.substring(0, 8)}`)
-        } else {
-          setStatus({ _tag: 'error', message: 'The CLI sign-in session did not return a code.' })
-        }
-      } catch (error: unknown) {
-        if (startedForSessionIdRef.current !== sessionId) return
-        setStatus({ _tag: 'error', message: getErrorMessage(error) })
+      if (nonce) {
+        track('cli_login_session_created', {
+          ...getAccountProperties(),
+          ...getLoginSessionProperties(requestSessionId),
+        })
+        navigateRef.current(`/cli/login?device_code=${nonce.substring(0, 8)}`)
+      } else {
+        startedForSessionIdRef.current = undefined
+        setStatus({ _tag: 'error', message: 'The CLI sign-in session did not return a code.' })
       }
+    } catch (error: unknown) {
+      if (startedForSessionIdRef.current !== requestSessionId) return
+      startedForSessionIdRef.current = undefined
+      setStatus({ _tag: 'error', message: getErrorMessage(error) })
     }
-
-    createSession()
-  }, [deviceCode, isLoggedIn, publicKey, sessionId, tokenName])
+  }
 
   if (status._tag === 'loading') {
     return (
@@ -211,76 +218,116 @@ export const CliLoginScreen = ({
     )
   }
 
-  if (status._tag === 'error') {
+  if (status._tag === 'ready') {
     return (
       <CliLoginInterstitial
-        title="Unable to create CLI sign-in"
-        description="Retry the sign-in command from Supabase CLI"
+        title="Authorize Supabase CLI"
+        description={<CliLoginSteps step="code" />}
       >
-        <div className="flex flex-col gap-3">
-          <Admonition
-            type="warning"
-            description={
-              <>
-                Supabase could not create the CLI sign-in session.
-                {status.message && (
-                  <span className="mt-1 block text-foreground-lighter">
-                    Error: {status.message}
-                  </span>
-                )}
-              </>
-            }
-          />
-          <Button block asChild>
-            <Link to="/organizations">Back to dashboard</Link>
-          </Button>
+        <div className="flex flex-col gap-4">
+          <p className="text-center text-sm text-foreground-light">
+            Enter this code where you started the login.
+          </p>
+          <div className="flex flex-col items-center gap-3">
+            <div
+              aria-label={`Verification code ${status.deviceCode}`}
+              className="flex w-full select-text items-center font-sans text-xl text-foreground"
+              onCopy={(event) => {
+                event.preventDefault()
+                event.clipboardData.setData('text/plain', status.deviceCode)
+                trackCodeCopied('selection')
+              }}
+            >
+              {Array.from(status.deviceCode.padEnd(8, ' ')).map((character, index) => (
+                <span
+                  key={index}
+                  className="flex h-11 flex-1 cursor-text select-text items-center justify-center border-y border-r border-input first:rounded-l-md first:border-l last:rounded-r-md"
+                >
+                  {character}
+                </span>
+              ))}
+            </div>
+            <CopyButton
+              text={status.deviceCode}
+              copyLabel="Copy code"
+              copiedLabel="Copied"
+              onCopied={() => trackCodeCopied('button')}
+              variant="primary"
+              size="tiny"
+              className="w-full"
+            />
+          </div>
+
+          <p className="rounded-md border border-muted bg-surface-75 px-3 py-2.5 text-center text-xs text-foreground-lighter">
+            {displayName
+              ? `Token created for ${displayName}\u00a0· every organization\u00a0· never expires`
+              : 'Token created\u00a0· every organization\u00a0· never expires'}
+          </p>
+
+          <p className="text-center text-xs text-foreground-lighter">
+            You can close this tab after entering the code. Manage this token in{' '}
+            <InlineLink href="/account/tokens">Access Tokens</InlineLink>.
+          </p>
         </div>
       </CliLoginInterstitial>
     )
   }
 
+  const isAuthorizing = status._tag === 'authorizing'
+  const step: CliLoginStep = status._tag === 'error' ? 'failed' : 'approve'
+
   return (
     <CliLoginInterstitial
       title="Authorize Supabase CLI"
-      description="Enter this verification code in Supabase CLI to finish signing in"
+      description={<CliLoginSteps step={step} />}
     >
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col items-center gap-3">
-          <div
-            aria-label={`Verification code ${status.deviceCode}`}
-            className="flex w-full select-text items-center font-sans text-xl text-foreground"
-            onCopy={(event) => {
-              event.preventDefault()
-              event.clipboardData.setData('text/plain', status.deviceCode)
-              trackCodeCopied('selection')
-            }}
-          >
-            {Array.from(status.deviceCode.padEnd(8, ' ')).map((character, index) => (
-              <span
-                key={index}
-                className="flex h-11 flex-1 cursor-text select-text items-center justify-center border-y border-r border-input first:rounded-l-md first:border-l last:rounded-r-md"
-              >
-                {character}
-              </span>
-            ))}
-          </div>
-          <CopyButton
-            text={status.deviceCode}
-            copyLabel="Copy code"
-            copiedLabel="Copied"
-            onCopied={() => trackCodeCopied('button')}
-            variant="primary"
-            size="tiny"
-            className="w-full"
+      <div className="flex flex-col gap-4">
+        {status._tag === 'error' && (
+          <Admonition
+            type="destructive"
+            description={`No token was created. ${status.message ?? 'Unknown error'}`}
           />
+        )}
+
+        {status._tag !== 'error' && (
+          <>
+            <dl className="divide-y divide-muted rounded-md border bg-surface-75 text-sm">
+              <div className="flex justify-between gap-3 px-3 py-2.5">
+                <dt className="text-foreground-lighter">Signed in as</dt>
+                <dd className="min-w-0 truncate text-right text-foreground">{displayName}</dd>
+              </div>
+              <div className="flex justify-between gap-3 px-3 py-2.5">
+                <dt className="text-foreground-lighter">Access</dt>
+                <dd className="text-right text-warning">Full access to every organization</dd>
+              </div>
+              <div className="flex justify-between gap-3 px-3 py-2.5">
+                <dt className="text-foreground-lighter">Expires</dt>
+                <dd className="text-right text-warning">Never</dd>
+              </div>
+            </dl>
+            <p className="flex gap-2 text-sm text-foreground-light">
+              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" />
+              Approve only if you started this login in your own terminal or AI agent.
+            </p>
+          </>
+        )}
+
+        <div className="grid grid-cols-2 gap-2">
+          {isAuthorizing ? (
+            <Button variant="default" size="medium" disabled>
+              Cancel
+            </Button>
+          ) : (
+            <Button variant="default" size="medium" asChild>
+              <Link to="/organizations">
+                {status._tag === 'error' ? 'Back to dashboard' : 'Cancel'}
+              </Link>
+            </Button>
+          )}
+          <Button variant="primary" size="medium" loading={isAuthorizing} onClick={handleAuthorize}>
+            {PRIMARY_ACTION_LABEL[status._tag]}
+          </Button>
         </div>
-
-        <InterstitialAccountRow displayName={displayName} />
-
-        <p className="text-center text-xs text-foreground-lighter text-balance">
-          After authorizing, you can close this tab or manage tokens like this one in{' '}
-          <InlineLink href="/account/tokens">Access Tokens</InlineLink>.
-        </p>
       </div>
     </CliLoginInterstitial>
   )
