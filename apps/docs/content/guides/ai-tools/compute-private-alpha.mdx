@@ -299,3 +299,74 @@ exclude = [".env", ".env.*", ".git"]
 supabase compute push pyapi --yes   # builds ~1–2 min
 curl https://<ref>.supabase.co/compute/v1/pyapi/items/7        # {"item_id":7}
 ```
+
+## Troubleshooting
+
+The table lists the messages and symptoms you are most likely to see, and what to do about each one.
+
+| What you see                                                                                  | What to do                                                                                                                                           |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compute` is experimental and not enabled                                                     | Set `enabled = true` under `[experimental.compute]` in `supabase/config.toml`, or export `SUPABASE_EXPERIMENTAL_COMPUTE_ENABLED=1`.                  |
+| `Compute is not available for project <ref>.`                                                 | The project is not enrolled in the private alpha. Request enrollment, then retry.                                                                    |
+| `Confirmation required: ... Nothing was changed.`                                             | The command changes the hosted project and could not prompt. Get the user's go-ahead, then re-run with `--yes`.                                      |
+| `No exposure is configured for the unconfigured compute "<name>".`                            | The directory has no `[compute.<name>]` entry. Add one, or pass `--exposure public` or `--exposure private` to `push`.                               |
+| `"<name>" is already configured in ...`                                                       | `compute new` only creates. Edit the `[compute.<name>]` entry directly, or pick another name.                                                        |
+| `... links to ..., which is outside the compute source and cannot be packaged with it.`       | A symlink points outside the service's directory — often a hoisted `node_modules`. Add it to `exclude`.                                              |
+| `No runtime configured for <name>: guessed ...`                                               | `push` inferred the runtime from the files it found. Set `runtime` in the configuration entry so it is not a guess.                                  |
+| `--exposure ... applies to this deploy only` (also for `--secrets-scope`)                     | The flag overrode the configuration for one deploy. Record the value in the configuration entry to keep it.                                          |
+| `The build for "<name>" failed: ...`                                                          | Read `state_reason` in `compute status <name>` and the `builds` log stream, fix the cause, and push again.                                           |
+| `"<name>" was still building when this command stopped waiting.`                              | The build is still running on the platform. Check it with `compute status <name>`.                                                                   |
+| `Nothing is deployed for "<name>" in project <ref>.`                                          | Run `compute list` to see what is deployed, or deploy it with `compute push <name>`.                                                                 |
+| A request answers `compute instance <name> is starting`                                       | The instance is booting. Retry within a few seconds.                                                                                                 |
+| A request answers 503 with `Retry-After`                                                      | The instances are saturated. Raise `instances` in the configuration entry and push.                                                                  |
+| The instance never becomes ready, or keeps restarting                                         | It is not accepting connections on `$PORT` within 50 seconds, or it is being stopped for exceeding its memory. See [Rules](#rules).                  |
+| `Rate limited. Retrying in ...` or `The logs API rate limit was reached.`                     | Wait a minute before reading logs again, and don't run several log readers at the same time.                                                         |
+| A deprecation warning for `compute logs`, `SUPABASE_EXPERIMENTAL_COMPUTE`, or `--project-ref` | The command still ran. Switch to `supabase logs`, `SUPABASE_EXPERIMENTAL_COMPUTE_ENABLED`, or `--remote=<ref>`; CLI v4 removes the deprecated forms. |
+
+## Scripting without the CLI
+
+The CLI drives the [Management API](/docs/reference/api/introduction) at `https://api.supabase.com`, authenticated with an `Authorization: Bearer <access token>` header. The Compute endpoints are in alpha and might change.
+
+A deploy without the CLI is the first four requests in this table, in order:
+
+| Step                     | Request                                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Reserve an upload slot   | `POST /v2/projects/{ref}/compute/{name}/uploads` — returns an upload `id` and a presigned `url`                      |
+| Upload the build context | `PUT` a `.tar.gz` of the service's directory to that `url` before it expires                                         |
+| Deploy                   | `POST /v2/projects/{ref}/compute/{name}/deploy` — answers `202`; the build continues asynchronously                  |
+| Check                    | `GET /v2/projects/{ref}/compute/{name}` — poll until `build_state` is `active` or `failed` (`state_reason` says why) |
+| List                     | `GET /v2/projects/{ref}/compute`                                                                                     |
+| Delete                   | `DELETE /v2/projects/{ref}/compute/{name}` — teardown is asynchronous                                                |
+
+The deploy body carries the full spec and the upload ID:
+
+```json
+{
+  "data": {
+    "type": "project_compute_instance",
+    "attributes": {
+      "spec": {
+        "runtime": "node",
+        "size": "2gb-1vcpu",
+        "exposure": "public",
+        "instances": 1,
+        "secrets_scope": "all"
+      },
+      "context_upload_id": "<upload ID>"
+    }
+  }
+}
+```
+
+Leave `runtime` out for a Dockerfile build. Sizes are `2gb-1vcpu` and `4gb-2vcpu`. `secrets_scope` is `all`, `supabase`, `none`, or a list of `{ "secret_name": "<NAME>" }` objects.
+
+To query logs with SQL, pass a query to `supabase logs --remote --sql`. Compute rows carry the service name in `log_attributes['worker']` and the stream in `log_attributes['subservice']`: `worker_guest_logs` (app), `worker_ingress_logs` (requests), or `worker_api_logs` (builds).
+
+```sql
+select timestamp, log_attributes['subservice'] as stream, event_message
+from logs
+where log_attributes['worker'] = '<name>'
+  and log_attributes['subservice'] = 'worker_guest_logs'
+order by timestamp desc
+limit 100
+```
