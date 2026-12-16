@@ -119,7 +119,15 @@ describe('EdgeFunctionRenderer', () => {
     expect(screen.getByText('An edge function with this name already exists.')).toBeInTheDocument()
     expect(onApprove).not.toHaveBeenCalled()
 
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(
+      screen.queryByText('An edge function with this name already exists.')
+    ).not.toBeInTheDocument()
+    expect(onApprove).not.toHaveBeenCalled()
+    expect(mockTrack).not.toHaveBeenCalled()
+
     await user.click(screen.getByRole('button', { name: 'Deploy' }))
+    expect(screen.getByText('An edge function with this name already exists.')).toBeInTheDocument()
     expect(onApprove).not.toHaveBeenCalled()
     expect(mockTrack).not.toHaveBeenCalled()
 

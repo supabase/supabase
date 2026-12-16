@@ -1,13 +1,15 @@
 import { type SafeSqlFragment } from '@supabase/pg-meta'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { IS_PLATFORM, useParams } from 'common'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import type { PotentialIssues } from './SQLEditor.types'
 import {
   analyzeQueryIssues,
   buildExecuteParams,
+  getQueryErrorTelemetry,
+  getResultSize,
   hasBlockingIssues,
   resolveConnectionString,
   shouldAutoGenerateTitle,
@@ -74,8 +76,23 @@ export function useSqlEditorExecution({
 
   const [potentialIssues, setPotentialIssues] = useState<PotentialIssues>()
 
+  // The editor line the submitted SQL starts on, captured at submit: by the time an error comes
+  // back the user may have moved the selection, and Postgres reports `LINE` relative to what ran.
+  const runStartLineRef = useRef(1)
+
   const { mutate: execute, isPending: isExecuting } = useExecuteSqlMutation({
     onSuccess(data, vars) {
+      const rowCount = Array.isArray(data.result) ? data.result.length : 0
+      track(
+        'sql_editor_query_completed',
+        {
+          source: 'database',
+          result: 'success',
+          resultSize: getResultSize(rowCount, vars.autoLimit),
+        },
+        { project: vars.projectRef }
+      )
+
       if (id) {
         sessionSnap.addResult(id, data.result, vars.autoLimit)
       }
@@ -85,8 +102,14 @@ export function useSqlEditorExecution({
       refocusEditorAfterRunIfNeeded()
     },
     onError(error, vars) {
+      track(
+        'sql_editor_query_completed',
+        { source: 'database', result: 'error', ...getQueryErrorTelemetry(error) },
+        { project: vars.projectRef }
+      )
+
       if (id) {
-        editor.highlightErrorLine(error, hasSelection)
+        editor.highlightErrorLine(error, runStartLineRef.current)
         sessionSnap.addResultError(id, error, vars.autoLimit)
       }
 
@@ -137,6 +160,8 @@ export function useSqlEditorExecution({
         clearPendingRunRefocus()
         return toast.error('Unable to run query: Connection string is missing')
       }
+
+      runStartLineRef.current = hasSelection ? (editor.getSelectionStartLine() ?? 1) : 1
 
       execute({
         ...buildExecuteParams({

@@ -161,7 +161,7 @@ export function useProfileNameAndPicture(): {
 
   return {
     username: profile?.username,
-    primaryEmail: profile?.primary_email,
+    primaryEmail: profile?.primary_email ?? '',
     avatarUrl,
     isLoading: isLoadingProfile || isLoadingIdentities,
   }

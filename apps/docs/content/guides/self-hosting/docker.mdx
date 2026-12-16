@@ -196,19 +196,27 @@ While we provided example placeholder passwords and keys in the `.env.example` f
 
 ### Generate keys and secrets
 
-To generate secure passwords and secrets, run:
+1. Generate secure passwords and secrets and write them to `.env`:
 
-```sh
-sh utils/generate-keys.sh
-```
+   ```sh
+   sh utils/generate-keys.sh --update-env
+   ```
 
-As the **next step**, use the following script to add the new API keys and asymmetric key pair:
+2. Add the new API keys and asymmetric key pair. The script also enables the matching entries in `docker-compose.yml`:
 
-```sh
-sh utils/add-new-auth-keys.sh
-```
+   ```sh
+   sh utils/add-new-auth-keys.sh --update-env
+   ```
+
+With `--update-env`, each script overwrites the secrets and keys in `.env` without asking. To review the values and confirm first, omit the flag. Confirming needs a terminal: when standard input is not a terminal, a script run without the flag writes nothing to `.env`.
 
 Review the output of both scripts and check the `.env` file **before proceeding** to configure [Supabase URLs](#configure-supabase-urls).
+
+<Admonition type="caution">
+
+The scripts keep the previous `.env` as `.env.old`. Review `.env.old` and delete it when you no longer need it.
+
+</Admonition>
 
 For a description of all secrets refer to the [related section](#configuring-secrets) in the "Advanced topics" below. If you'd like to learn more about how the new API keys and asymmetric JWT signing work in a self-hosted Supabase setup, make sure to read the detailed [how-to guide](/docs/guides/self-hosting/self-hosted-auth-keys).
 
@@ -378,6 +386,8 @@ Two helper scripts - `run.sh` and `reset.sh` are available in your project direc
 | `sh run.sh logs [service]` | Follow logs for all or a specific service |
 
 The `config add` / `config remove` commands manage the `COMPOSE_FILE` [variable](https://docs.docker.com/compose/how-tos/environment-variables/envvars/#compose_file) in your `.env`, which controls which override files are layered on top of `docker-compose.yml`. For example, `sh run.sh config add logs` appends `docker-compose.logs.yml` to `COMPOSE_FILE`, and `sh run.sh config remove logs` removes it. Run `sh run.sh help` for the full list of commands.
+
+The default `.env` sets `COMPOSE_FILE`, so Docker Compose doesn't load `docker-compose.override.yml` automatically. When you already use a `docker-compose.override.yml` file, add it explicitly with `sh run.sh config add override`, then run `sh run.sh start` to apply it. Docker Compose merges the files in the order listed, and later files override earlier ones.
 
 **`reset.sh`** tears down the stack completely, removes all data, and resets `.env` to defaults. See [Uninstalling](#uninstalling) for details.
 

@@ -31,7 +31,6 @@ export async function getOAuthAppMemberGrants(
 }
 
 export type OAuthAppMemberGrantsData = Awaited<ReturnType<typeof getOAuthAppMemberGrants>>
-export type OAuthAppMemberGrant = OAuthAppMemberGrantsData['data'][number]
 export type OAuthAppMemberGrantsError = StudioError
 
 export const useOAuthAppMemberGrantsQuery = <TData = OAuthAppMemberGrantsData>(
@@ -53,7 +52,7 @@ export const useOAuthAppMemberGrantsQuery = <TData = OAuthAppMemberGrantsData>(
     initialPageParam: cursor,
     getNextPageParam: (lastPage) =>
       lastPage.links.next
-        ? // The URL second paramater does not matter as we only want to extract the search params
+        ? // The URL second parameter does not matter as we only want to extract the search params
           new URL(lastPage.links.next, 'http://localhost').searchParams.get('page[after]')
         : null,
     enabled: enabled && Boolean(slug) && Boolean(appId),

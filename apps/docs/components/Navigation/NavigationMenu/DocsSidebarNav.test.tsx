@@ -104,7 +104,7 @@ describe('DocsSidebarNav', () => {
     ['/guides/graphql/views', 'REST and GraphQL APIs, back to Products'],
     ['/guides/observability/cli-logs', 'Logs and monitoring, back to Run and manage'],
     ['/guides/observability/log-drains', 'Logs and monitoring, back to Run and manage'],
-    ['/guides/deployment/terraform/tutorial', 'Terraform, back to Develop and deploy'],
+    ['/guides/iac/terraform', 'Infrastructure as code, back to Develop and deploy'],
   ])('opens the option-1 product whose tree holds %s', (pathname, backButtonName) => {
     navigation.pathname = pathname
     vi.mocked(useNavItems).mockReturnValue(option1NavItems)
