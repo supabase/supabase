@@ -19,6 +19,7 @@ import {
   writeAccountSecuritySuggestionSnooze,
 } from '@/lib/account-recovery/recovery-reminder'
 import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
+import { CLAUDE_IDENTITY_PROVIDER } from '@/lib/external-identity-providers'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const RecoveryReminderController = ({
@@ -59,10 +60,15 @@ export const RecoveryReminderController = ({
     isEnabled && assurance.isSuccess && assurance.data.currentLevel === assurance.data.nextLevel
   const recovery = useAccountRecovery({ enabled: hasVerifiedSession })
   const gap = getRecoveryGap(recovery.findings)
+
+  const isClaudeOnly = recovery.singleIdentityProvider === CLAUDE_IDENTITY_PROVIDER.authProvider
+  const createdAt = dayjs(user?.created_at)
+  const eligibleAt = isClaudeOnly ? createdAt.add(48, 'hour') : createdAt.add(6, 'month')
+  const isOldEnoughForSuggestion = !!user?.created_at && eligibleAt.valueOf() <= Date.now()
+
   const canSuggestPassword =
     isSuggestionEnabled &&
-    !!user?.created_at &&
-    dayjs(user.created_at).add(6, 'month').valueOf() <= Date.now() &&
+    isOldEnoughForSuggestion &&
     recovery.findings.some((finding) => finding.id === 'single-oauth-identity')
   const candidate = gap ?? (canSuggestPassword ? 'password' : null)
 

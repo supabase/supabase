@@ -342,6 +342,37 @@ describe('RecoveryReminderController', () => {
       expect(screen.queryByRole('dialog', { name: suggestionTitle })).not.toBeInTheDocument()
     })
 
+    it.each([
+      { hoursSinceSignup: 47, providers: ['custom:anthropic'], showsSuggestion: false },
+      { hoursSinceSignup: 48, providers: ['custom:anthropic'], showsSuggestion: true },
+      { hoursSinceSignup: 48, providers: ['custom:anthropic', 'github'], showsSuggestion: false },
+    ])(
+      'applies the two-day exception at $hoursSinceSignup hours for $providers',
+      async ({ hoursSinceSignup, providers, showsSuggestion }) => {
+        mock.createdAt = new Date(Date.now() - hoursSinceSignup * 60 * 60 * 1000).toISOString()
+        mock.getUser.mockResolvedValue({
+          data: {
+            user: {
+              identities: providers.map((provider) => ({ provider })),
+              email: 'person@example.com',
+            },
+          },
+          error: null,
+        })
+
+        const { client } = renderController()
+        if (showsSuggestion) {
+          expect(await screen.findByRole('dialog', { name: suggestionTitle })).toBeInTheDocument()
+          expect(
+            screen.getByText('Keep access to your Supabase account if you lose access to Claude.')
+          ).toBeInTheDocument()
+        } else {
+          await settle(client)
+          expect(screen.queryByRole('dialog', { name: suggestionTitle })).not.toBeInTheDocument()
+        }
+      }
+    )
+
     it('gives exhausted codes priority over a password suggestion', async () => {
       mock.getStatus.mockResolvedValue({ data: { remaining: 0 }, error: null })
       renderController()
