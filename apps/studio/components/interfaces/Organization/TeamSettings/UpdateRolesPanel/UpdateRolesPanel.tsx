@@ -259,7 +259,11 @@ export const UpdateRolesPanel = ({ visible, member, onClose }: UpdateRolesPanelP
 
               {projectsRoleConfiguration.length === 0 && noAccessRoleId !== undefined && (
                 <Admonition className="shrink-0">
-                  <span className="text-sm">Members without any role have No-access.</span>
+                  <span className="text-sm">
+                    {hasNoChanges
+                      ? "This member has no access to the organization's projects."
+                      : "This member will have no access to the organization's projects."}
+                  </span>
                 </Admonition>
               )}
 
