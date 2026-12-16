@@ -6195,7 +6195,7 @@ export interface LegacyApiKeysUpdatedEvent {
  *
  * @group Events
  * @source studio
- * @page /observability/overview
+ * @page /dashboard/project/{ref}/observability
  */
 export interface ObservabilityTableHitRateCardClickedEvent {
   action: 'observability_table_hit_rate_card_clicked'
@@ -6207,7 +6207,7 @@ export interface ObservabilityTableHitRateCardClickedEvent {
  *
  * @group Events
  * @source studio
- * @page /observability/overview
+ * @page /dashboard/project/{ref}/observability
  */
 export interface ObservabilityIndexHitRateCardClickedEvent {
   action: 'observability_index_hit_rate_card_clicked'
