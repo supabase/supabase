@@ -14,7 +14,7 @@ export interface ProjectRoleConfiguration {
 }
 
 export const formatMemberRoleToProjectRoleConfiguration = (
-  member: OrganizationMember,
+  member: Pick<OrganizationMember, 'role_ids'>,
   allRoles: OrganizationRolesResponse
 ) => {
   const { org_scoped_roles, project_scoped_roles } = allRoles
@@ -67,7 +67,7 @@ export const getEmptyConfigurationNoAccessRoleId = (
     ? undefined
     : allRoles?.org_scoped_roles.find((role) => role.name === 'No-access')?.id
 
-export const withNoAccessIfEmpty = (
+const withNoAccessIfEmpty = (
   configuration: ProjectRoleConfiguration[],
   noAccessRoleId?: number
 ): ProjectRoleConfiguration[] =>
