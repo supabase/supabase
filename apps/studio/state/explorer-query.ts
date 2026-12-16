@@ -74,6 +74,8 @@ type PersistedExplorerQueryDrafts = Record<string, PersistedExplorerQueryDraft>
 
 type StorageLike = Pick<typeof safeLocalStorage, 'getItem' | 'setItem' | 'removeItem'>
 
+/** What a draft is called until the user names it. */
+export const DEFAULT_QUERY_NAME = 'Run SQL'
 export const EXPLORER_QUERY_PERSIST_DELAY = 300
 export const MAX_PERSISTED_EXPLORER_QUERY_DRAFTS = 50
 
@@ -238,7 +240,7 @@ export const createExplorerQueryState = (storage: StorageLike = safeLocalStorage
     createDraft: ({
       id,
       projectRef,
-      name = 'Run SQL',
+      name = DEFAULT_QUERY_NAME,
       sql = '',
       source = createDefaultSourceBinding('database'),
       rowLimit = DEFAULT_CELL_ROW_LIMIT,
