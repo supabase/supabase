@@ -307,12 +307,14 @@ describe('RecoveryReminderController', () => {
 
         if (!hasAnotherProvider) {
           expect(
-            screen.queryByRole('link', { name: 'Connect another sign-in method' })
+            screen.queryByRole('heading', { name: 'Another sign-in method' })
           ).not.toBeInTheDocument()
+          expect(screen.queryByRole('link', { name: 'Connect account' })).not.toBeInTheDocument()
           return
         }
 
-        const link = screen.getByRole('link', { name: 'Connect another sign-in method' })
+        expect(screen.getByRole('heading', { name: 'Another sign-in method' })).toBeInTheDocument()
+        const link = screen.getByRole('link', { name: 'Connect account' })
         expect(link).toHaveAttribute('href', '/account/security#sign-in-methods')
         fireEvent.click(link, { ctrlKey: true })
         expect(mock.track.mock.calls).toEqual([

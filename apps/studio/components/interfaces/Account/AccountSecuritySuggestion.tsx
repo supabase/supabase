@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { MouseEvent } from 'react'
-import { Button, CardContent, CardFooter } from 'ui'
+import { Button, CardFooter } from 'ui'
 import { InfoIcon } from 'ui-patterns/Admonition'
 
 import { RecoveryTaskRow } from './RecoveryInterstitial/RecoveryTaskRow'
@@ -58,7 +58,7 @@ export const AccountSecuritySuggestion = ({
       containerClassName="relative before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-64 before:bg-gradient-to-b before:from-warning-600/10 before:to-transparent"
       cardClassName="relative"
     >
-      <div className="border-t">
+      <div className="border-t divide-y">
         <RecoveryTaskRow
           title="Email and password"
           description="Sign in with the email address already on your account."
@@ -75,17 +75,21 @@ export const AccountSecuritySuggestion = ({
           </Button>
         </RecoveryTaskRow>
         {canConnectProvider && (
-          <CardContent className="flex justify-end border-t px-6 py-4">
-            <Button asChild variant="default" size="tiny">
+          <RecoveryTaskRow
+            title="Another sign-in method"
+            description="Sign in with another account you already use."
+            isComplete={false}
+          >
+            <Button asChild variant="default" size="tiny" className="w-full">
               <Link
                 to="/account/security"
                 hash="sign-in-methods"
                 onClick={(event) => handleActionClick(event, onConnectProviderClick)}
               >
-                Connect another sign-in method
+                Connect account
               </Link>
             </Button>
-          </CardContent>
+          </RecoveryTaskRow>
         )}
       </div>
       <CardFooter className="justify-center border-t px-6 py-5">
