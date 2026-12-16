@@ -5,10 +5,8 @@ import { computeKeys } from './keys'
 import { classifyResponseError } from '@/data/error-classification'
 import { get, handleError, unguarded } from '@/data/fetchers'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type ComputeVariables = { projectRef?: string }
-export type ComputeError = StudioError
 
 async function getComputeInstances({ projectRef }: ComputeVariables, signal?: AbortSignal) {
   if (!projectRef) throw new Error('projectRef is required')
@@ -25,8 +23,6 @@ async function getComputeInstances({ projectRef }: ComputeVariables, signal?: Ab
   if (error) return handleError(error)
   return data.data.map((instance) => parseComputeInstance(instance))
 }
-
-export type ComputeData = Awaited<ReturnType<typeof getComputeInstances>>
 
 export const computeQueryOptions = ({ projectRef }: ComputeVariables) =>
   queryOptions({

@@ -1,10 +1,5 @@
-import { useMutation } from '@tanstack/react-query'
-import { toast } from 'sonner'
-
 import { components } from '@/data/api'
 import { handleError, post } from '@/data/fetchers'
-import type { StudioError } from '@/lib/errors/studio-errors'
-import type { UseCustomMutationOptions } from '@/types'
 
 type ListBucketObjectsParams = {
   projectRef: string
@@ -40,8 +35,6 @@ export const listBucketObjects = async (
   return data
 }
 
-type ListBucketObjectsData = Awaited<ReturnType<typeof listBucketObjects>>
-
 type ListBucketObjectsV2Params = {
   projectRef: string
   bucketId?: string
@@ -74,28 +67,4 @@ export const listBucketObjectsV2 = async (
 
   if (error) handleError(error)
   return data
-}
-
-export const useGetSignBucketObjectMutation = ({
-  onSuccess,
-  onError,
-  ...options
-}: Omit<
-  UseCustomMutationOptions<ListBucketObjectsData, StudioError, ListBucketObjectsParams>,
-  'mutationFn'
-> = {}) => {
-  return useMutation<ListBucketObjectsData, StudioError, ListBucketObjectsParams>({
-    mutationFn: (vars) => listBucketObjects(vars),
-    async onSuccess(data, variables, context) {
-      await onSuccess?.(data, variables, context)
-    },
-    async onError(data, variables, context) {
-      if (onError === undefined) {
-        toast.error(`Failed to list bucket objects: ${data.message}`)
-      } else {
-        onError(data, variables, context)
-      }
-    },
-    ...options,
-  })
 }

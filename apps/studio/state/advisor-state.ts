@@ -1,4 +1,4 @@
-import { proxy, snapshot, useSnapshot } from 'valtio'
+import { proxy, useSnapshot } from 'valtio'
 import { z } from 'zod'
 
 export const advisorCategorySchema = z.enum(['security', 'performance', 'health', 'messages'])
@@ -75,8 +75,6 @@ export const advisorState = proxy({
     Object.assign(advisorState, createInitialState())
   },
 })
-
-export const getAdvisorStateSnapshot = () => snapshot(advisorState)
 
 export const useAdvisorStateSnapshot = (options?: Parameters<typeof useSnapshot>[1]) =>
   useSnapshot(advisorState, options)

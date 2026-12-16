@@ -37,29 +37,6 @@ export const DATABASE_CONNECTION_TYPES: {
   { id: 'sqlalchemy', label: 'SQLAlchemy', contentType: 'code', lang: 'python', fileTitle: '.env' },
 ]
 
-export const CONNECTION_PARAMETERS = {
-  host: {
-    key: 'host',
-    description: 'The hostname of your database',
-  },
-  port: {
-    key: 'port',
-    description: 'Port number for the connection',
-  },
-  database: {
-    key: 'database',
-    description: 'Default database name',
-  },
-  user: {
-    key: 'user',
-    description: 'Database user',
-  },
-  pool_mode: {
-    key: 'pool_mode',
-    description: 'Connection pooling behavior',
-  },
-} as const
-
 export type ConnectionType = {
   key: string
   icon: string
@@ -420,18 +397,6 @@ export const ORMS: ConnectionType[] = [
     children: [],
   },
 ]
-
-export const CONNECTION_TYPES = [
-  { key: 'direct', label: 'Connection String', obj: [] },
-  { key: 'frameworks', label: 'App Frameworks', obj: FRAMEWORKS },
-  { key: 'mobiles', label: 'Mobile Frameworks', obj: MOBILES },
-  { key: 'orms', label: 'ORMs', obj: ORMS },
-  { key: 'mcp', label: 'MCP', obj: [] },
-]
-
-export const PGBOUNCER_ENABLED_BUT_NO_IPV4_ADDON_TEXT =
-  'Purchase IPv4 add-on or use Shared Pooler if on a IPv4 network'
-export const IPV4_ADDON_TEXT = 'Connections are IPv4 proxied with IPv4 add-on'
 
 export const CONNECTION_SOURCE_LOAD_BALANCER = 'load-balancer'
 

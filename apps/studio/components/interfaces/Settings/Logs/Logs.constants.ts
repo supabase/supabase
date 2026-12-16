@@ -861,11 +861,6 @@ export const FILTER_OPTIONS: FilterTableSet = {
   },
 }
 
-export const LOGS_TAILWIND_CLASSES = {
-  log_selection_x_padding: 'px-8',
-  space_y: 'px-6',
-}
-
 export const PREVIEWER_DATEPICKER_HELPERS: DatetimeHelper[] = [
   {
     text: 'Last 15 minutes',

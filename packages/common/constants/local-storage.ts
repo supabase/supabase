@@ -18,6 +18,7 @@ export const LOCAL_STORAGE_KEYS = {
   FEEDBACK_WIDGET_SCREENSHOT: 'feedback-widget-screenshot',
   STATUS_BANNER_DISMISSED_KEYS: 'status-banner-dismissed-keys',
   DASHBOARD_PREFERENCES: (ref: string) => `dashboard-preferences-${ref}`,
+  LOG_VOLUME_CONTROL: (ref: string) => `log-volume-control-${ref}`,
   HOME_CHART_INTERVAL: (ref: string) => `home-chart-interval-${ref}`,
   UNIFIED_LOGS_DOCK: 'unified-logs-dock',
 
@@ -38,6 +39,7 @@ export const LOCAL_STORAGE_KEYS = {
   UI_PREVIEW_TRACES: 'supabase-ui-traces',
 
   AI_ASSISTANT_MCP_OPT_IN: 'ai-assistant-mcp-opt-in',
+  SIGN_IN_CLAUDE_ENABLED: 'siwclaude-enabled',
 
   DASHBOARD_HISTORY: (ref: string) => `dashboard-history-${ref}`,
   STORAGE_PREFERENCE: (ref: string) => `storage-explorer-${ref}`,
@@ -184,6 +186,7 @@ const LOCAL_STORAGE_KEYS_ALLOWLIST = [
   LOCAL_STORAGE_KEYS.DOCS_PAGE_ACTION,
   LOCAL_STORAGE_KEYS.DOCS_LAYOUT_CHOICE,
   LOCAL_STORAGE_KEYS.AI_ASSISTANT_MCP_OPT_IN,
+  LOCAL_STORAGE_KEYS.SIGN_IN_CLAUDE_ENABLED,
   LOCAL_STORAGE_KEYS.LINTER_SHOW_FOOTER,
   LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,
   LOCAL_STORAGE_KEYS.EXPLORER_PREFERENCES,

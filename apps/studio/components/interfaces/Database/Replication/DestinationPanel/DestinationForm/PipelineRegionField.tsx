@@ -1,81 +1,115 @@
 import { useQuery } from '@tanstack/react-query'
+import { useParams } from 'common'
+import { Loader2Icon } from 'lucide-react'
 import { AWS_REGIONS } from 'shared-data'
-import { cn } from 'ui'
+import { Button } from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
-import type { DestinationType } from '../DestinationPanel.types'
+import { AlertError } from '@/components/ui/AlertError'
 import { RegionFlag } from '@/components/ui/RegionFlag'
 import { replicationClustersQueryOptions } from '@/data/replication/clusters-query'
 import { IS_STAGING_OR_LOCAL } from '@/lib/constants'
 
-// Keep the existing environment region as a fallback when discovery has no region code.
 export const PIPELINE_REGION = IS_STAGING_OR_LOCAL
   ? AWS_REGIONS.SOUTHEAST_ASIA
   : AWS_REGIONS.CENTRAL_EU
 
-const DESTINATION_REGION_HINT: Record<DestinationType, string> = {
-  BigQuery: 'Choose a nearby BigQuery dataset where possible.',
-  DuckLake: 'Keep catalog and object storage close to this region where possible.',
-  Snowflake: 'Choose a nearby Snowflake account region where possible.',
-  ClickHouse: 'Choose a nearby ClickHouse cluster where possible.',
-}
-
-export const getPipelineRegionDescription = (destinationType?: DestinationType) => {
-  const destinationHint = destinationType
-    ? DESTINATION_REGION_HINT[destinationType]
-    : 'Choose a nearby destination region where possible.'
-
-  return `All pipelines run from this region. ${destinationHint}`
-}
-
 export const PipelineRegionField = ({
-  destinationType,
-  clusterId: selectedClusterId,
-  className,
+  clusterId,
+  databaseRegion,
+  isPreparing = false,
+  isEditing = false,
+  isFieldHidden = false,
+  error,
+  onRetry,
+  isRetrying = false,
 }: {
-  destinationType?: DestinationType
   clusterId?: string
-  className?: string
+  databaseRegion?: string
+  isPreparing?: boolean
+  isEditing?: boolean
+  /** Hide the field but still surface `error` */
+  isFieldHidden?: boolean
+  /** Set when preparing the pipeline region failed; renders an alert with a Retry action */
+  error?: { message: string } | null
+  onRetry?: () => void
+  isRetrying?: boolean
 }) => {
+  const { ref: projectRef } = useParams()
+  const cluster = usePipelineRegion(clusterId)
+
+  let description: string | undefined
+  if (isEditing) {
+    description = 'Where this pipeline runs. You cannot change its region here.'
+  } else if (databaseRegion && cluster?.region_code) {
+    description = 'Selected automatically based on your database region.'
+    if (databaseRegion !== cluster.region_code) {
+      const regionName = cluster.region_name || cluster.region_code
+      description = `Pipelines is not yet available in your database region (${databaseRegion}), so this pipeline uses ${regionName}.`
+    }
+  }
+
   return (
-    <FormItemLayout
-      isReactForm={false}
-      layout="horizontal"
-      label="Pipeline region"
-      description={getPipelineRegionDescription(destinationType)}
-    >
-      <PipelineRegionReadonly clusterId={selectedClusterId} className={className} />
-    </FormItemLayout>
+    <>
+      {!isFieldHidden && (
+        <FormItemLayout
+          isReactForm={false}
+          layout="horizontal"
+          label="Pipeline region"
+          description={description}
+        >
+          <PipelineRegionDisplay cluster={cluster} isPreparing={isPreparing} />
+        </FormItemLayout>
+      )}
+      {error && (
+        <AlertError
+          error={error}
+          subject="Couldn’t set up your pipeline in this region"
+          showInstructions={false}
+          hideContactSupport
+          projectRef={projectRef}
+          additionalActions={
+            <Button type="button" loading={isRetrying} onClick={onRetry}>
+              Retry
+            </Button>
+          }
+        />
+      )}
+    </>
   )
 }
 
-export const PipelineRegionReadonly = ({
-  clusterId: selectedClusterId,
-  className,
-}: {
-  clusterId?: string
-  className?: string
-}) => {
+const usePipelineRegion = (selectedClusterId: string | undefined) => {
   const { data } = useQuery(replicationClustersQueryOptions())
   const clusterId = selectedClusterId ?? data?.default_cluster_id
-  const cluster = data?.regions.find((region) => region.cluster_id === clusterId)
-  const region = cluster?.region_code ? cluster : undefined
-  const regionCode = region?.region_code ?? PIPELINE_REGION.code
+  return data?.regions.find((item) => item.cluster_id === clusterId)
+}
+
+const PipelineRegionDisplay = ({
+  cluster,
+  isPreparing = false,
+}: {
+  cluster: ReturnType<typeof usePipelineRegion>
+  isPreparing?: boolean
+}) => {
+  const regionCode = cluster ? cluster.region_code : PIPELINE_REGION.code
 
   return (
     <div
       aria-live="polite"
       aria-atomic="true"
-      className={cn(
-        'flex h-9 min-w-0 items-center gap-x-2 rounded-md border bg-surface-200 px-3 text-sm',
-        className
-      )}
+      className="flex h-9 min-w-0 items-center gap-x-2 rounded-md border bg-surface-200 px-3 text-sm"
     >
-      <RegionFlag className="w-5 shrink-0" region={regionCode} />
+      {regionCode && <RegionFlag className="w-5 shrink-0" region={regionCode} />}
       <span className="min-w-0 truncate text-foreground">
-        {region?.region_name ?? PIPELINE_REGION.displayName}
+        {cluster?.region_name ?? PIPELINE_REGION.displayName}
       </span>
-      <span className="shrink-0 font-mono text-xs text-foreground-lighter">{regionCode}</span>
+      {regionCode && (
+        <span className="shrink-0 font-mono text-xs text-foreground-lighter">{regionCode}</span>
+      )}
+      <span aria-hidden="true" className="ml-auto flex size-4 shrink-0 items-center justify-center">
+        {isPreparing && <Loader2Icon className="size-4 animate-spin text-foreground-light" />}
+      </span>
     </div>
   )
 }

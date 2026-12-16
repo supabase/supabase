@@ -8,10 +8,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { PipelineStatePill } from './PipelineStatePill'
 import { UpdateVersionModal } from './UpdateVersionModal'
 import { replicationKeys } from '@/data/replication/keys'
-import {
-  useReplicationPipelineStatusQuery,
-  type ReplicationPipelineStatusResponse,
-} from '@/data/replication/pipeline-status-query'
+import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import type { Pipeline } from '@/data/replication/pipelines-query'
 import {
   PipelineRequestStatusProvider,
@@ -88,7 +85,7 @@ describe('pipeline version updates', () => {
         method: 'get',
         path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
         response: () =>
-          HttpResponse.json<ReplicationPipelineStatusResponse>({
+          HttpResponse.json<components['schemas']['PipelineStatusResponse_Output']>({
             pipeline_id: '9',
             status: { name: status },
           }),
