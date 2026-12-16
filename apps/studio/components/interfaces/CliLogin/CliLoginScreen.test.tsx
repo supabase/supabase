@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -97,11 +97,58 @@ describe('CliLoginScreen', () => {
     renderScreen()
 
     const authorize = await screen.findByRole('button', { name: 'Authorize' })
-    fireEvent.click(authorize)
-    fireEvent.click(authorize)
+    // Both clicks land before React re-renders the button as disabled.
+    act(() => {
+      authorize.click()
+      authorize.click()
+    })
 
     expect(await screen.findByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
     expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
+  })
+
+  test('shows an error with Try again when the response has no code', async () => {
+    createCliLoginSessionMock.mockResolvedValue({})
+    const { navigate } = renderScreen()
+    clickAuthorize()
+
+    expect(await screen.findByText(/did not return a code/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  test('stays on Authorizing when the page re-renders with new params mid-request', async () => {
+    createCliLoginSessionMock.mockImplementation(() => new Promise(() => {}))
+    const { navigate, rerender } = renderScreen()
+    clickAuthorize()
+    expect(await screen.findByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
+
+    rerender(
+      <CliLoginScreen
+        isLoggedIn
+        sessionId="session-test"
+        publicKey="public-key-changed"
+        tokenName="local-dev"
+        navigate={navigate}
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
+    expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
+  })
+
+  test('never shows the token name', async () => {
+    createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
+    const { navigate, rerender } = renderScreen()
+    expect(screen.queryByText(/local-dev/)).not.toBeInTheDocument()
+
+    clickAuthorize()
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    rerender(
+      <CliLoginScreen isLoggedIn deviceCode="ABCDEFGH" tokenName="local-dev" navigate={navigate} />
+    )
+
+    expect(screen.queryByText(/local-dev/)).not.toBeInTheDocument()
   })
 
   test('retries after a failed request when Try again is clicked', async () => {
@@ -136,6 +183,43 @@ describe('CliLoginScreen', () => {
     expect(writeText).toHaveBeenCalledWith('ZXCV9876')
   })
 
+  test('does not claim a token was created when the code page is opened directly', () => {
+    renderScreen({ deviceCode: 'ZXCV9876' })
+
+    expect(screen.getByLabelText('Verification code ZXCV9876')).toBeInTheDocument()
+    expect(screen.queryByText(/Token created/)).not.toBeInTheDocument()
+  })
+
+  test('shows what was created after this page creates the token', async () => {
+    createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
+    const { navigate, rerender } = renderScreen()
+    clickAuthorize()
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+
+    rerender(<CliLoginScreen isLoggedIn deviceCode="ABCDEFGH" navigate={navigate} />)
+
+    expect(screen.getByText(/Token created for test@example.com/)).toBeInTheDocument()
+  })
+
+  test('does not navigate when the request settles after the page unmounts', async () => {
+    let resolveRequest: (value: { nonce: string }) => void = () => {}
+    createCliLoginSessionMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve
+      })
+    )
+    const { navigate, unmount } = renderScreen()
+    clickAuthorize()
+    unmount()
+
+    resolveRequest({ nonce: 'ABCDEFGH12345678' })
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(navigate).not.toHaveBeenCalled()
+    expect(track).not.toHaveBeenCalledWith('cli_login_session_created', expect.anything())
+  })
+
   test('copies selected verification code as a single string', () => {
     renderScreen({ deviceCode: 'ZXCV9876' })
 
@@ -163,7 +247,7 @@ describe('CliLoginScreen', () => {
     renderScreen()
     clickAuthorize()
 
-    expect(await screen.findByText(/No token was created/)).toBeInTheDocument()
+    expect(await screen.findByText(/Sign-in didn't finish/)).toBeInTheDocument()
     expect(screen.getByText(/Session expired/)).toBeInTheDocument()
   })
 
@@ -176,7 +260,7 @@ describe('CliLoginScreen', () => {
     renderScreen()
     clickAuthorize()
 
-    expect(await screen.findByText(/No token was created/)).toBeInTheDocument()
+    expect(await screen.findByText(/Sign-in didn't finish/)).toBeInTheDocument()
     expect(screen.getByText(/User can have up to 20 personal access tokens/)).toBeInTheDocument()
     expect(screen.queryByText(/Unknown error/)).not.toBeInTheDocument()
   })
@@ -344,7 +428,7 @@ describe('CliLoginScreen', () => {
       renderScreen()
       clickAuthorize()
 
-      expect(await screen.findByText(/No token was created/)).toBeInTheDocument()
+      expect(await screen.findByText(/Sign-in didn't finish/)).toBeInTheDocument()
       expect(track).not.toHaveBeenCalled()
     })
 

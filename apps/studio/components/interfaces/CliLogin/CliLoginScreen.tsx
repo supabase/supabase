@@ -106,6 +106,7 @@ export const CliLoginScreen = ({
   const [status, setStatus] = useState<CliLoginStatus>({ _tag: 'loading' })
   const startedForSessionIdRef = useRef<string | undefined>(undefined)
   const navigateRef = useLatest(navigate)
+  const [hasCreatedToken, setHasCreatedToken] = useState(false)
   const displayName = profile?.primary_email ?? profile?.username
 
   const getAccountProperties = () => {
@@ -143,6 +144,13 @@ export const CliLoginScreen = ({
     setStatus({ _tag: 'authorize' })
   }, [deviceCode, isLoggedIn, publicKey, sessionId])
 
+  useEffect(
+    () => () => {
+      startedForSessionIdRef.current = undefined
+    },
+    []
+  )
+
   // Never call this from an effect: each request creates a full-access, non-expiring token.
   const handleAuthorize = async () => {
     if (!sessionId || !publicKey) return
@@ -161,6 +169,7 @@ export const CliLoginScreen = ({
           ...getAccountProperties(),
           ...getLoginSessionProperties(requestSessionId),
         })
+        setHasCreatedToken(true)
         navigateRef.current(`/cli/login?device_code=${nonce.substring(0, 8)}`)
       } else {
         startedForSessionIdRef.current = undefined
@@ -258,11 +267,13 @@ export const CliLoginScreen = ({
             />
           </div>
 
-          <p className="rounded-md border border-muted bg-surface-75 px-3 py-2.5 text-center text-xs text-foreground-lighter">
-            {displayName
-              ? `Token created for ${displayName}\u00a0· every organization\u00a0· never expires`
-              : 'Token created\u00a0· every organization\u00a0· never expires'}
-          </p>
+          {hasCreatedToken && (
+            <p className="rounded-md border border-muted bg-surface-75 px-3 py-2.5 text-center text-xs text-foreground-lighter">
+              {displayName
+                ? `Token created for ${displayName}\u00a0· every organization\u00a0· never expires`
+                : 'Token created\u00a0· every organization\u00a0· never expires'}
+            </p>
+          )}
 
           <p className="text-center text-xs text-foreground-lighter">
             You can close this tab after entering the code. Manage this token in{' '}
@@ -285,7 +296,7 @@ export const CliLoginScreen = ({
         {status._tag === 'error' && (
           <Admonition
             type="destructive"
-            description={`No token was created. ${status.message ?? 'Unknown error'}`}
+            description={`Sign-in didn't finish. ${status.message ?? 'Unknown error'} Check Access Tokens for a token you don't recognize before trying again.`}
           />
         )}
 
