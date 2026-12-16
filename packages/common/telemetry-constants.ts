@@ -148,6 +148,30 @@ export interface SignUpEvent {
   action: 'sign_up'
   properties: {
     category: 'conversion'
+    /**
+     * The provider the account was created with, in the sign_in event's method vocabulary, e.g.
+     * email, github, chatgpt. SSO providers are reported as sso, and unknown when the session
+     * carries no provider.
+     */
+    method: string
+  }
+}
+
+/**
+ * Triggered when a user submits the email and password sign-up form, including submits that
+ * fail client-side validation, before the sign-up request resolves. OAuth and custom-provider
+ * clicks on the sign-up page send sign_in_submitted instead.
+ * Pre-auth, so distinct_id is the anonymous cookie: not a person-level join key.
+ *
+ * @group Events
+ * @source studio
+ * @page /sign-up
+ */
+export interface SignUpSubmittedEvent {
+  action: 'sign_up_submitted'
+  properties: {
+    category: 'account'
+    method: 'email'
   }
 }
 
@@ -180,7 +204,7 @@ export interface SignInEvent {
  *
  * @group Events
  * @source studio
- * @page /sign-in, /sign-in-sso, /sign-in-partner
+ * @page /sign-in, /sign-up, /sign-in-sso, /sign-in-partner
  */
 export interface SignInSubmittedEvent {
   action: 'sign_in_submitted'
@@ -3400,6 +3424,41 @@ export interface OrganizationInviteFailedEvent {
 }
 
 /**
+ * Studio showed the toast that prompts a project to review the indexes affected by a collation
+ * change after a Postgres upgrade. Fires once per project load, when the toast is shown.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastExposedEvent {
+  action: 'collation_check_toast_exposed'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the action in the collation check toast, which opens the collation section in
+ * General settings.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastActionClickedEvent {
+  action: 'collation_check_toast_action_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the dismiss button in the collation check toast.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastDismissButtonClickedEvent {
+  action: 'collation_check_toast_dismiss_button_clicked'
+  groups: TelemetryGroups
+}
+
+/**
  * Triggered when a new foreign data wrapper is created in a project.
  *
  * @group Events
@@ -3649,6 +3708,24 @@ export interface ProjectComplianceModeUpdatedEvent {
      * Whether the project is marked as storing sensitive data after the toggle
      */
     isSensitive: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user saves the log volume control setting in project settings.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface LogVolumeControlUpdatedEvent {
+  action: 'log_volume_control_updated'
+  properties: {
+    /**
+     * The log volume control mode that was saved
+     */
+    mode: 'all' | 'errors_only'
   }
   groups: TelemetryGroups
 }
@@ -6257,6 +6334,7 @@ export type TelemetryEvent =
   | ExplorerNotebookCreatedEvent
   | ExplorerNotebookUpdatedEvent
   | SignUpEvent
+  | SignUpSubmittedEvent
   | SignInEvent
   | SignInSubmittedEvent
   | ConnectionStringCopiedEvent
@@ -6435,6 +6513,9 @@ export type TelemetryEvent =
   | OrganizationInviteCompletedEvent
   | OrganizationInviteDeclineButtonClickedEvent
   | OrganizationInviteFailedEvent
+  | CollationCheckToastExposedEvent
+  | CollationCheckToastActionClickedEvent
+  | CollationCheckToastDismissButtonClickedEvent
   | ForeignDataWrapperCreatedEvent
   | StorageBucketCreatedEvent
   | StorageBucketVersioningEnabledEvent
@@ -6449,6 +6530,7 @@ export type TelemetryEvent =
   | ProjectSettingsValueCopiedEvent
   | ProjectLifecycleActionSubmittedEvent
   | ProjectComplianceModeUpdatedEvent
+  | LogVolumeControlUpdatedEvent
   | CustomDomainStepSubmittedEvent
   | CustomDomainDnsRecordCopiedEvent
   | BranchCreateMergeRequestButtonClickedEvent
