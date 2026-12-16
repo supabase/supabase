@@ -169,7 +169,13 @@ Troubleshooting: If you expect a dialog and don't see one, see [Cost confirmatio
 
 ### Destructive SQL confirmations
 
-If the server enables SQL elicitation and your client supports forms, `execute_sql` and `apply_migration` ask for confirmation when they detect destructive SQL, such as `DROP TABLE` or `UPDATE` without a `WHERE` clause. `execute_sql` only prompts outside read-only mode. Review the SQL yourself. The check can miss destructive operations.
+If the server enables SQL elicitation and your client supports forms, `execute_sql` and `apply_migration` ask for confirmation when they detect destructive SQL, such as `DROP TABLE` or `UPDATE` without a `WHERE` clause.
+
+<Admonition type="caution">
+
+The check can miss destructive operations. `execute_sql` only prompts outside read-only mode. Review the SQL yourself before running it.
+
+</Admonition>
 
 If SQL elicitation is unavailable, unsupported by your client, or skipped with [`skip_elicitations`](#skip-form-confirmations), SQL follows the existing execution path without an additional MCP confirmation. Read-only restrictions and permissions still apply. Keep the [security recommendations](#recommendations) in place.
 
