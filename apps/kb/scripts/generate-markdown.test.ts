@@ -92,22 +92,28 @@ describe('absolutizeLinks', () => {
     )
   })
 
-  it('rewrites a root-relative link into a full URL under the kb base path', () => {
-    expect(absolutizeLinks('See [another guide](/guides/other-guide) for more.')).toBe(
-      'See [another guide](https://supabase.com/kb/guides/other-guide) for more.\n'
+  it('resolves a root-relative link against the site root, as on the rendered page', () => {
+    expect(absolutizeLinks('See [the Data API](/docs/guides/api) for more.')).toBe(
+      'See [the Data API](https://supabase.com/docs/guides/api) for more.\n'
     )
   })
 
-  it('does not double up the base path when a link already includes it', () => {
+  it('keeps links to the dashboard out of the kb base path', () => {
+    expect(absolutizeLinks('[SQL editor](/dashboard/project/_/sql/new)')).toBe(
+      '[SQL editor](https://supabase.com/dashboard/project/_/sql/new)\n'
+    )
+  })
+
+  it('keeps a link to another kb page as written', () => {
     expect(absolutizeLinks('[another guide](/kb/guides/other-guide)')).toBe(
       '[another guide](https://supabase.com/kb/guides/other-guide)\n'
     )
   })
 
-  it('leaves the link relative (base path only, no origin) outside of Vercel', () => {
+  it('leaves the link root-relative outside of Vercel', () => {
     process.env.VERCEL_ENV = undefined
-    expect(absolutizeLinks('[another guide](/guides/other-guide)')).toBe(
-      '[another guide](/kb/guides/other-guide)\n'
+    expect(absolutizeLinks('[the Data API](/docs/guides/api)')).toBe(
+      '[the Data API](/docs/guides/api)\n'
     )
   })
 
@@ -117,7 +123,7 @@ describe('absolutizeLinks', () => {
 
   it('skips link-like text inside fenced code blocks', () => {
     expect(absolutizeLinks('```\n[x](/x)\n```\n\n[y](/y)')).toBe(
-      '```\n[x](/x)\n```\n\n[y](https://supabase.com/kb/y)\n'
+      '```\n[x](/x)\n```\n\n[y](https://supabase.com/y)\n'
     )
   })
 
