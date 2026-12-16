@@ -60,10 +60,12 @@ export const RecoveryReminderController = ({
     isEnabled && assurance.isSuccess && assurance.data.currentLevel === assurance.data.nextLevel
   const recovery = useAccountRecovery({ enabled: hasVerifiedSession })
   const gap = getRecoveryGap(recovery.findings)
+
   const isClaudeOnly = recovery.singleIdentityProvider === CLAUDE_IDENTITY_PROVIDER.authProvider
   const createdAt = dayjs(user?.created_at)
   const eligibleAt = isClaudeOnly ? createdAt.add(48, 'hour') : createdAt.add(6, 'month')
   const isOldEnoughForSuggestion = !!user?.created_at && eligibleAt.valueOf() <= Date.now()
+
   const canSuggestPassword =
     isSuggestionEnabled &&
     isOldEnoughForSuggestion &&

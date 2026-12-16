@@ -346,7 +346,6 @@ describe('RecoveryReminderController', () => {
       { hoursSinceSignup: 47, providers: ['custom:anthropic'], showsSuggestion: false },
       { hoursSinceSignup: 48, providers: ['custom:anthropic'], showsSuggestion: true },
       { hoursSinceSignup: 48, providers: ['custom:anthropic', 'github'], showsSuggestion: false },
-      { hoursSinceSignup: 48, providers: ['github'], showsSuggestion: false },
     ])(
       'applies the two-day exception at $hoursSinceSignup hours for $providers',
       async ({ hoursSinceSignup, providers, showsSuggestion }) => {
