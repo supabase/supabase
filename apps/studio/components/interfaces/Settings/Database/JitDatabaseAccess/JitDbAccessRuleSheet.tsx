@@ -23,7 +23,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from 'ui'
-import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
 
@@ -38,11 +37,13 @@ import {
   draftFromRule,
   getAssignableJitRoleOptions,
   getInvalidIpRangeRows,
+  getJitRolesWithoutLogin,
   mapJitMembersToUserRules,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
 import { JitDbAccessInfo } from './JitDbAccessInfo'
 import { JitDbAccessRoleGrantFields } from './JitDbAccessRoleGrantFields'
+import { JitDbAccessRolePickerNote } from './JitDbAccessRolePickerNote'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -222,6 +223,7 @@ function JitDbAccessRuleFormSheet({
   })
   const roleOptions = useMemo(() => getAssignableJitRoleOptions(databaseRoles), [databaseRoles])
   const roleIds = useMemo(() => roleOptions.map((role) => role.id), [roleOptions])
+  const rolesWithoutLogin = useMemo(() => getJitRolesWithoutLogin(databaseRoles), [databaseRoles])
 
   const { data: jitMembers, isSuccess: isSuccessJitMembers } = useJitDbAccessMembersQuery(
     { projectRef },
@@ -393,28 +395,43 @@ function JitDbAccessRuleFormSheet({
                             custom Postgres roles
                           </InlineLink>{' '}
                           with narrow permissions to limit what each member can do in the database.
+                          Create and edit roles in{' '}
+                          <InlineLink
+                            href={`/project/${projectRef}/database/roles`}
+                            className="decoration-foreground-muted"
+                          >
+                            Database roles
+                          </InlineLink>
+                          .
                         </>
                       }
                     >
                       {grants.length === 0 ? (
-                        <Admonition
-                          type="note"
-                          description="No assignable roles found."
-                          className="bg-background"
+                        <JitDbAccessRolePickerNote
+                          projectRef={projectRef}
+                          rolesWithoutLogin={rolesWithoutLogin}
+                          hasAssignableRoles={false}
                         />
                       ) : (
-                        <div className="overflow-hidden rounded-md border">
-                          {grants.map((grant, index) => (
-                            <div key={grant.roleId} className={index > 0 ? 'border-t' : ''}>
-                              <JitDbAccessRoleGrantFields
-                                control={form.control}
-                                grantIndex={index}
-                                role={{ id: grant.roleId, label: grant.roleId }}
-                                grant={grant}
-                                onChange={(next) => updateGrant(grant.roleId, () => next)}
-                              />
-                            </div>
-                          ))}
+                        <div className="flex flex-col gap-y-3">
+                          <JitDbAccessRolePickerNote
+                            projectRef={projectRef}
+                            rolesWithoutLogin={rolesWithoutLogin}
+                            hasAssignableRoles
+                          />
+                          <div className="overflow-hidden rounded-md border">
+                            {grants.map((grant, index) => (
+                              <div key={grant.roleId} className={index > 0 ? 'border-t' : ''}>
+                                <JitDbAccessRoleGrantFields
+                                  control={form.control}
+                                  grantIndex={index}
+                                  role={{ id: grant.roleId, label: grant.roleId }}
+                                  grant={grant}
+                                  onChange={(next) => updateGrant(grant.roleId, () => next)}
+                                />
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </FormItemLayout>

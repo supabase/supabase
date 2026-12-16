@@ -184,13 +184,16 @@ export function getInvalidIpRangeRows(value: JitIpRangeDraft[]) {
   return parseIpRangeRows(value).filter((cidr) => !isValidCidr(cidr))
 }
 
-function isAssignableJitRole(role: PgRole) {
+function isGrantableJitRole(role: PgRole) {
   return (
-    role.canLogin &&
     !role.isSuperuser &&
     !role.name.startsWith('pg_') &&
     (role.name === 'supabase_read_only_user' || !isSupabaseManagedRole(role))
   )
+}
+
+function isAssignableJitRole(role: PgRole) {
+  return role.canLogin && isGrantableJitRole(role)
 }
 
 export function serializeAllowedNetworks(roleObj: {
@@ -202,6 +205,16 @@ export function serializeAllowedNetworks(roleObj: {
   const cidrs = roleObj.allowed_networks?.allowed_cidrs?.map((item) => item.cidr) ?? []
   const cidrsV6 = roleObj.allowed_networks?.allowed_cidrs_v6?.map((item) => item.cidr) ?? []
   return [...cidrs, ...cidrsV6]
+}
+
+/** Roles that would be assignable if they could log in, so the picker can say why they are missing. */
+export function getJitRolesWithoutLogin(databaseRoles?: DatabaseRolesData | null) {
+  return (
+    databaseRoles
+      ?.filter((role) => !role.canLogin && isGrantableJitRole(role))
+      .map((role) => role.name)
+      .sort((a, b) => a.localeCompare(b)) ?? []
+  )
 }
 
 export function getAssignableJitRoleOptions(
