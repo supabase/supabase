@@ -149,24 +149,19 @@ Future<void> signInWithClaude() async {
 ```
 
 </TabPanel>
-<TabPanel id="swift" label="Swift">
-
-```swift
-try await supabase.auth.signInWithOAuth(
-  provider: "custom:claude",
-  redirectTo: URL(string: "my-custom-scheme://my-app-host")
-)
-```
-
-</TabPanel>
 <TabPanel id="kotlin" label="Kotlin">
 
 ```kotlin
-supabase.auth.signInWith(CustomProvider("custom:claude"))
+import io.github.jan.supabase.auth.providers.OAuthProvider
+import io.github.jan.supabase.auth.providers.invoke
+
+supabase.auth.signInWith(OAuthProvider("custom:claude"))
 ```
 
 </TabPanel>
 </Tabs>
+
+supabase-swift 2.x accepts only built-in providers in `signInWithOAuth()`, so it can't start a Claude sign-in.
 
 Claude sets rules for how its name and logo appear in your app. Label the button with one of the approved phrases, such as **Sign in with Claude** or **Continue with Claude**, and use the HTML, CSS, and logo from Claude's [button guidelines](https://platform.claude.com/docs/en/manage-claude/oauth-apps/buttons). You can change only the button's size and its light or dark style.
 
@@ -176,7 +171,7 @@ To confirm sign-in works, sign in with a test user:
 
 1. In the Claude Console, open your app's **Settings** tab and add your Claude account as a test user. Until the app is published, only test users can sign in.
 2. Click your sign-in button and approve the request on Claude.
-3. Go to [Users](/dashboard/project/_/auth/users) in the Dashboard and check that a user with the `custom:claude` provider appears.
+3. Go to [Users](/dashboard/project/_/auth/users) in the Dashboard and check that a user with the `claude` provider and the **Custom** provider type appears.
 
 ## Publish your Claude app
 
