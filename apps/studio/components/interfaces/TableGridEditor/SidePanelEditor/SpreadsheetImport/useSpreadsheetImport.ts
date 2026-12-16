@@ -85,8 +85,10 @@ export function isParsedState(state: FileUploadState): state is FileParsedState 
   return state._tag === 'file_parsed' || state._tag === 'text_parsed'
 }
 
-const csvParseErrorMessage =
-  'Some issues have been detected. More details below the content preview.'
+const csvFileParseErrorMessage =
+  'Some issues have been detected in the uploaded file. See the Upload CSV tab for details.'
+const csvTextParseErrorMessage =
+  'Some issues have been detected in the pasted text. See the Paste text tab for details.'
 
 interface UseSpreadsheetImportParameters {
   markDirty?: (dirty: boolean) => void
@@ -155,7 +157,7 @@ export function useSpreadsheetImport({
       if (currentSignal.aborted) return
 
       if (errors.length > 0) {
-        toast.error(csvParseErrorMessage)
+        toast.error(csvFileParseErrorMessage)
       }
 
       setFileState({
@@ -189,7 +191,7 @@ export function useSpreadsheetImport({
       if (currentSignal.aborted) return
 
       if (errors.length > 0) {
-        toast.error(csvParseErrorMessage)
+        toast.error(csvTextParseErrorMessage)
       }
 
       setTextState({
