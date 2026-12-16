@@ -33,10 +33,10 @@ supabase db dump --remote="[CONNECTION_STRING]" -f schema.sql
 
 ```sh
 supabase db dump --remote="[CONNECTION_STRING]" -f data.sql --use-copy --data-only \
-  -x storage.buckets_vectors -x storage.vector_indexes
+  -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
 ```
 
-This produces SQL files that are compatible across Postgres versions. The `-x` flags exclude two Storage tables that the restore can't write to.
+This produces SQL files that are compatible across Postgres versions. The `-x` flags exclude the Storage tables for vector buckets and analytics buckets, which self-hosted Supabase doesn't support.
 
 `data.sql` contains your users' password hashes, MFA factor secrets, and active refresh tokens. Store the dump files securely, and delete them after the restore.
 
