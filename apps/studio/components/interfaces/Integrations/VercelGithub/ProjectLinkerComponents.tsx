@@ -1,6 +1,5 @@
 import { useParams } from 'common'
-import { Check, ChevronDown, Plus, PlusIcon } from 'lucide-react'
-import Link from 'next/link'
+import { CheckIcon, ChevronDownIcon, PlusIcon } from 'lucide-react'
 import { HTMLAttributes } from 'react'
 import {
   Badge,
@@ -20,6 +19,7 @@ import {
 
 import { Project, type ForeignProject, type ProjectLinkerProps } from './VercelGithub.types'
 import { CommandItemLink } from '@/components/ui/CommandItemLink'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { OrganizationProjectSelector } from '@/components/ui/OrganizationProjectSelector'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -88,7 +88,7 @@ export const ForeignProjectSelector = ({
           }
           iconRight={
             <span className="grow flex justify-end">
-              <ChevronDown />
+              <ChevronDownIcon />
             </span>
           }
         >
@@ -187,7 +187,7 @@ export const SupabaseProjectSelector = ({
               {project.status === 'INACTIVE' && <Badge>Paused</Badge>}
               {project.status === 'GOING_DOWN' && <Badge>Pausing</Badge>}
             </div>
-            {project.ref === selectedSupabaseProject?.ref && <Check size={16} />}
+            {project.ref === selectedSupabaseProject?.ref && <CheckIcon size={16} />}
           </div>
         )
       }}
@@ -201,7 +201,7 @@ export const SupabaseProjectSelector = ({
             iconRight={
               defaultSupabaseProject === undefined ? (
                 <span className="grow flex justify-end">
-                  <ChevronDown />
+                  <ChevronDownIcon />
                 </span>
               ) : null
             }
@@ -228,7 +228,7 @@ export const SupabaseProjectSelector = ({
                 className="cursor-pointer w-full gap-2"
                 onSelect={() => setOpen(false)}
               >
-                <Plus size={14} strokeWidth={1.5} />
+                <PlusIcon size={14} strokeWidth={1.5} />
                 <p>Create a new project</p>
               </CommandItemLink>
             </CommandGroup>
@@ -281,7 +281,7 @@ export const ActionButtons = ({
           className={variant === 'default' ? 'self-end' : undefined}
           loading={isLoading}
         >
-          <Link href={newProjectURL}>Create project</Link>
+          <DynamicLink href={newProjectURL}>Create project</DynamicLink>
         </Button>
       ) : (
         <Button

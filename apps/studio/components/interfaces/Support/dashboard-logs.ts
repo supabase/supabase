@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs'
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 
 import { createSupportStorageClient } from './support-storage-client'
@@ -10,8 +9,6 @@ import type {
 import { getMirroredBreadcrumbs, getOwnershipOfBreadcrumbSnapshot } from '@/lib/breadcrumbs'
 import { uuidv4 } from '@/lib/helpers'
 import { sanitizeArrayOfObjects } from '@/lib/sanitize'
-
-export type DashboardBreadcrumb = Sentry.Breadcrumb
 
 export const DASHBOARD_LOG_BUCKET = 'dashboard-logs'
 

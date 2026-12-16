@@ -1,10 +1,47 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/platform/storage/[ref]/buckets/[id]'
+import { parseJsonBody } from '@/lib/api/apiHelpers'
+import { createApiHandlers } from '@/lib/api/apiWrapper'
+import { selfHostedSupabaseAdmin as supabase } from '@/lib/api/self-hosted-admin'
+import { storageErrorResponse } from '@/lib/api/self-hosted/storage'
 
-const handler = toWebHandler(nextHandler)
+interface UpdateBucketBody {
+  public: boolean
+  allowed_mime_types?: string[] | null
+  file_size_limit?: number | string | null
+}
 
 export const Route = createFileRoute('/api/platform/storage/$ref/buckets/$id/')({
-  server: { handlers: { GET: handler, PATCH: handler, DELETE: handler } },
+  server: {
+    handlers: createApiHandlers({
+      GET: async ({ params }) => {
+        const { data, error } = await supabase.storage.getBucket(params.id)
+        if (error) return storageErrorResponse(error)
+
+        return Response.json(data)
+      },
+      PATCH: async ({ request, params }) => {
+        const {
+          public: isPublicBucket,
+          allowed_mime_types: allowedMimeTypes,
+          file_size_limit: fileSizeLimit,
+        } = await parseJsonBody<UpdateBucketBody>(request)
+
+        const { data, error } = await supabase.storage.updateBucket(params.id, {
+          public: isPublicBucket,
+          allowedMimeTypes,
+          fileSizeLimit,
+        })
+        if (error) return storageErrorResponse(error)
+
+        return Response.json(data)
+      },
+      DELETE: async ({ params }) => {
+        const { data, error } = await supabase.storage.deleteBucket(params.id)
+        if (error) return storageErrorResponse(error)
+
+        return Response.json(data)
+      },
+    }),
+  },
 })

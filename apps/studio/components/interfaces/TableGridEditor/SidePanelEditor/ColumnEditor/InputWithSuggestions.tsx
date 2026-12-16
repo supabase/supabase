@@ -6,7 +6,7 @@
 // the component over to the UI library
 
 import { noop } from 'lodash'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDownIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
   DropdownMenu,
@@ -23,6 +23,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import type { Suggestion } from './ColumnEditor.types'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { EMPTY_ARR } from '@/lib/void'
 
 const MAX_SUGGESTIONS = 3
 
@@ -53,7 +54,7 @@ const InputWithSuggestions = ({
   layout,
   disabled = false,
   value = '',
-  suggestions = [],
+  suggestions = EMPTY_ARR,
   suggestionsTooltip,
   suggestionsHeader,
   onChange = noop,
@@ -112,7 +113,11 @@ const InputWithSuggestions = ({
                       content: { text: 'Choose a suggested value for this column', side: 'bottom' },
                     }}
                   >
-                    <ChevronDown className="text-foreground-lighter" strokeWidth={1.5} size={16} />
+                    <ChevronDownIcon
+                      className="text-foreground-lighter"
+                      strokeWidth={1.5}
+                      size={16}
+                    />
                   </ButtonTooltip>
                 </DropdownMenuTrigger>
 
