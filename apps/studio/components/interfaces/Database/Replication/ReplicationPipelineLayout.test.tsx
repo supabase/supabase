@@ -2,6 +2,7 @@ import { QueryClient, useQueryClient } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components } from 'api-types'
+import { FeatureFlagContext } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { ReactNode, useRef } from 'react'
@@ -33,9 +34,17 @@ vi.mock('common', async (importOriginal) => ({
 
 const renderLayout = (children?: ReactNode, queryClient?: QueryClient, clusterId?: string) =>
   customRender(
-    <PipelineClusterScope>
-      <ReplicationPipelineLayout>{children}</ReplicationPipelineLayout>
-    </PipelineClusterScope>,
+    <FeatureFlagContext.Provider
+      value={{
+        hasLoaded: true,
+        configcat: { etlEnableBigQueryPrivateAlpha: 'all' },
+        posthog: {},
+      }}
+    >
+      <PipelineClusterScope>
+        <ReplicationPipelineLayout>{children}</ReplicationPipelineLayout>
+      </PipelineClusterScope>
+    </FeatureFlagContext.Provider>,
     {
       queryClient,
       initialUrl: '/project/default/database/pipelines/42',
@@ -245,8 +254,9 @@ describe('ReplicationPipelineLayout', () => {
     expect(screen.queryByText('Pipeline region:')).not.toBeInTheDocument()
   })
 
-  test('shows configuration from the pipeline cluster and opens the existing editor', async () => {
+  test('edits configuration inline in the pipeline cluster and keeps the sheet available', async () => {
     const user = userEvent.setup()
+    let destinationName = PIPELINE.destination_name
     mockStatus('stopped')
     addAPIMock({
       method: 'get',
@@ -255,8 +265,41 @@ describe('ReplicationPipelineLayout', () => {
         const isIreland = new URL(request.url).searchParams.get('cluster_id') === 'eu-west-1'
         return HttpResponse.json<PipelineResponse>({
           ...PIPELINE,
+          destination_name: destinationName,
           config: { publication_name: isIreland ? 'ireland_publication' : 'default_publication' },
         })
+      },
+    })
+
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/v2/:ref/sources/:source_id/publications',
+      response: () =>
+        HttpResponse.json<components['schemas']['ReadPublicationsResponse_Output']>({
+          publications: [{ name: 'ireland_publication' }],
+        }),
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/v2/:ref/sources/:source_id/publications/:publication_name',
+      response: () =>
+        HttpResponse.json<components['schemas']['PublicationDetailsResponse_Output']>({
+          name: 'ireland_publication',
+          config: { type: 'all_tables', operations: ['insert'], publish_via_partition_root: false },
+          tables: [],
+        }),
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/replication/:ref/destinations-pipelines/:destination_id/:pipeline_id',
+      response: async ({ request }) => {
+        if (new URL(request.url).searchParams.get('cluster_id') !== 'eu-west-1') {
+          return HttpResponse.json<APIErrorBody>({ message: 'Wrong cluster' }, { status: 404 })
+        }
+        const values: components['schemas']['UpdateReplicationDestinationPipelineBody'] =
+          await request.json()
+        destinationName = values.destination_name ?? destinationName
+        return HttpResponse.json({})
       },
     })
 
@@ -266,7 +309,32 @@ describe('ReplicationPipelineLayout', () => {
     expect(screen.getByText('ireland_publication')).toBeVisible()
     expect(screen.queryByText('default_publication')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Edit pipeline' }))
+    await user.click(screen.getByRole('button', { name: 'Edit configuration' }))
+    const name = await screen.findByDisplayValue('Analytics warehouse')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.type(name, ' edited')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    const discardDialog = await screen.findByRole('alertdialog')
+    await user.click(within(discardDialog).getByRole('button', { name: 'Discard changes' }))
+    expect(await screen.findByText('ireland_publication')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Edit configuration' }))
+    await user.type(await screen.findByDisplayValue('Analytics warehouse'), ' renamed')
+    const apply = screen.getByRole('button', { name: 'Apply changes' })
+    await waitFor(() => expect(apply).toBeEnabled())
+    await user.click(apply)
+
+    expect(await screen.findByRole('button', { name: 'Edit configuration' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Analytics warehouse renamed' })).toBeVisible()
+    expect(
+      within(screen.getByRole('region', { name: 'Configuration' })).getByText(
+        'Analytics warehouse renamed'
+      )
+    ).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Pipeline options' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit pipeline' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('heading', { name: 'Edit pipeline' })).toBeVisible()
   })
