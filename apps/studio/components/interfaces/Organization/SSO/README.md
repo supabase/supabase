@@ -15,16 +15,6 @@ For the customer setup guides, refer to the [SSO docs](https://supabase.com/docs
 
 The SSO sign-in form is in `components/interfaces/SignIn/SignInSSOForm.tsx`.
 
-## No-access role
-
-The role select sends the API role name. The "No-access" label sends the value `None`. A user with this role is a member of the organization. The user cannot see any project until an admin gives the user a project role.
-
-On the Team page, a member who has only the No-access role has no role IDs in the members response. `getMemberRoleIds` in `TeamSettings/TeamSettings.utils.ts` adds the No-access role for an accepted member (not a pending invite) who has no role IDs, if the organization has that role. The member row, the member actions and the Team page role filter use this function.
-
-The Manage access panel does not use this function. For a member who has no role IDs, the panel opens with no rows and shows the hint "Members without any role have No-access". If an admin removes all roles and saves, the member has the No-access role. The confirmation dialog shows a No-access change only when a request changes the organization role.
-
-Make sure that this stays correct if you change the member row, the member actions, the Manage access panel or the role filter.
-
 ## Test SSO changes manually
 
 Use this procedure to test a change to SSO settings or to SSO sign-in from start to end. It uses a mock IdP that runs on your computer, so you do not need an account with a real IdP.
