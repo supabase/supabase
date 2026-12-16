@@ -1345,6 +1345,11 @@
     "permanent": true
   },
   {
+    "source": "/docs/guides/getting-started/tutorials/with-expo-react-native-social-auth",
+    "destination": "/docs/guides/auth/quickstarts/with-expo-react-native-social-sign-in",
+    "permanent": true
+  },
+  {
     "source": "/docs/guides/getting-started/tutorials/with-expo-social-auth",
     "destination": "/docs/guides/auth/quickstarts/with-expo-react-native-social-sign-in",
     "permanent": true
