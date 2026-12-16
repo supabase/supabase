@@ -16,6 +16,6 @@
     "@hono/vite-dev-server": "^0.17.0",
     "@types/node": "^20.11.17",
     "typescript": "^5.6.2",
-    "vite": "^5.4.2"
+    "vite": "^8.3.7"
   }
 }
