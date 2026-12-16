@@ -58,6 +58,7 @@ The Supabase MCP server provides tools organized into feature groups. Groups tha
 ### Debugging
 
 - `query_logs` - Run a read-only SQL query against project logs to filter, aggregate, or join across log fields. See [Query logs with SQL](/docs/guides/observability/advanced-log-filtering).
+- `get_issues` - List security and performance issues, plus health issues where supported
 - `get_advisors` - Get security and performance advisors
 
 ### Development
@@ -168,7 +169,7 @@ Troubleshooting: If you expect a dialog and don't see one, see [Cost confirmatio
 
 ### Destructive SQL confirmations
 
-When SQL elicitation is available and your client supports forms, `execute_sql` and `apply_migration` ask for confirmation when they detect destructive SQL. The `execute_sql` confirmation applies only outside read-only mode. SQL not classified as destructive proceeds without this additional warning. Treat this elicitation as a guardrail - it may not catch every destructive operation and is not a security guarantee.
+If the server enables SQL elicitation and your client supports forms, `execute_sql` and `apply_migration` ask for confirmation when they detect destructive SQL, such as `DROP TABLE` or `UPDATE` without a `WHERE` clause. `execute_sql` only prompts outside read-only mode. Review the SQL yourself. The check can miss destructive operations.
 
 If SQL elicitation is unavailable, unsupported by your client, or skipped with [`skip_elicitations`](#skip-form-confirmations), SQL follows the existing execution path without an additional MCP confirmation. Read-only restrictions and permissions still apply. Keep the [security recommendations](#recommendations) in place.
 
@@ -237,6 +238,28 @@ Skip SQL confirmations: <code><CustomContent data="mcp:servers">remote</CustomCo
 Skip notebook confirmations: <code><CustomContent data="mcp:servers">remote</CustomContent>?skip_elicitations=run_notebook,delete_notebook</code>
 
 Skipping cost confirmations retains the [legacy cost confirmation workflow](#cost-confirmation). Skipping SQL or notebook confirmations runs those tools without an additional MCP confirmation. None of these options bypasses authentication, permissions, read-only restrictions, or charges.
+
+## Run the npm server locally
+
+The [Supabase MCP npm package](https://www.npmjs.com/package/@supabase/mcp-server-supabase) connects to hosted Supabase projects. To work with a local Supabase stack instead, select **CLI** in the configuration panel above.
+
+Version `0.22.0` uses stdio by default. To start a local HTTP server for development, run `npx @supabase/mcp-server-supabase@0.22.0 --http`. Connect your client to `http://127.0.0.1:3111/mcp`.
+
+### Secure the HTTP server
+
+By default, each client sends its Supabase personal access token (PAT) as a bearer token on every request. Keep the server on loopback. Use an encrypted tunnel for remote access.
+
+- `--port` changes the listening port. `--bind-address` changes the listening address. Binding to anything other than `127.0.0.1`, `::1`, or `localhost` requires `--http-token`.
+- By default, the server accepts only `localhost`, `127.0.0.1`, and `[::1]` in the HTTP `Host` header. Repeat `--allowed-host` for each additional hostname, without a port. This check doesn't restrict which clients can connect.
+- `--http-token` requires a server PAT. Set it with `SUPABASE_ACCESS_TOKEN` or `--access-token`. Clients send the HTTP token as a bearer token instead of a PAT. **Everyone with the HTTP token shares the permissions of the server's PAT.** Use a scoped PAT and don't expose the server to the public internet.
+
+HTTP connections allow writes and aren't scoped to a project by default. **With `--http`, the server ignores `--project-ref` and `--read-only`.** These flags apply only to stdio. Add `?project_ref=<project-ref>&read_only=true` to the URL to request read-only access to one project. Clients can remove these parameters, so restrict the permissions of the server's PAT itself.
+
+### Tools in the npm server
+
+- **Debugging:** Use `get_issues` for a text list. For an interactive view, keep the `debugging` group enabled and add `experimental_apps=true` to the HTTP URL. The server lists `show_issues` only for clients that support MCP Apps and negotiate protocol version `2026-07-28` or later. The server marks `app_get_issue` and `app_paginate_issues` as visible to the app only, not the model.
+- **Account:** `create_project` accepts `us-west-2` as a region. Depending on the enabled tool groups, the result can include `next_steps` for connecting to the project or deploying an Edge Function. The server doesn't perform these steps for you.
+- **Database:** The HTTP server supports SQL confirmation forms. The stdio server doesn't. If you set `--features` or `--skip-elicitations` at startup, omit the corresponding `features` or `skip_elicitations` parameter from the URL. The server rejects requests that set the same option in both places.
 
 ## Manual authentication
 
