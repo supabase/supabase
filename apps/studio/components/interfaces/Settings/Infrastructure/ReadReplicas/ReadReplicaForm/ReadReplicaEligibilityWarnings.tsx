@@ -11,6 +11,10 @@ import {
   RECOMMENDED_COMPUTE_FOR_READ_REPLICAS,
   type RecommendedComputeForReadReplicas,
 } from '../recommendCompute'
+import {
+  getEligibilityBlockers,
+  type EligibilityBlockerKey,
+} from './ReadReplicaEligibilityWarnings.utils'
 import { useCheckEligibilityDeployReplica } from './useCheckEligibilityDeployReplica'
 import { getServiceVersionsPath } from '@/components/interfaces/Settings/General/ServiceVersions/ServiceVersions.utils'
 import { SupportLink } from '@/components/interfaces/Support/SupportLink'
@@ -45,23 +49,7 @@ export const ReadReplicaEligibilityWarnings = ({
 
   const [refetchInterval, setRefetchInterval] = useState<number | false>(false)
 
-  const {
-    isLoading,
-    isError,
-    error,
-    refetch,
-    hasOverdueInvoices,
-    isAWSProvider,
-    isAwsK8s,
-    isPgVersionBelow15,
-    isBelowSmallCompute,
-    isWalgNotEnabled,
-    isProWithSpendCapEnabled,
-    isHighAvailability,
-    isReachedMaxReplicas,
-    isCollationLineageCrossed,
-    maxNumberOfReplicas,
-  } = eligibility
+  const { isLoading, isError, error, refetch, maxNumberOfReplicas } = eligibility
 
   const { data: projectDetail, isSuccess: isProjectDetailSuccess } = useProjectDetailQuery(
     { ref: projectRef },
@@ -106,11 +94,10 @@ export const ReadReplicaEligibilityWarnings = ({
     )
   }
 
-  const blockers: Blocker[] = []
+  const isEnablingBackups = refetchInterval !== false
 
-  if (hasOverdueInvoices) {
-    blockers.push({
-      key: 'overdue-invoices',
+  const content: Record<EligibilityBlockerKey, Omit<Blocker, 'key'>> = {
+    'overdue-invoices': {
       title: 'Your organization has overdue invoices',
       body: (
         <>
@@ -122,12 +109,10 @@ export const ReadReplicaEligibilityWarnings = ({
           </Button>
         </>
       ),
-    })
-  }
+    },
 
-  if (isHighAvailability) {
-    blockers.push({
-      key: 'high-availability',
+
+    'high-availability': {
       title: 'Read replicas are unavailable for High Availability projects',
       body: (
         <p>
@@ -135,12 +120,10 @@ export const ReadReplicaEligibilityWarnings = ({
           is blocking your work.
         </p>
       ),
-    })
-  }
+    },
 
-  if (!isAWSProvider) {
-    blockers.push({
-      key: 'not-aws',
+
+    'not-aws': {
       title: 'Read replicas are only supported for projects provisioned via AWS',
       body: (
         <>
@@ -155,12 +138,10 @@ export const ReadReplicaEligibilityWarnings = ({
           />
         </>
       ),
-    })
-  }
+    },
 
-  if (isAwsK8s) {
-    blockers.push({
-      key: 'aws-k8s',
+
+    'aws-k8s': {
       title: 'Read replicas are not supported for AWS (Revamped) projects',
       body: (
         <p>
@@ -168,12 +149,10 @@ export const ReadReplicaEligibilityWarnings = ({
           replicas.
         </p>
       ),
-    })
-  }
+    },
 
-  if (isPgVersionBelow15) {
-    blockers.push({
-      key: 'pg-version',
+
+    'pg-version': {
       title: 'Read replicas can only be deployed with projects on Postgres version 15 and above',
       body: (
         <>
@@ -192,12 +171,10 @@ export const ReadReplicaEligibilityWarnings = ({
           </Button>
         </>
       ),
-    })
-  }
+    },
 
-  if (isCollationLineageCrossed) {
-    blockers.push({
-      key: 'collation-lineage',
+
+    'collation-lineage': {
       title: 'Upgrade Postgres before creating a read replica',
       body: (
         <>
@@ -211,12 +188,10 @@ export const ReadReplicaEligibilityWarnings = ({
           </Button>
         </>
       ),
-    })
-  }
+    },
 
-  if (isBelowSmallCompute) {
-    blockers.push({
-      key: 'small-compute',
+
+    'small-compute': {
       title: 'Small compute required',
       body: (
         <>
@@ -245,13 +220,10 @@ export const ReadReplicaEligibilityWarnings = ({
           )}
         </>
       ),
-    })
-  }
+    },
 
-  if (isWalgNotEnabled) {
-    const isEnablingBackups = refetchInterval !== false
-    blockers.push({
-      key: 'physical-backups',
+
+    'physical-backups': {
       title: isEnablingBackups
         ? 'Physical backups are currently being enabled'
         : 'Physical backups are required to deploy replicas',
@@ -287,12 +259,10 @@ export const ReadReplicaEligibilityWarnings = ({
           </div>
         </>
       ),
-    })
-  }
+    },
 
-  if (isProWithSpendCapEnabled) {
-    blockers.push({
-      key: 'spend-cap',
+
+    'spend-cap': {
       title: 'Spend cap needs to be disabled to deploy replicas',
       body: (
         <>
@@ -310,12 +280,10 @@ export const ReadReplicaEligibilityWarnings = ({
           </UpgradePlanButton>
         </>
       ),
-    })
-  }
+    },
 
-  if (isReachedMaxReplicas) {
-    blockers.push({
-      key: 'max-replicas',
+
+    'max-replicas': {
       title: `You can only deploy up to ${maxNumberOfReplicas} read replicas at once`,
       body: (
         <>
@@ -341,8 +309,13 @@ export const ReadReplicaEligibilityWarnings = ({
           )}
         </>
       ),
-    })
+    },
   }
+
+  const blockers: Blocker[] = getEligibilityBlockers(eligibility).map((key) => ({
+    key,
+    ...content[key],
+  }))
 
   if (blockers.length === 0) return null
 
