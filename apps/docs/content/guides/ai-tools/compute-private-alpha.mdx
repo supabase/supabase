@@ -129,16 +129,6 @@ exclude = [".env", ".env.*", ".git", "node_modules", "*.log"]
 
 Keep the generated list, and add to it rather than writing a second `exclude` key. If you write an entry by hand, add the list yourself — and keep the `.env` patterns in it, so local environment files never ship in the build context. Patterns follow `.gitignore` path rules; re-inclusion with `!` is not supported.
 
-## Rules
-
-- Treat instances as stateless: they can be replaced at any time. Durable state belongs in the user's database or storage.
-- A request during boot answers `compute instance <name> is starting` — retry within a few seconds. A 503 with `Retry-After` means the instances are saturated — scale up.
-- A public instance must accept connections on `$PORT` within 50 seconds of starting. One that misses that window is stopped and relaunched with a growing backoff, and never becomes ready. Bind the port first; load heavy libraries and models afterwards (a startup thread, or lazily on the first request) — importing `torch` or `opencv` at module scope takes over a minute on a fresh instance. Download models at build time (`RUN python -c ...` in the Dockerfile), never on boot. A private instance runs its own loop and need not listen at all.
-- Memory: `2gb` gives about 1.9 GiB to the app, `4gb` about 3.8 GiB. A process that grows past that is killed, and the instance replaced.
-- Python: set `ENV PYTHONUNBUFFERED=1` in the Dockerfile so `print` output reaches the logs even when the process is killed mid-way.
-- Never guess at failures: `compute status <name>` carries `state_reason` for a failed build, and `supabase logs --remote --service compute --resource <name> --kind builds` its history.
-- Read logs sparingly: the logs API allows 10 requests per minute per project, so don't poll it in a tight loop or run several readers at the same time.
-
 ## Network restrictions
 
 If the project has [Postgres network restrictions](/docs/guides/platform/network-restrictions) enabled, a compute instance's direct connections to Postgres (or its pooler) are blocked unless the Compute egress ranges are on the allowlist. Network restrictions apply only to direct database connections — access through the Data API (PostgREST, Storage, Auth, etc.) is unaffected, so a compute instance calling the Data API keeps working either way.
@@ -176,6 +166,16 @@ Both commands act on the linked project; add `--remote=<ref>` to target another 
 Omitting `--append` replaces the whole allowlist with only the CIDRs passed in that command. Always pass `--append`, or re-list any existing CIDRs alongside the Compute ranges above.
 
 </Admonition>
+
+## Rules
+
+- Treat instances as stateless: they can be replaced at any time. Durable state belongs in the user's database or storage.
+- A request during boot answers `compute instance <name> is starting` — retry within a few seconds. A 503 with `Retry-After` means the instances are saturated — scale up.
+- A public instance must accept connections on `$PORT` within 50 seconds of starting. One that misses that window is stopped and relaunched with a growing backoff, and never becomes ready. Bind the port first; load heavy libraries and models afterwards (a startup thread, or lazily on the first request) — importing `torch` or `opencv` at module scope takes over a minute on a fresh instance. Download models at build time (`RUN python -c ...` in the Dockerfile), never on boot. A private instance runs its own loop and need not listen at all.
+- Memory: `2gb` gives about 1.9 GiB to the app, `4gb` about 3.8 GiB. A process that grows past that is killed, and the instance replaced.
+- Python: set `ENV PYTHONUNBUFFERED=1` in the Dockerfile so `print` output reaches the logs even when the process is killed mid-way.
+- Never guess at failures: `compute status <name>` carries `state_reason` for a failed build, and `supabase logs --remote --service compute --resource <name> --kind builds` its history.
+- Read logs sparingly: the logs API allows 10 requests per minute per project, so don't poll it in a tight loop or run several readers at the same time.
 
 ## Examples
 
