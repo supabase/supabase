@@ -32,10 +32,11 @@ supabase db dump --remote="[CONNECTION_STRING]" -f schema.sql
 ```
 
 ```sh
-supabase db dump --remote="[CONNECTION_STRING]" -f data.sql --use-copy --data-only
+supabase db dump --remote="[CONNECTION_STRING]" -f data.sql --use-copy --data-only \
+  -x storage.buckets_vectors -x storage.vector_indexes
 ```
 
-This produces SQL files that are compatible across Postgres versions.
+This produces SQL files that are compatible across Postgres versions. The `-x` flags exclude two Storage tables that the restore can't write to.
 
 <Admonition type="note">
 
@@ -97,22 +98,30 @@ SELECT * FROM pg_extension;
 
 ## What's included in the restore and what's not
 
-The database dump includes your schema, data, roles, RLS policies, [database functions](/docs/guides/database/functions), triggers, and `auth.users`. However, several things require separate configuration on your self-hosted instance:
+The database dump includes your roles, your own schemas such as `public` with their tables, data, RLS policies, [database functions](/docs/guides/database/functions), and triggers, and the data in the `auth` and `storage` schemas, including `auth.users`.
 
-| Requires manual setup                       | How to configure                                  |
-| ------------------------------------------- | ------------------------------------------------- |
-| JWT secrets and API keys                    | Generate new ones and update `.env`               |
-| Auth provider settings (OAuth, Apple, etc.) | Configure in both `.env` and `docker-compose.yml` |
-| Edge functions                              | Manually copy to your self-hosted instance        |
-| Storage objects                             | Transfer separately (not covered in this guide)   |
-| SMTP / email settings                       | Configure `SMTP_*` variables in `.env`            |
-| Custom domains and DNS                      | Point your DNS to the self-hosted server          |
+The dump leaves out the definitions of the schemas that Supabase maintains, such as `auth`, `storage`, `cron`, and `vault`. Policies and triggers that you added to tables in `auth` and `storage`, cron jobs, and Vault secrets aren't restored, and the restore doesn't report them as missing.
+
+The following table lists what requires separate configuration on your self-hosted instance:
+
+| Requires manual setup                                | How to configure                                  |
+| ---------------------------------------------------- | ------------------------------------------------- |
+| JWT secrets and API keys                             | Generate new ones and update `.env`               |
+| Auth provider settings (OAuth, Apple, etc.)          | Configure in both `.env` and `docker-compose.yml` |
+| Edge functions                                       | Manually copy to your self-hosted instance        |
+| Storage objects                                      | Transfer separately (not covered in this guide)   |
+| Policies and triggers on `auth` and `storage` tables | Create them again on your self-hosted instance    |
+| Cron jobs                                            | Schedule them again on your self-hosted instance  |
+| Vault secrets                                        | Create them again on your self-hosted instance    |
+| SMTP / email settings                                | Configure `SMTP_*` variables in `.env`            |
+| Custom domains and DNS                               | Point your DNS to the self-hosted server          |
 
 ## Auth considerations
 
 Your `auth.users` table and related data are included in the database dump, so user accounts are preserved. However:
 
-- **JWT secrets differ** between your platform and self-hosted instances. Existing tokens issued by the platform project will not be valid. Users will need to re-authenticate.
+- **JWT secrets differ** between your platform and self-hosted instances. Access tokens issued by the platform project aren't valid on your self-hosted instance.
+- **Sessions are restored** with the data dump, including their refresh tokens. A client that holds a refresh token issued by the platform project can exchange it for a new session on your self-hosted instance, so the restore doesn't sign users out. Passwords and MFA factors also keep working.
 - **Social sign-in providers**, such as Apple, Google, and GitHub, need to be configured on your self-hosted instance. Set the provider variables in `.env` and pass them to the `auth` service as `GOTRUE_EXTERNAL_*` variables in `docker-compose.yml`. A `GOTRUE_EXTERNAL_*` variable that is set only in `.env` doesn't reach the Auth service. See [Configure social sign-in (OAuth) providers](/docs/guides/self-hosting/self-hosted-oauth) for the steps, and the Auth repository [README](https://github.com/supabase/auth) for all available options.
 - **Redirect URLs** in your OAuth provider consoles (Apple Developer, Google Cloud Console, etc.) must be updated to point to your self-hosted hostname instead of `*.supabase.co`.
 
@@ -141,7 +150,7 @@ The platform may run newer Auth service versions than self-hosted, and a newer P
 **Common issues in `data.sql`:**
 
 - `SET transaction_timeout = 0` - a Postgres 17-only setting that fails on Postgres 15
-- `COPY` statements for tables that don't exist on self-hosted (e.g., `auth.oauth_clients`, `storage.buckets_vectors`, `storage.vector_indexes`)
+- `COPY` statements for tables that don't exist on self-hosted (e.g., `auth.oauth_clients`)
 - `COPY` statements with columns added in newer Auth versions (e.g., `auth.flow_state` with `oauth_client_state_id`, `linking_target_id`)
 
 **Workaround:** Edit `data.sql` before restoring:
