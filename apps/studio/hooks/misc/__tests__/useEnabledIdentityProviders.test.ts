@@ -11,6 +11,12 @@ import {
 
 const mockIsFeatureEnabled = vi.hoisted(() => vi.fn())
 const mockUseLocalStorageQuery = vi.hoisted(() => vi.fn())
+const mockUseFlag = vi.hoisted(() => vi.fn())
+
+vi.mock('common', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('common')>()),
+  useFlag: mockUseFlag,
+}))
 
 vi.mock('../useIsFeatureEnabled', () => ({
   useIsFeatureEnabled: mockIsFeatureEnabled,
@@ -39,6 +45,7 @@ function mockFeatures({
 describe('useEnabledIdentityProviders', () => {
   beforeEach(() => {
     mockUseLocalStorageQuery.mockReturnValue([false, vi.fn()])
+    mockUseFlag.mockReturnValue(false)
   })
 
   it.each([
@@ -56,14 +63,15 @@ describe('useEnabledIdentityProviders', () => {
 
   describe('claude', () => {
     it.each([
-      { claude: true, optedIn: true, shown: true },
-      { claude: true, optedIn: false, shown: false },
-      { claude: false, optedIn: true, shown: false },
-      { claude: false, optedIn: false, shown: false },
+      { claude: true, configCat: true, optedIn: false, shown: true },
+      { claude: true, configCat: false, optedIn: true, shown: true },
+      { claude: true, configCat: false, optedIn: false, shown: false },
+      { claude: false, configCat: true, optedIn: true, shown: false },
     ])(
-      'requires both the feature flag and the localStorage opt-in: %o',
-      ({ claude, optedIn, shown }) => {
+      'requires the feature flag plus either the ConfigCat flag or the localStorage opt-in: %o',
+      ({ claude, configCat, optedIn, shown }) => {
         mockFeatures({ chatgpt: false, claude })
+        mockUseFlag.mockReturnValue(configCat)
         mockUseLocalStorageQuery.mockReturnValue([optedIn, vi.fn()])
 
         const { result } = renderHook(() => useEnabledIdentityProviders())

@@ -1,4 +1,4 @@
-import { LOCAL_STORAGE_KEYS } from 'common'
+import { LOCAL_STORAGE_KEYS, useFlag } from 'common'
 import { useMemo } from 'react'
 
 import { useIsFeatureEnabled } from './useIsFeatureEnabled'
@@ -13,7 +13,7 @@ import {
 /**
  * Returns the statically-declared identity providers whose feature flag is currently enabled.
  * To add a provider: declare its config in `lib/external-identity-providers.ts`, add a
- * `dashboard_auth:sign_in_with_*` flag, and gate it here.q
+ * `dashboard_auth:sign_in_with_*` flag, and gate it here.
  */
 export function useEnabledIdentityProviders(): ExternalIdentityProviderConfig[] {
   const {
@@ -30,7 +30,9 @@ export function useEnabledIdentityProviders(): ExternalIdentityProviderConfig[] 
     LOCAL_STORAGE_KEYS.SIGN_IN_CLAUDE_ENABLED,
     false
   )
-  const isClaudeEnabled = claudeFeatureEnabled && claudeLocalStorageEnabled
+  const claudeConfigCatEnabled = useFlag('showSignInWithClaudeButton')
+  const isClaudeEnabled =
+    claudeFeatureEnabled && (claudeConfigCatEnabled || claudeLocalStorageEnabled)
 
   return useMemo(
     () =>
