@@ -25,6 +25,21 @@ export const DISABLE_SUPPORT_ACCESS_CATEGORIES: ExtendedSupportCategories[] = [
   SupportCategories.REFUND,
 ]
 
+export function formatSubject({
+  subject,
+  category,
+  securityIssueType,
+}: {
+  subject: string
+  category: ExtendedSupportCategories
+  securityIssueType?: string
+}): string {
+  if (category === 'Security' && securityIssueType) {
+    return `[Security: ${securityIssueType}] ${subject}`
+  }
+  return subject
+}
+
 export function canAllowSupportAccess(
   category: ExtendedSupportCategories | undefined,
   projectRef: string

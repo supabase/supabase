@@ -23,6 +23,7 @@ import { DashboardLogsToggle } from './DashboardLogsToggle'
 import { MessageField } from './MessageField'
 import { OrganizationSelector } from './OrganizationSelector'
 import { ProjectAndPlanInfo } from './ProjectAndPlanInfo'
+import { SecurityIssueInfo } from './SecurityIssueInfo'
 import { SubjectAndSuggestionsInfo } from './SubjectAndSuggestionsInfo'
 import { SubmitButton } from './SubmitButton'
 import { SupportAccessToggle } from './SupportAccessToggle'
@@ -31,6 +32,7 @@ import type { SupportFormActions, SupportFormState } from './SupportForm.state'
 import {
   canAllowSupportAccess,
   formatMessage,
+  formatSubject,
   formatStudioVersion,
   getOrgSubscriptionPlan,
   NO_ORG_MARKER,
@@ -172,6 +174,7 @@ export const SupportFormV2 = ({ form, initialError, state, dispatch }: SupportFo
         values.category === SupportCategories.PROBLEM && selectedLibrary !== undefined
           ? selectedLibrary.key
           : '',
+      subject: formatSubject(values),
       message: formatMessage({
         message: values.message,
         attachments,
@@ -239,6 +242,7 @@ export const SupportFormV2 = ({ form, initialError, state, dispatch }: SupportFo
         <DialogSectionSeparator />
 
         <div className="px-6 flex flex-col gap-y-8">
+          <SecurityIssueInfo form={form} category={category} />
           <SubjectAndSuggestionsInfo form={form} subject={subject} category={category} />
           {!simplifiedSupportForm && (
             <>

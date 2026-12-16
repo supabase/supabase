@@ -7,6 +7,7 @@ export type ExtendedSupportCategories =
   | SupportCategories
   | 'Plan_upgrade'
   | 'Permission_issue'
+  | 'Security'
   | 'Others'
 
 export const CATEGORY_OPTIONS: {
@@ -43,6 +44,13 @@ export const CATEGORY_OPTIONS: {
     value: SupportCategories.ABUSE,
     label: 'Abuse report',
     description: 'Report abuse of a Supabase project or Supabase brand',
+    query: undefined,
+  },
+  {
+    value: 'Security' as const,
+    label: 'Security issue',
+    description:
+      'Unauthorized access, vulnerability reports, pentest notices and security questions',
     query: undefined,
   },
   {
@@ -95,6 +103,31 @@ export const CATEGORY_OPTIONS: {
     label: 'Other',
     description: "An issue that doesn't fit the categories above",
     query: undefined,
+  },
+]
+
+// The value is added to the start of the ticket subject, for example "[Security: Access] ..."
+export const SECURITY_ISSUE_OPTIONS = [
+  {
+    value: 'Access',
+    label: 'Someone may have accessed my project or account',
+    description:
+      'Leaked keys, unknown logins, changed or deleted data, or a request for access logs',
+  },
+  {
+    value: 'Vulnerability',
+    label: 'I found a security issue in Supabase',
+    description: 'Report a vulnerability in the Supabase platform',
+  },
+  {
+    value: 'Pentest',
+    label: 'Pentest notice',
+    description: 'Tell us about a penetration test on your own project',
+  },
+  {
+    value: 'Other',
+    label: 'Other security question',
+    description: 'Questions about a CVE, how we keep your data safe, or other security topics',
   },
 ]
 

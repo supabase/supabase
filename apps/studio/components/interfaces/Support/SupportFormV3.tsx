@@ -24,6 +24,7 @@ import { DashboardLogsToggle } from './DashboardLogsToggle'
 import { MessageField } from './MessageField'
 import { OrganizationSelector } from './OrganizationSelector'
 import { PlanExpectationInfoContent, ProjectAndPlanInfo } from './ProjectAndPlanInfo'
+import { SecurityIssueInfo } from './SecurityIssueInfo'
 import { SubjectAndSuggestionsInfo } from './SubjectAndSuggestionsInfo'
 import { SubmitButton } from './SubmitButton'
 import { SupportAccessToggle } from './SupportAccessToggle'
@@ -32,6 +33,7 @@ import type { SupportFormActions, SupportFormState } from './SupportForm.state'
 import {
   canAllowSupportAccess,
   formatMessage,
+  formatSubject,
   formatStudioVersion,
   getOrgSubscriptionPlan,
   NO_ORG_MARKER,
@@ -186,6 +188,7 @@ export const SupportFormV3 = ({
         values.category === SupportCategories.PROBLEM && selectedLibrary !== undefined
           ? selectedLibrary.key
           : '',
+      subject: formatSubject(values),
       message: formatMessage({
         message: values.message,
         attachments,
@@ -262,6 +265,7 @@ export const SupportFormV3 = ({
         </div>
 
         <div className="flex flex-col gap-y-6 py-6">
+          <SecurityIssueInfo form={form} category={category} />
           <SubjectAndSuggestionsInfo form={form} subject={subject} category={category} />
           {!simplifiedSupportForm && (
             <>

@@ -15,12 +15,17 @@ export const SupportFormSchema = z
     ),
     severity: z.string(),
     library: z.string().optional(),
+    securityIssueType: z.string().optional(),
     subject: z.string().min(1, 'Please add a subject heading'),
     message: z.string().min(1, "Please add a message about the issue that you're facing"),
     affectedServices: z.string(),
     allowSupportAccess: z.boolean(),
     attachDashboardLogs: z.boolean(),
     dashboardSentryIssueId: z.string().optional(),
+  })
+  .refine((data) => data.category !== 'Security' || !!data.securityIssueType, {
+    message: 'Please select the type of security issue',
+    path: ['securityIssueType'],
   })
   .refine(
     (data) => {

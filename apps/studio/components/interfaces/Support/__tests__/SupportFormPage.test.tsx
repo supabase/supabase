@@ -1033,6 +1033,102 @@ describe('SupportFormPage', () => {
     })
   }, 10_000)
 
+  test('submits security ticket with the Security category and the issue type in the subject', async () => {
+    const submitSpy = vi.fn()
+
+    addAPIMock({
+      method: 'post',
+      path: '/platform/feedback/send',
+      response: async ({ request }) => {
+        submitSpy(await request.json())
+        return HttpResponse.json<SendFeedbackResponse>({ result: 'ok' })
+      },
+    })
+
+    renderSupportFormPage()
+
+    await waitFor(
+      () => {
+        expect(getOrganizationSelector(screen)).toHaveTextContent('Organization 1')
+      },
+      { timeout: 5_000 }
+    )
+
+    await selectCategoryOption(screen, 'Security issue')
+    await waitFor(() => {
+      expect(getCategorySelector(screen)).toHaveTextContent('Security issue')
+    })
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Select a security issue type' }))
+    await userEvent.click(
+      await screen.findByRole('option', {
+        name: (accessibleName) => accessibleName.toLowerCase().startsWith('pentest notice'),
+      })
+    )
+
+    expect(await screen.findByRole('link', { name: 'security testing policy' })).toHaveAttribute(
+      'href',
+      'https://supabase.com/docs/guides/security/security-testing'
+    )
+
+    const summaryField = getSummaryField(screen)
+    await userEvent.clear(summaryField)
+    await userEvent.paste('Pentest next week')
+
+    const messageField = getMessageField(screen)
+    await userEvent.clear(messageField)
+    await userEvent.paste('We will run a penetration test on our project')
+
+    await userEvent.click(getSubmitButton(screen))
+
+    await waitFor(() => {
+      expect(submitSpy).toHaveBeenCalledTimes(1)
+    })
+
+    expect(submitSpy.mock.calls[0]?.[0]).toMatchObject({
+      subject: '[Security: Pentest] Pentest next week',
+      category: 'Security',
+    })
+    expect(submitSpy.mock.calls[0]?.[0]).not.toHaveProperty('securityIssueType')
+  }, 10_000)
+
+  test('does not submit a security ticket without a security issue type', async () => {
+    const submitSpy = vi.fn()
+
+    addAPIMock({
+      method: 'post',
+      path: '/platform/feedback/send',
+      response: async ({ request }) => {
+        submitSpy(await request.json())
+        return HttpResponse.json<SendFeedbackResponse>({ result: 'ok' })
+      },
+    })
+
+    renderSupportFormPage()
+
+    await waitFor(
+      () => {
+        expect(getOrganizationSelector(screen)).toHaveTextContent('Organization 1')
+      },
+      { timeout: 5_000 }
+    )
+
+    await selectCategoryOption(screen, 'Security issue')
+
+    const summaryField = getSummaryField(screen)
+    await userEvent.clear(summaryField)
+    await userEvent.paste('Leaked key')
+
+    const messageField = getMessageField(screen)
+    await userEvent.clear(messageField)
+    await userEvent.paste('My service role key is in a public repo')
+
+    await userEvent.click(getSubmitButton(screen))
+
+    expect(await screen.findByText('Please select the type of security issue')).toBeInTheDocument()
+    expect(submitSpy).not.toHaveBeenCalled()
+  }, 10_000)
+
   test('submits database unresponsive ticket with initial error and Sentry issue ID, without dashboard logs', async () => {
     const submitSpy = vi.fn()
 
