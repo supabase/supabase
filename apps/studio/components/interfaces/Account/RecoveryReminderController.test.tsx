@@ -14,6 +14,7 @@ const mock = vi.hoisted(() => ({
   userId: 'controller-user',
   rolloutEnabled: true,
   suggestionEnabled: false,
+  chatgptEnabled: false,
   createdAt: '2020-01-01T00:00:00Z',
   isAuthLoading: false,
   flagsLoaded: true,
@@ -54,6 +55,13 @@ vi.mock('@/lib/constants', async (importOriginal) => ({
   BASE_PATH: '/dashboard',
 }))
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => mock.track }))
+vi.mock('@/hooks/misc/useIsFeatureEnabled', () => ({
+  useIsFeatureEnabled: () => ({
+    dashboardAuthSignInWithGithub: true,
+    dashboardAuthSignInWithChatgpt: mock.chatgptEnabled,
+    dashboardAuthSignInWithClaude: false,
+  }),
+}))
 
 vi.mock('./RecoveryInterstitial/RecoveryInterstitial', () => ({
   RecoveryInterstitial: ({ onDismiss }: { onDismiss: () => void }) => (
@@ -110,6 +118,7 @@ beforeEach(() => {
   mock.userId = 'controller-user'
   mock.rolloutEnabled = true
   mock.suggestionEnabled = false
+  mock.chatgptEnabled = false
   mock.createdAt = '2020-01-01T00:00:00Z'
   mock.isAuthLoading = false
   mock.flagsLoaded = true
@@ -274,19 +283,51 @@ describe('RecoveryReminderController', () => {
         screen.getByText('Keep access to your Supabase account if you lose access to GitHub.')
       ).toBeInTheDocument()
       expect(mock.track.mock.calls).toEqual([['backup_sign_in_suggestion_exposed']])
-      const addPassword = screen.getByRole('link', { name: 'Add password' })
-      expect(addPassword).toHaveAttribute('href', '/account/security?securityAction=set-password')
-      fireEvent.click(addPassword, { ctrlKey: true })
+      fireEvent.click(screen.getByRole('button', { name: 'Add password' }))
       expect(mock.track.mock.calls).toEqual([
         ['backup_sign_in_suggestion_exposed'],
         ['backup_sign_in_add_password_clicked'],
       ])
+      expect(await screen.findByDisplayValue('person@example.com')).toBeDisabled()
+      expect(screen.getByRole('dialog', { name: 'Add password' })).toBeInTheDocument()
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'Add password' })).not.toBeInTheDocument()
+      )
+      expect(screen.getByRole('dialog', { name: suggestionTitle })).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
       await waitFor(() => expect(screen.getByRole('textbox')).toBeInTheDocument())
       view.unmount()
       await settle(renderController().client)
       expect(screen.queryByRole('dialog', { name: suggestionTitle })).not.toBeInTheDocument()
     })
+
+    it.each([true, false])(
+      'offers another sign-in method only when an unlinked provider is enabled (%s)',
+      async (hasAnotherProvider) => {
+        mock.chatgptEnabled = hasAnotherProvider
+        renderController()
+        await screen.findByRole('dialog', { name: suggestionTitle })
+        expect(screen.getByRole('button', { name: 'Add password' })).toBeInTheDocument()
+
+        if (!hasAnotherProvider) {
+          expect(
+            screen.queryByRole('heading', { name: 'Another sign-in method' })
+          ).not.toBeInTheDocument()
+          expect(screen.queryByRole('link', { name: 'Connect account' })).not.toBeInTheDocument()
+          return
+        }
+
+        expect(screen.getByRole('heading', { name: 'Another sign-in method' })).toBeInTheDocument()
+        const link = screen.getByRole('link', { name: 'Connect account' })
+        expect(link).toHaveAttribute('href', '/account/security#sign-in-methods')
+        fireEvent.click(link, { ctrlKey: true })
+        expect(mock.track.mock.calls).toEqual([
+          ['backup_sign_in_suggestion_exposed'],
+          ['backup_sign_in_connect_provider_clicked'],
+        ])
+      }
+    )
 
     it('closes the suggestion when an identity refresh shows a password was added', async () => {
       const { client } = renderController()

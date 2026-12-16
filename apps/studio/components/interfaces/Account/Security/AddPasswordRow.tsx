@@ -3,7 +3,7 @@ import { parseAsString, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { Button, CardContent } from 'ui'
 
-import { AddPasswordModal } from './AddPasswordModal'
+import { AddPasswordModal } from '../AddPasswordModal'
 
 /**
  * Offers a user without an email identity (OAuth-only account) a way to create one by setting a

@@ -38,6 +38,7 @@ import {
 } from 'ui-patterns/PageSection'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { useUnlinkedExternalProviders } from '../useUnlinkedExternalProviders'
 import { AddPasswordRow } from './AddPasswordRow'
 import {
   ChangeEmailAddressForm,
@@ -54,7 +55,6 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { IdentityProviderIcon } from '@/components/ui/ProviderIcon'
 import { useProfileIdentitiesQuery } from '@/data/profile/profile-identities-query'
 import { useUnlinkIdentityMutation } from '@/data/profile/profile-unlink-identity-mutation'
-import { useEnabledIdentityProviders } from '@/hooks/misc/useEnabledIdentityProviders'
 import type { AccountRecoveryFinding } from '@/lib/account-recovery/evaluate-account-recovery'
 import { isSingleOAuthIdentity } from '@/lib/account-recovery/single-oauth-identity'
 import { captureCriticalError } from '@/lib/error-reporting'
@@ -72,35 +72,27 @@ export const SignInMethods = ({
   primaryAction?: AccountRecoveryFinding['action'] | 'enable-mfa'
 } = {}) => {
   const href = useLocation({ select: (location) => location.href })
-
-  const { data, isPending: isLoading, isSuccess, isError, error } = useProfileIdentitiesQuery()
-
-  const enabledProviders = useEnabledIdentityProviders()
-  const connectableExternalProviders = useMemo(
-    () => enabledProviders.filter((provider) => provider.showInAccountPreferences),
-    [enabledProviders]
-  )
-
-  const isAddAccountPasswordEnabled = useFlag('enableAccountPassword')
-
-  const identities = data?.identities ?? []
-  const hasSingleOAuthIdentity = isSingleOAuthIdentity({ identities, email: data?.email })
-  const showAddPasswordRow =
-    isAddAccountPasswordEnabled && shouldShowAddPasswordRow({ identities, email: data?.email })
-  const isChangeExpired = data?.email_change_sent_at
-    ? dayjs().utc().diff(dayjs(data?.email_change_sent_at).utc(), 'minute') > 10
-    : false
+  const message = parseRedirectMessage(href)
 
   const [selectedProviderUnlink, setSelectedProviderUnlink] = useState<string>()
   const [selectedProviderUpdateEmail, setSelectedProviderUpdateEmail] = useState<string>()
   const [linkingProviderId, setLinkingProviderId] = useState<string>()
 
-  const message = parseRedirectMessage(href)
-  const unlinkedExternalProviders = connectableExternalProviders.filter((provider) => {
-    return !identities.some(
-      (identity) => identity.provider === provider.authProvider || identity.provider === provider.id
-    )
-  })
+  const { data, isPending: isLoading, isSuccess, isError, error } = useProfileIdentitiesQuery()
+
+  const isAddAccountPasswordEnabled = useFlag('enableAccountPassword')
+
+  const identities = useMemo(() => data?.identities ?? [], [data?.identities])
+  const unlinkedExternalProviders = useUnlinkedExternalProviders(identities)
+
+  const hasSingleOAuthIdentity = isSingleOAuthIdentity({ identities, email: data?.email })
+
+  const showAddPasswordRow =
+    isAddAccountPasswordEnabled && shouldShowAddPasswordRow({ identities, email: data?.email })
+
+  const isChangeExpired = data?.email_change_sent_at
+    ? dayjs().utc().diff(dayjs(data?.email_change_sent_at).utc(), 'minute') > 10
+    : false
 
   const { mutate: unlinkIdentity, isPending: isUnlinking } = useUnlinkIdentityMutation({
     onSuccess: () => {

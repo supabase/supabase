@@ -155,7 +155,7 @@ export const RecoveryReminderController = ({
         {children}
       </div>
 
-      {isShowing && reminder?.gap === 'password' && (
+      {isShowing && reminder?.gap === 'password' && recovery.email && (
         <RecoveryTakeover
           title={ACCOUNT_SECURITY_SUGGESTION_TITLE}
           restoreFocusTo={previousFocus.current}
@@ -163,7 +163,7 @@ export const RecoveryReminderController = ({
         >
           <AccountSecuritySuggestion
             provider={recovery.singleIdentityProvider}
-            onAddPasswordClick={() => track('backup_sign_in_add_password_clicked')}
+            email={recovery.email}
             onDismiss={dismissSuggestion}
           />
         </RecoveryTakeover>

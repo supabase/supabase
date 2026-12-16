@@ -5994,6 +5994,16 @@ export interface BackupSignInAddPasswordClickedEvent {
   groups: TelemetryGroups
 }
 
+/**
+ * @group Events
+ * @source User clicks Connect another sign-in method in the backup sign-in suggestion
+ * @page /organizations, /org/*, /project/*, /new, /new/*
+ */
+export interface BackupSignInConnectProviderClickedEvent {
+  action: 'backup_sign_in_connect_provider_clicked'
+  groups: TelemetryGroups
+}
+
 export type RecoveryCodesSurface = 'account_security' | 'mfa_setup' | 'recovery_interstitial'
 
 /**
@@ -6228,6 +6238,7 @@ export type TelemetryEvent =
   | AccountRecoveryReminderClosedEvent
   | BackupSignInSuggestionExposedEvent
   | BackupSignInAddPasswordClickedEvent
+  | BackupSignInConnectProviderClickedEvent
   | RecoveryCodesCopiedEvent
   | RecoveryCodesDownloadClickedEvent
   | DatabaseSchemaSelectorUpdatedEvent
