@@ -25,6 +25,14 @@ export default defineMain({
       },
     },
   ],
+  managerHead(config, options) {
+    if (process.env.PROD) {
+      return `${config}
+      <link rel="stylesheet" href="/docs.css"></link>
+      `
+    }
+    return config
+  },
   features: {
     experimentalTestSyntax: true,
   },

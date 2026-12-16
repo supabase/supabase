@@ -14,8 +14,8 @@ export default definePreview({
   decorators: [
     (storyFn, context) => {
       const preferredColorScheme = getPreferredColorScheme()
-      // In documentation mode, we want the stories to be in the storybook app theme,
-      // otherwise they'll look odd inside the docs
+      // In documentation mode, we want the stories to be in the storybook app theme, not the last selected story theme.
+      // Otherwise we might get stories in another theme than the docs theme.
       if (context.viewMode === 'docs') {
         const parentElement = document.querySelector(DEFAULT_ELEMENT_SELECTOR)
 

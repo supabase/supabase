@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "storybook dev -p 6006",
     "build-staging": "pnpx storybook build",
-    "build-prod": "PROD=true pnpx storybook build",
+    "build-prod": "PROD=true pnpx storybook build --docs",
     "test": "vitest --project=storybook"
   },
   "dependencies": {
@@ -22,13 +22,13 @@
     "@storybook/addon-themes": "catalog:",
     "@storybook/addon-vitest": "catalog:",
     "@storybook/react-vite": "catalog:",
+    "@tailwindcss/cli": "4.2.4",
     "@tailwindcss/vite": "4.2.4",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/browser-playwright": "^5.0.0",
-    "concurrently": "^7.6.0",
     "eslint-config-supabase": "workspace:*",
     "playwright": "latest",
     "remark-gfm": "^4.0.1",

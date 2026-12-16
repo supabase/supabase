@@ -1,13 +1,21 @@
-import { Canvas, Meta } from '@storybook/addon-docs/blocks';
-import * as AdmonitionStories from './Admonition.stories';
+import { Canvas, Meta, Source } from '@storybook/addon-docs/blocks';
+import { Action } from './stories/action.stories';
+import { Buttons } from './stories/buttons.stories';
+import { SplitButtonWithDropdown } from './stories/split-button-with-dropdown.stories';
+import { Responsive } from './stories/responsive.stories';
+import { Warning } from './stories/warning.stories';
+import { Success } from './stories/success.stories';
+import { Destructive } from './stories/destructive.stories';
+import { DescriptionOnly } from './stories/description-only.stories';
+import { Sandwiched } from './stories/sandwiched.stories';
  
-<Meta of={AdmonitionStories} title="UI Patterns/Admonition/Documentation" />
+<Meta title="UI Patterns/Admonition" />
 
 # Admonition
 
 Displays a callout for user attention.
 
-<Canvas of={AdmonitionStories.Action} />
+<Canvas of={Action} />
 
 Use Admonition instead of the low-level [Alert](../components/alert) primitive unless you specifically need custom composition. If in doubt, stick with Admonition.
 
@@ -35,7 +43,7 @@ import { Admonition } from "ui-patterns/Admonition";
 
 Style the color of the button based upon the _context_ of the Admonition, not its inherited `type`. For example, the below `warning` Admonition has an encouraged action, so its button has `type="default"`. The `destructive` Admonition has a button that is destructive, so the button has `type="danger"`.
 
-<Canvas of={AdmonitionStories.Buttons} />
+<Canvas of={Buttons} excludeDecorators />
 
 Only ever use the `primary` (green) button `type` on a `default` Admonition. Even then—given that Admonition is an isolated callout—the `primary` button `type` should rarely be used.
 
@@ -43,25 +51,25 @@ Only ever use the `primary` (green) button `type` on a `default` Admonition. Eve
 
 When a callout offers variations of the same action, use a [split button](../components/button#split-with-dropdown). For distinct actions, keep the visible button separate from the [more actions menu](../components/button#button-with-more-actions).
 
-<Canvas of={AdmonitionStories.SplitButtonWithDropdown} />
+<Canvas of={SplitButtonWithDropdown} />
 
 In responsive Admonitions, add `w-full @lg:w-auto` to `SplitButtonGroup` and `flex-1 @lg:flex-none` to the primary action.
 
 ## Examples
 
-<Canvas of={AdmonitionStories.Action} />
+<Canvas of={Action} />
 
 ### Responsive
 
 Resize your browser to see the button(s) change `layout` based on the Admonition’s width.
 
-<Canvas of={AdmonitionStories.Responsive} />
+<Canvas of={Responsive} />
 
 When `layout="responsive"`, the Alert root gets `@container` so the Admonition is the container-query context. The Admonition stays `vertical` when it’s narrow and switches to `horizontal` when its own width reaches the `@md` container breakpoint, independent of page width.
 
 ### Warning
 
-<Canvas of={AdmonitionStories.Warning} />
+<Canvas of={Warning} />
 
 There are several components that wrap the `warning` Admonition type with reusable text or functionality. These include:
 
@@ -74,22 +82,22 @@ AlertError for example rolls up consistent error handling and support contact me
 
 Use description-only Admonitions for short callouts that sit near a heading or form label with enough context.
 
-<Canvas of={AdmonitionStories.DescriptionOnly} />
+<Canvas of={DescriptionOnly} />
 
 ### Success
 
 Use `success` for positive, completed states where the user does not need to take corrective action.
 
-<Canvas of={AdmonitionStories.Success} />
+<Canvas of={Success} />
 
 ### Destructive
 
-<Canvas of={AdmonitionStories.Destructive} />
+<Canvas of={Destructive} />
 
 ### Sandwiched
 
 Some [Card](../components/card) or [Dialog](../components/dialog) instances may need to include callout information in-between core content. Admonition can be used ‘full-bleed’ in these cases by removing borders and radii.
 
-<Canvas of={AdmonitionStories.Sandwiched} />
+<Canvas of={Sandwiched} />
 
-Depending on the context, you may want to reset borders on the A`dmonition itself rather than the surrounding elements. The above Admonition is `type` `"warning"` with stark yellow borders which we want to emphasize.
+Depending on the context, you may want to reset borders on the Admonition itself rather than the surrounding elements. The above Admonition is `type` `"warning"` with stark yellow borders which we want to emphasize.

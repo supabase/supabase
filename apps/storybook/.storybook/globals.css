@@ -454,32 +454,3 @@ strong,
 b {
     @apply font-bold;
 }
-
-/* Storybook */
-#storybook-explorer-tree svg {
-    @apply text-foreground-muted;
-}
-
-#storybook-explorer-tree button:last-child:hover,
-#storybook-explorer-tree [data-selected="true"] button:last-child {
-    @apply bg-primary!;
-    @apply text-primary-foreground!;
-    @apply shadow-none;
-}
-
-#storybook-explorer-tree [data-hovered="true"] [data-indent-line="true"] {
-    @apply bg-primary;
-    @apply opacity-50;
-}
-#storybook-explorer-tree [data-selected="true"],
-#storybook-explorer-tree [data-selected="true"] svg {
-    @apply text-primary-foreground;
-}
-
-#storybook-explorer-tree [data-selected="true"]::before {
-    @apply bg-primary;
-}
-
-#storybook-docs .sbdocs-wrapper {
-    @apply bg;
-}

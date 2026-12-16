@@ -16,12 +16,12 @@ catalog:
   "@sentry/nextjs": ^10.75.2
   "@sentry/node": ^10.75.2
   "@sentry/tanstackstart-react": ^10.75.2
-  "@storybook/addon-a11y": "^11.0.2"
-  "@storybook/addon-docs": "^11.0.2"
-  "@storybook/addon-themes": "^11.0.2"
-  "@storybook/addon-vitest": "^11.0.2"
-  "@storybook/react": "^11.0.2"
-  "@storybook/react-vite": "^11.0.2"
+  "@storybook/addon-a11y": "^11.0.5"
+  "@storybook/addon-docs": "^11.0.5"
+  "@storybook/addon-themes": "^11.0.5"
+  "@storybook/addon-vitest": "^11.0.5"
+  "@storybook/react": "^11.0.5"
+  "@storybook/react-vite": "^11.0.5"
   "@supabase/auth-js": 2.117.3
   "@supabase/postgrest-js": 2.117.3
   "@supabase/realtime-js": 2.117.3
@@ -62,7 +62,7 @@ catalog:
   recharts: ^2.15.4
   rehype-pretty-code: ^0.14.5
   shiki: ^4.5.0
-  storybook: ^11.0.2
+  storybook: ^11.0.5
   tailwindcss: ^4.2.4
   tsx: ^4.22.0
   typescript: ~6.0.2
@@ -101,16 +101,16 @@ minimumReleaseAgeExclude:
   - react-use
   - "@astrojs/markdown-satteri@0.3.8"
   - astro@7.2.6
-  - "@storybook/addon-a11y@10.6.3 || 11.0.1 || 11.0.2"
-  - "@storybook/addon-docs@10.6.3 || 11.0.1 || 11.0.2"
-  - "@storybook/addon-themes@10.6.3 || 11.0.1 || 11.0.2"
-  - "@storybook/addon-vitest@10.6.3 || 11.0.1 || 11.0.2"
-  - "@storybook/builder-vite@10.6.3 || 11.0.1 || 11.0.2"
+  - "@storybook/addon-a11y@11.0.5"
+  - "@storybook/addon-docs@11.0.5"
+  - "@storybook/addon-themes@11.0.5"
+  - "@storybook/addon-vitest@11.0.5"
+  - "@storybook/builder-vite@11.0.5"
   - "@storybook/react-dom-shim@10.6.3"
-  - "@storybook/react-vite@10.6.3 || 11.0.1 || 11.0.2"
-  - "@storybook/react@10.6.3 || 11.0.1 || 11.0.2"
+  - "@storybook/react-vite@11.0.5"
+  - "@storybook/react@11.0.5"
   - eslint-plugin-storybook@10.6.3 || 11.0.1
-  - storybook@10.6.3 || 11.0.1 || 11.0.2
+  - storybook@11.0.5
 
 overrides:
   "monaco-editor": "catalog:"

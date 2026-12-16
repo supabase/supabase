@@ -5,17 +5,15 @@ import { background, color, typography } from 'storybook/theming/emotion'
 const darkTheme: ThemeVars = {
   base: 'dark',
   brandImage: 'https://supabase.com/brand-assets/supabase-logo-green-white-transparent.png',
-  // Storybook-specific color palette
-  colorPrimary: '#3ecf8e', // coral
+  colorPrimary: '#3ecf8e',
   colorSecondary: '#3ecf8e',
 
   // UI
   appBg: '#131413',
   appContentBg: '#131413',
-  appHoverBg:
-    'oklch(from oklch(calc(.19 + calc(.95 - .19) * calc(1 - (1 - .9) * max(0, calc(calc((.5 - .5) / .5) * -1)))) calc(.005 * .55) calc(157.5 + 0)) l c h / calc(calc(.025 / max(calc(.95 - .19), calc(calc(.95 - .19) * -1))) * 1.5))',
+  appHoverBg: '#212221',
   appPreviewBg: '#131413',
-  appBorderColor: 'hsl(0 0% 100% / 0.1)',
+  appBorderColor: color.border,
   appBorderRadius: 4,
 
   // Fonts
@@ -23,14 +21,14 @@ const darkTheme: ThemeVars = {
   fontCode: typography.fonts.mono,
 
   // Text colors
-  textColor: '#C9CCCF',
-  textInverseColor: '#1B1C1D',
-  textMutedColor: '#95999D',
+  textColor: '#ffffff',
+  textInverseColor: '#000000',
+  textMutedColor: '#ffffff',
 
   // Toolbar default and active colors
   barTextColor: '#95999D',
-  barHoverColor: '#70B3FF',
-  barSelectedColor: '#479DFF',
+  barHoverColor: '#3ecf8e',
+  barSelectedColor: '#3ecf8e',
   barBg: '#222325',
 
   // Form colors
@@ -47,15 +45,14 @@ const darkTheme: ThemeVars = {
 const lightTheme: ThemeVars = {
   base: 'light',
   brandImage: 'https://supabase.com/brand-assets/supabase-logo-green-black-transparent.png',
-  // Storybook-specific color palette
   colorPrimary: '#3fcf8e',
   colorSecondary: '#3fcf8e',
 
   // UI
-  appBg: 'oklch(.995 calc(0 * .5) calc(157.5 + 180))',
-  appContentBg: 'oklch(.995 calc(0 * .5) calc(157.5 + 180))',
+  appBg: '#fdfdfd',
+  appContentBg: '#fdfdfd',
   appHoverBg: '#DBECFF',
-  appPreviewBg: 'oklch(.995 calc(0 * .5) calc(157.5 + 180))',
+  appPreviewBg: '#fdfdfd',
   appBorderColor: color.border,
   appBorderRadius: 4,
 
@@ -64,9 +61,9 @@ const lightTheme: ThemeVars = {
   fontCode: typography.fonts.mono,
 
   // Text colors
-  textColor: color.darkest,
-  textInverseColor: color.lightest,
-  textMutedColor: color.dark,
+  textColor: '#000000',
+  textInverseColor: '#ffffff',
+  textMutedColor: '#000000',
 
   // Toolbar default and active colors
   barTextColor: color.dark,
