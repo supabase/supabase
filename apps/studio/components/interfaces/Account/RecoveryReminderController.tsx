@@ -163,8 +163,6 @@ export const RecoveryReminderController = ({
         >
           <AccountSecuritySuggestion
             provider={recovery.singleIdentityProvider}
-            onAddPasswordClick={() => track('backup_sign_in_add_password_clicked')}
-            onConnectProviderClick={() => track('backup_sign_in_connect_provider_clicked')}
             onDismiss={dismissSuggestion}
           />
         </RecoveryTakeover>

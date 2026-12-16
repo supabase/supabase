@@ -1,45 +1,39 @@
 import { Link } from '@tanstack/react-router'
-import type { MouseEvent } from 'react'
-import { Button, CardFooter } from 'ui'
+import { useMemo, type MouseEvent } from 'react'
+import { Button, CardFooter, cn } from 'ui'
 import { InfoIcon } from 'ui-patterns/Admonition'
 
 import { RecoveryTaskRow } from './RecoveryInterstitial/RecoveryTaskRow'
+import { useUnlinkedExternalProviders } from './useUnlinkedExternalProviders'
 import {
   InterstitialLayout,
   InterstitialLogoBadge,
   SupabaseLogo,
 } from '@/components/layouts/InterstitialLayout'
-import { useEnabledIdentityProviders } from '@/hooks/misc/useEnabledIdentityProviders'
-import {
-  getProviderDisplay,
-  matchesExternalIdentityProvider,
-} from '@/lib/external-identity-providers'
+import { getProviderDisplay } from '@/lib/external-identity-providers'
+import { useTrack } from '@/lib/telemetry/track'
 
 export const ACCOUNT_SECURITY_SUGGESTION_TITLE = 'Add a backup sign-in'
 
 export const AccountSecuritySuggestion = ({
   provider,
-  onAddPasswordClick,
-  onConnectProviderClick,
   onDismiss,
 }: {
   provider?: string
-  onAddPasswordClick: () => void
-  onConnectProviderClick: () => void
   onDismiss: () => void
 }) => {
-  const enabledProviders = useEnabledIdentityProviders()
-  const canConnectProvider =
-    !!provider &&
-    enabledProviders.some(
-      (option) =>
-        option.showInAccountPreferences && !matchesExternalIdentityProvider(provider, option)
-    )
+  const track = useTrack()
+  const linkedIdentities = useMemo(() => (provider ? [{ provider }] : []), [provider])
+  const unlinkedProviders = useUnlinkedExternalProviders(linkedIdentities)
+  const canConnectProvider = !!provider && unlinkedProviders.length > 0
 
   const handleActionClick = (event: MouseEvent<HTMLAnchorElement>, onClick: () => void) => {
     onClick()
     if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onDismiss()
   }
+
+  const onAddPasswordClick = () => track('backup_sign_in_add_password_clicked')
+  const onConnectProviderClick = () => track('backup_sign_in_connect_provider_clicked')
 
   return (
     <InterstitialLayout
@@ -55,7 +49,11 @@ export const AccountSecuritySuggestion = ({
       title={ACCOUNT_SECURITY_SUGGESTION_TITLE}
       description={`Keep access to your Supabase account if you lose access to ${provider ? getProviderDisplay(provider).displayName : 'your sign-in provider'}.`}
       widthClassName="max-w-md"
-      containerClassName="relative before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-64 before:bg-gradient-to-b before:from-warning-600/10 before:to-transparent"
+      containerClassName={cn(
+        'relative',
+        'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-64',
+        'before:bg-gradient-to-b before:from-warning-600/10 before:to-transparent'
+      )}
       cardClassName="relative"
     >
       <div className="border-t divide-y">
