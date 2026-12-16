@@ -344,9 +344,9 @@ describe('ReplicationPipelineLayout', () => {
     )
 
     const name = await screen.findByDisplayValue('Analytics warehouse')
-    expect(screen.getByRole('heading', { name: 'Publication' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Data' })).toBeVisible()
     expect(screen.getByText('ireland_publication')).toBeVisible()
-    expect(screen.getByRole('heading', { name: 'BigQuery table layout' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Partitioning and clustering' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Performance' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Recovery' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Connection' })).toBeVisible()
@@ -359,6 +359,14 @@ describe('ReplicationPipelineLayout', () => {
     await user.type(dataset, '_discarded')
     await user.type(name, ' discarded')
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    const discard = await screen.findByRole('alertdialog', { name: 'Unsaved changes' })
+    await user.click(within(discard).getByRole('button', { name: 'Keep editing' }))
+    expect(name).toHaveValue('Analytics warehouse discarded')
+    expect(dataset).toHaveValue('analytics_discarded')
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    const confirmDiscard = await screen.findByRole('alertdialog', { name: 'Unsaved changes' })
+    await user.click(within(confirmDiscard).getByRole('button', { name: 'Discard changes' }))
     expect(name).toHaveValue('Analytics warehouse')
     expect(dataset).toHaveValue('analytics')
 

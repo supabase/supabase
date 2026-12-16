@@ -10,25 +10,36 @@ export const usePipelineNavigationGuard = (
 ) => {
   const router = useTanStackRouter({ warn: false })
   const canLeave = useRef(false)
-  const pending = useRef<(() => void) | undefined>(undefined)
-  const cancelPending = useRef<(() => void) | undefined>(undefined)
+  const pending = useRef<
+    | {
+        proceed: () => void
+        cancel?: () => void
+        leavesPage: boolean
+      }
+    | undefined
+  >(undefined)
   const { confirmOnClose, modalProps } = useConfirmOnClose({
     checkIsDirty: () => hasChanges,
     onClose: () => {
-      canLeave.current = true
-      pending.current?.()
+      const action = pending.current
+      pending.current = undefined
+      if (!action) return
+      canLeave.current = action.leavesPage
+      action.proceed()
     },
   })
-  const requestNavigation = (proceed: () => void, cancel?: () => void) => {
-    // Keep the first requested destination while its confirmation is open.
+  const requestConfirmation = (action: NonNullable<typeof pending.current>) => {
+    // Keep the first action while the confirmation is open.
     if (isNavigationLocked() || pending.current) {
-      cancel?.()
+      action.cancel?.()
       return
     }
-    pending.current = proceed
-    cancelPending.current = cancel
+    pending.current = action
     confirmOnClose()
   }
+
+  const requestNavigation = (proceed: () => void, cancel?: () => void) =>
+    requestConfirmation({ proceed, cancel, leavesPage: true })
   const latest = useLatest({ hasChanges, requestNavigation, isNavigationLocked })
 
   useEffect(() => {
@@ -65,6 +76,7 @@ export const usePipelineNavigationGuard = (
 
   return {
     requestNavigation,
+    requestDiscard: (proceed: () => void) => requestConfirmation({ proceed, leavesPage: false }),
     completeNavigation: (proceed: () => void) => {
       canLeave.current = true
       proceed()
@@ -72,9 +84,9 @@ export const usePipelineNavigationGuard = (
     modalProps: {
       ...modalProps,
       onCancel: () => {
-        cancelPending.current?.()
+        const action = pending.current
         pending.current = undefined
-        cancelPending.current = undefined
+        action?.cancel?.()
         modalProps.onCancel()
       },
     },

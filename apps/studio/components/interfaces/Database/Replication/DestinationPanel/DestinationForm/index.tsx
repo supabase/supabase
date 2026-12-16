@@ -91,15 +91,53 @@ import { useLatest } from '@/hooks/misc/useLatest'
 import { useIsOrioleDb, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
-const SettingsNavigationGuard = ({
+const PipelineSettingsActions = ({
+  formId,
   isDirty,
   isSaving,
+  isSubmitting,
+  isSubmitDisabled,
+  onDiscard,
 }: {
+  formId: string
   isDirty: boolean
   isSaving: boolean
+  isSubmitting: boolean
+  isSubmitDisabled: boolean
+  onDiscard: () => void
 }) => {
-  const { modalProps } = usePipelineNavigationGuard(isDirty, () => isSaving)
-  return <DiscardChangesConfirmationDialog {...modalProps} />
+  const isBusy = isSubmitting || isSaving
+  const { modalProps, requestDiscard } = usePipelineNavigationGuard(isDirty, () => isBusy)
+
+  return (
+    <>
+      <FloatingActionBar
+        visible={isDirty || isSaving}
+        status={<span role="status">{isSaving ? 'Saving changes…' : 'Unsaved changes'}</span>}
+      >
+        <Button
+          type="button"
+          size="tiny"
+          variant="outline"
+          disabled={isBusy}
+          onClick={() => requestDiscard(onDiscard)}
+        >
+          Cancel
+        </Button>
+        <Button
+          variant="primary"
+          size="tiny"
+          type="submit"
+          form={formId}
+          disabled={isSubmitDisabled || isSubmitting}
+          loading={isSaving}
+        >
+          Save changes
+        </Button>
+      </FloatingActionBar>
+      <DiscardChangesConfirmationDialog {...modalProps} />
+    </>
+  )
 }
 
 interface DestinationFormProps {
@@ -514,7 +552,12 @@ export const DestinationForm = ({
   const destinationFields = (
     <>
       {selectedType === 'BigQuery' && isBigQueryEnabled && (
-        <BigQueryFields form={form} editMode={isEditing} className={destinationFieldClassName} />
+        <BigQueryFields
+          form={form}
+          editMode={isEditing}
+          className={destinationFieldClassName}
+          showHeading={!isSettings}
+        />
       )}
       {selectedType === 'DuckLake' && isDuckLakeEnabled && (
         <>
@@ -664,20 +707,6 @@ export const DestinationForm = ({
                       autoFocus={false}
                     />
                   </PipelineSettingsCard>
-                  <PipelineSettingsCard title="Publication">
-                    {publicationFields}
-                  </PipelineSettingsCard>
-                  {selectedType === 'BigQuery' && (
-                    <PipelineSettingsCard title="BigQuery table layout">
-                      <TableOptions control={form.control} clusterId={clusterId} />
-                    </PipelineSettingsCard>
-                  )}
-                  <PipelineSettingsCard title="Performance">
-                    <ReplicationFields control={form.control} group="performance" />
-                  </PipelineSettingsCard>
-                  <PipelineSettingsCard title="Recovery">
-                    <ReplicationFields control={form.control} group="recovery" />
-                  </PipelineSettingsCard>
                   <PipelineSettingsCard title="Connection">
                     {destinationFields}
                     {selectedType === 'BigQuery' && (
@@ -689,6 +718,22 @@ export const DestinationForm = ({
                     {selectedType === 'Snowflake' && (
                       <SnowflakeConnectionFields control={form.control} />
                     )}
+                  </PipelineSettingsCard>
+                  <PipelineSettingsCard title="Data">{publicationFields}</PipelineSettingsCard>
+                  {selectedType === 'BigQuery' && (
+                    <PipelineSettingsCard
+                      title="Partitioning and clustering"
+                      description="Set the layout of BigQuery tables when they are created or reset."
+                      contentClassName="p-0"
+                    >
+                      <TableOptions control={form.control} clusterId={clusterId} inCard />
+                    </PipelineSettingsCard>
+                  )}
+                  <PipelineSettingsCard title="Performance">
+                    <ReplicationFields control={form.control} group="performance" />
+                  </PipelineSettingsCard>
+                  <PipelineSettingsCard title="Recovery">
+                    <ReplicationFields control={form.control} group="recovery" />
                   </PipelineSettingsCard>
                 </>
               )}
@@ -760,30 +805,14 @@ export const DestinationForm = ({
 
       {isSettings ? (
         <>
-          <FloatingActionBar
-            visible={showSettingsActions}
-            status={<span role="status">{isSaving ? 'Saving changes…' : 'Unsaved changes'}</span>}
-          >
-            <Button
-              type="button"
-              size="tiny"
-              variant="outline"
-              disabled={isSubmitting || isSaving}
-              onClick={() => form.reset(defaultValues)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              size="tiny"
-              type="submit"
-              form={formId}
-              disabled={isSubmitDisabled || isSubmitting}
-              loading={isSaving}
-            >
-              Save changes
-            </Button>
-          </FloatingActionBar>
+          <PipelineSettingsActions
+            formId={formId}
+            isDirty={isDirty}
+            isSaving={isSaving}
+            isSubmitting={isSubmitting}
+            isSubmitDisabled={isSubmitDisabled}
+            onDiscard={() => form.reset(defaultValues)}
+          />
           <AlertDialog open={showRestartConfirmation} onOpenChange={setShowRestartConfirmation}>
             <AlertDialogContent size="tiny">
               <AlertDialogHeader>
@@ -808,7 +837,6 @@ export const DestinationForm = ({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-          <SettingsNavigationGuard isDirty={isDirty} isSaving={isSubmitting || isSaving} />
         </>
       ) : (
         <SheetFooter className="justify-between!">{actions}</SheetFooter>
