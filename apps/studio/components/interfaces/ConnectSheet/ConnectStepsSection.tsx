@@ -11,6 +11,7 @@ import {
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
+import { CopyCallbackContext } from 'ui-patterns/SimpleCodeBlock/SimpleCodeBlock'
 
 import type {
   ConnectionStringPooler,
@@ -31,6 +32,7 @@ import {
 } from './ConnectStepsSection.utils'
 import { CopyPromptButton } from './CopyPromptAdmonition'
 import { buildConnectionStringPooler, getConnectionStrings } from './DatabaseSettings.utils'
+import { useTrackConnectCopy } from './useTrackConnectCopy'
 import { getAddons } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -209,15 +211,19 @@ function StepContent({
   const filePath = useMemo(() => resolveContentPath(contentId, state), [contentId, state])
   const ContentComponent = getStepContentComponent(filePath)
 
+  const trackCopy = useTrackConnectCopy(state)
+
   return (
-    <Suspense fallback={stepContentFallback}>
-      <ContentComponent
-        state={state}
-        projectKeys={projectKeys}
-        connectionStringPooler={connectionStringPooler}
-        deploymentMode={deploymentMode}
-      />
-    </Suspense>
+    <CopyCallbackContext.Provider value={trackCopy}>
+      <Suspense fallback={stepContentFallback}>
+        <ContentComponent
+          state={state}
+          projectKeys={projectKeys}
+          connectionStringPooler={connectionStringPooler}
+          deploymentMode={deploymentMode}
+        />
+      </Suspense>
+    </CopyCallbackContext.Provider>
   )
 }
 

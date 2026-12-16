@@ -37,8 +37,8 @@ export const StorageMenuV2 = () => {
   const isAnalyticsBucketsEnabled = useIsAnalyticsBucketsEnabled({ projectRef: ref })
   const isVectorBucketsEnabled = useIsVectorBucketsEnabled({ projectRef: ref })
 
-  const showAnalytics = isPlatform && storageAnalytics
-  const showVectors = (isPlatform && storageVectors) || isCli
+  const showAnalytics = isPlatform && storageAnalytics && isAnalyticsBucketsEnabled
+  const showVectors = (isPlatform && storageVectors && isVectorBucketsEnabled) || isCli
 
   const goTo = (path: string) => () =>
     void navigateToUrl(navigate, `/project/${ref}/storage/${path}`)
@@ -63,9 +63,7 @@ export const StorageMenuV2 = () => {
 
           {bucketTypes.map(([type, config]) => {
             const isSelected = page === type
-            const isAlphaEnabled =
-              (type === 'analytics' && isAnalyticsBucketsEnabled) ||
-              (type === 'vectors' && isVectorBucketsEnabled)
+            const isAlphaEnabled = type === 'analytics' && isAnalyticsBucketsEnabled
             const shortcutId = BUCKET_TYPE_SHORTCUTS[type as keyof typeof BUCKET_TYPES]
 
             const item = (

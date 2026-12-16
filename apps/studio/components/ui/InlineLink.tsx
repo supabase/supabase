@@ -2,6 +2,8 @@ import { type MouseEvent, type PropsWithChildren } from 'react'
 import { cn } from 'ui'
 
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import { getDocsPath } from '@/lib/telemetry/docs-path'
+import { useTrack } from '@/lib/telemetry/track'
 
 interface InlineLinkProps {
   href: string
@@ -10,12 +12,13 @@ interface InlineLinkProps {
   rel?: string
   title?: string
   onClick?: (e: MouseEvent<HTMLAnchorElement>) => void
+  onAuxClick?: (e: MouseEvent<HTMLAnchorElement>) => void
 }
 
 export const InlineLinkClassName =
   'underline transition underline-offset-2 decoration-inherit hover:decoration-foreground text-inherit hover:text-foreground'
 
-export const InlineLink = ({
+export const UntrackedInlineLink = ({
   href,
   className: _className,
   children,
@@ -42,4 +45,33 @@ export const InlineLink = ({
       {children}
     </DynamicLink>
   )
+}
+
+const DocsInlineLink = ({
+  docsPath,
+  onClick,
+  onAuxClick,
+  ...props
+}: PropsWithChildren<InlineLinkProps & { docsPath: string }>) => {
+  const track = useTrack()
+
+  const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    track('studio_docs_link_clicked', { docsPath })
+    onClick?.(e)
+  }
+
+  const handleAuxClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    const isMiddleClick = e.button === 1
+    if (isMiddleClick) track('studio_docs_link_clicked', { docsPath })
+    onAuxClick?.(e)
+  }
+
+  return <UntrackedInlineLink {...props} onClick={handleClick} onAuxClick={handleAuxClick} />
+}
+
+export const InlineLink = (props: PropsWithChildren<InlineLinkProps>) => {
+  const docsPath = getDocsPath(props.href)
+  if (!docsPath) return <UntrackedInlineLink {...props} />
+
+  return <DocsInlineLink {...props} docsPath={docsPath} />
 }

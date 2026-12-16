@@ -493,13 +493,15 @@ describe('buildSentryClientOptions', () => {
 
 describe('which errors Studio sends to Sentry', () => {
   let beforeSend: NonNullable<ReturnType<typeof buildSentryClientOptions>['beforeSend']>
+  let beforeSendMetric: NonNullable<ReturnType<typeof buildSentryClientOptions>['beforeSendMetric']>
+  let consentState: { hasConsented: boolean }
   let restoreConsent: () => void
 
   beforeAll(async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
     vi.stubEnv('NEXT_PUBLIC_IS_PLATFORM', 'true')
     vi.resetModules()
-    const { consentState } = await import('common')
+    ;({ consentState } = await import('common'))
     const previousConsent = consentState.hasConsented
     consentState.hasConsented = true
     restoreConsent = () => {
@@ -509,6 +511,8 @@ describe('which errors Studio sends to Sentry', () => {
     const options = buildSentryClientOptions()
     if (!options.beforeSend) throw new Error('Missing Sentry beforeSend')
     beforeSend = options.beforeSend
+    if (!options.beforeSendMetric) throw new Error('Missing Sentry beforeSendMetric')
+    beforeSendMetric = options.beforeSendMetric
   })
 
   beforeEach(() => {
@@ -520,6 +524,20 @@ describe('which errors Studio sends to Sentry', () => {
     restoreConsent?.()
     vi.unstubAllEnvs()
     vi.resetModules()
+  })
+
+  it('sends metrics only when the user has consented', () => {
+    const metric: Parameters<typeof beforeSendMetric>[0] = {
+      name: 'support.prefilled_landing',
+      type: 'counter',
+      value: 1,
+    }
+
+    expect(beforeSendMetric(metric)).toBe(metric)
+
+    consentState.hasConsented = false
+    expect(beforeSendMetric(metric)).toBeNull()
+    consentState.hasConsented = true
   })
 
   it('drops errors from outside the app', async () => {

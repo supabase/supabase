@@ -69,10 +69,10 @@ export const ProfileInformation = () => {
       toast.success('Successfully saved profile')
       const { first_name, last_name, username, primary_email } = data
       form.reset({
-        first_name: first_name ?? undefined,
-        last_name: last_name ?? undefined,
+        first_name: first_name ?? '',
+        last_name: last_name ?? '',
         username,
-        primary_email,
+        primary_email: primary_email ?? '',
       })
     },
     onError: (error) => toast.error(`Failed to update profile: ${error.message}`),

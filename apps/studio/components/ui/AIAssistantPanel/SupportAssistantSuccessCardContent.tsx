@@ -25,6 +25,7 @@ import {
   Skeleton,
 } from 'ui'
 
+import { blockedHtmlComponents, remarkEscapeRawHtml } from './remarkEscapeRawHtml'
 import {
   ASSISTANT_HANDOFF_QUERY_PARAM,
   buildSupportAssistantPrompt,
@@ -285,6 +286,7 @@ function SupportAssistantPreviewMarkdown({ children }: { children: string }) {
       <Streamdown
         className="prose prose-sm dark:prose-dark max-w-none space-y-3 text-sm text-foreground-light prose-p:my-0 prose-strong:font-medium prose-strong:text-foreground prose-code:text-xs prose-li:my-0 prose-ul:my-0 prose-ol:my-0"
         components={supportAssistantPreviewMarkdownComponents}
+        remarkPlugins={supportAssistantPreviewRemarkPlugins}
       >
         {children}
       </Streamdown>
@@ -297,8 +299,11 @@ function SupportAssistantPreviewImage({ src }: JSX.IntrinsicElements['img']) {
 }
 
 const supportAssistantPreviewMarkdownComponents: StreamdownProps['components'] = {
+  ...blockedHtmlComponents,
   img: SupportAssistantPreviewImage,
 }
+
+const supportAssistantPreviewRemarkPlugins = [remarkEscapeRawHtml]
 
 function SupportAssistantResponseLoadingSkeleton() {
   return (

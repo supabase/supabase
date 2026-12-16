@@ -219,6 +219,7 @@ interface AdvancedSectionProps {
   afterPrice: number
   disableIopsThroughputConfig?: boolean
   canUpdateDiskConfiguration: boolean
+  disableAutoscaleInputs: boolean
   isDiskTooSmallForCustomIops: boolean
   disableDiskInputs: boolean
   disableDiskSizeInput: boolean
@@ -234,6 +235,7 @@ export function AdvancedSection({
   afterPrice,
   disableIopsThroughputConfig,
   canUpdateDiskConfiguration,
+  disableAutoscaleInputs,
   isDiskTooSmallForCustomIops,
   disableDiskInputs,
   disableDiskSizeInput,
@@ -261,7 +263,10 @@ export function AdvancedSection({
       <PageSectionContent className="flex flex-col gap-4">
         <Card ref={autoscaleSettingsRef} className="scroll-mt-24">
           <CardContent className="flex flex-col gap-y-8">
-            <AutoScaleFields form={form} disableInput={isHighAvailability} />
+            <AutoScaleFields
+              form={form}
+              disableInput={isHighAvailability || disableAutoscaleInputs}
+            />
           </CardContent>
         </Card>
 
@@ -270,11 +275,13 @@ export function AdvancedSection({
             <NoticeBar
               type="default"
               visible={!!disableIopsThroughputConfig}
-              title="Adjusting disk configuration requires LARGE Compute size or above"
-              description={`Increase your compute size to adjust your disk's storage type, ${form.getValues('storageType') === 'gp3' ? 'IOPS, ' : ''} and throughput`}
+              title="Adjusting disk configuration requires large compute size or above"
+              description={`Increase your compute size to adjust your disk’s storage type, ${form.getValues('storageType') === 'gp3' ? 'IOPS, ' : ''} and throughput.`}
               actions={
                 canUpdateDiskConfiguration ? (
                   <Button
+                    type="button"
+                    size="tiny"
                     onClick={() => {
                       form.setValue('computeSize', 'ci_large', {
                         shouldDirty: true,
@@ -284,13 +291,16 @@ export function AdvancedSection({
                       form.trigger('throughput')
                     }}
                   >
-                    Change to LARGE Compute
+                    Use Large
                   </Button>
                 ) : (
                   <RequestUpgradeToBillingOwners
                     addon="computeSize"
                     featureProposition="adjust disk configuration"
-                  />
+                    size="tiny"
+                  >
+                    Request resize
+                  </RequestUpgradeToBillingOwners>
                 )
               }
             />
@@ -304,6 +314,8 @@ export function AdvancedSection({
               actions={
                 !disableDiskSizeInput ? (
                   <Button
+                    type="button"
+                    size="tiny"
                     onClick={() => {
                       form.setValue('totalSize', suggestedDiskSizeForCustomIops, {
                         shouldDirty: true,
@@ -311,7 +323,7 @@ export function AdvancedSection({
                       })
                     }}
                   >
-                    Increase to {suggestedDiskSizeForCustomIops} GB
+                    Set to {suggestedDiskSizeForCustomIops} GB
                   </Button>
                 ) : undefined
               }

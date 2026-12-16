@@ -154,15 +154,24 @@ describe('next.config.mjs', () => {
     }
 
     // the first rule rewrites every path to itself, so routing goes on to the next match
-    const forward = (path: string) =>
-      rewrites
+    // vercel removes the trailing slash of each source. it copies an optional rsc suffix from the path to the destination
+    const forward = (path: string) => {
+      const rscSuffix = path.match(/(\.rsc|\.segments\/.+\.segment\.rsc)$/)?.[0] ?? ''
+      return rewrites
         .filter((rule) => rule.source !== '/:path*')
-        .map((rule) => ({
-          destination: rule.destination,
+        .map((rule) => {
           // next matches custom routes with these options
-          params: getPathMatch(rule.source, { strict: true, removeUnnamedParams: true })(path),
-        }))
+          const match = getPathMatch(rule.source.replace(/(.)\/$/, '$1'), {
+            strict: true,
+            removeUnnamedParams: true,
+          })
+          const suffixParams = rscSuffix ? match(path.slice(0, -rscSuffix.length)) : false
+          return suffixParams
+            ? { destination: `${rule.destination}${rscSuffix}`, params: suffixParams }
+            : { destination: rule.destination, params: match(path) }
+        })
         .find((match) => match.params)
+    }
 
     for (const { zone, url } of zones) {
       expect(

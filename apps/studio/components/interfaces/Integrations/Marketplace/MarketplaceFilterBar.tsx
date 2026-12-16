@@ -1,3 +1,4 @@
+import { getCategoryIcon } from 'common/marketplace-categories'
 import { ChevronDownIcon, LayoutGridIcon, ListIcon, SearchIcon } from 'lucide-react'
 import type { Ref } from 'react'
 import {
@@ -14,12 +15,11 @@ import { Input } from 'ui-patterns/DataInputs/Input'
 
 import {
   formatCategoryLabel,
-  getCategoryIcon,
   INTEGRATION_TYPES,
   MARKETPLACE_SOURCES,
   type MarketplaceIntegrationType,
-  type MarketplaceSource,
 } from './Marketplace.constants'
+import type { MarketplaceSource } from '@/components/interfaces/Integrations/Landing/Integrations.constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
 
 export type ViewMode = 'list' | 'grid'

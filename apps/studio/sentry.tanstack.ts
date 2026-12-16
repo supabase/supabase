@@ -20,9 +20,22 @@
 import * as Sentry from '@sentry/react'
 import type { AnyRouter } from '@tanstack/react-router'
 
+import { nameRequestSpan, shouldCreateSpanForRequest } from '@/lib/request-spans'
 import { buildSentryClientOptions } from '@/lib/sentry-client-options'
 
 let isInitialized = false
+
+// Studio serves one prerendered `_shell.html` to every visitor (or a prerendered sign-in page), so
+// the `sentry-trace` and `baggage` meta tags baked into it describe the build-time render, not this
+// visit. The pageload span continues the trace from those tags, which would give every full load
+// the same trace ID and the same frozen sampling decision (`sample_rand`): a build whose frozen
+// value is above the route rate could never sample a pageload. Removing them before `Sentry.init`
+// makes each pageload start its own trace, sampled at the route rate by `tracesSampler`.
+function removeFrozenTraceMeta() {
+  document
+    .querySelectorAll('meta[name="sentry-trace"], meta[name="baggage"]')
+    .forEach((meta) => meta.remove())
+}
 
 export function initSentryTanStackClient(router: AnyRouter) {
   // Client-only: getRouter() also runs during SSR/prerender; the server is
@@ -32,6 +45,8 @@ export function initSentryTanStackClient(router: AnyRouter) {
   // second call can't double-init the client.
   if (isInitialized) return
   isInitialized = true
+
+  removeFrozenTraceMeta()
 
   // No-ops cleanly when NEXT_PUBLIC_SENTRY_DSN is unset (local/self-hosted):
   // `init` without a dsn creates a disabled client, and beforeSend drops
@@ -55,6 +70,21 @@ export function initSentryTanStackClient(router: AnyRouter) {
           // instruments them separately), Web Vitals, navigation and pageload
           // timings. We only lose the per-asset waterfall.
           ignoreResourceSpans: ['resource.other', 'resource.link', 'resource.script'],
+          // Keep pageload and navigation transactions open for 3s of inactivity instead of the
+          // SDK's 1s. A transaction ends once no span has started or ended for this long, and
+          // requests that start afterwards get no span at all. Studio's request waterfall (route
+          // data, then project data, then the page's own queries) has gaps from chunk loads and
+          // renders, so a 1s window cuts later requests off. In production ~22% of navigations
+          // end at 1.0-1.1s, and editor navigations (p50 1.3s) chain several requests.
+          // `childSpanTimeout` (15s) and `finalTimeout` (30s) stay at the defaults. Applies to
+          // both pageload and navigation: the SDK has no per-op idle timeout. Compare
+          // `http.client` spans per navigation before and after (FE-3826), and watch span volume
+          // (FE-4755).
+          idleTimeout: 3000,
+          // Name `http.client` spans by OpenAPI path template and drop Studio's own telemetry and
+          // status calls, so per-route request counts aggregate per endpoint (FE-3826).
+          onRequestSpanStart: nameRequestSpan,
+          shouldCreateSpanForRequest,
         }),
       ],
       // Without a release the SDK silently drops session envelopes

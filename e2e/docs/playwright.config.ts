@@ -7,6 +7,7 @@ const IS_CI = !!process.env.CI
 const PAGE_COUNT = parsePagePaths(process.env.DOCS_E2E_PAGE_PATHS).length
 
 const A11Y_FAILURES_FILE = process.env.DOCS_A11Y_FAILURES_FILE
+const SKIPPED_PAGES = parsePagePaths(process.env.DOCS_E2E_SKIPPED_PAGES)
 
 export default defineConfig({
   testDir: './features',
@@ -49,7 +50,12 @@ export default defineConfig({
     ['html', { open: 'never', outputFolder: './playwright-report' }],
     ...(IS_CI ? [] : [['json', { outputFile: './test-results/test-results.json' }] as const]),
     ...(A11Y_FAILURES_FILE
-      ? [['./utils/a11y-failures-reporter.ts', { outputFile: A11Y_FAILURES_FILE }] as const]
+      ? [
+          [
+            './utils/a11y-failures-reporter.ts',
+            { outputFile: A11Y_FAILURES_FILE, skippedPages: SKIPPED_PAGES },
+          ] as const,
+        ]
       : []),
   ],
   outputDir: './test-results',

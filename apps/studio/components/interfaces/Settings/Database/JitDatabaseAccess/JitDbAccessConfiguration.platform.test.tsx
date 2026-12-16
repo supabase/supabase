@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { JitDbAccessApps } from './JitDbAccessApps'
 import { JitDbAccessConfiguration } from './JitDbAccessConfiguration'
 import { mockAccess } from './JitDbAccessConfiguration.test-fixtures'
+import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
 import { API_URL } from '@/lib/constants'
 import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
@@ -147,7 +148,7 @@ describe('Temporary access confirmations', () => {
       )
     )
     await renderConfiguration()
-    const apps = screen.getByRole('table', { name: 'Apps' })
+    const apps = screen.getByRole('table', { name: 'OAuth apps' })
     expect(within(apps).getByText('Scoped app')).toBeInTheDocument()
     expect(within(apps).getByText('All projects')).toBeInTheDocument()
     expect(within(apps).queryByText('Other project')).not.toBeInTheDocument()
@@ -189,13 +190,13 @@ describe('Temporary access confirmations', () => {
       authContext: createMockAuthContext(),
     })
     await screen.findByText('member-0@example.com')
-    expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'OAuth apps' })).not.toBeInTheDocument()
     expect(
       screen.queryByText(/You need additional permissions to view authorized apps/)
     ).not.toBeInTheDocument()
     await act(async () => finish?.())
     await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled())
-    expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'OAuth apps' })).not.toBeInTheDocument()
   })
 
   test('still lets token access change when app permissions are unavailable', async () => {
@@ -288,7 +289,7 @@ describe('Temporary access confirmations', () => {
         authContext: createMockAuthContext(),
       })
       expect(await screen.findByRole('switch')).toBeDisabled()
-      expect(screen.queryByRole('heading', { name: 'Apps' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'OAuth apps' })).not.toBeInTheDocument()
       expect(screen.queryByText('No apps authorized')).not.toBeInTheDocument()
       await act(async () => finish?.())
       await waitFor(() => expect(screen.getByRole('switch')).toBeEnabled())
@@ -313,12 +314,12 @@ describe('Temporary access confirmations', () => {
     {
       state: 'disabled',
       description:
-        'Allow database connections using access tokens. No members currently have active access rules.',
+        'Members with access rules and approved OAuth apps will be able to connect using access tokens.',
     },
     {
       state: 'enabled',
       description:
-        'Block new database connections using access tokens. Existing connections stay open.',
+        'Members and apps will no longer be able to connect using access tokens. Existing connections will stay open.',
     },
   ] as const)(
     'explains the change when token access is $state and all rules have expired',
@@ -344,7 +345,7 @@ describe('Temporary access confirmations', () => {
     fireEvent.click(toggle)
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('1 member')
-    expect(dialog).toHaveTextContent('Existing connections stay open.')
+    expect(dialog).toHaveTextContent('Existing connections will stay open.')
     expect(update).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(toggle).toBeChecked()
@@ -433,3 +434,50 @@ describe('Temporary access confirmations', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 })
+
+test.each([false, true])(
+  'opens SSL confirmation only with update permission (%s)',
+  async (canUpdateSSL) => {
+    mockAccess()
+    const permissions = allPermissionsFor(['test-org'])
+    if (!canUpdateSSL) {
+      for (const organization of permissions.organizations) {
+        organization.permissions = organization.permissions.filter(
+          (permission) => permission !== FGA_PERMISSIONS.PROJECT.DATABASE_SSL_CONFIG_WRITE
+        )
+      }
+    }
+    mockPermissions(permissions)
+    addAPIMock({
+      method: 'get',
+      path: '/v1/projects/:ref/jit-access',
+      response: () =>
+        HttpResponse.json<Configuration>({
+          state: 'unavailable',
+          unavailableReason: 'ssl_enforcement_required',
+        }),
+    })
+    customRender(<JitDbAccessConfiguration />, {
+      profileContext: createMockProfileContext(),
+      authContext: createMockAuthContext(),
+    })
+    if (canUpdateSSL) {
+      const button = await screen.findByRole('button', { name: 'Enable SSL enforcement' })
+      act(() => button.focus())
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+      await userEvent.click(button)
+      expect(await screen.findByRole('alertdialog')).toHaveTextContent('Enforce SSL on connections')
+    } else {
+      expect(
+        await screen.findByText(
+          'Token access is unavailable because SSL enforcement is off. Contact your project’s owner or administrator to turn it on.'
+        )
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Enable SSL enforcement' })
+      ).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Contact support' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    }
+  }
+)

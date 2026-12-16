@@ -41,10 +41,12 @@ describe('usePrettifyQuery', () => {
     )
     await waitFor(() => expect(result.current.isReady).toBe(true))
 
+    let formatted: boolean | undefined
     await act(async () => {
-      await result.current.prettifyQuery()
+      formatted = await result.current.prettifyQuery()
     })
 
+    expect(formatted).toBe(true)
     const expected = formatSql(MESSY_SQL)
     expect(inMemoryEditor.editor.getValue()).toBe(expected)
     expect(sqlEditorState.snippets[SNIPPET_ID].snippet.content?.unchecked_sql).toBe(expected)
@@ -58,10 +60,12 @@ describe('usePrettifyQuery', () => {
     )
     await waitFor(() => expect(result.current.isReady).toBe(true))
 
+    let formatted: boolean | undefined
     await act(async () => {
-      await result.current.prettifyQuery()
+      formatted = await result.current.prettifyQuery()
     })
 
+    expect(formatted).toBe(false)
     expect(inMemoryEditor.editor.getValue()).toBe(MESSY_SQL)
   })
 })

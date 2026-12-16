@@ -272,6 +272,7 @@ const useDocsSidebarNavState = (
     pathname,
     stack,
     level,
+    isRootLevel: stack.length < 2,
     activeItem,
     additionalNavItems,
     onLevelOpen,
@@ -293,7 +294,7 @@ export const DocsSidebarNavProvider = ({
 )
 
 export const DocsSidebarNavTop = ({ className }: DocsSidebarNavTopProps) => {
-  const { stack, level, onLevelJump } = useDocsSidebarNav()
+  const { stack, level, isRootLevel, onLevelJump } = useDocsSidebarNav()
   const isNavReady = useIaNavReady()
   const navClassName = cn(
     'min-w-0 items-center pl-1',
@@ -301,7 +302,7 @@ export const DocsSidebarNavTop = ({ className }: DocsSidebarNavTopProps) => {
     className
   )
   // the section list is the root, and the logo already links the docs home
-  if (stack.length < 2) return null
+  if (isRootLevel) return null
 
   const parentIndex = stack.length - 2
   const parentLabel = getLevelLabel(stack[parentIndex])
@@ -329,7 +330,7 @@ export const DocsSidebarNavTop = ({ className }: DocsSidebarNavTopProps) => {
 }
 
 export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
-  const { pathname, level, activeItem, levelChangeRef } = useDocsSidebarNav()
+  const { pathname, level, isRootLevel, activeItem, levelChangeRef } = useDocsSidebarNav()
   const navItems = useNavItems()
   const isNavReady = useIaNavReady()
   const isPageTree = level.kind === 'product' && level.item === activeItem
@@ -352,8 +353,10 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
       {isPageTree ? null : (
         <div
           ref={levelChangeRef}
+          data-has-overview={overviewLink ? '' : undefined}
           className={cn(
-            'docs-sidebar-level hidden lg:flex lg:flex-col lg:pt-2',
+            'docs-sidebar-level hidden lg:flex lg:flex-col',
+            isRootLevel && 'lg:pt-2',
             !isNavReady && IA_NAV_PENDING_CLASS
           )}
         >
@@ -363,8 +366,10 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
       )}
       <div
         ref={isPageTree ? levelChangeRef : undefined}
+        data-has-overview={isPageTree && overviewLink ? '' : undefined}
         className={cn(
-          'docs-sidebar-level lg:pt-2',
+          'docs-sidebar-level',
+          isRootLevel && 'lg:pt-2',
           !isPageTree && 'lg:hidden',
           !isNavReady && IA_NAV_PENDING_CLASS
         )}

@@ -157,6 +157,8 @@ postgresql://postgres:[DB-PASSWORD]@db.[REF].supabase.co:5432/postgres
 
 Note that you cannot retrieve the database password via the management API, so for the user's existing projects you will need to collect their database password in your UI.
 
+Trusted Partners can connect without the database password. See [Database token access for Trusted Partners](/docs/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners).
+
 ### Create new projects
 
 Use the [`/v1/projects` endpoint](https://api.supabase.com/api/v1#/projects/createProject) to create a new project.
@@ -184,3 +186,4 @@ Only some features are available until we roll out fine-grained access control.
 - [Test scoped access on a staging app](/docs/guides/integrations/build-a-supabase-oauth-integration/test-scoped-access)
 - [Manage OAuth app access](/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access)
 - [MCP with scoped OAuth access](/docs/guides/integrations/build-a-supabase-oauth-integration/mcp-scoped-access)
+- [Database token access for Trusted Partners](/docs/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners)

@@ -31,6 +31,7 @@ describe('HelpOptionsList', () => {
     const { router } = customRender(
       <HelpOptionsList
         isPlatform
+        source="help_panel"
         projectRef="project-1"
         supportLinkQueryParams={{ projectRef: 'project-1' }}
         onSupportClick={onSupportClick}
@@ -50,6 +51,7 @@ describe('HelpOptionsList', () => {
     const { router } = customRender(
       <HelpOptionsList
         isPlatform
+        source="help_panel"
         projectRef="project-1"
         supportLinkQueryParams={{ projectRef: 'project-1' }}
         onSupportClick={() => false}
@@ -66,6 +68,7 @@ describe('HelpOptionsList', () => {
     customRender(
       <HelpOptionsList
         isPlatform
+        source="help_panel"
         projectRef="project-1"
         supportLinkQueryParams={{ projectRef: 'project-1' }}
       />

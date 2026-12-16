@@ -40,13 +40,7 @@ const rewrites = [
     destination: `${process.env.NEXT_PUBLIC_STUDIO_URL}/:path*`,
   },
   ...(process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
-    ? [
-        {
-          source: '/docs/',
-          destination: `${process.env.NEXT_PUBLIC_DOCS_URL}`,
-        },
-        ...zoneRewrites('/docs', process.env.NEXT_PUBLIC_DOCS_URL),
-      ]
+    ? zoneRewrites('/docs', process.env.NEXT_PUBLIC_DOCS_URL)
     : []),
   ...zoneRewrites('/library', LIBRARY_URL),
   ...zoneRewrites('/design-system', process.env.NEXT_PUBLIC_DESIGN_SYSTEM_URL),
@@ -83,6 +77,10 @@ const rewrites = [
     destination: `${LAUNCH_WEEK_16}/`,
   },
   {
+    source: '/launch-week.md',
+    destination: `${LAUNCH_WEEK_16}/launch-week.md`,
+  },
+  {
     source: `/launch-week/:path((?!${notPastLaunchWeek}).+)`,
     destination: `${LAUNCH_WEEK_16}/:path`,
   },
@@ -113,6 +111,11 @@ const rewrites = [
   {
     source: '/.well-known/security.txt',
     destination: `${process.env.NEXT_PUBLIC_DOCS_URL}/.well-known/security.txt`,
+  },
+  {
+    // a rewrite, not a redirect, so the URL stays /.well-known/search
+    source: '/.well-known/search',
+    destination: `${process.env.NEXT_PUBLIC_DOCS_URL}/api/well-known-search`,
   },
   {
     // legacy AI Catalog path; /.well-known/ard.json is the canonical source
