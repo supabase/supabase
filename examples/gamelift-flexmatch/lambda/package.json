@@ -10,6 +10,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "debug": "npx tsx --env-file=.env local-test.ts",
+    "poll": "npx tsx --env-file=.env poll-queue.ts",
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",
     "package": "npm run build && %SystemRoot%\\System32\\tar.exe -a -cf dist/function.zip -C dist index.mjs"
@@ -19,6 +20,7 @@
   "license": "ISC",
   "devDependencies": {
     "@aws-sdk/client-secrets-manager": "^3.1185.0",
+    "@aws-sdk/client-sqs": "^3.1190.0",
     "@types/aws-lambda": "^8.10.164",
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",

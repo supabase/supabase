@@ -57,3 +57,26 @@ npm install
 cp .env.example .env   # set your hosted project's URL and service role key
 npm run debug          # runs local-test.ts with a sample SQS event
 ```
+
+### Process queue messages locally
+
+`npm run poll` runs `poll-queue.ts`, a local stand-in for the Lambda's SQS trigger. It long-polls the `eventbridge-gamelift-events-queue` queue and passes each batch to the real handler, the way the event source mapping does: records the handler reports as failed stay on the queue and move to the dead-letter queue after 3 attempts.
+
+It uses the queue the AWS SDK finds by default:
+
+- **A local mock:** set `AWS_ENDPOINT_URL` and dummy keys in `.env` (see `.env.example`).
+- **The real queue:** your AWS profile and region. Disable the Lambda's trigger first, or the Lambda and the script share the messages between them:
+
+  ```bash
+  uuid=$(aws lambda list-event-source-mappings --function-name gamelift-events \
+    --query 'EventSourceMappings[0].UUID' --output text --region eu-west-1 --profile supabase_admin)
+  aws lambda update-event-source-mapping --uuid "$uuid" --no-enabled --region eu-west-1 --profile supabase_admin
+  ```
+
+  Re-enable it with `--enabled` when you're done.
+
+```bash
+npm run poll   # Ctrl+C stops after the current batch
+```
+
+Run it from a terminal without another `AWS_ENDPOINT_URL` exported: variables already set in your shell take precedence over `.env`.
