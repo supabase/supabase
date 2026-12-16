@@ -34,8 +34,6 @@ import { isPartnerBillingOrganization } from '@/data/organizations/managed-by-ut
 import type { Organization } from '@/data/organizations/organizations-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
-import { Organization } from '@/types/base'
-import { formatCurrency } from '@/lib/helpers'
 
 const PAGE_LIMIT = 5
 
