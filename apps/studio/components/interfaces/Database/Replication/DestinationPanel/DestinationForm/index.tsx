@@ -5,15 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { RefObject, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
-import {
-  Button,
-  cn,
-  DialogSectionSeparator,
-  FloatingPlate,
-  Form,
-  SheetFooter,
-  SheetSection,
-} from 'ui'
+import { Button, cn, DialogSectionSeparator, Form, SheetFooter, SheetSection } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 import * as z from 'zod'
@@ -75,6 +67,7 @@ import { ValidationWarningsDialog } from './ValidationWarningsDialog'
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
+import { FloatingActionBar } from '@/components/ui/FloatingActionBar'
 import { useReplicationDestinationByIdQuery } from '@/data/replication/destination-by-id-query'
 import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-id-query'
 import { useReplicationPublicationNamesQuery } from '@/data/replication/publication-names-query'
@@ -568,6 +561,7 @@ export const DestinationForm = ({
   }
 
   const FieldsContainer = isSettings ? 'div' : SheetSection
+  const showSettingsActions = isSettings && (isDirty || isSaving)
   const publicationFields = (
     <>
       <PublicationSelection
@@ -616,7 +610,12 @@ export const DestinationForm = ({
 
   return (
     <>
-      <FieldsContainer className={isSettings ? undefined : 'grow overflow-auto px-0 py-0'}>
+      <FieldsContainer
+        className={cn(
+          !isSettings && 'grow overflow-auto px-0 py-0',
+          showSettingsActions && 'pb-16'
+        )}
+      >
         {typeSelection}
         <Form {...form}>
           <form id={formId} onSubmit={form.handleSubmit((data) => onSubmit(data))}>
@@ -747,31 +746,30 @@ export const DestinationForm = ({
 
       {isSettings ? (
         <>
-          {(isDirty || isSaving) && (
-            <FloatingPlate className="sticky bottom-4 z-10 mt-6 flex items-center justify-between gap-3 bg-surface-100 p-3">
-              <span className="text-sm text-foreground-light" role="status">
-                {isSaving ? 'Saving changes…' : 'Unsaved changes'}
-              </span>
-              <div className="flex shrink-0 gap-2">
-                <Button
-                  type="button"
-                  disabled={isSubmitting || isSaving}
-                  onClick={() => form.reset(defaultValues)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="primary"
-                  type="submit"
-                  form={formId}
-                  disabled={isSubmitDisabled || isSubmitting}
-                  loading={isSaving}
-                >
-                  Save changes
-                </Button>
-              </div>
-            </FloatingPlate>
-          )}
+          <FloatingActionBar
+            visible={showSettingsActions}
+            status={<span role="status">{isSaving ? 'Saving changes…' : 'Unsaved changes'}</span>}
+          >
+            <Button
+              type="button"
+              size="tiny"
+              variant="outline"
+              disabled={isSubmitting || isSaving}
+              onClick={() => form.reset(defaultValues)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="tiny"
+              type="submit"
+              form={formId}
+              disabled={isSubmitDisabled || isSubmitting}
+              loading={isSaving}
+            >
+              Save changes
+            </Button>
+          </FloatingActionBar>
           <ConfirmationModal
             size="small"
             variant="warning"
