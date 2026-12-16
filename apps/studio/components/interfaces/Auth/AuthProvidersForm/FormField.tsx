@@ -1,8 +1,7 @@
 import { format } from 'date-fns'
-import { CalendarIcon, ExternalLink } from 'lucide-react'
+import { CalendarIcon, ExternalLinkIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useFormContext, type Control } from 'react-hook-form'
-import ReactMarkdown from 'react-markdown'
 import {
   Button,
   Calendar,
@@ -30,6 +29,7 @@ import { Input as DataInput } from 'ui-patterns/DataInputs/Input'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import type { Enum } from './AuthProvidersForm.types'
+import { CommaSeparatedListInput } from './CommaSeparatedListInput'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { BASE_PATH } from '@/lib/constants'
 
@@ -44,7 +44,7 @@ interface FormFieldProps {
   readOnly?: boolean
 }
 
-const FormField = ({
+export const FormField = ({
   projectRef,
   name,
   properties,
@@ -112,9 +112,13 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
+                      <Markdown
+                        unwrapDisallowed
+                        disallowedElements={['p']}
+                        className="text-foreground-lighter"
+                      >
                         {description}
-                      </ReactMarkdown>
+                      </Markdown>
                     ) : null
                   }
                 >
@@ -164,7 +168,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
@@ -174,6 +178,39 @@ const FormField = ({
                     ) : (
                       <Input {...field} readOnly={readOnly} />
                     )}
+                  </FormControl>
+                </FormItemLayout>
+              )}
+            />
+          </SheetSection>
+          <Separator className="w-full" />
+        </>
+      )
+
+    case 'comma-separated-list':
+      return (
+        <>
+          <SheetSection>
+            <UIFormField
+              control={control}
+              name={name}
+              disabled={disabled}
+              render={({ field }) => (
+                <FormItemLayout
+                  layout="horizontal"
+                  label={properties.title}
+                  description={
+                    description ? (
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
+                    ) : null
+                  }
+                >
+                  <FormControl className="col-span-6">
+                    <CommaSeparatedListInput
+                      {...field}
+                      value={field.value ?? ''}
+                      readOnly={readOnly}
+                    />
                   </FormControl>
                 </FormItemLayout>
               )}
@@ -197,7 +234,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
@@ -232,7 +269,7 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <Markdown content={description} className="text-foreground-lighter" />
+                      <Markdown className="text-foreground-lighter">{description}</Markdown>
                     ) : null
                   }
                 >
@@ -248,9 +285,13 @@ const FormField = ({
                           readOnly={readOnly}
                         />
                         <InputGroupAddon align="inline-end">
-                          <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
+                          <Markdown
+                            className="text-foreground-lighter"
+                            unwrapDisallowed
+                            disallowedElements={['p']}
+                          >
                             {properties.units}
-                          </ReactMarkdown>
+                          </Markdown>
                         </InputGroupAddon>
                       </InputGroup>
                     </FormControl>
@@ -288,10 +329,12 @@ const FormField = ({
                   label={properties.title}
                   description={
                     <div className="flex flex-col gap-1">
-                      {description ? <Markdown content={description} /> : null}
+                      {description ? (
+                        <Markdown className="text-foreground-lighter">{description}</Markdown>
+                      ) : null}
                       {properties.link && (
                         <span>
-                          <Button asChild size="tiny" icon={<ExternalLink />}>
+                          <Button asChild size="tiny" icon={<ExternalLinkIcon />}>
                             <a href={properties.link} target="_blank" rel="noreferrer noopener">
                               Documentation
                             </a>
@@ -326,11 +369,13 @@ const FormField = ({
                   label={properties.title}
                   description={
                     description ? (
-                      <div className="form-field-markdown">
-                        <ReactMarkdown unwrapDisallowed disallowedElements={['p']}>
-                          {description}
-                        </ReactMarkdown>
-                      </div>
+                      <Markdown
+                        unwrapDisallowed
+                        disallowedElements={['p']}
+                        className="text-foreground-lighter"
+                      >
+                        {description}
+                      </Markdown>
                     ) : null
                   }
                 >
@@ -373,5 +418,3 @@ const FormField = ({
       return null
   }
 }
-
-export default FormField

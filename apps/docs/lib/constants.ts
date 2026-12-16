@@ -8,6 +8,16 @@ export const IS_CI = process.env.CI === 'true'
 export const IS_DEV = process.env.NODE_ENV === 'development'
 export const IS_PLATFORM = process.env.NEXT_PUBLIC_IS_PLATFORM === 'true'
 export const IS_PRODUCTION = process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
+/**
+ * Environment label attached to frontend metrics. Undefined (metrics disabled)
+ * for local dev, self-hosted, and the Nimbus flavor.
+ */
+export const METRICS_ENVIRONMENT: 'production' | 'staging' | undefined = (() => {
+  if (!IS_PLATFORM || process.env.NEXT_PUBLIC_IS_NIMBUS !== undefined) return undefined
+  if (IS_PRODUCTION) return 'production'
+  if (process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview') return 'staging'
+  return undefined
+})()
 export const LOGFLARE_INGESTION_API_KEY = process.env.LOGFLARE_INGESTION_API_KEY
 export const LOGFLARE_SOURCE_TOKEN = process.env.LOGFLARE_SOURCE_TOKEN
 export const MISC_URL = process.env.NEXT_PUBLIC_MISC_URL ?? ''

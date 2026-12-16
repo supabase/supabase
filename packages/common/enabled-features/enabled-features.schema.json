@@ -6,11 +6,6 @@
       "type": "string"
     },
 
-    "account:show_security_settings": {
-      "type": "boolean",
-      "description": "Show the account security settings page"
-    },
-
     "ai:opt_in_level_disabled": {
       "type": "boolean",
       "description": "Enable the AI opt in level 'disabled'"
@@ -118,6 +113,10 @@
     "dashboard_auth:sign_in_with_chatgpt": {
       "type": "boolean",
       "description": "Enable the sign in with ChatGPT provider"
+    },
+    "dashboard_auth:sign_in_with_claude": {
+      "type": "boolean",
+      "description": "Enable the sign in with Claude provider"
     },
     "dashboard_auth:sign_in_with_sso": {
       "type": "boolean",
@@ -457,7 +456,6 @@
     }
   },
   "required": [
-    "account:show_security_settings",
     "ai:opt_in_level_disabled",
     "ai:opt_in_level_schema",
     "ai:opt_in_level_schema_and_log",
@@ -481,6 +479,7 @@
     "dashboard_auth:sign_up",
     "dashboard_auth:sign_in_with_github",
     "dashboard_auth:sign_in_with_chatgpt",
+    "dashboard_auth:sign_in_with_claude",
     "dashboard_auth:sign_in_with_sso",
     "dashboard_auth:sign_in_with_email",
     "dashboard_auth:show_tos",

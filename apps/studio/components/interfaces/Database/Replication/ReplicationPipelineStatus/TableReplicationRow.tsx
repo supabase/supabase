@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { TableEditor } from 'icons'
-import { MoreVertical, RotateCcw } from 'lucide-react'
-import Link from 'next/link'
+import { MoreVerticalIcon, RotateCcwIcon } from 'lucide-react'
 import {
   Button,
   DropdownMenu,
@@ -13,10 +13,10 @@ import {
 } from 'ui'
 
 import { ErroredTableDetails } from '../ErroredTableDetails'
-import { StateDot } from '../StateDot'
 import { SlotLagMetrics as SlotLagMetricsType, TableState } from './ReplicationPipelineStatus.types'
 import { getStatusConfig, getTableSyncLagLabel } from './ReplicationPipelineStatus.utils'
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
+import { StateDot } from '@/components/ui/StateDot'
 import { ReplicationPipelineTableStatus } from '@/data/replication/pipeline-replication-status-query'
 
 interface TableReplicationRowProps {
@@ -44,7 +44,9 @@ export const TableReplicationRow = ({
   const statusConfig = getStatusConfig(table.state as TableState['state'])
   const tableName = `${table.schema}.${table.name}`
   const canRestart = !showDisabledState && !isRestarting && !isAnyRestartInProgress
-  const pipelineAction = isPipelineStopped ? 'start' : 'restart'
+  const resetDescription = isPipelineStopped
+    ? 'Resetting saved progress. The pipeline stays stopped until you start it.'
+    : 'Resetting saved progress. The pipeline restarts automatically.'
 
   const isErrorState = table.state.name === 'error'
   const canShowError =
@@ -62,7 +64,10 @@ export const TableReplicationRow = ({
 
   return (
     <TableRow>
-      <TableCell>{tableName}</TableCell>
+      <TableCell>
+        <span className="text-foreground-lighter">{table.schema}.</span>
+        <span className="text-foreground">{table.name}</span>
+      </TableCell>
 
       <TableCell>
         {isRestarting ? (
@@ -84,9 +89,7 @@ export const TableReplicationRow = ({
 
       <TableCell>
         {isRestarting ? (
-          <p className="text-sm text-foreground-lighter">
-            Resetting. The pipeline will {pipelineAction} automatically…
-          </p>
+          <p className="text-sm text-foreground-lighter">{resetDescription}</p>
         ) : showDisabledState ? (
           <p className="text-sm text-foreground-lighter">{disabledStateMessage}</p>
         ) : isErrorState ? (
@@ -112,7 +115,7 @@ export const TableReplicationRow = ({
                 variant="default"
                 className="px-1.25 hit-area-2"
                 aria-label={`Options for ${tableName}`}
-                icon={<MoreVertical />}
+                icon={<MoreVerticalIcon />}
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent side="bottom" align="end" className="w-44">
@@ -127,14 +130,15 @@ export const TableReplicationRow = ({
                   },
                 }}
               >
-                <RotateCcw size={14} />
+                <RotateCcwIcon size={14} />
                 <span>Reset table</span>
               </DropdownMenuItemTooltip>
               <DropdownMenuItem className="gap-x-2" asChild>
                 <Link
                   target="_blank"
                   rel="noopener noreferrer"
-                  href={`/project/${ref}/editor/${table.id}`}
+                  to="/project/$ref/editor/$id"
+                  params={{ ref: ref ?? '_', id: String(table.id) }}
                 >
                   <TableEditor size={14} />
                   <span>View in Table Editor</span>

@@ -3,13 +3,14 @@ import { type ComponentProps, type PropsWithChildren } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { highlightCode } from 'ui-patterns/CodeBlock/CodeBlock.highlight'
+import { type CodeToken } from 'ui-patterns/CodeBlock/CodeBlockFrame'
+
 import { CodeBlock } from './CodeBlock'
-import { type CodeToken } from './CodeBlock.client'
-import { highlightCode } from './CodeBlock.highlight'
 
 const { twoslasher } = vi.hoisted(() => ({ twoslasher: vi.fn() }))
 
-vi.mock('./CodeBlock.highlight', () => ({ highlightCode: vi.fn() }))
+vi.mock('ui-patterns/CodeBlock/CodeBlock.highlight', () => ({ highlightCode: vi.fn() }))
 vi.mock('twoslash', () => ({ createTwoslasher: () => twoslasher }))
 vi.mock('./types/lib.deno.d.ts.include', () => ({ default: '' }))
 
@@ -26,9 +27,14 @@ vi.mock('ui', async () => {
     copyToClipboard: vi.fn(),
   }
 })
+vi.mock('ui/src/components/shadcn/ui/tooltip', () => ({
+  Tooltip: ({ children }: PropsWithChildren) => children,
+  TooltipTrigger: ({ children }: PropsWithChildren) => children,
+  TooltipContent: () => null,
+}))
 
 function getLines(block: Awaited<ReturnType<typeof CodeBlock>>): Array<Array<CodeToken>> {
-  return block.props.children[0].props.children.props.lines
+  return block.props.children.props.lines
 }
 
 describe('code block serialization and rendering', () => {
@@ -149,6 +155,20 @@ describe('code block serialization and rendering', () => {
         .map((element) => $(element).text())
     ).toEqual(['count', 'count'])
     expect($('.code-content button[tabindex="0"]')).toHaveLength(2)
+  })
+
+  it('copies the code without comments', async () => {
+    highlight.mockResolvedValueOnce({
+      tokens: [
+        [
+          { content: 'const a = 1', offset: 0, type: 0 },
+          { content: ' // note', offset: 11, type: 1 },
+        ],
+      ],
+    })
+    const block = await CodeBlock({ contents: 'const a = 1 // note', lang: 'ts' })
+
+    expect(block.props.controls.props.content).toBe('const a = 1')
   })
 
   it('retains unnumbered layout, source text, hidden controls, and the accessible label', async () => {

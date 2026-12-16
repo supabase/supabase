@@ -1,14 +1,8 @@
 // End of third-party imports
 
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import {
-  DocsSearchResultType as PageType,
-  type DocsSearchResult as Page,
-  type DocsSearchResultSection as PageSection,
-} from 'common'
 import dayjs from 'dayjs'
 import { partition } from 'lodash'
-import { Book, Github, Hash, MessageSquare } from 'lucide-react'
 import {
   createLoader,
   createParser,
@@ -19,9 +13,8 @@ import {
 } from 'nuqs'
 
 import { CATEGORY_OPTIONS, type ExtendedSupportCategories } from './Support.constants'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { getProjectDetail } from '@/data/projects/project-detail-query'
-import { DOCS_URL } from '@/lib/constants'
-import type { Organization } from '@/types'
 
 export const NO_PROJECT_MARKER = 'no-project'
 export const NO_ORG_MARKER = 'no-org'
@@ -69,60 +62,6 @@ export const formatStudioVersion = (commit: { commitSha: string; commitTime: str
   return `SHA ${commit.commitSha} deployed at ${formattedTime}`
 }
 
-export function getPageIcon(page: Page) {
-  switch (page.type) {
-    case PageType.Markdown:
-    case PageType.Reference:
-    case PageType.Integration:
-      return <Book strokeWidth={1.5} className="mr-0! w-4! h-4!" />
-    case PageType.GithubDiscussion:
-      return <Github strokeWidth={1.5} className="mr-0! w-4! h-4!" />
-    default:
-      throw new Error(`Unknown page type '${page.type}'`)
-  }
-}
-
-export function getPageSectionIcon(page: Page) {
-  switch (page.type) {
-    case PageType.Markdown:
-    case PageType.Reference:
-    case PageType.Integration:
-      return <Hash strokeWidth={1.5} className="mr-0! w-4! h-4!" />
-    case PageType.GithubDiscussion:
-      return <MessageSquare strokeWidth={1.5} className="mr-0! w-4! h-4!" />
-    default:
-      throw new Error(`Unknown page type '${page.type}'`)
-  }
-}
-
-export function generateLink(pageType: PageType, link: string): string {
-  switch (pageType) {
-    case PageType.Markdown:
-    case PageType.Reference:
-      return `${DOCS_URL}${link}`
-    case PageType.Integration:
-      return `https://supabase.com${link}`
-    case PageType.GithubDiscussion:
-      return link
-    default:
-      throw new Error(`Unknown page type '${pageType}'`)
-  }
-}
-
-export function formatSectionUrl(page: Page, section: PageSection): string {
-  switch (page.type) {
-    case PageType.Markdown:
-    case PageType.GithubDiscussion:
-      return `${generateLink(page.type, page.path)}#${section.slug ?? ''}`
-    case PageType.Reference:
-      return `${generateLink(page.type, page.path)}/${section.slug ?? ''}`
-    case PageType.Integration:
-      return generateLink(page.type, page.path) // Assuming no section slug for Integration pages
-    default:
-      throw new Error(`Unknown page type '${page.type}'`)
-  }
-}
-
 export function getOrgSubscriptionPlan(orgs: Organization[] | undefined, orgSlug: string | null) {
   if (!orgs || !orgSlug) return undefined
 
@@ -149,7 +88,8 @@ const supportFormUrlState = {
   category: parseAsCategoryOption,
   subject: parseAsString.withDefault(''),
   message: parseAsString.withDefault(''),
-  error: parseAsString,
+  // Not `error`: auth-js treats `?error=` in any URL as a failed auth redirect
+  errorMessage: parseAsString,
   /** Sentry event ID */
   sid: parseAsString,
 } satisfies UseQueryStatesKeysMap
@@ -195,25 +135,27 @@ export async function selectInitialOrgAndProject({
   if (projectRef) {
     try {
       const projectDetails = await getProjectDetail({ ref: projectRef })
-      if (projectDetails?.organization_id) {
-        const org = orgs.find((o) => o.id === projectDetails.organization_id)
-        if (org?.slug) {
-          return {
-            projectRef,
-            orgSlug: org.slug,
-          }
+      const projectOrg = orgs.find((o) => o.id === projectDetails?.organization_id)
+      if (projectOrg?.slug) {
+        return {
+          projectRef,
+          orgSlug: projectOrg.slug,
         }
       }
     } catch {
-      // Can safely ignore, consider provided project ref invalid
+      // Can safely ignore, fall through to the orgSlug fallback below
     }
   }
 
+  // Reached when there's no projectRef, or the project lookup above failed to
+  // resolve a known org (e.g. the Management API request errored). Returning
+  // `projectRef` here (rather than hardcoding `null`) preserves it when we
+  // still have one, instead of silently discarding it.
   if (orgSlug) {
     const org = orgs.find((o) => o.slug === orgSlug)
     if (org?.slug) {
       return {
-        projectRef: null,
+        projectRef,
         orgSlug: org.slug,
       }
     }

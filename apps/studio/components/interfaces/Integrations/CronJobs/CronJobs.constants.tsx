@@ -1,5 +1,5 @@
 import { EdgeFunctions, RESTApi, SqlEditor } from 'icons'
-import { ScrollText } from 'lucide-react'
+import { ScrollTextIcon } from 'lucide-react'
 
 const cronField = /(\*|(\d+|\*\/\d+)|\d+\/\d+|\d+-\d+|\d+(,\d+)*)/
 const cronDayOfMonth = /(\*|\$|(\d+|\*\/\d+)|\d+\/\d+|\d+-\d+|\d+(,\d+)*)/
@@ -10,13 +10,6 @@ export const cronPattern = new RegExp(
 // detect seconds like "10 seconds" or normal cron syntax like "*/5 * * * *"
 export const secondsPattern = /^\d+\s+seconds*$/
 
-export const CRONJOB_TYPES = [
-  'http_request',
-  'edge_function',
-  'sql_function',
-  'sql_snippet',
-] as const
-
 export const CRONJOB_DEFINITIONS = [
   {
     value: 'sql_snippet',
@@ -26,7 +19,7 @@ export const CRONJOB_DEFINITIONS = [
   },
   {
     value: 'sql_function',
-    icon: <ScrollText strokeWidth={1} />,
+    icon: <ScrollTextIcon strokeWidth={1} />,
     label: 'Database function',
     description: 'Choose a database function to run.',
   },
@@ -46,8 +39,6 @@ export const CRONJOB_DEFINITIONS = [
 ]
 
 export type HTTPHeader = { name: string; value: string }
-
-export type HTTPParameter = { name: string; value: string }
 
 export type CronTableColumn = {
   id: string

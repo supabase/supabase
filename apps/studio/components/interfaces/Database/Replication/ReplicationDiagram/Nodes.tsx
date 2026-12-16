@@ -61,9 +61,7 @@ export const ReplicationNode = ({ id }: { id: string }) => {
   const { data: destinationsData } = useReplicationDestinationsQuery({ projectRef })
   const destination = (destinationsData?.destinations ?? []).find((x) => x.id.toString() === id)
 
-  const { data: pipelinesData } = useReplicationPipelinesQuery({
-    projectRef,
-  })
+  const { data: pipelinesData } = useReplicationPipelinesQuery({ projectRef })
   const pipeline = (pipelinesData?.pipelines ?? []).find((x) => x.destination_id.toString() === id)
   const { data: pipelineStatusData } = useReplicationPipelineStatusQuery({
     projectRef,
@@ -85,7 +83,7 @@ export const ReplicationNode = ({ id }: { id: string }) => {
                   <div
                     className={cn(
                       'w-2 h-2 rounded-full',
-                      statusName === 'started' ? 'bg-brand' : 'bg-destructive'
+                      statusName === 'started' ? 'bg-brand-default' : 'bg-destructive'
                     )}
                   />
                 </div>

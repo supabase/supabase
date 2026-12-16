@@ -1,7 +1,5 @@
 import { IS_PLATFORM } from 'common'
-import { ChevronLeft, X } from 'lucide-react'
-import Image from 'next/image'
-import { useRouter } from 'next/router'
+import { ChevronLeftIcon, XIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import SVG from 'react-inlinesvg'
 import { Button } from 'ui'
@@ -16,6 +14,8 @@ import {
 } from '@/components/interfaces/Support/SupportSidebarForm'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { BASE_PATH } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { helpPanelState } from '@/state/help-panel-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -30,8 +30,8 @@ export const HelpPanel = ({
   supportLinkQueryParams: Partial<SupportFormUrlKeys> | undefined
 }) => {
   const snap = useAiAssistantStateSnapshot()
+  const track = useTrack()
   const { openSidebar, closeSidebar } = useSidebarManagerSnapshot()
-  const router = useRouter()
   const helpSnap = useSnapshot(helpPanelState)
   const [view, setView] = useState<'home' | 'support'>(() => helpPanelState.requestedView)
 
@@ -43,6 +43,8 @@ export const HelpPanel = ({
   }, [helpSnap.requestedView])
 
   const isSupportView = view === 'support'
+  const trackDiscordClick = () =>
+    track('help_option_clicked', { option: 'discord', source: 'help_panel' })
   const openAssistant = () => {
     onClose()
     openSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
@@ -58,7 +60,7 @@ export const HelpPanel = ({
               variant="text"
               className="h-7 w-7"
               onClick={() => setView('home')}
-              icon={<ChevronLeft strokeWidth={1.5} />}
+              icon={<ChevronLeftIcon strokeWidth={1.5} />}
               tooltip={{ content: { side: 'bottom', text: 'Back' } }}
             />
           )}
@@ -70,7 +72,7 @@ export const HelpPanel = ({
             variant="text"
             className="w-7 h-7"
             onClick={() => closeSidebar(SIDEBAR_KEYS.HELP_PANEL)}
-            icon={<X strokeWidth={1.5} />}
+            icon={<XIcon strokeWidth={1.5} />}
             tooltip={{ content: { side: 'bottom', text: 'Close' } }}
           />
         </div>
@@ -83,6 +85,7 @@ export const HelpPanel = ({
             <HelpSection
               excludeIds={['discord']}
               isPlatform={IS_PLATFORM}
+              source="help_panel"
               projectRef={projectRef}
               supportLinkQueryParams={supportLinkQueryParams}
               onAssistantClick={openAssistant}
@@ -109,21 +112,21 @@ export const HelpPanel = ({
                     target="_blank"
                     rel="noreferrer"
                     className="group dark block cursor-pointer"
+                    onClick={trackDiscordClick}
+                    onAuxClick={(event) => {
+                      if (event.button === 1) trackDiscordClick()
+                    }}
                   >
-                    <Image
-                      className="absolute left-0 top-0 opacity-50 transition-opacity group-hover:opacity-40"
-                      src={`${router.basePath}/img/support/discord-bg-small.jpg`}
-                      layout="fill"
-                      objectFit="cover"
+                    <img
+                      className="absolute inset-0 h-full w-full object-cover opacity-50 transition-opacity group-hover:opacity-40"
+                      src={`${BASE_PATH}/img/support/discord-bg-small.jpg`}
                       alt="Discord illustration"
                     />
                     <Button
                       variant="secondary"
                       size="tiny"
                       className="bg-white hover:bg-white/90"
-                      icon={
-                        <SVG src={`${router.basePath}/img/discord-icon.svg`} className="h-4 w-4" />
-                      }
+                      icon={<SVG src={`${BASE_PATH}/img/discord-icon.svg`} className="h-4 w-4" />}
                     >
                       <span style={{ color: '#404EED' }}>Join us on Discord</span>
                     </Button>

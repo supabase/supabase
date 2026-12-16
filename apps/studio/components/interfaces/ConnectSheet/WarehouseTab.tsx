@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
@@ -11,7 +11,7 @@ import {
 } from '../Integrations/Warehouse/Warehouse.utils'
 import { WarehouseConnectionCard } from '../Integrations/Warehouse/WarehouseConnectSection'
 import { AlertError } from '@/components/ui/AlertError'
-import { checkLocalETLNotSetUp } from '@/data/replication/utils'
+import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 import { useWarehouseSetupStatusQuery } from '@/data/warehouse/warehouse-setup-status-query'
 
 const getNotProvisionedContent = (setupStatus?: WarehouseSetupStatus) => {
@@ -50,13 +50,16 @@ export const WarehouseTab = () => {
   const { data, isPending, isFetching, isError, error, refetch } = useWarehouseSetupStatusQuery({
     projectRef,
   })
+  const hasLiveTables = data?.tables.some((table) => table.state === 'live') ?? false
+  const canShowConnectionDetails =
+    data?.setup_status !== 'error' && (isWarehouseProvisioned(data?.setup_status) || hasLiveTables)
 
   let content: React.ReactNode
 
   if (isPending) content = <GenericSkeletonLoader />
   // Warehouse rides on the replication API, which isn't wired up in local development. Same
   // treatment Pipelines gives it, so a local dev doesn't read this as a broken build.
-  else if (isError && checkLocalETLNotSetUp(error)) {
+  else if (isError && checkLocalPipelinesNotSetUp(error)) {
     content = (
       <Admonition
         type="default"
@@ -76,7 +79,7 @@ export const WarehouseTab = () => {
         }
       />
     )
-  } else if (!isWarehouseProvisioned(data?.setup_status)) {
+  } else if (!canShowConnectionDetails) {
     const { type, title, description, action } = getNotProvisionedContent(data?.setup_status)
 
     content = (
@@ -87,13 +90,52 @@ export const WarehouseTab = () => {
         description={description}
         actions={[
           <Button key="open-warehouse" asChild variant="default">
-            <Link href={`/project/${projectRef}/integrations/warehouse/overview`}>{action}</Link>
+            <Link
+              to="/project/$ref/integrations/$id/$pageId"
+              params={{ ref: projectRef ?? '_', id: 'warehouse', pageId: 'overview' }}
+            >
+              {action}
+            </Link>
           </Button>,
         ]}
       />
     )
   } else {
-    return <WarehouseConnectionCard variant="sheet" />
+    return (
+      <div>
+        {isWarehouseSettingUp(data?.setup_status) && (
+          <div className="px-8 pt-8">
+            <Admonition
+              type="default"
+              layout="responsive"
+              title="Warehouse setup is still running"
+              description="Some tables are ready to query. The remaining tables will become available as their backfills finish."
+              actions={[
+                <Button key="view-progress" asChild variant="default">
+                  <Link
+                    to="/project/$ref/integrations/$id/$pageId"
+                    params={{ ref: projectRef ?? '_', id: 'warehouse', pageId: 'overview' }}
+                  >
+                    View progress
+                  </Link>
+                </Button>,
+              ]}
+            />
+          </div>
+        )}
+        <WarehouseConnectionCard variant="sheet" />
+        <div className="border-t px-8 py-4">
+          <Button asChild variant="default" size="tiny">
+            <Link
+              to="/project/$ref/integrations/$id/$pageId"
+              params={{ ref: projectRef ?? '_', id: 'warehouse', pageId: 'overview' }}
+            >
+              Manage Warehouse
+            </Link>
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   return <div className="p-8">{content}</div>

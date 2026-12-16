@@ -50,7 +50,7 @@ const SubprocessorUpdatesForm = () => {
       }
 
       setStatus('success')
-      sendTelemetryEvent({ action: 'www_subprocessor_updates_subscribed' })
+      sendTelemetryEvent({ action: 'www_subprocessor_updates_form_completed' })
     } catch (err: any) {
       setStatus('error')
       setErrorMessage(err.message || 'Something went wrong. Please try again.')
@@ -66,7 +66,7 @@ const SubprocessorUpdatesForm = () => {
         with our{' '}
         <Link
           href="https://supabase.com/privacy"
-          className="text-brand-link hover:underline"
+          className="text-primary hover:underline"
           target="_blank"
           rel="noopener noreferrer"
         >
