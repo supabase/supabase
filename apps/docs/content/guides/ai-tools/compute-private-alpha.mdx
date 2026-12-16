@@ -13,7 +13,7 @@ Supabase Compute is in private alpha. If the CLI answers `Compute is not availab
 A compute instance is one named service, packaged from a directory and run as one or more instances on the Supabase platform.
 
 - Runtimes: `node` / `deno` (default-exported `fetch` handler; deploys are build-free and serve in ~15s) or `dockerfile` (any language; ~1–2 min build).
-- Spec: `size` `2gb`|`4gb`, `exposure` `public`|`private` (private = no URL, outbound-only), `instances` (copies kept running).
+- Spec: `size` `2gb`|`4gb`, `exposure` `public`|`private` (private = no URL, outbound-only), `instances` (copies kept running), `secrets_scope` (which project secrets the instance receives — see [Secrets](#secrets)).
 
 Exposure:
 
@@ -44,8 +44,9 @@ Then:
 # 1. scaffold: creates supabase/compute/<name>/ + a [compute.<name>] entry in
 #    supabase/config.toml (names are DNS labels: a-z, 0-9, hyphen). Pass every
 #    flag: with no terminal to prompt on, omitted ones fall back to
-#    deno / 2gb / public.
-supabase compute new <name> --runtime node --size 2gb --exposure public
+#    deno / 2gb / public / all.
+supabase compute new <name> \
+  --runtime node --size 2gb --exposure public --secrets-scope all
 
 # 2. deploy: packages the directory minus the entry's `exclude` patterns (see
 #    Dependency management), uploads, deploys, waits for the build, prints the URL
@@ -68,13 +69,48 @@ Logs: `--kind` is `app` (the service's own output), `requests` (HTTP access), or
 
 Teardown is asynchronous: right after a delete, `list` may briefly show the compute instance as `deleting`, then — because the local files remain — as `not deployed`. Both are expected.
 
-Every change is another `push`: edit code and push. To scale, resize, or change exposure, edit `instances`, `size`, or `exposure` under `[compute.<name>]` and push. Each push sends the full spec from the configuration file, so the `push` flags (`--instances 3`, `--exposure private`) apply to that one deploy only — the next plain `push` goes back to what the configuration file records.
-
-Secrets: compute instances read the project's secrets as environment variables (`supabase secrets set KEY=value --yes`); running instances pick changes up within about a minute.
+Every change is another `push`: edit code and push. To scale, resize, change exposure, or change the secrets scope, edit `instances`, `size`, `exposure`, or `secrets_scope` under `[compute.<name>]` and push. Each push sends the full spec from the configuration file, so the `push` flags (`--instances 3`, `--exposure private`, `--secrets-scope none`) apply to that one deploy only — the next plain `push` goes back to what the configuration file records.
 
 `push` with no name deploys every compute in the project. `push --no-wait` returns as soon as the deploy is accepted; follow up with `compute status <name>` until the state leaves `building`.
 
 Machine-readable output: every compute command takes `-o json` (also `yaml` or `toml`). When the CLI detects that a coding agent is running it, output already defaults to JSON; pass `--output-format text` for the human-readable form.
+
+## Secrets
+
+A compute instance reads the project's secrets as environment variables. Set them with `supabase secrets set KEY=value --yes`; running instances pick changes up within about a minute.
+
+`secrets_scope` decides which secrets an instance receives:
+
+| `secrets_scope`                                | The instance receives                   |
+| ---------------------------------------------- | --------------------------------------- |
+| `"all"` (default)                              | Every secret in the project             |
+| `"supabase"`                                   | Only the default `SUPABASE_*` variables |
+| `"none"`                                       | No secrets                              |
+| A list, such as `["STRIPE_KEY", "LLM_APIKEY"]` | Only the secrets named in the list      |
+
+Choose it when scaffolding, with one of two flags (they cannot be combined):
+
+```bash
+# a named scope: all, supabase, or none
+supabase compute new <name> \
+  --runtime deno --size 2gb --exposure private --secrets-scope none
+
+# an explicit, comma-separated list of secret names
+supabase compute new <name> \
+  --runtime node --size 2gb --exposure public \
+  --secrets-scope:custom STRIPE_KEY,LLM_APIKEY
+```
+
+`compute new` records the choice in the configuration entry. To change it, edit the entry and push:
+
+```toml
+[compute.my-service]
+secrets_scope = ["STRIPE_KEY", "LLM_APIKEY"]
+```
+
+The same two flags on `compute push` override the recorded scope for one deploy.
+
+Pick the narrowest scope that works. The `SUPABASE_*` defaults include administrator credentials such as the service role key and the database URL, so use `none` or an explicit list for a service that runs code you do not fully trust — an agent sandbox, for example.
 
 ## Dependency management
 
@@ -87,6 +123,7 @@ Machine-readable output: every compute command takes `-o json` (also `yaml` or `
 runtime = "node"
 size = "2gb"
 exposure = "public"
+secrets_scope = "all"
 exclude = [".env", ".env.*", ".git", "node_modules", "*.log"]
 ```
 
@@ -193,6 +230,7 @@ enabled = true
 runtime = "deno"
 size = "2gb"
 exposure = "public"
+secrets_scope = "none" # this service reads no secrets
 exclude = [".env", ".env.*", ".git", "*.log"]
 ```
 
@@ -253,6 +291,7 @@ enabled = true
 runtime = "dockerfile"
 size = "2gb"
 exposure = "public"
+secrets_scope = "none" # this service reads no secrets
 exclude = [".env", ".env.*", ".git"]
 ```
 
