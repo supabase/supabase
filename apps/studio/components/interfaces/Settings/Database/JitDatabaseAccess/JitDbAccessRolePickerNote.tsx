@@ -8,45 +8,59 @@ interface JitDbAccessRolePickerNoteProps {
   projectRef?: string
   /** Custom roles that are left out of the list because they cannot log in */
   rolesWithoutLogin: string[]
-  hasAssignableRoles: boolean
+  /** Whether any role besides the built-in ones (`postgres`, `supabase_read_only_user`) is listed */
+  hasCustomRoles: boolean
 }
 
 export function JitDbAccessRolePickerNote({
   projectRef,
   rolesWithoutLogin,
-  hasAssignableRoles,
+  hasCustomRoles,
 }: JitDbAccessRolePickerNoteProps) {
-  if (hasAssignableRoles && rolesWithoutLogin.length === 0) return null
+  const rolesHref = `/project/${projectRef}/database/roles`
 
-  const rolesLink = (
-    <InlineLink href={`/project/${projectRef}/database/roles`}>Database roles</InlineLink>
-  )
-  const listedRoles = rolesWithoutLogin.slice(0, MAX_LISTED_ROLES)
-  const hiddenCount = rolesWithoutLogin.length - listedRoles.length
+  if (rolesWithoutLogin.length > 0) {
+    const listedRoles = rolesWithoutLogin.slice(0, MAX_LISTED_ROLES)
+    const hiddenCount = rolesWithoutLogin.length - listedRoles.length
+    const isSingle = rolesWithoutLogin.length === 1
+    const explanation = `${isSingle ? "is hidden because it can't" : "are hidden because they can't"} log in. Turn on "User can login" for ${isSingle ? 'the role' : 'a role'} to grant it.`
+
+    return (
+      <Admonition
+        type="note"
+        layout="vertical"
+        className="bg-background"
+        title="Only roles that can log in appear here"
+        description={
+          <>
+            {listedRoles.map((name, index) => (
+              <span key={name}>
+                {index > 0 && <span>, </span>}
+                <code>{name}</code>
+              </span>
+            ))}
+            {hiddenCount > 0 && <span> and {hiddenCount} more</span>} <span>{explanation}</span>{' '}
+            <InlineLink href={rolesHref}>Open Database roles</InlineLink>
+          </>
+        }
+      />
+    )
+  }
+
+  if (hasCustomRoles) return null
 
   return (
     <Admonition
       type="note"
+      layout="vertical"
       className="bg-background"
+      title="No custom roles to grant yet"
       description={
-        rolesWithoutLogin.length > 0 ? (
-          <>
-            Only roles that can log in are listed. Not listed:{' '}
-            {listedRoles.map((name, index) => (
-              <span key={name}>
-                {index > 0 && ', '}
-                <code>{name}</code>
-              </span>
-            ))}
-            {hiddenCount > 0 && ` and ${hiddenCount} more`}. Allow login in {rolesLink} to assign{' '}
-            {rolesWithoutLogin.length === 1 ? 'it' : 'them'}.
-          </>
-        ) : (
-          <>
-            No roles can be assigned yet. Only roles that can log in are listed. Create one in{' '}
-            {rolesLink}.
-          </>
-        )
+        <>
+          Only roles that can log in appear here. Create a role with narrow permissions and turn on
+          "User can login" to grant it instead of <code>postgres</code>.{' '}
+          <InlineLink href={rolesHref}>Create a role in Database roles</InlineLink>
+        </>
       }
     />
   )

@@ -224,6 +224,9 @@ function JitDbAccessRuleFormSheet({
   const roleOptions = useMemo(() => getAssignableJitRoleOptions(databaseRoles), [databaseRoles])
   const roleIds = useMemo(() => roleOptions.map((role) => role.id), [roleOptions])
   const rolesWithoutLogin = useMemo(() => getJitRolesWithoutLogin(databaseRoles), [databaseRoles])
+  const hasCustomRoles = roleOptions.some(
+    (role) => role.id !== 'postgres' && role.id !== 'supabase_read_only_user'
+  )
 
   const { data: jitMembers, isSuccess: isSuccessJitMembers } = useJitDbAccessMembersQuery(
     { projectRef },
@@ -395,30 +398,11 @@ function JitDbAccessRuleFormSheet({
                             custom Postgres roles
                           </InlineLink>{' '}
                           with narrow permissions to limit what each member can do in the database.
-                          Create and edit roles in{' '}
-                          <InlineLink
-                            href={`/project/${projectRef}/database/roles`}
-                            className="decoration-foreground-muted"
-                          >
-                            Database roles
-                          </InlineLink>
-                          .
                         </>
                       }
                     >
-                      {grants.length === 0 ? (
-                        <JitDbAccessRolePickerNote
-                          projectRef={projectRef}
-                          rolesWithoutLogin={rolesWithoutLogin}
-                          hasAssignableRoles={false}
-                        />
-                      ) : (
-                        <div className="flex flex-col gap-y-3">
-                          <JitDbAccessRolePickerNote
-                            projectRef={projectRef}
-                            rolesWithoutLogin={rolesWithoutLogin}
-                            hasAssignableRoles
-                          />
+                      <div className="flex flex-col gap-y-3">
+                        {grants.length > 0 && (
                           <div className="overflow-hidden rounded-md border">
                             {grants.map((grant, index) => (
                               <div key={grant.roleId} className={index > 0 ? 'border-t' : ''}>
@@ -432,8 +416,13 @@ function JitDbAccessRuleFormSheet({
                               </div>
                             ))}
                           </div>
-                        </div>
-                      )}
+                        )}
+                        <JitDbAccessRolePickerNote
+                          projectRef={projectRef}
+                          rolesWithoutLogin={rolesWithoutLogin}
+                          hasCustomRoles={hasCustomRoles}
+                        />
+                      </div>
                     </FormItemLayout>
                   )}
                 />
