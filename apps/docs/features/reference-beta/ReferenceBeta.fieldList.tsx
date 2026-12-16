@@ -1,15 +1,15 @@
-import Link from 'next/link'
 import { cn, Table } from 'ui'
 
 import { FieldFold } from './ReferenceBeta.fieldFold'
 import { HoverDetails } from './ReferenceBeta.hoverDetails'
 import { ReferenceBetaMarkdown } from './ReferenceBeta.markdown'
 import type { Field } from './ReferenceBeta.schema'
+import { TypeCard, type TypeInfo } from './ReferenceBeta.typeCard'
 import { parameterLabels, passingLabel } from './ReferenceBeta.utils'
 
 export type HiddenLabels = ReadonlySet<string>
 
-export type TypeLinks = ReadonlyMap<string, string>
+export type TypeLinks = ReadonlyMap<string, TypeInfo>
 
 // an empty string keeps its quotes, or it shows as nothing
 const formatValue = (value: unknown) =>
@@ -188,22 +188,8 @@ export function TypeText({
     <span className={cn('text-sm text-tertiary-foreground', className)}>
       <span className="font-mono">
         {parts.map((match) => {
-          const href = typeLinks.get(match[0])
-          if (!href) return match[0]
-          const linkClassName = cn(
-            'not-prose rounded-sm text-tertiary-foreground',
-            'underline decoration-border-strong underline-offset-2',
-            'hover:text-foreground focus-visible:text-foreground focus-ring'
-          )
-          return href.startsWith('/') ? (
-            <Link key={match.index} href={href} className={linkClassName}>
-              {match[0]}
-            </Link>
-          ) : (
-            <a key={match.index} href={href} className={linkClassName}>
-              {match[0]}
-            </a>
-          )
+          const info = typeLinks.get(match[0])
+          return info ? <TypeCard key={match.index} name={match[0]} {...info} /> : match[0]
         })}
       </span>
     </span>

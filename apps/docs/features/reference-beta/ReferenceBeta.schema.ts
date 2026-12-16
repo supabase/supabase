@@ -652,10 +652,10 @@ export const libraryIndexFrontmatterSchema = z
           '`static`, `inherited`, `abstract`, `async`, `readonly` and `extension`: what kind of member or method it is.'
       ),
     type_links: z
-      .record(z.string(), z.string().url())
+      .record(z.string(), z.object({ href: z.string().url(), summary: z.string() }))
       .optional()
       .describe(
-        'Links for types that come from outside the library, keyed by the type name as written in the definitions, e.g. `Request: https://developer.mozilla.org/en-US/docs/Web/API/Request`. A definition with the same name links to its own page instead.'
+        'Types that come from outside the library, keyed by the type name as written in the definitions, e.g. `Request: { href: https://developer.mozilla.org/en-US/docs/Web/API/Request, summary: An HTTP request from the Fetch API. }`. The type name opens a card with the summary and the link. A definition with the same name shows its own summary and page instead.'
       ),
   })
   .describe(
