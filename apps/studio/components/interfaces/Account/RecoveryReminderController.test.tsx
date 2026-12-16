@@ -27,12 +27,12 @@ const mock = vi.hoisted(() => ({
 
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
-  useFlag: (name: string) =>
-    name === 'enableAccountRecoveryInterstitial' ? mock.rolloutEnabled : true,
-  useFeatureFlags: () => ({
-    hasLoaded: mock.flagsLoaded,
-    configcat: { enableAccountSecuritySuggestion: mock.suggestionEnabled },
-  }),
+  useFlag: (name: string) => {
+    if (name === 'enableAccountRecoveryInterstitial') return mock.rolloutEnabled
+    if (name === 'enableAccountSecuritySuggestion') return mock.suggestionEnabled
+    return true
+  },
+  useFeatureFlags: () => ({ hasLoaded: mock.flagsLoaded }),
   useUser: () => (mock.userId ? { id: mock.userId, created_at: mock.createdAt } : null),
   useAuth: () => ({
     session: mock.userId ? { user: { id: mock.userId } } : null,
@@ -382,7 +382,6 @@ describe('RecoveryReminderController', () => {
       { hoursSinceSignup: 47, providers: ['custom:anthropic'], showsSuggestion: false },
       { hoursSinceSignup: 48, providers: ['custom:anthropic'], showsSuggestion: true },
       { hoursSinceSignup: 48, providers: ['custom:anthropic', 'github'], showsSuggestion: false },
-      { hoursSinceSignup: 48, providers: ['github'], showsSuggestion: false },
     ])(
       'applies the two-day exception at $hoursSinceSignup hours for $providers',
       async ({ hoursSinceSignup, providers, showsSuggestion }) => {
@@ -426,6 +425,7 @@ describe('RecoveryReminderController', () => {
     'failed read',
     'pending read',
     'no gap',
+    'OAuth only',
     'route',
   ])('does not interrupt for %s', async (reason) => {
     if (reason === 'flags') mock.flagsLoaded = false
@@ -441,6 +441,13 @@ describe('RecoveryReminderController', () => {
     if (reason === 'pending read') mock.getStatus.mockReturnValue(new Promise(() => {}))
     if (reason === 'no gap')
       mock.getStatus.mockResolvedValue({ data: { remaining: 10 }, error: null })
+    if (reason === 'OAuth only') {
+      mock.getUser.mockResolvedValue({
+        data: { user: { identities: [{ provider: 'github' }], email: 'person@example.com' } },
+        error: null,
+      })
+      mock.listFactors.mockResolvedValue({ data: { all: [] }, error: null })
+    }
     const { client } = renderController(reason === 'route' ? '/account/security' : undefined)
     if (reason === 'pending read') await waitFor(() => expect(mock.getStatus).toHaveBeenCalled())
     else await settle(client)
