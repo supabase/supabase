@@ -38,6 +38,13 @@ import { useDocsPathname } from '~/features/IaNav/IaNavRouteProvider'
 import { isEnabled, isMenu } from '~/features/IaNav/navTree'
 import { useIaNavReady } from '~/features/IaNav/useIaNavReady'
 import { useNavItems } from '~/features/IaNav/useNavItems'
+import {
+  PredictionCone,
+  PredictionConeArea,
+  PredictionConeSource,
+  type PredictionConeBox,
+  type PredictionConeTargetOptions,
+} from 'ui-patterns/PredictionCone/PredictionCone'
 
 interface DocsSidebarNavProviderProps extends PropsWithChildren {
   menuId?: MenuId
@@ -134,6 +141,18 @@ const getOverviewHref = (
   if (!isMenu(menu)) return undefined
   const treeUrls = new Set(menu.items.map((row) => row.url))
   return [item.href, menu.url].find((href) => href !== undefined && !treeUrls.has(href))
+}
+
+// the card position animates, so the cone aims at the place the card moves to
+const getCardBox = ({
+  source: row,
+  target: card,
+}: PredictionConeTargetOptions): PredictionConeBox => {
+  const top = Math.min(
+    row.top - CARD_TOP_OFFSET,
+    window.innerHeight - card.offsetHeight - CARD_TOP_OFFSET
+  )
+  return { left: row.right + CARD_GAP, top, bottom: top + card.offsetHeight }
 }
 
 // a parent row of the page is current too, but only the page itself is the current page
@@ -450,66 +469,79 @@ const SectionsView = () => {
   }
 
   return (
-    <NavigationMenu.Root asChild orientation="vertical" delayDuration={100} skipDelayDuration={300}>
-      <nav aria-label="Docs sections">
-        <NavigationMenu.List className="flex flex-col">
-          {listSections.map((section) =>
-            section.menuItems ? (
-              <NavigationMenu.Item
-                key={section.label}
-                onPointerEnter={handleSectionEnter}
-                className="flex flex-col"
-              >
-                <NavigationMenu.Trigger asChild aria-expanded={undefined} aria-controls={undefined}>
-                  <LevelButton level={{ kind: 'section', section }} onLevelOpen={onLevelOpen}>
-                    <SectionLabel item={section} />
-                  </LevelButton>
-                </NavigationMenu.Trigger>
-                <NavigationMenu.Content
-                  data-sidebar-card
-                  className={cn(
-                    'absolute top-0 left-0 w-full px-3 py-2',
-                    'data-[motion^=from-]:animate-in data-[motion^=from-]:fade-in data-[motion^=from-]:blur-in-2',
-                    'data-[motion^=to-]:animate-out data-[motion^=to-]:fade-out data-[motion^=to-]:blur-out-2',
-                    'data-[motion^=to-]:duration-75 motion-reduce:animate-none!'
-                  )}
-                >
-                  <GroupView group={section} />
-                </NavigationMenu.Content>
-              </NavigationMenu.Item>
-            ) : (
-              <NavigationMenu.Item key={section.label} className="flex flex-col">
-                <NavigationMenu.Link asChild>
-                  <ProductLink
-                    item={section}
-                    isActive={isActiveHref(section.href, pathname)}
-                    onLevelOpen={onLevelOpen}
+    <PredictionCone getTargetBox={getCardBox}>
+      <NavigationMenu.Root
+        asChild
+        orientation="vertical"
+        delayDuration={100}
+        skipDelayDuration={300}
+      >
+        <nav aria-label="Docs sections">
+          <NavigationMenu.List className="flex flex-col">
+            {listSections.map((section) =>
+              section.menuItems ? (
+                <PredictionConeSource key={section.label}>
+                  <NavigationMenu.Item
+                    onPointerEnter={handleSectionEnter}
+                    className="flex flex-col"
                   >
-                    <SectionLabel item={section} />
-                  </ProductLink>
-                </NavigationMenu.Link>
-              </NavigationMenu.Item>
-            )
-          )}
-        </NavigationMenu.List>
-        <Portal.Root>
-          <NavigationMenu.Viewport
-            // the card stays above the bottom of the window
-            style={{
-              top: `min(${cardPlace.top - CARD_TOP_OFFSET}px, calc(100dvh - var(--radix-navigation-menu-viewport-height) - ${CARD_TOP_OFFSET}px))`,
-              left: cardPlace.left + CARD_GAP,
-            }}
-            className={cn(
-              'fixed z-50 h-(--radix-navigation-menu-viewport-height) w-64 overflow-hidden',
-              'rounded-md bg-overlay floating-surface-shadow-md',
-              'data-[state=open]:animate-in data-[state=open]:fade-in',
-              'data-[state=closed]:animate-out data-[state=closed]:fade-out motion-reduce:animate-none!',
-              'motion-safe:transition-[top,height] motion-safe:duration-200 motion-safe:ease-enter'
+                    <NavigationMenu.Trigger
+                      asChild
+                      aria-expanded={undefined}
+                      aria-controls={undefined}
+                    >
+                      <LevelButton level={{ kind: 'section', section }} onLevelOpen={onLevelOpen}>
+                        <SectionLabel item={section} />
+                      </LevelButton>
+                    </NavigationMenu.Trigger>
+                    <NavigationMenu.Content
+                      data-sidebar-card
+                      className={cn(
+                        'absolute top-0 left-0 w-full px-3 py-2',
+                        'data-[motion^=from-]:animate-in data-[motion^=from-]:fade-in data-[motion^=from-]:blur-in-2',
+                        'data-[motion^=to-]:animate-out data-[motion^=to-]:fade-out data-[motion^=to-]:blur-out-2',
+                        'data-[motion^=to-]:duration-75 motion-reduce:animate-none!'
+                      )}
+                    >
+                      <GroupView group={section} />
+                      <PredictionConeArea className="z-40" />
+                    </NavigationMenu.Content>
+                  </NavigationMenu.Item>
+                </PredictionConeSource>
+              ) : (
+                <NavigationMenu.Item key={section.label} className="flex flex-col">
+                  <NavigationMenu.Link asChild>
+                    <ProductLink
+                      item={section}
+                      isActive={isActiveHref(section.href, pathname)}
+                      onLevelOpen={onLevelOpen}
+                    >
+                      <SectionLabel item={section} />
+                    </ProductLink>
+                  </NavigationMenu.Link>
+                </NavigationMenu.Item>
+              )
             )}
-          />
-        </Portal.Root>
-      </nav>
-    </NavigationMenu.Root>
+          </NavigationMenu.List>
+          <Portal.Root>
+            <NavigationMenu.Viewport
+              // the card stays above the bottom of the window
+              style={{
+                top: `min(${cardPlace.top - CARD_TOP_OFFSET}px, calc(100dvh - var(--radix-navigation-menu-viewport-height) - ${CARD_TOP_OFFSET}px))`,
+                left: cardPlace.left + CARD_GAP,
+              }}
+              className={cn(
+                'fixed z-50 h-(--radix-navigation-menu-viewport-height) w-64 overflow-hidden',
+                'rounded-md bg-overlay floating-surface-shadow-md',
+                'data-[state=open]:animate-in data-[state=open]:fade-in',
+                'data-[state=closed]:animate-out data-[state=closed]:fade-out motion-reduce:animate-none!',
+                'motion-safe:transition-[top,height] motion-safe:duration-200 motion-safe:ease-enter'
+              )}
+            />
+          </Portal.Root>
+        </nav>
+      </NavigationMenu.Root>
+    </PredictionCone>
   )
 }
 
