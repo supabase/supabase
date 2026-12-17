@@ -22,7 +22,6 @@ import {
   getSinceLastDeployLogRange,
 } from './EdgeFunctionRecentErrors.utils'
 import { EdgeFunctionRecentErrorsActions } from './EdgeFunctionRecentErrorsActions'
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { EmbeddedLogsTable } from '@/components/interfaces/UnifiedLogs/components/EmbeddedLogsTable'
 import type { ColumnSchema } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.schema'
 import {
@@ -32,6 +31,7 @@ import {
 } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
 import { useUnifiedLogsCountQuery } from '@/data/logs/unified-logs-count-query'
 import { useUnifiedLogsInfiniteQuery } from '@/data/logs/unified-logs-infinite-query'
+import { IS_PLATFORM } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
 
 const ERROR_LOG_FILTERS = ['level:eq:error']
@@ -52,7 +52,6 @@ export const EdgeFunctionRecentErrors = ({
   updatedAt,
 }: EdgeFunctionRecentErrorsProps) => {
   const navigate = useNavigate()
-  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
   const { isoTimestampStart, isoTimestampEnd } = useMemo(
     () => getSinceLastDeployLogRange(updatedAt),
     [updatedAt]
@@ -97,7 +96,7 @@ export const EdgeFunctionRecentErrors = ({
       end: isoTimestampEnd,
       logId: row?.id,
     }
-    if (isUnifiedLogsEnabled) {
+    if (IS_PLATFORM) {
       return getEdgeFunctionLogsUrl({ ...target, filters: ERROR_LOG_FILTERS })
     }
     const tab = row?.log_type === 'edge function' ? 'invocations' : 'logs'

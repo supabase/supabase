@@ -17,13 +17,13 @@ import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { UserCard } from './UserCard'
 import { UserLogs } from './UserLogs'
 import { UserOverview } from './UserOverview'
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { UserRecentLogs } from '@/components/interfaces/UnifiedLogs/components/UserRecentLogs'
 import { RawJsonView } from '@/components/ui/RawJsonView'
 import { useUserQuery } from '@/data/auth/user-query'
 import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { IS_PLATFORM } from '@/lib/constants'
 
 type UserPanelView = 'overview' | 'raw' | 'logs'
 
@@ -31,8 +31,7 @@ export const UserPanel = () => {
   const { data: project } = useSelectedProjectQuery()
   const showLogs = useIsFeatureEnabled('logs:all')
   const isOtelUnifiedLogs = useUnifiedLogsBackend()
-  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
-  const showRecentLogs = showLogs && isOtelUnifiedLogs && isUnifiedLogsEnabled
+  const showRecentLogs = showLogs && isOtelUnifiedLogs && IS_PLATFORM
 
   const [selectedId, setSelectedId] = useQueryState(
     'show',

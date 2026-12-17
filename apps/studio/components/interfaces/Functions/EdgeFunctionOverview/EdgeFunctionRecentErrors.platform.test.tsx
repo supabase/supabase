@@ -2,9 +2,9 @@ import { QueryClient } from '@tanstack/react-query'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
-import { FeatureFlagContext, LOCAL_STORAGE_KEYS } from 'common'
+import { FeatureFlagContext } from 'common'
 import { http, HttpResponse } from 'msw'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { EdgeFunctionRecentErrors } from './EdgeFunctionRecentErrors'
@@ -143,12 +143,7 @@ const renderErrors = () => {
 }
 
 describe('EdgeFunctionRecentErrors', () => {
-  beforeEach(() => {
-    localStorage.setItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS, 'true')
-  })
-
   afterEach(() => {
-    localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS)
     sidebarManagerState.unregisterSidebar('ai-assistant')
   })
 
@@ -201,35 +196,6 @@ describe('EdgeFunctionRecentErrors', () => {
     expect(url.searchParams.get('id')).toBe('log-1')
     expect(url.searchParams.get('date')).toMatch(/^\d+-\d+$/)
     expect(screen.queryByRole('button', { name: /more$/ })).not.toBeInTheDocument()
-  })
-
-  it('opens errors in the pre-unified Invocations or Logs tab when unified logs are off', async () => {
-    localStorage.setItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS, 'false')
-    mockLogs({
-      rows: [errorRow(0), errorRow(1, 'edge function')],
-      totalErrors: 2,
-      invocationCount: 20,
-    })
-
-    const { router } = renderErrors()
-
-    await userEvent.click(await screen.findByText('TypeError: failure 0'))
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/project/default/functions/hello-world/logs')
-    )
-    const runtimeUrl = new URL(router.state.location.href, 'http://localhost')
-    expect(runtimeUrl.searchParams.get('log')).toBe('log-0')
-    expect(runtimeUrl.searchParams.get('its')).toBeTruthy()
-    expect(runtimeUrl.searchParams.get('ite')).toBeTruthy()
-
-    await userEvent.click(screen.getByText('TypeError: failure 1'))
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe(
-        '/project/default/functions/hello-world/invocations'
-      )
-    )
-    const invocationUrl = new URL(router.state.location.href, 'http://localhost')
-    expect(invocationUrl.searchParams.get('log')).toBe('log-1')
   })
 
   it('summarizes invocations since the last deploy when there are no errors', async () => {

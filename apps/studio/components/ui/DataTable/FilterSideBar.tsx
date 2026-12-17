@@ -9,7 +9,6 @@ import { DataTableResetButton } from './DataTableResetButton'
 import { FilterSideBarFooter } from './FilterSideBarFooter'
 import { useDataTable } from './providers/DataTableProvider'
 import { UserLogFilterControl } from '@/components/interfaces/UnifiedLogs/components/UserLogFilterControl'
-import { UnifiedLogsBanner } from '@/components/interfaces/UnifiedLogs/UnifiedLogsBanner'
 import { SidebarBreadcrumb } from '@/components/layouts/Navigation/SidebarBreadcrumb'
 
 const LEVEL_OFFSET = 8
@@ -131,8 +130,6 @@ export function FilterSideBar({
               transition={levelTransition}
               className="absolute inset-0 flex flex-col"
             >
-              <UnifiedLogsBanner />
-
               <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
                 {savedViewsEntry}
                 <DataTableFilterControls

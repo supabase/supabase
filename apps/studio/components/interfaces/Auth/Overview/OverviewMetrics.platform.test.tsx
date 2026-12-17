@@ -7,7 +7,6 @@ import {
 } from '@tanstack/react-router'
 import { act, screen, waitFor } from '@testing-library/react'
 import type { platformComponents } from 'api-types'
-import { LOCAL_STORAGE_KEYS } from 'common'
 import { HttpResponse } from 'msw'
 import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -97,7 +96,6 @@ const renderMetrics = (component: ReactElement, queryClient?: QueryClient) => {
 }
 
 beforeEach(() => {
-  localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS)
   flags.otelLegacyLogs = false
 })
 
@@ -176,26 +174,6 @@ describe('Auth overview logs requests', () => {
       const end = Date.parse(request.searchParams.get('iso_timestamp_end') ?? '')
       expect(end - start).toBeCloseTo(24 * 60 * 60 * 1000, -2)
     }
-  })
-
-  it('respects an explicit legacy logs preference', async () => {
-    localStorage.setItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS, 'false')
-    addAPIMock({
-      method: 'get',
-      path: logQueries[0].endpoint,
-      response: ({ request }) =>
-        HttpResponse.json<AnalyticsResponse>({
-          result:
-            new URL(request.url).searchParams.get('sql') === logQueries[0].responseSql
-              ? [{ method: 'POST', path: '/auth/v1/token', status_code: 401, count: 7 }]
-              : [],
-        }),
-    })
-    renderMetrics(<OverviewMetrics isLoading={false} error={null} />)
-    expect(await screen.findByRole('link', { name: 'Go to Logs' })).toHaveAttribute(
-      'href',
-      '/project/default/logs/edge-logs?s=%2Fauth%2Fv1%2Ftoken'
-    )
   })
 
   it.each(['http', 'string', 'object'] as const)(

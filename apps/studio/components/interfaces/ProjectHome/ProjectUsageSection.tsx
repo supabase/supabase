@@ -8,7 +8,6 @@ import { LogsBarChart } from 'ui-patterns/LogsBarChart'
 import { Row } from 'ui-patterns/Row'
 
 import { isChartIntervalKey, resolveChartInterval } from './ChartInterval.utils'
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import {
   buildUnifiedLogsUrl,
   type UnifiedLogType,
@@ -23,6 +22,7 @@ import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { IS_PLATFORM } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 
@@ -62,7 +62,6 @@ export const ProjectUsageSection = () => {
   ])
   const { getEntitlementMax } = useCheckEntitlements('log.retention_days')
   const retentionDays = getEntitlementMax()
-  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
   const [storedInterval, setStoredInterval] = useLocalStorageQuery<string | undefined>(
     LOCAL_STORAGE_KEYS.HOME_CHART_INTERVAL(projectRef ?? ''),
@@ -196,7 +195,7 @@ export const ProjectUsageSection = () => {
     const start = dayjs(datumTimestamp).subtract(1, 'minute').toISOString()
     const end = dayjs(datumTimestamp).add(1, 'minute').toISOString()
 
-    if (isUnifiedLogsEnabled) {
+    if (IS_PLATFORM) {
       navigateToUrl(
         navigate,
         buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })

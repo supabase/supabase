@@ -42,12 +42,12 @@ import {
   getAuthSuccessRates,
   getMetricValues,
 } from './OverviewUsage.constants'
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { buildUnifiedLogsUrl } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AlertError } from '@/components/ui/AlertError'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ErrorCodeTooltip } from '@/components/ui/ErrorCodeTooltip/ErrorCodeTooltip'
+import { IS_PLATFORM } from '@/lib/constants'
 import { splitInternalUrl } from '@/lib/internal-url'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -124,8 +124,6 @@ interface OverviewMetricsProps {
 export const OverviewMetrics = ({ metrics, isLoading, error }: OverviewMetricsProps) => {
   const { ref } = useParams()
   const useOtel = useFlag('otelLegacyLogs')
-  const { isEnabled: isUnifiedLogsEnabled, isDefaultOptIn } = useUnifiedLogsPreview()
-  const shouldUseUnifiedLogs = isUnifiedLogsEnabled || isDefaultOptIn
   const endDate = dayjs().toISOString()
   const startDate = dayjs().subtract(24, 'hour').toISOString()
   const aiSnap = useAiAssistantStateSnapshot()
@@ -349,7 +347,7 @@ export const OverviewMetrics = ({ metrics, isLoading, error }: OverviewMetricsPr
                             {ref && respErrData && (
                               <LogsLink
                                 href={
-                                  shouldUseUnifiedLogs
+                                  IS_PLATFORM
                                     ? buildUnifiedLogsUrl({
                                         projectRef: ref,
                                         logType: 'edge',

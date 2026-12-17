@@ -2,12 +2,12 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { useEffect } from 'react'
 
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { UnifiedLogs } from '@/components/interfaces/UnifiedLogs/UnifiedLogs'
 import { ProjectLayout } from '@/components/layouts/ProjectLayout'
 import { UnknownInterface } from '@/components/ui/UnknownInterface'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { withAuth } from '@/hooks/misc/withAuth'
+import { IS_PLATFORM } from '@/lib/constants'
 
 export const Route = createFileRoute('/project/$ref/logs/')({
   component: LogsIndexRoute,
@@ -29,13 +29,13 @@ function LogPage() {
   const { ref } = useParams()
 
   const logsEnabled = useIsFeatureEnabled('logs:all')
-  const { isEnabled: isUnifiedLogsEnabled, isLoading } = useUnifiedLogsPreview()
 
+  // Unified logs is platform-only, so self-hosted keeps the Logs Explorer
   useEffect(() => {
-    if (logsEnabled && !isLoading && !isUnifiedLogsEnabled && ref) {
+    if (logsEnabled && !IS_PLATFORM && ref) {
       void navigate({ to: '/project/$ref/logs/explorer', params: { ref }, replace: true })
     }
-  }, [logsEnabled, isLoading, isUnifiedLogsEnabled, ref, navigate])
+  }, [logsEnabled, ref, navigate])
 
   if (!logsEnabled) {
     return (
@@ -45,7 +45,7 @@ function LogPage() {
     )
   }
 
-  if (isUnifiedLogsEnabled) {
+  if (IS_PLATFORM) {
     return (
       // Omit the generic product segment here; project/org context already makes the route clear.
       <ProjectLayout browserTitle={{ section: 'Unified Logs' }}>

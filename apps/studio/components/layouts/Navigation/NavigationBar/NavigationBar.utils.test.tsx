@@ -43,7 +43,6 @@ vi.mock('@/hooks/misc/useSelectedProject', () => ({
 
 vi.mock('@/components/interfaces/App/FeaturePreview/FeaturePreviewContext', () => ({
   useIsExplorerEnabled: () => mockUseIsExplorerEnabled(),
-  useUnifiedLogsPreview: () => ({ isEnabled: false }),
 }))
 
 describe('useGenerateToolRoutes', () => {

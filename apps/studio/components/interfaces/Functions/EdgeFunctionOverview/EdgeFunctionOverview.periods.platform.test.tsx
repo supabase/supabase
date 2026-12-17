@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { FeatureFlagContext, LOCAL_STORAGE_KEYS } from 'common'
+import { FeatureFlagContext } from 'common'
 import { HttpResponse } from 'msw'
 import { afterEach, expect, it, vi } from 'vitest'
 
@@ -20,11 +20,9 @@ import { renderRoute } from '@/tests/lib/route-render'
 
 afterEach(() => {
   vi.useRealTimers()
-  localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS)
 })
 
 it('loads the overview before feature flags and updates metrics with the selected period', async () => {
-  localStorage.setItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS, 'true')
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-03-20T10:37:21Z'))
   const user = userEvent.setup()

@@ -13,10 +13,7 @@ import {
 } from 'icons'
 import { BlocksIcon, LightbulbIcon, ListIcon, SettingsIcon, TelescopeIcon } from 'lucide-react'
 
-import {
-  useIsExplorerEnabled,
-  useUnifiedLogsPreview,
-} from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useIsExplorerEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { ICON_SIZE, ICON_STROKE_WIDTH } from '@/components/interfaces/Sidebar'
 import type { Route } from '@/components/ui/ui.types'
 import { useProjectIssues } from '@/data/issues/useProjectIssues'
@@ -290,7 +287,6 @@ export const generateOtherRoutes = (
 export const useGenerateOtherRoutes = (): Route[] => {
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
-  const { isEnabled: unifiedLogsEnabled } = useUnifiedLogsPreview()
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const isHealthAdvisorEnabled = useFlag('healthAdvisor')
   const reportsEnabled = useIsFeatureEnabled('reports:all')
@@ -301,7 +297,7 @@ export const useGenerateOtherRoutes = (): Route[] => {
     issuesInbox: isIssuesInboxEnabled,
     hasIssues: issues.length > 0,
     isHealthAdvisorEnabled,
-    unifiedLogs: unifiedLogsEnabled,
+    unifiedLogs: IS_PLATFORM,
     showReports: reportsEnabled,
     showLogs: logsEnabled,
   })

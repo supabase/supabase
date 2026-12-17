@@ -71,17 +71,6 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
         matchesSubroutes: true,
       },
       {
-        key: LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS,
-        name: 'Updated Logs interface',
-        category: 'observability',
-        discussionsUrl: 'https://github.com/orgs/supabase/discussions/37234',
-        enabled: true,
-        isNew: false,
-        isPlatformOnly: true,
-        isDefaultOptIn: true,
-        getRoute: (ref?: string) => `/project/${ref}/logs`,
-      },
-      {
         key: LOCAL_STORAGE_KEYS.UI_PREVIEW_ADVISOR_RULES,
         name: 'Disable Advisor rules',
         discussionsUrl: undefined,

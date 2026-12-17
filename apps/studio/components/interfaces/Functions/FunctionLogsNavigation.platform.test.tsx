@@ -2,10 +2,10 @@ import { QueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { FeatureFlagContext, LOCAL_STORAGE_KEYS } from 'common'
+import { FeatureFlagContext } from 'common'
 import { HttpResponse } from 'msw'
 import { useCallback } from 'react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
 import { useFunctionLogsMigration } from './useFunctionLogsMigration'
 import { useFunctionsDetailShortcuts } from './useFunctionsDetailShortcuts'
@@ -52,14 +52,6 @@ const FunctionPageProviders = ({
   </CustomWrapper>
 )
 
-beforeEach(() => {
-  localStorage.setItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS, 'true')
-})
-
-afterEach(() => {
-  localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS)
-})
-
 it('forwards an invocation bookmark with its selected log, message, and time range to Logs', async () => {
   const legacy = new URLSearchParams({
     its: '2026-03-20T10:00:00Z',
@@ -101,7 +93,7 @@ it('forwards an invocation bookmark with its selected log, message, and time ran
   expect(params.get('date')).toBe('1774000800000-1774004400000')
 })
 
-function FunctionLogNavigation({ isEnabled = true, isLoading = false }) {
+function FunctionLogNavigation({ isEnabled = true }) {
   const asPath = useLocation({ select: (location) => location.href })
   const navigate = useNavigate()
   const onReplace = useCallback(
@@ -114,18 +106,15 @@ function FunctionLogNavigation({ isEnabled = true, isLoading = false }) {
     projectRef: 'default',
     functionSlug: 'send-email',
     isEnabled,
-    isLoading,
   })
   return <div>{state.shouldUseLegacyLogs ? 'Legacy logs' : 'Unified logs'}</div>
 }
 
-it('waits for preview initialization and leaves preview opt-outs on their original bookmark', async () => {
+it('leaves an old bookmark alone where there is no unified logs, and migrates it where there is', async () => {
   const bookmark = '/project/default/functions/send-email/logs?log=legacy-log'
-  const { router, rerender } = customRender(<FunctionLogNavigation isLoading />, {
+  const { router, rerender } = customRender(<FunctionLogNavigation isEnabled={false} />, {
     initialUrl: bookmark,
   })
-  expect(router.state.location.href).toBe(bookmark)
-  rerender(<FunctionLogNavigation isEnabled={false} />)
   expect(router.state.location.href).toBe(bookmark)
   rerender(<FunctionLogNavigation />)
   await waitFor(() => expect(router.state.location.search).toMatchObject({ id: 'legacy-log' }))

@@ -11,7 +11,74 @@ export interface StudioRedirect {
   destination: string
   permanent: boolean
   has?: Array<{ type: 'query'; key: string; value: string }>
+  /** The rule only applies when none of these query params are present. */
+  missing?: Array<{ type: 'query'; key: string }>
 }
+
+// The old per-service log pages, and the aliases that used to lead to them, mapped to the unified
+// logs filters that show the same logs. Unified logs is platform-only, so self-hosted keeps the
+// old pages.
+const logType = (type: string) => [`log_type:eq:${type}`]
+// pg_cron logs are Postgres logs, matched the way the old pg_cron page matched them
+const PG_CRON_FILTERS = [
+  ...logType('postgres'),
+  'group:or:attribute.parsed.application_name:eq:pg_cron,event_message:ilike:cron%20job',
+]
+const OLD_LOG_PAGE_FILTERS: Record<string, string[]> = {
+  '/project/:ref/logs/auth-logs': logType('auth'),
+  '/project/:ref/auth/logs': logType('auth'),
+  '/project/:ref/logs/cron-logs': PG_CRON_FILTERS,
+  '/project/:ref/logs/pgcron-logs': PG_CRON_FILTERS,
+  '/project/:ref/logs/dedicated-pooler-logs': logType('pgbouncer'),
+  '/project/:ref/logs/edge-functions-logs': logType('edge%20function'),
+  '/project/:ref/logs/edge-functions': logType('edge%20function'),
+  '/project/:ref/logs/edge-logs': logType('edge'),
+  '/project/:ref/database/api-logs': logType('edge'),
+  '/project/:ref/logs/multigres-logs': logType('multigres'),
+  '/project/:ref/logs/pg-upgrade-logs': logType('pg_upgrade'),
+  '/project/:ref/logs/pipelines-logs': logType('pipelines'),
+  '/project/:ref/logs/replication-logs': logType('pipelines'),
+  '/project/:ref/logs/pooler-logs': logType('supavisor'),
+  '/project/:ref/logs/pgbouncer-logs': logType('supavisor'),
+  '/project/:ref/database/pgbouncer-logs': logType('supavisor'),
+  '/project/:ref/logs/postgres-logs': logType('postgres'),
+  '/project/:ref/database/postgres-logs': logType('postgres'),
+  '/project/:ref/logs/postgrest-logs': logType('postgrest'),
+  '/project/:ref/database/postgrest-logs': logType('postgrest'),
+  '/project/:ref/logs/realtime-logs': logType('realtime'),
+  '/project/:ref/database/realtime-logs': logType('realtime'),
+  '/project/:ref/logs/storage-logs': logType('storage'),
+  '/project/:ref/storage/logs': logType('storage'),
+  '/project/:ref/logs/explorer/templates': [],
+  '/project/:ref/logs/explorer/recent': [],
+  '/project/:ref/logs/explorer/saved': [],
+  '/project/:ref/logs-explorer': [],
+}
+
+// Filter colons are escaped so Vercel doesn't read `:eq` as a param
+const toUnifiedLogsDestination = (filters: string[]) => {
+  const query = filters.map((filter) => `filter=${filter.replaceAll(':', '\\:')}`).join('&')
+  return `/project/:ref/logs${query ? `?${query}` : ''}`
+}
+
+const OLD_LOG_PAGE_REDIRECTS: StudioRedirect[] = [
+  ...Object.entries(OLD_LOG_PAGE_FILTERS).map(([source, filters]) => ({
+    source,
+    destination: toUnifiedLogsDestination(filters),
+    permanent: false,
+  })),
+  // Links that prefill a query (`q`) or open a saved one (`queryId`) still reach the Logs Explorer:
+  // they fall back to it when the SQL editor can't open logs queries
+  {
+    source: '/project/:ref/logs/explorer',
+    missing: [
+      { type: 'query', key: 'q' },
+      { type: 'query', key: 'queryId' },
+    ],
+    destination: '/project/:ref/logs',
+    permanent: false,
+  },
+]
 
 export const PLATFORM_REDIRECTS: StudioRedirect[] = [
   {
@@ -27,6 +94,7 @@ export const PLATFORM_REDIRECTS: StudioRedirect[] = [
   { source: '/login', destination: '/sign-in', permanent: false },
   { source: '/log-in', destination: '/sign-in', permanent: false },
   { source: '/project/:ref/building', destination: '/project/:ref', permanent: false },
+  ...OLD_LOG_PAGE_REDIRECTS,
 ]
 
 export const SELF_HOSTED_REDIRECTS: StudioRedirect[] = [
@@ -475,22 +543,26 @@ function matchPattern(pattern: string, pathname: string): Record<string, string>
   return patternParts.length === pathParts.length ? params : null
 }
 
+// `\:` is a literal colon, as in Vercel's destinations
 function substituteDestination(dest: string, params: Record<string, string>): string {
-  return dest.replace(/:(\w+)\*?/g, (_, name) => params[name] ?? '')
+  return dest.replace(/(\\)?:(\w+)\*?/g, (match, escaped, name) =>
+    escaped ? match.slice(1) : (params[name] ?? '')
+  )
 }
 
 function hasQueryMatches(
-  has: StudioRedirect['has'],
+  { has, missing }: Pick<StudioRedirect, 'has' | 'missing'>,
   search: URLSearchParams | Record<string, string | string[] | undefined>
 ): boolean {
-  if (!has?.length) return true
   const get = (k: string) =>
     search instanceof URLSearchParams
       ? search.get(k)
       : Array.isArray(search[k])
         ? (search[k] as string[])[0]
         : (search[k] as string | undefined)
-  return has.every((h) => h.type === 'query' && get(h.key) === h.value)
+  const hasAll = (has ?? []).every((h) => h.type === 'query' && get(h.key) === h.value)
+  const missesAll = (missing ?? []).every((m) => m.type === 'query' && get(m.key) == null)
+  return hasAll && missesAll
 }
 
 // Merge the incoming request's query params (and hash) onto a redirect
@@ -567,7 +639,7 @@ export function matchRedirect(input: {
   for (const rule of ordered) {
     const params = matchPattern(rule.source, pathname)
     if (!params) continue
-    if (!hasQueryMatches(rule.has, search)) continue
+    if (!hasQueryMatches(rule, search)) continue
     return {
       // Carry the incoming query and hash through to the destination;
       // keys the rule matched on (`has`) are consumed.

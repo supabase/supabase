@@ -13,7 +13,6 @@ import {
   isServiceDisabled,
   type LogsBarChartDatum,
 } from './ProjectUsage.metrics'
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useServiceHealthMetrics } from '@/components/interfaces/Observability/useServiceHealthMetrics'
 import {
   buildUnifiedLogsUrl,
@@ -28,6 +27,7 @@ import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { IS_PLATFORM } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 
@@ -53,7 +53,6 @@ export const ProjectUsageSectionDeltas = () => {
     'project_storage:all',
   ])
   const { isEnabled: dataApiEnabled } = useIsDataApiEnabled({ projectRef })
-  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
   const { getEntitlementMax } = useCheckEntitlements('log.retention_days')
   const retentionDays = getEntitlementMax()
 
@@ -146,7 +145,7 @@ export const ProjectUsageSectionDeltas = () => {
 
     const { start, end } = getBucketLogRange(datum.timestamp, interval)
 
-    if (isUnifiedLogsEnabled) {
+    if (IS_PLATFORM) {
       navigateToUrl(
         navigate,
         buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })
