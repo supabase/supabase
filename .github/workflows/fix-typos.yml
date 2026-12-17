@@ -29,13 +29,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          new=$(git diff | git patch-id --stable | cut -d' ' -f1)
+          new=$(git diff | git patch-id --verbatim | cut -d' ' -f1)
           old=""
-          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:create-pull-request/patch&state=open" --jq length) || open=0
-          if [ "$open" -gt 0 ] && git fetch --quiet --depth=2 origin create-pull-request/patch; then
-            old=$(git diff FETCH_HEAD~1 FETCH_HEAD | git patch-id --stable | cut -d' ' -f1)
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:create-pull-request/patch&state=open" --jq '.[0].number // empty') || pr=""
+          if [ -n "$pr" ] && git fetch --quiet --depth=2 origin create-pull-request/patch; then
+            old=$(git diff FETCH_HEAD~1 FETCH_HEAD | git patch-id --verbatim | cut -d' ' -f1)
           fi
-          if [ -n "$new" ] && [ "$new" = "$old" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+          # Same patch can still conflict with master (e.g. the typo block moved), so also require a mergeable PR
+          if [ -n "$new" ] && [ "$new" = "$old" ]; then
+            for _ in 1 2 3 4 5 6; do
+              mergeable=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .mergeable) || mergeable=""
+              if [ "$mergeable" = "true" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; break; fi
+              if [ "$mergeable" = "false" ]; then break; fi
+              sleep 5
+            done
+          fi
 
       - name: Generate token
         id: app-token
