@@ -22,19 +22,19 @@ describe('BannerStackProvider', () => {
 
     act(() => {
       result.current.addBanner({
-        id: BANNER_ID.EXPLORER,
+        id: BANNER_ID.STORAGE_VERSIONING,
         isDismissed: false,
         content: null,
       })
     })
 
     act(() => {
-      result.current.dismissBanner(BANNER_ID.EXPLORER)
+      result.current.dismissBanner(BANNER_ID.STORAGE_VERSIONING)
     })
 
     act(() => {
       result.current.addBanner({
-        id: BANNER_ID.EXPLORER,
+        id: BANNER_ID.STORAGE_VERSIONING,
         isDismissed: false,
         content: null,
       })
@@ -46,7 +46,7 @@ describe('BannerStackProvider', () => {
 
     expect(result.current.banners).toEqual([
       expect.objectContaining({
-        id: BANNER_ID.EXPLORER,
+        id: BANNER_ID.STORAGE_VERSIONING,
         isDismissed: false,
       }),
     ])
@@ -57,14 +57,14 @@ describe('BannerStackProvider', () => {
 
     act(() => {
       result.current.addBanner({
-        id: BANNER_ID.EXPLORER,
+        id: BANNER_ID.STORAGE_VERSIONING,
         isDismissed: false,
         content: null,
       })
     })
 
     act(() => {
-      result.current.dismissBanner(BANNER_ID.EXPLORER)
+      result.current.dismissBanner(BANNER_ID.STORAGE_VERSIONING)
     })
 
     expect(result.current.banners[0]?.isDismissed).toBe(true)
@@ -81,14 +81,14 @@ describe('BannerStackProvider', () => {
 
     act(() => {
       result.current.addBanner({
-        id: BANNER_ID.EXPLORER,
+        id: BANNER_ID.STORAGE_VERSIONING,
         isDismissed: false,
         content: null,
       })
     })
 
     act(() => {
-      result.current.dismissBanner(BANNER_ID.EXPLORER)
+      result.current.dismissBanner(BANNER_ID.STORAGE_VERSIONING)
     })
 
     expect(vi.getTimerCount()).toBe(1)

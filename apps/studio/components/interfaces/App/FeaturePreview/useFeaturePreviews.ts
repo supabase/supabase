@@ -66,7 +66,7 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
         enabled: isExplorerEnabled,
         isNew: true,
         isPlatformOnly: true,
-        isDefaultOptIn: false,
+        isDefaultOptIn: true,
         getRoute: (ref?: string) => `/project/${ref}/explorer`,
         matchesSubroutes: true,
       },
