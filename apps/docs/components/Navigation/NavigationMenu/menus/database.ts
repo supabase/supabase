@@ -1,7 +1,7 @@
 import { isFeatureEnabled } from 'common/enabled-features'
 
 import type { NavMenuConstant } from '@/components/Navigation/Navigation.types'
-import { navDataForMdx } from '@/components/Navigation/NavigationMenu/NavigationMenu.constants'
+import { guiQuickstarts } from './shared'
 
 const { docsFdw: fdwEnabled } = isFeatureEnabled(['docs:fdw'])
 
@@ -45,7 +45,7 @@ export const database: NavMenuConstant = {
             { name: 'Postgres.js', url: '/guides/database/postgres-js' },
           ],
         },
-        navDataForMdx.guiQuickstarts,
+        guiQuickstarts,
         {
           name: 'Database token access',
           items: [

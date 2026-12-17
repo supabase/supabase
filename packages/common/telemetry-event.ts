@@ -18,7 +18,6 @@ const KEEPALIVE_ACTIONS = new Set<TelemetryEvent['action']>([
   'kb_search_closed',
   'agent_setup_clicked',
   'view_as_markdown_clicked',
-  'docs_layout_updated',
   'homepage_framework_quickstart_clicked',
   'see_documentation_button_clicked',
 ])
