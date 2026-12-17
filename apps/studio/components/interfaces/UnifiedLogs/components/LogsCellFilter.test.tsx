@@ -11,6 +11,15 @@ import { DataTableInfinite } from '@/components/ui/DataTable/DataTableInfinite'
 import { DataTableProvider } from '@/components/ui/DataTable/providers/DataTableProvider'
 import { customRender } from '@/tests/lib/custom-render'
 
+// The copy action writes via copyToClipboard from 'ui'. Stub just that export so we
+// can assert the value handed to the clipboard without depending on jsdom's
+// document.hasFocus() / navigator.clipboard. Everything else in 'ui' stays real.
+const { mockCopyToClipboard } = vi.hoisted(() => ({ mockCopyToClipboard: vi.fn() }))
+vi.mock('ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('ui')>()),
+  copyToClipboard: mockCopyToClipboard,
+}))
+
 const logs: ColumnSchema[] = [
   {
     id: 'request',
@@ -89,7 +98,7 @@ describe('LogsCellFilter', () => {
     customRender(<Harness onFiltersChange={onFiltersChange} onSelectRow={onSelectRow} />)
 
     await userEvent.click(
-      within(row('request')).getByRole('button', { name: 'Filter by pathname' })
+      within(row('request')).getByRole('button', { name: 'Actions for pathname' })
     )
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Filter: not equals' }))
 
@@ -99,12 +108,25 @@ describe('LogsCellFilter', () => {
     expect(onSelectRow).not.toHaveBeenCalled()
   })
 
-  it('offers no filter action for an empty cell', () => {
+  it('copies the cell value without opening the log', async () => {
+    const onSelectRow = vi.fn()
+    customRender(<Harness onFiltersChange={vi.fn()} onSelectRow={onSelectRow} />)
+
+    await userEvent.click(
+      within(row('request')).getByRole('button', { name: 'Actions for pathname' })
+    )
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Copy pathname' }))
+
+    expect(mockCopyToClipboard).toHaveBeenCalledWith('/rest/v1/todos', expect.any(Function))
+    expect(onSelectRow).not.toHaveBeenCalled()
+  })
+
+  it('hides the action menu for an empty cell', () => {
     customRender(<Harness onFiltersChange={vi.fn()} onSelectRow={vi.fn()} />)
 
     expect(
-      within(row('request')).getByRole('button', { name: 'Filter by status' })
+      within(row('request')).getByRole('button', { name: 'Actions for status' })
     ).toBeInTheDocument()
-    expect(within(row('no-path')).queryByRole('button', { name: /^Filter by/ })).toBeNull()
+    expect(within(row('no-path')).queryByRole('button', { name: /^Actions for/ })).toBeNull()
   })
 })
