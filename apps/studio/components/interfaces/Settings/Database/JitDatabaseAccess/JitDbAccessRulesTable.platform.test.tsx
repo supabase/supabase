@@ -93,7 +93,7 @@ test('opens your read-only access sheet without exposing other members or manage
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.queryByText('other@example.com')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Add member' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /actions$/ })).not.toBeInTheDocument()
 
   expect(screen.queryByRole('button', { name: 'View your access' })).not.toBeInTheDocument()
   fireEvent.click(within(table).getByRole('button', { name: 'View access' }))
@@ -142,7 +142,7 @@ test('keeps other member rules editable for a manager', async () => {
   const table = await screen.findByRole('table')
   expect(within(table).queryByText('You')).not.toBeInTheDocument()
   expect(within(table).queryByRole('button', { name: 'View access' })).not.toBeInTheDocument()
-  fireEvent.pointerDown(within(table).getByRole('button', { name: 'More actions' }), {
+  fireEvent.pointerDown(within(table).getByRole('button', { name: 'Other member actions' }), {
     button: 0,
     ctrlKey: false,
   })
@@ -345,20 +345,26 @@ test('lists each granted role with its scope, expiry and IP restrictions', async
   const table = await screen.findByRole('table')
   // The member is named once, on the first row of the rule
   expect(within(table).getAllByText('Other member', { ignore: '.sr-only' })).toHaveLength(1)
-  expect(within(table).getByText('postgres')).toBeInTheDocument()
-  expect(within(table).getByText('analyst_ro')).toBeInTheDocument()
-  expect(within(table).getByText('supabase_read_only_user')).toBeInTheDocument()
   expect(within(table).queryByText('unused_role')).not.toBeInTheDocument()
-  expect(within(table).getAllByText('All project databases')).toHaveLength(2)
-  expect(within(table).getByText('Preview branches only')).toBeInTheDocument()
-  expect(within(table).getByText('In 6 days')).toBeInTheDocument()
-  expect(within(table).getByText('Expired')).toBeInTheDocument()
-  expect(within(table).getByText('Until revoked')).toBeInTheDocument()
-  expect(within(table).getByText('203.0.113.0/24')).toBeInTheDocument()
-  expect(within(table).getByText('+1 more')).toBeInTheDocument()
-  expect(within(table).queryByText('198.51.100.0/24')).not.toBeInTheDocument()
-  expect(within(table).getAllByText('None')).toHaveLength(2)
-  expect(within(table).getAllByRole('button', { name: 'More actions' })).toHaveLength(1)
+
+  // Each role's details sit in its own row, so check them per row to catch mixed-up associations
+  const postgresRow = within(table).getByRole('row', { name: /postgres/ })
+  expect(within(postgresRow).getByText('All project databases')).toBeInTheDocument()
+  expect(within(postgresRow).getByText('In 6 days')).toBeInTheDocument()
+  expect(within(postgresRow).getByText('203.0.113.0/24')).toBeInTheDocument()
+  expect(within(postgresRow).getByText('+1 more')).toBeInTheDocument()
+  expect(within(postgresRow).queryByText('198.51.100.0/24')).not.toBeInTheDocument()
+
+  const analystRow = within(table).getByRole('row', { name: /analyst_ro/ })
+  expect(within(analystRow).getByText('Preview branches only')).toBeInTheDocument()
+  expect(within(analystRow).getByText('Expired')).toBeInTheDocument()
+  expect(within(analystRow).getByText('None')).toBeInTheDocument()
+
+  const readOnlyRow = within(table).getByRole('row', { name: /supabase_read_only_user/ })
+  expect(within(readOnlyRow).getByText('All project databases')).toBeInTheDocument()
+  expect(within(readOnlyRow).getByText('Until revoked')).toBeInTheDocument()
+  expect(within(readOnlyRow).getByText('None')).toBeInTheDocument()
+  expect(within(table).getAllByRole('button', { name: 'Other member actions' })).toHaveLength(1)
 })
 
 test('shows a former member by email with a marker instead of a raw user ID', async () => {
@@ -379,7 +385,9 @@ test('shows a former member by email with a marker instead of a raw user ID', as
   const table = await screen.findByRole('table')
   expect(within(table).getByText('former@example.com')).toBeInTheDocument()
   expect(within(table).getByText('No longer a member')).toBeInTheDocument()
-  expect(within(table).getByRole('button', { name: 'More actions' })).toBeInTheDocument()
+  expect(
+    within(table).getByRole('button', { name: 'former@example.com actions' })
+  ).toBeInTheDocument()
 })
 
 test('builds the direct token URI from the public host when the internal connection string is encrypted', async () => {

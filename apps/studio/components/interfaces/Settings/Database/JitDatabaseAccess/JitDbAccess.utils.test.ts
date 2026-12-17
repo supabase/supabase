@@ -121,7 +121,7 @@ describe('mapJitMembersToUserRules', () => {
       [jitMember('user-1'), jitMember('user-2'), jitMember('user-3', 'three@example.com')],
       [projectMember],
       [],
-      [organizationMember]
+      { organizationMembers: [organizationMember] }
     )
 
     expect(rules.map(({ email, name }) => ({ email, name }))).toEqual([
@@ -132,7 +132,9 @@ describe('mapJitMembersToUserRules', () => {
   })
 
   it('falls back to the user ID only when nothing else identifies the owner', () => {
-    const [rule] = mapJitMembersToUserRules([jitMember('user-3')], [], [], [])
+    const [rule] = mapJitMembersToUserRules([jitMember('user-3')], [], [], {
+      organizationMembers: [],
+    })
     expect(rule.email).toBe('user-3')
   })
 
@@ -141,17 +143,19 @@ describe('mapJitMembersToUserRules', () => {
       [jitMember('user-1'), jitMember('user-2'), jitMember('user-3', 'three@example.com')],
       [projectMember],
       [],
-      [organizationMember]
+      { organizationMembers: [organizationMember], areMembershipsLoaded: true }
     )
 
     expect(rules.map((rule) => rule.isFormerMember)).toEqual([false, false, true])
   })
 
-  it('does not flag anyone while a member list is still missing', () => {
-    const jitMembers = [jitMember('user-3')]
+  it('does not flag anyone until both member lists have loaded successfully', () => {
+    // Cached lists can still be present after a failed refetch, so data alone is not enough
+    const rules = mapJitMembersToUserRules([jitMember('user-3')], [projectMember], [], {
+      organizationMembers: [organizationMember],
+    })
 
-    expect(mapJitMembersToUserRules(jitMembers, undefined, [], [])[0].isFormerMember).toBe(false)
-    expect(mapJitMembersToUserRules(jitMembers, [], [], undefined)[0].isFormerMember).toBe(false)
+    expect(rules[0].isFormerMember).toBe(false)
   })
 })
 

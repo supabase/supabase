@@ -82,7 +82,7 @@ export function JitDbAccessRuleRows({
                   <DropdownMenuTrigger asChild>
                     <Button
                       icon={<EllipsisVerticalIcon />}
-                      aria-label="More actions"
+                      aria-label={`${user.name || user.email} actions`}
                       size="tiny"
                       className="px-1 hit-area-2"
                       disabled={disableActions}

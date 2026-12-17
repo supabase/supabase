@@ -249,7 +249,10 @@ export function mapJitMembersToUserRules(
   jitMembers: JitDbAccessMembersData | undefined,
   projectMembers: ProjectMembersData | undefined,
   roleOptions: JitRoleOption[],
-  organizationMembers?: OrganizationMembersData
+  {
+    organizationMembers,
+    areMembershipsLoaded = false,
+  }: { organizationMembers?: OrganizationMembersData; areMembershipsLoaded?: boolean } = {}
 ): JitUserRule[] {
   const memberMap = new Map((projectMembers ?? []).map((member) => [member.user_id, member]))
   const organizationMemberMap = new Map(
@@ -303,12 +306,9 @@ export function mapJitMembersToUserRules(
       item.primary_email ??
       item.user_id
     const name = mappedMember?.username || organizationMember?.username || undefined
-    // Both lists must have loaded, otherwise a pending or failed query would mark everyone as gone
-    const isFormerMember =
-      projectMembers !== undefined &&
-      organizationMembers !== undefined &&
-      !mappedMember &&
-      !organizationMember
+    // Both lists must have loaded successfully. A pending or failed query would mark everyone as
+    // gone, and a failed refetch still holds stale cached data that could be missing a new member.
+    const isFormerMember = areMembershipsLoaded && !mappedMember && !organizationMember
 
     return [
       {

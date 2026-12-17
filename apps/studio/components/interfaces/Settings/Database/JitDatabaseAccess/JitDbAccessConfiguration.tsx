@@ -87,12 +87,19 @@ export const JitDbAccessConfiguration = () => {
     isLoading: isLoadingJitMembers,
   } = useJitDbAccessMembersQuery({ projectRef: ref }, { enabled: canUpdateJitDbAccess })
 
-  const { data: projectMembers, isLoading: isLoadingProjectMembers } = useProjectMembersQuery({
+  const {
+    data: projectMembers,
+    isLoading: isLoadingProjectMembers,
+    isSuccess: isSuccessProjectMembers,
+  } = useProjectMembersQuery({
     projectRef: ref,
   })
 
-  const { data: organizationMembers, isLoading: isLoadingOrganizationMembers } =
-    useOrganizationMembersQuery({ slug: organization?.slug })
+  const {
+    data: organizationMembers,
+    isLoading: isLoadingOrganizationMembers,
+    isSuccess: isSuccessOrganizationMembers,
+  } = useOrganizationMembersQuery({ slug: organization?.slug })
 
   const { data: databaseRoles, isLoading: isLoadingDatabaseRoles } = useDatabaseRolesQuery({
     projectRef: ref,
@@ -158,8 +165,19 @@ export const JitDbAccessConfiguration = () => {
   const roleOptions = useMemo(() => getAssignableJitRoleOptions(databaseRoles), [databaseRoles])
 
   const users = useMemo(
-    () => mapJitMembersToUserRules(jitMembers, projectMembers, roleOptions, organizationMembers),
-    [jitMembers, projectMembers, roleOptions, organizationMembers]
+    () =>
+      mapJitMembersToUserRules(jitMembers, projectMembers, roleOptions, {
+        organizationMembers,
+        areMembershipsLoaded: isSuccessProjectMembers && isSuccessOrganizationMembers,
+      }),
+    [
+      jitMembers,
+      projectMembers,
+      roleOptions,
+      organizationMembers,
+      isSuccessProjectMembers,
+      isSuccessOrganizationMembers,
+    ]
   )
 
   const allMembers = useMemo(
