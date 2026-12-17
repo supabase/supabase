@@ -3448,11 +3448,11 @@ export const integrations: NavMenuConstant = {
       name: 'Build Your Own',
       items: [
         {
-          name: 'Build a Supabase Integration',
+          name: 'Marketplace integration guide',
           url: '/guides/integrations/build-a-supabase-integration',
         },
         {
-          name: 'Supabase OAuth Integration',
+          name: 'Build an integration with OAuth',
           url: '/guides/integrations/build-a-supabase-oauth-integration',
           items: [
             {
@@ -3466,6 +3466,10 @@ export const integrations: NavMenuConstant = {
             {
               name: 'Scoped access',
               url: '/guides/integrations/build-a-supabase-oauth-integration/scoped-access',
+            },
+            {
+              name: 'Build the OAuth install endpoint',
+              url: '/guides/integrations/partner-integration-guide',
             },
             {
               name: 'Update your app',
@@ -3492,10 +3496,6 @@ export const integrations: NavMenuConstant = {
         {
           name: 'Supabase for Platforms',
           url: '/guides/integrations/supabase-for-platforms',
-        },
-        {
-          name: 'Supabase partner integration guide',
-          url: '/guides/integrations/partner-integration-guide',
         },
       ],
     },
