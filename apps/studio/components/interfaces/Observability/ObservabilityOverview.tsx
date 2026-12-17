@@ -18,6 +18,7 @@ import {
   buildUnifiedLogsUrl,
   type UnifiedLogType,
 } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
+import { useCanViewUnifiedLogs } from '@/components/interfaces/UnifiedLogs/useCanViewUnifiedLogs'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ChartIntervalDropdown } from '@/components/ui/Logs/ChartIntervalDropdown'
 import { CHART_INTERVALS } from '@/components/ui/Logs/logs.utils'
@@ -26,7 +27,6 @@ import { databaseKeys } from '@/data/database/keys'
 import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { IS_PLATFORM } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -37,6 +37,7 @@ type ChartIntervalKey = '1hr' | '1day' | '7day'
 
 export const ObservabilityOverview = () => {
   const navigate = useNavigate()
+  const canViewUnifiedLogs = useCanViewUnifiedLogs()
   const { ref: projectRef } = useParams()
   const { data: organization } = useSelectedOrganizationQuery()
   const queryClient = useQueryClient()
@@ -78,10 +79,10 @@ export const ObservabilityOverview = () => {
 
   const getLogsUrl = useCallback(
     (logType: UnifiedLogType, legacyLogsUrl: string) =>
-      IS_PLATFORM
+      canViewUnifiedLogs(logType)
         ? buildUnifiedLogsUrl({ projectRef: projectRef!, logType })
         : `/project/${projectRef}${legacyLogsUrl}`,
-    [projectRef]
+    [projectRef, canViewUnifiedLogs]
   )
 
   const serviceBase = useMemo(
@@ -168,7 +169,7 @@ export const ObservabilityOverview = () => {
       const start = datum.timestamp
       const end = dayjs.utc(datum.timestamp).add(1, unit).toISOString()
 
-      if (IS_PLATFORM) {
+      if (canViewUnifiedLogs(service.logType)) {
         navigateToUrl(
           navigate,
           buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })
@@ -179,7 +180,7 @@ export const ObservabilityOverview = () => {
         navigateToUrl(navigate, `${service.logsUrl}${separator}${queryParams.toString()}`)
       }
     },
-    [navigate, interval, projectRef]
+    [navigate, interval, projectRef, canViewUnifiedLogs]
   )
 
   return (

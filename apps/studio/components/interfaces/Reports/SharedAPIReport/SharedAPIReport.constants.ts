@@ -349,9 +349,10 @@ export const useSharedAPIReport = ({
     filters,
     addFilter,
     removeFilters,
-    /**
-     * The SQL queries used to fetch each metric
-     */
-    sql: SQLMap,
+    getQueryParams: (metric: SharedAPIReportKey) => ({
+      sql: SQLMap[metric],
+      iso_timestamp_start: start,
+      iso_timestamp_end: end,
+    }),
   }
 }

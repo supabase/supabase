@@ -179,7 +179,11 @@ export const ReportChartV2 = ({
               hideChartType={report.hideChartType}
               titleTooltip={report.titleTooltip}
               syncId={syncId}
-              sql={queryResult?.query}
+              logsQuery={
+                queryResult?.query
+                  ? { sql: queryResult.query, start: startDate, end: endDate }
+                  : undefined
+              }
               highlightActions={highlightActions}
               showNewBadge={report.showNewBadge}
               getHeaderStats={report.getHeaderStats}

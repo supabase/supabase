@@ -8,7 +8,7 @@ import {
 } from 'ui-patterns/FilterBar'
 import { z } from 'zod'
 
-import { DEFAULT_LOG_TYPES, LOG_TYPE_TO_SOURCE } from '../UnifiedLogs.constants'
+import { BIGQUERY_LOG_TYPES, DEFAULT_LOG_TYPES, LOG_TYPE_TO_SOURCE } from '../UnifiedLogs.constants'
 import {
   getLogAttributeKey,
   groupLogsFiltersByColumn,
@@ -65,10 +65,12 @@ const PATTERN_OPERATORS: FilterProperty['operators'] = [
 
 export const buildFilterProperties = ({
   fields,
+  isOtel = true,
   userOptions,
   timeRangeOptions,
 }: {
   fields: FilterableField[]
+  isOtel?: boolean
   userOptions?: AsyncOptionsFunction
   timeRangeOptions?: CustomOptionObject
 }): FilterProperty[] => {
@@ -97,7 +99,10 @@ export const buildFilterProperties = ({
         label: field.label,
         name: field.value,
         type: 'string',
-        options: field.options ?? [],
+        options:
+          field.value === 'log_type' && !isOtel
+            ? (field.options?.filter(({ value }) => BIGQUERY_LOG_TYPES.includes(value)) ?? [])
+            : (field.options ?? []),
         operators,
         topLevelOnly: TOP_LEVEL_ONLY_FILTER_COLUMNS.includes(field.value),
       }

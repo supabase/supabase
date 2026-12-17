@@ -24,6 +24,16 @@ export const useCanOpenLogsQuery = () => {
 export const useLogsQueryDestination = () =>
   useIsExplorerEnabled() ? ('Explorer' as const) : ('SQL editor' as const)
 
+// Reports and the logs editors roll out independently. The same SQL must run in both.
+export const useReportQueryDestination = () => {
+  const reportsOtel = useFlag('otelReports')
+  const logsOtel = useFlag('otelLegacyLogs')
+  const canOpenLogsQuery = useCanOpenLogsQuery()
+  const destination = useLogsQueryDestination()
+  if (reportsOtel !== logsOtel) return null
+  return canOpenLogsQuery ? destination : 'Logs Explorer'
+}
+
 /**
  * Opens a logs query as a new query in Explorer when it is enabled, otherwise in the SQL
  * editor. Explorer doesn't list saved logs queries yet, so the SQL editor stays the home for

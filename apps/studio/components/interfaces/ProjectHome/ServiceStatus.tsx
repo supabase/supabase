@@ -11,6 +11,7 @@ import {
 import { cn, HoverCard, HoverCardContent, HoverCardTrigger, InfoIcon } from 'ui'
 
 import type { ProjectServiceStatus } from './ServiceStatus.utils'
+import { useCanViewUnifiedLogs } from '@/components/interfaces/UnifiedLogs/useCanViewUnifiedLogs'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { SingleStat } from '@/components/ui/SingleStat'
@@ -108,6 +109,7 @@ const extractDbSchema = (response: ServiceHealthResponse | undefined) => {
  */
 
 export const ServiceStatus = () => {
+  const canViewUnifiedLogs = useCanViewUnifiedLogs()
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
 
@@ -230,7 +232,9 @@ export const ServiceStatus = () => {
             docsUrl: undefined,
             isLoading,
             status: realtimeStatus?.status ?? 'UNHEALTHY',
-            logsUrl: IS_PLATFORM ? '/logs?filter=log_type:eq:realtime' : '/logs/realtime-logs',
+            logsUrl: canViewUnifiedLogs('realtime')
+              ? '/logs?filter=log_type:eq:realtime'
+              : '/logs/realtime-logs',
           },
         ]
       : []),

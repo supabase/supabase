@@ -8,11 +8,8 @@ import {
   getMaintenanceRedirects,
   MAINTENANCE_PASSTHROUGH_SEGMENTS,
   matchRedirect,
-  PLATFORM_REDIRECTS,
   preserveQueryAndHash,
 } from './redirects.shared'
-import { getUnifiedLogsQuery } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.queries'
-import { createUnifiedLogsSearch } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
 
 // Vercel's redirect compiler, so the declarative rule is tested as Vercel runs it.
 const require = createRequire(import.meta.url)
@@ -166,80 +163,32 @@ describe('matchRedirect moved Studio routes', () => {
   })
 })
 
-describe('matchRedirect old log pages', () => {
-  const ref = 'abcdefghijklmnopqrst'
-  const unifiedLogsFilter = (pathname: string, search: Record<string, string> = {}) => {
-    const match = matchRedirect({
-      pathname: `/project/${ref}${pathname}`,
-      search,
-      isPlatform: true,
-    })
-    if (!match) return undefined
-    const url = new URL(match.destination, 'https://studio.test')
-    expect(url.pathname).toBe(`/project/${ref}/logs`)
-    expect(match.permanent).toBe(false)
-    return url.searchParams.getAll('filter')
-  }
+describe('legacy logs bookmarks', () => {
+  const redirect = (path: string, search: Record<string, string> = {}, isPlatform = true) =>
+    matchRedirect({ pathname: '/project/abc/' + path, search, isPlatform })
 
-  it.each([
-    ['/logs/postgres-logs', 'postgres'],
-    ['/logs/pg-upgrade-logs', 'pg_upgrade'],
-    ['/logs/edge-functions-logs', 'edge function'],
-    ['/logs/replication-logs', 'pipelines'],
-    ['/database/postgres-logs', 'postgres'],
-    ['/logs/edge-functions', 'edge function'],
-  ])('sends %s straight to unified logs filtered to %s on platform', (pathname, logType) => {
-    expect(unifiedLogsFilter(pathname)).toEqual([`log_type:eq:${logType}`])
-  })
-
-  it.each(['/logs/pgcron-logs', '/logs/cron-logs'])(
-    'sends %s to Postgres logs matched the way the old pg_cron page matched them',
-    (pathname) => {
-      const filter = unifiedLogsFilter(pathname)
-      expect(filter?.[0]).toBe('log_type:eq:postgres')
-      const sql = getUnifiedLogsQuery(
-        createUnifiedLogsSearch({
-          date: [new Date('2026-05-08T09:00:00Z'), new Date('2026-05-08T10:00:00Z')],
-          filter,
-        })
-      )
-      expect(sql).toContain(`source = 'postgres_logs'`)
-      expect(sql).toMatch(
-        /log_attributes\['parsed\.application_name'\] IN \('pg_cron'\).* OR .*event_message ILIKE '%cron job%'/s
-      )
-    }
-  )
-
-  it('sends the Logs Explorer and its templates to unified logs on platform', () => {
-    expect(unifiedLogsFilter('/logs/explorer')).toEqual([])
-    expect(unifiedLogsFilter('/logs/explorer/templates')).toEqual([])
-    expect(unifiedLogsFilter('/logs-explorer')).toEqual([])
-  })
-
-  it('keeps Logs Explorer links that carry a query, which fall back there without the SQL editor', () => {
-    expect(unifiedLogsFilter('/logs/explorer', { q: 'select 1' })).toBeUndefined()
-    expect(unifiedLogsFilter('/logs/explorer', { queryId: 'saved' })).toBeUndefined()
-  })
-
-  it('keeps the old pages on self-hosted, where there is no unified logs', () => {
-    const selfHosted = (pathname: string) =>
-      matchRedirect({ pathname: `/project/${ref}${pathname}`, search: {}, isPlatform: false })
-    expect(selfHosted('/logs/postgres-logs')).toBeNull()
-    expect(selfHosted('/logs/explorer')).toBeNull()
-    expect(selfHosted('/database/postgres-logs')?.destination).toBe(
-      `/project/${ref}/logs/postgres-logs`
+  it('leaves service pages to the backend-aware logs route', () => {
+    expect(redirect('logs/postgres-logs')).toBeNull()
+    expect(redirect('logs/pgcron-logs')).toBeNull()
+    expect(redirect('database/postgres-logs', { log: 'id' })?.destination).toBe(
+      '/project/abc/logs/postgres-logs?log=id'
     )
   })
 
-  it('sends each old page to the same unified logs view under Vercel as at runtime', () => {
-    const compiled = getTransformedRoutes({ redirects: PLATFORM_REDIRECTS })
-    expect(compiled.error).toBeNull()
-    for (const pathname of ['/logs/pgcron-logs', '/logs/edge-functions-logs', '/logs/explorer']) {
-      const route = compiled.routes!.find(
-        ({ src }) => src && new RegExp(src).test(`/project/${ref}${pathname}`)
+  it.each(['q', 'queryId', 's'])('preserves Explorer queries in %s, including aliases', (key) => {
+    const search = { [key]: 'saved', its: 'start', ite: 'end' }
+    expect(redirect('logs/explorer', search)).toBeNull()
+    for (const alias of ['logs-explorer', 'logs/explorer/recent', 'logs/explorer/saved']) {
+      expect(redirect(alias, search)?.destination).toBe(
+        '/project/abc/logs/explorer?' + new URLSearchParams(search)
       )
-      const location = new URL(route!.headers!.Location.replace('$1', ref), 'https://studio.test')
-      expect(location.searchParams.getAll('filter'), pathname).toEqual(unifiedLogsFilter(pathname))
+    }
+  })
+
+  it('only redirects the empty Explorer and templates on platform', () => {
+    for (const path of ['logs/explorer', 'logs/explorer/templates']) {
+      expect(redirect(path)).toEqual({ destination: '/project/abc/logs', permanent: false })
+      expect(redirect(path, {}, false)).toBeNull()
     }
   })
 })

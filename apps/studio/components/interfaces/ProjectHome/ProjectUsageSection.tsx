@@ -12,6 +12,7 @@ import {
   buildUnifiedLogsUrl,
   type UnifiedLogType,
 } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
+import { useCanViewUnifiedLogs } from '@/components/interfaces/UnifiedLogs/useCanViewUnifiedLogs'
 import { NoDataPlaceholder } from '@/components/ui/Charts/NoDataPlaceholder'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ChartIntervalDropdown } from '@/components/ui/Logs/ChartIntervalDropdown'
@@ -22,7 +23,6 @@ import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
-import { IS_PLATFORM } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 
@@ -53,6 +53,7 @@ type ServiceComputed = ServiceEntry & {
 
 export const ProjectUsageSection = () => {
   const navigate = useNavigate()
+  const canViewUnifiedLogs = useCanViewUnifiedLogs()
   const { ref: projectRef } = useParams()
   const { data: organization } = useSelectedOrganizationQuery()
   const track = useTrack()
@@ -195,16 +196,13 @@ export const ProjectUsageSection = () => {
     const start = dayjs(datumTimestamp).subtract(1, 'minute').toISOString()
     const end = dayjs(datumTimestamp).add(1, 'minute').toISOString()
 
-    if (IS_PLATFORM) {
+    if (canViewUnifiedLogs(service.logType)) {
       navigateToUrl(
         navigate,
         buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })
       )
     } else {
-      const queryParams = new URLSearchParams({
-        iso_timestamp_start: start,
-        iso_timestamp_end: end,
-      })
+      const queryParams = new URLSearchParams({ its: start, ite: end })
       navigateToUrl(navigate, `/project/${projectRef}${service.route}?${queryParams.toString()}`)
     }
 

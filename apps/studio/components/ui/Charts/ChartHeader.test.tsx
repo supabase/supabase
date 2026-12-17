@@ -1,4 +1,5 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { FeatureFlagContext } from 'common'
 import { Button, TooltipProvider } from 'ui'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -6,6 +7,28 @@ import { ChartHeader } from './ChartHeader'
 import { memoryCommitmentThresholds } from './Charts.test-fixtures'
 import { useChartHoverState } from './useChartHoverState'
 import { edgeFunctionReports } from '@/data/reports/v2/edge-functions.config'
+import { customRender } from '@/tests/lib/custom-render'
+
+it('opens the chart query in Logs Explorer with the same time range', () => {
+  const query = { sql: 'select 1', start: '2026-07-28T09:00:00Z', end: '2026-07-28T09:02:00Z' }
+  customRender(
+    <FeatureFlagContext.Provider
+      value={{
+        configcat: { otelReports: false, otelLegacyLogs: false, sqlEditorLogsSource: false },
+        posthog: {},
+        hasLoaded: true,
+      }}
+    >
+      <ChartHeader title="Requests" logsQuery={query} />
+    </FeatureFlagContext.Provider>
+  )
+  const url = new URL(screen.getByRole('link').getAttribute('href')!, 'https://example.com')
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    q: query.sql,
+    its: query.start,
+    ite: query.end,
+  })
+})
 
 it.each(['Warning', 'Problematic', 'Severe'])(
   'shows %s so the commitment risk is readable without opening details',

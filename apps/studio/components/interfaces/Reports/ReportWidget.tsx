@@ -8,7 +8,7 @@ import type { LogsEndpointParams } from '../Settings/Logs/Logs.types'
 import type { BaseReportParams, ReportQueryType } from './Reports.types'
 import { OpenLogsQueryButton } from '@/components/ui/OpenLogsQueryButton'
 import Panel from '@/components/ui/Panel'
-import { useCanOpenLogsQuery, useLogsQueryDestination } from '@/hooks/analytics/useOpenLogsQuery'
+import { useReportQueryDestination } from '@/hooks/analytics/useOpenLogsQuery'
 import { toLogsTimeRange } from '@/hooks/analytics/useOpenLogsQuery.utils'
 
 export interface ReportWidgetProps<T = any> {
@@ -49,10 +49,11 @@ const ReportWidgetOpenButton = ({
   resolvedSql,
 }: ReportWidgetOpenButtonProps) => {
   const navigate = useNavigate()
-  const canOpenLogsQuery = useCanOpenLogsQuery()
-  const destination = useLogsQueryDestination()
+  const destination = useReportQueryDestination()
 
-  if (queryType !== 'db' && canOpenLogsQuery && params.sql) {
+  if (queryType !== 'db' && (!destination || !params.sql)) return null
+
+  if (queryType !== 'db' && destination !== 'Logs Explorer' && params.sql) {
     const label = `Open in ${destination}`
     return (
       <Tooltip>
