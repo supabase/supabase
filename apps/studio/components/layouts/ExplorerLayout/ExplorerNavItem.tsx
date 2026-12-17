@@ -2,7 +2,7 @@ import { MessageSquareIcon, NotebookTextIcon, TrashIcon } from 'lucide-react'
 import { type CSSProperties, type ReactNode } from 'react'
 import { cn, ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from 'ui'
 
-import { rowClassName } from './ExplorerLayout.constants'
+import { NESTED_ROW_PADDING, rowClassName } from './ExplorerLayout.constants'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 
 const TYPE_ICONS = { notebook: NotebookTextIcon, chat: MessageSquareIcon }
@@ -14,6 +14,8 @@ type ExplorerNavItemProps = {
   /** Rendered at the end of the row, after the description. */
   suffix?: ReactNode
   isActive?: boolean
+  /** Indents the row under a folder, lining its icon up with the folder's. */
+  isNested?: boolean
   style?: CSSProperties
   onDoubleClick: () => void
 } & (
@@ -35,6 +37,7 @@ export const ExplorerNavItem = ({
   description,
   suffix,
   isActive = false,
+  isNested = false,
   style,
   onDoubleClick,
   ...variant
@@ -60,7 +63,7 @@ export const ExplorerNavItem = ({
       <ContextMenuTrigger asChild>
         <DynamicLink
           href={href}
-          className={rowClassName(isActive)}
+          className={cn(rowClassName(isActive), isNested && NESTED_ROW_PADDING)}
           style={style}
           onDoubleClick={onDoubleClick}
         >

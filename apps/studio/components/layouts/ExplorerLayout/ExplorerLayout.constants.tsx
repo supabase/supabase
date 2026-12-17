@@ -42,6 +42,9 @@ export const rowClassName = (isActive: boolean) =>
       : 'text-foreground-light hover:bg-surface-200 hover:text-foreground'
   )
 
+/** A folder row's padding, chevron and gap, so a nested row's icon sits under the folder's. */
+export const NESTED_ROW_PADDING = 'pl-[30px]'
+
 export const ExplorerNavResourceWrapper = ({
   type,
   label,
