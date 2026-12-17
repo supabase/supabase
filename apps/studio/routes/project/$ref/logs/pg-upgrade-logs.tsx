@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 
 import { LogsPreviewer } from '@/components/interfaces/Settings/Logs/LogsPreviewer'
 
@@ -9,6 +8,6 @@ export const Route = createFileRoute('/project/$ref/logs/pg-upgrade-logs')({
 })
 
 function LogPage() {
-  const { ref } = useParams()
-  return <LogsPreviewer condensedLayout queryType="pg_upgrade" projectRef={ref as string} />
+  const { ref } = Route.useParams()
+  return <LogsPreviewer condensedLayout queryType="pg_upgrade" projectRef={ref} />
 }
