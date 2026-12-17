@@ -4496,6 +4496,25 @@ export interface TableEditorRowUpdatedEvent {
 }
 
 /**
+ * User chose an export format for selected rows in the Table Editor. Fires before
+ * any confirmation or download, including when opening the CLI instructions.
+ *
+ * @group Events
+ * @source Export menu in the Table Editor grid's selected rows toolbar (RowHeader)
+ * @page /project/{ref}/editor/{id}
+ */
+export interface TableEditorRowsExportClickedEvent {
+  action: 'table_editor_rows_export_clicked'
+  properties: {
+    /** Export format selected from the Export menu. */
+    format: 'csv' | 'sql' | 'json' | 'cli'
+    /** Whether the user selected all rows across pages. */
+    allRowsSelected: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User opened the expanded JSON or text editor for a cell, either from a grid cell's editor
  * popover or from a field in the row side panel.
  *
@@ -6614,6 +6633,7 @@ export type TelemetryEvent =
   | TableColumnUpdatedEvent
   | TableUpdatedEvent
   | TableEditorRowUpdatedEvent
+  | TableEditorRowsExportClickedEvent
   | TableEditorCellEditorOpenedEvent
   | AuthUsersSearchSubmittedEvent
   | AuthUserCreatedEvent
