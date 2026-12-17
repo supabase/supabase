@@ -36,6 +36,7 @@ const baseOrganizationSlugResponse = {
   is_trusted_partner: false,
   name: 'Toolshed',
   opt_in_tags: [] as string[],
+  organization_contacts: { security: null, abuse: null },
   plan: { id: 'pro' as const, name: 'Pro' },
   requires_indirect_tax_declaration: false,
   restriction_data: null,

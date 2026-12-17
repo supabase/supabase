@@ -81,6 +81,7 @@ const toOrganizationDetail = (
   has_oriole_project: false,
   organization_contacts: { security: null, abuse: null },
   is_trusted_partner: false,
+  organization_contacts: { security: null, abuse: null },
 })
 
 const mockOrganizationDetail = (organization: OrganizationResponse, createdAt: string) => {

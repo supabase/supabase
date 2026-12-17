@@ -128,6 +128,7 @@ const mockOrganization = () => {
         integration_source: null,
         is_trusted_partner: false,
         opt_in_tags: [],
+        organization_contacts: { security: null, abuse: null },
         restriction_data: null,
         restriction_status: null,
         usage_billing_enabled: true,
