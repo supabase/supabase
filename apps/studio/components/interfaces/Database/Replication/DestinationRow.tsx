@@ -154,7 +154,7 @@ export const DestinationRow = ({
 
   // Five distinct states, so early returns rather than a ternary chain.
   const renderLag = () => {
-    if (isReplicationStatusLoading) return <ShimmeringLoader />
+    if (isReplicationStatusLoading) return <ShimmeringLoader className="h-5 w-20 py-0" />
     if (isInitialSyncRunning)
       return <span className="text-foreground-light whitespace-nowrap">Initial sync</span>
     if (isReplicationStatusError || !applyLag)
@@ -191,33 +191,35 @@ export const DestinationRow = ({
           </TableCell>
 
           <TableCell className="max-w-[180px]">
-            {isPipelineLoading && !destinationName ? (
-              <ShimmeringLoader />
-            ) : (
-              <div className="flex flex-col gap-y-0.5">
-                <p className="text-sm font-medium text-foreground truncate">
-                  {destinationName || type}
-                </p>
-                {pipeline && (
-                  <DetailSubtext className="flex items-center gap-x-1.5">
-                    <span>{type}</span>
-                    {hasTableErrors && (
-                      <>
-                        <span aria-hidden>&middot;</span>
-                        <span className="text-destructive">
-                          {errorCount} table error{errorCount === 1 ? '' : <span>s</span>}
-                        </span>
-                      </>
-                    )}
-                  </DetailSubtext>
-                )}
-              </div>
-            )}
+            <div className="flex min-h-[37px] flex-col justify-center gap-y-0.5">
+              {isPipelineLoading && !destinationName ? (
+                <ShimmeringLoader className="h-5 py-0" />
+              ) : (
+                <>
+                  <p className="text-sm font-medium text-foreground truncate">
+                    {destinationName || type}
+                  </p>
+                  {pipeline && (
+                    <DetailSubtext className="flex items-center gap-x-1.5">
+                      <span>{type}</span>
+                      {hasTableErrors && (
+                        <>
+                          <span aria-hidden>&middot;</span>
+                          <span className="text-destructive">
+                            {errorCount} table error{errorCount === 1 ? '' : <span>s</span>}
+                          </span>
+                        </>
+                      )}
+                    </DetailSubtext>
+                  )}
+                </>
+              )}
+            </div>
           </TableCell>
 
           <TableCell>
             {isPipelineLoading || !pipeline ? (
-              <ShimmeringLoader />
+              <ShimmeringLoader className="h-5 w-20 py-0" />
             ) : (
               <PipelineStatePill
                 pipelineStatus={pipelineStatus?.status}
