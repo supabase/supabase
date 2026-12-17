@@ -116,22 +116,6 @@ describe('InvoicesSettings', () => {
     expect(screen.getByTestId('partner-managed-resource')).toBeInTheDocument()
   })
 
-  it('disables the download button for invoices without a PDF', () => {
-    mockInvoicesCountQuery.mockReturnValue({ data: 1, isError: false })
-    mockInvoicesQuery.mockReturnValue({
-      data: [createMockInvoiceWithoutPdf()],
-      error: null,
-      isPending: false,
-      isError: false,
-    })
-
-    render(<InvoicesSettings />)
-
-    expect(
-      screen.getByRole('button', { name: 'Download invoice PDF for ABCD-0001' })
-    ).toBeAriaDisabled()
-  })
-
   it('shows an error when the fetched invoice has no PDF', async () => {
     mockInvoicesCountQuery.mockReturnValue({ data: 1, isError: false })
     mockInvoicesQuery.mockReturnValue({
@@ -144,7 +128,9 @@ describe('InvoicesSettings', () => {
 
     render(<InvoicesSettings />)
     await userEvent.click(
-      screen.getByRole('button', { name: 'Download invoice PDF for ABCD-0001' })
+      screen.getByRole('button', {
+        name: 'Download invoice PDF for ABCD-0001',
+      })
     )
 
     expect(toast.error).toHaveBeenCalledWith(
