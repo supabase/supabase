@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { getReplicationDestinationType } from './Nodes.utils'
+import { getReplicationDestinationType } from './Replication.utils'
 
 describe('getReplicationDestinationType', () => {
   it.each([
