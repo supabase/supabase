@@ -16,7 +16,7 @@ Find the example on [GitHub](https://github.com/supabase/supabase/tree/master/ex
 
 Get your database connection credentials from the project's [**Connect** panel](/dashboard/project/_/?showConnect=true) and store them in an `.env` file:
 
-```bash .env
+```bash name=.env
 DB_HOSTNAME=
 DB_PASSWORD=
 DB_SSL_CERT="-----BEGIN CERTIFICATE-----
@@ -26,7 +26,7 @@ GET YOUR CERT FROM YOUR PROJECT DASHBOARD
 
 Create a `DenoPostgresDriver.ts` file to manage the connection to Postgres via [deno-postgres](https://deno-postgres.com/):
 
-```ts DenoPostgresDriver.ts
+```ts name=DenoPostgresDriver.ts
 import { Pool, PoolClient } from 'jsr:@db/postgres@^0'
 import {
   CompiledQuery,
@@ -182,7 +182,7 @@ class PostgresConnection implements DatabaseConnection {
 
 Create an `index.ts` file to execute a query on incoming requests:
 
-```ts index.ts
+```ts name=index.ts
 import { Pool } from 'jsr:@db/postgres@^0'
 import { withSupabase } from 'npm:@supabase/server@^1'
 import {

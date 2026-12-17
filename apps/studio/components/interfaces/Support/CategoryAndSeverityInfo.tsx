@@ -143,7 +143,7 @@ function SeveritySelector({ form }: SeveritySelectorProps) {
       name="severity"
       control={form.control}
       render={({ field }) => {
-        const { ref, ...fieldWithoutRef } = field
+        const { ...fieldWithoutRef } = field
         return (
           <FormItemLayout hideMessage layout="vertical" label="Severity">
             <FormControl>

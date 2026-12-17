@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { CalendarIcon } from 'lucide-react'
-import Link from 'next/link'
 
 import { getPITRRetentionDuration } from './PITR.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -37,7 +37,11 @@ export const PITRNotice = () => {
               },
             }}
           >
-            <Link href={`/project/${projectRef}/settings/addons?panel=pitr`}>
+            <Link
+              to="/project/$ref/settings/addons"
+              params={{ ref: projectRef ?? '_' }}
+              search={{ panel: 'pitr' }}
+            >
               Increase retention period
             </Link>
           </ButtonTooltip>

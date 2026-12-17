@@ -1,4 +1,3 @@
-import { SupportedAssistantEntities } from './AIAssistant.types'
 import type { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 
 export const ASSISTANT_ERRORS = {
@@ -10,15 +9,6 @@ export const ASSISTANT_ERRORS = {
     message: 'If the error persists while retrying, you may try creating a new chat and try again.',
   },
 }
-
-export const ASSISTANT_SUPPORT_ENTITIES: {
-  id: SupportedAssistantEntities
-  label: string
-  name: string
-}[] = [
-  { id: 'rls-policies', label: 'RLS Policies', name: 'RLS policy' },
-  { id: 'functions', label: 'Functions', name: 'database function' },
-]
 
 export const SAFE_FUNCTIONS = [
   'count(',

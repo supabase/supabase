@@ -1,11 +1,12 @@
 import * as Sentry from '@sentry/react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useIsLoggedIn, useUser } from 'common'
-import { useRouter } from 'next/router'
 import { createContext, PropsWithChildren, useContext, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 
 import { useSignOut } from './auth'
+import { getProviderDisplay } from './external-identity-providers'
 import { getGitHubProfileImgUrl } from './github'
 import { organizationKeys } from '@/data/organizations/keys'
 import { permissionKeys } from '@/data/permissions/keys'
@@ -35,17 +36,27 @@ export const ProfileContext = createContext<ProfileContextType>({
   isSuccess: false,
 })
 
+const getSignUpMethod = (provider: string | undefined) => {
+  if (!provider) return 'unknown'
+  // SSO providers are `sso:<provider id>`; the id identifies a customer's identity provider.
+  if (provider.startsWith('sso:')) return 'sso'
+  return getProviderDisplay(provider).id
+}
+
 export const ProfileProvider = ({ children }: PropsWithChildren<{}>) => {
   const user = useUser()
   const queryClient = useQueryClient()
   const isLoggedIn = useIsLoggedIn()
-  const router = useRouter()
+  const navigate = useNavigate()
   const signOut = useSignOut()
 
   const track = useTrack()
   const { mutate: createProfile, isPending: isCreatingProfile } = useProfileCreateMutation({
     onSuccess: () => {
-      track('sign_up', { category: 'conversion' })
+      track('sign_up', {
+        category: 'conversion',
+        method: getSignUpMethod(user?.app_metadata.provider),
+      })
 
       if (user) {
         // Send an event to GTM, will do nothing if GTM is not enabled
@@ -97,8 +108,8 @@ export const ProfileProvider = ({ children }: PropsWithChildren<{}>) => {
   const isUnauthorized = isError && error?.code === 401
   useEffect(() => {
     if (!isUnauthorized) return
-    signOut().then(() => router.push('/sign-in'))
-  }, [isUnauthorized, signOut, router])
+    signOut().then(() => void navigate({ to: '/sign-in' }))
+  }, [isUnauthorized, signOut, navigate])
 
   const { isInitialLoading: isLoadingPermissions } = usePermissionsQuery({ enabled: isLoggedIn })
   const { isInitialLoading: isLoadingPermissionsV2 } = usePermissionsQueryV2({
@@ -150,7 +161,7 @@ export function useProfileNameAndPicture(): {
 
   return {
     username: profile?.username,
-    primaryEmail: profile?.primary_email,
+    primaryEmail: profile?.primary_email ?? '',
     avatarUrl,
     isLoading: isLoadingProfile || isLoadingIdentities,
   }

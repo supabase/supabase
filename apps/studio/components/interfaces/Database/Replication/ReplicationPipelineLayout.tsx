@@ -1,3 +1,4 @@
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import {
   ArrowRightIcon,
@@ -9,8 +10,6 @@ import {
   RotateCcwIcon,
   TrashIcon,
 } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { parseAsInteger, useQueryState } from 'nuqs'
 import { PropsWithChildren, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -50,6 +49,7 @@ import {
   getRestartRequestStatus,
   getStatusName,
 } from './Pipeline.utils'
+import { useUrlReplicationClusterId } from './PipelineClusterScope'
 import { PipelineStatePill } from './PipelineStatePill'
 import { PipelineStatusName } from './Replication.constants'
 import {
@@ -58,9 +58,12 @@ import {
 } from './ReplicationDiagram/Nodes.utils'
 import { UnknownDestinationNotice } from './UnknownDestinationNotice'
 import { UpdateVersionModal } from './UpdateVersionModal'
+import { useReplicationClusters } from './useReplicationClusters'
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
+import { RegionFlag } from '@/components/ui/RegionFlag'
 import { useDeleteDestinationPipelineMutation } from '@/data/replication/delete-destination-pipeline-mutation'
 import { useReplicationDestinationByIdQuery } from '@/data/replication/destination-by-id-query'
 import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-id-query'
@@ -87,17 +90,26 @@ const LIFECYCLE_BY_STATUS: Partial<
 }
 
 export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
+  const navigate = useNavigate()
   const { ref: projectRef, pipelineId } = useParams()
+  const clusterId = useUrlReplicationClusterId()
+  const { clusters } = useReplicationClusters()
+  const region = clusters.find(
+    (cluster) => (cluster.isDefault ? undefined : cluster.clusterId) === clusterId
+  )
   const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
-  const router = useRouter()
+
   const [showUpdateVersionModal, setShowUpdateVersionModal] = useState(false)
   const [showDeleteDestination, setShowDeleteDestination] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+
   const [, setEdit] = useQueryState(
     'edit',
     parseAsInteger.withOptions({ history: 'push', clearOnDefault: true })
   )
-  const { getRequestStatus, isRequestPending, runWithRequestStatus } = usePipelineRequestStatus()
+  const { getRequestStatus, isRequestPending, runWithRequestStatus } = usePipelineRequestStatus({
+    clusterId,
+  })
   const requestStatus = getRequestStatus(pipelineId)
   const isPipelineRequestPending = isRequestPending(pipelineId)
 
@@ -105,16 +117,23 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
     data: pipeline,
     error: pipelineError,
     isPending: isPipelineLoading,
-  } = useReplicationPipelineByIdQuery({ projectRef, pipelineId }, { enabled: !!pipelineId })
+  } = useReplicationPipelineByIdQuery(
+    { projectRef, clusterId, pipelineId },
+    { enabled: !!pipelineId }
+  )
   const {
     data: pipelineStatusData,
     error: pipelineStatusError,
     isLoading: isPipelineStatusLoading,
     isError: isPipelineStatusError,
     isSuccess: isPipelineStatusSuccess,
-  } = useReplicationPipelineStatusQuery({ projectRef, pipelineId }, { enabled: !!pipelineId })
+  } = useReplicationPipelineStatusQuery(
+    { projectRef, clusterId, pipelineId },
+    { enabled: !!pipelineId }
+  )
   const { data: versionData } = useReplicationPipelineVersionQuery({
     projectRef,
+    clusterId,
     pipelineId: pipeline?.id,
   })
   const {
@@ -123,6 +142,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
     isPending: isDestinationLoading,
   } = useReplicationDestinationByIdQuery({
     projectRef,
+    clusterId,
     destinationId: pipeline?.destination_id,
   })
 
@@ -183,15 +203,15 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
     try {
       if (resolvedAction === 'start') {
         await runWithRequestStatus(pipeline.id, PipelineStatusRequestStatus.StartRequested, () =>
-          startPipeline({ projectRef, pipelineId: pipeline.id })
+          startPipeline({ projectRef, pipelineId: pipeline.id, clusterId })
         )
       } else if (resolvedAction === 'stop') {
         await runWithRequestStatus(pipeline.id, PipelineStatusRequestStatus.StopRequested, () =>
-          stopPipeline({ projectRef, pipelineId: pipeline.id })
+          stopPipeline({ projectRef, pipelineId: pipeline.id, clusterId })
         )
       } else {
         await runWithRequestStatus(pipeline.id, getRestartRequestStatus(statusName), () =>
-          restartPipeline({ projectRef, pipelineId: pipeline.id })
+          restartPipeline({ projectRef, pipelineId: pipeline.id, clusterId })
         )
       }
     } catch (error) {
@@ -202,19 +222,23 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   const onDeleteDestination = async () => {
     if (!projectRef || !pipeline) return
 
+    const pipelineTarget = { projectRef, pipelineId: pipeline.id, clusterId }
+
     try {
       setIsDeleting(true)
       if (statusName !== PipelineStatusName.STOPPED) {
-        await stopPipeline({ projectRef, pipelineId: pipeline.id, waitUntilStopped: true })
+        await stopPipeline({ ...pipelineTarget, waitUntilStopped: true })
       }
       await deleteDestinationPipeline({
-        projectRef,
+        ...pipelineTarget,
         destinationId: pipeline.destination_id,
-        pipelineId: pipeline.id,
       })
       setShowDeleteDestination(false)
       toast.success(`Deleted pipeline "${pipeline.destination_name}"`)
-      router.push(`/project/${projectRef}/database/pipelines`)
+      void navigate({
+        to: '/project/$ref/database/pipelines',
+        params: { ref: projectRef },
+      })
     } catch (error) {
       toast.error(`Failed to delete pipeline: ${(error as StudioError).message}`)
     } finally {
@@ -235,7 +259,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
             <PageBreadcrumbsActions>
               <DocsButton href={`${DOCS_URL}/guides/database/replication/pipelines`} />
               <Button asChild variant="default">
-                <Link href={logsUrl}>View logs</Link>
+                <DynamicLink href={logsUrl}>View logs</DynamicLink>
               </Button>
             </PageBreadcrumbsActions>
           }
@@ -243,7 +267,9 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link href={`/project/${projectRef}/database/pipelines`}>Pipelines</Link>
+                <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
+                  Pipelines
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
@@ -310,6 +336,24 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
                     <span>{destinationType ?? pipeline?.destination_name ?? 'Unknown'}</span>
                   )}
                 </span>
+                {region?.regionName && (
+                  <>
+                    <span aria-hidden className="text-foreground-lighter">
+                      &middot;
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-foreground-light">
+                      {region.regionCode && (
+                        <RegionFlag className="w-4 shrink-0" region={region.regionCode} />
+                      )}
+                      <span>
+                        {region.regionName}
+                        {region.regionCode && (
+                          <span className="text-foreground-lighter"> ({region.regionCode})</span>
+                        )}
+                      </span>
+                    </span>
+                  </>
+                )}
               </PageHeaderDescription>
             </PageHeaderSummary>
 
@@ -442,7 +486,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
 
       {!isUnknownDestination && (canModify || pipelineError) && children}
 
-      <DestinationPanel />
+      <DestinationPanel clusterId={clusterId} />
 
       <DeleteDestination
         visible={showDeleteDestination}
@@ -454,6 +498,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
 
       <UpdateVersionModal
         visible={canModify && showUpdateVersionModal}
+        clusterId={clusterId}
         pipeline={pipeline}
         onClose={() => setShowUpdateVersionModal(false)}
       />

@@ -10,7 +10,7 @@ Quick run-through of the different building blocks that make up the SQL Editor, 
 
 - The Tabs interface is powered by a separate state [`tabs.ts`](https://github.com/supabase/supabase/blob/master/apps/studio/state/tabs.ts). (Also used by the Table Editor)
 
-- Route validation to check for snippet validity + last visited snippet lies in the page level on [`[id].tsx`](https://github.com/supabase/supabase/blob/master/apps/studio/pages/project/%5Bref%5D/sql/%5Bid%5D.tsx)
+- Route validation to check for snippet validity + last visited snippet lies in the page level on [`$id.tsx`](https://github.com/supabase/supabase/blob/master/apps/studio/routes/project/$ref/sql/$id.tsx)
 
 - When searching for snippets, we're deliberately opting to render the results as a flat list in [`SearchList`](https://github.com/supabase/supabase/blob/master/apps/studio/components/layouts/SQLEditorLayout/SQLEditorNavV2/SearchList.tsx) for ease of finding (rather than keeping the 3 separate sections / having folders)
 
@@ -37,10 +37,10 @@ Quick run-through of the different building blocks that make up the SQL Editor, 
 - Snippets and folders are all initially loaded via React Query in [`SQLEditorNav`](https://github.com/supabase/supabase/blob/master/apps/studio/components/layouts/SQLEditorLayout/SQLEditorNavV2/SQLEditorNav.tsx), which are then initialized into the Valtio store via [`snapV2.addSnippet`](https://github.com/supabase/supabase/blob/master/apps/studio/components/layouts/SQLEditorLayout/SQLEditorNavV2/SQLEditorNav.tsx#L415) calls in the `useEffects`
 
 - On `/editor/sql`
-  - We'll redirect users to the last visited snippet if there's one (`/editor/sql/[id]`), otherwise will redirect to `/editor/sql/new` (within [`[id].tsx`](https://github.com/supabase/supabase/blob/master/apps/studio/pages/project/%5Bref%5D/sql/%5Bid%5D.tsx) )
+  - We'll redirect users to the last visited snippet if there's one (`/editor/sql/[id]`), otherwise will redirect to `/editor/sql/new` (within [`$id.tsx`](https://github.com/supabase/supabase/blob/master/apps/studio/routes/project/$ref/sql/$id.tsx))
 
 - On `/editor/sql/[id]`
-  - We'll load the content of the snippet via `useContentQuery` and update the Valtio store via [`snapV2.setSnippet`](https://github.com/supabase/supabase/blob/master/apps/studio/pages/project/%5Bref%5D/sql/%5Bid%5D.tsx#L69)
+  - We'll load the content of the snippet via `useContentQuery` and update the Valtio store via [`snapV2.setSnippet`](https://github.com/supabase/supabase/blob/master/apps/studio/routes/project/$ref/sql/$id.tsx#L70)
 
 ### Writing a snippet
 

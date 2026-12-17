@@ -4,10 +4,16 @@ import type { GlobalMenuItems } from '~/components/Navigation/Navigation.types'
 import { MenuId } from '~/components/Navigation/NavigationMenu/NavigationMenu'
 import type { ICommonItem } from '~/components/reference/Reference.types'
 import type { Json } from '~/features/helpers.types'
+import { menuListsPage } from '~/features/IaNav/navTree'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import { menuState } from '../../../hooks/useMenuState'
+
+interface ListedMenuIdOptions {
+  pathname: string
+  navItems: Record<string, unknown>
+}
 
 export function getPathWithoutHash(relativePath: string) {
   return new URL(relativePath, 'http://placeholder').pathname
@@ -132,6 +138,8 @@ export const getMenuId = (pathname: string | null) => {
       return MenuId.GettingStarted
     case pathname.startsWith('graphql'):
       return MenuId.Graphql
+    case pathname.startsWith('iac'):
+      return MenuId.Iac
     case pathname.startsWith('integrations'):
       return MenuId.Integrations
     case pathname.startsWith('local-development'):
@@ -159,6 +167,16 @@ export const getMenuId = (pathname: string | null) => {
     default:
       return MenuId.GettingStarted
   }
+}
+
+// option-1 (layout v2) trees list some pages outside their url prefix, so the tree that lists the page wins
+export const getListedMenuId = ({ pathname, navItems }: ListedMenuIdOptions): MenuId => {
+  const prefixMenuId = getMenuId(pathname)
+  return (
+    [prefixMenuId, ...Object.values(MenuId)].find((menuId) =>
+      menuListsPage(navItems[menuId], pathname)
+    ) ?? prefixMenuId
+  )
 }
 
 export const useCloseMenuOnRouteChange = () => {

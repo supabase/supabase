@@ -6,6 +6,8 @@ How `apps/docs` is built through the Turborepo task graph. There are no pnpm
 Verify against the current `apps/docs/turbo.jsonc` and
 `apps/docs/package.json` if behavior surprises you.
 
+Verified at: 3089aa3f67 (2026-11-25).
+
 ## Build flow
 
 ```mermaid
@@ -16,11 +18,12 @@ flowchart TB
     GQL["codegen:graphql"]
     EX["codegen:examples<br/>copy ../../examples → apps/docs/examples"]
     CR["codegen:references<br/>legacy + new (ensure, dart)<br/>→ features/docs/generated/**, content/reference/**"]
-    MD["build:markdown<br/>build:guides-markdown (after build:federated-content)<br/>+ build:reference-markdown"]
+    MD["build:markdown<br/>build:guides-markdown (after build:federated-content, codegen:examples)<br/>+ build:reference-markdown"]
     GZ["build:gz-archive"]
     SM["build:sitemap"]
     RD["redirects:generate"]
     CR --> MD --> GZ
+    EX --> MD
     WP --> DOC["docs#build — next build"]
     GQL --> DOC
     EX --> DOC
@@ -58,8 +61,9 @@ built before `docs`.
 - **`dev`** depends on `codegen:graphql`, `codegen:examples` and
   `codegen:references`. `typecheck` depends on `codegen:graphql`, `test` on
   `codegen:examples`, `test:smoke` / `embeddings` on `codegen:references`,
-  `sync` on `codegen:graphql`, and `ingest:search_v2` on
-  `build:guides-markdown` and `codegen:references`.
+  `sync` on `codegen:graphql`, `ingest:search_v2` on
+  `build:guides-markdown` and `codegen:references`, and
+  `build:guides-markdown` on `build:federated-content` and `codegen:examples`.
 - `codegen:references` has no script of its own: it groups
   `codegen:references:legacy` and `codegen:references:new`, and the latter
   depends on `codegen:references:new:ensure` and `codegen:references:dart`.
@@ -67,7 +71,9 @@ built before `docs`.
   `build:reference-markdown`.
 - It lists **env vars** and `inputs` / `outputs` that affect caching for the
   docs app. Tasks that fetch remote content (`build:federated-content`,
-  `codegen:references:new:ensure`) are uncached.
+  `codegen:references:new:ensure`) are uncached. `build:sitemap` is also
+  uncached: it reads `<lastmod>` dates from the `last_changed` table, which the
+  nightly last-changed workflow updates outside the task's inputs.
 
 Pipeline Turbo orchestrates for docs: **dependency packages → codegen →
 markdown / archive / sitemap / redirects → Next build**.
@@ -81,6 +87,10 @@ for example:
 ```json
 "build": "maybe-turbo next build --webpack"
 ```
+
+`pnpm dev` runs `next dev` (Turbopack). The production build runs
+`next build --webpack`. A loader or bundler change must work in both.
+`next.config.mjs` has a `webpack` block and a `turbopack` block.
 
 Outside Turbo, `pnpm build`, `pnpm dev`, `pnpm codegen:references`,
 `pnpm ingest:search_v2` and friends re-invoke themselves as
