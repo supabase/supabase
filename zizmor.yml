@@ -3,8 +3,5 @@ rules:
     ignore:
       - 'authorize-vercel-deploys.yml'
       - 'docs-master-alert.yml'
-      - 'docs-pr-alert.yml'
-      - 'external-pr-comment.yml'
       - 'kb-master-alert.yml'
-      - 'label_prs.yml'
       - 'studio-master-alert.yml'
