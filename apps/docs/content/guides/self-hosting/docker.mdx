@@ -172,12 +172,6 @@ docker compose pull
 
 </Tabs>
 
-<Admonition type="note">
-
-  If you are using rootless Docker and [enable Logs & Analytics](#enabling-analytics), edit `.env` and set `DOCKER_SOCKET_LOCATION` to your docker socket location. For example: `/run/user/1000/docker.sock`. Otherwise, you will see an error like `container supabase-vector exited (0)`. The default configuration doesn't start Vector, so it doesn't need this setting.
-
-</Admonition>
-
 ## Configuring and securing Supabase
 
 While we provided example placeholder passwords and keys in the `.env.example` file, you should **never** start your self-hosted Supabase using these defaults.
@@ -354,6 +348,12 @@ Logs & Analytics are not included in the default configuration to reduce the mem
 sh run.sh config add logs && \
 sh run.sh start
 ```
+
+<Admonition type="note">
+
+If you are using rootless Docker, edit `.env` and set `DOCKER_SOCKET_LOCATION` to your docker socket location before you run these commands. For example: `/run/user/1000/docker.sock`. Otherwise, you will see an error like `container supabase-vector exited (0)`.
+
+</Admonition>
 
 This layers `docker-compose.logs.yml` on top of the base configuration and starts two additional services:
 
