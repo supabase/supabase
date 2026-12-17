@@ -105,6 +105,8 @@ export const RouteValidationWrapper = ({ children }: PropsWithChildren<{}>) => {
         setLastVisitedExplorerTab({ type: 'notebook', id })
       } else if (routePattern.endsWith('/explorer/query/$id')) {
         setLastVisitedExplorerTab({ type: 'query', id })
+      } else if (routePattern.endsWith('/explorer/snippet/$id')) {
+        setLastVisitedExplorerTab({ type: 'snippet', id })
       } else if (routePattern.endsWith('/explorer/chat/$id')) {
         setLastVisitedExplorerTab({ type: 'chat', id })
       }

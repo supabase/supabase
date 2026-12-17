@@ -5394,8 +5394,27 @@ export interface LogExplorerQueryRunButtonClickedEvent {
 }
 
 export type ExplorerQueryLocation =
-  | { surface: 'query_tab'; queryId: string; notebookId?: never; cellId?: never }
-  | { surface: 'notebook_cell'; notebookId: string; cellId: string; queryId?: never }
+  | {
+      surface: 'query_tab'
+      queryId: string
+      snippetId?: never
+      notebookId?: never
+      cellId?: never
+    }
+  | {
+      surface: 'snippet_tab'
+      snippetId: string
+      queryId?: never
+      notebookId?: never
+      cellId?: never
+    }
+  | {
+      surface: 'notebook_cell'
+      notebookId: string
+      cellId: string
+      queryId?: never
+      snippetId?: never
+    }
 
 export type ExplorerQueryRunProperties = ExplorerQueryLocation & {
   runId: string

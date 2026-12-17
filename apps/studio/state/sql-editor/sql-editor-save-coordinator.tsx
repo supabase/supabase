@@ -24,6 +24,7 @@ import { contentKeys } from '@/data/content/keys'
 import { createSQLSnippetFolder } from '@/data/content/sql-folder-create-mutation'
 import { updateSQLSnippetFolder } from '@/data/content/sql-folder-update-mutation'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
+import { explorerSnippetSessionState } from '@/state/explorer-snippet-session'
 import { TabsStateContext, type Tab } from '@/state/tabs'
 
 type SaveCoordinator = Pick<SaveScheduler, 'requestSave'> & {
@@ -120,7 +121,7 @@ export function SqlEditorSaveCoordinatorProvider({ children }: PropsWithChildren
       saveModeRef.current === 'manual' &&
       hasUnsavedChanges(sqlEditorState.snippets[getSnippetIdFromTab(tab)]?.snippet.status)
 
-    return tabsStore.registerTabTypeHandler('sql', {
+    const handler: Parameters<typeof tabsStore.registerTabTypeHandler>[1] = {
       // VS Code-style unsaved-changes dot, rendered by the tabs layout.
       StatusIndicator: SqlTabStatusIndicator,
       onClose: (tab) => {
@@ -147,7 +148,22 @@ export function SqlEditorSaveCoordinatorProvider({ children }: PropsWithChildren
           },
         }
       },
+    }
+
+    // Explorer's snippet tabs edit the same store snippets, so they close the same way,
+    // and let go of the results they were holding for the tab
+    const unregisterSql = tabsStore.registerTabTypeHandler('sql', handler)
+    const unregisterSnippet = tabsStore.registerTabTypeHandler('snippet', {
+      ...handler,
+      onClose: (tab) => {
+        handler.onClose?.(tab)
+        explorerSnippetSessionState.remove({ id: getSnippetIdFromTab(tab) })
+      },
     })
+    return () => {
+      unregisterSql()
+      unregisterSnippet()
+    }
   }, [tabsStore, queryClient, setConfirmUnsavedChanges])
 
   // Warn before the tab is closed/reloaded while any snippet still has unsaved

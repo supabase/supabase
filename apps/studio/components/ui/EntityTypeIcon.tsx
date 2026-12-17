@@ -45,6 +45,7 @@ interface EntityTypeIconProps {
     | 'p'
     | 'notebook'
     | 'query'
+    | 'snippet'
     | 'chat'
     | 'explorer-home'
   size?: number
@@ -81,7 +82,8 @@ export const EntityTypeIcon = ({
     )
   }
 
-  if (type === 'sql') {
+  // Explorer only opens database snippets, so a snippet tab shares the SQL icon.
+  if (type === 'sql' || type === 'snippet') {
     return (
       <SQL_ICON
         size={size}

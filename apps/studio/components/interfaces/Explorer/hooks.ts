@@ -1,16 +1,23 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useState } from 'react'
+import { toast } from 'sonner'
 
+import { useSqlSnippetByIdQuery } from '@/data/content/content-id-query'
 import { useNotebookQuery } from '@/data/content/notebooks/notebook-query'
+import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { generateUuid } from '@/lib/api/snippets.browser'
+import { IS_PLATFORM } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
 import { useAiAssistantState, whenAiAssistantInitialized } from '@/state/ai-assistant-state'
 import { useExplorerQueryStateSnapshot } from '@/state/explorer-query'
 import { readNotebookDraft } from '@/state/notebooks/notebook-drafts'
 import { useNotebooksStateSnapshot } from '@/state/notebooks/notebooks-state'
 import { type Notebook } from '@/state/notebooks/types'
+import { wasNeverPersisted } from '@/state/sql-editor/sql-editor-lifecycle'
+import { sqlEditorState, useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
+import { TabsStateContext } from '@/state/tabs'
 import { Notebooks } from '@/types'
 
 /**
@@ -225,4 +232,72 @@ export const useCreateQuery = () => {
   }
 
   return { createQuery, projectRef: project?.ref }
+}
+
+/**
+ * Leaves a tab whose snippet or query no longer exists, the way the SQL Editor does: the
+ * stale tab and last-visited entry are dropped and Explorer reopens at its start, so a
+ * refresh never strands the user on a dead page.
+ */
+export const useLeaveMissingTab = () => {
+  const navigate = useNavigate()
+  const tabs = useContext(TabsStateContext)
+  const { setLastVisitedExplorerTab } = useDashboardHistory()
+
+  const leaveMissingTab = ({
+    projectRef,
+    tabId,
+    message,
+  }: {
+    projectRef: string
+    tabId: string
+    message: string
+  }) => {
+    if (tabs.hasTab(tabId)) tabs.removeTab(tabId)
+    setLastVisitedExplorerTab(undefined)
+    // Keyed so a repeated call for the same tab doesn't stack toasts
+    toast(message, { id: `explorer-missing-${tabId}` })
+    void navigate({ to: '/project/$ref/explorer', params: { ref: projectRef }, replace: true })
+  }
+
+  return { leaveMissingTab }
+}
+
+/**
+ * Fetches a snippet's content by id into the SQL editor store, so landing on a snippet any
+ * way other than creating it in this session still loads it. A snippet from another
+ * project is treated as missing rather than loaded into this one.
+ */
+export const useLoadSnippet = ({ id, projectRef }: { id?: string; projectRef?: string }) => {
+  const snap = useSqlEditorV2StateSnapshot()
+  const { data: project } = useSelectedProjectQuery()
+
+  const stateSnippet = id ? snap.snippets[id] : undefined
+  const snippet = stateSnippet?.projectRef === projectRef ? stateSnippet?.snippet : undefined
+
+  const { data, error, isError } = useSqlSnippetByIdQuery(
+    { projectRef, id },
+    {
+      retry: false,
+      enabled: !!id && snippet?.content === undefined && !wasNeverPersisted(snippet?.status),
+    }
+  )
+
+  const isFromOtherProject = IS_PLATFORM && !!data && !!project && data.project_id !== project.id
+  const isMissing = isError && (error.code === 404 || error.code === 400)
+  const isNotFound = (isMissing && snippet === undefined) || isFromOtherProject
+
+  const loadSnippet = useEffectEvent(() => {
+    if (projectRef && data && project && !isFromOtherProject) {
+      sqlEditorState.setSnippet(projectRef, data)
+    }
+  })
+  useEffect(() => loadSnippet(), [projectRef, data, project])
+
+  return {
+    snippet,
+    isNotFound,
+    // A failed load that isn't a missing snippet, such as a network or server error
+    error: isError && !isMissing && snippet === undefined ? error : undefined,
+  }
 }

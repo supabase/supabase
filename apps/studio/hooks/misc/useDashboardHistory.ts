@@ -3,7 +3,7 @@ import { useCallback } from 'react'
 
 import { useLocalStorageQuery } from './useLocalStorage'
 
-type ExplorerHistoryEntry = { type: 'notebook' | 'query' | 'chat'; id: string }
+type ExplorerHistoryEntry = { type: 'notebook' | 'query' | 'snippet' | 'chat'; id: string }
 type DashboardHistory = { editor?: string; sql?: string; explorer?: ExplorerHistoryEntry }
 const DEFAULT_HISTORY = { editor: undefined, sql: undefined, explorer: undefined }
 

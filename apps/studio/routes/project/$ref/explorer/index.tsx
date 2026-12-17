@@ -36,7 +36,8 @@ function ProjectExplorerPage() {
   // Redirects to the last opened Explorer tab if it still exists, otherwise falls
   // back to (and stays on) the Home tab. Existence is checked per tab type: query
   // drafts and chats are local and resolve synchronously, notebooks require the
-  // server round trip in `useLoadNotebook` above to resolve first.
+  // server round trip in `useLoadNotebook` above to resolve first, and snippets are
+  // checked by the snippet tab itself.
   const goToLastVisitedTab = useEffectEvent(() => {
     if (!projectRef) return
 
@@ -57,6 +58,16 @@ function ProjectExplorerPage() {
         setLastVisitedExplorerTab(undefined)
         activateHomeTab()
       }
+      return
+    }
+
+    // The snippet tab checks the snippet still exists and forgets it if not
+    if (lastVisited.type === 'snippet') {
+      void navigate({
+        to: '/project/$ref/explorer/snippet/$id',
+        params: { ref: projectRef, id: lastVisited.id },
+        replace: true,
+      })
       return
     }
 
