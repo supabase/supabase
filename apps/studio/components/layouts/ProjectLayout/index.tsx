@@ -44,7 +44,6 @@ import { UpgradingState } from './UpgradingState'
 import { CreateBranchModal } from '@/components/interfaces/BranchManagement/CreateBranchModal'
 import { ProjectAPIDocs } from '@/components/interfaces/ProjectAPIDocs/ProjectAPIDocs'
 import { isEligibleForFreeMicroUpgrade } from '@/components/interfaces/Support/FreeMicroUpgradeSuggestion.utils'
-import { BannerExplorer } from '@/components/ui/BannerStack/Banners/BannerExplorer'
 import { BannerFreeMicroUpgrade } from '@/components/ui/BannerStack/Banners/BannerFreeMicroUpgrade'
 import { isFreeMicroUpgradeBannerSnoozed } from '@/components/ui/BannerStack/Banners/BannerFreeMicroUpgrade.utils'
 import { BANNER_ID, useBannerStack } from '@/components/ui/BannerStack/BannerStackProvider'
@@ -155,8 +154,6 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
         computeSize: selectedProject?.infra_compute_size,
       })
 
-    const isExplorerEnabled = useFlag('explorer')
-
     const [freeMicroUpgradeBannerDismissedAt] = useLocalStorageQuery<string | null>(
       LOCAL_STORAGE_KEYS.FREE_MICRO_UPGRADE_BANNER_DISMISSED_AT(selectedProject?.ref ?? ''),
       null
@@ -172,10 +169,6 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
         }),
         false
       )
-    const [isExplorerBannerDismissed, , { isSuccess: isLocalStorageReady }] = useLocalStorageQuery(
-      LOCAL_STORAGE_KEYS.EXPLORER_BANNER_DISMISSED,
-      false
-    )
 
     const { showSidebar } = useAppStateSnapshot()
     const {
@@ -252,17 +245,6 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
       addBanner,
       dismissBanner,
     ])
-
-    useEffect(() => {
-      if (!isExplorerEnabled || !isLocalStorageReady || isExplorerBannerDismissed) return
-
-      addBanner({
-        id: 'explorer-banner',
-        priority: 2,
-        isDismissed: false,
-        content: <BannerExplorer />,
-      })
-    }, [addBanner, isExplorerEnabled, isExplorerBannerDismissed, isLocalStorageReady])
 
     const mobileSheetContentRef = useRef(mobileSheetContent)
     useLayoutEffect(() => {

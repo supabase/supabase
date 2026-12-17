@@ -37,7 +37,8 @@ describe('buildTelemetryEventRequest', () => {
     consent.value = false
     expect(
       buildTelemetryEventRequest(API_URL, {
-        action: 'explorer_banner_exposed',
+        action: 'explorer_notebook_created',
+        properties: { notebookId: 'n' },
         groups: { project: 'p', organization: 'o' },
       })
     ).toBeNull()
@@ -45,7 +46,8 @@ describe('buildTelemetryEventRequest', () => {
 
   it('sets the Explorer page title for explorer_ events only', () => {
     const explorer = buildTelemetryEventRequest(API_URL, {
-      action: 'explorer_banner_exposed',
+      action: 'explorer_notebook_created',
+      properties: { notebookId: 'n' },
       groups: { project: 'p', organization: 'o' },
     })
     const other = buildTelemetryEventRequest(API_URL, {
@@ -58,11 +60,13 @@ describe('buildTelemetryEventRequest', () => {
 
   it('drops an Unknown project, and all groups when the organization is Unknown too', () => {
     const projectOnly = buildTelemetryEventRequest(API_URL, {
-      action: 'explorer_banner_exposed',
+      action: 'explorer_notebook_created',
+      properties: { notebookId: 'n' },
       groups: { project: 'Unknown', organization: 'o' },
     })
     const both = buildTelemetryEventRequest(API_URL, {
-      action: 'explorer_banner_exposed',
+      action: 'explorer_notebook_created',
+      properties: { notebookId: 'n' },
       groups: { project: 'Unknown', organization: 'Unknown' },
     })
     expect(projectOnly?.body.groups).toEqual({ organization: 'o' })

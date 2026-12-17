@@ -2811,40 +2811,6 @@ export interface DatabaseConnectionsLiveModeClickedEvent {
 }
 
 /**
- * The Explorer feature preview banner was rendered in studio project pages, fired at most once
- * per browser per week. Acts as the weekly denominator for the banner's dismiss and CTA rates.
- *
- * @group Events
- * @source studio
- */
-export interface ExplorerBannerExposedEvent {
-  action: 'explorer_banner_exposed'
-  groups: TelemetryGroups
-}
-
-/**
- * User clicked the dismiss button on the Explorer feature preview banner in studio project pages.
- *
- * @group Events
- * @source studio
- */
-export interface ExplorerBannerDismissButtonClickedEvent {
-  action: 'explorer_banner_dismiss_button_clicked'
-  groups: TelemetryGroups
-}
-
-/**
- * User clicked the CTA button on the Explorer feature preview banner in studio project pages.
- *
- * @group Events
- * @source studio
- */
-export interface ExplorerBannerCtaButtonClickedEvent {
-  action: 'explorer_banner_cta_button_clicked'
-  groups: TelemetryGroups
-}
-
-/**
  * User clicked the Explorer sidebar nav item while on the SQL Editor page, navigating back
  * to Explorer.
  *
@@ -6374,9 +6340,6 @@ export type TelemetryEvent =
   | DatabaseConnectionsOverviewMetricCardClickedEvent
   | DatabaseConnectionsFilterUpdatedEvent
   | DatabaseConnectionsBlockerViewClickedEvent
-  | ExplorerBannerExposedEvent
-  | ExplorerBannerDismissButtonClickedEvent
-  | ExplorerBannerCtaButtonClickedEvent
   | SqlEditorBackExplorerClickedEvent
   | SessionTerminateButtonClickedEvent
   | SessionTerminateSubmittedEvent
