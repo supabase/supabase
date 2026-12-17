@@ -7,6 +7,8 @@ fragment: true
 
 <ComponentPreview name="image-demo" peekCode wide />
 
+In docs MDX, write `<Image>`. In blog MDX, write `<Img>` or a Markdown image. Each adds the frame and zoom.
+
 ## Light and dark versions
 
 To show a different image in the light and dark themes, give `src` an object with a `light` path and a `dark` path. The page shows the image for the current theme from the first paint.
@@ -34,6 +36,8 @@ export const ComputeSizeMenu = () => (
 ## Frame
 
 The `image-frame` class rounds the corners and adds a thin outline on the edge of the picture. In the dark theme, it also adds a narrow dark band inside the outline. The outline shows the edge of a screenshot on a background of the same color.
+
+In docs, use a Markdown image for a logo or an illustration that has no edge. A Markdown image has no frame.
 
 ## Zoom
 
