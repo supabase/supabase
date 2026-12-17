@@ -1,23 +1,24 @@
-import type { MouseEventHandler } from 'react'
-// End of third-party imports
-
+import { useFormState } from 'react-hook-form'
 import { Button, cn } from 'ui'
 
 interface SubmitButtonProps {
-  isSubmitting: boolean
-  userEmail: string
-  onClick?: MouseEventHandler<HTMLButtonElement>
+  isSending: boolean
+  isRelayEmail: boolean
+  userEmail: string | null | undefined
   className?: string
   descriptionClassName?: string
 }
 
 export function SubmitButton({
-  isSubmitting,
+  isSending,
+  isRelayEmail,
   userEmail,
-  onClick,
   className,
   descriptionClassName,
 }: SubmitButtonProps) {
+  const { isSubmitting } = useFormState()
+  const isPending = isSubmitting || isSending
+
   return (
     <div className={cn('flex flex-col gap-3', className)}>
       <Button
@@ -25,15 +26,21 @@ export function SubmitButton({
         type="submit"
         size="small"
         block
-        disabled={isSubmitting}
-        loading={isSubmitting}
-        onClick={onClick}
+        disabled={isPending || isRelayEmail}
+        loading={isPending}
       >
         Send support request
       </Button>
       <p className={cn('text-xs text-foreground-lighter text-balance pr-4', descriptionClassName)}>
-        We will contact you at <span className="text-foreground font-medium">{userEmail}</span>.
-        Please ensure emails from supabase.com are allowed.
+        {isRelayEmail ? (
+          'Change your primary email before sending a support request.'
+        ) : (
+          <>
+            We will contact you at{' '}
+            <span className="text-foreground font-medium">{userEmail ?? 'your email'}</span>. Please
+            ensure emails from supabase.com are allowed.
+          </>
+        )}
       </p>
     </div>
   )

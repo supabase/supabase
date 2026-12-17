@@ -2,7 +2,7 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { useConstant, useFlag } from 'common'
 import { CLIENT_LIBRARIES } from 'common/constants'
-import { type Dispatch, type MouseEventHandler } from 'react'
+import type { Dispatch } from 'react'
 import type { SubmitHandler, UseFormReturn } from 'react-hook-form'
 import { useWatch } from 'react-hook-form'
 import { DialogSectionSeparator, Form } from 'ui'
@@ -11,6 +11,7 @@ import {
   AffectedServicesSelector,
   CATEGORIES_WITHOUT_AFFECTED_SERVICES,
 } from './AffectedServicesSelector'
+import { AppleRelayWarning } from './AppleRelayWarning'
 import { AttachmentUploadDisplay, useAttachmentUpload } from './AttachmentUpload'
 import { CategoryAndSeverityInfo } from './CategoryAndSeverityInfo'
 import { ClientLibraryInfo } from './ClientLibraryInfo'
@@ -36,6 +37,7 @@ import {
   NO_ORG_MARKER,
   NO_PROJECT_MARKER,
 } from './SupportForm.utils'
+import { useSupportEmail } from './useSupportEmail'
 import { getProjectAuthConfig } from '@/data/auth/auth-config-query'
 import { useSendSupportTicketMutation } from '@/data/feedback/support-ticket-send'
 import { type OrganizationPlanID } from '@/data/organizations/organization-query'
@@ -44,7 +46,6 @@ import { useGenerateAttachmentURLsMutation } from '@/data/support/generate-attac
 import { useDeploymentCommitQuery } from '@/data/utils/deployment-commit-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { detectBrowser } from '@/lib/helpers'
-import { useProfile } from '@/lib/profile'
 
 const useIsSimplifiedForm = (slug: string, subscriptionPlanId?: OrganizationPlanID) => {
   const simplifiedSupportForm = useFlag('simplifiedSupportForm')
@@ -69,8 +70,7 @@ interface SupportFormV2Props {
 }
 
 export const SupportFormV2 = ({ form, initialError, state, dispatch }: SupportFormV2Props) => {
-  const { profile } = useProfile()
-  const respondToEmail = profile?.primary_email ?? 'your email'
+  const { profile, isRelayEmail, verifyEmail } = useSupportEmail()
 
   const [organizationSlug, projectRef, category, severity, subject, library] = useWatch({
     control: form.control,
@@ -139,6 +139,8 @@ export const SupportFormV2 = ({ form, initialError, state, dispatch }: SupportFo
       })
       return
     }
+
+    if (!(await verifyEmail())) return
 
     dispatch({ type: 'SUBMIT' })
 
@@ -209,16 +211,13 @@ export const SupportFormV2 = ({ form, initialError, state, dispatch }: SupportFo
 
   const handleFormSubmit = form.handleSubmit(onSubmit)
 
-  const handleSubmitButtonClick: MouseEventHandler<HTMLButtonElement> = (event) => {
-    handleFormSubmit(event)
-  }
-
   return (
     <Form {...form}>
-      <form id="support-form" className="flex flex-col gap-y-6">
+      <form id="support-form" onSubmit={handleFormSubmit} className="flex flex-col gap-y-6">
         <h3 className="px-6 text-xl">How can we help?</h3>
 
         <div className="px-6 flex flex-col gap-y-8">
+          {isRelayEmail && <AppleRelayWarning />}
           <OrganizationSelector form={form} orgSlug={organizationSlug} />
           <ProjectAndPlanInfo
             form={form}
@@ -268,9 +267,9 @@ export const SupportFormV2 = ({ form, initialError, state, dispatch }: SupportFo
 
         <div className="px-6 pt-2">
           <SubmitButton
-            isSubmitting={state.type === 'submitting'}
-            userEmail={respondToEmail}
-            onClick={handleSubmitButtonClick}
+            isSending={state.type === 'submitting'}
+            isRelayEmail={isRelayEmail}
+            userEmail={profile?.primary_email}
           />
         </div>
       </form>

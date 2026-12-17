@@ -2,7 +2,7 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { useConstant, useFlag } from 'common'
 import { CLIENT_LIBRARIES } from 'common/constants'
-import { type Dispatch, type MouseEventHandler } from 'react'
+import type { Dispatch } from 'react'
 import type { SubmitHandler, UseFormReturn } from 'react-hook-form'
 import { useWatch } from 'react-hook-form'
 import { Form, Separator } from 'ui'
@@ -12,6 +12,7 @@ import {
   AffectedServicesSelector,
   CATEGORIES_WITHOUT_AFFECTED_SERVICES,
 } from './AffectedServicesSelector'
+import { AppleRelayWarning } from './AppleRelayWarning'
 import { AttachmentUploadDisplay, useAttachmentUpload } from './AttachmentUpload'
 import { CategoryAndSeverityInfo } from './CategoryAndSeverityInfo'
 import { ClientLibraryInfo } from './ClientLibraryInfo'
@@ -39,6 +40,7 @@ import {
   scrollToRequiredField,
 } from './SupportForm.utils'
 import { SupportFormDirectEmailContent } from './SupportFormDirectEmailInfo'
+import { useSupportEmail } from './useSupportEmail'
 import { getProjectAuthConfig } from '@/data/auth/auth-config-query'
 import { useSendSupportTicketMutation } from '@/data/feedback/support-ticket-send'
 import { type OrganizationPlanID } from '@/data/organizations/organization-query'
@@ -47,7 +49,6 @@ import { useGenerateAttachmentURLsMutation } from '@/data/support/generate-attac
 import { useDeploymentCommitQuery } from '@/data/utils/deployment-commit-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { detectBrowser } from '@/lib/helpers'
-import { useProfile } from '@/lib/profile'
 
 const useIsSimplifiedForm = (slug: string, subscriptionPlanId?: OrganizationPlanID) => {
   const simplifiedSupportForm = useFlag('simplifiedSupportForm')
@@ -79,8 +80,7 @@ export const SupportFormV3 = ({
   dispatch,
   selectedProjectRef,
 }: SupportFormV3Props) => {
-  const { profile } = useProfile()
-  const respondToEmail = profile?.primary_email ?? 'your email'
+  const { profile, isRelayEmail, verifyEmail } = useSupportEmail()
 
   const [organizationSlug, projectRef, category, severity, subject, library] = useWatch({
     control: form.control,
@@ -153,6 +153,8 @@ export const SupportFormV3 = ({
       requestAnimationFrame(() => scrollToRequiredField('support-form', 'library'))
       return
     }
+
+    if (!(await verifyEmail())) return
 
     dispatch({ type: 'SUBMIT' })
 
@@ -230,10 +232,6 @@ export const SupportFormV3 = ({
     scrollToRequiredField('support-form', Object.keys(errors)[0])
   })
 
-  const handleSubmitButtonClick: MouseEventHandler<HTMLButtonElement> = (event) => {
-    handleFormSubmit(event)
-  }
-
   const showPlanExpectationInfo =
     !!selectedOrgSlug &&
     subscriptionPlanId !== 'enterprise' &&
@@ -243,8 +241,9 @@ export const SupportFormV3 = ({
 
   return (
     <Form {...form}>
-      <form id="support-form" className="flex min-h-full flex-col">
+      <form id="support-form" onSubmit={handleFormSubmit} className="flex min-h-full flex-col">
         <div className="flex flex-col gap-y-6">
+          {isRelayEmail && <AppleRelayWarning />}
           <OrganizationSelector form={form} orgSlug={organizationSlug} />
           <ProjectAndPlanInfo
             form={form}
@@ -302,9 +301,9 @@ export const SupportFormV3 = ({
 
         <div className="sticky bottom-0 z-10 -mx-5 mt-6 border-t bg-panel-footer-light px-5 py-4">
           <SubmitButton
-            isSubmitting={state.type === 'submitting'}
-            userEmail={respondToEmail}
-            onClick={handleSubmitButtonClick}
+            isSending={state.type === 'submitting'}
+            isRelayEmail={isRelayEmail}
+            userEmail={profile?.primary_email}
             descriptionClassName="pr-0"
           />
         </div>
