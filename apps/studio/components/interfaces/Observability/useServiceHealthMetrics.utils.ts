@@ -102,3 +102,29 @@ export const calculateAggregatedMetrics = (
     overallSuccessRate,
   }
 }
+
+export const getSixHourBucketStart = (timestamp: string): string => {
+  const date = dayjs.utc(timestamp)
+  return date
+    .startOf('day')
+    .add(Math.floor(date.hour() / 6) * 6, 'hour')
+    .toISOString()
+}
+
+export const aggregateSixHourBuckets = (rows: LogsBarChartDatum[]): LogsBarChartDatum[] => {
+  const buckets = new Map<string, LogsBarChartDatum>()
+  for (const row of rows) {
+    const timestamp = getSixHourBucketStart(row.timestamp)
+    const bucket = buckets.get(timestamp) ?? {
+      timestamp,
+      ok_count: 0,
+      warning_count: 0,
+      error_count: 0,
+    }
+    bucket.ok_count += row.ok_count
+    bucket.warning_count += row.warning_count
+    bucket.error_count += row.error_count
+    buckets.set(timestamp, bucket)
+  }
+  return Array.from(buckets.values())
+}

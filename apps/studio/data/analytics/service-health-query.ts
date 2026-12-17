@@ -1,6 +1,10 @@
+import type { operations } from 'api-types'
+
 import { get, handleError } from '@/data/fetchers'
 
-export type ServiceHealthGranularity = 'day' | 'hour' | 'minute'
+export type ServiceHealthGranularity = NonNullable<
+  operations['UsageApiController_getProjectServiceHealth']['parameters']['query']['granularity']
+>
 
 export type ServiceHealthServiceData = {
   error: number

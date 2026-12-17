@@ -12,6 +12,11 @@ export type LogsBarChartDatum = {
 
 export type ChartIntervalKey = '1hr' | '1day' | '7day'
 
+export const getServiceHealthDateTimeFormat = (
+  interval: ChartIntervalKey,
+  format = 'MMM D, ha'
+): string => (interval === '7day' ? 'MMM D, ha' : format)
+
 export const sumTotal = (data: LogsBarChartDatum[]): number =>
   data.reduce((acc, r) => acc + r.ok_count + r.warning_count + r.error_count, 0)
 
@@ -75,9 +80,9 @@ export const getBucketLogRange = (
   timestamp: string,
   interval: ChartIntervalKey
 ): { start: string; end: string } => {
-  const unit = interval === '1hr' ? 'minute' : interval === '1day' ? 'hour' : 'day'
+  const bucketDurationMinutes = { '1hr': 1, '1day': 60, '7day': 360 }[interval]
   return {
     start: timestamp,
-    end: dayjs.utc(timestamp).add(1, unit).toISOString(),
+    end: dayjs.utc(timestamp).add(bucketDurationMinutes, 'minute').toISOString(),
   }
 }
