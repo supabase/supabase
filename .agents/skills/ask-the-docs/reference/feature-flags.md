@@ -64,4 +64,3 @@ To test a nav variant, override the nav constants for that variant and select th
 - `../../telemetry-standards/SKILL.md`, section "Feature Flag Measurement". It describes Studio patterns (`usePHFlag`). Use it for measurement ideas, not as a docs hook template.
 - `../../dev-toolbar-review/SKILL.md` for the override cookies and environment guards.
 - PMs: see `pm-the-docs`. Docs engineering owns creating and ramping PostHog flags. Contributors without Supabase access follow the OSS path in `pm-the-docs`.
-- Example (2026): the IA nav experiment, flag `docs-ia-mvp-v1`, ran in `features/IaNav/` until the new nav shipped. Its variant hook, pre-paint script, and forced-variant routes are in the git history before DOCS-1961.
