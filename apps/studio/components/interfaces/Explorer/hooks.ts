@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { toast } from 'sonner'
 
+import { useHasSnippets } from './useHasSnippets'
 import { generateSnippetTitle } from '@/components/interfaces/SQLEditor/SQLEditor.constants'
 import { createSqlSnippetSkeletonV2 } from '@/components/interfaces/SQLEditor/SQLEditor.utils'
 import { useSqlSnippetByIdQuery } from '@/data/content/content-id-query'
@@ -17,7 +18,11 @@ import { generateUuid } from '@/lib/api/snippets.browser'
 import { IS_PLATFORM } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
 import { useAiAssistantState, whenAiAssistantInitialized } from '@/state/ai-assistant-state'
-import { useExplorerQueryStateSnapshot } from '@/state/explorer-query'
+import {
+  DEFAULT_QUERY_NAME,
+  explorerQueryState,
+  useExplorerQueryStateSnapshot,
+} from '@/state/explorer-query'
 import {
   explorerSnippetSessionState,
   type ExplorerSnippetSession,
@@ -28,7 +33,7 @@ import { type Notebook } from '@/state/notebooks/types'
 import { wasNeverPersisted } from '@/state/sql-editor/sql-editor-lifecycle'
 import { useSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { sqlEditorState, useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
-import { TabsStateContext } from '@/state/tabs'
+import { createTabId, TabsStateContext } from '@/state/tabs'
 import { Notebooks } from '@/types'
 
 /**
@@ -371,4 +376,45 @@ export const useCreateSnippet = () => {
   }
 
   return { createSnippet, canCreateSnippet }
+}
+
+/**
+ * Turns a local database query draft into a saved SQL snippet and swaps its tab for the
+ * snippet's, carrying the last result and run settings over so nothing on screen is lost.
+ */
+export const useSaveQueryAsSnippet = () => {
+  const { data: project } = useSelectedProjectQuery()
+  const { createSnippet, canCreateSnippet } = useCreateSnippet()
+  const { hasSnippets } = useHasSnippets()
+  const tabs = useContext(TabsStateContext)
+
+  const saveQueryAsSnippet = async ({ queryId }: { queryId: string }) => {
+    if (!project) return console.error('Project is required')
+
+    const draft = explorerQueryState.drafts[queryId]
+    if (draft?._tag !== 'database') return
+
+    const snippetId = await createSnippet({
+      // An unnamed draft's placeholder name says nothing as a snippet name
+      name: draft.name === DEFAULT_QUERY_NAME ? undefined : draft.name,
+      sql: draft.uncheckedSql,
+      session: {
+        result: explorerQueryState.results[queryId],
+        display: { view: draft.view, chart: draft.chart },
+        rowLimit: draft.rowLimit,
+        databaseIdentifier: draft.database_identifier,
+        role: draft.role,
+      },
+      shouldSave: true,
+      replace: true,
+    })
+    if (!snippetId) return
+
+    // The draft goes only once the snippet's tab has replaced it on screen
+    tabs.removeTab(createTabId('query', { id: queryId }))
+    explorerQueryState.removeDraft({ id: queryId, projectRef: project.ref })
+  }
+
+  // A project without snippets keeps its queries in notebooks instead of starting on snippets
+  return { saveQueryAsSnippet, canSaveAsSnippet: canCreateSnippet && hasSnippets }
 }

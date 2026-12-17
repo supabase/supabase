@@ -2,11 +2,13 @@ import { QueryClient } from '@tanstack/react-query'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LOCAL_STORAGE_KEYS } from 'common'
+import { HttpResponse } from 'msw'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ExplorerHomeTab } from '../ExplorerHomeTab'
 import { customRender } from '@/tests/lib/custom-render'
+import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
 const { createQuery, project } = vi.hoisted(() => ({
@@ -87,6 +89,42 @@ describe('Explorer home onboarding', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('button', { name: 'Back' }))
     expect(screen.getByRole('heading', { name: 'Welcome to Explorer' })).toBeVisible()
+  })
+
+  // Someone arriving from the SQL Editor needs to know their snippets came with them
+  it('tells a project with snippets that they are in Explorer too', async () => {
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref/content/count',
+      response: { favorites: 0, private: 2, shared: 0 },
+    })
+    const user = userEvent.setup()
+    renderHome()
+    await screen.findByRole('heading', { name: 'Welcome to Explorer' })
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText(/Your snippets are here too/)).toBeVisible()
+  })
+
+  // Showing onboarding retries a failed snippet count; that retry must not send the page
+  // back to its loading state, which would unmount onboarding and repeat forever
+  it('stays on onboarding when snippets cannot be counted', async () => {
+    let countRequests = 0
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref/content/count',
+      response: () => {
+        countRequests += 1
+        return HttpResponse.json<APIErrorBody>({ message: 'Failed' }, { status: 500 })
+      },
+    })
+    const user = userEvent.setup()
+    renderHome()
+    await screen.findByRole('heading', { name: 'Welcome to Explorer' })
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(screen.getByRole('heading', { name: 'Run SQL' })).toBeVisible()
+    expect(screen.queryByText(/Your snippets are here too/)).not.toBeInTheDocument()
+    expect(countRequests).toBeLessThanOrEqual(2)
   })
 
   it('opens a query when onboarding is skipped and the saved preference is a query', async () => {

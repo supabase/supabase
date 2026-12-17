@@ -1,10 +1,9 @@
-import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Button } from 'ui'
+import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { ExplorerQueryMoreMenu } from './ExplorerQueryMoreMenu'
-import { ExplorerTabLoading, ExplorerTabPlaceholder } from './ExplorerTabPlaceholder'
+import { ExplorerTabLoading } from './ExplorerTabPlaceholder'
+import { useLeaveMissingTab, useSaveQueryAsSnippet } from './hooks'
 import { QueryEditor, type ExplorerQueryModel, type QueryEditorHandle } from './QueryEditor'
 import { SaveQueryDropdown } from './SaveQueryDropdown'
 import { type QueryDisplay, type QueryResult } from './types'
@@ -19,10 +18,11 @@ import { createTabId, TabsStateContext } from '@/state/tabs'
 
 /** Query-tab lifecycle adapter around the shared QueryEditor. */
 export const ExplorerQueryTab = () => {
-  const navigate = useNavigate()
   const { id, ref } = useParams()
   const tabs = useContext(TabsStateContext)
   const querySnap = useExplorerQueryStateSnapshot()
+  const { saveQueryAsSnippet, canSaveAsSnippet } = useSaveQueryAsSnippet()
+  const { leaveMissingTab } = useLeaveMissingTab()
 
   const queryEditorRef = useRef<QueryEditorHandle>(null)
 
@@ -45,13 +45,24 @@ export const ExplorerQueryTab = () => {
     )
   )
 
-  useEffect(() => {
+  const restoreDraft = useEffectEvent(() => {
     if (!id || !ref) return
 
     setShowQuery(true)
-    explorerQueryState.restoreDraft({ id, projectRef: ref })
+    const wasFound = explorerQueryState.restoreDraft({ id, projectRef: ref })
     setRestoredQueryKey(`${ref}:${id}`)
-  }, [id, ref])
+
+    // Only a draft that is missing on arrival counts. One that goes away later is being
+    // closed, and its tab already knows where to go next.
+    if (!wasFound) {
+      leaveMissingTab({
+        projectRef: ref,
+        tabId: createTabId('query', { id }),
+        message: 'The query you were trying to open is no longer saved in this browser',
+      })
+    }
+  })
+  useEffect(() => restoreDraft(), [id, ref])
 
   useEffect(() => {
     if (!id || !isDraftReady || !draft?.pendingAutoRun) return
@@ -64,23 +75,7 @@ export const ExplorerQueryTab = () => {
     return <ExplorerTabLoading label="Loading query" />
   }
 
-  if (!id || !draft) {
-    return (
-      <ExplorerTabPlaceholder
-        title="Query draft not found"
-        description="This local draft may have been closed or cleared from this browser."
-      >
-        <Button
-          variant="primary"
-          onClick={() => {
-            if (ref) void navigate({ to: '/project/$ref/explorer', params: { ref } })
-          }}
-        >
-          Back to Explorer
-        </Button>
-      </ExplorerTabPlaceholder>
-    )
-  }
+  if (!id || !draft) return <ExplorerTabLoading label="Loading query" />
 
   const display: QueryDisplay = {
     view: draft.view,
@@ -146,6 +141,11 @@ export const ExplorerQueryTab = () => {
           <SaveQueryDropdown
             query={{ title: draft.name, sql: draft.uncheckedSql }}
             source={toQuerySourceBinding(draft)}
+            onSaveAsSnippet={
+              draft._tag === 'database' && canSaveAsSnippet
+                ? () => saveQueryAsSnippet({ queryId: id })
+                : undefined
+            }
           />
           <ExplorerQueryMoreMenu onPrettify={() => queryEditorRef.current?.prettify()} />
         </>

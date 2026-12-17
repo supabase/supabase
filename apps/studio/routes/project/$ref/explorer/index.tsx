@@ -114,12 +114,9 @@ function ProjectExplorerPage() {
     isNotebookNotFound,
   ])
 
-  const isCheckingLastTab =
-    !projectRef ||
-    !isHistoryLoaded ||
-    (lastVisited?.type === 'chat' && !aiAssistant.isInitialized) ||
-    (lastVisited?.type === 'notebook' && isNotebookLoading)
-
-  if (isCheckingLastTab) return <ExplorerHomeLoading />
+  // The start page waits until there is no last tab left to go to. It can open a new query
+  // as soon as it renders, which would otherwise race the redirect above and leave a stray
+  // query tab behind on every visit.
+  if (!projectRef || !isHistoryLoaded || lastVisited) return <ExplorerHomeLoading />
   return <ExplorerHomeTab />
 }

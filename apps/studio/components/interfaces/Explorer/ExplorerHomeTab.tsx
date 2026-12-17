@@ -7,14 +7,14 @@ import { isSqlStatement } from './ExplorerHomeTab.utils'
 import { ExplorerOnboarding } from './ExplorerOnboarding'
 import { useCreateChat, useCreateNotebook, useCreateQuery } from './hooks'
 import { NOTEBOOK_TEMPLATES } from './templates'
-import { useExplorerPreferences } from '@/components/interfaces/Account/Preferences/useExplorerPreferences'
+import { useExplorerHome } from './useExplorerHome'
 import { ActionCard } from '@/components/layouts/Tabs/ActionCard'
 import { CHAT_TEMPLATES } from '@/components/ui/AIAssistantPanel/AIAssistant.prompts'
 import { AssistantAgentHarnessFooter } from '@/components/ui/AIAssistantPanel/AssistantAgentHarnessFooter'
 import { AssistantChatForm } from '@/components/ui/AIAssistantPanel/AssistantChatForm'
 
 export const ExplorerHomeTab = () => {
-  const { home, hasCompletedOnboarding, isReady } = useExplorerPreferences()
+  const { home, hasCompletedOnboarding, isReady } = useExplorerHome()
 
   if (!isReady) return <ExplorerHomeLoading />
   if (!hasCompletedOnboarding) return <ExplorerOnboarding />

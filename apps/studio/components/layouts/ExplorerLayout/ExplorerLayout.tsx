@@ -27,7 +27,6 @@ import { ExplorerNavSnippets } from './ExplorerNavSnippets'
 import { ExplorerPreferencesDropdown } from './ExplorerPreferencesDropdown'
 import { ExplorerProvider } from './ExplorerProvider'
 import { ExplorerSnippetFilter } from './ExplorerSnippetFilter'
-import { useExplorerPreferences } from '@/components/interfaces/Account/Preferences/useExplorerPreferences'
 import { ExplorerNotebookTabCoordinator } from '@/components/interfaces/Explorer/ExplorerNotebookTabCoordinator'
 import { ExplorerQueryTabCoordinator } from '@/components/interfaces/Explorer/ExplorerQueryTabCoordinator'
 import {
@@ -35,6 +34,7 @@ import {
   useCreateNotebook,
   useCreateQuery,
 } from '@/components/interfaces/Explorer/hooks'
+import { useExplorerHome } from '@/components/interfaces/Explorer/useExplorerHome'
 import { useHasSnippets } from '@/components/interfaces/Explorer/useHasSnippets'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
 import {
@@ -53,7 +53,7 @@ export interface ExplorerLayoutProps extends ComponentProps<typeof ProjectLayout
 export const ExplorerLayout = ({ browserTitle, children, title }: ExplorerLayoutProps) => {
   const tabs = useTabsStateSnapshot()
   const { setLastVisitedExplorerTab } = useDashboardHistory()
-  const { home, hasCompletedOnboarding, isReady } = useExplorerPreferences()
+  const { home, hasCompletedOnboarding, isReady } = useExplorerHome()
   const shouldShowHomeTab = isReady && (!hasCompletedOnboarding || home === 'home')
 
   const { hasSnippets } = useHasSnippets()

@@ -8,12 +8,15 @@ import {
   RunSqlWireframe,
   WelcomeWireframe,
 } from './ExplorerOnboardingWireframes'
+import { useHasSnippets } from './useHasSnippets'
 import { useExplorerPreferences } from '@/components/interfaces/Account/Preferences/useExplorerPreferences'
 
 const ONBOARDING_STEPS: Array<{
   Wireframe: ComponentType
   title: string
   description: string
+  /** Shown instead of `description` in a project that already has SQL snippets. */
+  descriptionWithSnippets?: string
   isPreview?: boolean
 }> = [
   {
@@ -28,12 +31,14 @@ const ONBOARDING_STEPS: Array<{
     title: 'Run SQL',
     description:
       'Run any SQL on your database, just like in the SQL Editor. You can also query your logs and chart the results.',
+    descriptionWithSnippets:
+      'Run any SQL on your database, just like in the SQL Editor. Your snippets are here too, and you can query your logs and chart the results.',
   },
   {
     Wireframe: NotebooksWireframe,
     title: 'Notebooks',
     description:
-      'Snippets have evolved into notebooks. Combine multiple queries with markdown notes for you, your team, or Assistant to run later.',
+      'Combine multiple queries with markdown notes for you, your team, or Assistant to run later.',
   },
   {
     Wireframe: ChatWireframe,
@@ -45,12 +50,15 @@ const ONBOARDING_STEPS: Array<{
 
 export const ExplorerOnboarding = () => {
   const { completeOnboarding, isReady } = useExplorerPreferences()
+  const { hasSnippets } = useHasSnippets()
   const [stepIndex, setStepIndex] = useState(0)
 
   const step = ONBOARDING_STEPS[stepIndex]
   const isFirstStep = stepIndex === 0
   const isLastStep = stepIndex === ONBOARDING_STEPS.length - 1
   const { Wireframe } = step
+  const description =
+    hasSnippets && step.descriptionWithSnippets ? step.descriptionWithSnippets : step.description
 
   return (
     <div className="flex h-full min-h-0 flex-col items-center overflow-y-auto bg-surface-100 px-6">
@@ -62,7 +70,7 @@ export const ExplorerOnboarding = () => {
               <h1 className="heading-section">{step.title}</h1>
               {step.isPreview && <Badge variant="default">Preview</Badge>}
             </div>
-            <p className="text-base leading-relaxed text-foreground-light">{step.description}</p>
+            <p className="text-base leading-relaxed text-foreground-light">{description}</p>
           </div>
         </div>
 

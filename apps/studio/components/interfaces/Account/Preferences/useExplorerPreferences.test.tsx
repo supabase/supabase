@@ -30,10 +30,10 @@ beforeEach(() => {
 afterEach(() => localStorage.clear())
 
 describe('useExplorerPreferences', () => {
-  it('defaults to the start page with onboarding incomplete', async () => {
+  it('leaves the start page unchosen with onboarding incomplete', async () => {
     const { result } = renderPreferences()
     await waitFor(() => expect(result.current.isReady).toBe(true))
-    expect(result.current.home).toBe('home')
+    expect(result.current.home).toBeUndefined()
     expect(result.current.hasCompletedOnboarding).toBe(false)
   })
 
@@ -68,13 +68,13 @@ describe('useExplorerPreferences', () => {
       first.result.current.setHome('query')
       first.result.current.completeOnboarding()
     })
-    expect(second.result.current.home).toBe('home')
+    expect(second.result.current.home).toBeUndefined()
     expect(second.result.current.hasCompletedOnboarding).toBe(false)
     act(() => second.result.current.completeOnboarding())
 
     expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual({
       '1': { home: 'query', hasCompletedOnboarding: true },
-      '2': { home: 'home', hasCompletedOnboarding: true },
+      '2': { hasCompletedOnboarding: true },
     })
   })
 
@@ -116,11 +116,11 @@ describe('useExplorerPreferences', () => {
     localStorage.setItem(storageKey, stored)
     const { result } = renderPreferences()
     await waitFor(() => expect(result.current.isReady).toBe(true))
-    expect(result.current.home).toBe('home')
+    expect(result.current.home).toBeUndefined()
     expect(result.current.hasCompletedOnboarding).toBe(false)
     act(() => result.current.completeOnboarding())
     expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual({
-      '1': { home: 'home', hasCompletedOnboarding: true },
+      '1': { hasCompletedOnboarding: true },
     })
   })
 
