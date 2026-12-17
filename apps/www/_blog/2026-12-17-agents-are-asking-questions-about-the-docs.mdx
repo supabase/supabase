@@ -44,7 +44,7 @@ Three changes made it possible:
      }}
    />
 
-   _The agent finishes its task, drafts a report, and asks once. Nothing is sent until its human says yes._
+   _The agent finishes its task, drafts a report, and asks its human once before it sends it._
 
 3. [supabase/evals#496](https://github.com/supabase/evals/pull/496) tests this behavior. One eval passes when the agent drafts a report on an outdated page and asks before sending; a control eval fails if the agent reports a correct page.
 
