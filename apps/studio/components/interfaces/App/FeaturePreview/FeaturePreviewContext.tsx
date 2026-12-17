@@ -189,6 +189,13 @@ export const useIsTracesEnabled = () => {
   return isTracesEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_TRACES]
 }
 
+/** Two gates: the ConfigCat kill switch and the user's opt-in. */
+export const useIsLogVolumeControlEnabled = () => {
+  const { flags } = useFeaturePreviewContext()
+  const isLogVolumeControlsEnabled = useFlag('enableLogVolumeControls')
+  return isLogVolumeControlsEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_LOG_VOLUME_CONTROL]
+}
+
 export const useFeaturePreviewModal = () => {
   const featurePreviews = useFeaturePreviews()
   const [featurePreviewModal, setFeaturePreviewModal] = useQueryState('featurePreviewModal')

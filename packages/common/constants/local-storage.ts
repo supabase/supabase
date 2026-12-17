@@ -37,6 +37,7 @@ export const LOCAL_STORAGE_KEYS = {
   UI_PREVIEW_PIPELINE_CREATION: 'supabase-ui-pipeline-creation',
   UI_PREVIEW_STORAGE_VERSIONING: 'supabase-ui-storage-versioning',
   UI_PREVIEW_TRACES: 'supabase-ui-traces',
+  UI_PREVIEW_LOG_VOLUME_CONTROL: 'supabase-ui-log-volume-control',
 
   AI_ASSISTANT_MCP_OPT_IN: 'ai-assistant-mcp-opt-in',
 

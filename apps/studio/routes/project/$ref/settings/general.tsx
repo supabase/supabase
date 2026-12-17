@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useFlag } from 'common'
+import { IS_PLATFORM } from 'common'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -9,6 +9,7 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 
+import { useIsLogVolumeControlEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { subscriptionHasHipaaAddon } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
 import { CollationSection } from '@/components/interfaces/Database/Collation/CollationSection'
 import { ComplianceConfig } from '@/components/interfaces/Settings/General/ComplianceConfig/ProjectComplianceMode'
@@ -43,7 +44,7 @@ function ProjectSettings() {
     { enabled: IS_PLATFORM }
   )
   const hasHipaaAddon = subscriptionHasHipaaAddon(subscription)
-  const isLogVolumeControlsEnabled = useFlag('enableLogVolumeControls')
+  const isLogVolumeControlsEnabled = useIsLogVolumeControlEnabled()
 
   return (
     <>
