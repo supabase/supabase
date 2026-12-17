@@ -54,11 +54,11 @@ export function DataTableFilterCheckbox<TData>({
 
   const Component = component
 
+  const sidebarOptions = options?.filter((option) => !option.isHiddenInSidebar) ?? []
   // filter out the options based on the input value
-  const filterOptions =
-    options?.filter(
-      (option) => inputValue === '' || option.label.toLowerCase().includes(inputValue.toLowerCase())
-    ) || []
+  const filterOptions = sidebarOptions.filter(
+    (option) => inputValue === '' || option.label.toLowerCase().includes(inputValue.toLowerCase())
+  )
 
   // Column filter values are always the wrapped `{ operator, values }` shape.
   const filters = isLogsFilterColumnValue(filterValue) ? filterValue.values : []
@@ -87,7 +87,7 @@ export function DataTableFilterCheckbox<TData>({
   if (isLoading && !filterOptions?.length) return <DataTableFilterCheckboxLoader />
 
   // Show empty state when no original options are available (not due to search filtering)
-  if (!options?.length)
+  if (!sidebarOptions.length)
     return (
       <div className="flex items-center justify-center px-2 py-4 text-center border border-border rounded-sm">
         <p className="text-xs text-foreground-light">No options available</p>
@@ -96,7 +96,7 @@ export function DataTableFilterCheckbox<TData>({
 
   return (
     <div className="grid gap-2">
-      {options && options.length > 4 ? (
+      {sidebarOptions.length > 4 ? (
         <InputWithAddons
           placeholder="Search"
           leading={<SearchIcon size={14} className="text-foreground-lighter" />}

@@ -70,6 +70,7 @@ import {
   useFilterSearchSync,
   useLiveMode,
   useLogsTableColumns,
+  useReadReplicaFilterOptions,
   useResetFocus,
 } from './UnifiedLogs.hooks'
 import { isUserFilterUnreachable } from './UnifiedLogs.queries'
@@ -154,6 +155,7 @@ export const UnifiedLogs = ({
   useResetFocus()
 
   const { ref: projectRef } = useParams()
+  const readReplicaOptions = useReadReplicaFilterOptions(projectRef)
   const useOtel = useUnifiedLogsBackend()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const orgSlug = selectedOrganization?.slug
@@ -474,12 +476,15 @@ export const UnifiedLogs = ({
       defaultFilterFields.filter(
         (field) =>
           isOfferedFilter(field.value, offeredFilters) &&
-          (field.value !== 'pipeline_id' || canFilterByPipeline)
+          (field.value !== 'pipeline_id' || canFilterByPipeline) &&
+          // Replica rows are only tagged on the ClickHouse backend
+          (field.value !== 'database' || (useOtel && readReplicaOptions.length > 0))
       ),
       queryLogTypeVisibility
     )
 
     return gatedFields.map((field) => {
+      if (field.value === 'database') return { ...field, options: readReplicaOptions }
       if (field.value === 'level' && isPipelinesLogsView) {
         return {
           ...field,
@@ -513,7 +518,14 @@ export const UnifiedLogs = ({
 
       return { ...field, options }
     })
-  }, [facets, offeredFilters, queryLogTypeVisibility, isPipelinesLogsView])
+  }, [
+    facets,
+    offeredFilters,
+    queryLogTypeVisibility,
+    isPipelinesLogsView,
+    useOtel,
+    readReplicaOptions,
+  ])
 
   const filterableNames = useMemo(
     () => new Set(filterFields.map((field) => field.value)),

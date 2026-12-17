@@ -106,6 +106,7 @@ const LOG_TYPE_EXPR: SafeLogSqlFragment = safeSql`CASE
       WHEN source = 'storage_logs' THEN 'storage'
       WHEN source = 'edge_logs' THEN 'edge'
       WHEN source = 'postgres_logs' THEN 'postgres'
+      WHEN source = 'pg_upgrade_logs' THEN 'pg_upgrade'
       WHEN source = 'function_edge_logs' THEN 'edge function'
       WHEN source = 'function_logs' THEN 'edge function runtime'
       WHEN source = 'auth_logs' THEN 'auth'
@@ -198,6 +199,16 @@ const translateFilter = (
   switch (key) {
     case 'pipeline_id':
       return safeSql`(source = 'etl_replication_logs' AND ${PIPELINE_ID_OTEL_SQL} ${inOp} ${inList(values)})`
+    case 'database': {
+      // Read replica rows carry the replica's identifier. Pooler rows carry it as a prefix of
+      // `project` instead, which is how the old per-service log pages filter them.
+      const matches = values.map(
+        (v) =>
+          safeSql`(log_attributes['identifier'] = ${lit(v)} OR (source = 'supavisor_logs' AND log_attributes['project'] LIKE ${lit(v + '%')}))`
+      )
+      const anyMatch = safeSql`(${joinSqlFragments(matches, ' OR ')})`
+      return isNeq ? safeSql`NOT ${anyMatch}` : anyMatch
+    }
     case 'log_type': {
       const branches = values.map((t) => {
         const condition = LOG_TYPE_CONDITION[t] ?? safeSql`source = ${lit(t)}`

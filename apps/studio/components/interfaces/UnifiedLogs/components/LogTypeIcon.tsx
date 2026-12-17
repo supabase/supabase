@@ -2,6 +2,7 @@ import { Auth, Compute, EdgeFunctions, Realtime, Storage } from 'icons'
 import {
   BoxIcon,
   CableIcon,
+  CircleArrowUpIcon,
   Code2Icon,
   DatabaseIcon,
   NetworkIcon,
@@ -29,6 +30,7 @@ const ICON_MAP = new Map<string, IconComponent>([
   ['edge function', EdgeFunctions],
   ['edge function runtime', TerminalIcon],
   ['postgres', DatabaseIcon],
+  ['pg_upgrade', CircleArrowUpIcon],
   ['storage', Storage],
   ['realtime', Realtime],
   ['supavisor', CableIcon],

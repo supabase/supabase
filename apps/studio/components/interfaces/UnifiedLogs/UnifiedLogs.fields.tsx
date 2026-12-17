@@ -25,6 +25,8 @@ export const filterFields = [
     options: Object.entries(LOG_TYPES_LABELS).map(([value, label]) => ({
       label,
       value,
+      // Only needed while a Postgres upgrade runs, so it's filter bar only
+      isHiddenInSidebar: value === 'pg_upgrade',
       options:
         // [Joshen] Nested options are treated as just boolean toggles atm for simplicity
         // Refer to DataTableFilterCheckbox for their logic
@@ -134,6 +136,14 @@ export const filterFields = [
     options: [],
     hasDynamicOptions: true,
     hasAsyncSearch: true,
+  },
+  {
+    // Options are the project's read replicas, filled in by UnifiedLogs; hidden when it has none
+    label: 'Read replica',
+    value: 'database',
+    type: 'checkbox',
+    defaultOpen: false,
+    options: [],
   },
   {
     label: 'Event message',

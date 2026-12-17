@@ -397,6 +397,38 @@ describe('UnifiedLogs', () => {
     }
   )
 
+  it('keeps Postgres upgrade out of the sidebar but shows and applies it from the filter bar', async () => {
+    const rowQueries: string[] = []
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+      response: async ({ request }) => {
+        const { sql } = z.object({ sql: z.string() }).parse(await request.json())
+        rowQueries.push(sql)
+        return HttpResponse.json<AnalyticsResponse>({ result: [] })
+      },
+    })
+    customRender(
+      <FeatureFlagContext.Provider
+        value={{ configcat: { otelUnifiedLogs: true }, posthog: {}, hasLoaded: true }}
+      >
+        <UnifiedLogs />
+      </FeatureFlagContext.Provider>,
+      { nuqs: { hasMemory: true, searchParams: '?filter=log_type:eq:pg_upgrade' } }
+    )
+
+    expect(await screen.findByText('No results found', {}, { timeout: 5_000 })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /^Postgres\b/ })).not.toBeChecked()
+    expect(screen.queryByRole('checkbox', { name: /Postgres upgrade/ })).not.toBeInTheDocument()
+    const value = screen.getByLabelText('Value for Log Type')
+    expect(value).toHaveValue('pg_upgrade')
+    const user = userEvent.setup()
+    await user.click(value)
+    await user.clear(value)
+    expect(await screen.findByRole('option', { name: /Postgres upgrade/ })).toBeVisible()
+    expect(rowQueries.some((sql) => sql.includes("source = 'pg_upgrade_logs'"))).toBe(true)
+  }, 15_000)
+
   it('hides Pipelines logs for projects without a replication source', async () => {
     addAPIMock({
       method: 'post',
