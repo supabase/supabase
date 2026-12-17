@@ -1,7 +1,7 @@
 clispec: '001'
 info:
   id: cli
-  version: 3.6.0
+  version: 3.7.0
   title: Supabase CLI
   language: sh
   source: https://github.com/supabase/cli
@@ -1693,6 +1693,10 @@ commands:
         name: -s, --schema <strings>
         description: Comma separated list of schema to include.
         default_value: '[]'
+      - id: strict-function-bodies
+        name: --strict-function-bodies
+        description: Fail when a function or procedure body in the declarative schema is invalid or cannot be validated, instead of warning.
+        default_value: 'false'
       - id: experimental
         name: --experimental
         description: enable experimental features
@@ -2273,6 +2277,10 @@ commands:
     usage: supabase gen types [flags]
     subcommands: []
     flags:
+      - id: csharp-namespace
+        name: --csharp-namespace <string>
+        description: 'Namespace of the generated C# types. Default: `<RootNamespace>.Database` of the one .csproj in the current directory.'
+        default_value: ''
       - id: lang
         name: --lang <string>
         description: Output language of the generated types.
@@ -2292,6 +2300,9 @@ commands:
             type: string
           - id: dart
             name: dart
+            type: string
+          - id: csharp
+            name: csharp
             type: string
           - id: json
             name: json
@@ -2325,7 +2336,7 @@ commands:
             type: '[ internal | public ]'
       - id: swift-typegen-source
         name: --swift-typegen-source <string>
-        description: 'Where to build supabase-typegen from: a supabase-swift version (3.0.0-alpha.1), a branch (main), a full commit SHA, or a local checkout (./supabase-swift). Default: the supabase-swift pin in the nearest Package.resolved, else the latest 3.x release.'
+        description: 'Which supabase-typegen to run: a supabase-swift version (3.0.0-alpha.1), whose verified prebuilt binary is downloaded, or a branch (main), a full commit SHA, or a local checkout (./supabase-swift), built from source. Default: the supabase-swift pin in the nearest Package.resolved, else the latest 3.x release.'
         default_value: ''
   - id: supabase-init
     title: supabase init
@@ -3137,6 +3148,10 @@ commands:
     usage: supabase login [flags]
     subcommands: []
     flags:
+      - id: code
+        name: --code <string>
+        description: Verification code shown after opening the sign-in link.
+        default_value: ''
       - id: name
         name: --name <string>
         description: Name that will be used to store token in your settings.
@@ -3145,6 +3160,10 @@ commands:
         name: --no-browser
         description: Do not open browser automatically.
         default_value: 'false'
+      - id: session
+        name: --session <string>
+        description: Sign-in session ID from the link that `supabase login` prints.
+        default_value: ''
       - id: token
         name: --token <string>
         description: Use provided token instead of automatic login flow.
@@ -3160,7 +3179,7 @@ commands:
     flags: []
   - id: supabase-logs
     title: supabase logs
-    summary: Browse local or hosted logs. Arrows select, Enter details, C copies, L loads more logs, and q quits. Custom SQL uses L to rerun. Pipes and machine output read once. Explicit --output-format text disables the viewer. Use --output-format json|stream-json for structured output; -o/--output is unsupported.
+    summary: Browse local or hosted logs
     description: Browse local or hosted logs. Arrows select, Enter details, C copies, L loads more logs, and q quits. Custom SQL uses L to rerun. Pipes and machine output read once. Explicit --output-format text disables the viewer. Use --output-format json|stream-json for structured output; -o/--output is unsupported.
     examples:
       - id: example-1
@@ -3267,7 +3286,7 @@ commands:
         default_value: ''
   - id: supabase-logs-sources
     title: supabase logs sources
-    summary: List supported sources and filters. Hosted entries describe capabilities and do not imply that rows exist. Local entries list retained stack instances. Use --output-format json|stream-json for structured output; -o/--output is unsupported.
+    summary: List supported log sources and filters
     description: List supported sources and filters. Hosted entries describe capabilities and do not imply that rows exist. Local entries list retained stack instances. Use --output-format json|stream-json for structured output; -o/--output is unsupported.
     tags: []
     links: []
