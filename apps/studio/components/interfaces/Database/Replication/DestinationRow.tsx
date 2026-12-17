@@ -154,7 +154,7 @@ export const DestinationRow = ({
 
   // Five distinct states, so early returns rather than a ternary chain.
   const renderLag = () => {
-    if (isReplicationStatusLoading) return <ShimmeringLoader />
+    if (isReplicationStatusLoading) return <ShimmeringLoader className="h-5 w-20 py-0" />
     if (isInitialSyncRunning)
       return <span className="text-foreground-light whitespace-nowrap">Initial sync</span>
     if (isReplicationStatusError || !applyLag)
@@ -193,7 +193,7 @@ export const DestinationRow = ({
           <TableCell className="max-w-[180px]">
             <div className="flex min-h-[37px] flex-col justify-center gap-y-0.5">
               {isPipelineLoading && !destinationName ? (
-                <ShimmeringLoader />
+                <ShimmeringLoader className="h-5 py-0" />
               ) : (
                 <>
                   <p className="text-sm font-medium text-foreground truncate">
@@ -219,7 +219,7 @@ export const DestinationRow = ({
 
           <TableCell>
             {isPipelineLoading || !pipeline ? (
-              <ShimmeringLoader />
+              <ShimmeringLoader className="h-5 w-20 py-0" />
             ) : (
               <PipelineStatePill
                 pipelineStatus={pipelineStatus?.status}

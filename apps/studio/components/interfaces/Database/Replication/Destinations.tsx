@@ -469,6 +469,7 @@ export const Destinations = () => {
                 </TableHeader>
                 <TableBody>
                   <TableRow
+                    aria-hidden
                     className={cn(
                       'border-0',
                       pendingRegions.length > 0 ? 'opacity-100' : 'opacity-0'
