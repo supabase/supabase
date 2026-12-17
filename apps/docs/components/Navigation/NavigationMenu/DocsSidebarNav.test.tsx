@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import * as option1NavItems from '~/features/IaNav/option1.constants'
 import { useNavItems } from '~/features/IaNav/useNavItems'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -47,7 +47,10 @@ const sidebar = (
 const renderSidebar = (menuId?: MenuId) => render(sidebar(menuId))
 
 describe('DocsSidebarNav', () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+  })
 
   beforeEach(() => {
     navigation.pathname = '/guides/database/overview'
@@ -61,6 +64,43 @@ describe('DocsSidebarNav', () => {
 
     expect(screen.getByText('depth 1')).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Sidebar levels' })).toBeNull()
+  })
+
+  it('lists the products of a section on hover', () => {
+    navigation.pathname = '/'
+    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
+    vi.useFakeTimers()
+
+    renderSidebar(MenuId.Contributing)
+    fireEvent.pointerMove(screen.getByRole('button', { name: 'Products' }), {
+      pointerType: 'mouse',
+    })
+    act(() => vi.advanceTimersByTime(1000))
+
+    expect(screen.getByRole('link', { name: 'Auth' }).getAttribute('href')).toBe('/guides/auth')
+  })
+
+  it('opens no product card on keyboard focus', () => {
+    navigation.pathname = '/'
+    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
+    vi.useFakeTimers()
+
+    renderSidebar(MenuId.Contributing)
+    act(() => screen.getByRole('button', { name: 'Products' }).focus())
+    act(() => vi.advanceTimersByTime(1000))
+
+    expect(screen.queryByRole('link', { name: 'Auth' })).toBeNull()
+  })
+
+  it('announces no menu on a section row, because a click opens the level of the section', () => {
+    navigation.pathname = '/'
+    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
+
+    renderSidebar(MenuId.Contributing)
+
+    expect(screen.getByRole('button', { name: 'Products' }).hasAttribute('aria-expanded')).toBe(
+      false
+    )
   })
 
   it('lists Reference with the other sections and opens it with a way back', () => {
