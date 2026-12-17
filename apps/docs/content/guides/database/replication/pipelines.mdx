@@ -23,7 +23,9 @@ Check the [plan and project requirements](/docs/guides/database/replication/pipe
 
 ### Region
 
-Managed Pipelines run in AWS `eu-central-1` (Frankfurt), independently of your source and destination regions. This region is fixed. Choose nearby destination resources to reduce latency and replication lag.
+Your pipeline runs in the same region as your Supabase database when available. Otherwise, it defaults to Frankfurt (AWS `eu-central-1`). Check **Pipeline region** in the Dashboard during setup.
+
+We're expanding Pipelines to more regions and will share updates as we add them. If your pipeline starts in Frankfurt by default, we'll automatically move it to your database's region when Pipelines becomes available there.
 
 ### Pricing
 

@@ -40,7 +40,7 @@ With `ReplacingMergeTree`, changing a source primary-key value removes the old k
 
 ## Prepare ClickHouse resources
 
-Managed Pipelines run in AWS `eu-central-1` (Frankfurt). When creating your ClickHouse service, choose a nearby region to [reduce replication latency](/docs/guides/database/replication/pipelines#region). Then prepare these resources in ClickHouse before creating the destination:
+Choose a ClickHouse service near your [pipeline region](/docs/guides/database/replication/pipelines#region) to reduce replication latency. Prepare these resources in ClickHouse before creating the destination:
 
 1. Create an empty database for the replicated tables. In ClickHouse Cloud, open your service's **SQL console** and run `create database if not exists pipelines;`, replacing `pipelines` if you prefer another name. Pipelines creates and manages the tables and, for `ReplacingMergeTree`, the current-state views. Do not create or alter these objects yourself.
 2. Create a dedicated database user for Pipelines and grant it access to that database. In ClickHouse Cloud, create this user in the **SQL console**; the organization's **Users and roles** page manages console members. The database user must be able to:
