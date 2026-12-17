@@ -28,10 +28,7 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { getStatusName } from './Pipeline.utils'
 import { PipelineStatusName } from './Replication.constants'
-import {
-  canModifyDestination,
-  type ReplicationDestinationType,
-} from './Replication.utils'
+import { canModifyDestination, type ReplicationDestinationType } from './Replication.utils'
 import { ReplicationPipelineStatusData } from '@/data/replication/pipeline-status-query'
 import { Pipeline } from '@/data/replication/pipelines-query'
 import { useRestartPipelineMutation } from '@/data/replication/restart-pipeline-mutation'

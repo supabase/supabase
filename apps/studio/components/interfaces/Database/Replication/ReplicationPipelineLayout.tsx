@@ -52,10 +52,7 @@ import {
 import { useUrlReplicationClusterId } from './PipelineClusterScope'
 import { PipelineStatePill } from './PipelineStatePill'
 import { PipelineStatusName } from './Replication.constants'
-import {
-  canModifyDestination,
-  getReplicationDestinationType,
-} from './Replication.utils'
+import { canModifyDestination, getReplicationDestinationType } from './Replication.utils'
 import { UnknownDestinationNotice } from './UnknownDestinationNotice'
 import { UpdateVersionModal } from './UpdateVersionModal'
 import { useReplicationClusters } from './useReplicationClusters'
