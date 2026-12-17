@@ -158,8 +158,8 @@ export const JitDbAccessConfiguration = () => {
   const roleOptions = useMemo(() => getAssignableJitRoleOptions(databaseRoles), [databaseRoles])
 
   const users = useMemo(
-    () => mapJitMembersToUserRules(jitMembers, projectMembers, roleOptions),
-    [jitMembers, projectMembers, roleOptions]
+    () => mapJitMembersToUserRules(jitMembers, projectMembers, roleOptions, organizationMembers),
+    [jitMembers, projectMembers, roleOptions, organizationMembers]
   )
 
   const allMembers = useMemo(

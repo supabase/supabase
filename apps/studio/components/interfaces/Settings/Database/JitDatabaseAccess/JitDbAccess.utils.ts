@@ -8,7 +8,6 @@ import type {
   JitRoleGrantDraft,
   JitRoleOption,
   JitStatus,
-  JitStatusBadge,
   JitUserRule,
   JitUserRuleDraft,
 } from './JitDbAccess.types'
@@ -132,32 +131,29 @@ export function computeStatusFromGrants(grants: JitRoleGrantDraft[]): JitStatus 
   return { active, expired, activeIp, expiredIp }
 }
 
-function formatBadgeLabel(raw: string, showCount: boolean): string {
-  if (showCount) return raw
-  // If only one in count:
-  // Strip leading "N " and "· N " count segments, then capitalize first letter
-  return raw
-    .replace(/^\d+\s/, '')
-    .replace(/·\s*\d+\s/g, '· ')
-    .replace(/^./, (c) => c.toUpperCase())
+type JitExpiryDisplay =
+  | { kind: 'never' }
+  | { kind: 'active' | 'expired'; relative: string; absolute: string }
+
+export function getJitExpiryDisplay(
+  grant: Pick<JitRoleGrantDraft, 'hasExpiry' | 'expiry'>,
+  now = dayjs()
+): JitExpiryDisplay {
+  const expiry = dayjs(grant.expiry)
+  if (!grant.hasExpiry || !grant.expiry || !expiry.isValid()) return { kind: 'never' }
+
+  const relative = expiry.from(now)
+  const isExpired = expiry.isBefore(now)
+
+  return {
+    kind: isExpired ? 'expired' : 'active',
+    relative: isExpired ? relative : relative.charAt(0).toUpperCase() + relative.slice(1),
+    absolute: expiry.format(expiry.isSame(now, 'year') ? 'D MMM, HH:mm' : 'D MMM YYYY, HH:mm'),
+  }
 }
 
-export function getJitStatusDisplay(status: JitStatus): { badges: JitStatusBadge[] } {
-  const { active, expired, activeIp } = status
-  const badges: JitStatusBadge[] = []
-  const showCount = (active > 0 ? 1 : 0) + (expired > 0 ? 1 : 0) > 1
-
-  if (active > 0) {
-    const raw = activeIp > 0 ? `${active} active · ${activeIp} IP` : `${active} active`
-    badges.push({ label: formatBadgeLabel(raw, showCount), variant: 'success' })
-  }
-
-  if (expired > 0) {
-    const raw = `${expired} expired`
-    badges.push({ label: formatBadgeLabel(raw, showCount), variant: 'default' })
-  }
-
-  return { badges }
+export function getJitIpRanges(grant: Pick<JitRoleGrantDraft, 'ipRanges'>) {
+  return parseIpRangeRows(grant.ipRanges)
 }
 
 function toUnixSeconds(datetimeIso: string) {
@@ -252,9 +248,15 @@ export function getJitMemberOptions(
 export function mapJitMembersToUserRules(
   jitMembers: JitDbAccessMembersData | undefined,
   projectMembers: ProjectMembersData | undefined,
-  roleOptions: JitRoleOption[]
+  roleOptions: JitRoleOption[],
+  organizationMembers?: OrganizationMembersData
 ): JitUserRule[] {
   const memberMap = new Map((projectMembers ?? []).map((member) => [member.user_id, member]))
+  const organizationMemberMap = new Map(
+    (organizationMembers ?? []).flatMap((member) =>
+      member.gotrue_id ? [[member.gotrue_id, member] as const] : []
+    )
+  )
   const baseRoleIds = roleOptions.map((role) => role.id)
 
   return (jitMembers ?? []).flatMap((item) => {
@@ -293,8 +295,20 @@ export function mapJitMembersToUserRules(
       roleId,
     }))
 
-    const email = mappedMember?.primary_email ?? item.user_id
-    const name = mappedMember?.username ?? undefined
+    const organizationMember = organizationMemberMap.get(item.user_id)
+
+    const email =
+      mappedMember?.primary_email ??
+      organizationMember?.primary_email ??
+      item.primary_email ??
+      item.user_id
+    const name = mappedMember?.username || organizationMember?.username || undefined
+    // Both lists must have loaded, otherwise a pending or failed query would mark everyone as gone
+    const isFormerMember =
+      projectMembers !== undefined &&
+      organizationMembers !== undefined &&
+      !mappedMember &&
+      !organizationMember
 
     return [
       {
@@ -304,6 +318,7 @@ export function mapJitMembersToUserRules(
         name,
         grants: cloneGrants(grants),
         status: computeStatusFromGrants(grants),
+        isFormerMember,
       },
     ]
   })

@@ -1,20 +1,13 @@
 import { useParams } from 'common'
 import dayjs from 'dayjs'
-import { EllipsisVerticalIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import {
-  Badge,
-  Button,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Skeleton,
   Table,
   TableBody,
@@ -28,9 +21,9 @@ import type { JitUserRule } from './JitDbAccess.types'
 import {
   computeStatusFromGrants,
   createEmptyGrant,
-  getJitStatusDisplay,
   serializeAllowedNetworks,
 } from './JitDbAccess.utils'
+import { JitDbAccessRuleRows } from './JitDbAccessRuleRows'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useJitDbAccessStatusQuery } from '@/data/jit-db-access/jit-db-access-status-query'
@@ -95,6 +88,7 @@ export function JitDbAccessRulesTable({
     name: profile?.username ?? undefined,
     grants: ownGrants,
     status: computeStatusFromGrants(ownGrants),
+    isFormerMember: false,
   }
 
   const getVisibleUsers = () => {
@@ -158,8 +152,10 @@ export function JitDbAccessRulesTable({
           <TableHeader className="[&>tr]:bg-background">
             <TableRow>
               <TableHead>Member</TableHead>
-              <TableHead>Roles</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>Role</TableHead>
+              <TableHead>Applies to</TableHead>
+              <TableHead>Expires</TableHead>
+              <TableHead>IP restrictions</TableHead>
               <TableHead className="w-1">
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -168,7 +164,7 @@ export function JitDbAccessRulesTable({
           <TableBody>
             {visibleUsers.length === 0 && !accessError ? (
               <TableRow className="[&>td]:hover:bg-inherit">
-                <TableCell colSpan={4}>
+                <TableCell colSpan={6}>
                   {canManageJitDbAccess ? (
                     <>
                       <p className="text-sm text-foreground">No rules yet</p>
@@ -185,84 +181,18 @@ export function JitDbAccessRulesTable({
                 </TableCell>
               </TableRow>
             ) : (
-              visibleUsers.map((user) => {
-                const isCurrentUser = user.memberId === profile?.gotrue_id
-                const statusDisplay = getJitStatusDisplay(user.status)
-                const enabledGrants = user.grants.filter((grant) => grant.enabled)
-
-                return (
-                  <TableRow key={user.id}>
-                    <TableCell className="text-sm">
-                      <span className="flex items-center gap-x-2">
-                        <span>{user.name || user.email}</span>
-                        {isCurrentUser && <Badge>You</Badge>}
-                      </span>
-                      {user.name && <p className="text-foreground-lighter">{user.email}</p>}
-                    </TableCell>
-                    <TableCell className="text-sm text-foreground-light">
-                      {`${enabledGrants.length} ${enabledGrants.length === 1 ? 'role' : 'roles'}`}
-                    </TableCell>
-                    <TableCell className="text-sm text-foreground-light">
-                      {statusDisplay.badges.length > 0 ? (
-                        <span className="flex flex-wrap gap-1.5">
-                          {statusDisplay.badges.map((badge) => (
-                            <Badge key={badge.label} variant={badge.variant}>
-                              {badge.label}
-                            </Badge>
-                          ))}
-                        </span>
-                      ) : (
-                        <Badge>No access</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-x-2">
-                        {isCurrentUser && (
-                          <Button onClick={() => setIsViewingOwnAccess(true)}>View access</Button>
-                        )}
-                        {canManageJitDbAccess && users.some((rule) => rule.id === user.id) && (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                icon={<EllipsisVerticalIcon />}
-                                aria-label="More actions"
-                                size="tiny"
-                                className="px-1 hit-area-2"
-                                disabled={!canUpdate || disableActions}
-                              />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" side="bottom" className="w-32">
-                              <DropdownMenuItem
-                                className="gap-x-2"
-                                onClick={(event) => {
-                                  event.stopPropagation()
-                                  onEditRule(user)
-                                }}
-                                disabled={!canUpdate || disableActions}
-                              >
-                                <PencilIcon size={14} className="text-foreground-lighter" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                className="gap-x-2"
-                                onClick={(event) => {
-                                  event.stopPropagation()
-                                  onDeleteRule(user)
-                                }}
-                                disabled={!canUpdate || disableActions}
-                              >
-                                <Trash2Icon size={14} className="text-foreground-lighter" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
+              visibleUsers.map((user) => (
+                <JitDbAccessRuleRows
+                  key={user.id}
+                  user={user}
+                  isCurrentUser={user.memberId === profile?.gotrue_id}
+                  canManage={canManageJitDbAccess && users.some((rule) => rule.id === user.id)}
+                  disableActions={!canUpdate || disableActions}
+                  onViewOwnAccess={() => setIsViewingOwnAccess(true)}
+                  onEditRule={onEditRule}
+                  onDeleteRule={onDeleteRule}
+                />
+              ))
             )}
           </TableBody>
         </Table>

@@ -1,10 +1,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { components } from 'api-types'
+import dayjs from 'dayjs'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { http, HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
 
 import type { JitUserRule } from './JitDbAccess.types'
+import { createEmptyGrant } from './JitDbAccess.utils'
 import { JitDbAccessConnectionString } from './JitDbAccessInfo'
 import { JitDbAccessRuleSheet } from './JitDbAccessRuleSheet'
 import { JitDbAccessRulesTable } from './JitDbAccessRulesTable'
@@ -28,6 +30,7 @@ const otherMember: JitUserRule = {
   name: 'Other member',
   grants: [],
   status: { active: 0, expired: 0, activeIp: 0, expiredIp: 0 },
+  isFormerMember: false,
 }
 
 function renderTable({ canManage = false, users = [otherMember], withSheet = false } = {}) {
@@ -85,9 +88,9 @@ test('opens your read-only access sheet without exposing other members or manage
   const table = await screen.findByRole('table')
   expect(within(table).getByText('test@example.com')).toBeInTheDocument()
   expect(within(table).getByText('You')).toBeInTheDocument()
-  expect(within(table).getByText('1 role')).toBeInTheDocument()
-  expect(screen.queryByText('supabase_read_only_user')).not.toBeInTheDocument()
-  expect(within(table).getByText('Active')).toBeInTheDocument()
+  expect(within(table).getByText('supabase_read_only_user')).toBeInTheDocument()
+  expect(within(table).getByText('Never')).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.queryByText('other@example.com')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Add member' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
@@ -172,8 +175,9 @@ test('shows IP restrictions and selects the active role for a single read-only c
   renderTable({ withSheet: true })
 
   const table = await screen.findByRole('table')
-  expect(within(table).getByText('3 roles')).toBeInTheDocument()
-  expect(within(table).getByText('2 active · 1 IP')).toBeInTheDocument()
+  expect(within(table).getByText('reporting_reader')).toBeInTheDocument()
+  expect(within(table).getByText('192.0.2.0/24')).toBeInTheDocument()
+  expect(within(table).getByText('Expired')).toBeInTheDocument()
   fireEvent.click(within(table).getByRole('button', { name: 'View access' }))
   const sheet = await screen.findByRole('dialog')
   const field = within(sheet).getByRole('textbox', { name: 'Connection string' })
@@ -301,6 +305,81 @@ test('marks your saved access rule with You for a manager', async () => {
   })
   const table = await screen.findByRole('table')
   expect(within(table).getByText('You')).toBeInTheDocument()
+})
+
+test('lists each granted role with its scope, expiry and IP restrictions', async () => {
+  mockStatus([])
+  const futureExpiry = dayjs().add(6, 'day').toISOString()
+  renderTable({
+    canManage: true,
+    users: [
+      {
+        ...otherMember,
+        grants: [
+          {
+            ...createEmptyGrant('postgres'),
+            enabled: true,
+            hasExpiry: true,
+            expiry: futureExpiry,
+            ipRanges: [{ value: '203.0.113.0/24' }, { value: '198.51.100.0/24' }],
+          },
+          {
+            ...createEmptyGrant('analyst_ro'),
+            enabled: true,
+            branchesOnly: true,
+            hasExpiry: true,
+            expiry: dayjs().subtract(2, 'day').toISOString(),
+          },
+          {
+            ...createEmptyGrant('supabase_read_only_user'),
+            enabled: true,
+            hasExpiry: false,
+            expiry: '',
+          },
+          { ...createEmptyGrant('unused_role'), enabled: false },
+        ],
+      },
+    ],
+  })
+
+  const table = await screen.findByRole('table')
+  // The member is named once, on the first row of the rule
+  expect(within(table).getAllByText('Other member', { ignore: '.sr-only' })).toHaveLength(1)
+  expect(within(table).getByText('postgres')).toBeInTheDocument()
+  expect(within(table).getByText('analyst_ro')).toBeInTheDocument()
+  expect(within(table).getByText('supabase_read_only_user')).toBeInTheDocument()
+  expect(within(table).queryByText('unused_role')).not.toBeInTheDocument()
+  expect(within(table).getAllByText('All project databases')).toHaveLength(2)
+  expect(within(table).getByText('Preview branches only')).toBeInTheDocument()
+  expect(within(table).getByText('In 6 days')).toBeInTheDocument()
+  expect(within(table).getByText('Expired')).toBeInTheDocument()
+  expect(within(table).getByText('Until revoked')).toBeInTheDocument()
+  expect(within(table).getByText('203.0.113.0/24')).toBeInTheDocument()
+  expect(within(table).getByText('+1 more')).toBeInTheDocument()
+  expect(within(table).queryByText('198.51.100.0/24')).not.toBeInTheDocument()
+  expect(within(table).getAllByText('None')).toHaveLength(2)
+  expect(within(table).getAllByRole('button', { name: 'More actions' })).toHaveLength(1)
+})
+
+test('shows a former member by email with a marker instead of a raw user ID', async () => {
+  mockStatus([])
+  renderTable({
+    canManage: true,
+    users: [
+      {
+        ...otherMember,
+        name: undefined,
+        email: 'former@example.com',
+        isFormerMember: true,
+        grants: [{ ...createEmptyGrant('postgres'), enabled: true }],
+      },
+    ],
+  })
+
+  const table = await screen.findByRole('table')
+  expect(within(table).getByText('former@example.com')).toBeInTheDocument()
+  expect(within(table).getByText('No longer a member')).toBeInTheDocument()
+  expect(within(table).getByRole('button', { name: 'More actions' })).toBeInTheDocument()
 })
 
 test('builds the direct token URI from the public host when the internal connection string is encrypted', async () => {

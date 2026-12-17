@@ -7,7 +7,10 @@ import {
   createEmptyGrant,
   getAssignableJitRoleOptions,
   getInvalidIpRangeRows,
+  getJitExpiryDisplay,
+  getJitIpRanges,
   getJitMemberOptions,
+  mapJitMembersToUserRules,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
 import type { PgRole } from '@/data/database-roles/database-roles-query'
@@ -57,6 +60,98 @@ describe('jitDbAccess.utils', () => {
         { value: '2001:db8::/129' },
       ])
     ).toEqual(['not-a-cidr', '10.0.0.1/33', '2001:db8::/129'])
+  })
+})
+
+describe('getJitExpiryDisplay', () => {
+  const now = dayjs('2026-12-16T12:00:00')
+
+  it('treats a grant without an expiry as never expiring', () => {
+    expect(getJitExpiryDisplay({ hasExpiry: false, expiry: '' }, now)).toEqual({ kind: 'never' })
+  })
+
+  it('describes a future expiry relative to now with a capitalized lead', () => {
+    expect(
+      getJitExpiryDisplay({ hasExpiry: true, expiry: now.add(6, 'day').toISOString() }, now)
+    ).toEqual({ kind: 'active', relative: 'In 6 days', absolute: '22 Dec, 12:00' })
+  })
+
+  it('marks a past expiry as expired and keeps the relative time lowercase', () => {
+    expect(
+      getJitExpiryDisplay({ hasExpiry: true, expiry: now.subtract(2, 'day').toISOString() }, now)
+    ).toEqual({ kind: 'expired', relative: '2 days ago', absolute: '14 Dec, 12:00' })
+  })
+
+  it('adds the year when the expiry falls in another year', () => {
+    expect(
+      getJitExpiryDisplay(
+        { hasExpiry: true, expiry: dayjs('2027-01-20T09:30:00').toISOString() },
+        now
+      )
+    ).toMatchObject({ kind: 'active', absolute: '20 Jan 2027, 09:30' })
+  })
+})
+
+describe('getJitIpRanges', () => {
+  it('drops the blank placeholder row a grant without IP restrictions carries', () => {
+    expect(getJitIpRanges({ ipRanges: [{ value: '' }] })).toEqual([])
+    expect(getJitIpRanges({ ipRanges: [{ value: ' 192.0.2.0/24 ' }, { value: '' }] })).toEqual([
+      '192.0.2.0/24',
+    ])
+  })
+})
+
+describe('mapJitMembersToUserRules', () => {
+  const jitMember = (userId: string, primaryEmail: string | null = null) => ({
+    user_id: userId,
+    primary_email: primaryEmail,
+    invite_id: null,
+    expires_at: null,
+    user_roles: [{ role: 'postgres' }],
+  })
+  const projectMember = { user_id: 'user-1', primary_email: 'one@example.com', username: 'one' }
+  const organizationMember = {
+    gotrue_id: 'user-2',
+    primary_email: 'two@example.com',
+    username: 'two',
+  } as OrganizationMembersData[number]
+
+  it('names a rule owner from the project, then the organization, then the rule itself', () => {
+    const rules = mapJitMembersToUserRules(
+      [jitMember('user-1'), jitMember('user-2'), jitMember('user-3', 'three@example.com')],
+      [projectMember],
+      [],
+      [organizationMember]
+    )
+
+    expect(rules.map(({ email, name }) => ({ email, name }))).toEqual([
+      { email: 'one@example.com', name: 'one' },
+      { email: 'two@example.com', name: 'two' },
+      { email: 'three@example.com', name: undefined },
+    ])
+  })
+
+  it('falls back to the user ID only when nothing else identifies the owner', () => {
+    const [rule] = mapJitMembersToUserRules([jitMember('user-3')], [], [], [])
+    expect(rule.email).toBe('user-3')
+  })
+
+  it('flags an owner who is in neither the project nor the organization', () => {
+    const rules = mapJitMembersToUserRules(
+      [jitMember('user-1'), jitMember('user-2'), jitMember('user-3', 'three@example.com')],
+      [projectMember],
+      [],
+      [organizationMember]
+    )
+
+    expect(rules.map((rule) => rule.isFormerMember)).toEqual([false, false, true])
+  })
+
+  it('does not flag anyone while a member list is still missing', () => {
+    const jitMembers = [jitMember('user-3')]
+
+    expect(mapJitMembersToUserRules(jitMembers, undefined, [], [])[0].isFormerMember).toBe(false)
+    expect(mapJitMembersToUserRules(jitMembers, [], [], undefined)[0].isFormerMember).toBe(false)
   })
 })
 

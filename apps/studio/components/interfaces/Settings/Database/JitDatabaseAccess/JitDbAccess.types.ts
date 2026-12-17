@@ -7,11 +7,6 @@ export type JitStatus = {
   expiredIp: number
 }
 
-export type JitStatusBadge = {
-  label: string
-  variant: 'default' | 'success' | 'warning'
-}
-
 export type JitMemberOption = {
   id: string
   email: string
@@ -49,6 +44,8 @@ export type JitUserRule = {
   name?: string
   grants: JitRoleGrantDraft[]
   status: JitStatus
+  /** The rule's owner is in neither the project's nor the organization's member list. */
+  isFormerMember: boolean
 }
 
 export type SheetMode = 'add' | 'edit'
