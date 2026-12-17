@@ -4613,6 +4613,7 @@ export interface AuthUsersSearchSubmittedEvent {
       | 'sort_change'
       | 'provider_filter'
       | 'user_type_filter'
+      | 'filter_column_change'
     /**
      * The column being sorted on, e.g. email, phone, created_at, last_sign_in_at
      */
@@ -4631,9 +4632,33 @@ export interface AuthUsersSearchSubmittedEvent {
     user_type?: string
     /**
      * The column being filtered on, e.g. email, phone
-     * (only included if filtering by a specific column and not all columns)
+     * (only included if filtering by a specific column and not all columns,
+     * except for the filter_column_change trigger, which always sends the newly selected column)
      */
     filter_column?: string
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * User changed which columns are visible in the Auth Users table, or reset them to show all columns.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/auth/users
+ */
+export interface AuthUsersColumnsUpdatedEvent {
+  action: 'auth_users_columns_updated'
+  properties: {
+    /**
+     * The number of columns visible after the update. When reset, this is the total number of
+     * columns that can be shown
+     */
+    visibleColumnCount: number
+    /**
+     * Whether the columns were reset to show all columns (and the original order)
+     */
+    isReset: boolean
   }
   groups: TelemetryGroups
 }
@@ -6662,6 +6687,7 @@ export type TelemetryEvent =
   | TableEditorRowsExportClickedEvent
   | TableEditorCellEditorOpenedEvent
   | AuthUsersSearchSubmittedEvent
+  | AuthUsersColumnsUpdatedEvent
   | AuthUserCreatedEvent
   | CommandMenuOpenedEvent
   | CommandMenuClosedEvent

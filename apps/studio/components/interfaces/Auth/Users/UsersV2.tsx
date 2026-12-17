@@ -385,6 +385,13 @@ export const UsersV2 = () => {
     if (value !== 'freeform' && !improvedSearchEnabled) {
       updateSortByValue('id:asc')
     }
+    // Tracked here rather than in the select's handler so that choosing "freeform" is only counted
+    // once the user confirms the warning dialog
+    track('auth_users_search_submitted', {
+      trigger: 'filter_column_change',
+      ...telemetryProps,
+      filter_column: value,
+    })
   }
 
   const updateSortByValue = (value: string) => {
@@ -764,6 +771,19 @@ export const UsersV2 = () => {
                     setSelectedColumns(value)
                     setColumns(updatedColumns)
                     saveColumnConfiguration('toggle', { columns: updatedColumns })
+
+                    // A reset also restores column order and widths, so it always counts. Saving an
+                    // unchanged selection changes nothing.
+                    const isReset = value.length === 0
+                    const isUnchanged =
+                      value.length === selectedColumns.length &&
+                      value.every((col) => selectedColumns.includes(col))
+                    if (isReset || !isUnchanged) {
+                      track('auth_users_columns_updated', {
+                        visibleColumnCount: isReset ? userTableColumns.length - 1 : value.length,
+                        isReset,
+                      })
+                    }
                   }}
                 />
 
