@@ -11,11 +11,13 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 import { PANEL_PADDING } from './Users.constants'
 import { LOGS_TABLES } from '@/components/interfaces/Settings/Logs/Logs.constants'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { OpenLogsQueryButton } from '@/components/ui/OpenLogsQueryButton'
 import { User } from '@/data/auth/users-infinite-query'
 import { pickLogsQueryBuilder } from '@/data/logs/logs-endpoint'
 import { analyticsLiteral, safeSql } from '@/data/logs/safe-analytics-sql'
 import useLogsPreview from '@/hooks/analytics/useLogsPreview'
 import { useLogsUrlState } from '@/hooks/analytics/useLogsUrlState'
+import { useCanOpenLogsQuery, useLogsQueryDestination } from '@/hooks/analytics/useOpenLogsQuery'
 
 interface UserLogsProps {
   user: User
@@ -48,6 +50,8 @@ export const UserLogs = ({ user }: UserLogsProps) => {
   const useOtel = useFlag('otelLegacyLogs')
   const { filters, setFilters } = useLogsUrlState()
   const [, setFiltersValue] = useQueryState('f')
+  const canOpenLogsQuery = useCanOpenLogsQuery()
+  const destination = useLogsQueryDestination()
   const apiLogsQuery = pickLogsQueryBuilder(
     useOtel,
     getApiLogsQueryOtel,
@@ -83,15 +87,22 @@ export const UserLogs = ({ user }: UserLogsProps) => {
           <p className="text-sm text-foreground-light">View logs associated with this Auth user</p>
         </div>
 
-        <Button asChild className="w-min">
-          <Link
-            to="/project/$ref/logs/explorer"
-            params={{ ref: ref ?? '_' }}
-            search={{ q: apiLogsQuery }}
-          >
-            Open in Log Explorer
-          </Link>
-        </Button>
+        {canOpenLogsQuery && (
+          <OpenLogsQueryButton className="w-min" sql={apiLogsQuery}>
+            Open in {destination}
+          </OpenLogsQueryButton>
+        )}
+        {!canOpenLogsQuery && (
+          <Button asChild className="w-min">
+            <Link
+              to="/project/$ref/logs/explorer"
+              params={{ ref: ref ?? '_' }}
+              search={{ q: apiLogsQuery }}
+            >
+              Open in Log Explorer
+            </Link>
+          </Button>
+        )}
       </div>
 
       <Separator />

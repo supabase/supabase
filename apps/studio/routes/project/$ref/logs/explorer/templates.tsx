@@ -1,14 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { CodeIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { Button, cn, Popover, PopoverContent, PopoverTrigger } from 'ui'
 
 import { getLogsTemplates } from '@/components/interfaces/Settings/Logs/Logs.constants'
 import type { LogTemplate } from '@/components/interfaces/Settings/Logs/Logs.types'
 import CardButton from '@/components/ui/CardButton'
+import { DynamicLink, type DynamicLinkProps } from '@/components/ui/DynamicLink'
 import LogsExplorerHeader from '@/components/ui/Logs/LogsExplorerHeader'
 import { UnknownInterface } from '@/components/ui/UnknownInterface'
+import { useCanOpenLogsQuery, useOpenLogsQuery } from '@/hooks/analytics/useOpenLogsQuery'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 
 export const Route = createFileRoute('/project/$ref/logs/explorer/templates')({
@@ -48,6 +50,10 @@ function LogsTemplatesPage() {
 
 const Template = ({ projectRef, template }: { projectRef?: string; template: LogTemplate }) => {
   const [showPreview, setShowPreview] = useState(false)
+  const canOpenLogsQuery = useCanOpenLogsQuery()
+
+  const logsExplorerHref = `/project/${projectRef}/logs/explorer?q=${encodeURI(template.searchString)}`
+  const sqlEditorHref = `/project/${projectRef}/sql/new?source=logs&content=${encodeURIComponent(template.searchString)}`
 
   return (
     <CardButton
@@ -68,7 +74,12 @@ const Template = ({ projectRef, template }: { projectRef?: string; template: Log
         </div>
       }
       className="h-44"
-      linkHref={`/project/${projectRef}/logs/explorer?q=${encodeURI(template.searchString)}`}
+      linkHref={canOpenLogsQuery ? sqlEditorHref : logsExplorerHref}
+      containerElement={
+        canOpenLogsQuery ? (
+          <TemplateEditorLink href={sqlEditorHref} sql={template.searchString} />
+        ) : undefined
+      }
       description={template.description}
       footer={
         <div className="flex flex-row justify-end">
@@ -94,4 +105,21 @@ const Template = ({ projectRef, template }: { projectRef?: string; template: Log
       }
     />
   )
+}
+
+/**
+ * The card's link when the logs query source is on. It stays a link (to the SQL editor) so it
+ * can open in a new tab; a plain click opens the query in Explorer or the SQL editor. The
+ * Preview button inside the card prevents default first, so clicking it doesn't open the query.
+ */
+const TemplateEditorLink = ({ sql, ...props }: DynamicLinkProps & { sql: string }) => {
+  const { openLogsQuery } = useOpenLogsQuery()
+
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return
+    event.preventDefault()
+    openLogsQuery({ sql })
+  }
+
+  return <DynamicLink {...props} onClick={handleClick} />
 }
