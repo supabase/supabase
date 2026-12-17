@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -34,7 +34,10 @@ const sidebar = (
 const renderSidebar = (menuId?: MenuId) => render(sidebar(menuId))
 
 describe('DocsSidebarNav', () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+  })
 
   beforeEach(() => {
     navigation.pathname = '/guides/database/overview'
@@ -49,6 +52,40 @@ describe('DocsSidebarNav', () => {
     expect(screen.queryByRole('navigation', { name: 'Sidebar levels' })).toBeNull()
   })
 
+  it('lists the products of a section on hover', () => {
+    navigation.pathname = '/'
+    vi.useFakeTimers()
+
+    renderSidebar(MenuId.Contributing)
+    fireEvent.pointerMove(screen.getByRole('button', { name: 'Products' }), {
+      pointerType: 'mouse',
+    })
+    act(() => vi.advanceTimersByTime(1000))
+
+    expect(screen.getByRole('link', { name: 'Auth' }).getAttribute('href')).toBe('/guides/auth')
+  })
+
+  it('opens no product card on keyboard focus', () => {
+    navigation.pathname = '/'
+    vi.useFakeTimers()
+
+    renderSidebar(MenuId.Contributing)
+    act(() => screen.getByRole('button', { name: 'Products' }).focus())
+    act(() => vi.advanceTimersByTime(1000))
+
+    expect(screen.queryByRole('link', { name: 'Auth' })).toBeNull()
+  })
+
+  it('announces no menu on a section row, because a click opens the level of the section', () => {
+    navigation.pathname = '/'
+
+    renderSidebar(MenuId.Contributing)
+
+    expect(screen.getByRole('button', { name: 'Products' }).hasAttribute('aria-expanded')).toBe(
+      false
+    )
+  })
+
   it('lists Reference with the other sections and opens it with a way back', () => {
     navigation.pathname = '/'
 
@@ -59,7 +96,7 @@ describe('DocsSidebarNav', () => {
     expect(screen.getByRole('link', { name: 'JavaScript' })).toBeTruthy()
   })
 
-  it('opens the levels of the page, with a getting started link its tree leaves out', () => {
+  it('opens the levels of the page, with an overview link its tree leaves out', () => {
     navigation.pathname = '/guides/local-development'
 
     renderSidebar()
@@ -67,8 +104,28 @@ describe('DocsSidebarNav', () => {
     expect(
       screen.getByRole('button', { name: 'Local development and CLI, back to Develop and deploy' })
     ).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Getting started' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
       '/guides/local-development'
+    )
+  })
+
+  it('links the tree home as the overview when a group in the tree lists the product page', () => {
+    navigation.pathname = '/guides/platform/performance'
+
+    renderSidebar()
+
+    expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
+      '/guides/platform'
+    )
+  })
+
+  it('names the overview link getting started in the start tree, because its home page is the getting started guide', () => {
+    navigation.pathname = '/guides/getting-started/architecture'
+
+    renderSidebar()
+
+    expect(screen.getByRole('link', { name: 'Getting started' }).getAttribute('href')).toBe(
+      '/guides/getting-started'
     )
   })
 
@@ -135,7 +192,7 @@ describe('DocsSidebarNav', () => {
 
     renderSidebar()
 
-    expect(screen.getByRole('link', { name: 'Getting started' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
       '/guides/resources'
     )
   })
@@ -158,12 +215,12 @@ describe('DocsSidebarNav', () => {
     expect(screen.getByRole('button', { name: 'Auth, back to Products' })).toBeTruthy()
   })
 
-  it('adds no getting started link when the tree already lists the home page', () => {
+  it('adds no overview link when the tree already lists the home page', () => {
     navigation.pathname = '/guides/realtime'
 
     renderSidebar()
 
-    expect(screen.queryByRole('link', { name: 'Getting started' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Overview' })).toBeNull()
   })
 
   it('goes back one level and names the level it goes to', () => {
