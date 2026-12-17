@@ -20,6 +20,7 @@ const createChat = vi.fn()
 vi.mock('@/components/interfaces/Explorer/hooks', () => ({
   useCreateNotebook: () => ({ createNotebook }),
   useCreateChat: () => ({ createChat }),
+  useCreateSnippet: () => ({ createSnippet: vi.fn() }),
 }))
 
 vi.mock('@/components/layouts/Navigation/NavigationBar/NavigationBar.utils', () => ({
