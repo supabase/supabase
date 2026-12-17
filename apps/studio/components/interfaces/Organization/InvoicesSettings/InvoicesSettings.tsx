@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { ChevronLeftIcon, ChevronRightIcon, ReceiptIcon, ScrollTextIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, ReceiptIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
 import { toast } from 'sonner'
@@ -18,6 +18,7 @@ import {
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { InvoiceAmountCell } from './InvoiceAmountCell'
+import { InvoiceDownloadButton } from './InvoiceDownloadButton'
 import InvoicePayButton from './InvoicePayButton'
 import { InvoicePaymentMethod } from './InvoicePaymentMethod'
 import { getInvoiceAmounts, getInvoicePaymentParts } from './InvoicesSettings.utils'
@@ -26,7 +27,6 @@ import InvoiceStatusBadge from '@/components/interfaces/Billing/InvoiceStatusBad
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import PartnerManagedResource from '@/components/ui/PartnerManagedResource'
-import { getInvoice } from '@/data/invoices/invoice-query'
 import { getInvoiceReceipt } from '@/data/invoices/invoice-receipt-query'
 import { useInvoicesCountQuery } from '@/data/invoices/invoices-count-query'
 import { useInvoicesQuery } from '@/data/invoices/invoices-query'
@@ -88,20 +88,6 @@ export const InvoicesSettings = () => {
   useEffect(() => {
     setPage(1)
   }, [slug])
-
-  const fetchInvoice = async (id: string) => {
-    try {
-      const invoice = await getInvoice({ invoiceId: id, slug })
-      if (invoice?.invoice_pdf) {
-        window.open(invoice.invoice_pdf, '_blank')
-      } else {
-        toast.error('Invoice PDF is not available yet. Please try again later.')
-      }
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : 'unknown error'
-      toast.error(`Failed to fetch the selected invoice: ${msg}`)
-    }
-  }
 
   const fetchReceipt = async (invoiceId: string) => {
     if (!slug) return
@@ -204,18 +190,10 @@ export const InvoicesSettings = () => {
                             <InvoicePayButton slug={slug} invoiceId={x.id} />
                           )}
 
-                        <ButtonTooltip
-                          variant="outline"
-                          className="w-7"
-                          icon={<ScrollTextIcon size={16} strokeWidth={1.5} />}
-                          aria-label={`Download invoice PDF for ${x.number}`}
-                          onClick={() => fetchInvoice(x.id)}
-                          tooltip={{
-                            content: {
-                              side: 'bottom',
-                              text: 'Download invoice',
-                            },
-                          }}
+                        <InvoiceDownloadButton
+                          slug={slug}
+                          invoiceId={x.id}
+                          invoiceNumber={x.number}
                         />
 
                         {x.status === InvoiceStatus.PAID && x.amount_due > 0 && (
