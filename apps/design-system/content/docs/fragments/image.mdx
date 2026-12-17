@@ -7,7 +7,19 @@ fragment: true
 
 <ComponentPreview name="image-demo" peekCode wide />
 
-In docs MDX, write `<Image>`. In blog MDX, write `<Img>` or a Markdown image. Each adds the frame and zoom.
+In docs MDX, write `<Image>` with `src`, `alt`, `width`, and `height`. In blog MDX, write `<Img>` or a Markdown image. Each adds the frame and zoom.
+
+```mdx
+<Image
+  src={{
+    light: '/docs/img/guides/platform/compute-size-selection--light.png',
+    dark: '/docs/img/guides/platform/compute-size-selection--dark.png',
+  }}
+  alt="Compute size menu with Micro selected"
+  width={2026}
+  height={1060}
+/>
+```
 
 ## Light and dark versions
 
@@ -37,11 +49,11 @@ export const ComputeSizeMenu = () => (
 
 The `image-frame` class rounds the corners and adds a thin outline on the edge of the picture. In the dark theme, it also adds a narrow dark band inside the outline. The outline shows the edge of a screenshot on a background of the same color.
 
-In docs, use a Markdown image for a logo or an illustration that has no edge. A Markdown image has no frame.
+In docs, a Markdown image has no frame, so use one for a logo or an illustration that has no edge.
 
 ## Zoom
 
-To let readers zoom an image, set `zoomable` on `Image`. Each image opts in, so other images on the page do not zoom. To zoom a plain `<img>`, such as a Markdown image, set `data-zoomable` on it and mount `ImageZoom` in the root layout of the app.
+To let readers zoom an image, set `zoomable` on `Image`. Each image opts in, so other images on the page do not zoom. To zoom a plain `<img>`, such as a Markdown image, set `data-zoomable` on it and mount `ImageZoom` in the root layout of the app. The docs app does both for Markdown images.
 
 ```tsx
 import { ImageZoom } from 'ui-patterns/ImageZoom/ImageZoom'
