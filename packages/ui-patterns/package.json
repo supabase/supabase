@@ -451,6 +451,22 @@
       "import": "./src/Image/index.tsx",
       "types": "./src/Image/index.tsx"
     },
+    "./ImageZoom/ImageZoom": {
+      "import": "./src/ImageZoom/ImageZoom.tsx",
+      "types": "./src/ImageZoom/ImageZoom.tsx"
+    },
+    "./ImageZoom/attachImageZoom": {
+      "import": "./src/ImageZoom/attachImageZoom.ts",
+      "types": "./src/ImageZoom/attachImageZoom.ts"
+    },
+    "./ImageZoom/zoomLayer": {
+      "import": "./src/ImageZoom/zoomLayer.ts",
+      "types": "./src/ImageZoom/zoomLayer.ts"
+    },
+    "./ImageZoom/zoomSource": {
+      "import": "./src/ImageZoom/zoomSource.ts",
+      "types": "./src/ImageZoom/zoomSource.ts"
+    },
     "./InnerSideMenu": {
       "import": "./src/InnerSideMenu/index.tsx",
       "types": "./src/InnerSideMenu/index.tsx"
