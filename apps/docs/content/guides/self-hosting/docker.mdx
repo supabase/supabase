@@ -174,7 +174,7 @@ docker compose pull
 
 <Admonition type="note">
 
-  If you are using rootless Docker, edit `.env` and set `DOCKER_SOCKET_LOCATION` to your docker socket location. For example: `/run/user/1000/docker.sock`. Otherwise, you will see an error like `container supabase-vector exited (0)`.
+  If you are using rootless Docker and [enable Logs & Analytics](#enabling-analytics), edit `.env` and set `DOCKER_SOCKET_LOCATION` to your docker socket location. For example: `/run/user/1000/docker.sock`. Otherwise, you will see an error like `container supabase-vector exited (0)`. The default configuration doesn't start Vector, so it doesn't need this setting.
 
 </Admonition>
 
