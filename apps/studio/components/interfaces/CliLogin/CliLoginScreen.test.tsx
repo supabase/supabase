@@ -107,13 +107,13 @@ describe('CliLoginScreen', () => {
     expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
   })
 
-  test('shows an error with Try again when the response has no code', async () => {
+  test('shows an error when the response has no code', async () => {
     createCliLoginSessionMock.mockResolvedValue({})
     const { navigate } = renderScreen()
     clickAuthorize()
 
     expect(await screen.findByText(/did not return a code/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to dashboard' })).toBeInTheDocument()
     expect(navigate).not.toHaveBeenCalled()
   })
 
@@ -151,19 +151,89 @@ describe('CliLoginScreen', () => {
     expect(screen.queryByText(/local-dev/)).not.toBeInTheDocument()
   })
 
-  test('retries after a failed request when Try again is clicked', async () => {
-    createCliLoginSessionMock
-      .mockRejectedValueOnce(new Error('Session expired'))
-      .mockResolvedValueOnce({ nonce: 'ABCDEFGH12345678' })
-    const { navigate } = renderScreen()
+  test('keeps Authorize disabled until the account is known', () => {
+    customRender(
+      <CliLoginScreen
+        isLoggedIn
+        sessionId="session-test"
+        publicKey="public-key-test"
+        navigate={vi.fn()}
+      />,
+      {
+        profileContext: {
+          ...DEFAULT_PROFILE_CONTEXT,
+          profile: undefined,
+          isLoading: true,
+          isSuccess: false,
+        },
+      }
+    )
 
+    const authorize = screen.getByRole('button', { name: 'Authorize' })
+    expect(authorize).toBeDisabled()
+    fireEvent.click(authorize)
+    expect(createCliLoginSessionMock).not.toHaveBeenCalled()
+  })
+
+  test('says the account is unavailable when the profile fails to load', () => {
+    customRender(
+      <CliLoginScreen
+        isLoggedIn
+        sessionId="session-test"
+        publicKey="public-key-test"
+        navigate={vi.fn()}
+      />,
+      {
+        profileContext: {
+          ...DEFAULT_PROFILE_CONTEXT,
+          profile: undefined,
+          isError: true,
+          isSuccess: false,
+        },
+      }
+    )
+
+    expect(screen.getByText('Account unavailable')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Authorize' })).toBeDisabled()
+  })
+
+  test('drops a late response after the page moves to a different code', async () => {
+    let resolveRequest: (value: { nonce: string }) => void = () => {}
+    createCliLoginSessionMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve
+      })
+    )
+    const { navigate, rerender } = renderScreen()
     clickAuthorize()
-    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
 
-    await waitFor(() => {
-      expect(navigate).toHaveBeenCalledWith('/cli/login?device_code=ABCDEFGH')
-    })
-    expect(createCliLoginSessionMock).toHaveBeenCalledTimes(2)
+    rerender(<CliLoginScreen isLoggedIn deviceCode="ZXCV9876" navigate={navigate} />)
+    await act(async () => resolveRequest({ nonce: 'ABCDEFGH12345678' }))
+
+    expect(navigate).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Verification code ZXCV9876')).toBeInTheDocument()
+  })
+
+  test('does not carry the created-token line over to a different code', async () => {
+    createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
+    const { navigate, rerender } = renderScreen()
+    clickAuthorize()
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+
+    rerender(<CliLoginScreen isLoggedIn deviceCode="ZXCV9876" navigate={navigate} />)
+
+    expect(screen.queryByText(/Token created/)).not.toBeInTheDocument()
+  })
+
+  test('offers no in-page retry after a failed request', async () => {
+    createCliLoginSessionMock.mockRejectedValue(new Error('Session expired'))
+    renderScreen()
+    clickAuthorize()
+
+    expect(await screen.findByText(/run supabase login again/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Authorize|Try again/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to dashboard' })).toBeInTheDocument()
+    expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
   })
 
   test('renders ready state with verification code and copy control', async () => {
@@ -249,6 +319,8 @@ describe('CliLoginScreen', () => {
 
     expect(await screen.findByText(/Sign-in didn't finish/)).toBeInTheDocument()
     expect(screen.getByText(/Session expired/)).toBeInTheDocument()
+    expect(screen.getByText(/Check Access Tokens/)).toBeInTheDocument()
+    expect(screen.queryByText(/no token was created/i)).not.toBeInTheDocument()
   })
 
   test('surfaces error messages from non-Error rejection shapes (openapi-fetch)', async () => {

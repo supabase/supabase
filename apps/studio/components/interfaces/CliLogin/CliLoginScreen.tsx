@@ -74,7 +74,6 @@ function getLoginSessionProperties(sessionId: string | undefined) {
 const PRIMARY_ACTION_LABEL = {
   authorize: 'Authorize',
   authorizing: 'Authorizing...',
-  error: 'Try again',
 } as const
 
 type CliLoginStatus =
@@ -100,13 +99,13 @@ export const CliLoginScreen = ({
   deviceCode?: string
   navigate: (destination: string) => void
 }) => {
-  const { profile } = useProfile()
+  const { profile, isLoading: isProfileLoading } = useProfile()
   const user = useUser()
   const track = useTrack()
   const [status, setStatus] = useState<CliLoginStatus>({ _tag: 'loading' })
-  const startedForSessionIdRef = useRef<string | undefined>(undefined)
+  const pendingRequestRef = useRef<{ sessionId: string } | undefined>(undefined)
   const navigateRef = useLatest(navigate)
-  const [hasCreatedToken, setHasCreatedToken] = useState(false)
+  const [createdCode, setCreatedCode] = useState<{ deviceCode: string; sessionId: string }>()
   const displayName = profile?.primary_email ?? profile?.username
 
   const getAccountProperties = () => {
@@ -114,16 +113,19 @@ export const CliLoginScreen = ({
     return isNewAccount === undefined ? {} : { isNewAccount }
   }
   // The code view's URL has no session_id, so read the session this screen created.
-  const trackCodeCopied = (copyMethod: 'button' | 'selection') =>
+  const trackCodeCopied = (copyMethod: 'button' | 'selection', deviceCode: string) =>
     track('cli_login_code_copied', {
       copyMethod,
       ...getAccountProperties(),
-      ...getLoginSessionProperties(startedForSessionIdRef.current),
+      ...getLoginSessionProperties(
+        createdCode?.deviceCode === deviceCode ? createdCode.sessionId : undefined
+      ),
     })
 
   useEffect(() => {
     if (!isLoggedIn) return
     if (deviceCode) {
+      pendingRequestRef.current = undefined
       setStatus({ _tag: 'ready', deviceCode })
       return
     }
@@ -134,50 +136,52 @@ export const CliLoginScreen = ({
     ].filter(Boolean) as string[]
 
     if (missingParameters.length > 0) {
+      pendingRequestRef.current = undefined
       setStatus({ _tag: 'missing-params', missingParameters })
       return
     }
 
     // A request already sent for this session owns the status until it settles.
-    if (startedForSessionIdRef.current === sessionId) return
-    startedForSessionIdRef.current = undefined
+    if (pendingRequestRef.current?.sessionId === sessionId) return
+    pendingRequestRef.current = undefined
     setStatus({ _tag: 'authorize' })
   }, [deviceCode, isLoggedIn, publicKey, sessionId])
 
   useEffect(
     () => () => {
-      startedForSessionIdRef.current = undefined
+      pendingRequestRef.current = undefined
     },
     []
   )
 
   // Never call this from an effect: each request creates a full-access, non-expiring token.
   const handleAuthorize = async () => {
-    if (!sessionId || !publicKey) return
+    if (!sessionId || !publicKey || !displayName) return
     // A second click lands before the disabled button re-renders.
-    if (startedForSessionIdRef.current === sessionId) return
-    const requestSessionId = sessionId
-    startedForSessionIdRef.current = requestSessionId
+    if (pendingRequestRef.current) return
+    const request = { sessionId }
+    pendingRequestRef.current = request
     setStatus({ _tag: 'authorizing' })
 
     try {
-      const { nonce } = await createCliLoginSession(requestSessionId, publicKey, tokenName)
-      if (startedForSessionIdRef.current !== requestSessionId) return
+      const { nonce } = await createCliLoginSession(request.sessionId, publicKey, tokenName)
+      if (pendingRequestRef.current !== request) return
+      pendingRequestRef.current = undefined
 
       if (nonce) {
         track('cli_login_session_created', {
           ...getAccountProperties(),
-          ...getLoginSessionProperties(requestSessionId),
+          ...getLoginSessionProperties(request.sessionId),
         })
-        setHasCreatedToken(true)
-        navigateRef.current(`/cli/login?device_code=${nonce.substring(0, 8)}`)
+        const code = nonce.substring(0, 8)
+        setCreatedCode({ deviceCode: code, sessionId: request.sessionId })
+        navigateRef.current(`/cli/login?device_code=${code}`)
       } else {
-        startedForSessionIdRef.current = undefined
         setStatus({ _tag: 'error', message: 'The CLI sign-in session did not return a code.' })
       }
     } catch (error: unknown) {
-      if (startedForSessionIdRef.current !== requestSessionId) return
-      startedForSessionIdRef.current = undefined
+      if (pendingRequestRef.current !== request) return
+      pendingRequestRef.current = undefined
       setStatus({ _tag: 'error', message: getErrorMessage(error) })
     }
   }
@@ -244,7 +248,7 @@ export const CliLoginScreen = ({
               onCopy={(event) => {
                 event.preventDefault()
                 event.clipboardData.setData('text/plain', status.deviceCode)
-                trackCodeCopied('selection')
+                trackCodeCopied('selection', status.deviceCode)
               }}
             >
               {Array.from(status.deviceCode.padEnd(8, ' ')).map((character, index) => (
@@ -260,14 +264,14 @@ export const CliLoginScreen = ({
               text={status.deviceCode}
               copyLabel="Copy code"
               copiedLabel="Copied"
-              onCopied={() => trackCodeCopied('button')}
+              onCopied={() => trackCodeCopied('button', status.deviceCode)}
               variant="primary"
               size="tiny"
               className="w-full"
             />
           </div>
 
-          {hasCreatedToken && (
+          {createdCode?.deviceCode === status.deviceCode && (
             <p className="rounded-md border border-muted bg-surface-75 px-3 py-2.5 text-center text-xs text-foreground-lighter">
               {displayName
                 ? `Token created for ${displayName}\u00a0· every organization\u00a0· never expires`
@@ -296,7 +300,7 @@ export const CliLoginScreen = ({
         {status._tag === 'error' && (
           <Admonition
             type="destructive"
-            description={`Sign-in didn't finish. ${status.message ?? 'Unknown error'} Check Access Tokens for a token you don't recognize before trying again.`}
+            description={`Sign-in didn't finish. ${status.message ?? 'Unknown error'} Check Access Tokens for a token you don't recognize, then run supabase login again.`}
           />
         )}
 
@@ -305,7 +309,10 @@ export const CliLoginScreen = ({
             <dl className="divide-y divide-muted rounded-md border bg-surface-75 text-sm">
               <div className="flex justify-between gap-3 px-3 py-2.5">
                 <dt className="text-foreground-lighter">Signed in as</dt>
-                <dd className="min-w-0 truncate text-right text-foreground">{displayName}</dd>
+                <dd className="min-w-0 truncate text-right text-foreground">
+                  {isProfileLoading && <ShimmeringLoader className="ml-auto h-4 w-40 py-0" />}
+                  {!isProfileLoading && <span>{displayName ?? 'Account unavailable'}</span>}
+                </dd>
               </div>
               <div className="flex justify-between gap-3 px-3 py-2.5">
                 <dt className="text-foreground-lighter">Access</dt>
@@ -323,22 +330,34 @@ export const CliLoginScreen = ({
           </>
         )}
 
-        <div className="grid grid-cols-2 gap-2">
-          {isAuthorizing ? (
-            <Button variant="default" size="medium" disabled>
-              Cancel
-            </Button>
-          ) : (
-            <Button variant="default" size="medium" asChild>
-              <Link to="/organizations">
-                {status._tag === 'error' ? 'Back to dashboard' : 'Cancel'}
-              </Link>
-            </Button>
-          )}
-          <Button variant="primary" size="medium" loading={isAuthorizing} onClick={handleAuthorize}>
-            {PRIMARY_ACTION_LABEL[status._tag]}
+        {status._tag === 'error' && (
+          <Button variant="default" size="medium" asChild>
+            <Link to="/organizations">Back to dashboard</Link>
           </Button>
-        </div>
+        )}
+
+        {status._tag !== 'error' && (
+          <div className="grid grid-cols-2 gap-2">
+            {isAuthorizing ? (
+              <Button variant="default" size="medium" disabled>
+                Cancel
+              </Button>
+            ) : (
+              <Button variant="default" size="medium" asChild>
+                <Link to="/organizations">Cancel</Link>
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              size="medium"
+              loading={isAuthorizing}
+              disabled={!displayName}
+              onClick={handleAuthorize}
+            >
+              {PRIMARY_ACTION_LABEL[status._tag]}
+            </Button>
+          </div>
+        )}
       </div>
     </CliLoginInterstitial>
   )
