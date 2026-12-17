@@ -3,6 +3,7 @@ import addonA11y from '@storybook/addon-a11y'
 import addonVitest from '@storybook/addon-vitest'
 import addonDocs from '@storybook/addon-docs'
 import addonThemes, { withThemeByDataAttribute } from '@storybook/addon-themes'
+import { clearAllMocks } from 'storybook/test'
 import { theme } from './theme'
 import { getPreferredColorScheme } from './get-preferred-color-scheme'
 
@@ -47,5 +48,9 @@ export default definePreview({
     docs: {
       theme,
     },
+  },
+  beforeEach: () => {
+    // This is normally done automatically by Storybook but it didn't work for some reason
+    clearAllMocks()
   },
 })
