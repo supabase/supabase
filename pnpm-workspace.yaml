@@ -45,7 +45,7 @@ catalog:
   lucide-react: ^1.55.0
   monaco-editor: 0.52.2
   motion: ^11.18.2
-  next: ^16.4.3
+  next: ^16.5.1
   next-themes: ^0.4.6
   # Pin exact version while oxfmt is 0.x so patch releases don't cause surprise CI diffs.
   oxfmt: 0.79.0

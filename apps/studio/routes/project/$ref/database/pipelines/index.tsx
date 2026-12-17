@@ -88,10 +88,10 @@ function DatabasePipelinesPage() {
                 </p>
                 <div className="w-full space-y-4" aria-hidden="true">
                   <div className="flex items-center justify-between">
-                    <ShimmeringLoader className="h-8 w-52 py-0" />
+                    <ShimmeringLoader className="h-[26px] w-full lg:w-52 py-0" />
                     <div className="flex items-center gap-x-2">
-                      <ShimmeringLoader className="h-8 w-8 py-0" />
-                      <ShimmeringLoader className="h-8 w-32 py-0" />
+                      <ShimmeringLoader className="h-[26px] w-[26px] py-0" />
+                      <ShimmeringLoader className="h-[26px] w-28 py-0" />
                     </div>
                   </div>
                   <GenericTableLoader headers={[null, 'Name', 'Status', 'Region', 'Lag', null]} />
