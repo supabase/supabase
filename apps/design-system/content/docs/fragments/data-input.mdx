@@ -6,7 +6,11 @@ component: true
 
 <ComponentPreview name="data-input-demo" peekCode wide />
 
-Referred to as `Input` in code, not `DataInput`. Also not to be confused with the atomic [Input](../components/input) component.
+Import the version with Copy and Reveal actions from `ui-patterns`. For plain text entry, use the [Input](../components/input) from `ui`.
+
+```tsx
+import { Input } from 'ui-patterns/DataInputs/Input'
+```
 
 ## Usage
 
@@ -18,7 +22,9 @@ Input should be used for read-only values that can be copied or otherwise intera
 
 ### Sensitive values
 
-Inputs with sensitive values can be both revealed _and_ copied, but only in succession. This reduces the amount of actions on screen, thus simplifying the interface.
+The built-in Copy button writes the `value` prop, even when `type="password"` masks the text. For an editable field, keep `value` in sync with the input. Copy reads `value` directly, so `defaultValue` alone is insufficient.
+
+Set both `reveal` and `copy` to show Reveal first. Reveal restores the input’s original type and gives way to Copy. Leave `type` unset if you want the text to become visible.
 
 <ComponentPreview name="data-input-with-reveal-copy" peekCode wide />
 
@@ -26,11 +32,11 @@ Inputs can be edited without revealing their value.
 
 <ComponentPreview name="data-input-with-reveal-copy-editable" peekCode wide />
 
-You can also partially truncate the value by overriding the placeholder value.
+### Copy a full value while showing a masked preview
 
-Consider if the value needs to be revealed in the first place, as only copying is sufficient in most cases.
+Pass the masked string to `value` and put a [CodeCopyButton](./code-block#copy-a-value-outside-a-code-block) in `actions`. Give the button the full string as `content` and omit `copy` on the input. Copying selected text from the field copies only the preview. The button copies the full value and announces success after the clipboard write succeeds.
 
-A happy medium might be to display a partially masked value but saving the actual value in the clipboard. To do this, pass a pre-masked string as the `value` prop and override the `onCopy` callback to copy the real value.
+Use the app’s `TooltipProvider` or wrap the example in one. Give the input and button distinct accessible names.
 
 <ComponentPreview name="data-input-with-copy-secret" peekCode wide />
 
@@ -42,7 +48,8 @@ In some cases, you may need to add the following attribute to your input to prev
 <Input
   readOnly
   copy
-  value={name}
+  aria-label="Project name"
+  value="Example project"
   data-1p-ignore // 1Password
   data-lpignore="true" // LastPass
   data-form-type="other" // Dashlane

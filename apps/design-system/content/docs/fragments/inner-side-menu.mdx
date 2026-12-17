@@ -14,10 +14,9 @@ component: true
 
 ### Collapsible menus
 
-Inner Side Menu uses the `<InnerSideMenuCollapsible />` component to wrap the menu items.
-This is a wrapper component around the `<Collapsible />` component.
+Group related links inside `InnerSideMenuCollapsible`. Pass the section label as the trigger’s `title`.
 
-```jsx {10-12,16-17}
+```tsx
 import {
   InnerSideMenuCollapsible,
   InnerSideMenuCollapsibleContent,
@@ -25,9 +24,9 @@ import {
   InnerSideMenuItem,
 } from 'ui-patterns/InnerSideMenu'
 
-function app() {
+export function MenuSection({ category }: { category: string }) {
   return (
-    <InnerSideMenuCollapsible key={category} defaultOpen>
+    <InnerSideMenuCollapsible defaultOpen>
       <InnerSideMenuCollapsibleTrigger title={category} />
       <InnerSideMenuCollapsibleContent>
         <InnerSideMenuItem href="/dashboard">Dashboard</InnerSideMenuItem>
@@ -41,18 +40,23 @@ function app() {
 
 ### Static titles
 
-If you don't need the Collapsible features, you can instead use `<InnerSideBarTitle />`.
-This doesn't require the use of the `<InnerSideMenuCollapsible />` parent component wrapped around it.
+Use `InnerSideBarTitle` for a section that stays open.
 
-You can wrap the `<InnerSideBarItem />` components however you like. Below we've put a `<div/ >` around them.
+```tsx
+import { InnerSideBarTitle, InnerSideMenuItem } from 'ui-patterns/InnerSideMenu'
 
-```jsx {1}
-<InnerSideBarTitle>Projects</InnerSideBarTitle>
-<div className="mt-2">
-    <InnerSideMenuItem href="/dashboard">Dashboard</InnerSideMenuItem>
-    <InnerSideMenuItem href="/team">Team</InnerSideMenuItem>
-    <InnerSideMenuItem href="/settings">Settings</InnerSideMenuItem>
-</div>
+export function ProjectMenu() {
+  return (
+    <>
+      <InnerSideBarTitle>Projects</InnerSideBarTitle>
+      <div className="mt-2">
+        <InnerSideMenuItem href="/dashboard">Dashboard</InnerSideMenuItem>
+        <InnerSideMenuItem href="/team">Team</InnerSideMenuItem>
+        <InnerSideMenuItem href="/settings">Settings</InnerSideMenuItem>
+      </div>
+    </>
+  )
+}
 ```
 
 <ComponentPreview name="inner-side-menu-static-titles" />
@@ -61,82 +65,131 @@ You can wrap the `<InnerSideBarItem />` components however you like. Below we've
 
 Use `<InnerSideMenuItemLoading />` to show a loading state for menu items.
 
-This item is a wrapper around the `<Skeleton />` component, and also includes some y-padding so the items don't layout shift when shifting to loaded state and to look visually separated in a list.
+It keeps the same spacing as a loaded menu item.
 
 <ComponentPreview name="inner-side-menu-loading" />
 
 ### With search
 
-Use the following components to add a search input to the menu.
+In Studio, keep the query in the parent and filter the visible links with it. Use `onSearchInputEscape` to clear the query on the first Escape and move focus out on the next. The `@/` alias in both examples points to `apps/studio`.
 
-```jsx
-<InnerSideBarFilters>
-  <InnerSideBarFilterSearchInput
-    name="search-input"
-    placeholder="Search..."
-    value={searchTerm}
-    onChange={(e) => setSearchTerm(e.target.value)}
-    aria-labelledby="Search items"
-  />
-</InnerSideBarFilters>
+```tsx
+import { useId } from 'react'
+import { InnerSideBarFilters, InnerSideBarFilterSearchInput } from 'ui-patterns/InnerSideMenu'
+import { onSearchInputEscape } from '@/lib/keyboard'
+
+type SearchProps = { query: string; onChange: (value: string) => void }
+
+export function MenuSearch({ query, onChange }: SearchProps) {
+  const id = useId()
+  const labelId = `${id}-label`
+
+  return (
+    <InnerSideBarFilters>
+      <span className="sr-only" id={labelId}>
+        Search projects
+      </span>
+      <InnerSideBarFilterSearchInput
+        id={id}
+        name={id}
+        placeholder="Search projects"
+        value={query}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={onSearchInputEscape(query, onChange)}
+        aria-labelledby={labelId}
+      />
+    </InnerSideBarFilters>
+  )
+}
 ```
 
-There is also a Filter Dropdown component that can be used to sort the menu items.
-This can be used inside `<InnerSideBarFilterSearchInput />`.
+Pass the sort menu as a child of `InnerSideBarFilterSearchInput`. Use the selected order when rendering the filtered links. The sort trigger needs a `TooltipProvider` in the surrounding tree.
 
-```jsx {9-16}
-<InnerSideBarFilters>
-  <InnerSideBarFilterSearchInput
-    name="search-input"
-    placeholder="Search..."
-    value={searchTerm}
-    onChange={(e) => setSearchTerm(e.target.value)}
-    aria-labelledby="Search items"
-  >
-    <InnerSideBarFilterSortDropdown value={sort} onValueChange={(value) => setSort(value)}>
-      <InnerSideBarFilterSortDropdownItem value="alphabetical">
-        Sort Alphabetically
-      </InnerSideBarFilterSortDropdownItem>
-      <InnerSideBarFilterSortDropdownItem value="reverse">
-        Sort Reverse Alphabetically
-      </InnerSideBarFilterSortDropdownItem>
-    </InnerSideBarFilterSortDropdown>
-  </InnerSideBarFilterSearchInput>
-</InnerSideBarFilters>
+```tsx
+import { useId } from 'react'
+import {
+  InnerSideBarFilters,
+  InnerSideBarFilterSearchInput,
+  InnerSideBarFilterSortDropdown,
+  InnerSideBarFilterSortDropdownItem,
+} from 'ui-patterns/InnerSideMenu'
+import { onSearchInputEscape } from '@/lib/keyboard'
+
+type FiltersProps = {
+  query: string
+  onChange: (value: string) => void
+  sort: string
+  onSort: (value: string) => void
+}
+
+export function MenuFilters({ query, onChange, sort, onSort }: FiltersProps) {
+  const id = useId()
+  const labelId = `${id}-label`
+
+  return (
+    <InnerSideBarFilters>
+      <span className="sr-only" id={labelId}>
+        Search projects
+      </span>
+      <InnerSideBarFilterSearchInput
+        id={id}
+        name={id}
+        placeholder="Search projects"
+        value={query}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={onSearchInputEscape(query, onChange)}
+        aria-labelledby={labelId}
+      >
+        <InnerSideBarFilterSortDropdown value={sort} onValueChange={onSort}>
+          <InnerSideBarFilterSortDropdownItem value="alphabetical">
+            Name A to Z
+          </InnerSideBarFilterSortDropdownItem>
+          <InnerSideBarFilterSortDropdownItem value="reverse">
+            Name Z to A
+          </InnerSideBarFilterSortDropdownItem>
+        </InnerSideBarFilterSortDropdown>
+      </InnerSideBarFilterSearchInput>
+    </InnerSideBarFilters>
+  )
+}
 ```
 
 <ComponentPreview name="inner-side-menu-with-search" />
 
 ### Empty list state
 
-Use `<InnerSideMenuEmptyState />` to show an empty state.
+Use `InnerSideBarEmptyPanel` when the list is empty. Supply a next step through `actions`.
 
-Use the `actions` prop to add any actions like a `<Button />`.
+```tsx
+import { Button } from 'ui'
+import { InnerSideBarEmptyPanel } from 'ui-patterns/InnerSideMenu'
 
-```jsx {4-7}
-<InnerSideBarEmptyPanel
-  title="No functions found"
-  description="Create your first serverless function to get started."
-  actions={
-    <Button variant="default" onClick={createAction}>
-      Create Function
-    </Button>
-  }
-/>
+export function EmptyFunctions({ onCreate }: { onCreate: () => void }) {
+  return (
+    <InnerSideBarEmptyPanel
+      title="No functions yet"
+      description="Create your first Edge Function to get started."
+      actions={<Button onClick={onCreate}>Create function</Button>}
+    />
+  )
+}
 ```
 
-You can also use the prop `illustration` to pass in a custom illustration, it accepts any React Node.
+Pass an icon or another React node to `illustration`. Hide decorative icons from assistive technology.
 
-```jsx {4-7}
-<InnerSideBarEmptyPanel
-  title="No functions found"
-  description="Create your first serverless function to get started."
-  illustration={
-    <figure>
-      <svg>../</svg>
-    </figure>
-  }
-/>
+```tsx
+import { SearchIcon } from 'lucide-react'
+import { InnerSideBarEmptyPanel } from 'ui-patterns/InnerSideMenu'
+
+export function NoMatches() {
+  return (
+    <InnerSideBarEmptyPanel
+      title="No functions found"
+      description="Try a different search term."
+      illustration={<SearchIcon size={16} aria-hidden="true" />}
+    />
+  )
+}
 ```
 
 <ComponentPreview name="inner-side-menu-empty" />

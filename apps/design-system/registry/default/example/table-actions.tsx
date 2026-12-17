@@ -53,15 +53,15 @@ export default function TableActions() {
               </TableCell>
               <TableCell>{user.name}</TableCell>
               <TableCell className="text-foreground-lighter">{user.email}</TableCell>
-              <TableCell className="flex items-center gap-x-2">
-                <Button size="tiny" className="hit-area-2">
+              <TableCell className="flex items-center gap-x-4">
+                <Button size="tiny" className="hit-area-2" aria-label={`Inspect ${user.name}`}>
                   Inspect
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
                       icon={<EllipsisVertical />}
-                      aria-label="More actions"
+                      aria-label={`More actions for ${user.name}`}
                       className="w-7 hit-area-2"
                     />
                   </DropdownMenuTrigger>

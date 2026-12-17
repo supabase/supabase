@@ -6,7 +6,7 @@ fragment: true
 
 <ComponentPreview
   name="page-nav-demo"
-  description="Sub-navigation with NavMenu tabs"
+  description="Links between related design system pages"
   align="start"
   className="p-0"
   padded={false}
@@ -16,18 +16,30 @@ fragment: true
 
 ## Usage
 
+Read `current` from the route so the selection survives refresh and browser navigation.
+
 ```tsx
 import { NavMenu, NavMenuItem } from 'ui'
 import { PageNav } from 'ui-patterns/PageNav'
-```
 
-```tsx
-<PageNav>
-  <NavMenu>
-    <NavMenuItem active>Overview</NavMenuItem>
-    <NavMenuItem>Logs</NavMenuItem>
-  </NavMenu>
-</PageNav>
+export function ActivityNav({ current }: { current: 'overview' | 'logs' }) {
+  return (
+    <PageNav>
+      <NavMenu>
+        <NavMenuItem active={current === 'overview'}>
+          <a href="./overview" aria-current={current === 'overview' ? 'page' : undefined}>
+            Overview
+          </a>
+        </NavMenuItem>
+        <NavMenuItem active={current === 'logs'}>
+          <a href="./logs" aria-current={current === 'logs' ? 'page' : undefined}>
+            Logs
+          </a>
+        </NavMenuItem>
+      </NavMenu>
+    </PageNav>
+  )
+}
 ```
 
 ## Sub-components
@@ -40,16 +52,27 @@ import { PageNav } from 'ui-patterns/PageNav'
 | ------ | ------------------------------------------- | -------- | -------------------------------------------------------------------- |
 | `size` | `'small' \| 'default' \| 'large' \| 'full'` | `'full'` | Width and padding of the nav content, same values as `PageContainer` |
 
-`PageNav` uses `PageContainer` for width and padding. It does not depend on `PageHeader`.
+Pass a `NavMenu` as `menu` in the layout example. `PageNav` uses `PageContainer` for width and padding. It does not depend on `PageHeader`.
 
 Set `size` to match the sibling `PageHeader` and page content so the tabs line up with the title and body. With `full` (the default), the tabs span edge to edge with the page chrome's `px-4` padding. Any other size uses `PageContainer`'s max-width and padding, so on wide viewports the tabs stay centered with the rest of the page.
 
 ```tsx
-<PageHeader size="large">…</PageHeader>
-<PageNav size="large">
-  <NavMenu>…</NavMenu>
-</PageNav>
-<PageContainer size="large">…</PageContainer>
+import type { ReactNode } from 'react'
+import { PageContainer } from 'ui-patterns/PageContainer'
+import { PageHeader, PageHeaderTitle } from 'ui-patterns/PageHeader'
+import { PageNav } from 'ui-patterns/PageNav'
+
+export function ActivityLayout({ menu, children }: { menu: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      <PageNav size="large">{menu}</PageNav>
+      <PageHeader size="large">
+        <PageHeaderTitle>Activity</PageHeaderTitle>
+      </PageHeader>
+      <PageContainer size="large">{children}</PageContainer>
+    </>
+  )
+}
 ```
 
 Place it directly below `PageBreadcrumbs` and outside `PageHeader`. For legacy pages, `PageHeaderNavigationTabs` remains available on `PageHeader`.

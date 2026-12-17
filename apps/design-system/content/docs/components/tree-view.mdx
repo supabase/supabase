@@ -1,6 +1,6 @@
 ---
 title: Tree View
-description: A tree view that assembles all the functionalities of the Accordion component to create a tree view.
+description: Browse and select items in a hierarchy.
 component: true
 links:
   doc: https://dgreene1.github.io/react-accessible-treeview/
@@ -14,37 +14,35 @@ source:
 ## Usage
 
 ```tsx
-import { flattenTree } from 'react-accessible-treeview'
-import { TreeView, TreeViewItem } from 'ui'
+import { flattenTree, TreeView, TreeViewItem } from 'ui'
 ```
 
 ```tsx
-const data: {
-  name: ''
+const data = {
+  name: '',
   children: [
     {
-      name: 'Current batch'
+      name: 'Current batch',
     },
     {
-      name: 'Older queries'
+      name: 'Older queries',
     },
     {
-      name: 'query all users'
+      name: 'query all users',
     },
     {
-      name: 'users in last day'
+      name: 'users in last day',
     },
     {
-      name: 'new users over time'
+      name: 'new users over time',
     },
-  ]
+  ],
 }
 
 function App() {
   return (
     <TreeView
-      {...args}
-      data={flattenTree(args.data)}
+      data={flattenTree(data)}
       aria-label="directory tree"
       nodeRenderer={({ element, isBranch, isExpanded, getNodeProps, level, isSelected }) => (
         <TreeViewItem
@@ -70,7 +68,7 @@ Use a `children` node in your data object to create a tree view with directories
 
 ```tsx {9-16}
 const data = {
-  //..
+  name: '',
   children: [
     {
       name: 'Current batch',
@@ -109,12 +107,22 @@ An example can be seen on the [react-accessible-treeview docs](https://dgreene1.
 
 ```tsx {4-6}
 <TreeView
-  data={flattenTree(args.data)}
+  data={flattenTree(data)}
   aria-label="directory tree"
   multiSelect
   togglableSelect
   clickAction="EXCLUSIVE_SELECT"
-  // other options..
+  nodeRenderer={({ element, isBranch, isExpanded, getNodeProps, level, isSelected }) => (
+    <TreeViewItem
+      isExpanded={isExpanded}
+      isBranch={isBranch}
+      isSelected={isSelected}
+      level={level}
+      xPadding={16}
+      name={element.name}
+      {...getNodeProps()}
+    />
+  )}
 />
 ```
 

@@ -1,6 +1,6 @@
 ---
 title: Multi Select
-description: Multiple selection component.
+description: Select several options from a list.
 component: true
 fragment: true
 ---
@@ -9,30 +9,34 @@ fragment: true
 
 ## Usage
 
+Store the selected values in a string array. Put each option inside `MultiSelectorList` and give it a unique `value`.
+
 ```tsx
+import { useState } from 'react'
 import {
   MultiSelector,
   MultiSelectorContent,
   MultiSelectorItem,
+  MultiSelectorList,
   MultiSelectorTrigger,
 } from 'ui-patterns/multi-select'
-```
 
-```tsx
-<MultiSelector
-  open={open}
-  onOpenChange={setOpen}
-  selected={selected}
-  onSelectedChange={onSelectedChange}
->
-  <MultiSelectorTrigger className="w-72" label="Fruits" />
-  <MultiSelectorContent sameWidthAsTrigger>
-    <MultiSelectorItem value="Apple">Apple</MultiSelectorItem>
-    <MultiSelectorItem value="Banana">Banana</MultiSelectorItem>
-    <MultiSelectorItem value="Grape">Grape</MultiSelectorItem>
-    <MultiSelectorItem value="Strawberry">Strawberry</MultiSelectorItem>
-  </MultiSelectorContent>
-</MultiSelector>
+export function FruitPicker() {
+  const [values, setValues] = useState<string[]>([])
+
+  return (
+    <MultiSelector values={values} onValuesChange={setValues}>
+      <MultiSelectorTrigger label="Select fruits" aria-label="Select fruits" />
+      <MultiSelectorContent>
+        <MultiSelectorList>
+          <MultiSelectorItem value="Apple">Apple</MultiSelectorItem>
+          <MultiSelectorItem value="Banana">Banana</MultiSelectorItem>
+          <MultiSelectorItem value="Grape">Grape</MultiSelectorItem>
+        </MultiSelectorList>
+      </MultiSelectorContent>
+    </MultiSelector>
+  )
+}
 ```
 
 ## Examples
@@ -49,7 +53,7 @@ Set `showIcon={false}` to hide the trigger icon.
 
 ### Badge Combo Box
 
-Use `MultiSelectorInput`to add a search input.
+Use `MultiSelectorInput` to add a search input.
 
 <ComponentPreview name="multi-select-combobox" />
 
@@ -75,7 +79,7 @@ Combine `badgeLimit` with `wrapBadges` to limit the number of badges and allow t
 
 ### Deletable Badge
 
-Add the `deletableBadge` prop on the `MultiSelectorTrigger` component to enable badge removal directly from the badge.
+Users can remove a badge by default. Set `deletableBadge={false}` on `MultiSelectorTrigger` to hide the remove button.
 
 <ComponentPreview name="multi-select-deletable-badge" />
 
@@ -87,6 +91,6 @@ Use `mode="inline-combobox"` on the `MultiSelectorTrigger` component to add an i
 
 ### Inside a dialog
 
-Use `mode="inline-combobox"` on the `MultiSelectorTrigger` component to add an inline search input.
+Use `badgeLimit="wrap"` to keep selected values within the dialog.
 
 <ComponentPreview name="multi-select-in-dialog" />

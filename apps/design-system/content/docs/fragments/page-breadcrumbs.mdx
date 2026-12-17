@@ -17,21 +17,39 @@ fragment: true
 ## Usage
 
 ```tsx
+import {
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+  Button,
+} from 'ui'
 import { PageBreadcrumbs, PageBreadcrumbsActions } from 'ui-patterns/PageBreadcrumbs'
-```
 
-```tsx
-<PageBreadcrumbs
-  actions={
-    <PageBreadcrumbsActions>
-      <Button variant="primary" size="tiny">
-        Create
-      </Button>
-    </PageBreadcrumbsActions>
-  }
->
-  <BreadcrumbList>{/* … */}</BreadcrumbList>
-</PageBreadcrumbs>
+export function DatabaseBreadcrumbs({ onCreate }: { onCreate: () => void }) {
+  return (
+    <PageBreadcrumbs
+      actions={
+        <PageBreadcrumbsActions>
+          <Button variant="primary" size="tiny" onClick={onCreate}>
+            Create table
+          </Button>
+        </PageBreadcrumbsActions>
+      }
+    >
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink href="../">Project</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbPage>Database</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </PageBreadcrumbs>
+  )
+}
 ```
 
 ## Sub-components

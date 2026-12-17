@@ -1,11 +1,11 @@
 ---
 title: Connect Interstitials
-description: Shared layout guidance for focused authorisation, invite, marketplace, CLI, and credit redemption flows.
+description: Shared layout guidance for focused authorization, invite, marketplace, CLI, and credit redemption flows.
 ---
 
 Connect interstitials are focused, single-card flows that sit outside the main
 Studio shell. Use the shared `InterstitialLayout` family instead of building
-bespoke centered cards, logos, account rows, or organisation selectors.
+bespoke centered cards, logos, account rows, or organization selectors.
 
 <ComponentPreview
   name="connect-interstitial-demo"
@@ -19,8 +19,8 @@ bespoke centered cards, logos, account rows, or organisation selectors.
 
 ## Use this pattern for
 
-This pattern fits short-lived connect flows: partner authorisation and consent
-(OAuth, MCP, Stripe Projects), organisation invites, marketplace and billing
+Use this pattern for partner authorization and consent
+(OAuth, MCP, Stripe Projects), organization invites, marketplace and billing
 connections (AWS Marketplace, Vercel install, credit redemption), and CLI or
 device-code sign-in. Use the same shell for their loading, error, success, and
 wrong-account states.
@@ -28,12 +28,15 @@ wrong-account states.
 Do not use it for normal authenticated Studio pages. Those should use the
 standard [page layout](./layout) patterns.
 
-## Source of truth
+## Studio imports
+
+The examples on this page run inside Studio. `@/` points to `apps/studio`. Use these app components in Studio. In other apps, follow the layout guidelines and use the local routing and account controls.
 
 ```tsx
 import { OrganizationSelector } from '@/components/interfaces/Connect/OrganizationSelector'
 import {
   InterstitialAccountRow,
+  InterstitialActionError,
   InterstitialLayout,
   LogoBox,
   LogoPair,
@@ -46,37 +49,71 @@ import {
 
 Use `InterstitialLayout` for the outer card, then put route-specific content in
 `px-6 pb-6`. Widen the card only when the flow embeds a real tool, such as
-project linking.
+project linking. The parent supplies the account, request state and action handler.
 
 ```tsx
-<InterstitialLayout
-  logo={
-    <LogoPair
-      left={<PartnerLogo src={`${BASE_PATH}/img/icons/stripe-icon.svg`} alt="Stripe" />}
-      right={<SupabaseLogo />}
-    />
-  }
-  title="Authorize Stripe Projects"
-  description="This will create an organization on your behalf in Supabase"
->
-  <div className="px-6 pb-6">
-    <InterstitialAccountRow displayName={displayName} />
-    <Button variant="primary" block>
-      Continue
-    </Button>
-  </div>
-</InterstitialLayout>
+import { Button } from 'ui'
+import {
+  InterstitialAccountRow,
+  InterstitialLayout,
+  LogoPair,
+  PartnerLogo,
+  SupabaseLogo,
+} from '@/components/layouts/InterstitialLayout'
+import { BASE_PATH } from '@/lib/constants'
+
+type AuthorizationProps = { displayName: string; pending: boolean; onContinue: () => void }
+
+export function Authorization({ displayName, pending, onContinue }: AuthorizationProps) {
+  return (
+    <InterstitialLayout
+      logo={
+        <LogoPair
+          left={<PartnerLogo src={`${BASE_PATH}/img/icons/stripe-icon.svg`} alt="Stripe" />}
+          right={<SupabaseLogo />}
+        />
+      }
+      title="Authorize Stripe Projects"
+      description="This will create an organization on your behalf in Supabase"
+    >
+      <div className="flex flex-col gap-4 px-6 pb-6">
+        <InterstitialAccountRow displayName={displayName} />
+        <Button variant="primary" block loading={pending} disabled={pending} onClick={onContinue}>
+          Continue
+        </Button>
+      </div>
+    </InterstitialLayout>
+  )
+}
 ```
 
 ```tsx
-<InterstitialLayout
-  logo={<LogoPair left={<VercelLogo />} right={<SupabaseLogo />} />}
-  title="Connect Vercel project"
-  containerClassName="items-start"
-  cardClassName="max-w-[900px]"
->
-  <div className="px-6 pb-6">{projectLinker}</div>
-</InterstitialLayout>
+import type { ReactNode } from 'react'
+import {
+  InterstitialLayout,
+  LogoPair,
+  PartnerLogo,
+  SupabaseLogo,
+} from '@/components/layouts/InterstitialLayout'
+import { BASE_PATH } from '@/lib/constants'
+
+export function ProjectLink({ projectLinker }: { projectLinker: ReactNode }) {
+  return (
+    <InterstitialLayout
+      logo={
+        <LogoPair
+          left={<PartnerLogo src={`${BASE_PATH}/img/icons/vercel-icon.svg`} alt="Vercel" />}
+          right={<SupabaseLogo />}
+        />
+      }
+      title="Connect Vercel project"
+      containerClassName="items-start"
+      widthClassName="max-w-[900px]"
+    >
+      <div className="px-6 pb-6">{projectLinker}</div>
+    </InterstitialLayout>
+  )
+}
 ```
 
 ## Logos
@@ -99,8 +136,7 @@ confirm they are connecting to Supabase. Put the requester name in the title and
 description; do not manufacture a letter avatar to fill the left side of a pair.
 
 **Known services.** When both sides are curated (or otherwise known), pair them.
-Theme-reactive tiles are fine when both marks have matching light/dark
-treatment.
+Use theme-specific tiles only when both marks have matching assets for each theme.
 
 <ComponentPreview
   name="connect-interstitial-logo-pair"
@@ -126,7 +162,7 @@ pair.
   wide
 />
 
-**Uploaded organisation OAuth icons.** Icons published via Studio’s OAuth app
+**Uploaded organization OAuth icons.** Icons published via Studio’s OAuth app
 builder are unclassified bitmaps — we do not know if they were authored for
 light or dark. Treat the pair as light on both Studio themes: fixed light tile
 chrome (`border-black/10 bg-white`, `SupabaseLogo forceLight`) on both sides.
@@ -160,7 +196,7 @@ the pair should use the dark set together.
 **What not to do**
 
 - Do not invent light/dark pairs for arbitrary remote OAuth icons.
-- Do not recolour vendor SVGs with theme CSS. Monochrome identity-provider
+- Do not recolor vendor SVGs with theme CSS. Monochrome identity-provider
   masks (for example GitHub on sign-in) stay a separate pattern.
 
 **Where logos come from on `/authorize`**
@@ -170,7 +206,7 @@ the pair should use the dark set together.
   clients). Do not resolve curated logos from self-asserted `name` or `website`
   on a remote host. Those pairs may use theme tiles and dark assets when the
   partner has them.
-- Published organisation OAuth app icons uploaded in Studio remain trusted
+- Published organization OAuth app icons uploaded in Studio remain trusted
   remote images, paired with forced-light tiles on both sides.
 - Everything else falls back to `SupabaseLogo` alone.
 - If the requester name looks like a known partner but `redirect_uri` is a
@@ -182,22 +218,51 @@ the pair should use the dark set together.
 Use `InterstitialAccountRow` for signed-in context. Do not recreate it locally.
 
 ```tsx
-<InterstitialAccountRow avatarUrl={avatarUrl} displayName={displayName} action={signOutButton} />
+import { Button } from 'ui'
+import { InterstitialAccountRow } from '@/components/layouts/InterstitialLayout'
+
+type AccountProps = { avatarUrl?: string; displayName: string; onSignOut: () => void }
+
+export function ConnectedAccount({ avatarUrl, displayName, onSignOut }: AccountProps) {
+  return (
+    <InterstitialAccountRow
+      avatarUrl={avatarUrl}
+      displayName={displayName}
+      action={<Button onClick={onSignOut}>Sign out</Button>}
+    />
+  )
+}
 ```
 
-## Organisation selection
+## Organization selection
 
-Use `OrganizationSelector` when the flow needs an organisation pick. Extend it
-for new states instead of inventing a parallel card style.
+Use `OrganizationSelector` to choose an organization. Pass the organizations the current account can link. Keep the selected slug in the parent and open the creation dialog from `onCreate`.
 
 ```tsx
-<OrganizationSelector
-  organizations={linkableOrganizations}
-  selectedSlug={selectedOrgSlug}
-  onSelect={setSelectedOrgSlug}
-  createLabel="Create new organization"
-  onCreate={() => setShowOrgCreationDialog(true)}
-/>
+import type { ComponentProps } from 'react'
+import { OrganizationSelector } from '@/components/interfaces/Connect/OrganizationSelector'
+
+type SelectionProps = Pick<
+  ComponentProps<typeof OrganizationSelector>,
+  'organizations' | 'selectedSlug' | 'onSelect' | 'onCreate'
+>
+
+export function OrganizationChoice({
+  organizations,
+  selectedSlug,
+  onSelect,
+  onCreate,
+}: SelectionProps) {
+  return (
+    <OrganizationSelector
+      organizations={organizations}
+      selectedSlug={selectedSlug}
+      onSelect={onSelect}
+      createLabel="Create new organization"
+      onCreate={onCreate}
+    />
+  )
+}
 ```
 
 ## Actions
@@ -222,7 +287,11 @@ Match feedback to its scope:
   feedback for a failure the user needs to resolve on the current card.
 
 ```tsx
-<InterstitialActionError error={actionError} />
+import { InterstitialActionError } from '@/components/layouts/InterstitialLayout'
+
+export function ActionFeedback({ actionError }: { actionError?: string }) {
+  return <InterstitialActionError error={actionError} />
+}
 ```
 
 Clear stale action feedback when the user retries or changes a relevant

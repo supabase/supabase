@@ -58,7 +58,7 @@ Columns will naturally take the width of their content unless otherwise specifie
 
 Table Head includes a `whitespace-nowrap` utility class to prevent its text from wrapping. Table Cell must have any custom width specified, as there are legitimate use cases for both wrapping (or truncated) text.
 
-The Table component is wrapped in a `ShadowScrollArea` by default, which provides horizontal scrolling on smaller screens when the table content exceeds the viewport width.
+By default, `ShadowScrollArea` lets users scroll wide tables horizontally. To keep the last column visible while scrolling, use `<Table containerProps={{ stickyLastColumn: true }}>`. The `prose` layout skips `ShadowScrollArea` and ignores `containerProps`.
 
 ## Structure
 
@@ -116,10 +116,6 @@ See [Empty States](../ui-patterns/empty-states) for more information.
 
 Use `TableHeadSort` inside Table Head to enable column sorting. This component provides visual indicators for sort state (ascending, descending, or unsorted) and handles click interactions.
 
-```tsx
-import { TableHeadSort } from 'ui'
-```
-
 | Prop           | Type                       | Description                                                        |
 | -------------- | -------------------------- | ------------------------------------------------------------------ |
 | `column`       | `string`                   | Unique identifier for the column                                   |
@@ -128,30 +124,44 @@ import { TableHeadSort } from 'ui'
 | `children`     | `ReactNode`                | The label text for the column header                               |
 | `className`    | `string`                   | Optional additional CSS classes                                    |
 
-```tsx showLineNumbers {2}
-<TableHead>
-  <TableHeadSort column="name" currentSort={sort} onSortChange={handleSortChange}>
-    Name
-  </TableHeadSort>
-</TableHead>
+```tsx showLineNumbers
+import { TableHead, TableHeadSort } from 'ui'
+
+type NameHeaderProps = {
+  sort: 'name:asc' | 'name:desc' | ''
+  onSortChange: (column: 'name') => void
+}
+
+export function NameHeader({ sort, onSortChange }: NameHeaderProps) {
+  const direction =
+    sort === 'name:asc' ? 'ascending' : sort === 'name:desc' ? 'descending' : undefined
+  return (
+    <TableHead aria-sort={direction}>
+      <TableHeadSort column="name" currentSort={sort} onSortChange={onSortChange}>
+        Name
+      </TableHeadSort>
+    </TableHead>
+  )
+}
 ```
 
-The component displays:
+Pass the current sort from the parent table. Update the row order and `sort` in the same handler. The indicator shows the current direction.
 
 - An up arrow when the column is sorted ascending
 - A down arrow when the column is sorted descending
-- A chevrons icon when the column is not currently sorted (visible on hover)
+- Two chevrons on hover when the column is unsorted
 
 <ComponentPreview name="table-sort" />
 
 For TanStack tables, prefer the shared adapter instead of reimplementing the `TableHeadSort` bridge in each table.
 
-```tsx
-import { TanStackTableHeadSort } from 'ui-patterns/Table'
-```
-
 ```tsx showLineNumbers
-const columns: ColumnDef<Row>[] = [
+import type { ColumnDef } from '@tanstack/react-table'
+import { TanStackTableHeadSort } from 'ui-patterns/Table'
+
+type Row = { name: string }
+
+export const columns: ColumnDef<Row>[] = [
   {
     accessorKey: 'name',
     header: ({ column }) => <TanStackTableHeadSort column={column}>Name</TanStackTableHeadSort>,
@@ -167,34 +177,41 @@ When adding icon columns to your table, use [Accessibility](../accessibility) ma
 
 <ComponentPreview name="table-icons" />
 
-```tsx showLineNumbers {4, 5, 13, 14}
-<Table>
-  <TableHeader>
-    <TableRow>
-      <TableHead className="w-1">
-        <span className="sr-only">Icon</span>
-      </TableHead>
-      <TableHead>Name</TableHead>
-      <TableHead>Email</TableHead>
-    </TableRow>
-  </TableHeader>
-  <TableBody>
-    <TableRow>
-      <TableCell className="w-1">
-        <IconName size={16} className="text-foreground-muted" />
-      </TableCell>
-      <TableCell>Value</TableCell>
-      <TableCell>Value</TableCell>
-    </TableRow>
-  </TableBody>
-</Table>
+```tsx showLineNumbers
+import { UserIcon } from 'lucide-react'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
+
+export function UserTable() {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-1">
+            <span className="sr-only">Icon</span>
+          </TableHead>
+          <TableHead>Name</TableHead>
+          <TableHead>Email</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell className="w-1">
+            <UserIcon size={16} aria-hidden="true" className="text-tertiary-foreground" />
+          </TableCell>
+          <TableCell>Alex Chen</TableCell>
+          <TableCell>alex@example.com</TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  )
+}
 ```
 
 ### Actions
 
-Action should be placed in the last column of each Table Row to maintain a logical reading flow. Users scan table data from left to right, so positioning actions on the right ensures they encounter the primary information first before reaching interactive controls.
+Put row actions in the last column. Include the row name in each button's accessible label, for example "Inspect Feathers McGraw".
 
-For compact controls in action cells, add the `hit-area-2` utility to increase the tap target by `8px` on each side without changing visual layout. When actions sit next to each other, keep at least `gap-x-2` spacing: with two adjacent `hit-area-2` buttons, hit areas meet at the midpoint but do not overlap.
+`hit-area-2` extends the tap target by `8px` on each side at the default font size. Leave at least `gap-x-4` (`16px`) between two such buttons so their tap targets do not overlap.
 
 #### Multiple actions
 
@@ -236,6 +253,6 @@ This hybrid approach requires careful attention to event handling. Ensure that t
 
 ## Related
 
-Use the Table component for simple, static tabular data presentation with a fixed number of rows. Consider using [Data Table](../ui-patterns/tables#data-table) for more complex cases as it provides built-in sorting, filtering, and pagination capabilities.
+For sorting, filtering, or pagination, compose Table with the [Data Table pattern](../ui-patterns/tables#data-table). Your application supplies the data and handles these operations.
 
 Refer to [Tables](../ui-patterns/tables) for broader guidance and best practices on presenting tabular data.

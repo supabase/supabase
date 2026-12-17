@@ -14,6 +14,8 @@ source:
 
 ## Installation
 
+In Supabase apps, [import Avatar from `ui`](#usage). The installation steps below apply only to standalone projects.
+
 <Tabs defaultValue="cli">
 
 <TabsList>
@@ -53,12 +55,12 @@ npm install @radix-ui/react-avatar
 ## Usage
 
 ```tsx
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from 'ui'
 ```
 
 ```tsx
 <Avatar>
-  <AvatarImage src="https://github.com/mildtomato.png" />
-  <AvatarFallback>CN</AvatarFallback>
+  <AvatarImage src="https://github.com/supabase.png" alt="Supabase" />
+  <AvatarFallback>S</AvatarFallback>
 </Avatar>
 ```

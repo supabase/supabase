@@ -1,4 +1,4 @@
-import { Registry } from '@/registry/schema'
+import type { Registry } from './schema'
 
 export const fragments: Registry = [
   {
@@ -18,6 +18,12 @@ export const fragments: Registry = [
     type: 'components:fragment',
     files: ['/EmptyStatePresentational/index.tsx'],
     optionalPath: '/EmptyStatePresentational',
+  },
+  {
+    name: 'HeaderBanner',
+    type: 'components:fragment',
+    files: ['/Banners/HeaderBanner.tsx'],
+    optionalPath: '/Banners',
   },
   {
     name: 'TextConfirmModal',

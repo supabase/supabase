@@ -1,4 +1,4 @@
-import { Registry } from './schema'
+import type { Registry } from './schema'
 
 export const examples: Registry = [
   {
@@ -311,12 +311,12 @@ export const examples: Registry = [
     registryDependencies: ['button', 'form', 'input'],
     files: ['example/single-value-field-array-demo.tsx'],
   },
-  // {
-  //   name: 'card-demo',
-  //   type: 'components:example',
-  //   registryDependencies: ['card', 'button', 'switch'],
-  //   files: ['example/card-demo.tsx'],
-  // },
+  {
+    name: 'card-demo',
+    type: 'components:example',
+    registryDependencies: ['card'],
+    files: ['example/card-demo.tsx'],
+  },
   // {
   //   name: 'card-with-form',
   //   type: 'components:example',
@@ -1273,6 +1273,11 @@ export const examples: Registry = [
   //   files: ['example/cards/cards.tsx'],
   // },
   // fragments
+  {
+    name: 'header-banner-demo',
+    type: 'components:example',
+    files: ['example/header-banner-demo.tsx'],
+  },
   {
     name: 'text-confirm-dialog-demo',
     type: 'components:example',

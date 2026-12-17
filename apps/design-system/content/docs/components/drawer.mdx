@@ -17,6 +17,8 @@ Drawer is built on top of [Vaul](https://github.com/emilkowalski/vaul) by [emilk
 
 ## Installation
 
+In Supabase apps, [import Drawer from `ui`](#usage). The installation steps below apply only to standalone projects.
+
 <Tabs defaultValue="cli">
 
 <TabsList>
@@ -57,6 +59,7 @@ npm install vaul
 
 ```tsx showLineNumbers
 import {
+  Button,
   Drawer,
   DrawerClose,
   DrawerContent,
@@ -65,7 +68,7 @@ import {
   DrawerHeader,
   DrawerTitle,
   DrawerTrigger,
-} from '@/components/ui/drawer'
+} from 'ui'
 ```
 
 ```tsx showLineNumbers
@@ -78,7 +81,7 @@ import {
     </DrawerHeader>
     <DrawerFooter>
       <Button>Submit</Button>
-      <DrawerClose>
+      <DrawerClose asChild>
         <Button variant="outline">Cancel</Button>
       </DrawerClose>
     </DrawerFooter>

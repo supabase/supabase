@@ -153,6 +153,11 @@ export const docsConfig: DocsConfig = {
           items: [],
         },
         {
+          title: 'Header Banner',
+          href: '/docs/fragments/header-banner',
+          items: [],
+        },
+        {
           title: 'Page Container',
           href: '/docs/fragments/page-container',
           items: [],

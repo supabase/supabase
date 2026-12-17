@@ -4,7 +4,7 @@ description: A modal dialog that adds a deliberate confirmation step for highly 
 component: true
 ---
 
-Text Confirm Dialog adds a deliberate “speed bump” before a highly destructive action by requiring the user to type an exact confirmation string before the confirm action is enabled. It wraps the Shadcn [Dialog](../components/dialog) component and is intended for actions that must not be triggered accidentally.
+Text Confirm Dialog wraps [Dialog](../components/dialog) and checks the confirmation text on submit. If it doesn't match, the dialog shows a field error and stays open.
 
 Use Text Confirm Dialog for irreversible operations such as deleting buckets, projects, or other critical resources where an explicit signal of user intent is required beyond a button click.
 
@@ -12,18 +12,22 @@ For non-destructive or less critical confirmations, use [Alert Dialog](../compon
 
 <ComponentPreview name="text-confirm-dialog-demo" peekCode showDottedGrid wide />
 
-## Usage
+## In Studio
+
+Use `import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'` in Studio. The wrapper reads the feature flag for copying a confirmation phrase. Check the intended behavior before changing an existing destructive flow. The live example and other apps use the shared component.
+
+## Shared usage
 
 ```tsx
 'use client'
 
 import { useState } from 'react'
 import { Button } from 'ui'
-import TextConfirmModal from 'ui-patterns/Dialogs/TextConfirmModal'
+import { TextConfirmModal } from 'ui-patterns/Dialogs/TextConfirmModal'
 ```
 
 ```tsx
-export default function TextConfirmDialogDemo() {
+export function TextConfirmDialogDemo() {
   const [visible, setVisible] = useState(false)
   const bucketName = 'profile-pictures'
 
@@ -35,6 +39,7 @@ export default function TextConfirmDialogDemo() {
 
       <TextConfirmModal
         visible={visible}
+        loading={false}
         size="small"
         variant="destructive"
         title="Delete bucket"
@@ -53,7 +58,8 @@ export default function TextConfirmDialogDemo() {
 
 ## Props
 
-- `confirmString`: The exact string the user must type to enable the confirm action (leading/trailing whitespace is trimmed)
+- `confirmString`: The text the user must enter to confirm. The dialog trims leading and trailing whitespace on both values before comparing them.
+- `loading`: Disables the footer buttons while the action is in progress
 - `confirmPlaceholder`: Placeholder text shown in the confirmation input
 - `variant`: Visual intent of the dialog (`default`, `destructive`, or `warning`)
 - Other standard modal props inherited from the underlying [Dialog](../components/dialog) component

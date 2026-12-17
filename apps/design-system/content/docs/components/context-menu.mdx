@@ -1,6 +1,6 @@
 ---
 title: Context Menu
-description: Displays a menu to the user — such as a set of actions or functions — triggered by a button.
+description: A menu of actions for the item or region the user right-clicks.
 component: true
 links:
   doc: https://www.radix-ui.com/docs/primitives/components/context-menu
@@ -13,6 +13,8 @@ source:
 <ComponentPreview name="context-menu-demo" peekCode wide />
 
 ## Installation
+
+In Supabase apps, [import ContextMenu from `ui`](#usage). The installation steps below apply only to standalone projects.
 
 <Tabs defaultValue="cli">
 
@@ -53,12 +55,7 @@ npm install @radix-ui/react-context-menu
 ## Usage
 
 ```tsx
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from '@/components/ui/context-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from 'ui'
 ```
 
 ```tsx

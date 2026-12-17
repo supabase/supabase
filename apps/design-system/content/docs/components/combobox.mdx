@@ -10,9 +10,9 @@ source:
 
 ## Installation
 
-The Combobox is built using a composition of the `<Popover />` and the `<Command />` components.
+In Supabase apps, [import `ComboboxTrigger`, `Popover` and `Command` from `ui`](#usage).
 
-See installation instructions for the [Popover](/docs/components/popover#installation) and the [Command](/docs/components/command#installation) components.
+For a standalone project, see the installation instructions for [Popover](./popover#installation) and [Command](./command#installation).
 
 ## Usage
 
@@ -22,6 +22,7 @@ See installation instructions for the [Popover](/docs/components/popover#install
 import { Check } from 'lucide-react'
 import * as React from 'react'
 import {
+  cn,
   ComboboxTrigger,
   Command,
   CommandEmpty,
@@ -33,8 +34,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from 'ui'
-
-import { cn } from '@/lib/utils'
 
 const frameworks = [
   {

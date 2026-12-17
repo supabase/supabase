@@ -18,36 +18,44 @@ fragment: true
 Use `KeyValueFieldArray` when each row is two text inputs backed by `react-hook-form`, such as HTTP headers, query parameters, or configuration parameters.
 
 ```tsx
+import { useForm } from 'react-hook-form'
+import { Form } from 'ui'
 import { KeyValueFieldArray } from 'ui-patterns/form/KeyValueFieldArray/KeyValueFieldArray'
-import { getKeyValueFieldArrayValidationIssues } from 'ui-patterns/form/KeyValueFieldArray/validation'
-```
 
-```tsx
-<KeyValueFieldArray
-  control={form.control}
-  name="headers"
-  keyFieldName="name"
-  valueFieldName="value"
-  createEmptyRow={() => ({ name: '', value: '' })}
-  keyPlaceholder="Header name"
-  valuePlaceholder="Header value"
-  addLabel="Add header"
-/>
+export function HeaderFields() {
+  const form = useForm({ defaultValues: { headers: [{ name: '', value: '' }] } })
+
+  return (
+    <Form {...form}>
+      <KeyValueFieldArray
+        control={form.control}
+        name="headers"
+        keyFieldName="name"
+        valueFieldName="value"
+        createEmptyRow={() => ({ name: '', value: '' })}
+        keyPlaceholder="Header name"
+        valuePlaceholder="Header value"
+        addLabel="Add header"
+        removeLabel="Remove header"
+      />
+    </Form>
+  )
+}
 ```
 
 `KeyValueFieldArray` owns the row add/remove behavior and renders the per-input form messages for you. Compose it inside `FormItemLayout` when you want the standard label, description, and message treatment around the entire section.
 
 ## Validation
 
-`KeyValueFieldArray` is rendering-only. Keep validation in the consumer schema and use the shared validation helper when you want the standard draft-row behaviour:
-
-- fully empty rows may remain drafts
-- partially filled rows should show inline errors on the missing cell
+Keep validation in the consumer schema. The shared helper accepts empty draft rows and shows an inline error when a row has only a name or only a value. Import `zodResolver` from `@hookform/resolvers/zod` and pass `zodResolver(formSchema)` as the `resolver` option to `useForm` to validate the rows on submit.
 
 If you persist the array rows directly, strip fully empty draft rows before saving them.
 
 ```tsx
-const formSchema = z
+import { getKeyValueFieldArrayValidationIssues } from 'ui-patterns/form/KeyValueFieldArray/validation'
+import { z } from 'zod'
+
+export const formSchema = z
   .object({
     headers: z.array(z.object({ name: z.string().trim(), value: z.string().trim() })),
   })

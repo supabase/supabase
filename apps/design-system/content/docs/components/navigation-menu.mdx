@@ -14,6 +14,8 @@ source:
 
 ## Installation
 
+In Supabase apps, [import NavigationMenu from `ui`](#usage). The installation steps below apply only to standalone projects.
+
 <Tabs defaultValue="cli">
 
 <TabsList>
@@ -56,13 +58,12 @@ npm install @radix-ui/react-navigation-menu
 import {
   NavigationMenu,
   NavigationMenuContent,
-  NavigationMenuIndicator,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuTrigger,
   NavigationMenuViewport,
-} from '@/components/ui/navigation-menu'
+} from 'ui'
 ```
 
 ```tsx
@@ -71,7 +72,7 @@ import {
     <NavigationMenuItem>
       <NavigationMenuTrigger>Item One</NavigationMenuTrigger>
       <NavigationMenuContent>
-        <NavigationMenuLink>Link</NavigationMenuLink>
+        <NavigationMenuLink href="/docs">Documentation</NavigationMenuLink>
       </NavigationMenuContent>
     </NavigationMenuItem>
   </NavigationMenuList>
@@ -85,14 +86,15 @@ import {
 When using the Next.js `<Link />` component, you can use `navigationMenuTriggerStyle()` to apply the correct styles to the trigger.
 
 ```tsx
-import { navigationMenuTriggerStyle } from '@/components/ui/navigation-menu'
+import Link from 'next/link'
+import { navigationMenuTriggerStyle } from 'ui'
 ```
 
 ```tsx {3-5}
 <NavigationMenuItem>
-  <Link href="/docs" legacyBehavior passHref>
-    <NavigationMenuLink className={navigationMenuTriggerStyle()}>Documentation</NavigationMenuLink>
-  </Link>
+  <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+    <Link href="/docs">Documentation</Link>
+  </NavigationMenuLink>
 </NavigationMenuItem>
 ```
 
@@ -100,15 +102,13 @@ See also the [Radix UI documentation](https://www.radix-ui.com/docs/primitives/c
 
 ### With horizontal scroll
 
-We can wrap a the `<NavigationMenuList />` in a `<ScrollArea />` component to make the menu scroll.
+Wrap `NavigationMenuList` in `ScrollArea` and add a horizontal scrollbar.
 
-However, then we must also make sure the `<NavigationMenuContent />` is positioned correctly and rendered outside the scroll area.
-We set `renderViewport={false}` on the `<NavigationMenu />` component to prevent the viewport from being rendered.
-And then add our own Viewport with `<NavigationMenuViewport />`.
+```tsx
+import { ScrollArea, ScrollBar } from 'ui'
+```
 
-Then all our content panels will render themselves outside the scroll area and inside the viewport.
-
-You can also add props to `<NavigationMenuViewport />` to style it as you like, including the `containerProps` prop to add classes to the container div element inside the viewport.
+To keep the panels from getting clipped, set `renderViewport={false}` and place `NavigationMenuViewport` outside the scroll area. Use `containerProps` to style its wrapper.
 
 ```tsx {1, 2, 11-13}
 <NavigationMenu renderViewport={false}>
@@ -117,11 +117,11 @@ You can also add props to `<NavigationMenuViewport />` to style it as you like, 
       <NavigationMenuItem>
         <NavigationMenuTrigger>Item One</NavigationMenuTrigger>
         <NavigationMenuContent>
-          <NavigationMenuLink>Link</NavigationMenuLink>
+          <NavigationMenuLink href="/docs">Documentation</NavigationMenuLink>
         </NavigationMenuContent>
       </NavigationMenuItem>
     </NavigationMenuList>
-    <ScrollBar />
+    <ScrollBar orientation="horizontal" />
   </ScrollArea>
   <NavigationMenuViewport containerProps={{ className: 'w-full' }} />
 </NavigationMenu>

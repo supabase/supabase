@@ -30,6 +30,6 @@ It’s okay to repeat buttons inside of Empty State Presentational that are also
 1. Rendering after client-side polling often leads to confusing layout shift. This layout shift becomes exacerbated when buttons are stacked against other objects.
 2. Consistent entry points outside of Empty State Presentational also teach a pattern that will continue to exist post initial object creation.
 
-When repeating buttons, set the `type` to `default` so the original `primary`, button remains the only `primary` action on display.
+When repeating buttons, use `variant="default"` so the original button remains the only primary action.
 
 <ComponentPreview name="empty-state-presentational-buttons" peekCode />

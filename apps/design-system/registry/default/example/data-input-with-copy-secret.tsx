@@ -1,3 +1,5 @@
+import { TooltipProvider } from 'ui'
+import { CodeCopyButton } from 'ui-patterns/CodeBlock/CodeBlockControls'
 import { Input } from 'ui-patterns/DataInputs/Input'
 
 export default function DataInputWithCopySecret() {
@@ -5,14 +7,20 @@ export default function DataInputWithCopySecret() {
   const maskedValue = 'sb_secret_123•••••••'
 
   return (
-    <Input
-      containerClassName="w-full max-w-sm"
-      readOnly
-      copy
-      value={maskedValue}
-      onCopy={() => {
-        navigator.clipboard.writeText(actualValue)
-      }}
-    />
+    <TooltipProvider>
+      <Input
+        aria-label="Masked API key"
+        containerClassName="w-full max-w-sm"
+        readOnly
+        value={maskedValue}
+        actions={
+          <CodeCopyButton
+            content={actualValue}
+            label="Copy full API key"
+            copiedLabel="Full API key copied"
+          />
+        }
+      />
+    </TooltipProvider>
   )
 }

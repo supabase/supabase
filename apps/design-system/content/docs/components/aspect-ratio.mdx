@@ -14,6 +14,8 @@ source:
 
 ## Installation
 
+In Supabase apps, [import AspectRatio from `ui`](#usage). The installation steps below apply only to standalone projects.
+
 <Tabs defaultValue="cli">
 
 <TabsList>
@@ -55,13 +57,18 @@ npm install @radix-ui/react-aspect-ratio
 ```tsx
 import Image from 'next/image'
 
-import { AspectRatio } from '@/components/ui/aspect-ratio'
+import { AspectRatio } from 'ui'
 ```
 
 ```tsx
-<div className="w-[450px]">
+<div className="w-full max-w-md">
   <AspectRatio ratio={16 / 9}>
-    <Image src="..." alt="Image" className="rounded-md object-cover" />
+    <Image
+      src="/img/design-system-marks/atoms-illustration--light.svg"
+      fill
+      alt=""
+      className="rounded-md object-cover"
+    />
   </AspectRatio>
 </div>
 ```

@@ -1,6 +1,6 @@
 ---
 title: Assistant Chat
-description: Bespoke Assistant chat text area, with support for a commands Popover.
+description: Assistant chat form, with support for a command menu.
 component: true
 ---
 
@@ -8,45 +8,76 @@ component: true
 
 ## Usage
 
-```tsx
-import { AssistantChatForm } from 'ui-patterns/AssistantChat'
-```
+The parent sets `loading` while the request runs. Have `onSend` return `true` on success. On failure, show an error and return `false` to keep the draft available for retry.
 
 ```tsx
-<AssistantChatForm
-  icon={<Box strokeWidth={1.5} size={24} className="text-foreground-muted" />}
-  value={value}
-  loading={loading}
-  disabled={loading}
-  onValueChange={(e) => setValueState(e.target.value)}
-  onSubmit={async (event) => {
-    event.preventDefault()
-    handleSubmit(event)
-  }}
-/>
+import { useState } from 'react'
+import { AssistantChatForm } from 'ui-patterns/AssistantChat'
+
+type MessageProps = { loading: boolean; onSend: (text: string) => Promise<boolean> }
+
+export function MessageForm({ loading, onSend }: MessageProps) {
+  const [value, setValue] = useState('')
+
+  return (
+    <AssistantChatForm
+      placeholder="Ask a question"
+      value={value}
+      loading={loading}
+      disabled={loading}
+      onValueChange={(event) => setValue(event.target.value)}
+      onSubmit={async (event) => {
+        event.preventDefault()
+        const text = value.trim()
+        if (text && !loading && (await onSend(text))) setValue('')
+      }}
+    />
+  )
+}
 ```
 
 ## Commands
 
-The Assistant Chat support a commands Popover that can be used to display a list of available commands.
-
-It requires a useState and a ref though for it to work correctly.
-This is so that the input is still in focus, and the user can still interact with the Popover with the keyboard.
+Type `/` to show suggestions. Share the text area ref and message value between the form and the popover. The open state lets Enter select a command while focus stays in the text area.
 
 ```tsx
-const [commandsOpen, setCommandsOpen] = useState<boolean>(false)
-const textAreaRef = createRef<HTMLTextAreaElement>()
+import { useRef, useState } from 'react'
+import { AssistantChatForm, AssistantCommandsPopover } from 'ui-patterns/AssistantChat'
 
-<AssistantCommandPopover
-  open={commandsOpen}
-  setOpen={setCommandsOpen}
-  textAreaRef={textAreaRef}
->
-  <AssistantChatForm
-    commandsOpen={commandsOpen}
-    setCommandsOpen={setCommandsOpen}
-  />
-</AssistantCommandPopover>
+type CommandProps = { loading: boolean; onSend: (text: string) => Promise<boolean> }
+
+export function CommandForm({ loading, onSend }: CommandProps) {
+  const [commandsOpen, setCommandsOpen] = useState(false)
+  const [value, setValue] = useState('')
+  const textAreaRef = useRef<HTMLTextAreaElement>(null)
+
+  return (
+    <AssistantCommandsPopover
+      open={commandsOpen}
+      setOpen={setCommandsOpen}
+      textAreaRef={textAreaRef}
+      value={value}
+      setValue={setValue}
+      suggestions={['Explain this query', 'Review the selected table']}
+    >
+      <AssistantChatForm
+        textAreaRef={textAreaRef}
+        placeholder="Ask a question or type / for commands"
+        value={value}
+        loading={loading}
+        disabled={loading}
+        onValueChange={(event) => setValue(event.target.value)}
+        onSubmit={async (event) => {
+          event.preventDefault()
+          const text = value.trim()
+          if (text && !commandsOpen && !loading && (await onSend(text))) setValue('')
+        }}
+        commandsOpen={commandsOpen}
+        setCommandsOpen={setCommandsOpen}
+      />
+    </AssistantCommandsPopover>
+  )
+}
 ```
 
 <ComponentPreview name="assistant-chat-commands" />

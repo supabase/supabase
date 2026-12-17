@@ -13,6 +13,8 @@ source:
 
 ## Installation
 
+In Supabase apps, [import Field from `ui`](#usage). The installation steps below apply only to standalone projects.
+
 <Tabs defaultValue="cli">
 
 <TabsList>
@@ -57,7 +59,9 @@ import {
   FieldSeparator,
   FieldSet,
   FieldTitle,
-} from '@/components/ui/field'
+  Input,
+  Switch,
+} from 'ui'
 ```
 
 ```tsx showLineNumbers
@@ -102,7 +106,7 @@ The `Field` family is designed for composing accessible forms. A typical field i
 
 ## Form
 
-See the [Form](/docs/forms) documentation for building forms with the `Field` component and [React Hook Form](/docs/forms/react-hook-form) or [Tanstack Form](/docs/forms/tanstack-form).
+For Studio forms, use [FormItemLayout](../fragments/form-item-layout) with [React Hook Form](./form). See the [Forms pattern](../ui-patterns/forms) for page and panel layouts.
 
 ## Examples
 
@@ -140,7 +144,7 @@ See the [Form](/docs/forms) documentation for building forms with the `Field` co
 
 ### Choice Card
 
-Wrap `Field` components inside `FieldLabel` to create selectable field groups. This works with `RadioItem`, `Checkbox` and `Switch` components.
+Wrap `Field` components inside `FieldLabel` to create selectable field groups. This works with `RadioGroupItem`, `Checkbox` and `Switch` components.
 
 <ComponentPreview name="field-choice-card" className="mb-4! [&_.preview]:p-6" />
 
@@ -170,15 +174,15 @@ Stack `Field` components with `FieldGroup`. Add `FieldSeparator` to divide them.
 ```tsx showLineNumbers /data-invalid/ /aria-invalid/
 <Field data-invalid>
   <FieldLabel htmlFor="email">Email</FieldLabel>
-  <Input id="email" type="email" aria-invalid />
-  <FieldError>Enter a valid email address.</FieldError>
+  <Input id="email" type="email" aria-invalid aria-describedby="email-error" />
+  <FieldError id="email-error">Enter a valid email address.</FieldError>
 </Field>
 ```
 
 ## Accessibility
 
 - `FieldSet` and `FieldLegend` keep related controls grouped for keyboard and assistive tech users.
-- `Field` outputs `role="group"` so nested controls inherit labeling from `FieldLabel` and `FieldLegend` when combined.
+- `Field` renders a group. Match the `htmlFor` prop on `FieldLabel` to the control’s `id` and use `aria-describedby` to associate help and errors with the control.
 - Apply `FieldSeparator` sparingly to ensure screen readers encounter clear section boundaries.
 
 ## API Reference
@@ -254,13 +258,21 @@ Flex column that groups control and descriptions when the label sits beside the 
 | `className` | `string` |         |
 
 ```tsx
-<Field>
-  <Checkbox id="notifications" />
-  <FieldContent>
-    <FieldLabel htmlFor="notifications">Notifications</FieldLabel>
-    <FieldDescription>Email, SMS, and push options.</FieldDescription>
-  </FieldContent>
-</Field>
+import { useId } from 'react'
+import { Checkbox, Field, FieldContent, FieldDescription, FieldLabel } from 'ui'
+
+export function NotificationField() {
+  const id = useId()
+  return (
+    <Field orientation="horizontal">
+      <Checkbox id={id} aria-describedby={id + '-description'} />
+      <FieldContent>
+        <FieldLabel htmlFor={id}>Notifications</FieldLabel>
+        <FieldDescription id={id + '-description'}>Email, SMS, and push options.</FieldDescription>
+      </FieldContent>
+    </Field>
+  )
+}
 ```
 
 ### FieldLabel
@@ -325,7 +337,12 @@ Accessible error container that accepts children or an `errors` array (e.g., fro
 | `className` | `string`                                   |         |
 
 ```tsx
-<FieldError errors={errors.username} />
+import type { FieldErrors } from 'react-hook-form'
+import { FieldError } from 'ui'
+
+export function UsernameError({ errors }: { errors: FieldErrors<{ username: string }> }) {
+  return <FieldError errors={errors.username ? [errors.username] : undefined} />
+}
 ```
 
 When the `errors` array contains multiple messages, the component renders a list automatically.

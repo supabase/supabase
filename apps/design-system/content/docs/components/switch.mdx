@@ -13,6 +13,8 @@ source:
 
 ## Installation
 
+In Supabase apps, [import Switch from `ui`](#usage). The installation steps below apply only to standalone projects.
+
 <Tabs defaultValue="cli">
 
 <TabsList>
@@ -52,29 +54,49 @@ npm install @base-ui/react
 ## Usage
 
 ```tsx
-import { Switch } from '@/components/ui/switch'
+import { Switch } from 'ui'
 ```
 
 ```tsx
-<Switch />
+<Switch aria-label="Email notifications" />
 ```
 
 ### Relative positioning
 
-When using Switch in custom flex layouts (especially with height constraints like `h-full`), you may need to add `relative` positioning to the parent container to ensure proper rendering of focus rings, form validation messages, and overflow.
+In custom layouts, use `relative` on the field container when it needs to position the switch’s focus ring. The field below starts with email notifications off.
 
 ```tsx
-<div className="relative">
-  <FormField
-    control={form.control}
-    name="enabled"
-    render={({ field }) => (
-      <FormControl>
-        <Switch checked={field.value} onCheckedChange={field.onChange} />
-      </FormControl>
-    )}
-  />
-</div>
+import { useForm } from 'react-hook-form'
+import { Form, FormControl, FormField, FormItem, FormLabel, Switch } from 'ui'
+
+const defaultValues = { enabled: false }
+
+export function EmailNotifications() {
+  const form = useForm({ defaultValues })
+
+  return (
+    <Form {...form}>
+      <FormField
+        control={form.control}
+        name="enabled"
+        render={({ field }) => (
+          <FormItem className="relative flex items-center gap-4">
+            <FormLabel>Email notifications</FormLabel>
+            <FormControl>
+              <Switch
+                ref={field.ref}
+                name={field.name}
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                onBlur={field.onBlur}
+              />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+    </Form>
+  )
+}
 ```
 
 You don’t need to add `relative` manually when using FormItemLayout as it provides the necessary positioning context automatically.

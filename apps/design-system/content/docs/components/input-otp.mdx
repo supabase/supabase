@@ -17,6 +17,8 @@ Input OTP is built on top of [input-otp](https://github.com/guilhermerodz/input-
 
 ## Installation
 
+In Supabase apps, [import InputOTP from `ui`](#usage). The installation steps below apply only to standalone projects.
+
 <Tabs defaultValue="cli">
 
 <TabsList>
@@ -33,13 +35,13 @@ Input OTP is built on top of [input-otp](https://github.com/guilhermerodz/input-
 npx shadcn-ui@latest add input-otp
 ```
 
-<Step>Update `tailwind.config.js`</Step>
+<Step>Add the animations to your Tailwind configuration.</Step>
 
-Add the following animations to your `tailwind.config.js` file:
+If you use a JavaScript configuration file, merge these entries into `theme.extend`. The example uses ES modules. For CommonJS, keep your existing `module.exports`.
 
-```js showLineNumbers title="tailwind.config.js" {6-9,12}
+```js showLineNumbers title="tailwind.config.mjs" {6-9,12}
 /** @type {import('tailwindcss').Config} */
-module.exports = {
+export default {
   theme: {
     extend: {
       keyframes: {
@@ -76,13 +78,13 @@ npm install input-otp
 
 <Step>Update the import paths to match your project setup.</Step>
 
-<Step>Update `tailwind.config.js`</Step>
+<Step>Add the animations to your Tailwind configuration.</Step>
 
-Add the following animations to your `tailwind.config.js` file:
+If you use a JavaScript configuration file, merge these entries into `theme.extend`. The example uses ES modules. For CommonJS, keep your existing `module.exports`.
 
-```js showLineNumbers title="tailwind.config.js" {6-9,12}
+```js showLineNumbers title="tailwind.config.mjs" {6-9,12}
 /** @type {import('tailwindcss').Config} */
-module.exports = {
+export default {
   theme: {
     extend: {
       keyframes: {
@@ -108,7 +110,7 @@ module.exports = {
 ## Usage
 
 ```tsx
-import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/components/ui/input-otp'
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from 'ui'
 ```
 
 ```tsx
@@ -136,7 +138,7 @@ Use the `pattern` prop to define a custom pattern for the OTP input.
 <ComponentPreview name="input-otp-pattern" />
 
 ```tsx showLineNumbers {1,7}
-import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp"
+import { REGEXP_ONLY_DIGITS_AND_CHARS } from 'ui'
 
 ...
 
@@ -163,7 +165,7 @@ import {
   InputOTPGroup,
   InputOTPSeparator,
   InputOTPSlot,
-} from "@/components/ui/input-otp"
+} from 'ui'
 
 ...
 

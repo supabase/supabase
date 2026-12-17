@@ -30,18 +30,21 @@ See [Modality](../ui-patterns/modality) for guidance on choosing the appropriate
 
 ```tsx
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog'
+} from 'ui'
 ```
 
 ```tsx
 <Dialog>
-  <DialogTrigger>Open</DialogTrigger>
+  <DialogTrigger asChild>
+    <Button>Edit project settings</Button>
+  </DialogTrigger>
   <DialogContent>
     <DialogHeader>
       <DialogTitle>Project settings</DialogTitle>
@@ -79,15 +82,18 @@ Use `DialogDisclosure` to reveal optional help or context inside a dialog. Put t
 
 ### Centered behavior
 
-You can control whether the dialog is centered by passing `centered={false}` to the `DialogContent` component.
+To position the dialog near the top of the screen, set `centered={false}` on `DialogContent`.
 
-```tsx {3}
+```tsx {5}
 <Dialog>
-  <ContextMenuTrigger>Click here</ContextMenuTrigger>
+  <DialogTrigger asChild>
+    <Button>View project details</Button>
+  </DialogTrigger>
   <DialogContent centered={false}>
-    {/*
-     * Content in here
-     */}
+    <DialogHeader>
+      <DialogTitle>Project details</DialogTitle>
+      <DialogDescription>Region and database version</DialogDescription>
+    </DialogHeader>
   </DialogContent>
 </Dialog>
 ```
@@ -96,31 +102,48 @@ You can control whether the dialog is centered by passing `centered={false}` to 
 
 ## Notes
 
-To activate the `Dialog` component from within a `Context Menu` or `Dropdown Menu`, you must encase the `Context Menu` or
-`Dropdown Menu` component in the `Dialog` component. For more information, refer to the linked issue [here](https://github.com/radix-ui/primitives/issues/1836).
+Wrap a context menu or dropdown menu in `Dialog`. This keeps the [dialog mounted when the menu closes](https://github.com/radix-ui/primitives/issues/1836).
 
-```tsx {7-11, 14-23}
-<Dialog>
-  <ContextMenu>
-    <ContextMenuTrigger>Show Menu</ContextMenuTrigger>
-    <ContextMenuContent>
-      <ContextMenuItem>Open</ContextMenuItem>
-      <ContextMenuItem>Download</ContextMenuItem>
-      <DialogTrigger asChild>
-        <ContextMenuItem>
-          <span>Show Dialog</span>
-        </ContextMenuItem>
-      </DialogTrigger>
-    </ContextMenuContent>
-  </ContextMenu>
-  <DialogContent>
-    <DialogHeader>
-      <DialogTitle>Edit profile</DialogTitle>
-      <DialogDescription>Make changes to your profile here.</DialogDescription>
-    </DialogHeader>
-    <DialogFooter>
-      <Button>Save changes</Button>
-    </DialogFooter>
-  </DialogContent>
-</Dialog>
+```tsx
+import {
+  Button,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from 'ui'
+
+export function ProjectMenu() {
+  return (
+    <Dialog>
+      <ContextMenu>
+        <ContextMenuTrigger>Example project</ContextMenuTrigger>
+        <ContextMenuContent>
+          <DialogTrigger asChild>
+            <ContextMenuItem>View project details</ContextMenuItem>
+          </DialogTrigger>
+        </ContextMenuContent>
+      </ContextMenu>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Example project</DialogTitle>
+          <DialogDescription>Region: West Europe</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button>Close</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
 ```

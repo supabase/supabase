@@ -1,6 +1,6 @@
 ---
 title: Command
-description: Fast, composable, unstyled command menu for React.
+description: A searchable list of commands for an inline menu or dialog.
 component: true
 links:
   doc: https://cmdk.paco.me
@@ -21,6 +21,8 @@ source:
 The `<Command />` component uses the [`cmdk`](https://cmdk.paco.me) component by [pacocoursey](https://twitter.com/pacocoursey).
 
 ## Installation
+
+In Supabase apps, [import Command from `ui`](#usage). The installation steps below apply only to standalone projects.
 
 <Tabs defaultValue="cli">
 
@@ -61,6 +63,7 @@ npm install cmdk
 ## Usage
 
 ```tsx
+import * as React from 'react'
 import {
   Command,
   CommandDialog,
@@ -71,7 +74,9 @@ import {
   CommandList,
   CommandSeparator,
   CommandShortcut,
-} from '@/components/ui/command'
+  DialogTitle,
+  DialogDescription,
+} from 'ui'
 ```
 
 ```tsx
@@ -100,7 +105,7 @@ import {
 
 <ComponentPreview name="command-dialog" />
 
-To show the command menu in a dialog, use the `<CommandDialog />` component.
+Use `CommandDialog` for a command menu in a dialog. Include `DialogTitle` to name the dialog and `DialogDescription` for instructions.
 
 ```tsx
 export function CommandMenu() {
@@ -119,6 +124,10 @@ export function CommandMenu() {
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
+      <DialogTitle className="sr-only">Search commands</DialogTitle>
+      <DialogDescription className="sr-only">
+        Use the arrow keys to move between commands.
+      </DialogDescription>
       <CommandInput placeholder="Type a command or search..." />
       <CommandList>
         <CommandEmpty>No results found.</CommandEmpty>

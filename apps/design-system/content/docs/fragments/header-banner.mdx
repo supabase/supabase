@@ -1,0 +1,33 @@
+---
+title: Header Banner
+description: Show a notice that applies across the workspace.
+component: true
+---
+
+Use a Header Banner for a condition that affects several pages. For a message about a single field or step, place an [Admonition](./admonition) beside it.
+
+<ComponentPreview name="header-banner-demo" peekCode wide />
+
+## Usage
+
+```tsx
+import { HeaderBanner } from 'ui-patterns/Banners/HeaderBanner'
+
+export function ConnectionNotice() {
+  return (
+    <HeaderBanner
+      variant="warning"
+      title="You’re offline"
+      description="Reconnect before you save your changes."
+    />
+  )
+}
+```
+
+Choose `note` for information, `warning` for a condition that needs attention or `danger` for a critical problem. Keep the title and description short. Check long links at narrow widths.
+
+Pass `onDismiss` only when people can safely hide the notice. The parent decides when to hide it and whether to remember that choice. Keep any essential recovery action available after dismissal.
+
+## In Studio
+
+The shared banner only renders the notice. Studio owns visibility, permissions, routing and persistence. For an example, see `apps/studio/components/interfaces/Organization/OrganizationResourceBanner.tsx`. It turns organization restrictions into notices. The demo above uses local state.

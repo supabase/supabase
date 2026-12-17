@@ -25,6 +25,7 @@ A token can have annotations that show when you hold the pointer over it. For ex
 ### Highlight the code
 
 ```tsx
+import { TooltipProvider } from 'ui'
 import { highlightCode } from 'ui-patterns/CodeBlock/CodeBlock.highlight'
 import { getTokenClassName } from 'ui-patterns/CodeBlock/CodeBlock.tokens'
 import { CodeBlockControls } from 'ui-patterns/CodeBlock/CodeBlockControls'
@@ -32,20 +33,31 @@ import { CodeBlockFrame, CodeBlockTokens } from 'ui-patterns/CodeBlock/CodeBlock
 ```
 
 ```tsx
-const { tokens } = await highlightCode(code, 'ts')
+export async function TypeScriptExample({ code }: { code: string }) {
+  const { tokens } = await highlightCode(code, 'ts')
 
-<CodeBlockFrame
-  lang="ts"
-  lineCount={tokens.length}
-  controls={<CodeBlockControls content={code} />}
->
-  <CodeBlockTokens
-    lineNumbers
-    lines={tokens.map((line) =>
-      line.map(({ content, color, fontStyle }) => [content, getTokenClassName(color, fontStyle)])
-    )}
-  />
-</CodeBlockFrame>
+  return (
+    <CodeBlockFrame
+      lang="ts"
+      lineCount={tokens.length}
+      controls={
+        <TooltipProvider>
+          <CodeBlockControls content={code} />
+        </TooltipProvider>
+      }
+    >
+      <CodeBlockTokens
+        lineNumbers
+        lines={tokens.map((line) =>
+          line.map(({ content, color, fontStyle }) => [
+            content,
+            getTokenClassName(color, fontStyle),
+          ])
+        )}
+      />
+    </CodeBlockFrame>
+  )
+}
 ```
 
 Use `highlightCode` in a server component or during the build. It loads Shiki one time and uses it again for all other blocks. Do not import `highlightCode` into a client component.
@@ -74,6 +86,36 @@ This stylesheet contains these styles:
 
 The button shows a check mark only after the clipboard write is successful. Then, screen readers announce "Code copied".
 
+### Copy a value outside a code block
+
+Use `CodeCopyButton` for a single value. Pass the full text in `content`. Keep the value selectable in case the browser blocks copying. If your app already wraps the page in `TooltipProvider`, reuse that provider.
+
+```tsx
+import { CodeCopyButton } from 'ui-patterns/CodeBlock/CodeBlockControls'
+import { TooltipProvider } from 'ui'
+```
+
+```tsx
+<TooltipProvider>
+  <span>report.csv</span>
+  <CodeCopyButton content="report.csv" label="Copy filename" copiedLabel="Filename copied" />
+</TooltipProvider>
+```
+
+### Show code in an app
+
+In Studio and other app screens, use the client component. Set `className` to display a block. Without it, `CodeBlock` renders inline code even if you set `language`.
+
+```tsx
+import { CodeBlock } from 'ui-patterns/CodeBlock'
+```
+
+```tsx
+<CodeBlock className="language-js" language="js" value="const count = 3" />
+```
+
+The client component can show its check mark before a clipboard write succeeds. When the result matters, set `hideCopy` and use [CodeCopyButton](#copy-a-value-outside-a-code-block) with the full value. Keep the text selectable if copying fails.
+
 ## Guidelines
 
 ### When to use
@@ -82,11 +124,9 @@ Use Code Block for code that users copy or read line by line, for example a setu
 
 Use inline `code` for a single name or value in a sentence.
 
-For Studio and other app screens, use the `CodeBlock` component from `ui-patterns/CodeBlock`.
-
 ### Always set the language
 
-Always set `lang` to the language of the code. `highlightCode` uses the language to color the tokens. The frame uses it to name the block for screen readers, for example "JavaScript, 3 lines".
+Use `lang` on `CodeBlockFrame` and `language` on `CodeBlock`. The frame uses `lang` to name the block for screen readers, for example "JavaScript, 3 lines".
 
 ### Keep the code runnable
 

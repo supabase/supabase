@@ -35,52 +35,86 @@ The `<Form />` component is a wrapper around the `react-hook-form` library. It p
 
 ## Anatomy
 
+These are the parts of a field. In Studio, [FormItemLayout](../fragments/form-item-layout) groups the label, description and validation message for you.
+
 ```tsx
-<Form>
-  <FormField
-    control={...}
-    name="..."
-    render={() => (
-      <FormItem>
-        <FormLabel />
-        <FormControl>
-          { /* Your form field */}
-        </FormControl>
-        <FormDescription />
-        <FormMessage />
-      </FormItem>
-    )}
-  />
-</Form>
+import { useForm } from 'react-hook-form'
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  Input,
+} from 'ui'
+
+const defaultValues = { username: '' }
+
+export function UsernameFieldParts() {
+  const form = useForm({ defaultValues })
+
+  return (
+    <Form {...form}>
+      <FormField
+        control={form.control}
+        name="username"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Username</FormLabel>
+            <FormControl>
+              <Input {...field} />
+            </FormControl>
+            <FormDescription>This is your public display name.</FormDescription>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </Form>
+  )
+}
 ```
 
-<Admonition title="Please use FormLabel component.">
-  **Do not** use the standard [Label](/design-system/docs/components/label) component inside Form
-  components.
+<Admonition title="Use FormLabel inside FormItem">
+  FormLabel connects the label to the input in FormControl and reflects validation errors.
 </Admonition>
 
 ## Example
 
-```tsx
-const form = useForm()
+In Studio, wrap the input directly in `FormControl` so the label points to the right element.
 
-<FormField
-  control={form.control}
-  name="username"
-  render={({ field }) => (
-    <FormItem>
-      <FormLabel>Username</FormLabel>
-      <FormControl>
-        <Input placeholder="shadcn" {...field} />
-      </FormControl>
-      <FormDescription>This is your public display name.</FormDescription>
-      <FormMessage />
-    </FormItem>
-  )}
-/>
+```tsx
+import { useForm } from 'react-hook-form'
+import { Form, FormControl, FormField, Input } from 'ui'
+import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
+
+const defaultValues = { username: '' }
+
+export function UsernameField() {
+  const form = useForm({ defaultValues })
+
+  return (
+    <Form {...form}>
+      <FormField
+        control={form.control}
+        name="username"
+        render={({ field }) => (
+          <FormItemLayout label="Username" description="This is your public display name.">
+            <FormControl>
+              <Input {...field} />
+            </FormControl>
+          </FormItemLayout>
+        )}
+      />
+    </Form>
+  )
+}
 ```
 
 ## Installation
+
+In Supabase apps, [import the form components from `ui`](#build-your-form). The installation steps below apply only to standalone projects.
 
 <Tabs defaultValue="cli">
 
@@ -144,9 +178,9 @@ const formSchema = z.object({
 
 ### Define a form
 
-Use the `useForm` hook from `react-hook-form` to create a form.
+Use `useForm` with the Zod resolver. Give each controlled field an initial value so that resetting the form also resets its inputs.
 
-```tsx showLineNumbers {3-4,14-20,22-27}
+```tsx showLineNumbers
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -154,90 +188,90 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
 const formSchema = z.object({
-  username: z.string().min(2, {
-    message: 'Username must be at least 2 characters.',
-  }),
+  username: z
+    .string()
+    .min(2, 'Enter at least 2 characters.')
+    .max(50, 'Use 50 characters or fewer.'),
 })
 
-export function ProfileForm() {
-  // 1. Define your form.
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      username: '',
-    },
-  })
+type Profile = z.infer<typeof formSchema>
+const defaultValues: Profile = { username: '' }
 
-  // 2. Define a submit handler.
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // Do something with the form values.
-    // ✅ This will be type-safe and validated.
-    console.log(values)
-  }
+export function useProfileForm() {
+  return useForm<Profile>({ resolver: zodResolver(formSchema), defaultValues })
 }
 ```
 
-Since `FormField` is using a controlled component, you need to provide a default value for the field. See the [React Hook Form docs](https://react-hook-form.com/docs/usecontroller) to learn more about controlled components.
-
 ### Build your form
 
-We can now use the `<Form />` components to build our form.
+Pass a `save` function that resolves after the profile is saved. The form keeps edits on failure and resets its baseline after a successful save.
 
-```tsx showLineNumbers {7-17,28-50}
+```tsx showLineNumbers
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { Button, Form, FormControl, FormField, Input } from 'ui'
+import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
 
-import { Button } from '@/components/ui/button'
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
-
 const formSchema = z.object({
-  username: z.string().min(2, {
-    message: 'Username must be at least 2 characters.',
-  }),
+  username: z
+    .string()
+    .min(2, 'Enter at least 2 characters.')
+    .max(50, 'Use 50 characters or fewer.'),
 })
 
-export function ProfileForm() {
-  // ...
+type Profile = z.infer<typeof formSchema>
+const defaultValues: Profile = { username: '' }
+
+export function ProfileForm({ save }: { save: (profile: Profile) => Promise<void> }) {
+  const form = useForm<Profile>({ resolver: zodResolver(formSchema), defaultValues })
+  const { isDirty, isSubmitting, errors } = form.formState
+
+  async function onSubmit(values: Profile) {
+    try {
+      await save(values)
+      form.reset(values)
+    } catch {
+      form.setError('root', { message: 'Unable to save your profile. Try again.' })
+    }
+  }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <FormField
           control={form.control}
           name="username"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Username</FormLabel>
+            <FormItemLayout label="Username" description="This is your public display name.">
               <FormControl>
-                <Input placeholder="shadcn" {...field} />
+                <Input {...field} disabled={isSubmitting} />
               </FormControl>
-              <FormDescription>This is your public display name.</FormDescription>
-              <FormMessage />
-            </FormItem>
+            </FormItemLayout>
           )}
         />
-        <Button type="submit">Submit</Button>
+        {errors.root?.message && <p role="alert">{errors.root.message}</p>}
+        <div className="flex gap-4">
+          {isDirty && (
+            <Button type="button" disabled={isSubmitting} onClick={() => form.reset()}>
+              Cancel
+            </Button>
+          )}
+          <Button type="submit" disabled={!isDirty} loading={isSubmitting}>
+            Save profile
+          </Button>
+        </div>
       </form>
     </Form>
   )
 }
 ```
 
-### Done
+### Check validation
 
-That's it. You now have a fully accessible form that is type-safe with client-side validation.
+Try a one-character username. Check that the input receives focus and the error explains how to fix it.
 
 <ComponentPreview
   name="input-form"

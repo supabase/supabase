@@ -9,7 +9,7 @@ links:
 
 ## About
 
-The carousel component is built using the [Embla Carousel](https://www.embla-carousel.com/) library.
+These standalone examples use a local component built with [Embla Carousel](https://www.embla-carousel.com/). The `ui` and `ui-patterns` packages do not export `Carousel`.
 
 ## Installation
 
@@ -65,9 +65,9 @@ import {
 ```tsx
 <Carousel>
   <CarouselContent>
-    <CarouselItem>...</CarouselItem>
-    <CarouselItem>...</CarouselItem>
-    <CarouselItem>...</CarouselItem>
+    <CarouselItem>Choose a project</CarouselItem>
+    <CarouselItem>Connect a data source</CarouselItem>
+    <CarouselItem>Review your settings</CarouselItem>
   </CarouselContent>
   <CarouselPrevious />
   <CarouselNext />
@@ -171,10 +171,11 @@ You can pass options to the carousel using the `opts` prop. See the [Embla Carou
 
 ## API
 
-Use a state and the `setApi` props to get an instance of the carousel API.
+Use `setApi` to store the carousel API in state.
 
-```tsx showLineNumbers {1,4,22}
-import { type CarouselApi } from '@/components/ui/carousel'
+```tsx showLineNumbers
+import * as React from 'react'
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from '@/components/ui/carousel'
 
 export function Example() {
   const [api, setApi] = React.useState<CarouselApi>()
@@ -210,8 +211,9 @@ export function Example() {
 
 You can listen to events using the api instance from `setApi`.
 
-```tsx showLineNumbers {1,4-14,16}
-import { type CarouselApi } from '@/components/ui/carousel'
+```tsx showLineNumbers
+import * as React from 'react'
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from '@/components/ui/carousel'
 
 export function Example() {
   const [api, setApi] = React.useState<CarouselApi>()

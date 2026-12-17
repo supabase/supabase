@@ -25,11 +25,11 @@ Use Data Table when:
 - You need sorting, pagination, filtering, search, or row actions
 - You want TanStack-powered behavior with table semantics
 
-Use Data Grid when:
+Existing Studio grids use React Data Grid for these features.
 
-- You need virtualization today
-- You need column resizing
-- You need spreadsheet-like editing
+- Virtualization
+- Column resizing
+- Spreadsheet-like editing
 
 Data Table and Data Grid are both _pattern components_: they are composed from primitives and built per use case. They are not available as standalone components.
 
@@ -65,7 +65,7 @@ Follow [Shadcn’s Data Table documentation](https://ui.shadcn.com/docs/componen
 
 Data Grid is a pattern component and is not exposed as a Design System component. It is based on [React Data Grid](https://comcast.github.io/react-data-grid/#/CommonFeatures) and originally adopted for areas including Studio’s Table Editor, Query Performance, and other high-interaction surfaces.
 
-Use it only when you need virtualization, column resizing, or complex cell editing. Otherwise [Data Table](#data-table) is simpler and more flexible.
+The example uses the external `react-data-grid` package. In Studio, keep it for existing Table Editor grids. For new interactive tables, follow the [Data Table](#data-table) pattern with TanStack Table.
 
 <ComponentPreview name="data-grid-demo" peekCode wide />
 

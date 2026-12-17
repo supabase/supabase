@@ -1,25 +1,24 @@
 ---
 title: Introduction
-description: Components and patterns that you can copy and paste into Supabase apps. Accessible. Customizable. Open Source.
+description: Shared controls, patterns and guidance for Supabase interfaces.
 ---
 
-Welcome to the Supabase Design System!
+Start with the task you want to support. Look for an existing [component](../docs/components/introduction), [fragment](../docs/fragments/introduction) or [pattern](../docs/ui-patterns/introduction).
 
 ## FAQ
 
 <Accordion type="multiple">
 <AccordionItem value="faq-1">
-	<AccordionTrigger>
-		Why copy/paste and not packaged as a dependency?
-	</AccordionTrigger>
-	<AccordionContent>
-The idea behind this is to give you ownership and control over the code, allowing you to decide how the components are built and styled.
+    <AccordionTrigger>
+        How do I use these examples?
+    </AccordionTrigger>
+    <AccordionContent>
+Inside the Supabase repository, import shared controls from `ui` and composite components from public `ui-patterns` subpaths. Check the usage example and the app's existing imports.
 
-Start with some sensible defaults, then customize the components to your needs.
-
-One of the drawback of packaging the components in an npm package is that the style is coupled with the implementation. _The design of your components should be separate from their implementation._
+Some pages also describe how to install a component in a standalone project. Local aliases in those instructions depend on your project setup. Check that the component is available before using it.
 
 </AccordionContent>
+
 </AccordionItem>
 <AccordionItem value="faq-2">
 	<AccordionTrigger>
@@ -33,7 +32,7 @@ One of the drawback of packaging the components in an npm package is that the st
 		- [lucide-react](https://lucide.dev)
 		- [react-hook-form](https://react-hook-form.com)
 
-    	You can find the full list of dependencies in the [package.json](https://github.com/supabase/design-system/blob/main/package.json) file.
+    Check the package manifest of the app you are changing for its dependencies.
     </AccordionContent>
 
 </AccordionItem>

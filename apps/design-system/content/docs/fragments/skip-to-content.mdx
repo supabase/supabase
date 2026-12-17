@@ -16,15 +16,20 @@ See [Accessibility](../accessibility#jumping-ahead) for more information on when
 ## Usage
 
 ```tsx
+import type { ReactNode } from 'react'
 import { SkipToContent } from 'ui-patterns/SkipToContent'
-```
 
-```tsx
-<SkipToContent href="#main" />
-
-<main id="main" tabIndex={-1} className="scroll-mt-(--header-height) outline-hidden">
-  {children}
-</main>
+export function AppShell({ navigation, children }: { navigation: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      <SkipToContent href="#main" />
+      {navigation}
+      <main id="main" tabIndex={-1} className="scroll-mt-(--header-height) outline-hidden">
+        {children}
+      </main>
+    </>
+  )
+}
 ```
 
 Place the skip link at the root of the app chrome so Tab reaches it before navigation. The target landmark must be content only. Do not wrap a sidebar inside the same `<main>`, otherwise a Tab after skip will land in the sidebar navigation.

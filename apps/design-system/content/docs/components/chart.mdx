@@ -1,6 +1,6 @@
 ---
 title: Chart
-description: Beautiful charts. Built using Recharts. Copy and paste into your apps.
+description: Compose charts with Recharts and shared tooltip, legend and color tokens.
 component: true
 source:
   shadcn: true
@@ -18,18 +18,18 @@ Charts are designed to look great out of the box. They work well with the other 
 
 We use [Recharts](https://recharts.org/) under the hood.
 
-We designed the `chart` component with composition in mind. **You build your charts using Recharts components and only bring in custom components, such as `ChartTootlip`, when and where you need it**.
+Build the chart with Recharts components. Add shared controls such as `ChartTooltip` when you need them.
 
 ```tsx showLineNumbers /ChartContainer/ /ChartTooltipContent/
 import { Bar, BarChart } from 'recharts'
 
-import { ChartContainer, ChartTooltipContent } from '@/components/ui/charts'
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from 'ui'
 
-export function MyChart() {
+export function MyChart({ data }: { data: { value: number }[] }) {
   return (
-    <ChartContainer>
-      <BarChart data={data}>
-        <Bar dataKey="value" />
+    <ChartContainer className="min-h-50 w-full">
+      <BarChart accessibilityLayer data={data}>
+        <Bar dataKey="value" fill="var(--chart-1)" />
         <ChartTooltip content={<ChartTooltipContent />} />
       </BarChart>
     </ChartContainer>
@@ -43,11 +43,7 @@ We do not wrap Recharts. This means you're not locked into an abstraction. When 
 
 ## Installation
 
-<Callout className="mt-4">
-
-**Note:** If you are trying to use charts with **React 19** or the **Next.js 15**, you will need the [recharts@alpha](https://github.com/recharts/recharts/releases/tag/v2.13.0-alpha.4) release currently.
-
-</Callout>
+In Supabase apps, import the chart components from `ui` and use the workspace version of `recharts`.
 
 Chart colors are already defined for every app in `packages/config/css/charts.css`, which ships through the shared Tailwind config. It provides eight categorical slots, `--chart-1` through `--chart-8`, each with a matching `-fill` token, resolved per theme. See the [Charts](/docs/ui-patterns/charts) pattern page for the palette and the rules for assigning slots.
 
@@ -83,16 +79,16 @@ const chartData = [
 The chart config holds configuration for the chart. This is where you place human-readable strings, such as labels, icons and color tokens for theming.
 
 ```tsx
-import { type ChartConfig } from '@/components/ui/chart'
+import { type ChartConfig } from 'ui'
 
 const chartConfig = {
   desktop: {
     label: 'Desktop',
-    color: '#2563eb',
+    color: 'var(--chart-1)',
   },
   mobile: {
     label: 'Mobile',
-    color: '#60a5fa',
+    color: 'var(--chart-2)',
   },
 } satisfies ChartConfig
 ```
@@ -101,9 +97,9 @@ const chartConfig = {
 
 You can now build your chart using Recharts components.
 
-<Callout className="mt-4 bg-amber-50 border-amber-200 dark:bg-amber-950/50 dark:border-amber-950">
+<Callout className="mt-4">
 
-**Important:** Remember to set a `min-h-[VALUE]` on the `ChartContainer` component. This is required for the chart be responsive.
+Give `ChartContainer` a minimum height so the chart stays visible as its container resizes.
 
 </Callout>
 
@@ -128,7 +124,7 @@ import { Bar, BarChart, CartesianGrid } from 'recharts'
 <Step>Add the `CartesianGrid` component to your chart.</Step>
 
 ```tsx showLineNumbers {3}
-<ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+<ChartContainer config={chartConfig} className="min-h-50 w-full">
   <BarChart accessibilityLayer data={chartData}>
     <CartesianGrid vertical={false} />
     <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />
@@ -193,7 +189,7 @@ To add a tooltip, we'll use the custom `ChartTooltip` and `ChartTooltipContent` 
 <Step>Import the `ChartTooltip` and `ChartTooltipContent` components.</Step>
 
 ```tsx
-import { ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
+import { ChartTooltip, ChartTooltipContent } from 'ui'
 ```
 
 <Step>Add the components to your chart.</Step>
@@ -234,7 +230,7 @@ We'll do the same for the legend. We'll use the `ChartLegend` and `ChartLegendCo
 <Step>Import the `ChartLegend` and `ChartLegendContent` components.</Step>
 
 ```tsx
-import { ChartLegend, ChartLegendContent } from '@/components/ui/chart'
+import { ChartLegend, ChartLegendContent } from 'ui'
 ```
 
 <Step>Add the components to your chart.</Step>
@@ -277,31 +273,25 @@ The chart config is where you define the labels, icons and colors for a chart.
 
 It is intentionally decoupled from chart data.
 
-This allows you to share config and color tokens between charts. It can also works independently for cases where your data or color tokens live remotely or in a different format.
+Share the same configuration across charts that use the same series.
 
 ```tsx /ChartConfig/
 import { Monitor } from 'lucide-react'
 
-import { type ChartConfig } from '@/components/ui/chart'
+import { type ChartConfig } from 'ui'
 
 const chartConfig = {
   desktop: {
     label: 'Desktop',
     icon: Monitor,
-    // A color like 'hsl(220, 98%, 61%)' or 'var(--color-name)'
-    color: '#2563eb',
-    // OR a theme object with 'light' and 'dark' keys
-    theme: {
-      light: '#2563eb',
-      dark: '#dc2626',
-    },
+    color: 'var(--chart-1)',
   },
 } satisfies ChartConfig
 ```
 
 ## Theming
 
-Charts has built-in support for theming. You can use css variables (recommended) or color values in any color format, such as hex, hsl or oklch.
+Use the shared CSS variables so series colors follow the active theme.
 
 ### CSS Variables
 
@@ -346,19 +336,6 @@ The slots are full color values, so pass them as `var(--chart-1)`. Do not wrap t
 
 </Steps>
 
-### hex, hsl or oklch
-
-You can also define your colors directly in the chart config. Use the color format you prefer.
-
-```tsx
-const chartConfig = {
-  desktop: {
-    label: 'Desktop',
-    color: '#2563eb',
-  },
-} satisfies ChartConfig
-```
-
 ### Using Colors
 
 To use the theme colors in your chart, reference the colors using the format `var(--color-KEY)`.
@@ -380,8 +357,23 @@ const chartData = [
 
 #### Tailwind
 
+Use the `desktop` color from the chart config for labels inside a `Bar`.
+
 ```tsx
-<LabelList className="fill-(--color-desktop)" />
+import { Bar, BarChart, LabelList } from 'recharts'
+import { ChartContainer } from 'ui'
+
+export function DesktopUsers({ data }: { data: { desktop: number }[] }) {
+  return (
+    <ChartContainer config={{ desktop: { color: 'var(--chart-1)' } }}>
+      <BarChart data={data} accessibilityLayer margin={{ top: 24 }}>
+        <Bar dataKey="desktop" fill="var(--color-desktop)">
+          <LabelList dataKey="desktop" position="top" className="fill-(--color-desktop)" />
+        </Bar>
+      </BarChart>
+    </ChartContainer>
+  )
+}
 ```
 
 ## Tooltip
@@ -397,7 +389,7 @@ Use `labelKey` and `nameKey` to use a custom key for the tooltip label and name.
 Chart comes with the `<ChartTooltip>` and `<ChartTooltipContent>` components. You can use these two components to add custom tooltips to your chart.
 
 ```tsx
-import { ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
+import { ChartTooltip, ChartTooltipContent } from 'ui'
 ```
 
 ```tsx
@@ -456,7 +448,7 @@ This will use `Total Visitors` for label and `Chrome` and `Safari` for the toolt
 You can use the custom `<ChartLegend>` and `<ChartLegendContent>` components to add a legend to your chart.
 
 ```tsx
-import { ChartLegend, ChartLegendContent } from '@/components/ui/chart'
+import { ChartLegend, ChartLegendContent } from 'ui'
 ```
 
 ```tsx
@@ -497,10 +489,21 @@ This will use `Chrome` and `Safari` for the legend names.
 
 ## Accessibility
 
-You can turn on the `accessibilityLayer` prop to add an accessible layer to your chart.
-
-This prop adds keyboard access and screen reader support to your charts.
+Set `accessibilityLayer` on the chart to enable keyboard navigation and screen reader support. Give the chart a title that describes the data.
 
 ```tsx
-<LineChart accessibilityLayer />
+import { Line, LineChart, XAxis } from 'recharts'
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from 'ui'
+
+export function DailyRequests({ data }: { data: { day: string; requests: number }[] }) {
+  return (
+    <ChartContainer>
+      <LineChart data={data} accessibilityLayer title="Requests per day">
+        <XAxis dataKey="day" />
+        <ChartTooltip content={<ChartTooltipContent />} />
+        <Line dataKey="requests" stroke="var(--chart-1)" />
+      </LineChart>
+    </ChartContainer>
+  )
+}
 ```

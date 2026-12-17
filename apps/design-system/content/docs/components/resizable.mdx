@@ -17,6 +17,8 @@ The `Resizable` component is built on top of [react-resizable-panels](https://gi
 
 ## Installation
 
+In Supabase apps, [import ResizablePanelGroup from `ui`](#usage). The installation steps below apply only to standalone projects.
+
 <Tabs defaultValue="cli">
 
 <TabsList>
@@ -56,11 +58,11 @@ npm install react-resizable-panels
 ## Usage
 
 ```tsx
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
 ```
 
 ```tsx
-<ResizablePanelGroup direction="horizontal">
+<ResizablePanelGroup orientation="horizontal">
   <ResizablePanel>One</ResizablePanel>
   <ResizableHandle />
   <ResizablePanel>Two</ResizablePanel>
@@ -71,16 +73,16 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/componen
 
 ### Vertical
 
-Use the `direction` prop to set the direction of the resizable panels.
+Set `orientation="vertical"` to stack the panels.
 
 <ComponentPreview name="resizable-vertical" />
 
 ```tsx showLineNumbers {9}
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
 
 export default function Example() {
   return (
-    <ResizablePanelGroup direction="vertical">
+    <ResizablePanelGroup orientation="vertical">
       <ResizablePanel>One</ResizablePanel>
       <ResizableHandle />
       <ResizablePanel>Two</ResizablePanel>
@@ -96,11 +98,11 @@ You can set or hide the handle by using the `withHandle` prop on the `ResizableH
 <ComponentPreview name="resizable-handle" />
 
 ```tsx showLineNumbers {11}
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
 
 export default function Example() {
   return (
-    <ResizablePanelGroup direction="horizontal">
+    <ResizablePanelGroup orientation="horizontal">
       <ResizablePanel>One</ResizablePanel>
       <ResizableHandle withHandle />
       <ResizablePanel>Two</ResizablePanel>
