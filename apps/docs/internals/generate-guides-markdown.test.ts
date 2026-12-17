@@ -1,3 +1,4 @@
+import { DOCS_FEEDBACK_URL } from 'common/markdown-affordance'
 import { describe, expect, it, vi } from 'vitest'
 
 import { transformBody } from './generate-guides-markdown'
@@ -11,6 +12,14 @@ vi.mock('./markdown-schema/RegionsList', () => ({
 vi.mock('./markdown-schema/SharedData', () => ({ SharedData: vi.fn() }))
 
 describe('transformBody', () => {
+  it('opens a guide with a note that asks agents to report a wrong page', async () => {
+    const markdown = await transformBody('Content.', {}, 'guide')
+    const note = markdown.slice(0, markdown.indexOf('\n\n'))
+
+    expect(note).toContain(`(${DOCS_FEEDBACK_URL})`)
+    expect(note).toContain('Send it only after the user says yes')
+  })
+
   it('writes a $CodeSample as a fenced code block', async () => {
     const markdown = await transformBody(
       '<$CodeSample path="/_internal/fixtures/javascript.js" lines={[[1, 2]]} />',
