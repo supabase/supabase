@@ -17,7 +17,7 @@ const meta = preview.meta({
 export const Icons = meta.story({
   render: (props) => (
     <div className="flex flex-wrap gap-2">
-      <Button iconLeft={<Plus />}>Add column</Button>
+      <Button icon={<Plus />}>Add column</Button>
       <Button iconRight={<ArrowRight />}>Continue</Button>
     </div>
   ),
