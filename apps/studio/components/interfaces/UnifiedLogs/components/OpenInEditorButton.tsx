@@ -12,6 +12,10 @@ interface OpenInEditorButtonProps {
 export const OpenInEditorButton = ({ searchParameters }: OpenInEditorButtonProps) => {
   const { openLogsQuery, destination, disabledReason } = useOpenLogsQuery()
   const label = `Open in ${destination}`
+  const tooltipText =
+    destination === 'SQL editor'
+      ? 'Open in SQL editor. The time range applies only to this session.'
+      : label
 
   return (
     <ButtonTooltip
@@ -20,7 +24,8 @@ export const OpenInEditorButton = ({ searchParameters }: OpenInEditorButtonProps
       icon={<SqlEditor className="text-foreground" />}
       aria-label={label}
       disabled={!!disabledReason}
-      tooltip={{ content: { side: 'bottom', text: disabledReason ?? label } }}
+      {...(!disabledReason && destination === 'Explorer' ? { 'aria-describedby': undefined } : {})}
+      tooltip={{ content: { side: 'bottom', text: disabledReason ?? tooltipText } }}
       onClick={() =>
         openLogsQuery({
           sql: getUnifiedLogsEditorSql(searchParameters),
