@@ -14,6 +14,8 @@ describe('toLogsTimeRange', () => {
 
   it.each([
     ['empty strings', '', ''],
+    ['equal dates', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z'],
+    ['reversed dates', '2026-12-02T00:00:00Z', '2026-12-01T00:00:00Z'],
     ['a missing end', '2026-12-01T00:00:00.000Z', undefined],
     ['an unparseable date', 'not a date', '2026-12-02T00:00:00.000Z'],
   ])('opens with the default window instead of failing for %s', (_, from, to) => {

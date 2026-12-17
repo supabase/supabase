@@ -9,15 +9,10 @@ const toIsoDateTimeString = (value: Date | string | undefined) => {
   return isoDateTimeString(date.toISOString())
 }
 
-/**
- * A logs window from the start/end values a page already has (dates, or ISO strings from the
- * URL). Callers often hold empty strings for "no range", which fall back to the editors'
- * default window instead of failing.
- */
 export const toLogsTimeRange = (from?: Date | string, to?: Date | string): TimeRange => {
   const start = toIsoDateTimeString(from)
   const end = toIsoDateTimeString(to)
-  if (start === null || end === null) return DEFAULT_LOG_TIME_RANGE
+  if (start === null || end === null || start >= end) return DEFAULT_LOG_TIME_RANGE
 
   return { _tag: 'absolute_time_range', start, end }
 }
