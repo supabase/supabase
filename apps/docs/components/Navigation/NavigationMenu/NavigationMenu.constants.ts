@@ -441,8 +441,23 @@ export const gettingstarted: NavMenuConstant = {
           url: '/guides/getting-started/quickstarts/flutter',
         },
         {
+          name: 'ASP.NET Core',
+          url: '/guides/getting-started/quickstarts/aspnet-core',
+          enabled: sdkCsharpEnabled,
+        },
+        {
           name: 'Unity',
           url: '/guides/getting-started/quickstarts/unity',
+          enabled: sdkCsharpEnabled,
+        },
+        {
+          name: 'Blazor WebAssembly',
+          url: '/guides/getting-started/quickstarts/blazor-webassembly',
+          enabled: sdkCsharpEnabled,
+        },
+        {
+          name: '.NET MAUI',
+          url: '/guides/getting-started/quickstarts/dotnet-maui',
           enabled: sdkCsharpEnabled,
         },
         {
@@ -616,6 +631,11 @@ export const SocialSignInItems: Array<Partial<NavMenuSection>> = [
     name: 'Bitbucket',
     icon: '/docs/img/icons/bitbucket-icon',
     url: '/guides/auth/social-sign-in/auth-bitbucket',
+  },
+  {
+    name: 'Claude',
+    icon: '/docs/img/icons/agent-claude-icon',
+    url: '/guides/auth/social-sign-in/auth-claude',
   },
   {
     name: 'Discord',
@@ -796,6 +816,10 @@ export const auth: NavMenuConstant = {
           name: 'Phone sign-in',
           url: '/guides/auth/phone-login' as `/${string}`,
           enabled: allAuthProvidersEnabled,
+          items: [
+            { name: 'Enable phone sign-in', url: '/guides/auth/phone-login' },
+            { name: 'Update a phone number', url: '/guides/auth/phone-login/update-phone-number' },
+          ],
         },
 
         {

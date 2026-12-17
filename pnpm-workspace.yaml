@@ -22,11 +22,11 @@ catalog:
   "@storybook/addon-vitest": "^11.0.5"
   "@storybook/react": "^11.0.5"
   "@storybook/react-vite": "^11.0.5"
-  "@supabase/auth-js": 2.117.3
-  "@supabase/postgrest-js": 2.117.3
-  "@supabase/realtime-js": 2.117.3
+  "@supabase/auth-js": 2.120.1
+  "@supabase/postgrest-js": 2.120.1
+  "@supabase/realtime-js": 2.120.1
   "@supabase/ssr": 0.12.7
-  "@supabase/supabase-js": 2.117.3
+  "@supabase/supabase-js": 2.120.1
   "@tanstack/react-router": ^1.170.44
   "@tanstack/react-start": ^1.169.2
   "@tanstack/react-table": ^8.21.3
@@ -51,10 +51,11 @@ catalog:
   lucide-react: ^1.55.0
   monaco-editor: 0.52.2
   motion: ^11.18.2
-  next: ^16.4.3
+  next: ^16.5.1
   next-themes: ^0.4.6
   # Pin exact version while oxfmt is 0.x so patch releases don't cause surprise CI diffs.
   oxfmt: 0.79.0
+  oxlint: 1.96.0
   postcss: ^8.5.18
   radix-ui: ^1.4.3
   react: ^19.2.6
@@ -115,12 +116,11 @@ minimumReleaseAgeExclude:
 overrides:
   "monaco-editor": "catalog:"
   "@nuxt/devtools>simple-git": ^4.0.0
-  "@mapbox/node-pre-gyp>tar": ^7.5.21
+  "@mapbox/node-pre-gyp>tar": ^8.0.2
   "@sentry/webpack-plugin>uuid": ^11.1.1
   "@usercentrics/cmp-browser-sdk>uuid": ^11.1.1
   braintrust>esbuild: ^0.28.1
   braintrust>uuid: ^11.1.1
-  cacache>tar: ^7.5.21
   dompurify: ^3.3.2
   express-rate-limit>ip-address: ^10.1.1
   # Pin h3 v1 to a single version so the Nuxt registry example (vue-blocks)
@@ -130,7 +130,6 @@ overrides:
   lodash: "catalog:"
   lodash-es: "catalog:"
   mdx-bundler>uuid: ^11.1.1
-  node-gyp>tar: ^7.5.21
   nodemailer: ^7.0.11
   postcss: "catalog:"
   qs: ^6.15.2

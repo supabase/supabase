@@ -62,7 +62,3 @@ export function convertConfigParams(value: Record<string, string> | null | undef
   }
   return { value: temp }
 }
-
-export function hasWhitespace(value: string) {
-  return /\s/.test(value)
-}

@@ -1,3 +1,5 @@
+import { METRICS_ENVIRONMENT } from '@/lib/constants'
+
 const METRICS_ENDPOINT = 'https://misc-functions.vercel.app/api/metrics'
 
 type FrontendMetricName = 'pageview' | 'global_crash'
@@ -7,6 +9,7 @@ type FrontendMetricName = 'pageview' | 'global_crash'
  * CORS-simple (no preflight). Failures are intentionally swallowed.
  */
 export function sendFrontendMetric(metricName: FrontendMetricName): void {
+  if (METRICS_ENVIRONMENT === undefined) return
   try {
     fetch(METRICS_ENDPOINT, {
       method: 'POST',
@@ -14,7 +17,7 @@ export function sendFrontendMetric(metricName: FrontendMetricName): void {
       credentials: 'omit',
       headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify({
-        environment: 'staging',
+        environment: METRICS_ENVIRONMENT,
         events: [{ metric_name: metricName, value: 1, metadata: { app: 'studio' } }],
       }),
     }).catch(() => {})

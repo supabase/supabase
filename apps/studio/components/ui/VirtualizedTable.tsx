@@ -12,17 +12,7 @@ import {
   useMemo,
   useRef,
 } from 'react'
-import {
-  cn,
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from 'ui'
+import { cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 
 type TableComponentProps = React.ComponentProps<typeof Table>
 
@@ -238,5 +228,3 @@ VirtualizedTableHead.displayName = 'VirtualizedTableHead'
 
 export const VirtualizedTableRow = TableRow
 export const VirtualizedTableCell = TableCell
-export const VirtualizedTableFooter = TableFooter
-export const VirtualizedTableCaption = TableCaption

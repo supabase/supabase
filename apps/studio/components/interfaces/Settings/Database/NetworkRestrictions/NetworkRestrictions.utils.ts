@@ -8,14 +8,6 @@ const privateIPv4Ranges = [
 
 const privateIPv6Ranges = [IPv6CidrRange.fromCidr('fc00::/7')]
 
-export const isValidAddress = (address: string) => {
-  // Only validating address, should not include cidr block size
-  if (address.includes('/')) return false
-  const [isIpv4] = Validator.isValidIPv4String(address)
-  const [isIpv6] = Validator.isValidIPv6String(address)
-  return isIpv4 || isIpv6
-}
-
 export const checkIfPrivate = (type: 'IPv4' | 'IPv6' | undefined, cidr: string) => {
   try {
     if (type === undefined) return false
@@ -42,7 +34,7 @@ export const getAddressEndRange = (type: 'IPv4' | 'IPv6', address: string) => {
       const start = cidr.getFirst().octets.join('.')
       const end = cidr.getLast().octets.join('.')
       return { start, end }
-    } catch (error: any) {
+    } catch (error) {
       return undefined
     }
   } else {
@@ -51,7 +43,7 @@ export const getAddressEndRange = (type: 'IPv4' | 'IPv6', address: string) => {
       const start = cidr.getFirst().hexadecatet.toString().split(',').map(padHexadecimal).join(':')
       const end = cidr.getLast().hexadecatet.toString().split(',').map(padHexadecimal).join(':')
       return { start, end }
-    } catch (error: any) {
+    } catch (error) {
       return undefined
     }
   }
