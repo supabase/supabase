@@ -22,3 +22,13 @@ export const shouldShowLogVolumeControlBanner = ({
   if (debugMode === 'errors_only') return false
   return LOG_VOLUME_CONTROL_BANNER_ROUTE_PREFIXES.some((prefix) => routePattern.startsWith(prefix))
 }
+
+/**
+ * Colors the whole row, not just the status code: errors and warnings read at a glance,
+ * successes stay muted as the noise the control removes.
+ */
+export const getPreviewLogStatusClassName = (status: number) => {
+  if (status >= 500) return 'text-destructive'
+  if (status >= 400) return 'text-warning'
+  return 'text-foreground-lighter'
+}
