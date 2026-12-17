@@ -1,6 +1,7 @@
 import { useParams } from 'common'
 
 import {
+  isOrioleDbVersion,
   isOrioleDbVersionAtLeast,
   ORIOLEDB_PUBLIC_BETA_VERSION,
   type OrioleDbReleaseStage,
@@ -48,22 +49,21 @@ export const useIsAwsNimbusCloudProvider = () => {
 
 export const useIsOrioleDb = ({ enabled = true } = {}) => {
   const { data: project } = useSelectedProjectQuery({ enabled })
-  const isOrioleDb = project?.dbVersion?.endsWith('orioledb')
-  return isOrioleDb
+  if (project?.dbVersion == null) return undefined
+  return isOrioleDbVersion(project.dbVersion)
 }
 
 export const useIsOrioleDbInAws = () => {
   const { data: project } = useSelectedProjectQuery()
-  const isOrioleDbInAws =
-    project?.dbVersion?.endsWith('orioledb') && project?.cloud_provider === PROVIDERS.AWS.id
-  return isOrioleDbInAws
+  if (project?.dbVersion == null) return undefined
+  return isOrioleDbVersion(project.dbVersion) && project.cloud_provider === PROVIDERS.AWS.id
 }
 
 // OrioleDB moved from Public Alpha to Public Beta at engine version 17.11.0.001.
 // PITR remains unsupported for every OrioleDB version regardless of stage.
 export const useOrioleDbReleaseStage = (): OrioleDbReleaseStage | undefined => {
   const { data: project } = useSelectedProjectQuery()
-  if (!project?.dbVersion?.endsWith('orioledb')) return undefined
+  if (!project || !isOrioleDbVersion(project.dbVersion)) return undefined
   return isOrioleDbVersionAtLeast(project.dbVersion, ORIOLEDB_PUBLIC_BETA_VERSION)
     ? 'beta'
     : 'alpha'
