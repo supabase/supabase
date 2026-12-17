@@ -36,7 +36,10 @@ jobs:
           [ -n "$pr" ] || exit 0
           git fetch --quiet --depth=2 origin create-pull-request/patch || exit 0
           rebased=$(git merge-tree --write-tree --merge-base=FETCH_HEAD~1 HEAD FETCH_HEAD) || exit 0
-          if [ "$rebased" = "$fixed" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+          [ "$rebased" = "$fixed" ] || exit 0
+          # A typo fixed on master by hand would leave a redundant hunk in the PR, so let the action rewrite it
+          [ "$(git diff --numstat FETCH_HEAD~1 FETCH_HEAD)" = "$(git diff --numstat HEAD "$fixed")" ] || exit 0
+          echo "skip=true" >> "$GITHUB_OUTPUT"
 
       - name: Generate token
         id: app-token
