@@ -93,6 +93,7 @@ cat > docker/.env.example <<'EOF'
 POSTGRES_PASSWORD=changeme
 JWT_SECRET=changeme
 KEEP_ME=base-default
+KONG_HTTP_PORT=8000
 EOF
 printf 'base kong\n' > docker/volumes/api/kong.yml
 printf 'remove me\n'  > docker/old-only.txt
@@ -118,6 +119,8 @@ POSTGRES_PASSWORD=changeme
 JWT_SECRET=changeme
 KEEP_ME=base-default
 NEW_KEY=new-default
+API_GW_HTTP_PORT=8000
+KONG_HTTP_PORT=8000
 EOF
 printf 'brand new\n' > docker/new-only.txt
 printf 'target main\n' > docker/volumes/functions/main/index.ts
@@ -175,6 +178,8 @@ make_deploy() { # <dir> [conflict]
     cp "$d/.env.example" "$d/.env"
     sedi "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=test-secret-123/" "$d/.env"
     sedi "s/^KEEP_ME=/#KEEP_ME=/" "$d/.env"
+    # the gateway port, set under the name the key had in the base release
+    sedi "s/^KONG_HTTP_PORT=.*/KONG_HTTP_PORT=8080/" "$d/.env"
     printf 'EXTRA_USER_KEY=mine\n' >> "$d/.env"
     # user-owned override (must never be touched)
     printf 'services: {}\n# my override\n' > "$d/docker-compose.override.yml"
@@ -216,6 +221,8 @@ if [ "$rc" = "2" ]; then ok "exit status 2 signals conflicts"; else bad "expecte
 assert_file_contains  ".env" "POSTGRES_PASSWORD=test-secret-123" "user secret preserved"
 assert_file_contains  ".env" "NEW_KEY=new-default"               "new .env key appended"
 assert_file_contains  ".env" "EXTRA_USER_KEY=mine"               "extra user key kept"
+assert_line           ".env" "^API_GW_HTTP_PORT=8080$"           "renamed .env key added with the value of the old key"
+assert_line           ".env" "^KONG_HTTP_PORT=8080$"             "old .env key left as set"
 assert_line           ".env" "^#KEEP_ME=base-default"            "user's commented key left commented"
 assert_no_line        ".env" "^KEEP_ME="                         "commented .env key not re-added uncommented"
 assert_file_contains  "docker-compose.override.yml" "my override" "override untouched"

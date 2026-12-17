@@ -565,6 +565,16 @@ EOF
 
 # --- .env key-union merge ----------------------------------------------------
 
+# renamed_from <key> - the older name of a .env key, if it had one. A new key
+# is added with the value the user set under the old name. With the
+# .env.example default it would override that setting, because the compose
+# files read the new key first.
+renamed_from() {
+    case "$1" in
+        API_GW_HTTP_PORT) echo "KONG_HTTP_PORT" ;;
+    esac
+}
+
 merge_env_file() {
     _example="$TARGET_DIR/.env.example"
     : > "$ENV_ADDED"
@@ -587,15 +597,25 @@ EOF
         return 0
     fi
 
+    _append="$TMP_ROOT/env_append"
+    while IFS= read -r k; do
+        _old=$(renamed_from "$k")
+        _line=""
+        [ -z "$_old" ] || _line=$(grep -E "^${_old}=" .env | head -n1)
+        if [ -n "$_line" ]; then
+            echo "${k}=${_line#*=}"
+        else
+            grep -E "^${k}=" "$_example" | head -n1
+        fi
+    done < "$ENV_ADDED" > "$_append"
+
     {
         echo ""
         echo "############"
         echo "# Added by update.sh on $(date +%Y-%m-%d) from .env.example ($TARGET_REF)."
         echo "# Review and set values as needed."
         echo "############"
-        while IFS= read -r k; do
-            grep -E "^${k}=" "$_example" | head -n1
-        done < "$ENV_ADDED"
+        cat "$_append"
     } >> .env
 }
 
