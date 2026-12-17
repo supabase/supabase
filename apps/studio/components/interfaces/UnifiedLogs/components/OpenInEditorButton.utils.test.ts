@@ -45,7 +45,7 @@ describe('getUnifiedLogsEditorSql', () => {
 
     expect(sql).toContain('FROM logs')
     expect(sql).toContain("log_attributes['response.status_code']")
-    expect(sql).toContain("IN ('418')")
+    expect(sql).toMatch(/\bEND\) IN \('418'\)\nORDER BY/)
     expect(sql).toMatch(/ORDER BY timestamp DESC\nLIMIT 100$/)
   })
 })
