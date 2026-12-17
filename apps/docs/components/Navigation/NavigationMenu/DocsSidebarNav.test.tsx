@@ -97,7 +97,7 @@ describe('DocsSidebarNav', () => {
   })
 
   it.each([
-    ['/guides/platform/read-replicas', 'Database, back to Products'],
+    ['/guides/database/replication/read-replicas', 'Database, back to Products'],
     ['/guides/api/rest/generating-types', 'Local development and CLI, back to Develop and deploy'],
   ])('opens %s in the section whose tree lists it', (pathname, backButtonName) => {
     navigation.pathname = pathname

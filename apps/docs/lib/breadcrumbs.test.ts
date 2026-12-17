@@ -17,7 +17,7 @@ describe('resolveBreadcrumbs', () => {
   })
 
   it('finds the trail in the tree that lists a page outside its url prefix', () => {
-    const names = resolveBreadcrumbs('/guides/platform/read-replicas').map(getCrumbName)
+    const names = resolveBreadcrumbs('/guides/database/replication/read-replicas').map(getCrumbName)
     expect(names).toEqual(['Database', 'Database replication', 'Read replicas', 'Overview'])
   })
 
