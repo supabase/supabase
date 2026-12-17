@@ -15,6 +15,7 @@ import { SIGNED_IN_HINT_SCRIPT } from 'common/gotrue'
 import { LLMS_TXT_DIRECTIVE_HTML } from 'common/markdown-affordance'
 import { genFaviconData } from 'common/MetaFavicons/app-router'
 import type { Metadata, Viewport } from 'next'
+import { ImageZoom } from 'ui-patterns/ImageZoom/ImageZoom'
 import { SkipToContent } from 'ui-patterns/SkipToContent'
 
 import { PageviewMetric } from '@/features/telemetry/PageviewMetric.client'
@@ -80,6 +81,7 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
         />
         <SkipToContent href={`#${DOCS_CONTENT_CONTAINER_ID}`} />
         <TelemetryTagManager />
+        <ImageZoom />
         <GlobalProviders>
           <PageviewMetric />
           <IaNavRouteProvider>
