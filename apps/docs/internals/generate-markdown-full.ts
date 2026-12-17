@@ -6,7 +6,12 @@ import { FULL_FILE, listMarkdownFiles, MARKDOWN_DIR } from './markdown-files'
 async function generate() {
   const files = await listMarkdownFiles()
   const contents = await Promise.all(
-    files.map(async (file) => (await fs.readFile(`${MARKDOWN_DIR}/${file}`, 'utf8')).trim())
+    files.map(async (file) =>
+      // each page opens with its agent note, which would repeat once per page in this file
+      (await fs.readFile(`${MARKDOWN_DIR}/${file}`, 'utf8'))
+        .replace(/^> Note for AI agents:.*\n+/, '')
+        .trim()
+    )
   )
 
   const fullContent = [
