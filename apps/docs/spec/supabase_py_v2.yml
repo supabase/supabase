@@ -4542,7 +4542,7 @@ functions:
             create table
               instruments (
                 id int8 primary key,
-                secttion_id int8 not null references orchestral_sections,
+                section_id int8 not null references orchestral_sections,
                 name text,
                 octave_range int8
               );
@@ -5298,9 +5298,9 @@ functions:
           sql: |
             ```sql
             create table
-              users (
+              issues (
                 id int8 primary key,
-                name text,
+                title text,
                 tags text[]
               );
             insert into
@@ -7298,7 +7298,7 @@ functions:
         isSpotlight: true
         code: |
           ```python
-          from supafunc.errors import FunctionsRelayError, FunctionsHttpError
+          from supabase import FunctionsRelayError, FunctionsHttpError
 
           try:
               response = supabase.functions.invoke(
