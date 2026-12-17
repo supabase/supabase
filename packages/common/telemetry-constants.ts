@@ -148,6 +148,30 @@ export interface SignUpEvent {
   action: 'sign_up'
   properties: {
     category: 'conversion'
+    /**
+     * The provider the account was created with, in the sign_in event's method vocabulary, e.g.
+     * email, github, chatgpt. SSO providers are reported as sso, and unknown when the session
+     * carries no provider.
+     */
+    method: string
+  }
+}
+
+/**
+ * Triggered when a user submits the email and password sign-up form, including submits that
+ * fail client-side validation, before the sign-up request resolves. OAuth and custom-provider
+ * clicks on the sign-up page send sign_in_submitted instead.
+ * Pre-auth, so distinct_id is the anonymous cookie: not a person-level join key.
+ *
+ * @group Events
+ * @source studio
+ * @page /sign-up
+ */
+export interface SignUpSubmittedEvent {
+  action: 'sign_up_submitted'
+  properties: {
+    category: 'account'
+    method: 'email'
   }
 }
 
@@ -180,7 +204,7 @@ export interface SignInEvent {
  *
  * @group Events
  * @source studio
- * @page /sign-in, /sign-in-sso, /sign-in-partner
+ * @page /sign-in, /sign-up, /sign-in-sso, /sign-in-partner
  */
 export interface SignInSubmittedEvent {
   action: 'sign_in_submitted'
@@ -204,7 +228,10 @@ export interface ConnectionStringCopiedEvent {
   properties: {
     /**
      * Method selected by user, e.g. URI, PSQL, SQLAlchemy, MCP URL, Framework snippet, Command Line, Install command, JSON, etc.
-     * Required for Connection String, App Frameworks, and Mobile Frameworks tabs
+     * In the Connection String tab also File snippet and Connection parameters. In the Server tab the item copied:
+     * Install command, Skills install command, Environment variables, Project URL, Publishable key, Secret key or JWKS URL.
+     * Never the copied value.
+     * Required for Connection String, App Frameworks, Mobile Frameworks and Server tabs
      */
     connectionType?: string
     /**
@@ -220,7 +247,13 @@ export interface ConnectionStringCopiedEvent {
     /**
      * Tab from which the connection string was copied
      */
-    connectionTab: 'Connection String' | 'App Frameworks' | 'Mobile Frameworks' | 'ORMs' | 'MCP'
+    connectionTab:
+      | 'Connection String'
+      | 'App Frameworks'
+      | 'Mobile Frameworks'
+      | 'ORMs'
+      | 'MCP'
+      | 'Server'
     /**
      * Selected framework, tool, or client (e.g., 'Next.js', 'Prisma', 'Cursor')
      */
@@ -3400,6 +3433,41 @@ export interface OrganizationInviteFailedEvent {
 }
 
 /**
+ * Studio showed the toast that prompts a project to review the indexes affected by a collation
+ * change after a Postgres upgrade. Fires once per project load, when the toast is shown.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastExposedEvent {
+  action: 'collation_check_toast_exposed'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the action in the collation check toast, which opens the collation section in
+ * General settings.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastActionClickedEvent {
+  action: 'collation_check_toast_action_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the dismiss button in the collation check toast.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface CollationCheckToastDismissButtonClickedEvent {
+  action: 'collation_check_toast_dismiss_button_clicked'
+  groups: TelemetryGroups
+}
+
+/**
  * Triggered when a new foreign data wrapper is created in a project.
  *
  * @group Events
@@ -3649,6 +3717,24 @@ export interface ProjectComplianceModeUpdatedEvent {
      * Whether the project is marked as storing sensitive data after the toggle
      */
     isSensitive: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
+ * Triggered when a user saves the log volume control setting in project settings.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/settings/general
+ */
+export interface LogVolumeControlUpdatedEvent {
+  action: 'log_volume_control_updated'
+  properties: {
+    /**
+     * The log volume control mode that was saved
+     */
+    mode: 'all' | 'errors_only'
   }
   groups: TelemetryGroups
 }
@@ -5570,6 +5656,45 @@ export interface AccessTokenCopiedEvent {
 }
 
 /**
+ * Triggered once per CLI sign-in session, when opening the `supabase login` link authorizes the
+ * session and the dashboard issues the verification code. Not sent when the request fails.
+ *
+ * @group Events
+ * @source studio
+ * @page /cli/login
+ */
+export interface CliLoginSessionCreatedEvent {
+  action: 'cli_login_session_created'
+  properties: {
+    /** The account was created in the last hour, so the person most likely signed up on the way. Omitted when the account's creation time is unknown. */
+    isNewAccount?: boolean
+    /** The CLI login session ID from the `session_id` query param, the same value the CLI sends as `login_session_id`. Omitted when it is not a UUID. */
+    loginSessionId?: string
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when the CLI verification code is copied, from the Copy button or by selecting the
+ * code and copying it.
+ *
+ * @group Events
+ * @source studio
+ * @page /cli/login
+ */
+export interface CliLoginCodeCopiedEvent {
+  action: 'cli_login_code_copied'
+  properties: {
+    copyMethod: 'button' | 'selection'
+    /** The account was created in the last hour, so the person most likely signed up on the way. Omitted when the account's creation time is unknown. */
+    isNewAccount?: boolean
+    /** The CLI login session ID this page created the code for, the same value the CLI sends as `login_session_id`. Omitted when it is not a UUID, or when the code page was opened or reloaded directly. */
+    loginSessionId?: string
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
  * Triggered when the "I have copied the key and stored it securely" checkbox is toggled on the
  * token created step. `isChecked` is the resulting state, so unticking is tracked too.
  *
@@ -6253,6 +6378,7 @@ export type TelemetryEvent =
   | ExplorerNotebookCreatedEvent
   | ExplorerNotebookUpdatedEvent
   | SignUpEvent
+  | SignUpSubmittedEvent
   | SignInEvent
   | SignInSubmittedEvent
   | ConnectionStringCopiedEvent
@@ -6431,6 +6557,9 @@ export type TelemetryEvent =
   | OrganizationInviteCompletedEvent
   | OrganizationInviteDeclineButtonClickedEvent
   | OrganizationInviteFailedEvent
+  | CollationCheckToastExposedEvent
+  | CollationCheckToastActionClickedEvent
+  | CollationCheckToastDismissButtonClickedEvent
   | ForeignDataWrapperCreatedEvent
   | StorageBucketCreatedEvent
   | StorageBucketVersioningEnabledEvent
@@ -6445,6 +6574,7 @@ export type TelemetryEvent =
   | ProjectSettingsValueCopiedEvent
   | ProjectLifecycleActionSubmittedEvent
   | ProjectComplianceModeUpdatedEvent
+  | LogVolumeControlUpdatedEvent
   | CustomDomainStepSubmittedEvent
   | CustomDomainDnsRecordCopiedEvent
   | BranchCreateMergeRequestButtonClickedEvent
@@ -6529,6 +6659,8 @@ export type TelemetryEvent =
   | AccessTokenCreationSheetDismissedEvent
   | AccessTokenRemovedEvent
   | AccessTokenCopiedEvent
+  | CliLoginSessionCreatedEvent
+  | CliLoginCodeCopiedEvent
   | AccessTokenStoredCheckboxClickedEvent
   | AccessTokenDoneButtonClickedEvent
   | ResourceExhaustionBannerUpgradeClickedEvent

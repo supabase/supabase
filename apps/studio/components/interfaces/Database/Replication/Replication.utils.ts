@@ -1,4 +1,4 @@
-import type { DestinationType } from '../DestinationPanel/DestinationPanel.types'
+import type { DestinationType } from './DestinationPanel/DestinationPanel.types'
 
 export type ReplicationDestinationType = DestinationType | 'Unknown'
 
