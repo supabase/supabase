@@ -293,6 +293,11 @@ const useDocsSidebarNavState = (
     delete node.dataset.levelEnter
     void node.offsetWidth
     node.dataset.levelEnter = ''
+    // a short level can end the scroll overflow, and chrome then keeps the last fade. a restart clears it
+    for (const animation of node.closest('.docs-sidebar-scroll')?.getAnimations() ?? []) {
+      animation.cancel()
+      animation.play()
+    }
     // a level change can unmount the focused control, so focus moves into the new level
     if (!wasControlFocused.current || document.activeElement !== document.body) return
     // some rows are display none, like the overview row on small screens, and cannot take focus
