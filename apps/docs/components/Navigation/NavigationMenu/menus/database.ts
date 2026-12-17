@@ -239,7 +239,10 @@ export const database: NavMenuConstant = {
           name: 'Read replicas',
           items: [
             { name: 'Overview', url: '/guides/database/replication/read-replicas' },
-            { name: 'Getting started', url: '/guides/database/replication/read-replicas/getting-started' },
+            {
+              name: 'Getting started',
+              url: '/guides/database/replication/read-replicas/getting-started',
+            },
           ],
         },
       ],
