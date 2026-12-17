@@ -1,0 +1,76 @@
+---
+title: Image
+description: Shows a screenshot or a figure in an article, with light and dark versions and zoom.
+component: true
+fragment: true
+---
+
+<ComponentPreview name="image-demo" peekCode wide />
+
+## Light and dark versions
+
+To show a different image in the light and dark themes, give `src` an object with a `light` path and a `dark` path. The page shows the image for the current theme from the first paint.
+
+In app code, import `Image`, and set `zoomable` and the `image-frame` class yourself:
+
+```tsx
+import { Image } from 'ui-patterns/Image'
+
+export const ComputeSizeMenu = () => (
+  <Image
+    src={{
+      light: '/docs/img/guides/platform/compute-size-selection--light.png',
+      dark: '/docs/img/guides/platform/compute-size-selection--dark.png',
+    }}
+    alt="Compute size menu with Micro selected"
+    width={2026}
+    height={1060}
+    zoomable
+    className="image-frame"
+  />
+)
+```
+
+## Frame
+
+The `image-frame` class rounds the corners and adds a thin outline on the edge of the picture. In the dark theme, it also adds a narrow dark band inside the outline. The outline shows the edge of a screenshot on a background of the same color.
+
+## Zoom
+
+To let readers zoom an image, set `zoomable` on `Image`. Each image opts in, so other images on the page do not zoom. To zoom a plain `<img>`, such as a Markdown image, set `data-zoomable` on it and mount `ImageZoom` in the root layout of the app.
+
+```tsx
+import { ImageZoom } from 'ui-patterns/ImageZoom/ImageZoom'
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <ImageZoom />
+        {children}
+      </body>
+    </html>
+  )
+}
+```
+
+A reader zooms an image with a click, or with Enter or Space while the image has focus. Images in a link do not zoom.
+
+A raster image zooms only when the page shows it smaller than its pixel size and the screen has room for it to grow. An SVG zooms whenever the screen has room for it to grow.
+
+The page loads a file for the size in the article. The zoom loads a larger file only when a reader zooms, so `zoomable` adds no download to the page.
+
+## Guidelines for images and screenshots
+
+These guidelines apply to docs, blog posts, and other articles. For alt text, file formats, and when to use an image, see [Images](https://github.com/supabase/supabase/blob/master/apps/docs/style-guide/02-elements.md#images) in the docs style guide on GitHub.
+
+Capture each screenshot as follows:
+
+- Crop to the part of the screen that the reader needs, without the browser toolbar or the operating system menus.
+- Capture at 2x pixel density, so the image stays sharp when it zooms.
+- Use a test project with no real data.
+- Capture a light version and a dark version of each screenshot of the Supabase Dashboard, at the same size and with the same crop.
+
+Show a wide screenshot at the full width of the column, so its text stays readable. Give a narrow screenshot, such as a menu, a maximum width with a class such as `max-w-[500px]`. In docs, `<Image>` fills the column unless it has a `className`. In blog MDX, only `<Img>` takes a class.
+
+Docs `<Image>` needs `width` and `height`. Set them to the pixel size of the file, so the page keeps space for the image before it loads.
