@@ -10,6 +10,7 @@ import {
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 
+import { useIsJitDbAccessEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { DiskManagementPanelForm } from '@/components/interfaces/DiskManagement/DiskManagementPanelForm'
 import { useIsDiskConfigurationSupported } from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
 import { BannedIPs } from '@/components/interfaces/Settings/Database/BannedIPs'
@@ -39,10 +40,13 @@ function DatabaseSettings() {
   const showNewDiskManagementUI = isDiskConfigSupported || isAwsK8s
   const { databaseNetworkRestrictions } = useIsFeatureEnabled(['database:network_restrictions'])
   const databaseLogsConfigurationEnabled = useFlag('databaseLogsConfiguration')
+  // The token access rules table has too many columns for the narrow default width
+  const isJitDbAccessEnabled = useIsJitDbAccessEnabled()
+  const pageSize = isJitDbAccessEnabled ? 'default' : 'small'
 
   return (
     <>
-      <PageHeader size="small">
+      <PageHeader size={pageSize}>
         <PageHeaderMeta>
           <PageHeaderSummary>
             <PageHeaderTitle>Database Settings</PageHeaderTitle>
@@ -54,7 +58,7 @@ function DatabaseSettings() {
       </PageHeader>
       {IS_PLATFORM ? (
         <>
-          <PageContainer size="small" className="flex flex-col gap-8 pb-12">
+          <PageContainer size={pageSize} className="flex flex-col gap-8 pb-12">
             <DatabaseReadOnlyAlert />
             <DatabaseAccess />
             <ConnectionPooling />

@@ -130,7 +130,7 @@ function GrantCells({ grant }: { grant: JitRoleGrantDraft }) {
   return (
     <>
       <TableCell className="align-top text-sm">
-        <code className="text-xs">{grant.roleId}</code>
+        <code className="text-xs whitespace-nowrap">{grant.roleId}</code>
       </TableCell>
       <TableCell className="align-top text-sm text-foreground-light">
         {grant.branchesOnly ? 'Preview branches only' : 'All project databases'}
@@ -161,7 +161,7 @@ function GrantCells({ grant }: { grant: JitRoleGrantDraft }) {
       <TableCell className="align-top text-sm">
         {firstIpRange ? (
           <span className="flex items-center gap-x-2">
-            <code className="text-xs">{firstIpRange}</code>
+            <code className="text-xs whitespace-nowrap">{firstIpRange}</code>
             {otherIpRanges.length > 0 && (
               <Tooltip>
                 <TooltipTrigger asChild>
