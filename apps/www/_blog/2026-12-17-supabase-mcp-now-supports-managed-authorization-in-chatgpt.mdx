@@ -32,14 +32,14 @@ One admin approval brings Supabase to your whole team in ChatGPT, and everyone i
 
 Managed authorization follows the MCP [Enterprise-Managed Authorization extension](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization), where a trusted issuer signs a short-lived identity assertion for each member and Supabase verifies it before handing out a token. That issuer can be your identity provider or OpenAI.
 
-**Your identity provider**
+### Your identity provider
 
 - Okta signs the assertion and applies its own policy first
 - Restrict access to an Okta group, and offboarding in Okta removes access in ChatGPT
 
 [Set it up with Okta](https://supabase.com/docs/guides/platform/sso/okta#id-jag-issuer) →
 
-**OpenAI**
+### OpenAI
 
 - ChatGPT confirms the member belongs to your workspace and OpenAI signs the assertion. Supabase runs the same checks
 - Offboarding means removing the person from both your Supabase organization and your ChatGPT workspace, since your identity provider is no longer in the loop
