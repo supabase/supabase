@@ -35,7 +35,9 @@ export const LogVolumeControlPreview = () => {
             Add a log volume setting to{' '}
             <InlineLink href={`/project/${ref}/settings/general#logs`}>Project Settings</InlineLink>
           </li>
-          <li>Let you switch a source between logging everything and errors only</li>
+          <li>
+            Let you switch all supported log sources between logging everything and errors only
+          </li>
         </ul>
         <p className="text-sm text-foreground-light">
           Initially applies to the Postgres and Cloudflare log sources, with more sources to follow.
