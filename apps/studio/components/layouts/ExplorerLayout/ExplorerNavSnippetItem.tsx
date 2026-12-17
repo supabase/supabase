@@ -19,7 +19,10 @@ export type ExplorerNavSnippetItemProps = RowComponentBaseProps<SnippetWithConte
   projectRef: string | undefined
   activeSnippetId: string | undefined
   canCreateSnippet: boolean
+  /** Shown under its folder. */
+  isNested?: boolean
   onSelectAction: (action: SnippetAction) => void
+  onSelectMove: (snippet: SnippetWithContent) => void
   onSelectDelete: (snippet: SnippetWithContent) => void
 }
 
@@ -48,14 +51,16 @@ const SnippetVisibilityIcon = ({
   )
 }
 
-/** A snippet row with the SQL Editor's snippet actions, minus folders. */
+/** A snippet row with the SQL Editor's snippet actions. */
 export const ExplorerNavSnippetItem = ({
   item: snippet,
   style,
   projectRef,
   activeSnippetId,
   canCreateSnippet,
+  isNested = false,
   onSelectAction,
+  onSelectMove,
   onSelectDelete,
 }: ExplorerNavSnippetItemProps) => {
   const navigate = useNavigate()
@@ -96,6 +101,7 @@ export const ExplorerNavSnippetItem = ({
         )
       }
       isActive={isActive}
+      isNested={isNested}
       style={style}
       href={href}
       onDoubleClick={() => tabs.makeTabPermanent(tabId)}
@@ -110,6 +116,8 @@ export const ExplorerNavSnippetItem = ({
           onSelectRename={
             IS_PLATFORM ? () => onSelectAction({ type: 'rename', snippet }) : undefined
           }
+          // Folders hold only their owner's private snippets
+          onSelectMove={snippet.visibility === 'user' ? () => onSelectMove(snippet) : undefined}
           onSelectShare={() => onSelectAction({ type: 'share', snippet })}
           onSelectUnshare={() => onSelectAction({ type: 'unshare', snippet })}
           onSelectDuplicate={handleDuplicate}
