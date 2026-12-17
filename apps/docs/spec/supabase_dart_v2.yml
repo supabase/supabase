@@ -3828,8 +3828,8 @@ functions:
         code: |
           ```dart
           await supabase
-              .from('cities')
-              .insert({'name': 'The Shire', 'country_id': 554});
+              .from('countries')
+              .insert({'id': 1, 'name': 'Denmark'});
           ```
         data:
           sql: |
@@ -3842,11 +3842,10 @@ functions:
         name: Fetch inserted record
         code: |
           ```dart
-          final List<Map<String, dynamic>> data =
-                  await supabase.from('cities').insert([
-                {'name': 'The Shire', 'country_id': 554},
-                {'name': 'Rohan', 'country_id': 555},
-              ]).select();
+          final List<Map<String, dynamic>> data = await supabase
+              .from('countries')
+              .insert({'id': 1, 'name': 'Denmark'})
+              .select();
           ```
         data:
           sql: |
@@ -3867,9 +3866,9 @@ functions:
         name: Bulk create
         code: |
           ```dart
-          await supabase.from('cities').insert([
-            {'name': 'The Shire', 'country_id': 554},
-            {'name': 'Rohan', 'country_id': 555},
+          await supabase.from('countries').insert([
+            {'id': 1, 'name': 'Nepal'},
+            {'id': 1, 'name': 'Vietnam'},
           ]);
           ```
         data:
@@ -4097,7 +4096,7 @@ functions:
           ```dart
           final data = await supabase
             .from('users')
-            .upsert({ 'id': 42, 'handle': 'saoirse', 'display_name': 'Saoirse' }, onConflict: 'handle')
+            .upsert({ 'id': 42, 'handle': 'saoirse', 'display_name': 'Saoirse' })
             .select();
           ```
         data:
@@ -4121,7 +4120,7 @@ functions:
             'code': '23505',
             'details': 'Key (handle)=(saoirse) already exists.',
             'hint': null,
-            'message': "duplicate key value violates unique constraint "users_handle_key"'
+            'message': 'duplicate key value violates unique constraint "users_handle_key"'
           )
           ```
         description: |
