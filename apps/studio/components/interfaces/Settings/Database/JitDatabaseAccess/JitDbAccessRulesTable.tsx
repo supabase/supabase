@@ -148,7 +148,9 @@ export function JitDbAccessRulesTable({
             className="rounded-none border-0"
           />
         )}
-        <Table>
+        {/* Tighter horizontal padding keeps six columns inside the card at laptop width, and the
+            sticky last column keeps the row actions reachable if a long value still overflows */}
+        <Table className="[&_td]:px-3 [&_th]:px-3" containerProps={{ stickyLastColumn: true }}>
           <TableHeader className="[&>tr]:bg-background">
             <TableRow>
               <TableHead>Member</TableHead>

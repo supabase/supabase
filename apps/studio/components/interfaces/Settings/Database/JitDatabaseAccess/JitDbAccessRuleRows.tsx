@@ -1,4 +1,5 @@
 import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from 'lucide-react'
+import { Fragment } from 'react'
 import {
   Badge,
   Button,
@@ -29,6 +30,8 @@ interface JitDbAccessRuleRowsProps {
 }
 
 // One table row per granted role, so each role's scope, expiry and IP restrictions line up.
+// Role names break after underscores and IP ranges break anywhere, so a long value wraps instead of
+// pushing the row actions out of the card.
 // The member and the row actions only appear on the first row of a rule.
 export function JitDbAccessRuleRows({
   user,
@@ -130,7 +133,18 @@ function GrantCells({ grant }: { grant: JitRoleGrantDraft }) {
   return (
     <>
       <TableCell className="align-top text-sm">
-        <code className="text-xs whitespace-nowrap">{grant.roleId}</code>
+        <code className="text-xs">
+          {grant.roleId.split('_').map((part, index, parts) => (
+            <Fragment key={index}>
+              {part}
+              {index < parts.length - 1 && (
+                <>
+                  _<wbr />
+                </>
+              )}
+            </Fragment>
+          ))}
+        </code>
       </TableCell>
       <TableCell className="align-top text-sm text-foreground-light">
         {grant.branchesOnly ? 'Preview branches only' : 'All project databases'}
@@ -160,8 +174,8 @@ function GrantCells({ grant }: { grant: JitRoleGrantDraft }) {
       </TableCell>
       <TableCell className="align-top text-sm">
         {firstIpRange ? (
-          <span className="flex items-center gap-x-2">
-            <code className="text-xs whitespace-nowrap">{firstIpRange}</code>
+          <span className="flex flex-col items-start gap-y-0.5">
+            <code className="text-xs break-all">{firstIpRange}</code>
             {otherIpRanges.length > 0 && (
               <Tooltip>
                 <TooltipTrigger asChild>
