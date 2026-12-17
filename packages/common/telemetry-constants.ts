@@ -3740,6 +3740,29 @@ export interface LogVolumeControlUpdatedEvent {
 }
 
 /**
+ * User clicked the dismiss button on the log volume control banner in studio project pages.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface LogVolumeControlBannerDismissButtonClickedEvent {
+  action: 'log_volume_control_banner_dismiss_button_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the CTA button on the log volume control banner in studio project pages, which
+ * opens the log volume control in project settings.
+ *
+ * @group Events
+ * @source studio
+ */
+export interface LogVolumeControlBannerCtaButtonClickedEvent {
+  action: 'log_volume_control_banner_cta_button_clicked'
+  groups: TelemetryGroups
+}
+
+/**
  * Triggered when a user submits a step of the custom domain flow: adding the hostname,
  * verifying its DNS records, activating it, or deleting the active custom domain.
  *
@@ -6594,6 +6617,8 @@ export type TelemetryEvent =
   | ProjectLifecycleActionSubmittedEvent
   | ProjectComplianceModeUpdatedEvent
   | LogVolumeControlUpdatedEvent
+  | LogVolumeControlBannerDismissButtonClickedEvent
+  | LogVolumeControlBannerCtaButtonClickedEvent
   | CustomDomainStepSubmittedEvent
   | CustomDomainDnsRecordCopiedEvent
   | BranchCreateMergeRequestButtonClickedEvent
