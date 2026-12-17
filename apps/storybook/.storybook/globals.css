@@ -362,12 +362,6 @@ div[data-radix-portal]:not(.portal--toast) {
     }
 }
 
-@media (prefers-color-scheme: dark) {
-    html {
-        color-scheme: dark;
-    }
-}
-
 .text-area-resize-none {
     textarea {
         @apply resize-none;
