@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { toast } from 'sonner'
 
+import { useHasSnippets } from './useHasSnippets'
 import { generateSnippetTitle } from '@/components/interfaces/SQLEditor/SQLEditor.constants'
 import { createSqlSnippetSkeletonV2 } from '@/components/interfaces/SQLEditor/SQLEditor.utils'
 import { useSqlSnippetByIdQuery } from '@/data/content/content-id-query'
@@ -384,6 +385,7 @@ export const useCreateSnippet = () => {
 export const useSaveQueryAsSnippet = () => {
   const { data: project } = useSelectedProjectQuery()
   const { createSnippet, canCreateSnippet } = useCreateSnippet()
+  const { hasSnippets } = useHasSnippets()
   const tabs = useContext(TabsStateContext)
 
   const saveQueryAsSnippet = async ({ queryId }: { queryId: string }) => {
@@ -413,5 +415,6 @@ export const useSaveQueryAsSnippet = () => {
     explorerQueryState.removeDraft({ id: queryId, projectRef: project.ref })
   }
 
-  return { saveQueryAsSnippet, canSaveAsSnippet: canCreateSnippet }
+  // A project without snippets keeps its queries in notebooks instead of starting on snippets
+  return { saveQueryAsSnippet, canSaveAsSnippet: canCreateSnippet && hasSnippets }
 }

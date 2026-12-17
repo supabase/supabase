@@ -1,7 +1,7 @@
 import { useParams } from 'common'
 
+import { useHasSnippets } from './useHasSnippets'
 import { useExplorerPreferences } from '@/components/interfaces/Account/Preferences/useExplorerPreferences'
-import { useContentCountQuery } from '@/data/content/content-count-query'
 
 /**
  * Where Explorer opens in the current project: the user's choice if they made one,
@@ -13,19 +13,12 @@ export const useExplorerHome = () => {
   const preferences = useExplorerPreferences()
   const hasChosenHome = preferences.home !== undefined
 
-  const {
-    data: snippetCount,
-    isSuccess,
-    isError,
-  } = useContentCountQuery(
-    { projectRef: ref, type: 'sql' },
-    { enabled: preferences.isReady && !hasChosenHome }
-  )
+  const { hasSnippets, isSettled } = useHasSnippets({
+    enabled: preferences.isReady && !hasChosenHome,
+  })
 
   // Outside a project there are no snippets to check, so the start page is the default
-  const isReady =
-    preferences.isReady && (hasChosenHome || ref === undefined || isSuccess || isError)
-  const hasSnippets = isSuccess && snippetCount.private + snippetCount.shared > 0
+  const isReady = preferences.isReady && (hasChosenHome || ref === undefined || isSettled)
   const home = preferences.home ?? (hasSnippets ? 'query' : 'home')
 
   return {

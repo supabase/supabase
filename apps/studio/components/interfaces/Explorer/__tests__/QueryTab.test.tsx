@@ -262,11 +262,19 @@ beforeEach(() => {
 
 afterEach(() => explorerQueryState.flushPendingPersistence())
 
+const mockSnippetCount = (count: number) =>
+  addAPIMock({
+    method: 'get',
+    path: '/platform/projects/:ref/content/count',
+    response: { favorites: 0, private: count, shared: 0 },
+  })
+
 describe('QueryTab save as snippet', () => {
   // The draft only exists in this browser, so it must not be dropped until its SQL is a
   // snippet that is being saved
   it('turns a database draft into a saved snippet and closes the draft', async () => {
     createDraft({ _tag: 'database' }, 'select * from orders')
+    mockSnippetCount(2)
     const saves: unknown[] = []
     addAPIMock({
       method: 'put',
@@ -290,6 +298,22 @@ describe('QueryTab save as snippet', () => {
     await waitFor(() => expect(saves).toHaveLength(1), { timeout: 3000 })
     expect(saves[0]).toMatchObject({ type: 'sql', content: { sql: 'select * from orders' } })
     await waitFor(() => expect(explorerQueryState.drafts['query-test']).toBeUndefined())
+  })
+
+  // New work goes to notebooks, so a project with no snippets is not offered a first one
+  it('does not offer saving as a snippet in a project that has none', async () => {
+    createDraft({ _tag: 'database' }, 'select * from orders')
+    mockSnippetCount(0)
+
+    renderQueryTab(
+      createTabsState('default'),
+      createWarmProjectQueryClient(),
+      createMockProfileContext()
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Save query' }))
+    expect(await screen.findByRole('menuitem', { name: 'Add to new notebook' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Save as snippet' })).not.toBeInTheDocument()
   })
 })
 
