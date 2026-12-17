@@ -58,6 +58,10 @@
       "import": "./src/Banners/Countdown.tsx",
       "types": "./src/Banners/Countdown.tsx"
     },
+    "./Banners/HeaderBanner": {
+      "import": "./src/Banners/HeaderBanner.tsx",
+      "types": "./src/Banners/HeaderBanner.tsx"
+    },
     "./Banners/LaunchWeek16Stickers": {
       "import": "./src/Banners/LaunchWeek16Stickers.tsx",
       "types": "./src/Banners/LaunchWeek16Stickers.tsx"

@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { AnimatePresence } from 'motion/react'
+import { HeaderBanner } from 'ui-patterns/Banners/HeaderBanner'
 
-import { HeaderBanner } from '../Organization/HeaderBanner'
 import { useSelectedGitHubConfigDrift } from '@/hooks/misc/useGitHubConfigDrift'
 
 export function GitHubConfigDriftBanner() {

@@ -108,6 +108,7 @@ vi.mock(import('@/lib/constants'), async (importOriginal) => {
 
 describe('StatusBanner', () => {
   beforeEach(() => {
+    mockUseFlag.mockReturnValue(false)
     window.localStorage.clear()
   })
 

@@ -1,10 +1,10 @@
 import dayjs from 'dayjs'
 import type { ReactNode } from 'react'
+import { HeaderBanner } from 'ui-patterns/Banners/HeaderBanner'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { getBannerCopy, type BannerSelection } from './StatusBanner.utils'
 import { useStatusBanner } from './useStatusBanner'
-import { HeaderBanner } from '@/components/interfaces/Organization/HeaderBanner'
 import { InlineLink } from '@/components/ui/InlineLink'
 
 const OVERRIDE_TITLE = 'We are investigating a technical issue'
