@@ -34,9 +34,8 @@ export const ExplorerPreview = () => {
         queries with surrounding markdown content. You can query both your own database and project
         logs which means they can be used for observability, growth tracking, recurring tasks that
         need extra context etc. They can be managed and run in Studio as well as by the Supabase
-        Assistant and later your own agent via code or MCP. Snippets are <em>not</em> visible in
-        Explorer, we are instead looking at a migration path from Snippets -&gt; Notebooks if
-        needed.
+        Assistant and later your own agent via code or MCP. Projects that already have snippets can
+        still open them in Explorer, while new work goes into notebooks.
       </p>
       <p className="text-sm text-foreground-light">
         Explorer is a glimpse at a future where reports and insights are generated on demand,

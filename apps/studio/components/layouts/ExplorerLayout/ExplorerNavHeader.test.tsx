@@ -9,10 +9,14 @@ import { customRender } from '@/tests/lib/custom-render'
 
 const createNotebook = vi.fn()
 const createChat = vi.fn()
+const createSnippet = vi.fn()
 vi.mock('@/components/interfaces/Explorer/hooks', () => ({
   useCreateNotebook: () => ({ createNotebook }),
   useCreateChat: () => ({ createChat }),
+  useCreateSnippet: () => ({ createSnippet }),
 }))
+
+const createActions = { snippet: createSnippet, notebook: createNotebook, chat: createChat }
 
 function renderHeader(section?: ExplorerResourceType) {
   const onBack = vi.fn()
@@ -66,13 +70,15 @@ describe('Explorer sidebar header', () => {
     }
   )
 
-  it.each(['notebook', 'chat'] as const)(
+  it.each(['snippet', 'notebook', 'chat'] as const)(
     'shows the create action only for the current %s level',
     async (level) => {
       renderHeader(level)
       await userEvent.click(screen.getByRole('button', { name: `New ${level}` }))
-      expect(level === 'notebook' ? createNotebook : createChat).toHaveBeenCalledOnce()
-      expect(level === 'notebook' ? createChat : createNotebook).not.toHaveBeenCalled()
+      for (const [type, create] of Object.entries(createActions)) {
+        if (type === level) expect(create).toHaveBeenCalledOnce()
+        else expect(create).not.toHaveBeenCalled()
+      }
     }
   )
 })

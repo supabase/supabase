@@ -2,8 +2,14 @@ import { useNavigate } from '@tanstack/react-router'
 import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { toast } from 'sonner'
 
+import { generateSnippetTitle } from '@/components/interfaces/SQLEditor/SQLEditor.constants'
+import { createSqlSnippetSkeletonV2 } from '@/components/interfaces/SQLEditor/SQLEditor.utils'
 import { useSqlSnippetByIdQuery } from '@/data/content/content-id-query'
 import { useNotebookQuery } from '@/data/content/notebooks/notebook-query'
+import {
+  FGA_PERMISSIONS,
+  useAsyncCheckUserContentPermissions,
+} from '@/hooks/misc/useCheckPermissionsV2'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -12,10 +18,15 @@ import { IS_PLATFORM } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
 import { useAiAssistantState, whenAiAssistantInitialized } from '@/state/ai-assistant-state'
 import { useExplorerQueryStateSnapshot } from '@/state/explorer-query'
+import {
+  explorerSnippetSessionState,
+  type ExplorerSnippetSession,
+} from '@/state/explorer-snippet-session'
 import { readNotebookDraft } from '@/state/notebooks/notebook-drafts'
 import { useNotebooksStateSnapshot } from '@/state/notebooks/notebooks-state'
 import { type Notebook } from '@/state/notebooks/types'
 import { wasNeverPersisted } from '@/state/sql-editor/sql-editor-lifecycle'
+import { useSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { sqlEditorState, useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 import { TabsStateContext } from '@/state/tabs'
 import { Notebooks } from '@/types'
@@ -300,4 +311,64 @@ export const useLoadSnippet = ({ id, projectRef }: { id?: string; projectRef?: s
     // A failed load that isn't a missing snippet, such as a network or server error
     error: isError && !isMissing && snippet === undefined ? error : undefined,
   }
+}
+
+/**
+ * Opens a new private SQL snippet in Explorer, resolving to its id once its tab is on
+ * screen. Like the SQL Editor, an empty snippet isn't saved until its first edit; pass
+ * `shouldSave` when it already has content worth keeping.
+ */
+export const useCreateSnippet = () => {
+  const navigate = useNavigate()
+  const { profile } = useProfile()
+  const { data: project } = useSelectedProjectQuery()
+  const { requestSave } = useSqlEditorSaveCoordinator()
+  const { can: canCreateSnippet } = useAsyncCheckUserContentPermissions(
+    FGA_PERMISSIONS.PROJECT.SNIPPETS_WRITE,
+    { mode: 'create', type: 'sql' }
+  )
+
+  const createSnippet = async ({
+    name = generateSnippetTitle(),
+    sql = '',
+    session,
+    shouldSave = false,
+    replace = false,
+  }: {
+    name?: string
+    sql?: string
+    /** Run settings and results the snippet's tab opens with. */
+    session?: Partial<ExplorerSnippetSession>
+    shouldSave?: boolean
+    replace?: boolean
+  } = {}): Promise<string | undefined> => {
+    if (!profile || !project) {
+      console.error('Profile and project are required')
+      return
+    }
+    if (!canCreateSnippet) {
+      toast('Your queries will not be saved as you do not have sufficient permissions')
+      return
+    }
+
+    const snippet = createSqlSnippetSkeletonV2({
+      name,
+      sql,
+      owner_id: profile.id,
+      project_id: project.id,
+    })
+    sqlEditorState.addSnippet({ projectRef: project.ref, snippet })
+    if (session) explorerSnippetSessionState.update({ id: snippet.id, session })
+    if (shouldSave) requestSave(snippet.id)
+
+    await navigate({
+      to: '/project/$ref/explorer/snippet/$id',
+      params: { ref: project.ref, id: snippet.id },
+      replace,
+    })
+
+    return snippet.id
+  }
+
+  return { createSnippet, canCreateSnippet }
 }

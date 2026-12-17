@@ -1,10 +1,19 @@
-import { MessageSquareIcon, NotebookTextIcon } from 'lucide-react'
+import { FileCodeIcon, MessageSquareIcon, NotebookTextIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { type ComponentType, type PropsWithChildren } from 'react'
 import { cn } from 'ui'
 import { InnerSideBarFilters, InnerSideBarFilterSearchInput } from 'ui-patterns/InnerSideMenu'
 
-export type ExplorerResourceType = 'notebook' | 'chat'
+export type ExplorerResourceType = 'snippet' | 'notebook' | 'chat'
+
+export type SnippetFilter = 'all' | 'private' | 'shared' | 'favorite'
+
+export const SNIPPET_FILTERS: Array<{ value: SnippetFilter; label: string; emptyLabel: string }> = [
+  { value: 'all', label: 'All snippets', emptyLabel: 'No snippets saved yet' },
+  { value: 'private', label: 'Private', emptyLabel: 'No private snippets' },
+  { value: 'shared', label: 'Shared', emptyLabel: 'No shared snippets' },
+  { value: 'favorite', label: 'Favorites', emptyLabel: 'No favorite snippets' },
+]
 
 export const LEVEL_OFFSET = 8
 export const LEVEL_TRANSITION = { duration: 0.09, ease: 'easeOut' } as const
@@ -15,6 +24,7 @@ export const EXPLORER_SECTIONS: Array<{
   icon: ComponentType<{ size?: number; className?: string }>
   searchPlaceholder: string
 }> = [
+  { type: 'snippet', label: 'Snippets', icon: FileCodeIcon, searchPlaceholder: 'Search snippets' },
   {
     type: 'notebook',
     label: 'Notebooks',

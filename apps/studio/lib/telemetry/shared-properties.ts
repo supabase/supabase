@@ -80,7 +80,6 @@ const ACTION_RESOURCE_PREFIXES: ReadonlyArray<readonly [string, TelemetryResourc
 
 const SIDEBAR_ACTIONS: ReadonlySet<TelemetryEvent['action']> = new Set([
   'sql_editor_back_explorer_clicked',
-  'explorer_temp_access_sql_editor_clicked',
   'sql_editor_snippet_search_submitted',
   'sql_editor_snippet_sort_updated',
   'sql_editor_new_item_clicked',

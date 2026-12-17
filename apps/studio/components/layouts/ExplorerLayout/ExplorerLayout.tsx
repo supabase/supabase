@@ -18,13 +18,15 @@ import {
 
 import { ProjectLayoutWithAuth } from '../ProjectLayout'
 import { EditorTabs } from '../Tabs/Tabs'
-import { type ExplorerResourceType } from './ExplorerLayout.constants'
+import { type ExplorerResourceType, type SnippetFilter } from './ExplorerLayout.constants'
 import { ExplorerNavChats } from './ExplorerNavChats'
 import { ExplorerNavHeader } from './ExplorerNavHeader'
 import { ExplorerNavHome } from './ExplorerNavHome'
 import { ExplorerNavNotebooks } from './ExplorerNavNotebooks'
+import { ExplorerNavSnippets } from './ExplorerNavSnippets'
 import { ExplorerPreferencesDropdown } from './ExplorerPreferencesDropdown'
 import { ExplorerProvider } from './ExplorerProvider'
+import { ExplorerSnippetFilter } from './ExplorerSnippetFilter'
 import { useExplorerPreferences } from '@/components/interfaces/Account/Preferences/useExplorerPreferences'
 import { ExplorerNotebookTabCoordinator } from '@/components/interfaces/Explorer/ExplorerNotebookTabCoordinator'
 import { ExplorerQueryTabCoordinator } from '@/components/interfaces/Explorer/ExplorerQueryTabCoordinator'
@@ -33,6 +35,7 @@ import {
   useCreateNotebook,
   useCreateQuery,
 } from '@/components/interfaces/Explorer/hooks'
+import { useHasSnippets } from '@/components/interfaces/Explorer/useHasSnippets'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
 import {
   editorEntityTypes,
@@ -53,7 +56,12 @@ export const ExplorerLayout = ({ browserTitle, children, title }: ExplorerLayout
   const { home, hasCompletedOnboarding, isReady } = useExplorerPreferences()
   const shouldShowHomeTab = isReady && (!hasCompletedOnboarding || home === 'home')
 
-  const [section, setSection] = useState<ExplorerResourceType>()
+  const { hasSnippets } = useHasSnippets()
+  const [selectedSection, setSection] = useState<ExplorerResourceType>()
+  // Deleting a project's last snippet takes the section away while it is open
+  const section = selectedSection === 'snippet' && !hasSnippets ? undefined : selectedSection
+  // Lives here because the filter sits in the header while the list renders below it
+  const [snippetFilter, setSnippetFilter] = useState<SnippetFilter>('all')
 
   const activeTab = tabs.activeTab ? tabs.tabsMap[tabs.activeTab] : undefined
   const isActiveExplorerTab =
@@ -80,12 +88,20 @@ export const ExplorerLayout = ({ browserTitle, children, title }: ExplorerLayout
             section={section}
             onBack={() => setSection(undefined)}
             rootAction={<ExplorerPreferencesDropdown />}
+            sectionAction={
+              section === 'snippet' ? (
+                <ExplorerSnippetFilter value={snippetFilter} onChange={setSnippetFilter} />
+              ) : undefined
+            }
           />
         }
         productMenu={
           <div className="relative h-full overflow-hidden">
             <AnimatePresence mode="wait">
               {section === undefined && <ExplorerNavHome key="home" onSelectSection={setSection} />}
+              {section === 'snippet' && (
+                <ExplorerNavSnippets key="snippets" filter={snippetFilter} />
+              )}
               {section === 'notebook' && <ExplorerNavNotebooks key="notebooks" />}
               {section === 'chat' && <ExplorerNavChats key="chats" />}
             </AnimatePresence>

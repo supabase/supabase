@@ -13,8 +13,8 @@ import {
 import { formatRelativeTimeShort, getRecentlyUpdatedItems } from './ExplorerNavHome.utils'
 import { ExplorerNavItem } from './ExplorerNavItem'
 import { useExplorerDeleteItem } from './ExplorerProvider'
-import { ExplorerSqlEditorFooter } from './ExplorerSqlEditorFooter'
 import { useCreateQuery } from '@/components/interfaces/Explorer/hooks'
+import { useHasSnippets } from '@/components/interfaces/Explorer/useHasSnippets'
 import { useContentCountQuery } from '@/data/content/content-count-query'
 import { useNotebooksInfiniteQuery } from '@/data/content/notebooks/notebooks-infinite-query'
 import { useAiAssistantChatList } from '@/state/ai-assistant-state'
@@ -35,12 +35,19 @@ export const ExplorerNavHome = ({
   const notebooks = notebooksData?.pages.flatMap((page) => page.content) ?? []
   const chats = useAiAssistantChatList()
 
-  const { data: notebookCountData, isPending } = useContentCountQuery({
+  const { data: notebookCountData, isPending: isPendingNotebookCount } = useContentCountQuery({
     projectRef: ref,
     type: 'notebook',
   })
-  // [Joshen] Notebooks are all shared by default, none private
-  const notebookCount = notebookCountData?.shared ?? 0
+  const { snippetCount, hasSnippets } = useHasSnippets()
+  const sections = EXPLORER_SECTIONS.filter(({ type }) => type !== 'snippet' || hasSnippets)
+
+  const sectionCounts: Record<ExplorerResourceType, number | undefined> = {
+    // [Joshen] Notebooks are all shared by default, none private
+    notebook: isPendingNotebookCount ? undefined : (notebookCountData?.shared ?? 0),
+    snippet: snippetCount,
+    chat: chats.length,
+  }
 
   const recentItems = getRecentlyUpdatedItems({ notebooks, chats })
 
@@ -67,7 +74,7 @@ export const ExplorerNavHome = ({
             <span className="flex-1 text-left">Run SQL</span>
             <PlusIcon size={14} className="shrink-0 text-foreground-muted" />
           </button>
-          {EXPLORER_SECTIONS.map(({ type, label, icon: Icon }) => {
+          {sections.map(({ type, label, icon: Icon }) => {
             return (
               <button
                 key={type}
@@ -78,14 +85,10 @@ export const ExplorerNavHome = ({
               >
                 <Icon size={14} className="shrink-0" />
                 <span className="flex-1 text-left">{label}</span>
-                {type === 'notebook' ? (
-                  isPending ? (
-                    <ShimmeringLoader className="w-3 py-2" />
-                  ) : (
-                    <span className="text-xs text-foreground-lighter">{notebookCount}</span>
-                  )
+                {sectionCounts[type] === undefined ? (
+                  <ShimmeringLoader className="w-3 py-2" />
                 ) : (
-                  <span className="text-xs text-foreground-lighter">{chats.length}</span>
+                  <span className="text-xs text-foreground-lighter">{sectionCounts[type]}</span>
                 )}
                 <ChevronRightIcon size={14} className="shrink-0 text-foreground-muted" />
               </button>
@@ -134,8 +137,6 @@ export const ExplorerNavHome = ({
           )}
         </section>
       </div>
-
-      <ExplorerSqlEditorFooter />
     </motion.div>
   )
 }
