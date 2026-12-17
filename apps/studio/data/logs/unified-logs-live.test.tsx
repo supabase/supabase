@@ -70,6 +70,26 @@ describe('getUnifiedLogs live polling', () => {
     ])
   })
 
+  it('keeps the previous watermark when a busy poll exceeds its request budget', async () => {
+    const rows = [createRow('initial', Date.now() * 1000)]
+    const requests = mockLogs(rows)
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result } = customRenderHook(
+      () => useUnifiedLogsInfiniteQuery({ projectRef: 'default', search, pageSize: 1 }),
+      { queryClient }
+    )
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    const retained = result.current.data
+    const initialRequests = requests.length
+    rows.push(...Array.from({ length: 20 }, (_, i) => createRow(String(i), Date.now() * 1000)))
+    await act(async () => {
+      const response = await result.current.fetchPreviousPage()
+      expect(response.error?.message).toContain('Narrow the time range or filters')
+      expect(response.data).toBe(retained)
+    })
+    expect(requests.length - initialRequests).toBe(12)
+  })
+
   it.each([5, 50])('drains equal-timestamp bursts across %s-row query pages', async (pageSize) => {
     vi.useFakeTimers()
     vi.setSystemTime(now)
