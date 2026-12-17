@@ -17,9 +17,9 @@ Displays a callout for user attention.
 
 <Canvas of={Action} />
 
-Use Admonition instead of the low-level [Alert](../components/alert) primitive unless you specifically need custom composition. If in doubt, stick with Admonition.
+Use Admonition instead of the low-level `Alert` primitive unless you specifically need custom composition. If in doubt, stick with Admonition.
 
-Use [Collapsible](../components/collapsible) for custom expandable content. Use [DialogDisclosure](../components/dialog#optional-details) for optional details in a dialog.
+Use `Collapsible` for custom expandable content. Use `DialogDisclosure` for optional details in a dialog.
 
 Use `title` for the heading slot when the callout needs its own heading. `title` is optional: short callouts may use `description` without a title when nearby content already provides enough context.
 
@@ -96,7 +96,7 @@ Use `success` for positive, completed states where the user does not need to tak
 
 ### Sandwiched
 
-Some [Card](../components/card) or [Dialog](../components/dialog) instances may need to include callout information in-between core content. Admonition can be used ‘full-bleed’ in these cases by removing borders and radii.
+Some `Card` or `Dialog` instances may need to include callout information in-between core content. Admonition can be used ‘full-bleed’ in these cases by removing borders and radii.
 
 <Canvas of={Sandwiched} />
 
