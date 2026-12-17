@@ -239,7 +239,7 @@ const RENDER_CRITICAL_ATTRIBUTES = new Set([
   //   CSS selectors:      \[data-[a-z-]+     over apps/studio/styles/*.css and every
   //                                          shipped UI lib in node_modules: sonner, vaul,
   //                                          cmdk, @xyflow/react, react-data-grid,
-  //                                          react-medium-image-zoom, monaco-editor, radix
+  //                                          monaco-editor, radix
   //
   // Re-run both when adding one. A masked attribute that a stylesheet selects on is
   // invisible in the unit tests and only shows up as broken rendering in a replay.
@@ -319,9 +319,6 @@ const RENDER_CRITICAL_ATTRIBUTES = new Set([
   'data-footnote-ref',
   'data-radix-portal',
   'data-radix-popper-content-wrapper',
-  'data-rmiz-modal',
-  'data-rmiz-modal-img',
-  'data-rmiz-modal-overlay',
 ])
 
 /**

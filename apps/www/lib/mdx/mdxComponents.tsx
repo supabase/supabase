@@ -24,7 +24,7 @@ import InlineCodeTag from '~/components/InlineCode'
 import Quote from '~/components/Quote'
 import Tabs, { TabPanel } from '~/components/Tabs/Tabs'
 import { ArrowUpRight } from 'lucide-react'
-import type { PropsWithChildren } from 'react'
+import { Children, isValidElement, type PropsWithChildren } from 'react'
 import { Badge, cn, Heading } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { Image, type ImageProps } from 'ui-patterns/Image'
@@ -95,6 +95,15 @@ export default function mdxComponents(type?: 'blog' | 'lp' | undefined) {
     },
     ImageGrid,
     ImageFadeStack,
+    // a markdown image alone on a line is in a p, and a p cannot hold the image figure
+    p: ({ children, ...props }: PropsWithChildren) => {
+      const isImageOnly = Children.toArray(children).every((child) =>
+        typeof child === 'string'
+          ? !child.trim()
+          : isValidElement<{ src?: unknown }>(child) && child.props.src !== undefined
+      )
+      return isImageOnly ? <>{children}</> : <p {...props}>{children}</p>
+    },
     img: (props: any) => {
       if (props.className !== ignoreClass) {
         return (
