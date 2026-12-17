@@ -1,5 +1,7 @@
 import { useParams } from 'common'
+import { SaveIcon } from 'lucide-react'
 import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Button } from 'ui'
 
 import { ExplorerQueryMoreMenu } from './ExplorerQueryMoreMenu'
 import { ExplorerTabLoading } from './ExplorerTabPlaceholder'
@@ -106,6 +108,7 @@ export const ExplorerQueryTab = () => {
       id={id}
       location={{ surface: 'query_tab', queryId: id }}
       variant="viewport"
+      runVariant="primary"
       title={draft.name}
       query={query}
       result={result}
@@ -138,6 +141,7 @@ export const ExplorerQueryTab = () => {
       }}
       toolbarActions={
         <>
+          <ExplorerQueryMoreMenu onPrettify={() => queryEditorRef.current?.prettify()} />
           <SaveQueryDropdown
             query={{ title: draft.name, sql: draft.uncheckedSql }}
             source={toQuerySourceBinding(draft)}
@@ -146,8 +150,17 @@ export const ExplorerQueryTab = () => {
                 ? () => saveQueryAsSnippet({ queryId: id })
                 : undefined
             }
-          />
-          <ExplorerQueryMoreMenu onPrettify={() => queryEditorRef.current?.prettify()} />
+          >
+            <Button
+              type="button"
+              variant="default"
+              size="tiny"
+              className="ml-1"
+              icon={<SaveIcon />}
+            >
+              Save
+            </Button>
+          </SaveQueryDropdown>
         </>
       }
     />
