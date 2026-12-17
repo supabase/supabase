@@ -22,8 +22,20 @@ jobs:
           ref: master
       - uses: sobolevn/misspell-fixer-action@06ff0b508d4f4c0ba70d15f9a628232c0aade536 # 0.1.0
 
+      # create-pull-request rebases the PR on every master push, re-running PR CI even when the fix is identical
+      - name: Skip if the open autofix PR already has this fix
+        id: unchanged
+        run: |
+          new=$(git diff | git patch-id --stable | cut -d' ' -f1)
+          old=""
+          if git fetch --quiet --depth=2 origin create-pull-request/patch; then
+            old=$(git diff FETCH_HEAD~1 FETCH_HEAD | git patch-id --stable | cut -d' ' -f1)
+          fi
+          if [ -n "$new" ] && [ "$new" = "$old" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+
       - name: Generate token
         id: app-token
+        if: steps.unchanged.outputs.skip != 'true'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
           client-id: ${{ vars.GH_AUTOFIX_APP_CLIENT_ID }}
@@ -32,5 +44,7 @@ jobs:
           permission-pull-requests: write
 
       - uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6.1.0
+        if: steps.unchanged.outputs.skip != 'true'
         with:
           token: ${{ steps.app-token.outputs.token }}
+          delete-branch: true
