@@ -6,6 +6,7 @@ import {
   SERVER_ENV_VARS,
   useConnectServerEnv,
 } from '@/components/interfaces/ConnectSheet/useConnectServerEnv'
+import { useTrackConnectCopy } from '@/components/interfaces/ConnectSheet/useTrackConnectCopy'
 import { ApiKeysAccessNote } from '@/components/ui/ApiKeysAccessNote'
 import CopyButton from '@/components/ui/CopyButton'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -14,6 +15,7 @@ function ServerEnvContent() {
   const { ref } = useParams()
   const { apiUrl, publishableKey, jwksUrl, secret, buildEnv, canReadAPIKeys, apiKeysGrant } =
     useConnectServerEnv()
+  const trackCopy = useTrackConnectCopy({ mode: 'server' })
 
   return (
     <div className="flex flex-col gap-y-2">
@@ -27,6 +29,7 @@ function ServerEnvContent() {
             asyncText={buildEnv}
             aria-label="Copy all variables"
             disabled={!canReadAPIKeys}
+            onCopied={() => trackCopy('Environment variables')}
           />
         </div>
         <div className="divide-y">
@@ -37,6 +40,7 @@ function ServerEnvContent() {
               iconOnly
               aria-label="Copy project URL"
               text={apiUrl}
+              onCopied={() => trackCopy('Project URL')}
             />
           </EnvRow>
           <EnvRow name={SERVER_ENV_VARS.publishableKey} value={publishableKey}>
@@ -47,6 +51,7 @@ function ServerEnvContent() {
               aria-label="Copy publishable key"
               text={publishableKey}
               disabled={!canReadAPIKeys}
+              onCopied={() => trackCopy('Publishable key')}
             />
           </EnvRow>
           <SecretEnvRow secret={secret} />
@@ -57,6 +62,7 @@ function ServerEnvContent() {
               iconOnly
               aria-label="Copy JWKS URL"
               text={jwksUrl}
+              onCopied={() => trackCopy('JWKS URL')}
             />
           </EnvRow>
         </div>

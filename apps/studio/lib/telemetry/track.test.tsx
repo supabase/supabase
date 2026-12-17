@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -15,6 +16,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { useTrack } from './track'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
+import { projectKeys } from '@/data/projects/keys'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { ProfileProvider } from '@/lib/profile'
@@ -30,6 +32,7 @@ import { renderRoute } from '@/tests/lib/route-render'
 type ProjectDetailResponse = platformComponents['schemas']['ProjectDetailResponse_Output']
 type OrganizationResponse = platformComponents['schemas']['OrganizationResponse_Output']
 type ProfileResponse = platformComponents['schemas']['ProfileResponse_Output']
+type ProjectWakeResponse = platformComponents['schemas']['ProjectWakeResponse_Output']
 
 type RecordedTelemetryRequest = {
   action: string
@@ -626,6 +629,83 @@ describe('useTrack', () => {
       project: 'override-ref',
       organization: 'override-org',
     })
+  })
+
+  it("attaches an overridden project's own organization, not the page's, without waking or caching it", async () => {
+    let wakeCount = 0
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref',
+      response: ({ params }) =>
+        HttpResponse.json<ProjectDetailResponse>(
+          params.ref === 'proj-a'
+            ? createProjectMock({ ref: 'proj-a', organization_id: 1, is_hibernating: true })
+            : createProjectMock({ ref: 'proj-b', organization_id: 2 })
+        ),
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/wake',
+      response: () => {
+        wakeCount += 1
+        return HttpResponse.json<ProjectWakeResponse>({
+          connection_string: null,
+          connection_string_read_only: null,
+        })
+      },
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/organizations',
+      response: () =>
+        HttpResponse.json<OrganizationResponse[]>([
+          createMockOrganizationResponse({ id: 1, slug: 'org-a' }),
+          createMockOrganizationResponse({ id: 2, slug: 'org-b' }),
+        ]),
+    })
+
+    function OtherProjectProbe() {
+      const track = useTrack()
+      const { data: org } = useSelectedOrganizationQuery()
+      return (
+        <>
+          <output aria-label="page org">{org?.slug ?? 'loading'}</output>
+          <button
+            tabIndex={0}
+            onClick={() => track('help_button_clicked', undefined, { project: 'proj-a' })}
+          >
+            Track Other Project
+          </button>
+        </>
+      )
+    }
+
+    await renderRoute(
+      createRoute({
+        getParentRoute: () => createRootRoute(),
+        path: '/',
+        component: OtherProjectProbe,
+      }),
+      {
+        routeId: '/project/$ref/',
+        url: '/project/proj-b',
+        authContext: createMockAuthContext(),
+        profileContext: createMockProfileContext(),
+        queryClient,
+      }
+    )
+
+    await waitFor(() => expect(screen.getByLabelText('page org')).toHaveTextContent('org-b'))
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Track Other Project' }))
+    })
+
+    await waitFor(() => expect(telemetryRequests).toHaveLength(1))
+    expect(telemetryRequests[0].groups).toEqual({ project: 'proj-a', organization: 'org-a' })
+    expect(wakeCount).toBe(0)
+    expect(queryClient.getQueryState(projectKeys.detail('proj-a'))).toBeUndefined()
   })
 
   it('does not attach page organization when groupOverrides clears project to undefined', async () => {

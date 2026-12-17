@@ -20,7 +20,7 @@ import {
 import { DesktopTopNavBar, MobileTopNavBar } from '~/components/Navigation/NavigationMenu/TopNavBar'
 import { LegacyTopNavBar } from '~/components/Navigation/NavigationMenu/TopNavBar.legacy'
 import { useDocsLayoutV2 } from '~/features/DocsLayout/useDocsLayoutV2'
-import { useDocsPathname, useNavItems } from '~/features/IaNav'
+import { useDocsPathname, useIaNavReady, useNavItems } from '~/features/IaNav'
 import { DOCS_CONTENT_CONTAINER_ID } from '~/features/ui/helpers.constants'
 import { menuState, useMenuMobileOpen } from '~/hooks/useMenuState'
 import { HeadingSlotProvider } from '~/layouts/HeadingSlot'
@@ -80,7 +80,14 @@ const Container = memo(function Container({
         className
       )}
     >
-      <div className="flex flex-col sticky top-0">{children}</div>
+      <div
+        className={cn(
+          'flex flex-col sticky top-0',
+          'layout-v2:min-h-dvh layout-v2:lg:min-h-[calc(100dvh-var(--header-height))]'
+        )}
+      >
+        {children}
+      </div>
     </main>
   )
 })
@@ -273,6 +280,7 @@ const SkeletonRightRail = ({ hasRightRail, onTargetChange }: SkeletonRightRailPr
 
 function TopNavSkeleton({ children }: PropsWithChildren) {
   const isLayoutV2 = useDocsLayoutV2()
+  const isNavReady = useIaNavReady()
   const [headingSlot, setHeadingSlot] = useState<HTMLElement | null>(null)
   const [updatedAtSlot, setUpdatedAtSlot] = useState<HTMLElement | null>(null)
 
@@ -281,13 +289,19 @@ function TopNavSkeleton({ children }: PropsWithChildren) {
       <UpdatedAtSlotProvider value={updatedAtSlot}>
         <div className="group/docs flex flex-col h-full w-full">
           <div className="hidden lg:sticky w-full lg:flex top-0 left-0 right-0 z-50">
-            {isLayoutV2 ? (
-              <DesktopTopNavBar
-                headingSlotRef={setHeadingSlot}
-                updatedAtSlotRef={setUpdatedAtSlot}
-              />
-            ) : (
-              <LegacyTopNavBar />
+            {/* the variant lives in browser storage, so both bars render until hydration and the head script's mark shows one */}
+            {isNavReady && isLayoutV2 ? null : (
+              <div className={cn('contents', !isNavReady && 'layout-v2:hidden')}>
+                <LegacyTopNavBar />
+              </div>
+            )}
+            {isNavReady && !isLayoutV2 ? null : (
+              <div className={isNavReady ? 'contents' : 'hidden layout-v2:contents'}>
+                <DesktopTopNavBar
+                  headingSlotRef={setHeadingSlot}
+                  updatedAtSlotRef={setUpdatedAtSlot}
+                />
+              </div>
             )}
           </div>
           {children}
@@ -388,9 +402,9 @@ function SidebarSkeleton({
             />
             <div ref={setTocSlot} className={isLayoutV2 ? undefined : 'md:hidden'} />
           </div>
-          <div className="grow">
+          <div className="grow layout-v2:flex layout-v2:flex-col">
             <MobileHeaderSlotsContext value={{ tocSlot, onTitleScroll: setScrolledTitle }}>
-              {children}
+              <div className="layout-v2:grow">{children}</div>
             </MobileHeaderSlotsContext>
             {hideFooter ? null : <SkeletonFooter />}
           </div>

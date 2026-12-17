@@ -25,10 +25,9 @@ import {
 } from '@/components/layouts/InterstitialLayout'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useOrganizationLinkAwsMarketplaceMutation } from '@/data/organizations/organization-link-aws-marketplace-mutation'
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 import { DOCS_URL } from '@/lib/constants'
 import { useProfile } from '@/lib/profile'
-import type { Organization } from '@/types'
 
 const EMPTY_ORGANIZATIONS: Organization[] = []
 

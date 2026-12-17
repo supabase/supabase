@@ -18,6 +18,7 @@ export const LOCAL_STORAGE_KEYS = {
   FEEDBACK_WIDGET_SCREENSHOT: 'feedback-widget-screenshot',
   STATUS_BANNER_DISMISSED_KEYS: 'status-banner-dismissed-keys',
   DASHBOARD_PREFERENCES: (ref: string) => `dashboard-preferences-${ref}`,
+  LOG_VOLUME_CONTROL: (ref: string) => `log-volume-control-${ref}`,
   HOME_CHART_INTERVAL: (ref: string) => `home-chart-interval-${ref}`,
   UNIFIED_LOGS_DOCK: 'unified-logs-dock',
 
@@ -36,6 +37,7 @@ export const LOCAL_STORAGE_KEYS = {
   UI_PREVIEW_PIPELINE_CREATION: 'supabase-ui-pipeline-creation',
   UI_PREVIEW_STORAGE_VERSIONING: 'supabase-ui-storage-versioning',
   UI_PREVIEW_TRACES: 'supabase-ui-traces',
+  UI_PREVIEW_LOG_VOLUME_CONTROL: 'supabase-ui-log-volume-control',
 
   AI_ASSISTANT_MCP_OPT_IN: 'ai-assistant-mcp-opt-in',
 
@@ -130,6 +132,7 @@ export const LOCAL_STORAGE_KEYS = {
     `free-micro-upgrade-banner-dismissed-at-${ref}`,
   PROJECT_UPGRADE_FAILED_BANNER_DISMISSED_AT: (ref: string) =>
     `project-upgrade-failed-banner-dismissed-at-${ref}`,
+  COLLATION_CHECK_TOAST_DISMISSED_AT: (ref: string) => `collation-check-toast-dismissed-at-${ref}`,
   UNIFIED_LOGS_SIDEBAR_BANNER_DISMISSED: 'unified-logs-sidebar-banner-dismissed',
   SCOPED_TOKENS_MIGRATION_ADMONITION_DISMISSED: 'scoped-tokens-migration-admonition-dismissed',
   STORAGE_PUBLIC_BUCKET_SELECT_POLICY_WARNING_DISMISSED: (ref: string, bucketId: string) =>

@@ -28,6 +28,7 @@ const pipeline: Pipeline = {
   source_name: 'default',
   tenant_id: 'tenant',
   replicator_id: 9,
+  lifecycle_state: 'ready',
   config: { publication_name: 'analytics' },
 }
 

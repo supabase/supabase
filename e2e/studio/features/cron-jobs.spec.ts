@@ -95,6 +95,10 @@ test.describe('Cron Jobs', () => {
   test.beforeAll(async () => {
     await withFileOnceSetup(import.meta.url, async () => {
       await query('create extension if not exists pg_cron schema pg_catalog;')
+      // The Create cron job sheet renders extra <code>pg_net</code> hints when pg_net is missing,
+      // which makes the `getByRole('code')` editor locator ambiguous. The CLI v3 stack no longer
+      // ships with pg_net installed.
+      await query('create extension if not exists pg_net schema extensions;')
     })
   })
   test.afterAll(async () => {

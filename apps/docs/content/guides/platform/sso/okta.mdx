@@ -169,3 +169,22 @@ Before rolling out SSO to your organization, we strongly recommend thorough test
 **Testing in Okta sandbox:** If your organization has an Okta sandbox environment, consider testing your SSO configuration there first before applying to production.
 
 </Admonition>
+
+## Issue ID-JAGs for MCP clients [#id-jag-issuer]
+
+Okta can issue ID-JAGs for [enterprise-managed authorization for MCP](/docs/guides/platform/sso/enterprise-mcp-authorization) through Okta Cross App Access. Okta issues grants only for members who sign in to the AI tool through Okta. For example, ChatGPT requires members to sign in with Okta SAML SSO.
+
+To use Okta as the issuer:
+
+1. In Okta, connect your AI tool to Okta by following the AI tool's Okta setup guide. For ChatGPT, link the ChatGPT AI agent to your ChatGPT SAML app as described in OpenAI's [Okta setup guide](https://help.openai.com/articles/20001752).
+2. In Okta Cross App Access, add the Supabase MCP Server as a resource with these values:
+
+   | Setting                     | Value                                                                                                                                                                                                                                                 |
+   | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | Authorization server issuer | `https://api.supabase.com`                                                                                                                                                                                                                            |
+   | Resource identifier         | `https://mcp.supabase.com/mcp`                                                                                                                                                                                                                        |
+   | Scopes                      | `organizations:read`, `projects:read`, `projects:write`, `database:read`, `database:write`, `analytics:read`, `secrets:read`, `edge_functions:read`, `edge_functions:write`, `environment:read`, `environment:write`, `storage:read`, `storage:write` |
+   | Client ID                   | The client ID your AI tool uses to connect to Supabase                                                                                                                                                                                                |
+
+3. In the Supabase Dashboard, follow [Configure your ID-JAG issuer](/docs/guides/platform/sso/enterprise-mcp-authorization#configure-your-id-jag-issuer) and enter your Okta org URL, such as `https://YOUR_OKTA_DOMAIN.okta.com`. Replace `YOUR_OKTA_DOMAIN` with your Okta subdomain.
+4. In your AI tool, finish setup and choose Okta as the identity source. In ChatGPT, this is the **Choose an identity source** step under the Supabase plugin's **Managed authorization** settings.
