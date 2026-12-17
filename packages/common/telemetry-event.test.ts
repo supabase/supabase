@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { posthogClient } from './posthog-client'
 import { sendTelemetryEvent } from './telemetry'
 import type { TelemetryEvent } from './telemetry-constants'
 import { buildTelemetryEventRequest, setTelemetryFeatureFlags } from './telemetry-event'
@@ -15,7 +16,7 @@ vi.mock('./consent-state', () => ({
   useConsentState: () => ({ hasAccepted: consent.value }),
 }))
 vi.mock('./telemetry-utils', () => ({
-  getSharedTelemetryData: () => ({ page_title: 'Page' }),
+  getSharedTelemetryData: () => ({ page_title: 'Page', session_id: 'cookie-session' }),
   getTelemetryCookieOptions: () => ({}),
   getTelemetryPlatform: () => platform.value,
 }))
@@ -123,6 +124,53 @@ describe('buildTelemetryEventRequest', () => {
       '$feature/flagA': 'control',
       '$feature/flagB': false,
     })
+  })
+
+  it('attaches shared properties alongside event-specific properties without colliding on source', () => {
+    const request = buildTelemetryEventRequest(
+      API_URL,
+      {
+        action: 'api_key_created',
+        properties: { keyType: 'publishable', source: 'create_dialog' },
+        groups: { project: 'p', organization: 'o' },
+      },
+      '/project/[ref]/settings/api-keys',
+      {
+        feature_area: 'Settings',
+        resource_type: 'key',
+        entry_source: 'other',
+      }
+    )
+
+    expect(request?.body.custom_properties).toStrictEqual({
+      feature_area: 'Settings',
+      resource_type: 'key',
+      entry_source: 'other',
+      keyType: 'publishable',
+      source: 'create_dialog',
+    })
+  })
+
+  it('sends the live PostHog session id, and the cookie one until PostHog has loaded', () => {
+    const event = {
+      action: 'kb_search_submitted',
+      properties: {
+        query: 'abc',
+        queryLength: 3,
+        queryWordCount: 1,
+        resultCount: 1,
+        hasResults: true,
+      },
+    } as const
+    const refreshSessionId = vi.spyOn(posthogClient, 'refreshSessionId')
+
+    refreshSessionId.mockReturnValueOnce('live-session')
+    const loaded = buildTelemetryEventRequest(API_URL, event)
+    refreshSessionId.mockReturnValueOnce(undefined)
+    const notLoaded = buildTelemetryEventRequest(API_URL, event)
+
+    expect(loaded?.body).toHaveProperty('session_id', 'live-session')
+    expect(notLoaded?.body).toHaveProperty('session_id', 'cookie-session')
   })
 
   it('builds the same endpoint whether the API URL has a trailing slash or /platform', () => {

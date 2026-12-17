@@ -167,7 +167,7 @@ The [Supabase CLI](/docs/guides/local-development/cli/getting-started) requires 
 
 The workflows below run `supabase link`, so grant the token **Project Settings**, **API Keys**, and **API Key Secrets**, all with **Read** access.
 
-We recommend adding these as [encrypted secrets](https://docs.github.com/en/actions/security-guides/encrypted-secrets) to your GitHub Actions runners.
+We recommend adding these as [encrypted secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) to your GitHub Actions runners.
 
 Create the following files inside the `.github/workflows` directory:
 
@@ -180,7 +180,7 @@ Create the following files inside the `.github/workflows` directory:
 >
 <TabPanel id="ci" label="ci.yaml">
 
-```yaml .github/workflows/ci.yml
+```yaml name=.github/workflows/ci.yml
 name: CI
 
 on:
@@ -219,7 +219,7 @@ The `supabase db diff --strict-coverage` step applies to projects on the `pg-del
 </TabPanel>
 <TabPanel id="staging" label="staging.yaml">
 
-```yaml .github/workflows/staging.yml
+```yaml name=.github/workflows/staging.yml
 name: Deploy Migrations to Staging
 
 on:
@@ -251,7 +251,7 @@ jobs:
 </TabPanel>
 <TabPanel id="production" label="production.yaml">
 
-```yaml .github/workflows/production.yml
+```yaml name=.github/workflows/production.yml
 name: Deploy Migrations to Production
 
 on:

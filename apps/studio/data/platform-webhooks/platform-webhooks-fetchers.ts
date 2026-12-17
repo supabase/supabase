@@ -18,6 +18,9 @@ const handleError = (error: unknown): never => {
   return sharedHandleError(error)
 }
 
+// The spec declares `page` as a deep object, which must serialize as `page[limit]=…` on the wire.
+const pageQuerySerializer = { object: { style: 'deepObject', explode: true } } as const
+
 export type WebhookScopeParams =
   | { scope: 'organization'; orgSlug: string }
   | { scope: 'project'; projectRef: string }
@@ -48,18 +51,19 @@ export async function listWebhookEndpoints(
   signal?: AbortSignal
 ) {
   const query = {
-    'page[limit]': page?.limit?.toString(),
-    'page[offset]': page?.offset?.toString(),
+    page: { limit: page?.limit?.toString(), offset: page?.offset?.toString() },
   }
 
   const { data, error } =
     scope.scope === 'organization'
       ? await get('/v2/organizations/{slug}/webhooks/endpoints', {
           params: { path: { slug: scope.orgSlug }, query },
+          querySerializer: pageQuerySerializer,
           signal,
         })
       : await get('/v2/projects/{ref}/webhooks/endpoints', {
           params: { path: { ref: scope.projectRef }, query },
+          querySerializer: pageQuerySerializer,
           signal,
         })
 
@@ -148,26 +152,35 @@ export async function deleteWebhookEndpoint(scope: WebhookScopeParams, id: strin
   return data
 }
 
+// Each value is the operand of the matching `filter[...]` query param, e.g. `eq(failure)`.
+export type WebhookDeliveryFilterParams = NonNullable<
+  NonNullable<
+    operations['v2-organizations-slug-webhooks-endpoints-id-deliveries-get']['parameters']['query']
+  >['filter']
+>
+
 export async function listWebhookDeliveries(
   scope: WebhookScopeParams,
   endpointId: string,
   page?: { size?: number; after?: string; before?: string },
+  filter?: WebhookDeliveryFilterParams,
   signal?: AbortSignal
 ) {
   const query = {
-    'page[size]': page?.size?.toString(),
-    'page[after]': page?.after,
-    'page[before]': page?.before,
+    page: { size: page?.size?.toString(), after: page?.after, before: page?.before },
+    filter,
   }
 
   const { data, error } =
     scope.scope === 'organization'
       ? await get('/v2/organizations/{slug}/webhooks/endpoints/{id}/deliveries', {
           params: { path: { slug: scope.orgSlug, id: endpointId }, query },
+          querySerializer: pageQuerySerializer,
           signal,
         })
       : await get('/v2/projects/{ref}/webhooks/endpoints/{id}/deliveries', {
           params: { path: { ref: scope.projectRef, id: endpointId }, query },
+          querySerializer: pageQuerySerializer,
           signal,
         })
 

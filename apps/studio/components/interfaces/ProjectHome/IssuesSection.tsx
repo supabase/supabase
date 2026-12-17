@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { CheckCircle2Icon } from 'lucide-react'
-import Link from 'next/link'
 import {
   AiIconAnimation,
   Badge,
@@ -56,7 +56,9 @@ export const IssuesSection = ({ showEmptyState = false }: { showEmptyState?: boo
         </div>
         {!showEmptyState && (
           <Button asChild variant="default">
-            <Link href={`/project/${projectRef}/issues`}>View all issues</Link>
+            <Link to="/project/$ref/issues" params={{ ref: projectRef ?? '_' }}>
+              View all issues
+            </Link>
           </Button>
         )}
       </div>

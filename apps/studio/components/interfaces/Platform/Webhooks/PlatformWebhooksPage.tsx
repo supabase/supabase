@@ -1,7 +1,13 @@
+import { useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { EllipsisVerticalIcon, PencilIcon, RotateCwIcon, SendIcon, Trash2Icon } from 'lucide-react'
-import { useRouter } from 'next/router'
-import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
+import {
+  parseAsArrayOf,
+  parseAsString,
+  parseAsStringLiteral,
+  useQueryState,
+  useQueryStates,
+} from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -40,6 +46,13 @@ import {
   getWebhookEndpointDisplayName,
 } from './PlatformWebhooks.utils'
 import { PlatformWebhooksDeliveryDetailsSheet } from './PlatformWebhooksDeliveryDetailsSheet'
+import {
+  DELIVERY_EVENT_TYPE_FILTER_VALUES,
+  DELIVERY_RESPONSE_FILTER_VALUES,
+  DELIVERY_STATUS_FILTER_VALUES,
+  DELIVERY_TIME_RANGE_FILTER_VALUES,
+  type DeliveryFilters,
+} from './PlatformWebhooksDeliveryFilters.utils'
 import { PlatformWebhooksEndpointDetails } from './PlatformWebhooksEndpointDetails'
 import { PlatformWebhooksEndpointList } from './PlatformWebhooksEndpointList'
 import {
@@ -74,6 +87,7 @@ import { useWebhookEndpointUpdateMutation } from '@/data/platform-webhooks/platf
 import { useWebhookEndpointsQuery } from '@/data/platform-webhooks/platform-webhook-endpoints-query'
 import type { WebhookScopeParams } from '@/data/platform-webhooks/platform-webhooks-fetchers'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+import { navigateToUrl } from '@/lib/navigation'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
@@ -85,7 +99,7 @@ interface PlatformWebhooksPageProps {
 }
 
 export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPageProps) => {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { slug, ref } = useParams()
   const { data: selectedOrganization } = useSelectedOrganizationQuery({
     enabled: scope === 'project',
@@ -118,6 +132,28 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
     parseAsString.withDefault('').withOptions({ history: 'replace', clearOnDefault: true })
   )
 
+  // The filters live in the URL so a filtered view survives a refresh and can be shared.
+  const [deliveryFilters, setDeliveryFilters] = useQueryStates(
+    {
+      status: parseAsArrayOf(parseAsStringLiteral(DELIVERY_STATUS_FILTER_VALUES)).withDefault([]),
+      response: parseAsStringLiteral(DELIVERY_RESPONSE_FILTER_VALUES).withDefault('all'),
+      timeRange: parseAsStringLiteral(DELIVERY_TIME_RANGE_FILTER_VALUES).withDefault('all'),
+      eventType: parseAsArrayOf(
+        parseAsStringLiteral(DELIVERY_EVENT_TYPE_FILTER_VALUES)
+      ).withDefault([]),
+    },
+    {
+      urlKeys: {
+        status: 'deliveryStatus',
+        response: 'deliveryResponse',
+        timeRange: 'deliveryTime',
+        eventType: 'deliveryEvent',
+      },
+      history: 'replace',
+      clearOnDefault: true,
+    }
+  )
+
   const [endpointIdPendingDelete, setEndpointIdPendingDelete] = useState<string | null>(null)
   const [signingSecretReveal, setSigningSecretReveal] = useState<{ signingSecret: string } | null>(
     null
@@ -141,10 +177,15 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
 
   // A project-scoped endpoint only ever receives project events — subscribing it to an
   // organization event would be a dead option, since the backend never delivers one there.
-  const eventTypeOptions =
-    scope === 'project'
-      ? PLATFORM_WEBHOOK_EVENT_TYPES.filter((eventType) => eventType.startsWith('v1.project.'))
-      : [...PLATFORM_WEBHOOK_EVENT_TYPES]
+  // This is memoized because the endpoint sheet resets its form whenever this array changes, so a
+  // new array on every render would wipe the user's edits each time the page re-renders.
+  const eventTypeOptions = useMemo(
+    () =>
+      scope === 'project'
+        ? PLATFORM_WEBHOOK_EVENT_TYPES.filter((eventType) => eventType.startsWith('v1.project.'))
+        : [...PLATFORM_WEBHOOK_EVENT_TYPES],
+    [scope]
+  )
   const webhooksHref =
     scope === 'organization' ? `/org/${slug}/webhooks` : `/project/${ref}/settings/webhooks`
 
@@ -174,6 +215,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
       endpointId: selectedEndpoint?.id ?? '',
       size: DELIVERIES_PAGE_SIZE + 1,
       after: pageCursors.at(-1),
+      filters: deliveryFilters,
     },
     { enabled: queryEnabled && !!selectedEndpoint, isLive, isAwaitingDelivery }
   )
@@ -201,6 +243,13 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
       endpointId: selectedEndpoint.id,
       cursors: pageCursors.slice(0, -1),
     })
+  }
+
+  // A cursor points into the list that was on screen when it was taken, so after the filters change
+  // it would point into a different list. Go back to page 1 instead of reusing it.
+  const handleDeliveryFiltersChange = (filters: DeliveryFilters) => {
+    setDeliveryFilters(filters)
+    if (selectedEndpoint) setDeliveryPages({ endpointId: selectedEndpoint.id, cursors: [] })
   }
 
   const {
@@ -238,9 +287,9 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
 
   useEffect(() => {
     if (shouldRedirect) {
-      router.replace(fallbackHref)
+      navigateToUrl(navigate, fallbackHref, { replace: true })
     }
-  }, [fallbackHref, shouldRedirect, router])
+  }, [fallbackHref, shouldRedirect, navigate])
 
   useEffect(() => {
     if (!isEndpointsLoaded) return
@@ -253,14 +302,14 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
       })
     ) {
       toast('Endpoint not found')
-      router.replace(webhooksHref)
+      navigateToUrl(navigate, webhooksHref, { replace: true })
     }
   }, [
     endpointId,
     isEndpointsLoaded,
     pendingCreatedEndpointId,
     selectedEndpoint,
-    router,
+    navigate,
     webhooksHref,
   ])
 
@@ -322,7 +371,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
       return
     }
     if (endpointPendingDelete.id === endpointId) {
-      router.push(webhooksHref)
+      navigateToUrl(navigate, webhooksHref)
     }
     setEndpointIdPendingDelete(null)
     toast.success('Endpoint deleted')
@@ -345,7 +394,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
         endpointId: created.id,
         signingSecret: input.signingSecret,
       })
-      router.push(`${webhooksHref}/${encodeURIComponent(created.id)}`)
+      navigateToUrl(navigate, `${webhooksHref}/${encodeURIComponent(created.id)}`)
       setSigningSecretReveal({ signingSecret: input.signingSecret })
       setPanel(null)
       setEditEnabledOverride(null)
@@ -558,7 +607,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                 onDeleteEndpoint={(id) => setEndpointIdPendingDelete(id)}
                 onSearchChange={setSearch}
                 onViewEndpoint={(id) => {
-                  router.push(`${webhooksHref}/${encodeURIComponent(id)}`)
+                  navigateToUrl(navigate, `${webhooksHref}/${encodeURIComponent(id)}`)
                   setPanel(null)
                 }}
               />
@@ -569,8 +618,12 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                 orgSlug={scope === 'organization' ? slug : undefined}
                 projectRef={scope === 'project' ? ref : undefined}
                 deliveries={deliveries}
+                eventTypeOptions={eventTypeOptions}
+                filters={deliveryFilters}
+                onFiltersChange={handleDeliveryFiltersChange}
                 hasNextPage={hasNextPage}
                 hasPreviousPage={hasPreviousPage}
+                pageNumber={pageCursors.length + 1}
                 // The rows are kept when a refresh fails, so tell the user they may be out of date
                 hasRefreshError={!!deliveriesError && !!fetchedDeliveries?.length}
                 isLive={isLive}

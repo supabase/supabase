@@ -21,6 +21,7 @@ import {
 } from '@/lib/errors/report-studio-error'
 import { MalformedResponseError, type StudioError } from '@/lib/errors/studio-errors'
 import { uuidv4 } from '@/lib/helpers'
+import { withRequestEndpoint } from '@/lib/request-spans'
 
 // generated from openapi-typescript
 
@@ -31,14 +32,17 @@ const DEFAULT_HEADERS = { Accept: 'application/json' }
 const requestEndpoints = new WeakMap<Request, string>()
 
 export const fetchHandler: typeof fetch = async (input, init) => {
+  const request = typeof Request !== 'undefined' && input instanceof Request ? input : undefined
+  const endpoint = request ? requestEndpoints.get(request) : undefined
+  const method = request?.method ?? init?.method
+
   try {
-    return await fetch(input, init)
+    return await withRequestEndpoint(
+      endpoint ? { endpoint, method: method ?? 'GET' } : undefined,
+      () => fetch(input, init)
+    )
   } catch (err) {
-    const request = typeof Request !== 'undefined' && input instanceof Request ? input : undefined
-    throw classifyError(err, {
-      endpoint: request ? requestEndpoints.get(request) : undefined,
-      method: request?.method ?? init?.method,
-    })
+    throw classifyError(err, { endpoint, method })
   }
 }
 

@@ -3,12 +3,21 @@ import { createSerializer } from 'nuqs'
 import { cn } from 'ui'
 
 import {
+  BIGQUERY_LOG_TYPES,
+  USER_ATTRIBUTABLE_LOG_TYPES,
+  DEFAULT_LOG_TYPES,
   LOG_TYPE_TO_SOURCE,
   LOG_TYPES,
   LOG_TYPES_LABELS,
   SEARCH_PARAMS_PARSER,
 } from './UnifiedLogs.constants'
-import { parseLogsFilterUrlParams } from './UnifiedLogs.filters'
+import {
+  isLogsFilterColumnValue,
+  isLogsFilterGroupValue,
+  type LogsFilter,
+  logsFiltersToUrlParams,
+  parseLogsFilterUrlParams,
+} from './UnifiedLogs.filters'
 import { ColumnSchema, FacetMetadataSchema, querySearchParamsSchema } from './UnifiedLogs.schema'
 import type { QuerySearchParamsType, SearchParamsType, UnifiedLogsScope } from './UnifiedLogs.types'
 import { LEVELS } from '@/components/ui/DataTable/DataTable.constants'
@@ -35,6 +44,51 @@ export function getComputeLogsAvailability({
   }
 }
 
+/**
+ * Log types that the unified logs query reads for the current `log_type` column filter,
+ * limited to `availableLogTypes`. Mirrors the source selection in `buildBaseWhere`: with no
+ * `log_type` filter the query falls back to a pipeline, user, or default source set, so the
+ * Log Type checkboxes show those sources as checked instead of showing nothing checked.
+ */
+export function getLogTypeSelection({
+  filterValue,
+  availableLogTypes,
+  hasPipelineFilter = false,
+  hasUserFilter = false,
+  useOtel = true,
+  scoped = false,
+}: {
+  filterValue: unknown
+  availableLogTypes: string[]
+  hasPipelineFilter?: boolean
+  scoped?: boolean
+  useOtel?: boolean
+  hasUserFilter?: boolean
+}) {
+  const filter = isLogsFilterColumnValue(filterValue) ? filterValue : undefined
+  const eligible = availableLogTypes.filter(
+    (type) =>
+      (useOtel || BIGQUERY_LOG_TYPES.includes(type)) &&
+      (!hasPipelineFilter || type === 'pipelines') &&
+      (!useOtel || !hasUserFilter || USER_ATTRIBUTABLE_LOG_TYPES.some((source) => source === type))
+  )
+  const checked = eligible.filter((type) => {
+    if (!filter?.values.length) {
+      return (
+        scoped ||
+        hasPipelineFilter ||
+        (useOtel && hasUserFilter) ||
+        DEFAULT_LOG_TYPES.some((source) => source === type)
+      )
+    }
+    if (filter.operator === '<>') {
+      return !filter.values.includes(type) && (scoped || type !== 'edge function runtime')
+    }
+    return filter.values.includes(type)
+  })
+  return { eligible, checked }
+}
+
 export function getLogTypeVisibility(
   visibility: Partial<Record<UnifiedLogType, boolean>>,
   scope?: UnifiedLogsScope
@@ -55,11 +109,29 @@ export function getLogTypeVisibility(
 export const isOfferedFilter = (name: string, offeredFilters?: readonly string[]) =>
   !offeredFilters || offeredFilters.includes(name)
 
+/**
+ * Whether a table column filter belongs in the URL for a view that only offers some filters.
+ * Built-in filter fields must be offered; anything else (log attributes) always is. A group is
+ * offered only when every column in it is, since dropping one condition would narrow its OR.
+ */
+export const isOfferedColumnFilter = (
+  { id, value }: { id: string; value: unknown },
+  builtInFilterNames: readonly string[],
+  offeredFilters?: readonly string[]
+): boolean => {
+  const isOfferedColumn = (column: string) =>
+    !builtInFilterNames.includes(column) || isOfferedFilter(column, offeredFilters)
+  if (isLogsFilterGroupValue(value))
+    return value.filters.every(({ column }) => isOfferedColumn(column))
+  return isOfferedColumn(id)
+}
+
 export const serializeUnifiedLogsSearchParams = createSerializer(SEARCH_PARAMS_PARSER)
 
 export function toQuerySearchParams(
   search: Partial<SearchParamsType>,
-  scope?: UnifiedLogsScope
+  scope?: UnifiedLogsScope,
+  visibility?: Partial<Record<UnifiedLogType, boolean>>
 ): QuerySearchParamsType {
   const query: Partial<QuerySearchParamsType> = Object.fromEntries(
     Object.entries(search).filter(([, value]) => value !== null && value !== undefined)
@@ -68,6 +140,9 @@ export function toQuerySearchParams(
   const result = querySearchParamsSchema.safeParse(query)
   if (!result.success) {
     throw new Error('Invalid unified logs search parameters', { cause: result.error })
+  }
+  if (visibility && result.data.filter) {
+    result.data.filter = gateLogTypeFilters(result.data.filter, visibility) ?? undefined
   }
   return result.data
 }
@@ -98,6 +173,7 @@ export const buildUnifiedLogsUrl = ({
   start,
   end,
   logId,
+  filters = [],
 }: {
   projectRef: string
   logType?: UnifiedLogType
@@ -106,13 +182,17 @@ export const buildUnifiedLogsUrl = ({
   start?: string | Date
   end?: string | Date
   logId?: string
-}) =>
-  serializeUnifiedLogsSearchParams(`/project/${projectRef}/logs`, {
-    filter: logType ? [`log_type:eq:${logType}`] : null,
+  filters?: LogsFilter[]
+}) => {
+  const urlFilters = logsFiltersToUrlParams(filters)
+  if (logType) urlFilters.unshift(`log_type:eq:${logType}`)
+  return serializeUnifiedLogsSearchParams(`/project/${projectRef}/logs`, {
+    filter: urlFilters.length > 0 ? urlFilters : null,
     user: user ?? null,
     date: start && end ? [new Date(start), new Date(end)] : null,
     id: logId ?? null,
   })
+}
 
 export const getFacetValueCount = (
   facets: Record<string, FacetMetadataSchema> | undefined,
@@ -123,17 +203,6 @@ export const getFacetValueCount = (
 export const getFacetedUniqueValues = <TData>(facets?: Record<string, FacetMetadataSchema>) => {
   return (_table: TTable<TData>, columnId: string) => {
     return new Map(facets?.[columnId]?.rows?.map(({ value, total }) => [value, total]) || [])
-  }
-}
-
-export const getFacetedMinMaxValues = <TData>(facets?: Record<string, FacetMetadataSchema>) => {
-  return (_table: TTable<TData>, columnId: string) => {
-    const min = facets?.[columnId]?.min
-    const max = facets?.[columnId]?.max
-    if (typeof min === 'number' && typeof max === 'number') return [min, max]
-    if (typeof min === 'number') return [min, min]
-    if (typeof max === 'number') return [max, max]
-    return undefined
   }
 }
 
@@ -214,31 +283,6 @@ export function getLevelRowClassName(value: (typeof LEVELS)[number] | null | und
     default:
       return ''
   }
-}
-
-/**
- * Formats service type strings for display purposes
- * Handles special cases like "edge function" -> "Edge Function"
- * and applies proper capitalization to other service types
- */
-export function formatServiceTypeForDisplay(serviceType: string): string {
-  if (!serviceType) return ''
-
-  // Handle special cases
-  const specialCases: Record<string, string> = {
-    'edge function': 'Edge Function',
-    postgrest: 'PostgREST',
-    postgres: 'Postgres',
-    auth: 'Auth',
-    storage: 'Storage',
-    realtime: 'Realtime',
-    supavisor: 'Supavisor',
-    pgbouncer: 'PgBouncer',
-    multigres: 'Multigres',
-    pipelines: 'Pipelines',
-  }
-
-  return specialCases[serviceType.toLowerCase()] || serviceType
 }
 
 /**

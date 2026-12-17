@@ -1,15 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { isEqual } from 'lodash'
 import { CornerDownLeftIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { LogoLoader } from 'ui'
+import { Admonition } from 'ui-patterns/Admonition'
 
 import { DeployEdgeFunctionWarningModal } from '@/components/interfaces/EdgeFunctions/DeployEdgeFunctionWarningModal'
 import {
   formatFunctionBodyToFiles,
   getDefaultSelectedFileId,
+  getEntrypointFileName,
+  getUnimportedFiles,
 } from '@/components/interfaces/EdgeFunctions/EdgeFunctions.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
@@ -38,7 +41,7 @@ export const Route = createFileRoute('/project/$ref/functions/$functionSlug/code
 })
 
 function CodePage() {
-  const { ref, functionSlug } = useParams()
+  const { ref, functionSlug } = Route.useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
 
@@ -112,7 +115,7 @@ function CodePage() {
   }
 
   const onUpdate = async () => {
-    if (isDeploying || !ref || !functionSlug || !selectedFunction || files.length === 0) return
+    if (isDeploying || !selectedFunction || files.length === 0) return
 
     try {
       const entrypoint_path =
@@ -140,6 +143,21 @@ function CodePage() {
       )
     }
   }
+
+  const entrypointFileName = getEntrypointFileName(
+    files,
+    (functionBody?.metadata?.deno2_entrypoint_path ?? selectedFunction?.entrypoint_path)
+      ?.split('/')
+      .pop()
+  )
+  // Deploying is only possible on platform, so there's nothing to warn about when self-hosted
+  const unimportedFiles = IS_PLATFORM
+    ? getUnimportedFiles(
+        files,
+        entrypointFileName,
+        selectedFunction?.import_map_path?.split('/').pop()
+      )
+    : []
 
   const handleDeployClick = () => {
     if (files.length === 0 || isLoadingFiles) return
@@ -178,24 +196,39 @@ function CodePage() {
 
       {isErrorLoadingFiles && (
         <div className="flex flex-col items-center justify-center h-full bg-surface-200">
-          <AlertError
-            hideContactSupport
-            className="max-w-xl"
-            subject="Failed to load function code"
-            description={
-              filesError?.message ?? 'The format may be invalid or the function may be corrupted'
-            }
-          >
-            <p className="mb-0!">To resolve this issue:</p>
-            <ol className="mt-0!">
-              <li>Update to the latest Supabase CLI version</li>
-              {isExceedMaxSize ? (
+          {isExceedMaxSize ? (
+            <Admonition
+              type="note"
+              className="max-w-xl"
+              title="Function source code exceeds the maximum size of 5MB"
+            >
+              <p className="mb-0!">To resolve this issue:</p>
+              <ol className="mt-0!">
+                <li>Update to the latest Supabase CLI version</li>
                 <li>
-                  Download your function via the CLI with:
-                  <br />
-                  <code>supabase functions download {functionSlug}</code>
+                  Download your function using either:
+                  <ul className="list-disc! mt-0!">
+                    <li>
+                      The CLI via: <code>supabase functions download {functionSlug}</code>{' '}
+                      (Recommended)
+                    </li>
+                    <li>Or try the "Download" button above</li>
+                  </ul>
                 </li>
-              ) : (
+              </ol>
+            </Admonition>
+          ) : (
+            <AlertError
+              hideContactSupport
+              className="max-w-xl"
+              subject="Failed to load function code"
+              description={
+                filesError?.message ?? 'The format may be invalid or the function may be corrupted'
+              }
+            >
+              <p className="mb-0!">To resolve this issue:</p>
+              <ol className="mt-0!">
+                <li>Update to the latest Supabase CLI version</li>
                 <li>
                   Redeploy your function using either:
                   <ul className="list-disc! mt-0!">
@@ -210,9 +243,9 @@ function CodePage() {
                     </li>
                   </ul>
                 </li>
-              )}
-            </ol>
-          </AlertError>
+              </ol>
+            </AlertError>
+          )}
         </div>
       )}
 
@@ -220,6 +253,7 @@ function CodePage() {
         <>
           <FileExplorerAndEditor
             files={files}
+            unimportedFileNames={unimportedFiles}
             selectedFileId={selectedFileId ?? defaultSelectedFileId}
             setSelectedFileId={setSelectedFileId}
             onFilesChange={(files) => {
@@ -281,6 +315,8 @@ function CodePage() {
         onCancel={() => setShowDeployWarning(false)}
         onConfirm={handleDeployConfirm}
         isDeploying={isDeploying}
+        entrypointFileName={entrypointFileName}
+        unimportedFiles={unimportedFiles}
       />
       <DiscardChangesConfirmationDialog
         visible={shouldConfirmNavigation}

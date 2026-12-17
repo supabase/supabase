@@ -1,6 +1,7 @@
 import { useIntersectionObserver } from '@uidotdev/usehooks'
+import { components } from 'api-types'
 import { useEffect, useId } from 'react'
-import { Checkbox, cn } from 'ui'
+import { cn, RadioGroup, RadioGroupItem } from 'ui'
 import {
   MultiSelector,
   MultiSelectorContent,
@@ -10,19 +11,24 @@ import {
   MultiSelectorTrigger,
 } from 'ui-patterns/multi-select'
 
-import type { OAuthAppsAuthorizeOrganizationProject } from '@/data/oauth-apps/types'
+import type { OAuthDatabaseAccessReadiness } from '@/data/oauth-apps/oauth-apps-database-access-readiness-query'
+import { PROJECT_STATUS } from '@/lib/constants'
 
 export const MAX_SELECTED_PROJECTS = 10
 
 export interface ProjectMultiSelectProps {
-  projects: OAuthAppsAuthorizeOrganizationProject[]
-  selectedProjects: OAuthAppsAuthorizeOrganizationProject[]
+  projects: components['schemas']['OrganizationProjectsResponse_Output']['projects']
+  selectedProjectRefs: string[]
+  selectedProjects: components['schemas']['OrganizationProjectsResponse_Output']['projects']
   onChange: (selectedProjects: string[]) => void
   maxSelected?: number
   error?: string
   flaggedRefs?: string[]
   unavailableRefs?: string[]
+  readinessIssues?: Partial<Record<string, OAuthDatabaseAccessReadiness>>
   allProjectsSelected?: boolean
+  /** Paused projects can't be set up for database token access, so they can't be newly selected */
+  disablePausedSelection?: boolean
   onAllProjectsChange?: (selected: boolean) => void
   onSearchChange: (query: string) => void
   onLoadMore: () => void
@@ -31,12 +37,15 @@ export interface ProjectMultiSelectProps {
 export const ProjectMultiSelect = ({
   projects,
   selectedProjects,
+  selectedProjectRefs,
   onChange,
   maxSelected = MAX_SELECTED_PROJECTS,
   error,
   flaggedRefs = [],
   unavailableRefs = [],
+  readinessIssues = {},
   allProjectsSelected = false,
+  disablePausedSelection = false,
   onAllProjectsChange,
   onSearchChange,
   onLoadMore,
@@ -61,65 +70,130 @@ export const ProjectMultiSelect = ({
     onChange(nextRefs)
   }
 
+  const renderProjectName = (ref: string, name: string) => (
+    <>
+      {Boolean(readinessIssues[ref]?.issues.length || readinessIssues[ref]?.enables_ssl) && (
+        <>
+          <span
+            className={cn(
+              'mr-1.5 inline-block size-1.5 rounded-full group-data-[state=open]:hidden',
+              readinessIssues[ref]?.issues.length ? 'bg-warning' : 'bg-foreground-muted/75'
+            )}
+            aria-hidden
+          />
+          <span className="sr-only">Database setup notice: </span>
+        </>
+      )}
+      {name}
+    </>
+  )
+
   return (
     <div className="flex w-full flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <p
+        <h2
           id={labelId}
-          className={cn('text-sm', hasFlagged ? 'text-destructive' : 'text-foreground')}
+          className={cn('text-sm font-medium', hasFlagged ? 'text-destructive' : 'text-foreground')}
         >
           Projects
-        </p>
+        </h2>
         {!allProjectsSelected && showCounter && (
           <p className="text-xs text-foreground-lighter">
-            {selectedProjects.length}/{maxSelected}
+            {selectedProjectRefs.length}/{maxSelected}
           </p>
         )}
       </div>
 
-      <label
-        htmlFor="select-all-projects"
-        className="flex cursor-pointer items-center gap-2 py-1 text-sm text-foreground"
-      >
-        <Checkbox
-          id="select-all-projects"
-          checked={allProjectsSelected}
-          onCheckedChange={(checked) => onAllProjectsChange?.(checked === true)}
-        />
-        All current and future projects
-      </label>
+      {onAllProjectsChange && (
+        <RadioGroup
+          aria-labelledby={labelId}
+          value={allProjectsSelected ? 'all' : 'selected'}
+          onValueChange={(value) => onAllProjectsChange(value === 'all')}
+          className="gap-2 py-1"
+        >
+          <label
+            htmlFor={`${labelId}-all`}
+            className="flex cursor-pointer items-center gap-2 text-sm"
+          >
+            <RadioGroupItem id={`${labelId}-all`} value="all" />
+            All current and future projects
+          </label>
+          <label
+            htmlFor={`${labelId}-selected`}
+            className="flex cursor-pointer items-center gap-2 text-sm"
+          >
+            <RadioGroupItem id={`${labelId}-selected`} value="selected" />
+            Selected projects only
+          </label>
+        </RadioGroup>
+      )}
 
       {!allProjectsSelected && (
         <>
           <MultiSelector
-            values={selectedProjects.map((p) => p.ref)}
+            values={selectedProjectRefs}
             onValuesChange={handleValuesChange}
             onSearchChange={onSearchChange}
+            shouldFilter={false}
           >
             <MultiSelectorTrigger
+              id="projects"
               aria-labelledby={labelId}
+              className="group"
+              aria-describedby="projects-description"
               label="Select projects..."
               badgeLimit={2}
               deletableBadge
               renderValue={(value) =>
-                selectedProjects.find((project) => project.ref === value)?.name ?? value
+                renderProjectName(
+                  value,
+                  selectedProjects.find((project) => project.ref === value)?.name ?? value
+                )
               }
             />
             <MultiSelectorContent>
               <MultiSelectorInput placeholder="Search projects" showResetIcon />
               <MultiSelectorList emptyLabel="No projects found">
                 {projects.map((project) => {
-                  const isSelected = selectedProjects.some((p) => p.ref === project.ref)
+                  const isSelected = selectedProjectRefs.some((ref) => ref === project.ref)
+                  const isPausedBlocked =
+                    disablePausedSelection && project.status === PROJECT_STATUS.INACTIVE
                   return (
                     <MultiSelectorItem
                       key={project.ref}
                       value={project.ref}
-                      disabled={atCap && !isSelected}
+                      disabled={(atCap || isPausedBlocked) && !isSelected}
                     >
-                      {project.name}
-                      {unavailableRefs.includes(project.ref) && (
-                        <span className="text-foreground-lighter"> - Unavailable</span>
-                      )}
+                      <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                        <span>
+                          {project.name}
+                          {isPausedBlocked && (
+                            <span className="text-foreground-lighter"> - Paused</span>
+                          )}
+                          {unavailableRefs.includes(project.ref) && (
+                            <span className="text-foreground-lighter"> - Permission issues</span>
+                          )}
+                        </span>
+                        {Boolean(readinessIssues[project.ref]?.issues.length) && (
+                          <>
+                            <span
+                              className="size-1.5 shrink-0 rounded-full bg-warning"
+                              aria-hidden
+                            />
+                            <span className="sr-only">Blocks authorization</span>
+                          </>
+                        )}
+                        {!readinessIssues[project.ref]?.issues.length &&
+                          readinessIssues[project.ref]?.enables_ssl && (
+                            <>
+                              <span
+                                className="size-1.5 shrink-0 rounded-full bg-foreground-muted/75"
+                                aria-hidden
+                              />
+                              <span className="sr-only">SSL enforcement will be enabled</span>
+                            </>
+                          )}
+                      </span>
                     </MultiSelectorItem>
                   )
                 })}
@@ -127,20 +201,24 @@ export const ProjectMultiSelect = ({
               </MultiSelectorList>
             </MultiSelectorContent>
           </MultiSelector>
-
-          {hasFlagged && (
-            <p className="text-xs text-destructive">
-              {`${flaggedRefs.length} of ${selectedProjects.length} ${selectedProjects.length === 1 ? 'project' : 'projects'} unavailable`}
-            </p>
-          )}
-          {atCap && (
-            <p className="text-xs text-foreground-lighter">
-              Maximum reached. Deselect a project to choose a different one.
-            </p>
-          )}
-          {error && <p className="text-xs text-foreground-light">{error}</p>}
         </>
       )}
+
+      <div id="projects-description" aria-live="polite">
+        {hasFlagged && flaggedRefs.length > 0 && (
+          <p className="text-xs text-destructive">
+            {selectedProjectRefs.length > 1
+              ? `${flaggedRefs.length} of ${selectedProjectRefs.length} ${selectedProjectRefs.length === 1 ? 'project has' : 'projects have'} issues`
+              : `${flaggedRefs.length} project has issues`}
+          </p>
+        )}
+        {atCap && (
+          <p className="text-xs text-foreground-lighter">
+            Maximum reached. Deselect a project to choose a different one.
+          </p>
+        )}
+        {error && <p className="text-xs text-destructive">{error}</p>}
+      </div>
     </div>
   )
 }

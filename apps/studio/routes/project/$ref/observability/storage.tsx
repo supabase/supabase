@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import dayjs from 'dayjs'
 import { ArrowRightIcon, ExternalLinkIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui'
@@ -16,15 +15,12 @@ import {
   TopCacheMissesRenderer,
 } from '@/components/interfaces/Reports/renderers/StorageRenderers'
 import ReportFilterBar from '@/components/interfaces/Reports/ReportFilterBar'
-import ReportHeader from '@/components/interfaces/Reports/ReportHeader'
+import { ReportHeader } from '@/components/interfaces/Reports/ReportHeader'
 import { ReportPadding } from '@/components/interfaces/Reports/ReportPadding'
 import { REPORT_DATERANGE_HELPER_LABELS } from '@/components/interfaces/Reports/Reports.constants'
 import ReportStickyNav from '@/components/interfaces/Reports/ReportStickyNav'
 import ReportWidget from '@/components/interfaces/Reports/ReportWidget'
-import {
-  DatePickerValue,
-  LogsDatePicker,
-} from '@/components/interfaces/Settings/Logs/Logs.DatePickers'
+import { LogsDatePicker } from '@/components/interfaces/Settings/Logs/Logs.DatePickers'
 import UpgradePrompt from '@/components/interfaces/Settings/Logs/UpgradePrompt'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ObservabilityLink } from '@/components/ui/ObservabilityLink'
@@ -32,6 +28,7 @@ import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useStorageReport } from '@/data/reports/storage-report-query'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { DOCS_URL } from '@/lib/constants'
+import { useFormatDateTime } from '@/lib/datetime'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
@@ -45,43 +42,24 @@ export const Route = createFileRoute('/project/$ref/observability/storage')({
 const REPORT_TITLE = 'Storage'
 
 function StorageReport() {
-  const report = useStorageReport()
-
-  const {
-    data,
-    error,
-    filters,
-    isLoading,
-    params,
-    mergeParams,
-    removeFilters,
-    addFilter,
-    refresh,
-  } = report
-
   const {
     datePickerHelpers,
     datePickerValue,
-    handleDatePickerChange: handleDatePickerChangeFromHook,
+    handleDatePickerChange,
     showUpgradePrompt,
     setShowUpgradePrompt,
     selectedDateRange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
+  const formatDateTime = useFormatDateTime()
 
-  const handleDatepickerChange = (vals: DatePickerValue) => {
-    const promptShown = handleDatePickerChangeFromHook(vals)
-    if (!promptShown) {
-      mergeParams({
-        iso_timestamp_start: vals.from ?? '',
-        iso_timestamp_end: vals.to ?? '',
-      })
-    }
-  }
+  const report = useStorageReport(selectedDateRange)
+
+  const { data, error, filters, isLoading, params, removeFilters, addFilter, refresh } = report
 
   const onRefreshReport = useRefreshHandler(
     datePickerValue,
     datePickerHelpers,
-    handleDatepickerChange,
+    handleDatePickerChange,
     refresh
   )
 
@@ -114,7 +92,7 @@ function StorageReport() {
                 />
               </ShortcutTooltip>
               <LogsDatePicker
-                onSubmit={handleDatepickerChange}
+                onSubmit={handleDatePickerChange}
                 value={datePickerValue}
                 helpers={datePickerHelpers}
                 open={showDatePicker}
@@ -124,13 +102,13 @@ function StorageReport() {
               {selectedDateRange && (
                 <div className="order-last flex w-full flex-wrap items-center gap-x-2 text-xs xl:order-none xl:w-auto">
                   <p className="text-foreground-light">
-                    {dayjs(selectedDateRange.period_start.date).format('MMM D, h:mma')}
+                    {formatDateTime(selectedDateRange.period_start.date, 'MMM D, h:mma')}
                   </p>
                   <p className="text-foreground-light">
                     <ArrowRightIcon size={12} />
                   </p>
                   <p className="text-foreground-light">
-                    {dayjs(selectedDateRange.period_end.date).format('MMM D, h:mma')}
+                    {formatDateTime(selectedDateRange.period_end.date, 'MMM D, h:mma')}
                   </p>
                 </div>
               )}
@@ -149,7 +127,7 @@ function StorageReport() {
             </div>
             <ReportFilterBar
               onRemoveFilters={removeFilters}
-              onDatepickerChange={handleDatepickerChange}
+              onDatepickerChange={handleDatePickerChange}
               datepickerFrom={params.totalRequests.iso_timestamp_start}
               datepickerTo={params.totalRequests.iso_timestamp_end}
               onAddFilter={addFilter}
@@ -165,7 +143,7 @@ function StorageReport() {
           </div>
         }
       >
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="mt-8 grid @4xl:grid-cols-2 gap-4">
           <ReportWidget
             isLoading={isLoading}
             params={params.totalRequests}

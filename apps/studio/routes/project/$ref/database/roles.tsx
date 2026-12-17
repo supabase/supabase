@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
   PageHeader,
@@ -22,7 +21,7 @@ export const Route = createFileRoute('/project/$ref/database/roles')({
 })
 
 function DatabaseRoles() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const showRoles = useIsFeatureEnabled('database:roles')
 
   if (!showRoles) {
@@ -31,7 +30,7 @@ function DatabaseRoles() {
 
   return (
     <>
-      <PageHeader size="large">
+      <PageHeader size="default">
         <PageHeaderMeta>
           <PageHeaderSummary>
             <PageHeaderTitle>Database Roles</PageHeaderTitle>
@@ -41,7 +40,7 @@ function DatabaseRoles() {
           </PageHeaderSummary>
         </PageHeaderMeta>
       </PageHeader>
-      <PageContainer size="large">
+      <PageContainer size="default">
         <PageSection>
           <PageSectionContent>
             <RolesList />

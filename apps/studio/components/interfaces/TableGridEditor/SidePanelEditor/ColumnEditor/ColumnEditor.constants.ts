@@ -1,5 +1,4 @@
 import type { Suggestion } from './ColumnEditor.types'
-import type { Dictionary } from '@/types'
 
 export const nullSuggestion: Suggestion = {
   name: 'Set as NULL',
@@ -30,7 +29,7 @@ const defaultTextBasedValues: Suggestion[] = [
 
 // [Joshen] For now this is a curate mapping, ideally we could look into
 // using meta-store's extensions to generate this partially on top of vanilla expressions
-export const typeExpressionSuggestions: Dictionary<Suggestion[]> = {
+export const typeExpressionSuggestions: Record<string, Suggestion[]> = {
   uuid: [
     {
       name: 'auth.uid()',

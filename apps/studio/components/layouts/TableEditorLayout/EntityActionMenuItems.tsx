@@ -6,7 +6,6 @@ import {
   LockIcon,
   TrashIcon,
 } from 'lucide-react'
-import Link from 'next/link'
 import { Fragment, type ReactNode } from 'react'
 import {
   ContextMenuItem,
@@ -19,12 +18,10 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from 'ui'
 
 import type { EntityAction, EntityActionGroup, EntityActionId } from './EntityActions.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 const ICONS: Partial<Record<EntityActionId, ReactNode>> = {
   'copy-name': <CopyIcon size={12} className="shrink-0" />,
@@ -91,32 +88,15 @@ export const EntityActionMenuItems = ({
     if (action.href !== undefined) {
       return (
         <Item key={action.id} className="gap-x-2" asChild>
-          <Link href={action.href}>{content}</Link>
+          <DynamicLink href={action.href}>{content}</DynamicLink>
         </Item>
       )
     }
 
-    const item = (
-      <Item
-        key={action.id}
-        className="gap-x-2"
-        disabled={action.disabledReason !== undefined}
-        onClick={(e) => e.stopPropagation()}
-        onSelect={() => onSelectAction(action.id)}
-      >
+    return (
+      <Item key={action.id} className="gap-x-2" onSelect={() => onSelectAction(action.id)}>
         {content}
       </Item>
-    )
-
-    if (action.disabledReason === undefined) return item
-
-    return (
-      <Tooltip key={action.id}>
-        <TooltipTrigger asChild>
-          <div>{item}</div>
-        </TooltipTrigger>
-        <TooltipContent side="right">{action.disabledReason}</TooltipContent>
-      </Tooltip>
     )
   }
 

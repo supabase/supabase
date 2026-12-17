@@ -9,7 +9,6 @@ import { StudioMobileSheetNav } from './StudioMobileSheetNav'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { sidebarManagerState } from '@/state/sidebar-manager-state'
 import { customRender } from '@/tests/lib/custom-render'
-import { routerMock } from '@/tests/lib/route-mock'
 
 mockAnimationsApi()
 
@@ -54,43 +53,51 @@ describe('StudioMobileSheetNav', () => {
     'closes %s content for query navigation while Issues menu filtering is preserved',
     async (namedContent) => {
       vi.stubGlobal('innerWidth', 390)
-      routerMock.setCurrentUrl('/project/default/issues?q=function')
       sidebarManagerState.registerSidebar(SIDEBAR_KEYS.HELP_PANEL, () => (
         <SheetTitle>Help</SheetTitle>
       ))
       const user = userEvent.setup()
-      customRender(
+      const { router } = customRender(
         <MobileSheetProvider>
           <IssuesMobileMenu namedContent={namedContent} />
-        </MobileSheetProvider>
+        </MobileSheetProvider>,
+        { initialUrl: '/project/default/issues?q=function' }
       )
       await user.click(screen.getByRole('button', { name: 'Open issues menu' }))
       expect(await screen.findByRole('dialog')).toBeInTheDocument()
 
-      await act(async () => routerMock.push('/project/default/issues?category=security'))
+      await act(async () => {
+        await router.navigate({ href: '/project/default/issues?category=security' })
+      })
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     }
   )
 
   it('keeps the Issues menu open for filter updates and closes for an issue link', async () => {
     vi.stubGlobal('innerWidth', 390)
-    routerMock.setCurrentUrl('/project/default/issues')
     const user = userEvent.setup()
-    customRender(
+    const { router } = customRender(
       <MobileSheetProvider>
         <IssuesMobileMenu />
-      </MobileSheetProvider>
+      </MobileSheetProvider>,
+      { initialUrl: '/project/default/issues' }
     )
     await user.click(screen.getByRole('button', { name: 'Open issues menu' }))
     expect(await screen.findByRole('dialog', { name: 'Issues menu' })).toBeInTheDocument()
 
-    await act(async () => routerMock.push('/project/default/issues?q=function'))
+    await act(async () => {
+      await router.navigate({ href: '/project/default/issues?q=function' })
+    })
     expect(screen.getByRole('dialog', { name: 'Issues menu' })).toBeInTheDocument()
 
-    await act(async () => routerMock.push('/project/default/issues'))
+    await act(async () => {
+      await router.navigate({ href: '/project/default/issues' })
+    })
     expect(screen.getByRole('dialog', { name: 'Issues menu' })).toBeInTheDocument()
 
-    await act(async () => routerMock.push('/project/default/issues/function_search_path_mutable'))
+    await act(async () => {
+      await router.navigate({ href: '/project/default/issues/function_search_path_mutable' })
+    })
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Issues menu' })).not.toBeInTheDocument()
     )

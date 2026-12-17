@@ -3,14 +3,14 @@ title: 'Restore a Platform Project to Self-Hosted'
 description: 'Restore your database from the Supabase platform to a self-hosted instance.'
 ---
 
-This guide walks you through restoring your database from a Supabase platform project to a [self-hosted Docker instance](/docs/guides/self-hosting/docker). Transferring storage objects or redeploying edge functions is not covered here.
+This guide walks you through restoring your database from a Supabase platform project to a [self-hosted Docker instance](/docs/guides/self-hosting/docker). Transferring storage objects or redeploying [edge functions](/docs/guides/functions) is not covered here.
 
 ## Before you begin
 
 You need:
 
 - A new self-hosted Supabase instance ([Docker setup guide](/docs/guides/self-hosting/docker))
-- [Supabase CLI](/docs/guides/local-development/cli/getting-started) installed (or use `npx supabase`)
+- [Supabase CLI](/docs/guides/local-development/cli/getting-started) 3.6.0 or later installed (or use `npx supabase`)
 - [Docker Desktop](https://docs.docker.com/get-started/get-docker/) installed (required by the CLI)
 - `psql` installed ([official installation guide](https://www.postgresql.org/download/))
 - Your Supabase database passwords (for platform and self-hosted)
@@ -32,10 +32,13 @@ supabase db dump --remote="[CONNECTION_STRING]" -f schema.sql
 ```
 
 ```sh
-supabase db dump --remote="[CONNECTION_STRING]" -f data.sql --use-copy --data-only
+supabase db dump --remote="[CONNECTION_STRING]" -f data.sql --use-copy --data-only \
+  -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
 ```
 
-This produces SQL files that are compatible across Postgres versions.
+This produces SQL files that are compatible across Postgres versions. The `-x` flags exclude the Storage tables for vector buckets and analytics buckets, which self-hosted Supabase doesn't support.
+
+`data.sql` contains your users' password hashes, MFA factor secrets, and active refresh tokens. Store the dump files securely, and delete them after the restore.
 
 <Admonition type="note">
 
@@ -48,6 +51,24 @@ Using `supabase db dump` executes `pg_dump` under the hood but applies Supabase-
 Before restoring, check the following on your self-hosted instance:
 
 - **Extensions**: Enable any non-default extensions your Supabase project uses. You can check which extensions are active by querying `select * from pg_extension;` on your managed database (or check Database Extensions in Dashboard).
+- **Default privileges**: Reset the default privileges of the `public` schema, so that restored tables, sequences, and functions get only the grants of your platform project.
+
+Your self-hosted instance may grant the `anon`, `authenticated`, and `service_role` roles more privileges on new tables, sequences, and functions in `public` than your platform project does. The self-hosted defaults depend on when you installed your instance. The platform defaults depend on when you created the project and on its Data API settings. The dump only adds the grants of your platform project. When the self-hosted defaults are broader, each restored object also keeps the self-hosted grants, and a table or function that the Data API didn't expose on the platform can become reachable.
+
+Save the following statements as `privileges.sql`. The restore command runs this file before the dump files:
+
+```sql
+alter default privileges for role postgres in schema public
+  revoke all on tables from anon, authenticated, service_role;
+
+alter default privileges for role postgres in schema public
+  revoke all on sequences from anon, authenticated, service_role;
+
+alter default privileges for role postgres in schema public
+  revoke all on functions from anon, authenticated, service_role;
+```
+
+The schema dump then sets the default privileges of your platform project, so the reset is safe when the defaults already match. For more information about default privileges, see [Securing your API](/docs/guides/api/securing-your-api#default-privileges).
 
 ## Step 4: Restore to your self-hosted database
 
@@ -67,6 +88,7 @@ Run `psql` to restore:
 psql \
   --single-transaction \
   --variable ON_ERROR_STOP=1 \
+  --file privileges.sql \
   --file roles.sql \
   --file schema.sql \
   --command 'SET session_replication_role = replica' \
@@ -93,36 +115,114 @@ SELECT count(*) FROM auth.users;
 
 -- Check extensions
 SELECT * FROM pg_extension;
+
+-- Check default privileges and grants in the public schema
+\ddp public
+\dp public.*
 ```
+
+Run `\ddp public` and `\dp public.*` against your platform database as well, and compare the output. After a correct restore, the privileges of the `anon`, `authenticated`, and `service_role` roles are the same on both databases.
 
 ## What's included in the restore and what's not
 
-The database dump includes your schema, data, roles, RLS policies, [database functions](/docs/guides/database/functions), triggers, and `auth.users`. However, several things require separate configuration on your self-hosted instance:
+The database dump includes your roles, your own schemas such as `public` with their tables, data, RLS policies, [database functions](/docs/guides/database/functions), and triggers, and the data in the `auth` and `storage` schemas, including `auth.users`.
 
-| Requires manual setup                       | How to configure                                  |
-| ------------------------------------------- | ------------------------------------------------- |
-| JWT secrets and API keys                    | Generate new ones and update `.env`               |
-| Auth provider settings (OAuth, Apple, etc.) | Configure `GOTRUE_EXTERNAL_*` variables in `.env` |
-| Edge functions                              | Manually copy to your self-hosted instance        |
-| Storage objects                             | Transfer separately (not covered in this guide)   |
-| SMTP / email settings                       | Configure `SMTP_*` variables in `.env`            |
-| Custom domains and DNS                      | Point your DNS to the self-hosted server          |
+The dump leaves out the definitions of the schemas that Supabase maintains, such as `auth`, `storage`, `cron`, and `vault`. Policies and triggers that you added to tables in `auth` and `storage`, cron jobs, and Vault secrets aren't restored, and the restore doesn't report them as missing.
+
+The following table lists what requires separate configuration on your self-hosted instance:
+
+| Requires manual setup                                | How to configure                                                                                    |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| JWT secrets and API keys                             | Generate new ones and update `.env`                                                                 |
+| Auth provider settings (OAuth, Apple, etc.)          | Configure in both `.env` and `docker-compose.yml`                                                   |
+| Edge functions                                       | Manually copy to your self-hosted instance                                                          |
+| Storage objects                                      | Transfer separately (not covered in this guide)                                                     |
+| Policies and triggers on `auth` and `storage` tables | [Restore them from a separate dump](#restore-policies-and-triggers-in-the-auth-and-storage-schemas) |
+| Cron jobs                                            | [Schedule them again](#restore-cron-jobs)                                                           |
+| Vault secrets                                        | Create them again on your self-hosted instance                                                      |
+| SMTP / email settings                                | Configure `SMTP_*` variables in `.env`                                                              |
+| Custom domains and DNS                               | Point your DNS to the self-hosted server                                                            |
+
+### Restore policies and triggers in the Auth and Storage schemas
+
+The schema dump excludes the `auth` and `storage` schemas, so the policies and triggers that you added to their tables are missing after the restore. For example, without your policies on `storage.objects`, Storage denies the requests that those policies allowed. Without your trigger on `auth.users`, a new user doesn't get the row that the trigger creates.
+
+1. Dump the definitions of both schemas from your platform database:
+
+   ```sh
+   supabase db dump --remote="[CONNECTION_STRING]" -f auth_storage.sql --schema auth,storage
+   ```
+
+2. Extract the policies, and the triggers that call your own functions, into `custom.sql`:
+
+   ```sh
+   awk -v RS= '
+     /^CREATE (POLICY|OR REPLACE TRIGGER|CONSTRAINT TRIGGER) / &&
+     !/EXECUTE FUNCTION "(auth|storage)"\./ { print $0 "\n" }
+   ' auth_storage.sql > custom.sql
+   ```
+
+3. Review `custom.sql`, and then apply it to your self-hosted database:
+
+   ```sh
+   psql \
+     --single-transaction \
+     --variable ON_ERROR_STOP=1 \
+     --file custom.sql \
+     --dbname "postgres://postgres.your-tenant-id:[POSTGRES_PASSWORD]@[your-domain]:5432/postgres"
+   ```
+
+Don't apply `auth_storage.sql` itself. The Auth and Storage services create and migrate the tables and functions in these schemas.
+
+### Restore cron jobs
+
+The dump excludes the `cron` schema, so the jobs that you scheduled with [Cron](/docs/guides/cron) don't exist on your self-hosted instance.
+
+1. Generate a `cron.schedule()` statement for each job on your platform database:
+
+   ```sh
+   psql --tuples-only --no-align --dbname "[CONNECTION_STRING]" --command "
+     select format(
+       case when active then 'select %s;'
+         else 'select cron.alter_job(%s, active := false);' end,
+       case when jobname is null
+         then format('cron.schedule(%L, %L)', schedule, command)
+         else format('cron.schedule(%L, %L, %L)', jobname, schedule, command) end
+     )
+     from cron.job" > cron.sql
+   ```
+
+2. Apply `cron.sql` to your self-hosted database:
+
+   ```sh
+   psql --file cron.sql --dbname "postgres://postgres.your-tenant-id:[POSTGRES_PASSWORD]@[your-domain]:5432/postgres"
+   ```
+
+An active job runs on its schedule from the moment you create it, and a job that is inactive on your platform project stays inactive. Apply `cron.sql` when you want the jobs to start running on your self-hosted instance.
 
 ## Auth considerations
 
 Your `auth.users` table and related data are included in the database dump, so user accounts are preserved. However:
 
-- **JWT secrets differ** between your platform and self-hosted instances. Existing tokens issued by the platform project will not be valid. Users will need to re-authenticate.
-- **Social sign-in providers**, such as Apple, Google, and GitHub, need to be configured in your self-hosted `.env` file. Set the relevant `GOTRUE_EXTERNAL_*` variables. See the Auth repository [README](https://github.com/supabase/auth) for all available options.
+- **JWT secrets differ** between your platform and self-hosted instances. Access tokens issued by the platform project aren't valid on your self-hosted instance.
+- **Sessions are restored** with the data dump, including their refresh tokens. A client that holds a refresh token issued by the platform project can exchange it for a new session on your self-hosted instance, so the restore doesn't sign users out. Passwords and MFA factors also keep working. To require every user to sign in again, delete the restored sessions before you open your self-hosted instance to users:
+
+  ```sql
+  delete from auth.sessions;
+  ```
+
+  Deleting a session also deletes its refresh tokens.
+
+- **Social sign-in providers**, such as Apple, Google, and GitHub, need to be configured on your self-hosted instance. Set the provider variables in `.env` and pass them to the `auth` service as `GOTRUE_EXTERNAL_*` variables in `docker-compose.yml`. A `GOTRUE_EXTERNAL_*` variable that is set only in `.env` doesn't reach the Auth service. See [Configure social sign-in (OAuth) providers](/docs/guides/self-hosting/self-hosted-oauth) for the steps, and the Auth repository [README](https://github.com/supabase/auth) for all available options.
 - **Redirect URLs** in your OAuth provider consoles (Apple Developer, Google Cloud Console, etc.) must be updated to point to your self-hosted hostname instead of `*.supabase.co`.
 
 ## Postgres version compatibility
 
-Managed Supabase may run a newer Postgres version (Postgres 17) than the self-hosted Docker image (currently it's Postgres 15 by default). The `supabase db dump` command produces plain SQL files that work across major Postgres versions.
+The self-hosted Docker setup uses Postgres 17 by default. If your self-hosted deployment still runs Postgres 15 with the `docker-compose.pg15.yml` override, managed Supabase may run a newer Postgres version (Postgres 17). The `supabase db dump` command produces plain SQL files that work across major Postgres versions.
 
 <Admonition type="note">
 
-If your managed project runs Postgres 17, consider starting your self-hosted deployment with Postgres 17 as well. See the [Postgres 17 guide](/docs/guides/self-hosting/postgres-upgrade-17) for setup instructions.
+If your managed project runs Postgres 17, consider restoring to a self-hosted deployment that also runs Postgres 17. A new deployment uses it by default. To upgrade a Postgres 15 deployment, see the [Postgres 17 guide](/docs/guides/self-hosting/postgres-upgrade-17).
 
 </Admonition>
 
@@ -136,19 +236,19 @@ Keep in mind:
 
 ### Version mismatches between platform and self-hosted
 
-The platform may run a newer Postgres version (17 vs 15) and newer Auth service versions than self-hosted. The data dump can contain settings, tables, or columns that don't exist on your new self-hosted instance.
+The platform may run newer Auth service versions than self-hosted, and a newer Postgres version (17 vs 15) if your deployment uses the `docker-compose.pg15.yml` override. The data dump can contain settings, tables, or columns that don't exist on your new self-hosted instance.
 
 **Common issues in `data.sql`:**
 
 - `SET transaction_timeout = 0` - a Postgres 17-only setting that fails on Postgres 15
-- `COPY` statements for tables that don't exist on self-hosted (e.g., `auth.oauth_clients`, `storage.buckets_vectors`, `storage.vector_indexes`)
+- `COPY` statements for tables that don't exist on self-hosted (e.g., `auth.oauth_clients`)
 - `COPY` statements with columns added in newer Auth versions (e.g., `auth.flow_state` with `oauth_client_state_id`, `linking_target_id`)
 
 **Workaround:** Edit `data.sql` before restoring:
 
 ```sh
-# Comment out PG17-only transaction_timeout
-sed -i 's/^SET transaction_timeout/-- &/' data.sql
+# Comment out PG17-only transaction_timeout (keeps the original as data.sql.bak)
+sed -i.bak 's/^SET transaction_timeout/-- &/' data.sql
 ```
 
 For missing tables or column mismatches, comment out the relevant `COPY ... FROM stdin;` line and its corresponding `\.` terminator. Run the restore without `--single-transaction` first to identify all failures, then fix them and run the final restore with `--single-transaction`.

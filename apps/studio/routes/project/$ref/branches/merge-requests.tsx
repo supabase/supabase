@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { partition } from 'lodash'
 import { ArrowRightIcon, GitMergeIcon, MoreVerticalIcon, ShieldIcon, XIcon } from 'lucide-react'
 import { PropsWithChildren } from 'react'
@@ -15,6 +14,16 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from 'ui'
+import { PageContainer } from 'ui-patterns/PageContainer'
+import {
+  PageHeader,
+  PageHeaderAside,
+  PageHeaderDescription,
+  PageHeaderMeta,
+  PageHeaderSummary,
+  PageHeaderTitle,
+} from 'ui-patterns/PageHeader'
+import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import {
@@ -23,8 +32,6 @@ import {
 } from '@/components/interfaces/BranchManagement/BranchPanels'
 import { BranchSelector } from '@/components/interfaces/BranchManagement/BranchSelector'
 import { PullRequestsEmptyState } from '@/components/interfaces/BranchManagement/EmptyStates'
-import { PageLayout } from '@/components/layouts/PageLayout/PageLayout'
-import { ScaffoldContainer, ScaffoldSection } from '@/components/layouts/Scaffold'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { NoPermission } from '@/components/ui/NoPermission'
@@ -52,7 +59,7 @@ function MergeRequestsRoute() {
 
 function MergeRequestsPage() {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: selectedOrg } = useSelectedOrganizationQuery()
 
@@ -174,9 +181,9 @@ function MergeRequestsPage() {
   }
 
   return (
-    <ScaffoldContainer>
-      <ScaffoldSection>
-        <div className="col-span-12">
+    <PageContainer>
+      <PageSection>
+        <PageSectionContent>
           <div className="space-y-4">
             {branchesGrant.status === 'denied' && (
               <NoPermission resourceText="view this project's branches" />
@@ -329,15 +336,15 @@ function MergeRequestsPage() {
               </>
             )}
           </div>
-        </div>
-      </ScaffoldSection>
-    </ScaffoldContainer>
+        </PageSectionContent>
+      </PageSection>
+    </PageContainer>
   )
 }
 
 const MergeRequestsPageWrapper = ({ children }: PropsWithChildren<{}>) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const { data: project } = useSelectedProjectQuery()
 
   const isBranch = project?.parent_project_ref !== undefined
@@ -397,22 +404,29 @@ const MergeRequestsPageWrapper = ({ children }: PropsWithChildren<{}>) => {
   }
 
   return (
-    <PageLayout
-      title="Merge requests"
-      subtitle="Review and merge changes from one branch into another"
-      primaryActions={
-        canListBranches && (
-          <BranchSelector
-            branches={previewBranches}
-            onBranchSelected={handleMarkBranchForReview}
-            disabled={!projectRef || updateBranchGrant.status !== 'granted'}
-            isUpdating={isUpdating}
-          />
-        )
-      }
-      secondaryActions={<DocsButton href={`${DOCS_URL}/guides/platform/branching`} />}
-    >
+    <>
+      <PageHeader>
+        <PageHeaderMeta>
+          <PageHeaderSummary>
+            <PageHeaderTitle>Merge requests</PageHeaderTitle>
+            <PageHeaderDescription>
+              Review and merge changes from one branch into another
+            </PageHeaderDescription>
+          </PageHeaderSummary>
+          <PageHeaderAside>
+            <DocsButton href={`${DOCS_URL}/guides/platform/branching`} />
+            {canListBranches && (
+              <BranchSelector
+                branches={previewBranches}
+                onBranchSelected={handleMarkBranchForReview}
+                disabled={!projectRef || updateBranchGrant.status !== 'granted'}
+                isUpdating={isUpdating}
+              />
+            )}
+          </PageHeaderAside>
+        </PageHeaderMeta>
+      </PageHeader>
       {children}
-    </PageLayout>
+    </>
   )
 }

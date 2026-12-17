@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { ExternalLinkIcon, RefreshCwIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui'
@@ -37,7 +36,7 @@ export const Route = createFileRoute('/project/$ref/compute/')({
 })
 
 function ComputePage() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const [isDeployInstructionsOpen, setIsDeployInstructionsOpen] = useState(false)
   const [isManuallyRefreshing, setIsManuallyRefreshing] = useState(false)
   const {
@@ -61,7 +60,7 @@ function ComputePage() {
 
   return (
     <div className="w-full min-h-full flex flex-col items-stretch">
-      <PageHeader size="large">
+      <PageHeader size="default">
         <PageHeaderMeta>
           <PageHeaderSummary>
             <PageHeaderTitle>{PRODUCT_NAME}</PageHeaderTitle>
@@ -72,7 +71,7 @@ function ComputePage() {
         </PageHeaderMeta>
       </PageHeader>
 
-      <PageContainer size="large">
+      <PageContainer size="default">
         <PageSection>
           <PageSectionContent className="flex flex-col gap-y-8">
             <AlphaNotice
@@ -121,7 +120,7 @@ function ComputePage() {
             {isSuccess && instances.length === 0 && (
               <ComputeEmptyState onDeploy={() => setIsDeployInstructionsOpen(true)} />
             )}
-            {isSuccess && instances.length > 0 && ref && (
+            {isSuccess && instances.length > 0 && (
               <ComputeList
                 projectRef={ref}
                 instances={instances}

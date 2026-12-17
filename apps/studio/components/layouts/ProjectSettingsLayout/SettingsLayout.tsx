@@ -1,11 +1,12 @@
-import { useRouter } from 'next/router'
 import type { PropsWithChildren } from 'react'
 
 import { ProjectLayout } from '../ProjectLayout'
 import { useGenerateSettingsMenu } from './SettingsMenu.utils'
 import { ProductMenu } from '@/components/ui/ProductMenu'
 import { ProductMenuShortcuts } from '@/components/ui/ProductMenu/ProductMenuShortcuts'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { withAuth } from '@/hooks/misc/withAuth'
+import { useScrollToHash } from '@/hooks/ui/useScrollToHash'
 
 /**
  * Menu-only component for the settings section. Used by the desktop sidebar and by the
@@ -13,11 +14,11 @@ import { withAuth } from '@/hooks/misc/withAuth'
  * in the mobile sheet does not overwrite registerOpenMenu and break the menu button.
  */
 export const SettingsProductMenu = () => {
-  const router = useRouter()
+  const routePattern = useRoutePattern()
 
-  const page = router.pathname.includes('billing')
-    ? router.pathname.split('/')[5]
-    : router.pathname.split('/')[4]
+  const page = routePattern.includes('billing')
+    ? routePattern.split('/')[5]
+    : routePattern.split('/')[4]
 
   const menu = useGenerateSettingsMenu()
 
@@ -34,6 +35,8 @@ interface SettingsLayoutProps {
 }
 
 export const SettingsLayout = ({ title, children }: PropsWithChildren<SettingsLayoutProps>) => {
+  useScrollToHash()
+
   return (
     <ProjectLayout
       isBlocking={false}

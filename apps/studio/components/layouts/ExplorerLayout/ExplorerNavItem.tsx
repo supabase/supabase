@@ -1,9 +1,9 @@
 import { MessageSquareIcon, NotebookTextIcon, TrashIcon } from 'lucide-react'
-import Link from 'next/link'
 import { type CSSProperties } from 'react'
 import { cn, ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from 'ui'
 
 import { rowClassName } from './ExplorerLayout.constants'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 interface ExplorerNavItemProps {
   href: string
@@ -29,7 +29,7 @@ export const ExplorerNavItem = ({
   return (
     <ContextMenu modal={false}>
       <ContextMenuTrigger asChild>
-        <Link
+        <DynamicLink
           href={href}
           className={rowClassName(isActive)}
           style={style}
@@ -47,7 +47,7 @@ export const ExplorerNavItem = ({
           {!!description && (
             <span className="shrink-0 text-xs text-foreground-lighter">{description}</span>
           )}
-        </Link>
+        </DynamicLink>
       </ContextMenuTrigger>
       <ContextMenuContent>
         <ContextMenuItem className="gap-x-2" onSelect={onSelectDelete}>

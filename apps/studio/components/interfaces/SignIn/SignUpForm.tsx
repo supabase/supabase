@@ -1,8 +1,8 @@
 import HCaptcha from '@hcaptcha/react-hcaptcha'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useParams } from 'common'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useRouter } from 'next/router'
 import { parseAsString, useQueryStates } from 'nuqs'
 import { useRef, useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
@@ -17,6 +17,7 @@ import { useSignUpMutation } from '@/data/misc/signup-mutation'
 import { BASE_PATH } from '@/lib/constants'
 import { buildSignUpReturnPath } from '@/lib/gotrue'
 import { classifyApiError, classifyValidationError } from '@/lib/telemetry/funnel-errors'
+import { useTrack } from '@/lib/telemetry/track'
 import { useTrackFunnelError } from '@/lib/telemetry/use-track-funnel-error'
 
 const schema = z.object({
@@ -49,7 +50,7 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [passwordHidden, setPasswordHidden] = useState(true)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
-  const router = useRouter()
+  const { returnTo } = useParams()
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { email: '', password: '' },
@@ -61,6 +62,7 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
     organization_slug: parseAsString.withDefault(''),
   })
 
+  const track = useTrack()
   const trackFunnelError = useTrackFunnelError()
 
   const { mutate: signup, isPending: isSigningUp } = useSignUpMutation({
@@ -103,7 +105,6 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
       redirectTo = `${redirectUrlBase}/authorize?${authorizeParams.toString()}`
     } else {
       // Build the post-verification return path from returnTo and other query params.
-      const { returnTo } = router.query
       const fullPath = buildSignUpReturnPath(returnTo)
       const fullRedirectUrl = `${redirectUrlBase}${fullPath}`
       redirectTo = fullRedirectUrl
@@ -150,9 +151,12 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
             id={formId}
             method="POST"
             className="flex flex-col gap-4"
-            onSubmit={form.handleSubmit(onSubmit, (errors) =>
-              trackFunnelError('signup', classifyValidationError('signup', errors), 'form')
-            )}
+            onSubmit={(e) => {
+              track('sign_up_submitted', { category: 'account', method: 'email' })
+              return form.handleSubmit(onSubmit, (errors) =>
+                trackFunnelError('signup', classifyValidationError('signup', errors), 'form')
+              )(e)
+            }}
           >
             <FormField
               key="email"

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { AiIconAnimation, Button, Card, cn } from 'ui'
 
 import { SuspensionNotice } from '../../Settings/SuspensionNotice'
@@ -62,7 +62,9 @@ export const EmptyRealtime = ({ projectRef }: { projectRef: string }) => {
               Send messages to a channel from your client application or database via triggers.
             </p>
             <Button className="w-full">
-              <Link href={`/project/${projectRef}/database/triggers`}>Create a trigger</Link>
+              <Link to="/project/$ref/database/triggers" params={{ ref: projectRef }}>
+                Create a trigger
+              </Link>
             </Button>
           </div>
 
@@ -81,7 +83,9 @@ export const EmptyRealtime = ({ projectRef }: { projectRef: string }) => {
               Set up Row Level Security policies to control who can see messages within a channel
             </p>
             <Button>
-              <Link href={`/project/${projectRef}/realtime/policies`}>Write a policy</Link>
+              <Link to="/project/$ref/realtime/policies" params={{ ref: projectRef }}>
+                Write a policy
+              </Link>
             </Button>
           </div>
 

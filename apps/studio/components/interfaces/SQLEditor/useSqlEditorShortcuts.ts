@@ -1,17 +1,19 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { useRouter } from 'next/router'
 import { useCallback, useEffect } from 'react'
 
 import { resolveDiffKeyAction } from './SQLEditor.utils'
 import { useSQLEditorContext } from './SQLEditorContext'
 import { detectOS } from '@/lib/helpers'
+import { navigateToUrl } from '@/lib/navigation'
+import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
 type UseSqlEditorShortcutsArgs = {
   isDiffOpen: boolean
   isPromptOpen: boolean
-  prettifyQuery: () => void
+  prettifyQuery: () => Promise<boolean>
   acceptAiHandler: () => void
   discardAiHandler: () => void
   resetPrompt: () => void
@@ -31,17 +33,18 @@ export function useSqlEditorShortcuts({
   resetPrompt,
 }: UseSqlEditorShortcutsArgs) {
   const os = detectOS()
-  const router = useRouter()
+  const navigate = useNavigate()
   const { ref } = useParams()
   const { editor, refocusEditor } = useSQLEditorContext()
+  const track = useTrack()
 
   const openNewSnippet = useCallback(() => {
     if (!ref) return
     // skip=true bypasses the "load last visited snippet" redirect on /sql/new.
     // Without it, the effect in routes/project/$ref/sql/$id.tsx bounces back
     // to the previous snippet.
-    router.push(`/project/${ref}/sql/new?skip=true`)
-  }, [ref, router])
+    void navigateToUrl(navigate, `/project/${ref}/sql/new?skip=true`)
+  }, [navigate, ref])
 
   useShortcut(SHORTCUT_IDS.SQL_EDITOR_FOCUS_EDITOR, refocusEditor, {
     registerInCommandMenu: true,
@@ -51,7 +54,13 @@ export function useSqlEditorShortcuts({
     registerInCommandMenu: true,
   })
 
-  useShortcut(SHORTCUT_IDS.SQL_EDITOR_FORMAT, prettifyQuery, {
+  const prettifyFromShortcut = useCallback(async () => {
+    if (await prettifyQuery()) {
+      track('sql_editor_prettify_clicked', { trigger: 'shortcut' })
+    }
+  }, [prettifyQuery, track])
+
+  useShortcut(SHORTCUT_IDS.SQL_EDITOR_FORMAT, prettifyFromShortcut, {
     registerInCommandMenu: true,
   })
 

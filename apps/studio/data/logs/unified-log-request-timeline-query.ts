@@ -55,6 +55,9 @@ async function getUnifiedLogRequestTimeline(
   let ids = getRequestCorrelationIds(
     root ? [{ source: root.source, attributes: root.log_attributes }] : []
   )
+  // Correlation keys are omitted from the list query's metadata for some sources (gateway, auth),
+  // so the selected log's own trace ID can only be resolved from this full attributes lookup.
+  const ownTraceId = ids.traceIds[0]
   let rows: z.infer<typeof timelineRowSchema>[] = []
 
   for (let lookup = 0; lookup < MAX_LOOKUPS; lookup++) {
@@ -82,7 +85,7 @@ async function getUnifiedLogRequestTimeline(
 
   const logs = rows.map((row) => ({ ...mapUnifiedLogRow(row), metadata: row.metadata ?? null }))
 
-  return { requestIds: ids.requestIds, executionIds: ids.executionIds, logs }
+  return { requestIds: ids.requestIds, executionIds: ids.executionIds, logs, ownTraceId }
 }
 
 export type UnifiedLogRequestTimelineData = Awaited<ReturnType<typeof getUnifiedLogRequestTimeline>>

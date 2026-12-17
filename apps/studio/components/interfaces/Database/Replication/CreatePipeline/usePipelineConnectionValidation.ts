@@ -11,16 +11,18 @@ import type { ValidationFailure } from '@/data/replication/validate-destination-
 
 export const usePipelineConnectionValidation = ({
   projectRef,
+  clusterId,
   type,
   form,
 }: {
   projectRef?: string
+  clusterId?: string
   type: Parameters<typeof getConnectionFieldNames>[0]
   form: UseFormReturn<DestinationPanelSchemaType>
 }) => {
   const names = getConnectionFieldNames(type)
   const values = useWatch({ control: form.control, name: names })
-  const snapshot = JSON.stringify([type, ...values])
+  const snapshot = JSON.stringify([clusterId, type, ...values])
   const currentSnapshotRef = useRef(snapshot)
   const [result, setResult] = useState<{
     snapshot: string
@@ -51,7 +53,7 @@ export const usePipelineConnectionValidation = ({
     setIsValidating(true)
     setResult(undefined)
     try {
-      const { validation_failures: failures } = await validateDestination({ data })
+      const { validation_failures: failures } = await validateDestination({ data, clusterId })
       if (currentSnapshotRef.current !== snapshot) return false
       const verified = !failures.some((failure) => failure.failure_type === 'critical')
       setResult({ snapshot, type, failures, verified })

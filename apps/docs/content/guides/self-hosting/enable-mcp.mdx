@@ -19,6 +19,10 @@ Do not allow connections to the self-hosted MCP server from the Internet. Only a
 
 </Admonition>
 
+Self-hosted Supabase serves MCP through Studio, not the standalone npm server. The npm server's `--bind-address`, `--allowed-host`, and `--http-token` options don't protect Studio's `/mcp` endpoint.
+
+Studio connects to a single project and doesn't offer account tools such as `create_project`. If your Studio version lists `get_issues`, use it to check for security and performance issues. Studio doesn't provide the interactive `show_issues` view or SQL confirmation forms. Keep manual approval enabled in your MCP client and review SQL before you run it.
+
 ## Accessing via SSH tunnel
 
 ### Step 1: Determine the local IP address that will be used to access the MCP server
@@ -83,7 +87,7 @@ Add the IP address you discovered to the Envoy configuration by editing the `/mc
   route:
     cluster: studio
     prefix_rewrite: /api/mcp
-    timeout: 30s
+    timeout: 0s
   request_headers_to_add:
     - header:
         key: X-Forwarded-Prefix

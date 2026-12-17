@@ -20,7 +20,6 @@ vi.mock('common', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return {
     ...actual,
-    useParams: () => ({ ref: 'default' }),
     get IS_PLATFORM() {
       return mockIsPlatform.value
     },
@@ -41,10 +40,6 @@ vi.mock('@/lib/constants', async (importOriginal) => {
 // tree. We only assert which branch the page picks.
 vi.mock('@/components/interfaces/Storage/VectorBuckets', () => ({
   VectorsBuckets: () => <div>vectors-buckets</div>,
-}))
-
-vi.mock('@/components/interfaces/Storage/BucketsUpgradePlan', () => ({
-  BucketsUpgradePlan: ({ type }: { type: string }) => <div>buckets-upgrade-plan-{type}</div>,
 }))
 
 const mockStorageConfig = (vectorBucketsEnabled: boolean) => {
@@ -85,12 +80,14 @@ describe('StorageVectorsPage', () => {
     mockIsPlatform.value = true
   })
 
-  test('platform + not enabled: shows upgrade plan', async () => {
+  test('platform + not enabled: shows unavailable empty state', async () => {
     mockStorageConfig(false)
 
     await renderVectorsPage()
 
-    expect(await screen.findByText('buckets-upgrade-plan-vector')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Vector buckets are unavailable for your project')
+    ).toBeInTheDocument()
     expect(screen.queryByText('vectors-buckets')).not.toBeInTheDocument()
   })
 

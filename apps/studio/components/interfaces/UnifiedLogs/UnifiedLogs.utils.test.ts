@@ -9,10 +9,12 @@ import {
   getComputeLogsAvailability,
   getEventMessageDisplay,
   getFacetValueCount,
+  getLogTypeSelection,
   getLogRowClassName,
   getLogTypeVisibility,
   getRawLogData,
   getUniqueLogRows,
+  isOfferedColumnFilter,
   isOfferedFilter,
   parseMultigresEventMessage,
   toQuerySearchParams,
@@ -482,5 +484,92 @@ describe('wrapIlikePattern', () => {
     ['fo_bar', 'fo_bar'],
   ])('wraps %s only when it has no %% or _ wildcard', (value, expected) => {
     expect(wrapIlikePattern(value)).toBe(expected)
+  })
+})
+
+describe('isOfferedColumnFilter', () => {
+  const builtIn = ['level', 'status', 'log_type']
+  const offered = ['level']
+  const orGroup = (...columns: string[]) => ({
+    group: 'or',
+    filters: columns.map((column) => ({ column, operator: '=', value: 'x' })),
+  })
+
+  it('requires built-in columns to be offered but always allows other columns', () => {
+    expect(isOfferedColumnFilter({ id: 'level', value: null }, builtIn, offered)).toBe(true)
+    expect(isOfferedColumnFilter({ id: 'status', value: null }, builtIn, offered)).toBe(false)
+    expect(isOfferedColumnFilter({ id: 'attribute.status', value: null }, builtIn, offered)).toBe(
+      true
+    )
+  })
+
+  it('offers everything when the view does not restrict filters', () => {
+    expect(isOfferedColumnFilter({ id: 'status', value: null }, builtIn)).toBe(true)
+    expect(isOfferedColumnFilter({ id: 'group.0', value: orGroup('status') }, builtIn)).toBe(true)
+  })
+
+  it('offers a group only when every column in it is offered', () => {
+    const offeredGroup = { id: 'group.0', value: orGroup('level', 'attribute.status') }
+    const mixedGroup = { id: 'group.1', value: orGroup('level', 'status') }
+    expect(isOfferedColumnFilter(offeredGroup, builtIn, offered)).toBe(true)
+    expect(isOfferedColumnFilter(mixedGroup, builtIn, offered)).toBe(false)
+  })
+})
+
+describe('getLogTypeSelection', () => {
+  const availableLogTypes = [
+    'edge',
+    'postgres',
+    'auth',
+    'storage',
+    'edge function runtime',
+    'pipelines',
+  ]
+
+  it('includes the default sources when no log type filter is set', () => {
+    expect(getLogTypeSelection({ filterValue: undefined, availableLogTypes }).checked).toEqual([
+      'edge',
+      'postgres',
+    ])
+  })
+
+  it('includes the pipeline or user sources that replace the defaults', () => {
+    expect(
+      getLogTypeSelection({ filterValue: undefined, availableLogTypes, hasPipelineFilter: true })
+        .checked
+    ).toEqual(['pipelines'])
+    expect(
+      getLogTypeSelection({ filterValue: undefined, availableLogTypes, hasUserFilter: true })
+        .checked
+    ).toEqual(['edge', 'auth'])
+  })
+
+  it('has no attributable sources for a ClickHouse pipeline and user filter together', () => {
+    expect(
+      getLogTypeSelection({
+        filterValue: undefined,
+        availableLogTypes,
+        hasPipelineFilter: true,
+        hasUserFilter: true,
+      })
+    ).toEqual({ eligible: [], checked: [] })
+  })
+
+  it('includes only the selected log types for an equals filter', () => {
+    expect(
+      getLogTypeSelection({
+        filterValue: { operator: '=', values: ['auth', 'edge'] },
+        availableLogTypes,
+      }).checked
+    ).toEqual(['edge', 'auth'])
+  })
+
+  it('includes every other log type except the runtime for a not-equals filter', () => {
+    expect(
+      getLogTypeSelection({
+        filterValue: { operator: '<>', values: ['postgres'] },
+        availableLogTypes,
+      }).checked
+    ).toEqual(['edge', 'auth', 'storage', 'pipelines'])
   })
 })

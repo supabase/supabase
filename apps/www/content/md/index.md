@@ -67,6 +67,7 @@ npx supabase login
 | Run server code                                  | https://supabase.com/docs/guides/functions.md                       |
 | Understand Free plan pausing                     | https://supabase.com/docs/guides/platform/free-project-pausing.md   |
 | Pricing and plans                                | https://supabase.com/pricing.md                                     |
+| Use the Supabase logo                            | https://supabase.com/brand.md                                       |
 
 ## Machine interfaces
 

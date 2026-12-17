@@ -3,18 +3,27 @@ import { PlusIcon, SearchIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Skeleton } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
+import { PageContainer } from 'ui-patterns/PageContainer'
+import {
+  PageHeader,
+  PageHeaderMeta,
+  PageHeaderSummary,
+  PageHeaderTitle,
+} from 'ui-patterns/PageHeader'
+import { PageSection } from 'ui-patterns/PageSection'
+import { useDebouncedCallback } from 'use-debounce'
 
 import { NoOrganizationsState } from '@/components/interfaces/Home/ProjectList/EmptyStates'
 import { OrganizationCard } from '@/components/interfaces/Organization/OrganizationCard'
-import { PageLayout } from '@/components/layouts/PageLayout/PageLayout'
-import { ScaffoldContainer, ScaffoldSection } from '@/components/layouts/Scaffold'
 import { AlertError } from '@/components/ui/AlertError'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { withAuth } from '@/hooks/misc/withAuth'
+import { onSearchInputEscape } from '@/lib/keyboard'
 import { buildStudioPageTitle } from '@/lib/page-title'
+import { useTrack } from '@/lib/telemetry/track'
 
 export const Route = createFileRoute('/_app/organizations')({
   component: Organizations,
@@ -26,14 +35,22 @@ export const Route = createFileRoute('/_app/organizations')({
 
 function Organizations() {
   return (
-    <PageLayout title="Your organizations" className="max-w-[1200px] lg:px-6 mx-auto">
+    <>
+      <PageHeader>
+        <PageHeaderMeta>
+          <PageHeaderSummary>
+            <PageHeaderTitle>Your organizations</PageHeaderTitle>
+          </PageHeaderSummary>
+        </PageHeaderMeta>
+      </PageHeader>
       <OrganizationsPageWithAuth />
-    </PageLayout>
+    </>
   )
 }
 
 function OrganizationsPage() {
   const { appTitle } = useCustomContent(['app:title'])
+  const track = useTrack()
   const [search, setSearch] = useState('')
   const pageTitle = buildStudioPageTitle({
     section: 'Organizations',
@@ -58,12 +75,22 @@ function OrganizationsPage() {
             x.name.toLowerCase().includes(searchTerm) || x.slug.toLowerCase().includes(searchTerm)
         )
 
+  const trackSearch = useDebouncedCallback((value: string) => {
+    if (value.trim().length === 0) return
+    track('org_list_search_submitted', { orgCount: filteredOrganizations.length })
+  }, 500)
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value)
+    trackSearch(value)
+  }
+
   return (
     <>
       <title>{pageTitle}</title>
       <meta name="description" content="Supabase Studio" />
-      <ScaffoldContainer>
-        <ScaffoldSection isFullWidth className="flex flex-col gap-y-4">
+      <PageContainer>
+        <PageSection className="gap-y-4 last:pb-6">
           {organizations.length > 0 && (
             <div className="flex items-center justify-between gap-x-2 md:gap-x-3">
               <Input
@@ -72,7 +99,8 @@ function OrganizationsPage() {
                 icon={<SearchIcon />}
                 className="w-full flex-1 md:w-64"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => handleSearchChange(event.target.value)}
+                onKeyDown={onSearchInputEscape(search, handleSearchChange)}
               />
 
               {organizationCreationEnabled && (
@@ -103,8 +131,8 @@ function OrganizationsPage() {
                 <OrganizationCard key={org.id} organization={org} />
               ))}
           </div>
-        </ScaffoldSection>
-      </ScaffoldContainer>
+        </PageSection>
+      </PageContainer>
     </>
   )
 }

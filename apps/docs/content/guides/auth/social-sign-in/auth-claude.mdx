@@ -1,0 +1,204 @@
+---
+id: 'auth-claude'
+title: 'Sign in with Claude'
+description: 'Let users sign in to your app with their Claude account by registering a Claude OAuth app and adding it to Supabase Auth as a custom OpenID Connect provider.'
+---
+
+Let users sign in to your app with their Claude account. When you finish, Supabase Auth creates a user from the person's Claude identity and your app receives a normal Supabase session.
+
+## Overview
+
+Claude is an OpenID Connect (OIDC) identity provider, so you add it to your project as a [custom OIDC provider](/docs/guides/auth/custom-oauth-providers) rather than a built-in one. Supabase Auth discovers Claude's endpoints from its issuer URL, runs the authorization code flow with PKCE, and reads the user's details from the signed ID token.
+
+```mermaid
+sequenceDiagram
+  accTitle: Sign in with Claude flow
+  accDescr: The app calls Supabase Auth, which redirects the user to Claude. After the user approves, Claude redirects back to Supabase Auth with a code. Supabase Auth exchanges the code for an ID token, creates or updates the user, and redirects back to the app with a session.
+  participant App as Your app
+  participant Auth as Supabase Auth
+  participant Claude
+  App->>Auth: signInWithOAuth({ provider: 'custom:claude' })
+  Auth->>Claude: Redirect to authorize
+  Claude->>Auth: Redirect to /auth/v1/callback with code
+  Auth->>Claude: Exchange code for ID token
+  Auth->>App: Redirect with Supabase session
+```
+
+<Admonition type="note">
+
+Sign in with Claude is in beta. Claude's endpoints and app review process can change during the beta. Check the [Sign in with Claude documentation](https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude) for the latest details.
+
+</Admonition>
+
+## Prerequisites
+
+Before you start, you need the following:
+
+- A Supabase project.
+- A [Claude Console](https://platform.claude.com) organization where you have the Admin role. Create the app in a Claude Console organization, not a claude.ai organization.
+
+## Find your callback URL
+
+Claude needs your project's callback URL before you create the app:
+
+1. Go to [Auth Providers](/dashboard/project/_/auth/providers) in the Supabase Dashboard and scroll to the **Custom Providers** section.
+2. Click **New Provider**.
+3. Copy the **Callback URL** at the bottom of the form. It has the form `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`.
+
+Keep the form open. You complete it after you create the Claude app.
+
+For local development with the Supabase CLI, the callback URL is `http://localhost:54321/auth/v1/callback`.
+
+## Create a Claude OAuth app
+
+Register your app in the Claude Console to get a client ID and client secret:
+
+1. Go to [OAuth apps](https://platform.claude.com/customers/oauth-apps) in the Claude Console and click **Create**.
+2. Enter your app name. Users see this name when they approve sign-in.
+3. Under **What the app can do**, choose **Sign in with Claude for individuals**.
+4. Choose a **confidential** client. Supabase Auth exchanges the code on the server, so it can keep the client secret private.
+5. Enter your Supabase callback URL as the redirect URI. It must match exactly.
+6. Accept the [Linked Identity Terms](https://www.anthropic.com/legal/linked-identity-terms) and finish creating the app.
+7. Copy the **client ID** from the app page. It starts with `clid_`.
+8. On the **Client authentication** tab, click **Create client secret** and copy the secret. The Console shows it only once.
+
+To add more redirect URIs later, such as your local development URL, go to the app's **Settings** tab.
+
+## Add Claude to Supabase Auth
+
+Create the custom provider with Claude's issuer URL and your app credentials.
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="dashboard"
+  queryGroup="setup-method"
+>
+<TabPanel id="dashboard" label="Dashboard">
+
+In the **New Provider** form you opened earlier:
+
+1. Enter `claude` as the **Provider Identifier**. The Dashboard adds the `custom:` prefix, so the full identifier is `custom:claude`.
+2. Enter `Claude` as the **Display Name**.
+3. Under **Configuration Method**, select **Auto-discovery (Recommended)**.
+4. Enter `https://identity.anthropic.com/users` as the **Issuer URL**.
+5. Paste your Claude **Client ID** and **Client Secret**.
+6. Enter `openid, email, profile` as the **Scopes**.
+7. Click **Create and enable provider**.
+
+</TabPanel>
+<TabPanel id="js" label="JavaScript">
+
+Run this on a server with your project's secret key. The admin API isn't safe to call from a browser.
+
+```js
+const { data, error } = await supabase.auth.admin.customProviders.createProvider({
+  provider_type: 'oidc',
+  identifier: 'custom:claude',
+  name: 'Claude',
+  client_id: 'YOUR_CLAUDE_CLIENT_ID',
+  client_secret: 'YOUR_CLAUDE_CLIENT_SECRET',
+  issuer: 'https://identity.anthropic.com/users',
+  scopes: ['openid', 'email', 'profile'],
+})
+```
+
+</TabPanel>
+</Tabs>
+
+The `email` scope adds the user's email address to the ID token, and the `profile` scope adds their name.
+
+## Add sign-in code to your app
+
+Call `signInWithOAuth()` with `custom:claude` as the provider:
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="js"
+  queryGroup="language"
+>
+<TabPanel id="js" label="JavaScript">
+
+<$Partial path="create_client_snippet.mdx" />
+
+```js
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+
+// ---cut---
+async function signInWithClaude() {
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'custom:claude',
+  })
+}
+```
+
+</TabPanel>
+<TabPanel id="flutter" label="Flutter">
+
+```dart
+Future<void> signInWithClaude() async {
+  await supabase.auth.signInWithOAuth(
+    OAuthProvider('custom:claude'),
+  );
+}
+```
+
+</TabPanel>
+<TabPanel id="swift" label="Swift">
+
+```swift
+try await supabase.auth.signInWithOAuth(
+  provider: "custom:claude",
+  redirectTo: URL(string: "my-custom-scheme://my-app-host")
+)
+```
+
+</TabPanel>
+<TabPanel id="kotlin" label="Kotlin">
+
+```kotlin
+supabase.auth.signInWith(CustomProvider("custom:claude"))
+```
+
+</TabPanel>
+</Tabs>
+
+Claude sets rules for how its name and logo appear in your app. Label the button with one of the approved phrases, such as **Sign in with Claude** or **Continue with Claude**, and use the HTML, CSS, and logo from Claude's [button guidelines](https://platform.claude.com/docs/en/manage-claude/oauth-apps/buttons). You can change only the button's size and its light or dark style.
+
+## Verify
+
+To confirm sign-in works, sign in with a test user:
+
+1. In the Claude Console, open your app's **Settings** tab and add your Claude account as a test user. Until the app is published, only test users can sign in.
+2. Click your sign-in button and approve the request on Claude.
+3. Go to [Users](/dashboard/project/_/auth/users) in the Dashboard and check that a user with the `custom:claude` provider appears.
+
+## Publish your Claude app
+
+A new Claude app is in testing mode. To let any Claude user sign in, click **Submit for review** in the Claude Console. Claude asks you to prove you own your domain with a DNS TXT record, then reviews the app. If only members of your own Claude organization need to sign in, set **Who can link** to your organization instead. That doesn't require review.
+
+Each Claude app gives the same person a different user ID, so use one Claude app for your production project. Switching apps later creates new Supabase identities for existing users.
+
+## Email verification
+
+Claude includes `email_verified` in the ID token only when it has verified the address. When the claim is missing, Supabase Auth treats the email as unverified. With **Confirm email** turned on, Supabase Auth sends a confirmation email to new users who have unverified addresses, and they must confirm before they can sign in. Claude can also return Apple relay addresses for users who signed up to Claude with Apple.
+
+## Next steps
+
+To keep going, use these pages:
+
+- [Custom OAuth/OIDC providers](/docs/guides/auth/custom-oauth-providers): update, rotate the secret, or turn off the Claude provider.
+- [Identity linking](/docs/guides/auth/auth-identity-linking): let existing users connect their Claude account.
+- [Server-side Auth](/docs/guides/auth/server-side): add the callback route for server-rendered apps.
+
+## Related resources
+
+To read more about Sign in with Claude, see these pages:
+
+- [Sign in with Claude](https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude): Claude's overview of the feature.
+- [Scopes, tokens, and claims](https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude-scopes-tokens-and-claims): every claim Claude puts in the ID token.

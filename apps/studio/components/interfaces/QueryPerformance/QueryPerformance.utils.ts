@@ -32,7 +32,7 @@ export type QueryPerformanceErrorContext = {
   projectRef?: string
   databaseIdentifier?: string
   queryPreset?: string
-  queryType?: 'hitRate' | 'metrics' | 'mainQuery' | 'slowQueriesCount' | 'supamonitor'
+  queryType?: 'hitRate' | 'metrics' | 'mainQuery' | 'slowQueriesCount'
   sql?: string
   postgresVersion?: string
   databaseType?: 'primary' | 'read-replica'
