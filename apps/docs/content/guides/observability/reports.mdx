@@ -123,12 +123,12 @@ The **Swap** series only appears when the system is swapping. Swap is disk space
 
 How it helps debug issues:
 
-| Issue                          | Description                                                                                                                                                      |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Memory pressure detection      | Identify when free memory is consistently low                                                                                                                    |
-| Cache effectiveness monitoring | Monitor cache performance for query optimization                                                                                                                 |
-| Memory leak detection          | Detect inefficient memory usage patterns                                                                                                                         |
-| Swap activity monitoring       | Sustained [swap usage](/docs/guides/troubleshooting/memory-and-swap-usage-explained-aPNgm0) signals RAM is exhausted and paging to disk is degrading performance |
+| Issue                          | Description                                                                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Memory pressure detection      | Identify when free memory is consistently low                                                                                                           |
+| Cache effectiveness monitoring | Monitor cache performance for query optimization                                                                                                        |
+| Memory leak detection          | Detect inefficient memory usage patterns                                                                                                                |
+| Swap activity monitoring       | Sustained [swap usage](/kb/troubleshooting/memory-and-swap-usage-explained-aPNgm0) signals RAM is exhausted and paging to disk is degrading performance |
 
 Actions you can take:
 
@@ -239,12 +239,12 @@ How it helps debug issues:
 
 Actions you can take:
 
-| Action                                                         | Description                                               |
-| -------------------------------------------------------------- | --------------------------------------------------------- |
-| [Optimize indexing](/docs/guides/database/postgres/indexes)    | Reduce high read IOPS through better query indexing       |
-| Consider [read replicas](/docs/guides/database/replication/read-replicas)  | Distribute read-heavy workloads across multiple instances |
-| Batch write operations                                         | Reduce write IOPS by grouping database writes             |
-| [Upgrade compute size](/docs/guides/platform/compute-and-disk) | Increase IOPS limits with larger compute instances        |
+| Action                                                                    | Description                                               |
+| ------------------------------------------------------------------------- | --------------------------------------------------------- |
+| [Optimize indexing](/docs/guides/database/postgres/indexes)               | Reduce high read IOPS through better query indexing       |
+| Consider [read replicas](/docs/guides/database/replication/read-replicas) | Distribute read-heavy workloads across multiple instances |
+| Batch write operations                                                    | Reduce write IOPS by grouping database writes             |
+| [Upgrade compute size](/docs/guides/platform/compute-and-disk)            | Increase IOPS limits with larger compute instances        |
 
 ### Disk throughput
 
