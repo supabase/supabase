@@ -10,7 +10,7 @@ export async function getSessionAccessToken() {
 
   try {
     return await getAccessToken()
-  } catch (e: any) {
+  } catch (e) {
     // ignore the error
     return null
   }

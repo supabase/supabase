@@ -15,6 +15,8 @@ import {
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { EMPTY_ARR } from '@/lib/void'
+
 interface FilterPopoverProps<T, ValueType extends keyof T = keyof T> {
   title?: string
   options: T[]
@@ -57,8 +59,8 @@ interface FilterPopoverProps<T, ValueType extends keyof T = keyof T> {
 // a separate PR
 export const FilterPopover = <T extends Record<string, any>, ValueType extends keyof T = keyof T>({
   title,
-  options = [],
-  activeOptions = [],
+  options = EMPTY_ARR,
+  activeOptions = EMPTY_ARR,
   valueKey,
   labelKey,
   iconKey = 'icon',
@@ -153,8 +155,14 @@ export const FilterPopover = <T extends Record<string, any>, ValueType extends k
   })
 
   useEffect(() => {
-    if (!open) setSelectedOptions(activeOptions)
-    if (!open) setSearch('')
+    if (!open) {
+      setSelectedOptions((prev) =>
+        prev.length === activeOptions.length && prev.every((item, i) => item === activeOptions[i])
+          ? prev
+          : activeOptions
+      )
+      setSearch('')
+    }
   }, [open, activeOptions])
 
   useEffect(() => {

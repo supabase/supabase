@@ -1,12 +1,21 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { Database as DatabaseIcon } from 'icons'
-import { Loader2Icon, MinusIcon, MoreVerticalIcon, RotateCcwIcon, TrashIcon } from 'lucide-react'
-import Link from 'next/link'
+import {
+  CopyIcon,
+  Loader2Icon,
+  MinusIcon,
+  MoreVerticalIcon,
+  RotateCcwIcon,
+  TrashIcon,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { AWS_REGIONS } from 'shared-data'
+import { toast } from 'sonner'
 import {
   Badge,
   Button,
+  copyToClipboard,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -57,6 +66,8 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
 
   const regionMeta = Object.values(AWS_REGIONS).find((x) => x.code === region)
 
+  const handleCopyId = () => copyToClipboard(identifier, () => toast('Copied replica ID'))
+
   const isInTransition = useMemo(() => getIsInTransition({ status }), [status])
   const statusLabel = useMemo(() => getStatusLabel({ status }), [status])
 
@@ -68,15 +79,25 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
         </TableCell>
 
         <TableCell>
-          <div>
-            <p>Read Replica (ID: {formattedId})</p>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <p className="text-foreground-lighter w-fit">{regionMeta?.displayName}</p>
-              </TooltipTrigger>
-              <TooltipContent side="right">{regionMeta?.code}</TooltipContent>
-            </Tooltip>
-          </div>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                tabIndex={0}
+                type="button"
+                className="text-left block cursor-pointer"
+                onClick={handleCopyId}
+              >
+                Read Replica (ID: {formattedId})
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">Copy ID</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <p className="text-foreground-lighter w-fit">{regionMeta?.displayName}</p>
+            </TooltipTrigger>
+            <TooltipContent side="right">{regionMeta?.code}</TooltipContent>
+          </Tooltip>
         </TableCell>
 
         <TableCell>
@@ -109,13 +130,18 @@ export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => 
         <TableCell>
           <div className="flex items-center justify-end gap-x-2">
             <Button asChild className="relative" disabled={status === 'GOING_DOWN'}>
-              <Link href={getReadReplicaPath(ref, replica.identifier)}>View replica</Link>
+              <Link to={getReadReplicaPath(ref, replica.identifier)}>View replica</Link>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button icon={<MoreVerticalIcon />} className="w-7" />
+                <Button icon={<MoreVerticalIcon />} className="w-7" aria-label="More actions" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem className="gap-x-2" onClick={handleCopyId}>
+                  <CopyIcon size={14} />
+                  <span>Copy replica ID</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="gap-x-2"
                   disabled={status !== 'ACTIVE_HEALTHY'}

@@ -11,15 +11,6 @@ import {
 } from './tools/registry'
 import type { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 
-// Add the DatabaseExtension type import
-export type DatabaseExtension = {
-  comment: string | null
-  default_version: string
-  installed_version: string | null
-  name: string
-  schema: string | null
-}
-
 const basicToolSchema = z.custom<Tool>((value) => typeof value === 'object')
 
 const TOOL_NAMES: ReadonlySet<string> = new Set([
@@ -106,15 +97,5 @@ export function filterToolsByOptInLevel(tools: ToolSet, aiOptInLevel: AiOptInLev
         // If the tool is not allowed, provide a stub that returns a privacy message
         return [toolName, createPrivacyMessageTool(toolInstance)]
       })
-  )
-}
-
-/**
- * Drops tools that need approval. A one-shot request can't answer an approval request, so a
- * call to one ends generation without output.
- */
-export function withoutApprovalTools(tools: ToolSet): ToolSet {
-  return Object.fromEntries(
-    Object.entries(tools).filter(([, toolInstance]) => !toolInstance.needsApproval)
   )
 }

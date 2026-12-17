@@ -1,10 +1,11 @@
+import { useNavigate } from '@tanstack/react-router'
+import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ListIcon, Loader2Icon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import React, { PropsWithChildren, useEffect, useMemo, useRef, useState } from 'react'
 import { Card, cn, WarningIcon } from 'ui'
 
-import type { ChartHighlightAction } from './ChartHighlightActions'
+import type { ChartHighlightAction, UpdateDateRange } from './ChartHighlightActions'
 import type { ChartData } from './Charts.types'
 import { ComposedChart } from './ComposedChart'
 import { MultiAttribute, ThresholdZone } from './ComposedChart.utils'
@@ -15,7 +16,6 @@ import { useInfraMonitoringQueries } from '@/data/analytics/infra-monitoring-que
 import { InfraMonitoringAttribute } from '@/data/analytics/infra-monitoring-query'
 import { useProjectDailyStatsQueries } from '@/data/analytics/project-daily-stats-queries'
 import { ProjectDailyStatsAttribute } from '@/data/analytics/project-daily-stats-query'
-import type { UpdateDateRange } from '@/pages/project/[ref]/observability/database'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
 const parseChartTimestamp = (value: string) => {
@@ -93,7 +93,7 @@ const LazyChartWrapper = ({ id, children }: PropsWithChildren<{ id: string }>) =
   }, [])
 
   return (
-    <div ref={ref} id={id} className="scroll-mt-16">
+    <div ref={ref} id={id} className="flex h-full scroll-mt-16 flex-col">
       {React.cloneElement(children as React.ReactElement<{ isVisible: boolean }>, { isVisible })}
     </div>
   )
@@ -135,8 +135,8 @@ const ComposedChartHandler = ({
   syncId,
   ...otherProps
 }: PropsWithChildren<ComposedChartHandlerProps>) => {
-  const router = useRouter()
-  const { ref } = router.query
+  const navigate = useNavigate()
+  const { ref } = useParams()
 
   const state = useDatabaseSelectorStateSnapshot()
   const [chartStyle, setChartStyle] = useState<string>(defaultChartStyle)
@@ -262,22 +262,24 @@ const ComposedChartHandler = ({
         label: 'Open in Postgres Logs',
         icon: <ListIcon size={12} />,
         onSelect: ({ start, end }) => {
-          const projectRef = ref as string
-          if (!projectRef) return
+          if (!ref) return
           const its = parseChartTimestamp(start).toISOString()
           const ite = parseChartTimestamp(end).toISOString()
-          const url = `/project/${projectRef}/logs/postgres-logs?its=${its}&ite=${ite}`
-          router.push(url)
+          void navigate({
+            to: '/project/$ref/logs/postgres-logs',
+            params: { ref },
+            search: { its, ite },
+          })
         },
       },
     ]
-  }, [ref])
+  }, [ref, navigate])
 
   if (loading) {
     return (
       <Card
         className={cn(
-          'flex min-h-[280px] w-full flex-col items-center justify-center gap-y-2',
+          'flex min-h-[280px] w-full flex-1 flex-col items-center justify-center gap-y-2',
           className
         )}
       >
@@ -289,10 +291,15 @@ const ComposedChartHandler = ({
 
   if (!combinedData) {
     return (
-      <div className="flex h-64 w-full flex-col items-center justify-center gap-y-2 border border-dashed rounded-md">
+      <Card
+        className={cn(
+          'flex min-h-[280px] w-full flex-1 flex-col items-center justify-center gap-y-2 border-dashed',
+          className
+        )}
+      >
         <WarningIcon />
         <p className="text-xs text-foreground-lighter">Unable to load data for {label}</p>
-      </div>
+      </Card>
     )
   }
 
@@ -300,10 +307,10 @@ const ComposedChartHandler = ({
     <Panel
       noMargin
       noHideOverflow
-      className={cn('relative w-full', className)}
+      className={cn('relative min-h-[280px] w-full flex-1', className)}
       wrapWithLoading={false}
     >
-      <Panel.Content className="flex flex-col gap-4">
+      <Panel.Content className="flex h-full flex-col gap-4">
         <div className="absolute right-6 z-50 flex justify-between scroll-mt-16">{children}</div>
         <ComposedChart
           attributes={attributes}

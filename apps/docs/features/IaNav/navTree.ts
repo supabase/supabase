@@ -18,7 +18,13 @@ export type NavTree = {
 
 type MenuEntry = Partial<NavMenuSection>
 
-const isEnabled = (item: { enabled?: boolean }) => item.enabled !== false
+interface ListedEntry {
+  url?: string
+  enabled?: boolean
+  items?: ReadonlyArray<ListedEntry>
+}
+
+export const isEnabled = (item: { enabled?: boolean }): boolean => item.enabled !== false
 
 function isRenderable(entry: MenuEntry): boolean {
   if (!isEnabled(entry)) return false
@@ -32,9 +38,16 @@ function entryNode(entry: MenuEntry): NavTreeNode {
   return { label: entry.name ?? '', children: children.map((child) => entryNode(child)) }
 }
 
-function isMenu(value: unknown): value is NavMenuConstant {
+export function isMenu(value: unknown): value is NavMenuConstant {
   return typeof value === 'object' && value !== null && 'title' in value && 'items' in value
 }
+
+export const listsPage = (entry: ListedEntry, pathname: string): boolean =>
+  isEnabled(entry) &&
+  (entry.url === pathname || (entry.items ?? []).some((child) => listsPage(child, pathname)))
+
+export const menuListsPage = (menu: unknown, pathname: string): boolean =>
+  isMenu(menu) && isEnabled(menu) && menu.items.some((entry) => listsPage(entry, pathname))
 
 function dropdownItemNode(item: DropdownMenuItem, menus: Record<string, unknown>): NavTreeNode {
   const menu = item.level ? menus[item.level] : undefined
@@ -43,7 +56,10 @@ function dropdownItemNode(item: DropdownMenuItem, menus: Record<string, unknown>
   const entries = menu.items.filter((entry) => isRenderable(entry))
   if (entries.length <= 1) return { label: item.label, route: item.href }
 
-  const group = entries.find((entry) => entry.name === item.label && entry.items?.length)
+  const group = entries.find(
+    (entry) =>
+      entry.items?.length && (item.group ? entry.id === item.group : entry.name === item.label)
+  )
   if (group) {
     const { children } = entryNode(group)
     return { label: item.label, route: item.href, children }

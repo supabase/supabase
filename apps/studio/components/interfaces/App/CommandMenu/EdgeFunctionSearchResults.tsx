@@ -1,5 +1,3 @@
-'use client'
-
 import { useParams } from 'common'
 import { EdgeFunctions } from 'icons'
 import { Loader2Icon } from 'lucide-react'

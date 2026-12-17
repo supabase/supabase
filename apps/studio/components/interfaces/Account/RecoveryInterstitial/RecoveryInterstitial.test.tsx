@@ -25,9 +25,9 @@ async function enrollFactor() {
     },
     error: null,
   })
-  await userEvent.type(screen.getByRole('textbox', { name: 'Authenticator app name' }), 'Backup')
-  fireEvent.click(screen.getByRole('button', { name: 'Generate QR' }))
-  await screen.findByText('Verify new factor Backup')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Authenticator name' }), 'Backup')
+  fireEvent.click(screen.getByRole('button', { name: 'Generate QR code' }))
+  await screen.findByText('Verify authenticator app: Backup')
 }
 
 async function verifyFactor() {
@@ -81,6 +81,16 @@ async function confirmRegeneration() {
 }
 
 describe('RecoveryReminder', () => {
+  beforeEach(() => {
+    vi.mocked(useFlag).mockReturnValue(false)
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref',
+      response: () =>
+        HttpResponse.json<APIErrorBody>({ message: 'Project not selected' }, { status: 404 }),
+    })
+  })
+
   test('dismisses an untouched reminder only after the resolved check finishes', async () => {
     const onDismiss = vi.fn()
     const { rerender } = customRender(<RecoveryReminder gap="missing" onDismiss={onDismiss} />)
@@ -100,7 +110,6 @@ describe('RecoveryReminder', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  beforeEach(() => vi.mocked(useFlag).mockReturnValue(false))
   test('shimmers until a resolved check dismisses the untouched reminder', async () => {
     const onDismiss = vi.fn()
     const { rerender } = customRender(
@@ -165,6 +174,7 @@ describe('RecoveryReminder', () => {
       gap: 'missing',
       areCodesSaved: false,
       isFactorComplete: false,
+      isPasswordComplete: false,
     })
     fireEvent.click(screen.getByRole('button', { name: 'Generate codes' }))
     expect(onAction).toHaveBeenCalledWith('generate_codes')
@@ -182,6 +192,7 @@ describe('RecoveryReminder', () => {
       gap: 'missing',
       areCodesSaved: true,
       isFactorComplete: false,
+      isPasswordComplete: false,
     })
   })
 
@@ -194,6 +205,82 @@ describe('RecoveryReminder', () => {
     rerender(<RecoveryReminder gap="missing" onDismiss={vi.fn()} hasAuthenticatorTask={false} />)
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     await verifyFactor()
+  })
+
+  test('offers a password as a secondary task and keeps recovery codes after cancellation', async () => {
+    customRender(
+      <RecoveryReminder gap="missing" onDismiss={vi.fn()} passwordEmail="person@example.com" />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Add password' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add password' }))
+    expect(dialog.getByLabelText('Email')).toHaveValue('person@example.com')
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Add password' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Generate codes' })).toBeInTheDocument()
+  })
+
+  test('adds a password without completing the recovery-code task', async () => {
+    vi.spyOn(auth, 'updateUser').mockResolvedValue({
+      data: {
+        user: {
+          id: 'user',
+          aud: 'authenticated',
+          app_metadata: {},
+          user_metadata: {},
+          created_at: '2026-01-01T00:00:00Z',
+        },
+      },
+      error: null,
+    })
+    vi.spyOn(auth, 'signOut').mockResolvedValue({ error: null })
+    vi.spyOn(auth, 'refreshSession').mockResolvedValue({
+      data: { session: null, user: null },
+      error: null,
+    })
+    const onTaskComplete = vi.fn()
+    const onExit = vi.fn()
+    const { rerender } = customRender(
+      <RecoveryReminder
+        gap="missing"
+        onDismiss={vi.fn()}
+        passwordEmail="person@example.com"
+        onTaskComplete={onTaskComplete}
+        onExit={onExit}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Add password' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add password' }))
+    // The identities refetch can remove eligibility before the success callback runs.
+    rerender(
+      <RecoveryReminder
+        gap="missing"
+        onDismiss={vi.fn()}
+        onTaskComplete={onTaskComplete}
+        onExit={onExit}
+      />
+    )
+    fireEvent.change(dialog.getByPlaceholderText('••••••••'), {
+      target: { value: 'Str0ng!password' },
+    })
+    fireEvent.click(dialog.getByRole('button', { name: 'Add password' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText('Password added')).toBeInTheDocument()
+    expect(onTaskComplete).toHaveBeenCalledWith('password')
+    expect(screen.getByRole('button', { name: 'Generate codes' })).toBeInTheDocument()
+    expect(screen.queryByText('Recovery codes saved')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(onExit).toHaveBeenCalledWith({
+      gap: 'missing',
+      areCodesSaved: false,
+      isFactorComplete: false,
+      isPasswordComplete: true,
+    })
+  })
+
+  test('does not offer a password without an eligible OAuth account', () => {
+    customRender(<RecoveryReminder gap="missing" onDismiss={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Add password' })).not.toBeInTheDocument()
   })
 
   test('supports a codes-only task list', () => {
@@ -248,12 +335,6 @@ describe('RecoveryReminder', () => {
   })
 
   test('returns to the reminder on error and allows retry', async () => {
-    addAPIMock({
-      method: 'get',
-      path: '/platform/projects/:ref',
-      response: () =>
-        HttpResponse.json<APIErrorBody>({ message: 'Project not selected' }, { status: 404 }),
-    })
     vi.spyOn(auth.mfa.recoveryCodes, 'generate')
       .mockResolvedValueOnce({ data: null, error: new AuthError('generation failed') })
       .mockResolvedValue(response)
@@ -291,12 +372,6 @@ describe('RecoveryReminder', () => {
   })
 
   test('does not claim the account is safe when recovery checks fail', () => {
-    addAPIMock({
-      method: 'get',
-      path: '/platform/projects/:ref',
-      response: () =>
-        HttpResponse.json<APIErrorBody>({ message: 'Project not selected' }, { status: 404 }),
-    })
     customRender(<RecoveryReminder gap={null} onDismiss={vi.fn()} isError />)
     expect(screen.queryByText('You’re all set')).not.toBeInTheDocument()
     expect(

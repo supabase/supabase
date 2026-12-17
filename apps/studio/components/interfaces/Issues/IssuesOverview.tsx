@@ -1,7 +1,5 @@
 import { useFlag, useParams } from 'common'
 import { ChevronRightIcon } from 'lucide-react'
-import Link from 'next/link'
-import { cn } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import {
@@ -9,11 +7,14 @@ import {
   CATEGORY_LABELS,
   ISSUE_CATEGORIES,
   ISSUE_SEVERITIES,
-  SEVERITY_DOT_CLASSES,
   SEVERITY_LABELS,
 } from './Issues.constants'
+import { IssuesLegacyRedirect } from './IssuesLegacyRedirect'
+import { SeverityIndicator } from './SeverityIndicator'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
+import { DynamicLink } from '@/components/ui/DynamicLink'
+import type { IssueSeverity } from '@/data/issues/issue.types'
 import { useProjectIssues } from '@/data/issues/useProjectIssues'
 import { DOCS_URL } from '@/lib/constants'
 
@@ -36,6 +37,7 @@ export const IssuesOverview = () => {
 
   return (
     <div className="h-full overflow-y-auto bg-card">
+      <IssuesLegacyRedirect />
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-6 pb-16 pt-10">
         <header className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
@@ -61,7 +63,7 @@ export const IssuesOverview = () => {
                   key={severity}
                   label={SEVERITY_LABELS[severity]}
                   value={severityCounts[severity] ?? 0}
-                  dotClassName={SEVERITY_DOT_CLASSES[severity]}
+                  severity={severity}
                   href={`/project/${ref}/issues?severity=${severity}`}
                 />
               ))}
@@ -81,7 +83,7 @@ export const IssuesOverview = () => {
                     : `/project/${ref}/issues?category=${category}`
                   return (
                     <li key={category}>
-                      <Link
+                      <DynamicLink
                         href={href}
                         className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground-light hover:bg-muted hover:text-foreground"
                       >
@@ -91,7 +93,7 @@ export const IssuesOverview = () => {
                           {categoryCounts[category] ?? 0}
                         </span>
                         <ChevronRightIcon size={14} className="shrink-0 text-foreground-muted" />
-                      </Link>
+                      </DynamicLink>
                     </li>
                   )
                 })}
@@ -108,21 +110,21 @@ const StatCard = ({
   label,
   value,
   href,
-  dotClassName,
+  severity,
 }: {
   label: string
   value: number
   href: string
-  dotClassName?: string
+  severity?: IssueSeverity
 }) => (
-  <Link
+  <DynamicLink
     href={href}
     className="flex flex-col gap-1 rounded-md border bg-card px-4 py-3 hover:border-strong"
   >
     <span className="flex items-center gap-1.5 text-xs text-foreground-lighter">
-      {dotClassName && <span className={cn('size-1.5 rounded-full', dotClassName)} />}
+      {severity && <SeverityIndicator severity={severity} aria-hidden />}
       {label}
     </span>
     <span className="text-2xl tabular-nums text-foreground">{value}</span>
-  </Link>
+  </DynamicLink>
 )

@@ -4,6 +4,7 @@ import { platformComponents as components } from 'api-types'
 import { HttpResponse } from 'msw'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { getCatalogEntry } from '../AccessToken.permissions'
 import { NewScopedTokenSheet } from './NewScopedTokenSheet'
 import type { ProfileContextType } from '@/lib/profile'
 import { createMockOrganizationResponse, createMockProject } from '@/tests/helpers'
@@ -228,8 +229,8 @@ describe('NewScopedTokenSheet', () => {
 
   const grantProjectSettingsRead = async () => {
     await expandPermissionCategory('Project')
-    fireEvent.click(await screen.findByLabelText('Project Settings', { exact: false }))
-    fireEvent.click(await findOption('Read'))
+    fireEvent.click(await screen.findByLabelText('Project settings', { exact: false }))
+    fireEvent.click(await findOption('Read only'))
   }
 
   const fillProjectScopedForm = async () => {
@@ -440,6 +441,16 @@ describe('NewScopedTokenSheet', () => {
       scrollIntoView.mockRestore()
     }
   })
+
+  test('clears the organization picked on Project scope when switching to Organization scope', async () => {
+    await openSheet()
+    await enterName()
+    await selectOption('Organization', 'Acme Production')
+    await selectOrganizationScope()
+    await clickReview()
+    expect(await screen.findByText('Please select an organization to continue.'))
+  })
+
   test('creates the token when scope is Organization', async () => {
     await openSheet()
     await enterName()
@@ -476,8 +487,8 @@ describe('NewScopedTokenSheet', () => {
     expect((await screen.findByRole('status')).textContent).toBe('All permissions set to read')
 
     await expandPermissionCategory('Project')
-    const select = await screen.findByLabelText('Project Settings', { exact: false })
-    expect(select.textContent).toBe('Read')
+    const select = await screen.findByLabelText('Project settings', { exact: false })
+    expect(select.textContent).toBe('Read only')
   })
 
   test('warns about full access, and falls back to Custom when a row diverges from the preset', async () => {
@@ -494,8 +505,8 @@ describe('NewScopedTokenSheet', () => {
     expect((await getPresetTrigger()).textContent).toContain('Full access')
 
     await expandPermissionCategory('Project')
-    fireEvent.click(await screen.findByLabelText('Project Settings', { exact: false }))
-    fireEvent.click(await findOption('None'))
+    fireEvent.click(await screen.findByLabelText('Project settings', { exact: false }))
+    fireEvent.click(await findOption('No access'))
 
     await waitFor(async () => expect((await getPresetTrigger()).textContent).toContain('Custom'))
     expect(screen.queryByText(FULL_ACCESS_WARNING, { selector: '[role="alert"] *' })).toBeNull()
@@ -558,5 +569,167 @@ describe('NewScopedTokenSheet', () => {
     })
     // Dialog has been closed
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  // Project-scope permission visibility tests
+  const PROJECT_SCOPE_HIDDEN_ROWS: Record<string, string> = {
+    Organizations: 'user:organizations',
+    'Organization Audit Logs': 'organization:audit_logs',
+    'Organization Billing And Invoices': 'organization:billing',
+    'Organization Configuration, Such As Integrations And OAuth Apps': 'organization:config',
+    'Organization members': 'organization:members',
+    'Organization projects': 'organization:projects',
+    'Platform webhooks (organization)': 'organization:platform_webhooks',
+    'Project Authentication Hooks': 'project:auth_hooks',
+    'Project Authentication Users': 'project:auth_users',
+    'Perform Developer Level Operations Like Restarting The Project': 'project:operations',
+    'SQL snippets': 'project:snippets',
+  }
+
+  const STILL_VISIBLE_ROWS = [
+    'Projects (account-wide)',
+    'SQL snippets (account-wide)',
+    'Organization settings',
+    'Project settings',
+    'Platform webhooks',
+    'Notebooks',
+  ]
+
+  const rowLabel = (name: string) => `${name} permissions`
+
+  const expandAllCategories = async () => {
+    for (const name of [
+      'Project',
+      'Database',
+      'Application services',
+      'Infrastructure and delivery',
+      'Account and organization',
+    ]) {
+      await expandPermissionCategory(name)
+    }
+  }
+
+  const openModeSelect = async (name: string) => {
+    fireEvent.click(await screen.findByLabelText(rowLabel(name)))
+    return within(await screen.findByRole('listbox'))
+  }
+
+  const modeOptionsFor = async (name: string) =>
+    (await (await openModeSelect(name)).findAllByRole('option')).map((option) => option.textContent)
+
+  test('hides the organization-level and unreachable rows on Project scope', async () => {
+    await openSheet()
+    await expandAllCategories()
+
+    for (const name of Object.keys(PROJECT_SCOPE_HIDDEN_ROWS)) {
+      expect(screen.queryByLabelText(rowLabel(name)), name).toBeNull()
+    }
+    for (const name of STILL_VISIBLE_ROWS) {
+      expect(await screen.findByLabelText(rowLabel(name)), name).toBeInTheDocument()
+    }
+  })
+
+  test('offers only No access and Read and write for Organization Settings on Project scope', async () => {
+    await openSheet()
+    await expandPermissionCategory('Account and organization')
+
+    expect(await modeOptionsFor('Organization settings')).toEqual(['No access', 'Read and write'])
+  })
+
+  test('shows every row and every Organization Settings option on Organization scope', async () => {
+    await openSheet()
+    await selectOrganizationScope()
+    await expandAllCategories()
+
+    for (const name of Object.keys(PROJECT_SCOPE_HIDDEN_ROWS)) {
+      expect(await screen.findByLabelText(rowLabel(name)), name).toBeInTheDocument()
+    }
+    for (const name of STILL_VISIBLE_ROWS) {
+      expect(await screen.findByLabelText(rowLabel(name)), name).toBeInTheDocument()
+    }
+    expect(await modeOptionsFor('Organization settings')).toEqual([
+      'No access',
+      'Read only',
+      'Read and write',
+    ])
+  })
+
+  test('resets hidden selections and Organization Settings Read when switching to Project scope', async () => {
+    await openSheet()
+    await selectOrganizationScope()
+    await expandPermissionCategory('Account and organization')
+
+    fireEvent.click(await screen.findByLabelText(rowLabel('Organization members')))
+    fireEvent.click(await findOption('Read and write'))
+    fireEvent.click(await screen.findByLabelText(rowLabel('Organization settings')))
+    fireEvent.click(await findOption('Read only'))
+    expect((await screen.findByLabelText(rowLabel('Organization members'))).textContent).toBe(
+      'Read and write'
+    )
+    expect((await screen.findByLabelText(rowLabel('Organization settings'))).textContent).toBe(
+      'Read only'
+    )
+
+    await user.click(await screen.findByRole('radio', { name: /Project/ }))
+    expect(screen.queryByLabelText(rowLabel('Organization members'))).toBeNull()
+    await waitFor(async () =>
+      expect((await screen.findByLabelText(rowLabel('Organization settings'))).textContent).toBe(
+        'No access'
+      )
+    )
+
+    await selectOrganizationScope()
+    await waitFor(async () =>
+      expect((await screen.findByLabelText(rowLabel('Organization members'))).textContent).toBe(
+        'No access'
+      )
+    )
+    expect((await screen.findByLabelText(rowLabel('Organization settings'))).textContent).toBe(
+      'No access'
+    )
+  })
+
+  test('omits every hidden permission from a project-scoped create payload', async () => {
+    let createBody: Record<string, unknown> | undefined
+    addAPIMock({
+      method: 'post',
+      path: '/platform/profile/scoped-access-tokens',
+      response: async ({ request }) => {
+        createBody = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json<CreateTokenResponse>({
+          created_at: '',
+          expires_at: null,
+          id: 'plop',
+          last_used_at: null,
+          name: 'test',
+          token: 'a_token_value',
+          token_alias: '',
+          permissions: [],
+        })
+      },
+    })
+
+    await openSheet()
+    await enterName()
+    await selectOption('Organization', 'Acme Production')
+    await selectOption('Projects', 'Project 1')
+    fireEvent.click(await getPresetTrigger())
+    fireEvent.click(await findOption(/^Full access/))
+    await clickReview()
+    fireEvent.click(await screen.findByRole('button', { name: 'Create token' }))
+    await waitFor(() => expect(createBody).toBeDefined())
+
+    const permissions = createBody?.permissions as string[]
+    const hiddenScopes = Object.values(PROJECT_SCOPE_HIDDEN_ROWS).flatMap((key) => {
+      const entry = getCatalogEntry(key)!
+      return [...entry.readScopes, ...entry.writeScopes]
+    })
+
+    expect(hiddenScopes.length).toBeGreaterThan(0)
+    for (const scope of hiddenScopes) {
+      expect(permissions, scope).not.toContain(scope)
+    }
+    expect(permissions).toContain('project_admin_write')
+    expect(permissions).toContain('organization_admin_write')
   })
 })

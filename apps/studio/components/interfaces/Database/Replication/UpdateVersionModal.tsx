@@ -14,16 +14,24 @@ import {
 
 interface UpdateVersionModalProps {
   visible: boolean
+  /** The cluster this pipeline belongs to. `undefined` means the default cluster. */
+  clusterId: string | undefined
   pipeline?: Pipeline
   onClose: () => void
 }
 
-export const UpdateVersionModal = ({ visible, pipeline, onClose }: UpdateVersionModalProps) => {
+export const UpdateVersionModal = ({
+  visible,
+  clusterId,
+  pipeline,
+  onClose,
+}: UpdateVersionModalProps) => {
   const { ref: projectRef } = useParams()
-  const { runWithRequestStatus } = usePipelineRequestStatus()
+  const { runWithRequestStatus } = usePipelineRequestStatus({ clusterId })
 
   const { data: pipelineStatusData } = useReplicationPipelineStatusQuery({
     projectRef,
+    clusterId,
     pipelineId: pipeline?.id,
   })
   const pipelineStatus = pipelineStatusData?.status
@@ -33,6 +41,7 @@ export const UpdateVersionModal = ({ visible, pipeline, onClose }: UpdateVersion
 
   const { data: versionData, isPending: isLoadingVersion } = useReplicationPipelineVersionQuery({
     projectRef,
+    clusterId,
     pipelineId: pipeline?.id,
   })
   const currentVersionName = versionData?.version?.name
@@ -50,6 +59,7 @@ export const UpdateVersionModal = ({ visible, pipeline, onClose }: UpdateVersion
       await runWithRequestStatus(pipeline.id, requestStatus, () =>
         updatePipelineVersion({
           projectRef,
+          clusterId,
           pipelineId: pipeline.id,
           versionId,
           skipStatusInvalidation: true,

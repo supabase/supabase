@@ -8,10 +8,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { PipelineStatePill } from './PipelineStatePill'
 import { UpdateVersionModal } from './UpdateVersionModal'
 import { replicationKeys } from '@/data/replication/keys'
-import {
-  useReplicationPipelineStatusQuery,
-  type ReplicationPipelineStatusResponse,
-} from '@/data/replication/pipeline-status-query'
+import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import type { Pipeline } from '@/data/replication/pipelines-query'
 import {
   PipelineRequestStatusProvider,
@@ -22,12 +19,14 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 const pipeline: Pipeline = {
   id: '9',
+  cluster_id: 'cluster',
   tenant_id: 'test',
   source_id: 1,
   source_name: 'main',
   destination_id: 1,
   destination_name: 'Analytics',
   replicator_id: 1,
+  lifecycle_state: 'ready',
   config: { publication_name: 'analytics' },
 }
 
@@ -86,7 +85,7 @@ describe('pipeline version updates', () => {
         method: 'get',
         path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
         response: () =>
-          HttpResponse.json<ReplicationPipelineStatusResponse>({
+          HttpResponse.json<components['schemas']['PipelineStatusResponse_Output']>({
             pipeline_id: '9',
             status: { name: status },
           }),
@@ -113,7 +112,7 @@ describe('pipeline version updates', () => {
       customRender(
         <PipelineRequestStatusProvider>
           <StatusView />
-          <UpdateVersionModal visible pipeline={pipeline} onClose={onClose} />
+          <UpdateVersionModal clusterId={undefined} visible pipeline={pipeline} onClose={onClose} />
         </PipelineRequestStatusProvider>,
         { queryClient }
       )

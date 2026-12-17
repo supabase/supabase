@@ -1,7 +1,8 @@
 import { MoreHorizontalIcon } from 'lucide-react'
-import Link from 'next/link'
 import { type MouseEventHandler } from 'react'
 import { Button, cn, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from 'ui'
+
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 type Props = {
   label: string
@@ -21,14 +22,14 @@ export function LogsSidebarItem({ label, icon, dropdownItems, href, isActive, on
         'relative flex [&:has([data-state=open])]:bg-foreground-lighter/10 [&:has([data-state=open])]:text-foreground hover:text-foreground hover:bg-foreground-lighter/10 transition-all text-foreground-light group'
       )}
     >
-      <Link
+      <DynamicLink
         onClick={onClick}
         href={href}
         className={'h-7 flex-1 text-sm px-4 flex items-center gap-2 truncate'}
       >
         {icon && <span>{icon}</span>}
         <span className="truncate">{label}</span>
-      </Link>
+      </DynamicLink>
       {dropdownItems && (
         <DropdownMenu>
           <DropdownMenuTrigger

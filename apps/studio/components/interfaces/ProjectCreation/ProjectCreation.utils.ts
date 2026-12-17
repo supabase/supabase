@@ -13,6 +13,21 @@ import {
 /** Form value of the "Auto" option in the region selector, which maps to `{ code: 'auto', type: 'auto' }` */
 export const AUTO_REGION_VALUE = 'best_available'
 
+export function isProductionEnvironment(environment = process.env.NEXT_PUBLIC_ENVIRONMENT) {
+  return environment === 'prod'
+}
+
+export function canOverrideKubernetesCluster(
+  cloudProvider: string,
+  isV3AdvancedDeploymentEnabled: boolean
+) {
+  if (isProductionEnvironment()) {
+    return isV3AdvancedDeploymentEnabled && cloudProvider === 'AWS_K8S'
+  }
+
+  return cloudProvider === 'AWS_K8S' || cloudProvider === 'AWS_NIMBUS'
+}
+
 export function smartRegionToExactRegion(smartOrExactRegion: string) {
   // available-versions doesn't accept 'auto', so look versions up against the Americas region for Auto
   const smartRegion = smartOrExactRegion === AUTO_REGION_VALUE ? 'Americas' : smartOrExactRegion
@@ -28,7 +43,7 @@ export function getAvailableRegions(
     case 'AWS_K8S':
       return AWS_REGIONS
     case 'AWS_NIMBUS':
-      if (environment !== 'prod') {
+      if (!isProductionEnvironment(environment)) {
         // Only allow Southeast Asia for Nimbus (local/staging)
         return {
           SOUTHEAST_ASIA: AWS_REGIONS.SOUTHEAST_ASIA,
@@ -171,6 +186,19 @@ export function getRegionSelectionType({
   const isSpecific = availableRegions.specific.some((region) => region.name === dbRegion)
   if (!isGeneral && !isSpecific) return undefined
   return isGeneral ? 'general' : 'specific'
+}
+
+/**
+ * Sorts Postgres versions newest first. Compares numerically per segment, so `17.11.0.002` sorts
+ * above `17.6.1.164`, which a plain string comparison gets wrong. Returns a new array rather than
+ * sorting in place, since the input is often React Query's cached data.
+ */
+export function sortPostgresVersionsNewestFirst<T extends { version: string }>(
+  versions: readonly T[]
+): T[] {
+  return [...versions].sort((a, b) =>
+    b.version.localeCompare(a.version, undefined, { numeric: true })
+  )
 }
 
 export interface PostgresVersionDetails {

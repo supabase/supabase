@@ -4,10 +4,9 @@ import { z } from 'zod'
 
 import { databaseKeys } from './keys'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import type { StudioError } from '@/lib/errors/studio-errors'
 import type { GrantFor } from '@/lib/grants'
 
-export type TableRelatedResourcesGrant = GrantFor<'post', '/platform/pg-meta/{ref}/query'>
+export type TableRelatedResourcesGrant = GrantFor<'post', '/platform/pg-meta/{ref}/query', 'read'>
 
 export type TableRelatedResourcesVariables = {
   projectRef?: string
@@ -33,6 +32,16 @@ const tableRelatedResourcesSchema = z.object({
       activation: z.enum(['BEFORE', 'AFTER', 'INSTEAD OF']),
       events: z.array(z.enum(['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'])),
       schema: z.string(),
+    })
+  ),
+  indexes: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string(),
+      schema: z.string(),
+      columns: z.array(z.string()),
+      is_primary: z.boolean(),
+      is_unique: z.boolean(),
     })
   ),
 })
@@ -96,10 +105,9 @@ async function getTableReferencingFunctions(
 
 export type TableRelatedResourcesData = Awaited<ReturnType<typeof getTableRelatedResources>>
 export type TableReferencingFunctionsData = Awaited<ReturnType<typeof getTableReferencingFunctions>>
-export type TableRelatedPolicy = TableRelatedResourcesData['policies'][number]
 export type TableRelatedTrigger = TableRelatedResourcesData['triggers'][number]
+export type TableRelatedIndex = TableRelatedResourcesData['indexes'][number]
 export type TableRelatedFunction = TableReferencingFunctionsData['functions'][number]
-export type TableRelatedResourcesError = StudioError
 
 // A table's related resources rarely change within a session, and this runs on
 // every command menu open, so reuse the last result rather than querying again.

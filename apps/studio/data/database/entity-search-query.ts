@@ -5,7 +5,6 @@ import { z } from 'zod'
 import { databaseKeys } from './keys'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type EntitySearchVariables = {
   projectRef?: string
@@ -13,15 +12,24 @@ export type EntitySearchVariables = {
   query: string
 }
 
+const relationFields = {
+  id: z.number(),
+  schema: z.string(),
+  name: z.string(),
+}
+
 const entitySearchResultSchema = z.object({
   tables: z.array(
-    z.object({
-      id: z.number(),
-      schema: z.string(),
-      name: z.string(),
-      rls_enabled: z.boolean(),
-      policy_count: z.number(),
-    })
+    z.discriminatedUnion('type', [
+      z.object({
+        ...relationFields,
+        type: z.enum(['r', 'p']),
+        rls_enabled: z.boolean(),
+        policy_count: z.number(),
+      }),
+      z.object({ ...relationFields, type: z.literal('v'), security_invoker: z.boolean() }),
+      z.object({ ...relationFields, type: z.enum(['m', 'f']) }),
+    ])
   ),
   policies: z.array(
     z.object({
@@ -83,7 +91,6 @@ export type EntitySearchTable = EntitySearchData['tables'][number]
 export type EntitySearchPolicy = EntitySearchData['policies'][number]
 export type EntitySearchTrigger = EntitySearchData['triggers'][number]
 export type EntitySearchFunction = EntitySearchData['functions'][number]
-export type EntitySearchError = StudioError
 
 export const entitySearchQueryOptions = (
   { projectRef, connectionString, query }: EntitySearchVariables,

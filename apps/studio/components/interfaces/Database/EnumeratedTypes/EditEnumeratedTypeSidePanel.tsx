@@ -14,7 +14,6 @@ import {
 } from '@dnd-kit/sortable'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircleIcon, ExternalLinkIcon, PlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -227,13 +226,13 @@ const EditEnumeratedTypeSidePanel = ({
                     instead.
                   </p>
                   <Button asChild icon={<ExternalLinkIcon strokeWidth={1.5} />} className="mt-2">
-                    <Link
+                    <a
                       href="https://www.postgresql.org/message-id/21012.1459434338%40sss.pgh.pa.us"
                       target="_blank"
                       rel="noreferrer"
                     >
                       Learn more
-                    </Link>
+                    </a>
                   </Button>
                 </AlertDescription>
               </Alert>

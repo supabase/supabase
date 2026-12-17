@@ -3,6 +3,7 @@ import { useEffect, useState, type RefObject } from 'react'
 import { copyToClipboard } from 'ui'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { useTrack } from '@/lib/telemetry/track'
 
 interface CopyPromptButtonProps {
   stepsContainerRef: RefObject<HTMLDivElement | null>
@@ -130,6 +131,7 @@ export const buildConnectPrompt = (stepsContainer: HTMLElement | null) => {
 
 export function CopyPromptButton({ stepsContainerRef, customPrompt }: CopyPromptButtonProps) {
   const [showCopied, setShowCopied] = useState(false)
+  const track = useTrack()
 
   useEffect(() => {
     if (!showCopied) return
@@ -144,6 +146,7 @@ export function CopyPromptButton({ stepsContainerRef, customPrompt }: CopyPrompt
         onClick={() => {
           const textToCopy = customPrompt ?? buildConnectPrompt(stepsContainerRef.current)
           copyToClipboard(textToCopy, () => setShowCopied(true))
+          track('ai_prompt_copied', { source: 'connect_sheet' })
         }}
         tooltip={{
           content: {

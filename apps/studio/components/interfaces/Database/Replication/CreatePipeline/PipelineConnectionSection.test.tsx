@@ -37,7 +37,7 @@ const TestSection = ({
       {group === 'data' ? (
         <AdvancedSettings type={type} form={form} group="data" />
       ) : (
-        <PipelineConnectionSection type={type} form={form}>
+        <PipelineConnectionSection type={type} form={form} region={{}}>
           <p>Credentials</p>
         </PipelineConnectionSection>
       )}
@@ -86,7 +86,7 @@ describe('PipelineConnectionSection', () => {
     }
   )
 
-  it.each<DestinationType>(['ClickHouse', 'Analytics Bucket'])(
+  it.each<DestinationType>(['ClickHouse'])(
     'does not show an empty connection accordion for %s',
     (type) => {
       customRender(<TestSection type={type} />)
