@@ -109,6 +109,7 @@ export default function mdxComponents(type?: 'blog' | 'lp' | undefined) {
         return (
           <Image
             fill
+            zoomable
             className={cn(
               'm-0 object-cover',
               type === 'blog' ? 'rounded-md border' : '',
