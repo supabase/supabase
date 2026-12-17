@@ -1,8 +1,10 @@
 import { CodeBlock } from 'ui-patterns/CodeBlock'
 
 import type { StepContentProps } from '@/components/interfaces/ConnectSheet/Connect.types'
+import { useTrackConnectCopy } from '@/components/interfaces/ConnectSheet/useTrackConnectCopy'
 
-function CodexAuthenticateContent(_props: StepContentProps) {
+function CodexAuthenticateContent({ state }: StepContentProps) {
+  const trackCopy = useTrackConnectCopy(state)
   const command = 'codex mcp login supabase'
 
   return (
@@ -11,6 +13,7 @@ function CodexAuthenticateContent(_props: StepContentProps) {
       value={command}
       hideLineNumbers
       language="bash"
+      onCopyCallback={() => trackCopy('Command Line')}
     />
   )
 }

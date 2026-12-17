@@ -10,7 +10,7 @@ import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 import { CreateRolePanel } from './CreateRolePanel'
 import { RoleRow } from './RoleRow'
 import { RoleRowSkeleton } from './RoleRowSkeleton'
-import { isSupabaseRole } from './Roles.utils'
+import { isSupabaseManagedRole } from './Roles.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { Shortcut } from '@/components/ui/Shortcut'
@@ -85,7 +85,7 @@ export const RolesList = () => {
   const filteredRoles = (
     filterType === 'active' ? roles.filter((role) => role.activeConnections > 0) : roles
   ).filter((role) => role.name.includes(filterString))
-  const [supabaseRoles, otherRoles] = partition(filteredRoles, (role) => isSupabaseRole(role.name))
+  const [supabaseRoles, otherRoles] = partition(filteredRoles, isSupabaseManagedRole)
 
   const totalActiveConnections = roles
     .map((role) => role.activeConnections)
@@ -243,7 +243,7 @@ export const RolesList = () => {
         <section aria-labelledby="supabase-service-roles">
           <div className="bg-surface-100 border border-default px-card py-3 rounded-t flex items-center space-x-4">
             <h2 id="supabase-service-roles" className="text-sm text-foreground-light">
-              Supabase service roles
+              Roles managed by Supabase
             </h2>
             <Badge variant="success">Protected</Badge>
           </div>

@@ -58,7 +58,8 @@ describe('PageActionButtons', () => {
   })
 
   it('hides the markdown actions on a guide without a markdown version', () => {
-    navigation.pathname = '/guides/local-development/cli/config'
+    // a made-up slug: real pages gain a markdown version when a generator covers them
+    navigation.pathname = '/guides/not-in-the-markdown-manifest'
 
     renderActions()
 

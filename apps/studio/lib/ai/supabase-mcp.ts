@@ -2,11 +2,11 @@ import { createMCPClient } from '@ai-sdk/mcp'
 
 /**
  * Default MCP server URL used when `NEXT_PUBLIC_MCP_URL` is not configured (local
- * development). Mirrors `DEFAULT_MCP_URL_PLATFORM` in `ui-patterns/McpUrlBuilder`
- * so the assistant resolves the same endpoint as the Connect sheet. It's
- * duplicated here (rather than imported) to keep
- * `ui-patterns/McpUrlBuilder/constants` — which pulls in `next/image` and image
- * assets — out of this server-side bundle.
+ * development). Mirrors `DEFAULT_MCP_URL_PLATFORM` in
+ * `ui-patterns/McpUrlBuilder/clients.data` so the assistant resolves the same
+ * endpoint as the Connect sheet. It's duplicated here (rather than imported) to
+ * keep `ui-patterns/McpUrlBuilder` (UI components and image assets) out of this
+ * server-side bundle.
  */
 const DEFAULT_MCP_URL = 'http://localhost:8080/mcp'
 

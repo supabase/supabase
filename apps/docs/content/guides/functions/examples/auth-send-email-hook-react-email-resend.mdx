@@ -33,7 +33,7 @@ supabase functions new send-email
 
 Paste the following code into the `index.ts` file:
 
-```tsx supabase/functions/send-email/index.ts
+```tsx name=supabase/functions/send-email/index.ts
 import { renderAsync } from 'npm:@react-email/components@^1'
 import { withSupabase } from 'npm:@supabase/server@^1'
 import React from 'npm:react@^19'
@@ -114,7 +114,7 @@ export default {
 
 Create a new `_templates` folder following the [recommended project structure](/docs/guides/functions/development-environment#recommended-project-structure) and add a new `magic-link.tsx` file with the following code:
 
-```tsx supabase/functions/send-email/_templates/magic-link.tsx
+```tsx name=supabase/functions/send-email/_templates/magic-link.tsx
 import {
   Body,
   Container,
@@ -273,7 +273,7 @@ Note down the function URL, you will need it in the next step!
 
 Store these secrets in your `.env` file.
 
-```bash supabase/functions/.env
+```bash name=supabase/functions/.env
 RESEND_API_KEY=your_resend_api_key
 SEND_EMAIL_HOOK_SECRET="v1,whsec_<base64_secret>"
 ```

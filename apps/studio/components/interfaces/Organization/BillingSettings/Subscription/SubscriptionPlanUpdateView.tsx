@@ -13,6 +13,7 @@ import PaymentMethodSelection from './PaymentMethodSelection'
 import { PlanChangeBill } from './PlanChangeBill'
 import { PlanChangeNotes } from './PlanChangeNotes'
 import {
+  getActiveProjectsOnNano,
   getDueTodayBreakdown,
   getPausedProjects,
   getPlanChangeSummary,
@@ -25,6 +26,7 @@ import type { PaymentMethodElementRef } from '@/components/interfaces/Billing/Pa
 import {
   billingPartnerLabel,
   getPlanChangeType,
+  type PlanChangeType,
 } from '@/components/interfaces/Billing/Subscription/Subscription.utils'
 import { AlertError } from '@/components/ui/AlertError'
 import { type OrganizationBillingSubscriptionPreviewQueryResult } from '@/data/organizations/organization-billing-subscription-preview'
@@ -45,7 +47,7 @@ interface Props {
   selectedTier: 'tier_free' | 'tier_pro' | 'tier_team' | undefined
   onClose: () => void
   /** Called after the subscription update succeeds, in addition to onClose. */
-  onSuccess?: () => void
+  onSuccess?: (result: { changeType: PlanChangeType }) => void
   planMeta?: OrgPlan | null
   currentPlanMeta?: Partial<OrgPlan> & { features: (string | string[])[] }
   subscriptionPreviewQueryResult: OrganizationBillingSubscriptionPreviewQueryResult
@@ -153,11 +155,12 @@ export const SubscriptionPlanUpdateView = ({
   const onSuccessfulPlanChange = () => {
     track('studio_pricing_plan_change_completed', planChangeProperties)
     setPaymentConfirmationLoading(false)
-    toast.success(
-      `Successfully ${changeType === 'downgrade' ? 'downgraded' : 'upgraded'} subscription to ${subscriptionPlanMeta?.name}!`
-    )
+    // Upgrades land on the post-upgrade screen, which confirms the change itself.
+    if (changeType !== 'upgrade') {
+      toast.success(`Successfully downgraded subscription to ${subscriptionPlanMeta?.name}!`)
+    }
     onClose()
-    onSuccess?.()
+    onSuccess?.({ changeType })
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
   }
 
@@ -174,7 +177,11 @@ export const SubscriptionPlanUpdateView = ({
       onError: (error) => {
         setSubmittedState(undefined)
         setPaymentConfirmationLoading(false)
-        toast.error(`Unable to update subscription: ${error.message}`)
+        toast.error(error.message, {
+          dismissible: true,
+          duration: 10_000,
+          position: 'bottom-center',
+        })
       },
     }
   )
@@ -186,7 +193,11 @@ export const SubscriptionPlanUpdateView = ({
       },
       onError: (error) => {
         setSubmittedState(undefined)
-        toast.error(`Unable to update subscription: ${error.message}`)
+        toast.error(error.message, {
+          dismissible: true,
+          duration: 10_000,
+          position: 'bottom-center',
+        })
       },
     })
 
@@ -304,13 +315,8 @@ export const SubscriptionPlanUpdateView = ({
     })
   }, [isDowngrade, currentPlanMeta?.features, subscriptionPlanMeta?.features])
 
-  // If there is only a single project, we can directly link to the specific project - otherwise we default to the generic `_` placeholder
-  // which opens a project selection page
-  const activeProjectsOnNano = projects.filter(
-    (it) =>
-      it.status === 'ACTIVE_HEALTHY' ||
-      (it.status === 'COMING_UP' && it.databases[0].infra_compute_size === 'nano')
-  )
+  const activeProjectsOnNano = getActiveProjectsOnNano(projects)
+  // `_` opens the project picker, so link to the project directly only when there is one
   const exampleProjectRef = activeProjectsOnNano.length === 1 ? activeProjectsOnNano[0].ref : '_'
 
   const showPaymentMethodSelection =

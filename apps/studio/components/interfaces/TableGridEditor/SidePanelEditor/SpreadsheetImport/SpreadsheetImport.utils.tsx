@@ -1,7 +1,6 @@
 import dayjs from 'dayjs'
 import { has } from 'lodash'
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import Papa from 'papaparse'
 import { toast } from 'sonner'
 import { Button } from 'ui'
@@ -182,10 +181,6 @@ export const parseSpreadsheet = (
   })
 }
 
-export const revertSpreadsheet = (headers: string[], rows: any[]) => {
-  return Papa.unparse(rows, { columns: headers })
-}
-
 export type InferredColumnType = 'int8' | 'float8' | 'bool' | 'jsonb' | 'timestamptz' | 'text'
 
 export const inferColumnType = (column: string, rows: unknown[]): InferredColumnType => {
@@ -273,13 +268,13 @@ export function flagInvalidFileImport(file: File): boolean {
         <p>The dashboard currently only supports importing of CSVs below 100MB.</p>
         <p>For bulk data loading, we recommend doing so directly through the database.</p>
         <Button asChild icon={<ExternalLinkIcon />} className="mt-2!">
-          <Link
+          <a
             href={`${DOCS_URL}/guides/database/tables#bulk-data-loading`}
             target="_blank"
             rel="noreferrer"
           >
             Learn more
-          </Link>
+          </a>
         </Button>
       </div>,
       { duration: Infinity }

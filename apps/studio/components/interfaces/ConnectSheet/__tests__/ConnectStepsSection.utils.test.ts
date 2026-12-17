@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import type { ConnectMode, ConnectState } from '../Connect.types'
 import {
+  getConnectCopyProperties,
   resolveContentPath,
   shouldFetchDataApiConfig,
   shouldShowDataApiDisabledWarning,
@@ -15,6 +16,116 @@ const MCP_WITH_DATABASE_TOOLS = {
   mode: 'mcp' as const,
   mcpFeatures: ['database'],
 }
+
+describe('getConnectCopyProperties', () => {
+  test('describes an app framework snippet copy', () => {
+    expect(
+      getConnectCopyProperties({ mode: 'framework', framework: 'nextjs', library: 'supabasejs' })
+    ).toEqual({
+      connectionTab: 'App Frameworks',
+      selectedItem: 'Next.js',
+      connectionType: 'Framework snippet',
+      lang: 'supabasejs',
+      source: 'studio',
+    })
+  })
+
+  test('describes a mobile framework snippet copy', () => {
+    expect(
+      getConnectCopyProperties({
+        mode: 'framework',
+        framework: 'flutter',
+        library: 'supabaseflutter',
+      })
+    ).toMatchObject({ connectionTab: 'Mobile Frameworks', selectedItem: 'Flutter' })
+  })
+
+  test('describes an ORM snippet copy', () => {
+    expect(getConnectCopyProperties({ mode: 'orm', orm: 'prisma' })).toEqual({
+      connectionTab: 'ORMs',
+      selectedItem: 'Prisma',
+      source: 'studio',
+    })
+  })
+
+  test('labels an install command copy in framework and ORM modes', () => {
+    expect(
+      getConnectCopyProperties(
+        { mode: 'framework', framework: 'nextjs', library: 'supabasejs' },
+        'Install command'
+      )
+    ).toMatchObject({ connectionTab: 'App Frameworks', connectionType: 'Install command' })
+    expect(getConnectCopyProperties({ mode: 'orm', orm: 'drizzle' }, 'Install command')).toEqual({
+      connectionTab: 'ORMs',
+      selectedItem: 'Drizzle',
+      connectionType: 'Install command',
+      source: 'studio',
+    })
+  })
+
+  test('describes an MCP command copy with the client label', () => {
+    expect(getConnectCopyProperties({ mode: 'mcp', mcpClient: 'codex' }, 'Command Line')).toEqual({
+      connectionTab: 'MCP',
+      selectedItem: 'Codex',
+      connectionType: 'Command Line',
+      source: 'studio',
+    })
+  })
+
+  test('returns undefined for untyped and install command copies in mcp mode', () => {
+    expect(getConnectCopyProperties({ mode: 'mcp', mcpClient: 'codex' })).toBeUndefined()
+    expect(
+      getConnectCopyProperties({ mode: 'mcp', mcpClient: 'codex' }, 'Install command')
+    ).toBeUndefined()
+  })
+
+  test('labels an install command copy in direct mode', () => {
+    expect(getConnectCopyProperties({ mode: 'direct' }, 'Install command')).toEqual({
+      connectionTab: 'Connection String',
+      connectionType: 'Install command',
+      lang: 'bash',
+      source: 'studio',
+    })
+  })
+
+  test('labels file snippet and connection parameter copies in direct mode', () => {
+    const state: ConnectState = {
+      mode: 'direct',
+      connectionType: 'golang',
+      connectionMethod: 'transaction',
+    }
+    expect(getConnectCopyProperties(state)).toEqual({
+      connectionTab: 'Connection String',
+      selectedItem: 'Golang',
+      connectionType: 'File snippet',
+      lang: 'go',
+      connectionMethod: 'transaction_pooler',
+      source: 'studio',
+    })
+    expect(getConnectCopyProperties({ mode: 'direct' }, 'Connection parameters')).toEqual({
+      connectionTab: 'Connection String',
+      selectedItem: 'URI',
+      connectionType: 'Connection parameters',
+      lang: 'bash',
+      connectionMethod: 'direct',
+      source: 'studio',
+    })
+  })
+
+  test('labels a typed copy in server mode and ignores untyped copies', () => {
+    expect(getConnectCopyProperties({ mode: 'server' }, 'Secret key')).toEqual({
+      connectionTab: 'Server',
+      connectionType: 'Secret key',
+      source: 'studio',
+    })
+    expect(getConnectCopyProperties({ mode: 'server' })).toBeUndefined()
+  })
+
+  test('returns undefined for warehouse mode', () => {
+    expect(getConnectCopyProperties({ mode: 'warehouse' })).toBeUndefined()
+    expect(getConnectCopyProperties({ mode: 'warehouse' }, 'Install command')).toBeUndefined()
+  })
+})
 
 describe('shouldFetchDataApiConfig', () => {
   test('returns true for framework mode', () => {

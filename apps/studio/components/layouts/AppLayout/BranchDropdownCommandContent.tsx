@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { ListTreeIcon, PlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import {
   Button,
   cn,
@@ -55,7 +55,8 @@ export function BranchDropdownCommandContent({
             icon={<ListTreeIcon size={14} strokeWidth={1.5} />}
           >
             <Link
-              href={`/project/${projectRef}/branches`}
+              to="/project/$ref/branches"
+              params={{ ref: projectRef ?? '_' }}
               className="text-xs text-foreground-light hover:text-foreground"
               onClick={onClose}
             >

@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { SqlEditor } from 'icons'
-import Link from 'next/link'
 import {
   Button,
   cn,
@@ -77,7 +77,11 @@ values (
             href={`${DOCS_URL}/guides/database/extensions/wrappers/iceberg#data-insertion`}
           />
           <Button asChild icon={<SqlEditor />}>
-            <Link href={`/project/${ref}/sql/new?content=${encodeURIComponent(sql)}`}>
+            <Link
+              to="/project/$ref/sql/$id"
+              params={{ ref: ref ?? '_', id: 'new' }}
+              search={{ content: sql }}
+            >
               Open in SQL Editor
             </Link>
           </Button>

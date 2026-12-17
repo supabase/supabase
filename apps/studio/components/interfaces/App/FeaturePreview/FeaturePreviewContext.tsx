@@ -182,6 +182,13 @@ export const useIsStorageVersioningEnabled = () => {
   )
 }
 
+/** Two gates: the ConfigCat kill switch and the user's opt-in. */
+export const useIsTracesEnabled = () => {
+  const { flags } = useFeaturePreviewContext()
+  const isTracesEnabled = useFlag('enableTracesWaterfall')
+  return isTracesEnabled && flags[LOCAL_STORAGE_KEYS.UI_PREVIEW_TRACES]
+}
+
 export const useFeaturePreviewModal = () => {
   const featurePreviews = useFeaturePreviews()
   const [featurePreviewModal, setFeaturePreviewModal] = useQueryState('featurePreviewModal')

@@ -4,11 +4,10 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
 import { FeatureFlagContext, LOCAL_STORAGE_KEYS } from 'common'
-import { HttpResponse } from 'msw'
-import { createDynamicRouteParser } from 'next-router-mock/dynamic-routes'
+import { http, HttpResponse } from 'msw'
 import { useQueryStates } from 'nuqs'
 import { ResizablePanelGroup } from 'ui'
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { ServiceFlowPanel } from '../ServiceFlowPanel'
@@ -20,20 +19,51 @@ import { generateDynamicColumns } from './Columns'
 import { FeaturePreviewContextProvider } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { DataTableProvider } from '@/components/ui/DataTable/providers/DataTableProvider'
 import type { User } from '@/data/auth/users-infinite-query'
+import type { UnifiedLogTraceSpansData } from '@/data/logs/unified-log-trace-spans-query'
 import type { UnifiedLogsQueryRow } from '@/data/logs/unified-logs.utils'
 import { miscKeys } from '@/data/misc/keys'
+import { API_URL } from '@/lib/constants'
 import { TimezoneProvider } from '@/lib/datetime'
+import type { ProfileContextType } from '@/lib/profile'
+import { createMockOrganizationResponse } from '@/tests/helpers'
+import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock } from '@/tests/lib/msw'
+import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
+import { mockPermissions } from '@/tests/lib/msw-permissions'
+import {
+  allPermissionsFor,
+  NO_PERMISSIONS,
+  type PermissionsV2Response,
+} from '@/tests/lib/permissions-fixtures'
 
 type LogsResponse = platformComponents['schemas']['AnalyticsResponse_Output']
+type OrganizationResponse = platformComponents['schemas']['OrganizationResponse_Output']
 
-vi.unmock('common')
-const { default: routerMock } =
-  await vi.importMock<typeof import('next-router-mock')>('next/router')
-const removeRouteParser = routerMock.useParser(createDynamicRouteParser(['/project/[ref]/logs']))
-afterAll(removeRouteParser)
 const requestSchema = z.object({ sql: z.string() })
+
+// The Trace tab's spans endpoint is FGA-guarded. Its grant resolves the project's organization
+// before it can be granted, and the organizations query is profile-gated, so all three have to
+// be in place or the query stays disabled and the tab never leaves its loading state.
+const PROFILE_CONTEXT: ProfileContextType = {
+  profile: {
+    id: 1,
+    auth0_id: 'auth0|test',
+    gotrue_id: 'gotrue-test',
+    username: 'testuser',
+    primary_email: 'test@example.com',
+    first_name: null,
+    last_name: null,
+    mobile: null,
+    is_alpha_user: false,
+    is_sso_user: false,
+    disabled_features: [],
+    free_project_limit: null,
+  },
+  error: null,
+  isLoading: false,
+  isError: false,
+  isSuccess: true,
+}
 
 const RAY_ID = '8f00aa11bb22cc33-IAD'
 
@@ -129,20 +159,39 @@ function renderPanel(
   {
     scope,
     flag = true,
+    enableTracesWaterfall = true,
+    tracesPreview = true,
     timezone,
     selectedLog,
     onSelectRow,
     attributesReady,
+    ownTraceId,
+    timelineFails,
+    permissions = allPermissionsFor(['default-org']),
   }: {
     scope?: UnifiedLogsScope
     flag?: boolean | null
+    enableTracesWaterfall?: boolean
+    tracesPreview?: boolean
     timezone?: string
     selectedLog?: ColumnSchema
     onSelectRow?: (id: string) => void
     attributesReady?: Promise<void>
+    ownTraceId?: string
+    timelineFails?: boolean
+    permissions?: PermissionsV2Response
   } = {}
 ) {
   const queries: string[] = []
+  mockPermissions(permissions)
+  addAPIMock({
+    method: 'get',
+    path: '/platform/organizations',
+    response: () =>
+      HttpResponse.json<OrganizationResponse[]>([
+        createMockOrganizationResponse({ id: 1, slug: 'default-org' }),
+      ]),
+  })
   addAPIMock({
     method: 'get',
     path: '/platform/projects/:ref',
@@ -172,13 +221,19 @@ function renderPanel(
     response: async ({ request }) => {
       const { sql } = requestSchema.parse(await request.json())
       queries.push(sql)
+      if (timelineFails)
+        return HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 500 })
       if (sql.includes('SELECT source, log_attributes')) {
         await attributesReady
         return HttpResponse.json<LogsResponse>({
           result: [
             {
               source: 'edge_logs',
-              log_attributes: { 'request.headers.cf_ray': RAY_ID, 'request.method': 'POST' },
+              log_attributes: {
+                'request.headers.cf_ray': RAY_ID,
+                'request.method': 'POST',
+                ...(ownTraceId ? { trace_id: ownTraceId } : {}),
+              },
             },
           ],
         })
@@ -191,10 +246,13 @@ function renderPanel(
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(miscKeys.enabledFeaturesOverride(), { disabled_features: [] })
   if (timezone) localStorage.setItem(LOCAL_STORAGE_KEYS.UI_TIMEZONE, JSON.stringify(timezone))
+  // The Trace tab is a feature preview, so the opt-in has to be in place before the
+  // provider reads it on mount.
+  localStorage.setItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_TRACES, String(tracesPreview))
   customRender(
     <FeatureFlagContext.Provider
       value={{
-        configcat: flag === null ? {} : { otelUnifiedLogs: flag },
+        configcat: flag === null ? {} : { otelUnifiedLogs: flag, enableTracesWaterfall },
         posthog: {},
         hasLoaded: true,
       }}
@@ -205,14 +263,21 @@ function renderPanel(
         </TimezoneProvider>
       </FeaturePreviewContextProvider>
     </FeatureFlagContext.Provider>,
-    { queryClient }
+    {
+      queryClient,
+      initialUrl: '/project/default/logs',
+      profileContext: PROFILE_CONTEXT,
+      authContext: createMockAuthContext(),
+    }
   )
   return { queries, queryClient }
 }
 
 describe('request timeline tab', () => {
-  beforeEach(() => routerMock.setCurrentUrl('/project/default/logs'))
-  afterEach(() => localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_TIMEZONE))
+  afterEach(() => {
+    localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_TIMEZONE)
+    localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_TRACES)
+  })
   const openTimeline = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('tab', { name: 'Timeline' }))
     return screen.findByRole('list', { name: 'Related logs' })
@@ -290,6 +355,212 @@ describe('request timeline tab', () => {
     expect(screen.queryByText('method')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Request' }))
     expect(screen.getByText('method')).toBeVisible()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  const TRACE_ID = 'a'.repeat(32)
+  const tracedRows = timelineRows.map((row) => ({
+    ...row,
+    metadata: { ...row.metadata, trace_id: TRACE_ID },
+  }))
+  // The generated schema types `meta.partial` as the literal `true`, but the API really sends a
+  // boolean (the mocks below exercise `false` too), so the fixture type widens just that field.
+  type TraceSpansResponse = Omit<UnifiedLogTraceSpansData, 'meta'> & {
+    meta: { partial: boolean }
+  }
+  const spanResponse: TraceSpansResponse = {
+    data: [
+      {
+        type: 'span',
+        id: 'span-1',
+        attributes: {
+          parent_span_id: null,
+          service_name: 'postgrest',
+          span_name: 'GET /rest/v1/orders',
+          span_kind: 'server',
+          status_code: 'ok',
+          start_time: '2026-01-01T10:00:00.000Z',
+          duration_ns: 1_500_000,
+        },
+      },
+      {
+        type: 'span',
+        id: 'span-2',
+        attributes: {
+          parent_span_id: null,
+          service_name: 'postgres',
+          span_name: 'SELECT orders',
+          span_kind: 'client',
+          status_code: 'ok',
+          start_time: '2026-01-01T10:00:00.002Z',
+          duration_ns: 900_000,
+        },
+      },
+    ],
+    meta: { partial: true },
+  }
+  const mockTrace = (response: TraceSpansResponse = spanResponse) =>
+    mswServer.use(
+      http.get(`${API_URL}/v2/projects/:ref/analytics/traces/:traceId`, () =>
+        HttpResponse.json<TraceSpansResponse>(response)
+      )
+    )
+
+  const openTrace = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('tab', { name: 'Trace' }))
+  }
+
+  it('always offers the Trace tab, with an empty state when the request has no trace id', async () => {
+    const user = userEvent.setup()
+    const { queryClient } = renderPanel(timelineRows)
+
+    await openTrace(user)
+
+    expect(await screen.findByRole('heading', { name: 'No trace for this request' })).toBeVisible()
+    // Announced through a live region, since the empty state replaces the loader silently
+    expect(
+      screen.getByText('No trace for this request', { selector: '[aria-live="polite"]' })
+    ).toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('renders the trace header and waterfall once the spans come back', async () => {
+    const user = userEvent.setup()
+    mockTrace()
+    const { queryClient } = renderPanel(tracedRows)
+
+    await openTrace(user)
+
+    // Trace.Title is the root span's name; the rest of the header is ours
+    expect(await screen.findByRole('heading', { name: 'GET /rest/v1/orders' })).toBeVisible()
+    expect(screen.getByText(TRACE_ID)).toBeVisible()
+    expect(
+      screen.getByText((_, element) => element?.textContent?.trim() === 'Services 2')
+    ).toBeVisible()
+    expect(screen.getByText('Partial')).toBeVisible()
+    // Announced through the same live region that covers the other trace results
+    expect(
+      screen.getByText('Trace loaded with 2 spans across 2 services', {
+        selector: '[aria-live="polite"]',
+      })
+    ).toBeInTheDocument()
+    // The waterfall virtualises its rows against a measured viewport, which jsdom never lays
+    // out, so individual span rows can't be asserted here — only that the tree mounted.
+    expect(screen.getByRole('tree')).toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it("shows the selected log's own trace even when a related log carries a different trace id", async () => {
+    const user = userEvent.setup()
+    const relatedTraceId = 'b'.repeat(32)
+    const rowsWithDistinctTrace = timelineRows.map((row, index) =>
+      index === 1 ? { ...row, metadata: { ...row.metadata, trace_id: relatedTraceId } } : row
+    )
+    mockTrace()
+    const { queryClient } = renderPanel(rowsWithDistinctTrace, { ownTraceId: TRACE_ID })
+
+    await openTrace(user)
+
+    expect(await screen.findByRole('heading', { name: 'GET /rest/v1/orders' })).toBeVisible()
+    expect(screen.getByText(TRACE_ID)).toBeVisible()
+    expect(screen.queryByText(relatedTraceId)).not.toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('shows the trace from a known trace id even when the Timeline lookup fails', async () => {
+    const user = userEvent.setup()
+    mockTrace()
+    const { queryClient } = renderPanel(timelineRows, {
+      selectedLog: { ...gatewayLog, metadata: { trace_id: TRACE_ID } },
+      timelineFails: true,
+    })
+
+    await openTrace(user)
+
+    expect(await screen.findByRole('heading', { name: 'GET /rest/v1/orders' })).toBeVisible()
+    expect(screen.getByText(TRACE_ID)).toBeVisible()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('shows an error in the Trace tab when the trace fetch fails', async () => {
+    const user = userEvent.setup()
+    mswServer.use(
+      http.get(`${API_URL}/v2/projects/:ref/analytics/traces/:traceId`, () =>
+        HttpResponse.json<APIErrorBody>({ message: 'Not found' }, { status: 404 })
+      )
+    )
+    renderPanel(tracedRows)
+
+    await openTrace(user)
+
+    expect(await screen.findByText('Failed to retrieve trace')).toBeVisible()
+  })
+
+  it('shows a plain empty state when the trace has no spans', async () => {
+    const user = userEvent.setup()
+    mockTrace({ data: [], meta: { partial: false } })
+    const { queryClient } = renderPanel(tracedRows)
+
+    await openTrace(user)
+
+    expect(await screen.findByRole('heading', { name: 'No spans recorded' })).toBeVisible()
+    expect(screen.queryByText('Partial')).not.toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('shows an uncertain empty state when a partial trace has no spans', async () => {
+    const user = userEvent.setup()
+    mockTrace({ data: [], meta: { partial: true } })
+    const { queryClient } = renderPanel(tracedRows)
+
+    await openTrace(user)
+
+    expect(
+      await screen.findByRole('heading', { name: 'No spans available for this trace' })
+    ).toBeVisible()
+    expect(screen.queryByText('No spans recorded')).not.toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('keeps the Timeline free of trace UI even when a trace resolves', async () => {
+    const user = userEvent.setup()
+    mockTrace()
+    const { queryClient } = renderPanel(tracedRows)
+
+    const list = await openTimeline(user)
+
+    expect(within(list).queryByText('GET /rest/v1/orders')).not.toBeInTheDocument()
+    expect(screen.queryByText('Partial')).not.toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('hides the Trace tab when enableTracesWaterfall is off', async () => {
+    mockTrace()
+    const { queryClient } = renderPanel(tracedRows, { enableTracesWaterfall: false })
+
+    await screen.findByRole('tab', { name: 'Timeline' })
+    expect(screen.queryByRole('tab', { name: 'Trace' })).not.toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('hides the Trace tab when the feature preview is not opted into', async () => {
+    mockTrace()
+    const { queryClient } = renderPanel(tracedRows, { tracesPreview: false })
+
+    await screen.findByRole('tab', { name: 'Timeline' })
+    expect(screen.queryByRole('tab', { name: 'Trace' })).not.toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('tells a user without trace permission why the tab is empty, instead of showing nothing', async () => {
+    const user = userEvent.setup()
+    mockTrace()
+    const { queryClient } = renderPanel(tracedRows, { permissions: NO_PERMISSIONS })
+
+    await openTrace(user)
+
+    expect(await screen.findByText('No access to traces')).toBeVisible()
+    expect(screen.getByText('You need additional permissions to view traces')).toBeVisible()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
 

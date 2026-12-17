@@ -1,6 +1,7 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, cn } from 'ui'
+
+import { DynamicLink } from '@/components/ui/DynamicLink'
 
 const STRETCHED_TARGET_CLASS =
   'block w-full truncate text-left outline-hidden after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-1 focus-visible:after:ring-foreground-muted'
@@ -39,9 +40,9 @@ export const HomeCard = ({
     <CardContent className="pt-0 flex flex-col justify-end flex-1 min-h-0">
       <h3 className="mb-1">
         {href !== undefined ? (
-          <Link href={href} onClick={onClick} className={STRETCHED_TARGET_CLASS}>
+          <DynamicLink href={href} onClick={onClick} className={STRETCHED_TARGET_CLASS}>
             {title}
-          </Link>
+          </DynamicLink>
         ) : (
           <button type="button" tabIndex={0} onClick={onClick} className={STRETCHED_TARGET_CLASS}>
             {title}

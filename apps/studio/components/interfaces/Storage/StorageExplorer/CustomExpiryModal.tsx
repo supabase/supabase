@@ -51,7 +51,11 @@ const formId = 'storage-custom-expiry-form'
 export const CustomExpiryModal = () => {
   const { onCopyUrl } = useCopyUrl()
   const snap = useStorageExplorerStateSnapshot()
-  const { selectedFileCustomExpiry, setSelectedFileCustomExpiry } = snap
+  const {
+    selectedFileCustomExpiry,
+    selectedFileCustomExpiryVersionId,
+    setSelectedFileCustomExpiry,
+  } = snap
 
   const visible = selectedFileCustomExpiry !== undefined
   const onClose = () => setSelectedFileCustomExpiry(undefined)
@@ -68,7 +72,11 @@ export const CustomExpiryModal = () => {
 
   const { isDirty, isSubmitting, isValid } = form.formState
   const handleSubmit: SubmitHandler<FormSchema> = async (values) => {
-    await onCopyUrl(selectedFileCustomExpiry!.path!, values.expiresIn * unitMap[values.units])
+    await onCopyUrl(
+      selectedFileCustomExpiry!.path!,
+      values.expiresIn * unitMap[values.units],
+      selectedFileCustomExpiryVersionId
+    )
     handleClose()
   }
 

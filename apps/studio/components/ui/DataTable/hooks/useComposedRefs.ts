@@ -1,4 +1,4 @@
-import { Ref, useCallback } from 'react'
+import { Ref } from 'react'
 
 type PossibleRef<T> = Ref<T> | undefined
 
@@ -20,13 +20,4 @@ function setRef<T>(ref: PossibleRef<T>, value: T) {
  */
 export function composeRefs<T>(...refs: PossibleRef<T>[]) {
   return (node: T) => refs.forEach((ref) => setRef(ref, node))
-}
-
-/**
- * A custom hook that composes multiple refs
- * Accepts callback refs and RefObject(s)
- */
-export function useComposedRefs<T>(...refs: PossibleRef<T>[]) {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useCallback(composeRefs(...refs), refs)
 }

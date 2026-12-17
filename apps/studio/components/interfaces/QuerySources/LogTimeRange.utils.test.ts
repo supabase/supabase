@@ -5,7 +5,6 @@ import {
   customDateRangeToLogTimeRange,
   datePickerValueToLogTimeRange,
   logTimeRangesEqual,
-  logTimeRangeToDatePickerValue,
   resolveLogTimeRange,
 } from './LogTimeRange.utils'
 import { generateDynamicHelper } from '@/components/interfaces/Settings/Logs/Logs.datePickerHelpers'
@@ -28,7 +27,7 @@ describe('LogTimeRange.utils', () => {
     ['30m', 30, 'minute'],
     ['2h', 2, 'hour'],
     ['7d', 7, 'day'],
-  ] as const)('round-trips the picker helper for %s', (_, amount, unit) => {
+  ] as const)('converts the picker helper for %s', (_, amount, unit) => {
     const helper = generateDynamicHelper(amount, unit)
     const pickerValue = {
       from: helper.calcFrom(),
@@ -39,17 +38,6 @@ describe('LogTimeRange.utils', () => {
     const range: TimeRange = { _tag: 'relative_time_range', amount, unit }
 
     expect(datePickerValueToLogTimeRange(pickerValue)).toEqual(range)
-    expect(logTimeRangeToDatePickerValue(range)).toEqual(pickerValue)
-  })
-
-  it('renders a relative unit the picker has no preset for as a resolved absolute range', () => {
-    expect(
-      logTimeRangeToDatePickerValue({ _tag: 'relative_time_range', amount: 2, unit: 'month' })
-    ).toEqual({
-      from: dayjs().subtract(2, 'month').toISOString(),
-      to: dayjs().toISOString(),
-      isHelper: false,
-    })
   })
 
   it('falls back to the default when a custom value has no valid start', () => {

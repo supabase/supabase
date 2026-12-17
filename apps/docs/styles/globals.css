@@ -10,7 +10,6 @@
 @import './curved-scroll-area.css';
 @import './details.css';
 @import 'docs-search/styles.css';
-@import './header.css';
 
 @source '../app/**/*.{ts,tsx,mdx}';
 @source '../components/**/*.tsx';
@@ -51,7 +50,7 @@
 
 @utility docs-active-bar {
   &[aria-current]::before {
-    @apply absolute -left-3.25 top-1/2 h-[1em] w-px -translate-y-1/2 bg-brand;
+    @apply absolute -left-1.25 top-1/2 h-[1em] w-px -translate-y-1/2 bg-brand;
     content: '';
   }
 }
@@ -61,12 +60,32 @@
 }
 
 @utility docs-rail-link {
-  @apply relative block py-1 text-sm text-foreground-lighter wrap-anywhere;
-  @apply transition-colors duration-150 hover:text-foreground-light focus-ring;
+  @apply relative -mx-2 block rounded-md px-2 py-1 text-sm text-foreground-lighter wrap-anywhere;
+  @apply hover:text-foreground-light focus-inset;
   @apply focus-visible:text-foreground-light;
   &[aria-current] {
     @apply text-foreground;
   }
+}
+
+@utility crt-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    oklch(0.12 0.05 20 / 0.06) 0px 1px,
+    transparent 1px 3px,
+    oklch(0.12 0.05 210 / 0.06) 3px 4px,
+    transparent 4px 6px,
+    oklch(0.12 0.05 95 / 0.06) 6px 7px,
+    transparent 7px 9px,
+    oklch(0.12 0.05 300 / 0.06) 9px 10px,
+    transparent 10px 12px,
+    oklch(0.12 0.05 150 / 0.06) 12px 13px,
+    transparent 13px 15px,
+    oklch(0.12 0.05 250 / 0.06) 15px 16px,
+    transparent 16px 18px,
+    oklch(0.12 0.05 45 / 0.06) 18px 19px,
+    transparent 19px 21px
+  );
 }
 
 @layer utilities {
@@ -109,12 +128,10 @@
 
 :root {
   --sidebar-width: 300px;
-  --header-height: 50px;
-  --docs-side-column-width: clamp(15rem, 20vw, 17.5rem);
-}
-
-:root[data-ia-nav='option-1'] {
   --header-height: 56px;
+  --docs-side-column-width: clamp(15rem, 20vw, 17.5rem);
+  --nav-logo-width: 8.5rem;
+  --nav-menu-inset: calc(var(--nav-logo-width) + 4.75rem);
 }
 
 html {

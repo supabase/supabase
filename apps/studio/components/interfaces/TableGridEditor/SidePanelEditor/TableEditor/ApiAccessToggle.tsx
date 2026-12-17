@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { ExternalLinkIcon } from 'lucide-react'
-import Link from 'next/link'
 import {
   useCallback,
   useEffect,
@@ -333,7 +333,8 @@ export const ApiAccessToggle = ({
               <Link
                 target="_blank"
                 rel="noopener noreferrer"
-                href={`/project/${projectRef}/integrations/data_api/settings`}
+                to="/project/$ref/integrations/$id/$pageId"
+                params={{ ref: projectRef ?? '_', id: 'data_api', pageId: 'settings' }}
               >
                 Manage access
               </Link>
@@ -418,7 +419,8 @@ const SchemaExposureOptions = ({
               To enable API access for this table, you need to first expose the{' '}
               <code className="text-xs">{schemaName}</code> schema in your{' '}
               <Link
-                href={`/project/${projectRef}/integrations/data_api/overview`}
+                to="/project/$ref/integrations/$id/$pageId"
+                params={{ ref: projectRef ?? '_', id: 'data_api', pageId: 'overview' }}
                 className="text-foreground hover:underline"
               >
                 API settings

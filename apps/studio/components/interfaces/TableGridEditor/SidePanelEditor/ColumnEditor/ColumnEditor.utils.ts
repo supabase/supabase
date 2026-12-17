@@ -3,12 +3,7 @@ import type { PGColumn } from '@supabase/pg-meta'
 import { isNull } from 'lodash'
 import { toast } from 'sonner'
 
-import {
-  ColumnField,
-  CreateColumnPayload,
-  ExtendedPostgresRelationship,
-  UpdateColumnPayload,
-} from '../SidePanelEditor.types'
+import { ColumnField, CreateColumnPayload, UpdateColumnPayload } from '../SidePanelEditor.types'
 import type { ForeignKeyConstraint } from '@/data/database/foreign-key-constraints-query'
 import type { RetrieveTableResult } from '@/data/tables/table-retrieve-query'
 import { uuidv4 } from '@/lib/helpers'
@@ -20,7 +15,6 @@ import {
 } from '@/lib/sensitive-column-comment'
 import { trimSafeSqlFragment } from '@/lib/sql'
 import type { DeepReadonly } from '@/lib/type-helpers'
-import type { Dictionary } from '@/types'
 
 // Schemas where types are considered "unqualified" — matches the ColumnType dropdown convention,
 // which omits formatSchema for built-in (pg_catalog) and public types.
@@ -174,9 +168,7 @@ export const generateUpdateColumnPayload = (
 
   // Only append the properties which are getting updated
   const name = field.name.trim()
-  const comment = encodeSensitiveComment(field.comment?.trim(), field.isSensitiveData ?? false) as
-    | string
-    | undefined
+  const comment = encodeSensitiveComment(field.comment?.trim(), field.isSensitiveData ?? false)
   const check = trimSafeSqlFragment(field.check) ?? undefined
 
   const payload: Partial<UpdateColumnPayload> = {}
@@ -185,8 +177,8 @@ export const generateUpdateColumnPayload = (
   if (originalColumn.name.trim() !== name) {
     payload.name = name
   }
-  if (originalColumn.comment?.trim() !== comment) {
-    payload.comment = comment
+  if ((originalColumn.comment?.trim() || null) !== comment) {
+    payload.comment = comment as string | undefined
   }
   if (originalColumn.check?.trim() !== check) {
     payload.check = check
@@ -228,7 +220,7 @@ export const generateUpdateColumnPayload = (
 }
 
 export const validateFields = (field: ColumnField) => {
-  const errors = {} as Dictionary<string>
+  const errors = {} as Record<string, string>
   if (field.name.length === 0) {
     errors['name'] = `Please assign a name for your column`
     toast.error(errors['name'])
@@ -238,31 +230,6 @@ export const validateFields = (field: ColumnField) => {
     toast.error(errors['format'])
   }
   return errors
-}
-
-export const getForeignKeyUIState = (
-  originalConfig: ExtendedPostgresRelationship | undefined,
-  updatedConfig: ExtendedPostgresRelationship | undefined
-): 'Info' | 'Add' | 'Remove' | 'Update' => {
-  if (originalConfig === undefined && updatedConfig !== undefined) {
-    return 'Add'
-  }
-
-  if (originalConfig !== undefined && updatedConfig === undefined) {
-    return 'Remove'
-  }
-
-  if (
-    originalConfig?.target_table_schema !== updatedConfig?.target_table_schema ||
-    originalConfig?.target_table_name !== updatedConfig?.target_table_name ||
-    originalConfig?.target_column_name !== updatedConfig?.target_column_name ||
-    originalConfig?.deletion_action !== updatedConfig?.deletion_action ||
-    originalConfig?.update_action !== updatedConfig?.update_action
-  ) {
-    return 'Update'
-  }
-
-  return 'Info'
 }
 
 export const getColumnForeignKey = (

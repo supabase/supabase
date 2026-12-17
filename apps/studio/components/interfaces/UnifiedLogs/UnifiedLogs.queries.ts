@@ -1,10 +1,16 @@
 import dayjs from 'dayjs'
 
-import { DEFAULT_LOG_TYPES, LOG_TYPE_TO_SOURCE } from './UnifiedLogs.constants'
+import {
+  DEFAULT_LOG_TYPES,
+  LOG_TYPE_TO_SOURCE,
+  USER_ATTRIBUTABLE_LOG_TYPES,
+} from './UnifiedLogs.constants'
 import {
   getLogAttributeKey,
   groupLogsFiltersByColumn,
+  parseLogsFilterGroupUrlParams,
   parseLogsFilterUrlParams,
+  type LogsFilterGroup,
   type LogsFilterOperator,
 } from './UnifiedLogs.filters'
 import { unifiedLogsScopeSchema } from './UnifiedLogs.schema'
@@ -256,6 +262,26 @@ const translateFilter = (
   }
 }
 
+/**
+ * Translates one `group:or:…` filter entry into `(cond1 OR cond2 …)`. Returns null when any
+ * condition can't be translated, so the caller drops the whole group — dropping a single
+ * condition would silently narrow the OR.
+ */
+const translateFilterGroup = (group: LogsFilterGroup): SafeLogSqlFragment | null => {
+  const conditions: SafeLogSqlFragment[] = []
+  for (const { column, operator, value } of group.filters) {
+    try {
+      const condition = translateFilter(column, [value], operator)
+      if (!condition) return null
+      conditions.push(condition)
+    } catch {
+      return null
+    }
+  }
+  if (conditions.length === 0) return null
+  return safeSql`(${joinSqlFragments(conditions, ' OR ')})`
+}
+
 const NO_ROWS: SafeLogSqlFragment = safeSql`0`
 
 export const getUnifiedLogsScopeCondition = (
@@ -406,6 +432,11 @@ const buildBaseWhere = (
     }
   }
 
+  for (const group of parseLogsFilterGroupUrlParams(search.filter)) {
+    const condition = translateFilterGroup(group)
+    if (condition) parts.push(condition)
+  }
+
   const searchParamsFilter = applySearchParamsFilter(search)
   if (searchParamsFilter) parts.push(searchParamsFilter)
 
@@ -449,7 +480,9 @@ const userAttributionCondition = (search: QuerySearchParamsType): SafeLogSqlFrag
   )`
 }
 
-const USER_ATTRIBUTABLE_SOURCES = new Set([LOG_TYPE_TO_SOURCE.auth, LOG_TYPE_TO_SOURCE.edge])
+const USER_ATTRIBUTABLE_SOURCES = new Set(
+  USER_ATTRIBUTABLE_LOG_TYPES.map((type) => LOG_TYPE_TO_SOURCE[type])
+)
 
 /**
  * True when the user filter is active but an explicit log_type filter restricts the
