@@ -106,7 +106,12 @@ export const CliLoginScreen = ({
   const pendingRequestRef = useRef<{ sessionId: string } | undefined>(undefined)
   const navigateRef = useLatest(navigate)
   const [createdCode, setCreatedCode] = useState<{ deviceCode: string; sessionId: string }>()
-  const displayName = profile?.primary_email ?? profile?.username
+  // The cached profile can outlive an account switch in another tab; the request uses the live session.
+  const isProfileForSession = Boolean(user?.id) && profile?.gotrue_id === user?.id
+  const displayName = isProfileForSession
+    ? (profile?.primary_email ?? profile?.username)
+    : undefined
+  const isAccountPending = !displayName && isProfileLoading
 
   const getAccountProperties = () => {
     const isNewAccount = isRecentlyCreated(user?.created_at)
@@ -156,7 +161,7 @@ export const CliLoginScreen = ({
 
   // Never call this from an effect: each request creates a full-access, non-expiring token.
   const handleAuthorize = async () => {
-    if (!sessionId || !publicKey || !displayName) return
+    if (!sessionId || !publicKey) return
     // A second click lands before the disabled button re-renders.
     if (pendingRequestRef.current) return
     const request = { sessionId }
@@ -310,8 +315,8 @@ export const CliLoginScreen = ({
               <div className="flex justify-between gap-3 px-3 py-2.5">
                 <dt className="text-foreground-lighter">Signed in as</dt>
                 <dd className="min-w-0 truncate text-right text-foreground">
-                  {isProfileLoading && <ShimmeringLoader className="ml-auto h-4 w-40 py-0" />}
-                  {!isProfileLoading && <span>{displayName ?? 'Account unavailable'}</span>}
+                  {isAccountPending && <ShimmeringLoader className="ml-auto h-4 w-40 py-0" />}
+                  {!isAccountPending && <span>{displayName ?? 'Account unavailable'}</span>}
                 </dd>
               </div>
               <div className="flex justify-between gap-3 px-3 py-2.5">
@@ -323,6 +328,12 @@ export const CliLoginScreen = ({
                 <dd className="text-right text-warning">Never</dd>
               </div>
             </dl>
+            {!displayName && !isAccountPending && (
+              <Admonition
+                type="warning"
+                description="Couldn't load your account. Reload this page, or run supabase login again."
+              />
+            )}
             <p className="flex gap-2 text-sm text-foreground-light">
               <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" />
               Approve only if you started this login in your own terminal or AI agent.

@@ -9,7 +9,7 @@ import { customRender } from '@/tests/lib/custom-render'
 const { createCliLoginSessionMock, track, mockUser } = vi.hoisted(() => ({
   createCliLoginSessionMock: vi.fn(),
   track: vi.fn(),
-  mockUser: { current: null as { created_at?: string } | null },
+  mockUser: { current: null as { id?: string; created_at?: string } | null },
 }))
 
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => track }))
@@ -21,7 +21,7 @@ vi.mock('common', async (importOriginal) => ({
 
 beforeEach(() => {
   track.mockClear()
-  mockUser.current = { created_at: '2020-01-01T00:00:00Z' }
+  mockUser.current = { id: 'gotrue-test', created_at: '2020-01-01T00:00:00Z' }
 })
 
 vi.mock('@/data/cli/login', () => ({
@@ -194,7 +194,69 @@ describe('CliLoginScreen', () => {
     )
 
     expect(screen.getByText('Account unavailable')).toBeInTheDocument()
+    expect(screen.getByText(/Couldn't load your account/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Authorize' })).toBeDisabled()
+  })
+
+  test('shows the account and enables Authorize while other profile data still loads', () => {
+    customRender(
+      <CliLoginScreen
+        isLoggedIn
+        sessionId="session-test"
+        publicKey="public-key-test"
+        navigate={vi.fn()}
+      />,
+      { profileContext: { ...DEFAULT_PROFILE_CONTEXT, isLoading: true } }
+    )
+
+    expect(screen.getByText('test@example.com')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Authorize' })).toBeEnabled()
+  })
+
+  test('keeps Authorize disabled when the cached profile belongs to another account', () => {
+    mockUser.current = { id: 'gotrue-other', created_at: '2020-01-01T00:00:00Z' }
+    renderScreen()
+
+    expect(screen.queryByText('test@example.com')).not.toBeInTheDocument()
+    expect(screen.getByText('Account unavailable')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Authorize' })).toBeDisabled()
+  })
+
+  test('returns to Authorize when params drop out and come back mid-request', async () => {
+    createCliLoginSessionMock.mockImplementation(() => new Promise(() => {}))
+    const { navigate, rerender } = renderScreen()
+    clickAuthorize()
+    expect(await screen.findByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
+
+    rerender(<CliLoginScreen isLoggedIn sessionId="session-test" navigate={navigate} />)
+    expect(screen.getByText('Missing sign-in parameters')).toBeInTheDocument()
+
+    rerender(
+      <CliLoginScreen
+        isLoggedIn
+        sessionId="session-test"
+        publicKey="public-key-test"
+        navigate={navigate}
+      />
+    )
+    expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
+  })
+
+  test('drops a late failure after the page moves to a different code', async () => {
+    let rejectRequest: (reason: Error) => void = () => {}
+    createCliLoginSessionMock.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        rejectRequest = reject
+      })
+    )
+    const { navigate, rerender } = renderScreen()
+    clickAuthorize()
+
+    rerender(<CliLoginScreen isLoggedIn deviceCode="ZXCV9876" navigate={navigate} />)
+    await act(async () => rejectRequest(new Error('Session expired')))
+
+    expect(screen.queryByText(/Sign-in didn't finish/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Verification code ZXCV9876')).toBeInTheDocument()
   })
 
   test('drops a late response after the page moves to a different code', async () => {
@@ -469,6 +531,7 @@ describe('CliLoginScreen', () => {
       'marks an account created $minutesAgo minutes ago as new: $isNewAccount',
       async ({ minutesAgo, isNewAccount }) => {
         mockUser.current = {
+          id: 'gotrue-test',
           created_at: new Date(Date.now() - minutesAgo * 60 * 1000).toISOString(),
         }
         createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
@@ -484,7 +547,7 @@ describe('CliLoginScreen', () => {
     )
 
     test('omits isNewAccount when the creation time is unknown', async () => {
-      mockUser.current = { created_at: '' }
+      mockUser.current = { id: 'gotrue-test', created_at: '' }
       createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
       const { navigate } = renderScreen({ sessionId: loginSessionId })
       clickAuthorize()
