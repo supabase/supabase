@@ -134,6 +134,51 @@ describe('CliLoginScreen', () => {
       expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
       expect(createCliLoginSessionMock).not.toHaveBeenCalled()
     })
+
+    test.each(['vercel-flag-overrides', 'x-cc-flag-overrides'])(
+      'waits for the click when %s sets the flag',
+      async (cookie) => {
+        mockFlags.current.configcat = { cliLoginAuthorizeStep: false }
+        document.cookie = `${cookie}=${encodeURIComponent('{"cliLoginAuthorizeStep":false}')}`
+        try {
+          renderScreen()
+
+          expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
+          expect(createCliLoginSessionMock).not.toHaveBeenCalled()
+        } finally {
+          document.cookie = `${cookie}=; expires=Thu, 01 Jan 1970 00:00:00 GMT`
+        }
+      }
+    )
+
+    test('sends one request when params drop out and come back mid-request', async () => {
+      mockFlags.current.configcat = { cliLoginAuthorizeStep: false }
+      createCliLoginSessionMock.mockImplementation(() => new Promise(() => {}))
+      const { navigate, rerender } = renderScreen()
+      expect(await screen.findByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
+
+      rerender(<CliLoginScreen isLoggedIn sessionId="session-test" navigate={navigate} />)
+      rerender(
+        <CliLoginScreen
+          isLoggedIn
+          sessionId="session-test"
+          publicKey="public-key-test"
+          navigate={navigate}
+        />
+      )
+
+      expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
+      expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
+    })
+
+    test('stays on the error after a failed request', async () => {
+      mockFlags.current.configcat = { cliLoginAuthorizeStep: false }
+      createCliLoginSessionMock.mockRejectedValue(new Error('boom'))
+      renderScreen()
+
+      expect(await screen.findByText(/Sign-in didn't finish/)).toBeInTheDocument()
+      expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
+    })
   })
 
   test('sends one request when Authorize is clicked twice', async () => {
