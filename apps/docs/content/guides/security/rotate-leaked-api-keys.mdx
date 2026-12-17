@@ -30,6 +30,9 @@ export SUPABASE_ACCESS_TOKEN="your-personal-access-token"
 
 ### 1. Create a new secret key [#create-a-new-secret-key]
 
+If you've reached the [project limit for secret keys](/docs/guides/getting-started/api-keys#project-api-key-limits), identify and delete an unused secret key before creating the replacement. If the compromised key is a secret key and you no longer need it to work, you can delete it to free the slot.
+Retiring a legacy `service_role` key doesn't free a slot because legacy keys don't count toward the limit.
+
 To create the key, use the Dashboard or the Management API:
 
 <Tabs
@@ -82,7 +85,7 @@ Unless someone is actively using the leaked key, wait until every component uses
 
 In the [**Settings > API Keys**](/dashboard/project/_/settings/api-keys/) section of the Dashboard, do one of the following:
 
-- For a secret key, delete it.
+- For a secret key, delete it if it's still listed. If you already deleted it, confirm it's no longer listed.
 - For a legacy `anon` or `service_role` key, deactivate the legacy keys.
 
 </TabPanel>
@@ -90,7 +93,7 @@ In the [**Settings > API Keys**](/dashboard/project/_/settings/api-keys/) sectio
 
 For a secret key:
 
-1. Find the ID of the compromised key:
+1. List the project's API keys:
 
    ```bash
    curl "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys" \
@@ -98,7 +101,7 @@ For a secret key:
      | jq '.[] | {id, name, type}'
    ```
 
-   Copy the `id` of the compromised key.
+   If you already deleted the compromised secret key, confirm it's absent from the list and skip the remaining steps for secret keys. Otherwise, copy its `id`.
 
 2. Delete the key:
 
