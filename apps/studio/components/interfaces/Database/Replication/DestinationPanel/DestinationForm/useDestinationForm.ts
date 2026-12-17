@@ -20,7 +20,7 @@ import { type BatchConfig } from '@/data/replication/types'
 import { useUpdateDestinationPipelineMutation } from '@/data/replication/update-destination-pipeline-mutation'
 import type { ValidationFailure } from '@/data/replication/validate-destination-mutation'
 import { useValidatePipelineMutation } from '@/data/replication/validate-pipeline-mutation'
-import type { StudioError } from '@/lib/errors/studio-errors'
+import { isStudioError, type StudioError } from '@/lib/errors/studio-errors'
 import {
   PipelineStatusRequestStatus,
   usePipelineRequestStatus,
@@ -274,6 +274,16 @@ export const useDestinationForm = ({
         toast.success('Pipeline created. Starting…')
       }
     } catch (error) {
+      if (
+        !editMode &&
+        isStudioError(error) &&
+        error.code === 400 &&
+        error.message === 'Cluster does not accept new pipelines. Choose another region.'
+      ) {
+        toast.error('Pipeline creation is currently unavailable for this project.')
+        return
+      }
+
       let action = 'create and start pipeline'
       if (editMode) {
         action = existingDestination?.enabled
