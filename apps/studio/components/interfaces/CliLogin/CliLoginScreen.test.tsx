@@ -171,6 +171,7 @@ describe('CliLoginScreen', () => {
 
     const authorize = screen.getByRole('button', { name: 'Authorize' })
     expect(authorize).toBeDisabled()
+    expect(screen.queryByText(/Couldn't load your account/)).not.toBeInTheDocument()
     fireEvent.click(authorize)
     expect(createCliLoginSessionMock).not.toHaveBeenCalled()
   })
@@ -211,6 +212,7 @@ describe('CliLoginScreen', () => {
 
     expect(screen.getByText('test@example.com')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Authorize' })).toBeEnabled()
+    expect(screen.queryByText(/Couldn't load your account/)).not.toBeInTheDocument()
   })
 
   test('keeps Authorize disabled when the cached profile belongs to another account', () => {
@@ -219,6 +221,7 @@ describe('CliLoginScreen', () => {
 
     expect(screen.queryByText('test@example.com')).not.toBeInTheDocument()
     expect(screen.getByText('Account unavailable')).toBeInTheDocument()
+    expect(screen.getByText(/Couldn't load your account/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Authorize' })).toBeDisabled()
   })
 

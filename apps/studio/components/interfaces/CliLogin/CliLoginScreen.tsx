@@ -328,7 +328,7 @@ export const CliLoginScreen = ({
                 <dd className="text-right text-warning">Never</dd>
               </div>
             </dl>
-            {!displayName && !isAccountPending && (
+            {status._tag === 'authorize' && !displayName && !isAccountPending && (
               <Admonition
                 type="warning"
                 description="Couldn't load your account. Reload this page, or run supabase login again."
