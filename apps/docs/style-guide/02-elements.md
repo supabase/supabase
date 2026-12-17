@@ -511,6 +511,9 @@ prose is carrying too much. Split it, or replace it with a table.
 
 ### Images
 
+For how to take a screenshot, show light and dark versions, add the outline, and let readers zoom,
+see [Image](https://supabase.com/design-system/docs/fragments/image) in the design system.
+
 #### Use an image when the reader needs to recognize something on screen
 
 A dashboard control that's hard to describe in words is the usual case. Upload images to
