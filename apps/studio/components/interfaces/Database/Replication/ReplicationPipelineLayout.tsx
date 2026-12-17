@@ -55,7 +55,7 @@ import { PipelineStatusName } from './Replication.constants'
 import {
   canModifyDestination,
   getReplicationDestinationType,
-} from './ReplicationDiagram/Nodes.utils'
+} from './Replication.utils'
 import { UnknownDestinationNotice } from './UnknownDestinationNotice'
 import { UpdateVersionModal } from './UpdateVersionModal'
 import { useReplicationClusters } from './useReplicationClusters'

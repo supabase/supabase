@@ -11,7 +11,7 @@ import { DestinationLogo } from './DestinationLogo'
 import { DetailSubtext } from './DetailSubtext'
 import { PipelineStatePill } from './PipelineStatePill'
 import { PipelineStatusName } from './Replication.constants'
-import { canModifyDestination } from './ReplicationDiagram/Nodes.utils'
+import { canModifyDestination } from './Replication.utils'
 import {
   getFormattedLagValue,
   getInitialSyncProgress,

@@ -20,7 +20,7 @@ import { useCreationRegionPreparation } from '../CreatePipeline/useCreationRegio
 import { usePipelineCreationSourceAvailability } from '../CreatePipeline/usePipelineCreationSourceAvailability'
 import { EnablePipelinesCallout } from '../EnablePipelinesCallout'
 import { PipelineStatusName } from '../Replication.constants'
-import { canModifyDestination } from '../ReplicationDiagram/Nodes.utils'
+import { canModifyDestination } from '../Replication.utils'
 import { UnknownDestinationNotice } from '../UnknownDestinationNotice'
 import { useDestinationInformation } from '../useDestinationInformation'
 import { useIsPipelinesEnabled } from '../useIsPipelinesEnabled'
