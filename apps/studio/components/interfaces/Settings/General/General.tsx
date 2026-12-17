@@ -257,7 +257,9 @@ export const General = () => {
                           readOnly
                           size="small"
                           value={project.region}
-                          onCopy={() => track('project_settings_value_copied', { field: 'region' })}
+                          onCopied={() =>
+                            track('project_settings_value_copied', { field: 'region' })
+                          }
                         />
                       </FormControl>
                     </FormItemLayout>

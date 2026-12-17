@@ -127,7 +127,9 @@ describe('InvoicesSettings', () => {
 
     render(<InvoicesSettings />)
 
-    expect(screen.getByRole('button', { name: 'Download invoice' })).toBeAriaDisabled()
+    expect(
+      screen.getByRole('button', { name: 'Download invoice PDF for ABCD-0001' })
+    ).toBeAriaDisabled()
   })
 
   it('shows an error when the fetched invoice has no PDF', async () => {
@@ -141,7 +143,9 @@ describe('InvoicesSettings', () => {
     vi.mocked(getInvoice).mockResolvedValue(createMockInvoiceWithoutPdf())
 
     render(<InvoicesSettings />)
-    await userEvent.click(screen.getByRole('button', { name: 'Download invoice' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Download invoice PDF for ABCD-0001' })
+    )
 
     expect(toast.error).toHaveBeenCalledWith(
       'Invoice PDF is not available yet. Please try again later.'

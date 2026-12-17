@@ -130,12 +130,21 @@ const newEmailField: ColumnField = {
 }
 
 /** Every util here runs its SQL through this endpoint; only the table retrieve needs a result. */
-const mockPgMeta = ({ failAddColumn = false } = {}) =>
+const mockPgMeta = ({
+  failAddColumn = false,
+  table = baseTable,
+  queries,
+}: {
+  failAddColumn?: boolean
+  table?: RetrieveTableResult
+  queries?: string[]
+} = {}) =>
   addAPIMock({
     method: 'post',
     path: '/platform/pg-meta/:ref/query',
     response: async ({ request }) => {
       const { query } = (await request.json()) as { query: string }
+      queries?.push(query)
       if (failAddColumn && query.includes('ADD COLUMN')) {
         return HttpResponse.json<APIErrorBody>(
           { message: 'column already exists' },
@@ -143,7 +152,7 @@ const mockPgMeta = ({ failAddColumn = false } = {}) =>
         )
       }
       if (query.includes('with tables as')) {
-        return HttpResponse.json<RetrieveTableResult[]>([baseTable])
+        return HttpResponse.json<RetrieveTableResult[]>([table])
       }
       return HttpResponse.json<unknown[]>([])
     },
@@ -408,6 +417,57 @@ describe('SidePanelEditor.utils telemetry', () => {
         columnCountChanged: true,
       })
       expect(mockTrack).not.toHaveBeenCalled()
+    })
+
+    describe('primary key', () => {
+      const tableWithOrgId: RetrieveTableResult = {
+        ...baseTable,
+        columns: [idColumn, orgIdColumn],
+      }
+      const orgIdField: ColumnField = {
+        ...idField,
+        id: '10.3',
+        name: 'org_id',
+        isPrimaryKey: false,
+        isIdentity: false,
+      }
+      const primaryKey = { id: 1, name: 'users_pkey', type: 'p' }
+      const save = async (columns: ColumnField[]) => {
+        const queries: string[] = []
+        mockPgMeta({ table: tableWithOrgId, queries })
+        const result = await updateTable({
+          ...updateTableArgs,
+          table: tableWithOrgId,
+          payload: {},
+          columns,
+          primaryKey,
+        })
+        return { queries, result }
+      }
+
+      it('leaves the primary key alone when a key column is only renamed', async () => {
+        const { queries, result } = await save([{ ...idField, name: 'user_id' }, orgIdField])
+
+        expect(queries.some((query) => query.includes('RENAME COLUMN'))).toBe(true)
+        expect(queries.some((query) => query.includes('DROP CONSTRAINT'))).toBe(false)
+        expect(queries.some((query) => query.includes('PRIMARY KEY'))).toBe(false)
+        expect(result).toMatchObject({ hasChanges: true, hasError: false })
+      })
+
+      it('leaves the primary key alone when only an unrelated column changes', async () => {
+        const { queries } = await save([idField, { ...orgIdField, name: 'organization_id' }])
+
+        expect(queries.some((query) => query.includes('RENAME COLUMN'))).toBe(true)
+        expect(queries.some((query) => query.includes('DROP CONSTRAINT'))).toBe(false)
+        expect(queries.some((query) => query.includes('PRIMARY KEY'))).toBe(false)
+      })
+
+      it('drops and re-adds the primary key, keeping its order, when a column is added to it', async () => {
+        const { queries } = await save([{ ...orgIdField, isPrimaryKey: true }, idField])
+
+        expect(queries.some((query) => query.includes('DROP CONSTRAINT users_pkey'))).toBe(true)
+        expect(queries.some((query) => query.includes('ADD PRIMARY KEY (id, org_id)'))).toBe(true)
+      })
     })
 
     it('reports hasError when adding a column fails', async () => {

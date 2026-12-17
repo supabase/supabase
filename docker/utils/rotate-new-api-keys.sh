@@ -6,9 +6,10 @@
 # without touching the asymmetric key pair (JWKS) or JWT tokens.
 #
 # Usage:
-#   sh rotate-new-api-keys.sh              # Interactive: prints keys, prompts to update .env
-#   sh rotate-new-api-keys.sh --update-env # Prints keys and writes them to .env
-#   sh rotate-new-api-keys.sh | tee keys   # Non-interactive: prints keys only
+#   sh rotate-new-api-keys.sh              # Prints keys, then asks before writing them to .env
+#   sh rotate-new-api-keys.sh --update-env # Prints keys and writes them to .env without asking
+#
+# Without a terminal on standard input, --update-env is required.
 #
 # Prerequisites:
 #   - .env file (run generate-keys.sh and add-new-auth-keys.sh first)
@@ -16,6 +17,18 @@
 #
 
 set -e
+
+#   --update-env           write .env without asking
+#   no flag, terminal      ask first, write on "y"
+#   no flag, no terminal   exit 1
+if [ "$1" = "--update-env" ]; then
+    ask_before_write="no"
+elif test -t 0; then
+    ask_before_write="yes"
+else
+    echo "Error: running non-interactively. Pass --update-env to write to .env." >&2
+    exit 1
+fi
 
 node_ok() {
     command -v node >/dev/null 2>&1 || return 1
@@ -87,31 +100,26 @@ echo "SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
 echo "SUPABASE_SECRET_KEY=${SUPABASE_SECRET_KEY}"
 echo ""
 
-if [ "$1" = "--update-env" ]; then
-    update_env=true
-elif test -t 0; then
-    printf "Update .env file? (y/N) "
+if [ "$ask_before_write" = "yes" ]; then
+    printf "Update .env file? This overwrites the API keys in it. (y/N) "
     read -r REPLY
     case "$REPLY" in
-        [Yy]) update_env=true ;;
-        *) update_env=false ;;
+        [Yy]) ;;
+        *) exit 0 ;;
     esac
-else
-    echo "Running non-interactively. Pass --update-env to write to .env."
-    update_env=false
 fi
 
-if [ "$update_env" != "true" ]; then
-    exit 0
-fi
+echo "Updating .env (previous file saved as .env.old)..."
 
-echo "Updating .env..."
+# One backup per run: sed -i.old in the loop would overwrite it on every pass.
+cp -p .env .env.old
 
 for var in SUPABASE_PUBLISHABLE_KEY SUPABASE_SECRET_KEY; do
     eval "val=\$$var"
     if grep -q "^${var}=" .env; then
-        sed -i.old -e "s|^${var}=.*$|${var}=${val}|" .env
+        sed -i.tmp -e "s|^${var}=.*$|${var}=${val}|" .env
     else
         echo "${var}=${val}" >> .env
     fi
 done
+rm -f .env.tmp

@@ -1,6 +1,5 @@
 import { LOCAL_STORAGE_KEYS } from 'common'
 import dayjs, { type Dayjs } from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react'
@@ -12,7 +11,6 @@ import { guessLocalTimezone } from '@/lib/dayjs'
 // on routes/__root.tsx running first (e.g. Storybook, isolated scripts).
 dayjs.extend(utc)
 dayjs.extend(timezone)
-dayjs.extend(relativeTime)
 
 export type DateInput = string | number | Date | Dayjs
 
@@ -55,7 +53,6 @@ export const resolveTimezone = (tz: string | undefined | null): string => {
 
 const DEFAULT_DATETIME_FORMAT = 'DD MMM YYYY HH:mm:ss'
 const DEFAULT_DATE_FORMAT = 'DD MMM YYYY'
-const DEFAULT_TIME_FORMAT = 'HH:mm:ss'
 
 interface FormatOptions {
   /** IANA timezone (e.g. 'Asia/Tokyo'). Falls back to guessed local. */
@@ -73,18 +70,6 @@ export const formatDate = (input: DateInput, opts: FormatOptions = {}): string =
   normalize(input)
     .tz(resolveTimezone(opts.tz))
     .format(opts.format ?? DEFAULT_DATE_FORMAT)
-
-export const formatTime = (input: DateInput, opts: FormatOptions = {}): string =>
-  normalize(input)
-    .tz(resolveTimezone(opts.tz))
-    .format(opts.format ?? DEFAULT_TIME_FORMAT)
-
-/** Returns a humanised relative time, e.g. "3 minutes ago". */
-export const formatFromNow = (input: DateInput): string => normalize(input).fromNow()
-
-/** Returns the input as a Dayjs instance pinned to the given timezone. */
-export const toTimezone = (input: DateInput, tz?: string): Dayjs =>
-  normalize(input).tz(resolveTimezone(tz))
 
 interface TimezoneContextValue {
   /** The resolved IANA timezone currently in use. Always valid. */
@@ -161,25 +146,4 @@ export const useFormatDateTime = () => {
     (input: DateInput, format?: string) => formatDateTime(input, { tz: timezone, format }),
     [timezone]
   )
-}
-
-export const useFormatDate = () => {
-  const { timezone } = useTimezone()
-  return useCallback(
-    (input: DateInput, format?: string) => formatDate(input, { tz: timezone, format }),
-    [timezone]
-  )
-}
-
-export const useFormatTime = () => {
-  const { timezone } = useTimezone()
-  return useCallback(
-    (input: DateInput, format?: string) => formatTime(input, { tz: timezone, format }),
-    [timezone]
-  )
-}
-
-export const useToTimezone = () => {
-  const { timezone } = useTimezone()
-  return useCallback((input: DateInput) => toTimezone(input, timezone), [timezone])
 }

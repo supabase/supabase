@@ -1,5 +1,5 @@
 import type { ToolUIPart } from 'ai'
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { LEGACY_TOOL_CONTRACTS } from './legacy-tools'
 import { INVALID_NOTEBOOK_RUN_OUTPUT_MESSAGE } from './notebook-run-output'
@@ -8,22 +8,10 @@ import {
   REMOTE_TOOL_CONTRACTS,
   sanitizeContractPart,
   TOOL_CONTRACTS,
-  type StudioUIMessage,
 } from './registry'
 import { TOOL_FACTORIES } from './registry.server'
 import type { RemoteToolContract, ToolAvailability, ToolContract } from './types'
 import type { AiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
-
-describe('TOOL_CONTRACTS', () => {
-  it('types contract tool parts on StudioUIMessage', () => {
-    type Part = Extract<
-      StudioUIMessage['parts'][number],
-      { type: 'tool-update_notebook'; state: 'output-available' }
-    >
-    expectTypeOf<Part['input']>().toHaveProperty('expected_updated_at')
-    expectTypeOf<Part['output']>().toHaveProperty('name')
-  })
-})
 
 describe('contract invariants', () => {
   const contracts: Record<string, { name: string }> = {

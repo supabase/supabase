@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import NavigationMenuGuideListItems from './NavigationMenuGuideListItems'
+import { NavigationMenuGuideListItems } from './NavigationMenuGuideListItems'
 
 const navigation = vi.hoisted(() => ({
   pathname: '/guides/replicas/overview',

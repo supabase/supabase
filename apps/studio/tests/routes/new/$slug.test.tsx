@@ -104,7 +104,7 @@ vi.mock('@/components/layouts/DefaultLayout', () => ({
 // keep the wizard column markup but skip the auth guard
 vi.mock(import('@/components/layouts/WizardLayout'), async (importOriginal) => {
   const actual = await importOriginal()
-  return { ...actual, default: actual.WizardLayoutWithoutAuth }
+  return { ...actual, default: actual.WizardLayout }
 })
 
 const ORG_SLUG = 'default-org'
@@ -254,6 +254,7 @@ function mockWizardEndpoints(
       ...(overrides.organizations?.[0] ?? mockOrg()),
       created_at: '2026-01-01T00:00:00Z',
       has_oriole_project: false,
+      is_trusted_partner: false,
     },
   })
   mockPermissions(overrides.permissions ?? ADMIN_PERMISSIONS)

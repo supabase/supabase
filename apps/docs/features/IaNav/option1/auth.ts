@@ -109,7 +109,13 @@ export const auth: NavMenuConstant = {
         },
         { name: 'Password-based', url: '/guides/auth/passwords' },
         { name: 'Email (magic link or OTP)', url: '/guides/auth/auth-email-passwordless' },
-        { name: 'Phone sign-in', url: '/guides/auth/phone-login' },
+        {
+          name: 'Phone sign-in',
+          items: [
+            { name: 'Enable phone sign-in', url: '/guides/auth/phone-login' },
+            { name: 'Update a phone number', url: '/guides/auth/phone-login/update-phone-number' },
+          ],
+        },
         { name: 'Passkey', url: '/guides/auth/passkeys' },
         {
           name: 'Enterprise SSO',
@@ -208,7 +214,15 @@ export const auth: NavMenuConstant = {
           url: '/guides/auth/password-security',
           enabled: authFullSecurityEnabled,
         },
-        { name: 'Rate limits', url: '/guides/auth/rate-limits', enabled: authFullSecurityEnabled },
+        {
+          name: 'Rate limits',
+          enabled: authFullSecurityEnabled,
+          items: [
+            { name: 'Limits', url: '/guides/auth/rate-limits' },
+            { name: 'Change limits', url: '/guides/auth/rate-limits/change' },
+            { name: 'Forward end-user IPs', url: '/guides/auth/rate-limits/ip-forwarding' },
+          ],
+        },
         {
           name: 'Bot detection (CAPTCHA)',
           url: '/guides/auth/auth-captcha',

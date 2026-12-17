@@ -27,9 +27,12 @@ import { AssistantSnippetProps } from './AIAssistant.types'
 import { AssistantQueryCell } from './AssistantQueryCell'
 import { CollapsibleCodeBlock } from './CollapsibleCodeBlock'
 import { defaultUrlTransform, wrapPlaceholderUrls } from './Message.utils'
+import { blockedHtmlComponents, remarkEscapeRawHtml } from './remarkEscapeRawHtml'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 
 const Streamdown = lazy(() => import('streamdown').then((mod) => ({ default: mod.Streamdown })))
+
+const remarkPlugins = [remarkEscapeRawHtml]
 
 // Streamdown splits ordered lists with complex content (e.g. code blocks) into
 // separate <ol> elements. The `start` attribute preserves semantics for screen
@@ -160,6 +163,7 @@ export const MessageMarkdown = memo(function MessageMarkdown({
     () => ({
       ...markdownComponents,
       ...baseMarkdownComponents,
+      ...blockedHtmlComponents,
       pre: (props: React.JSX.IntrinsicElements['pre']) => (
         <MarkdownPre id={id} isLoading={isLoading} readOnly={readOnly}>
           {props.children}
@@ -171,7 +175,11 @@ export const MessageMarkdown = memo(function MessageMarkdown({
 
   return (
     <Suspense fallback={null}>
-      <Streamdown className={className} components={allMarkdownComponents}>
+      <Streamdown
+        className={className}
+        components={allMarkdownComponents}
+        remarkPlugins={remarkPlugins}
+      >
         {markdownSource}
       </Streamdown>
     </Suspense>

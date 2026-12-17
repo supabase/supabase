@@ -5,6 +5,8 @@ description: 'Scope personal access tokens to specific organizations, projects, 
 
 Personal access tokens (PATs) authenticate you to the [Management API](/docs/reference/api/introduction) and the tools built on it, like the Supabase CLI and the [MCP server](/docs/guides/ai-tools/mcp).
 
+With [database token access](/docs/guides/platform/database-token-access), you can also use a personal access token as your database password. A scoped token needs at least **Read only** on the **Database token access** permission for the project.
+
 When you create a token, you scope it to the organizations, projects, and permissions it needs. For example, a token can read one project's database and view its logs without touching billing or organization settings. Tokens you create in the Supabase Dashboard are scoped by default.
 
 You can still create a token with your account's full access. The Dashboard shows these tokens with a **Legacy** badge. A token with full access carries every permission on every organization and project you belong to, including ones you create or join later. A full-access token created a year ago can touch a project you created today.
