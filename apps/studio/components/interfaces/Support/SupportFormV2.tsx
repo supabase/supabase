@@ -70,7 +70,7 @@ interface SupportFormV2Props {
 }
 
 export const SupportFormV2 = ({ form, initialError, state, dispatch }: SupportFormV2Props) => {
-  const { profile, isRelayEmail, verifyEmail } = useSupportEmail()
+  const { profile, emailCheck, verifyEmail } = useSupportEmail()
 
   const [organizationSlug, projectRef, category, severity, subject, library] = useWatch({
     control: form.control,
@@ -217,7 +217,7 @@ export const SupportFormV2 = ({ form, initialError, state, dispatch }: SupportFo
         <h3 className="px-6 text-xl">How can we help?</h3>
 
         <div className="px-6 flex flex-col gap-y-8">
-          {isRelayEmail && <AppleRelayWarning />}
+          {emailCheck.status === 'relay' && <AppleRelayWarning />}
           <OrganizationSelector form={form} orgSlug={organizationSlug} />
           <ProjectAndPlanInfo
             form={form}
@@ -266,11 +266,7 @@ export const SupportFormV2 = ({ form, initialError, state, dispatch }: SupportFo
         )}
 
         <div className="px-6 pt-2">
-          <SubmitButton
-            isSending={state.type === 'submitting'}
-            isRelayEmail={isRelayEmail}
-            userEmail={profile?.primary_email}
-          />
+          <SubmitButton isSending={state.type === 'submitting'} emailCheck={emailCheck} />
         </div>
       </form>
     </Form>

@@ -80,7 +80,7 @@ export const SupportFormV3 = ({
   dispatch,
   selectedProjectRef,
 }: SupportFormV3Props) => {
-  const { profile, isRelayEmail, verifyEmail } = useSupportEmail()
+  const { profile, emailCheck, verifyEmail } = useSupportEmail()
 
   const [organizationSlug, projectRef, category, severity, subject, library] = useWatch({
     control: form.control,
@@ -243,7 +243,7 @@ export const SupportFormV3 = ({
     <Form {...form}>
       <form id="support-form" onSubmit={handleFormSubmit} className="flex min-h-full flex-col">
         <div className="flex flex-col gap-y-6">
-          {isRelayEmail && <AppleRelayWarning />}
+          {emailCheck.status === 'relay' && <AppleRelayWarning />}
           <OrganizationSelector form={form} orgSlug={organizationSlug} />
           <ProjectAndPlanInfo
             form={form}
@@ -302,8 +302,7 @@ export const SupportFormV3 = ({
         <div className="sticky bottom-0 z-10 -mx-5 mt-6 border-t bg-panel-footer-light px-5 py-4">
           <SubmitButton
             isSending={state.type === 'submitting'}
-            isRelayEmail={isRelayEmail}
-            userEmail={profile?.primary_email}
+            emailCheck={emailCheck}
             descriptionClassName="pr-0"
           />
         </div>

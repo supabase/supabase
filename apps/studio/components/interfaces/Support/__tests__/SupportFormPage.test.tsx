@@ -1216,8 +1216,51 @@ describe('SupportFormPage', () => {
     }
   )
 
-  test('blocks submission and keeps the draft when the primary email check fails', async () => {
+  test('can retry a failed email check after returning from preferences without sending the draft', async () => {
+    const submitSpy = mockSupportSubmission()
+    addAPIMock({
+      method: 'get',
+      path: '/platform/profile',
+      response: createMockProfile({ primary_email: 'user@privaterelay.appleid.com' }),
+    })
+    renderSupportForm({
+      initialParams: {
+        category: 'Permission_issue',
+        subject: 'Access',
+        message: 'Missing permissions',
+      },
+    })
+    await screen.findByText(/Apple private relay/i)
+    await waitFor(() => expect(getOrganizationSelector(screen)).toHaveTextContent('Organization 1'))
+    addAPIMock({
+      method: 'get',
+      path: '/platform/profile',
+      response: () => HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 503 }),
+    })
+    fireEvent(document, new Event('visibilitychange', { bubbles: true }))
+
+    const retry = await screen.findByRole('button', { name: 'Retry email check' })
+    expect(getSubmitButton(screen)).toBeDisabled()
+    expect(screen.getByText(/failed to check your primary email/i)).toBeInTheDocument()
+
+    addAPIMock({
+      method: 'get',
+      path: '/platform/profile',
+      response: createMockProfile({ primary_email: 'new@example.com' }),
+    })
+    await userEvent.click(retry)
+    expect(await screen.findByText('new@example.com')).toBeInTheDocument()
+    expect(getMessageField(screen)).toHaveValue('Missing permissions')
+    expect(getSubmitButton(screen)).toBeEnabled()
+    expect(submitSpy).not.toHaveBeenCalled()
+
+    await userEvent.click(getSubmitButton(screen))
+    await waitFor(() => expect(submitSpy).toHaveBeenCalledTimes(1))
+  })
+
+  test.each([503, 401])('blocks submission when the email check returns %i', async (status) => {
     const { toast } = await import('sonner')
+    vi.mocked(toast.error).mockClear()
     const submitSpy = mockSupportSubmission()
     renderSupportForm({
       initialParams: {
@@ -1231,16 +1274,21 @@ describe('SupportFormPage', () => {
     addAPIMock({
       method: 'get',
       path: '/platform/profile',
-      response: () => HttpResponse.json<APIErrorBody>({ message: 'Unavailable' }, { status: 503 }),
+      response: () => HttpResponse.json<APIErrorBody>({ message: 'Failed' }, { status }),
     })
 
     fireEvent.submit(getSupportForm())
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/primary email/i))
-    )
-    expect(getSubmitButton(screen)).toBeEnabled()
-    expect(getMessageField(screen)).toHaveValue('Missing permissions')
+    if (status === 401) {
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/sign in again/i))
+      )
+      expect(screen.queryByRole('button', { name: 'Retry email check' })).not.toBeInTheDocument()
+    } else {
+      expect(await screen.findByRole('button', { name: 'Retry email check' })).toBeEnabled()
+      expect(getMessageField(screen)).toHaveValue('Missing permissions')
+    }
+    expect(getSubmitButton(screen)).toBeDisabled()
     expect(submitSpy).not.toHaveBeenCalled()
   })
 
