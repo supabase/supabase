@@ -40,6 +40,7 @@ import { useTableRowsCountQuery } from '@/data/table-rows/table-rows-count-query
 import { useTableRowsQuery } from '@/data/table-rows/table-rows-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { RoleImpersonationState } from '@/lib/role-impersonation'
+import { useTrack } from '@/lib/telemetry/track'
 import {
   useRoleImpersonationStateSnapshot,
   useSubscribeToImpersonatedRole,
@@ -147,6 +148,7 @@ const RowHeader = ({ rows: visibleRows, tableQueriesEnabled = true }: RowHeaderP
   const tableId = _id ? Number(_id) : undefined
 
   const { data: project } = useSelectedProjectQuery()
+  const track = useTrack()
   const tableEditorSnap = useTableEditorStateSnapshot()
   const snap = useTableEditorTableStateSnapshot()
   const { deleteRows } = useTableRowOperations()
@@ -300,6 +302,10 @@ const RowHeader = ({ rows: visibleRows, tableQueriesEnabled = true }: RowHeaderP
   const onRowsExportCSV = async () => {
     if (!project) return toast.error('Project is required')
 
+    track('table_editor_rows_export_clicked', {
+      format: 'csv',
+      allRowsSelected: snap.allRowsSelected,
+    })
     setIsExporting(true)
     await exportCsv()
     setIsExporting(false)
@@ -319,6 +325,10 @@ const RowHeader = ({ rows: visibleRows, tableQueriesEnabled = true }: RowHeaderP
   const onRowsExportSQL = async () => {
     if (!project) return toast.error('Project is required')
 
+    track('table_editor_rows_export_clicked', {
+      format: 'sql',
+      allRowsSelected: snap.allRowsSelected,
+    })
     setIsExporting(true)
     await exportSql()
     setIsExporting(false)
@@ -338,9 +348,21 @@ const RowHeader = ({ rows: visibleRows, tableQueriesEnabled = true }: RowHeaderP
   const onRowsExportJSON = async () => {
     if (!project) return toast.error('Project is required')
 
+    track('table_editor_rows_export_clicked', {
+      format: 'json',
+      allRowsSelected: snap.allRowsSelected,
+    })
     setIsExporting(true)
     await exportJson()
     setIsExporting(false)
+  }
+
+  const onRowsExportCLI = () => {
+    track('table_editor_rows_export_clicked', {
+      format: 'cli',
+      allRowsSelected: snap.allRowsSelected,
+    })
+    setShowExportModal(true)
   }
 
   useSubscribeToImpersonatedRole(() => {
@@ -391,7 +413,7 @@ const RowHeader = ({ rows: visibleRows, tableQueriesEnabled = true }: RowHeaderP
               <DropdownMenuItem onClick={onRowsExportCSV}>Export as CSV</DropdownMenuItem>
               <DropdownMenuItem onClick={onRowsExportSQL}>Export as SQL</DropdownMenuItem>
               {snap.allRowsSelected ? (
-                <DropdownMenuItem className="group" onClick={() => setShowExportModal(true)}>
+                <DropdownMenuItem className="group" onClick={onRowsExportCLI}>
                   <div>
                     <p className="group-hover:text-foreground">Export via CLI</p>
                     <p className="text-foreground-lighter">Recommended for large tables</p>

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { JWTSecretKeysTable } from '@/components/interfaces/JwtSecrets/jwt-secret-keys-table'
@@ -29,7 +29,7 @@ function SettingsJwtIndexRoute() {
 
 function JWTSigningKeysPage() {
   const { isCli, isSelfHosted } = useDeploymentMode()
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const signingKeysGrant = useGrant('GET /v1/projects/{ref}/config/auth/signing-keys', {
     projectRef,
   })

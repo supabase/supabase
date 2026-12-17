@@ -1,7 +1,6 @@
 import { JwtSecretUpdateError, JwtSecretUpdateStatus } from '@supabase/shared-types/out/events'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 
@@ -20,7 +19,7 @@ export const Route = createFileRoute('/project/$ref/settings/jwt/legacy')({
 
 function JWTKeysLegacyPage() {
   const client = useQueryClient()
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const { projectSettingsLegacyJwtKeys } = useIsFeatureEnabled(['project_settings:legacy_jwt_keys'])
 
   const { data } = useJwtSecretUpdatingStatusQuery(

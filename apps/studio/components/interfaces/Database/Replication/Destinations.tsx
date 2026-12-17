@@ -1,3 +1,4 @@
+import { cn } from '@graphiql/react'
 import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, linkOptions, useNavigate } from '@tanstack/react-router'
@@ -14,6 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  LoadingLine,
   Table,
   TableBody,
   TableCell,
@@ -24,7 +26,7 @@ import {
 } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
-import { GenericTableLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { GenericTableLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { DestinationPanel } from './DestinationPanel/DestinationPanel'
 import { DestinationType } from './DestinationPanel/DestinationPanel.types'
@@ -177,7 +179,6 @@ export const Destinations = () => {
   const loadingStatus = isDestinationsLoading ? 'Loading pipelines' : ''
 
   const {
-    data: defaultSources,
     isSuccess: isSourcesSuccess,
     isError: isSourcesError,
     error: sourcesError,
@@ -202,7 +203,6 @@ export const Destinations = () => {
     )
   const canDisablePipelines = canConfirmDisable && hasExternalReplicationSource
 
-  const isDefaultRegionEnabled = defaultSources?.sources.some(({ name }) => name === projectRef)
   const canCreate = isSourcesSuccess && !isCreationGateLoading
   const isCheckingPipelineStatus = isCreationGateLoading || (!isSourcesSuccess && !isSourcesError)
   const hasListErrors = isRegionsError || hasSourceErrors || hasClusterErrors
@@ -241,7 +241,7 @@ export const Destinations = () => {
   const pipelineListStatus = hasListErrors ? `Warning: ${warningTitle}` : ''
 
   const canLinkToWizard =
-    isWizardEnabled && hasWizardDestination && !!projectRef && isDefaultRegionEnabled && canCreate
+    isWizardEnabled && hasWizardDestination && !!projectRef && !replicationNotEnabled && canCreate
   const wizardLink = linkOptions({
     to: '/project/$ref/database/pipelines/new',
     params: { ref: projectRef ?? '_' },
@@ -257,7 +257,7 @@ export const Destinations = () => {
 
   const handleAddPipeline = () => {
     if (!canCreate) return
-    if (!isDefaultRegionEnabled) {
+    if (replicationNotEnabled) {
       pendingCreationTypeRef.current = 'BigQuery'
       setShowEnablePipelinesDialog(true)
       return
@@ -468,6 +468,18 @@ export const Destinations = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  <TableRow
+                    aria-hidden
+                    className={cn(
+                      'border-0',
+                      pendingRegions.length > 0 ? 'opacity-100' : 'opacity-0'
+                    )}
+                  >
+                    <TableCell colSpan={6} className="p-0">
+                      <LoadingLine loading={pendingRegions.length > 0} />
+                    </TableCell>
+                  </TableRow>
+
                   {sortedDestinations.map(({ cluster, destination }) => (
                     <DestinationRow
                       key={`${cluster.clusterId ?? 'default'}:${destination.id}`}
@@ -477,14 +489,6 @@ export const Destinations = () => {
                       pipelineRegionCode={cluster.regionCode}
                     />
                   ))}
-                  {pendingRegions.length > 0 && (
-                    <TableRow>
-                      <TableCell colSpan={tableColumnCount}>
-                        <span className="sr-only">Loading pipelines from remaining regions</span>
-                        <ShimmeringLoader />
-                      </TableCell>
-                    </TableRow>
-                  )}
 
                   {!isDestinationsLoading &&
                     !hasClusterErrors &&
