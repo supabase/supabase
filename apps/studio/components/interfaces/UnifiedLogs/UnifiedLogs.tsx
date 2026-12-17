@@ -53,6 +53,7 @@ import { isPresetViewId, PRESET_VIEWS } from './components/LogsViews.presets'
 import { getFilterCombinationKey, MIN_FILTERS_TO_SAVE } from './components/LogsViews.utils'
 import { LogsViewsPanel } from './components/LogsViewsPanel'
 import { NewViewEntry } from './components/NewViewEntry'
+import { OpenInEditorButton } from './components/OpenInEditorButton'
 import { SavedViewsEntry } from './components/SavedViewsEntry'
 import { TooltipLabel } from './components/TooltipLabel'
 import { ViewModifiedPopover } from './components/ViewModifiedPopover'
@@ -111,6 +112,7 @@ import {
   useUnifiedLogsBackend,
   useUnifiedLogsInfiniteQuery,
 } from '@/data/logs/unified-logs-infinite-query'
+import { useCanOpenLogsQuery } from '@/hooks/analytics/useOpenLogsQuery'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useShowMultigresLogs } from '@/hooks/misc/useShowMultigresLogs'
@@ -162,6 +164,9 @@ export const UnifiedLogs = ({
   const canShowPipelinesLogs = showPipelinesLogs || isLoadingPipelinesLogs
   const { hasLoaded: flagsLoaded, isConfigCatStale } = useFeatureFlags()
   const computeEnabled = useFlag('compute')
+  const canOpenLogsQuery = useCanOpenLogsQuery()
+  // The editor SQL is the ClickHouse dialect, so only offer it when this view runs on it too
+  const canOpenInEditor = useOtel && canOpenLogsQuery
   const savedViewsFlag = useFlag(LOGS_SAVED_VIEWS_FLAG)
   const showSavedViews = IS_PLATFORM && savedViewsFlag
   const {
@@ -960,6 +965,7 @@ export const UnifiedLogs = ({
                     />
                     <DataTableViewOptions />
                     <DownloadLogsButton searchParameters={searchParameters} />
+                    {canOpenInEditor && <OpenInEditorButton searchParameters={searchParameters} />}
                     <LiveButton
                       fetchPreviousPage={fetchLiveLogs}
                       searchParamsParser={SEARCH_PARAMS_PARSER}
