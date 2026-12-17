@@ -53,6 +53,7 @@ import { isPresetViewId, PRESET_VIEWS } from './components/LogsViews.presets'
 import { getFilterCombinationKey, MIN_FILTERS_TO_SAVE } from './components/LogsViews.utils'
 import { LogsViewsPanel } from './components/LogsViewsPanel'
 import { NewViewEntry } from './components/NewViewEntry'
+import { OpenInEditorButton } from './components/OpenInEditorButton'
 import { SavedViewsEntry } from './components/SavedViewsEntry'
 import { TooltipLabel } from './components/TooltipLabel'
 import { ViewModifiedPopover } from './components/ViewModifiedPopover'
@@ -111,6 +112,7 @@ import {
   useUnifiedLogsBackend,
   useUnifiedLogsInfiniteQuery,
 } from '@/data/logs/unified-logs-infinite-query'
+import { useCanOpenLogsQuery } from '@/hooks/analytics/useOpenLogsQuery'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useShowMultigresLogs } from '@/hooks/misc/useShowMultigresLogs'
@@ -152,7 +154,6 @@ export const UnifiedLogs = ({
   useResetFocus()
 
   const { ref: projectRef } = useParams()
-  const useOtel = useUnifiedLogsBackend()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const orgSlug = selectedOrganization?.slug
   const track = useTrack()
@@ -162,6 +163,7 @@ export const UnifiedLogs = ({
   const canShowPipelinesLogs = showPipelinesLogs || isLoadingPipelinesLogs
   const { hasLoaded: flagsLoaded, isConfigCatStale } = useFeatureFlags()
   const computeEnabled = useFlag('compute')
+  const canOpenLogsQuery = useCanOpenLogsQuery()
   const savedViewsFlag = useFlag(LOGS_SAVED_VIEWS_FLAG)
   const showSavedViews = IS_PLATFORM && savedViewsFlag
   const {
@@ -274,13 +276,12 @@ export const UnifiedLogs = ({
     [showMultigresLogs, canShowPipelinesLogs, computeAvailability.canQueryCompute, scope]
   )
 
-  const searchParameters = useMemo(() => {
-    const parameters = toQuerySearchParams(search, scope)
-    if (parameters.filter) {
-      parameters.filter = gateLogTypeFilters(parameters.filter, queryLogTypeVisibility) ?? undefined
-    }
-    return parameters
-  }, [search, scope, queryLogTypeVisibility])
+  const searchParameters = useMemo(
+    () => toQuerySearchParams(search, scope, queryLogTypeVisibility),
+    [search, scope, queryLogTypeVisibility]
+  )
+  const useOtel = useUnifiedLogsBackend(searchParameters)
+  const canOpenInEditor = useOtel && canOpenLogsQuery
   const urlFilterScope = JSON.stringify([projectRef, search.filter, search.date, scope])
   const parsedFilters = parseLogsFilterUrlParams(searchParameters.filter)
   const selectedLogTypes = [...parsedFilters, ...(scope?.filters ?? [])].filter(
@@ -318,6 +319,7 @@ export const UnifiedLogs = ({
     isError,
     isLoading,
     isFetching,
+    isFetchNextPageError,
     isSuccess: hasLoadedLogs,
     isPlaceholderData,
     hasNextPage,
@@ -651,7 +653,7 @@ export const UnifiedLogs = ({
     track('unified_logs_view_modified_popover_closed')
   }
 
-  const applyFilterSearch = () => {
+  const getFilterSearchUpdate = () => {
     const builtInFilterNames = defaultFilterFields.map((field) => field.value)
     const offeredColumnFilters = columnFilters.filter((columnFilter) =>
       isOfferedColumnFilter(columnFilter, builtInFilterNames, offeredFilters)
@@ -660,8 +662,18 @@ export const UnifiedLogs = ({
     if (Array.isArray(update.filter)) {
       update.filter = gateLogTypeFilters(update.filter.map(String), preservedLogTypeVisibility)
     }
-    setSearch(update)
+    return update
   }
+
+  const applyFilterSearch = () => setSearch(getFilterSearchUpdate())
+  const editorSearchParameters =
+    canOpenInEditor && localFilterOrigin === urlFilterScope
+      ? toQuerySearchParams(
+          { ...search, ...getFilterSearchUpdate() },
+          scope,
+          queryLogTypeVisibility
+        )
+      : searchParameters
 
   useFilterSearchSync({
     applyFilterSearch,
@@ -874,7 +886,9 @@ export const UnifiedLogs = ({
                 {isError && flatData.length > 0 && (
                   <AlertError
                     error={error}
-                    subject="Failed to refresh logs"
+                    subject={
+                      isFetchNextPageError ? 'Failed to load older logs' : 'Failed to refresh logs'
+                    }
                     projectRef={projectRef}
                   />
                 )}
@@ -957,6 +971,9 @@ export const UnifiedLogs = ({
                     />
                     <DataTableViewOptions />
                     <DownloadLogsButton searchParameters={searchParameters} />
+                    {canOpenInEditor && (
+                      <OpenInEditorButton searchParameters={editorSearchParameters} />
+                    )}
                     <LiveButton
                       fetchPreviousPage={fetchLiveLogs}
                       searchParamsParser={SEARCH_PARAMS_PARSER}

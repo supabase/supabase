@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { PageContainer } from 'ui-patterns/PageContainer'
 
 import { ThirdPartyAuthForm } from '@/components/interfaces/Auth/ThirdPartyAuthForm'
@@ -23,7 +22,7 @@ export const Route = createFileRoute('/project/$ref/auth/third-party')({
 })
 
 function ThirdPartyPage() {
-  const { ref } = useParams()
+  const { ref } = Route.useParams()
   const integrationsGrant = useGrant('GET /v1/projects/{ref}/config/auth/third-party-auth', {
     projectRef: ref,
   })

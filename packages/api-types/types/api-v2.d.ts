@@ -904,7 +904,7 @@ export interface paths {
     post?: never
     /**
      * Disable Warehouse replication and access
-     * @description Stops replication and removes the Warehouse publication, FDW and dependent foreign tables, reader group, catalog access and query routing asynchronously. Stored Warehouse data is retained by default. Set delete_data=true to permanently delete the managed catalog schema and dedicated Storage bucket; destination SQL and Storage write permissions are also required. Legacy shared buckets and source Postgres tables are preserved. Reader memberships are not restored on re-enablement. Safe retries return the existing cleanup identity; changing an in-progress data policy returns a conflict. Poll the linked teardown for completion or partial cleanup failures.
+     * @description Stops replication and removes the Warehouse publication, reader group, catalog access and query routing asynchronously. Stored Warehouse data is retained by default. Set delete_data=true to permanently delete the managed catalog schema and dedicated Storage bucket; destination SQL and Storage write permissions are also required. Legacy shared buckets and source Postgres tables are preserved. Reader memberships are not restored on re-enablement. Safe retries return the existing cleanup identity; changing an in-progress data policy returns a conflict. Poll the linked teardown for completion or partial cleanup failures.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -1141,7 +1141,7 @@ export interface paths {
     put?: never
     /**
      * Set up Warehouse or replace its replication selection
-     * @description Replaces the full selection, preserving existing placement and destination settings. Resolves source identities under the mutation lock. Empty selections asynchronously disable Warehouse while retaining data. FDW installation is opt-in. Acceptance does not imply completed synchronization.
+     * @description Replaces the full selection, preserving existing placement and destination settings. Resolves source identities under the mutation lock. Empty selections asynchronously disable Warehouse while retaining data. Acceptance does not imply completed synchronization.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -1161,7 +1161,7 @@ export interface paths {
     }
     /**
      * Get Warehouse initial synchronization status
-     * @description Returns setup phases, linked tables, pipeline and routing state, cleanup errors, and optional FDW inspection. Set inspect_fdw=false to skip database FDW inspection. A null table replication_state means no observation is available. Status succeeded requires initial copy, a running pipeline and ready routing; it does not verify query connectivity. Pass the selection_id returned by enable to reject a changed selection while waiting.
+     * @description Returns setup phases, linked tables, pipeline and routing state, and cleanup errors. A null table replication_state means no observation is available. Status succeeded requires initial copy, a running pipeline and ready routing; it does not verify query connectivity. Pass the selection_id returned by enable to reject a changed selection while waiting.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -1183,7 +1183,7 @@ export interface paths {
     }
     /**
      * Get consolidated Warehouse status and capabilities
-     * @description Returns provisioning, configured compute, replication, cleanup lifecycle and supported capabilities, including when individual dependencies are unavailable. Enabled Warehouse state is independent of the selected table count. Readiness is inferred from configuration and replication; query connectivity is not checked. Does not inspect the FDW. Observation timestamps are retrieval times, separate from table sync lag, pipeline apply lag and feedback age. Read access remains available without a replication entitlement; mutation endpoints enforce their own entitlements and permissions. Runtime diagnostics classify current failures. Table errors and progress are explicitly current, last-known or unavailable; they do not establish completion of a particular restart or resync. Capabilities describe Management API operations: workload_metrics includes query-stats and capacity; query_explain does not describe SQL EXPLAIN through the Warehouse connection.
+     * @description Returns provisioning, configured compute, replication, cleanup lifecycle and supported capabilities, including when individual dependencies are unavailable. Enabled Warehouse state is independent of the selected table count. Readiness is inferred from configuration and replication; query connectivity is not checked. Observation timestamps are retrieval times, separate from table sync lag, pipeline apply lag and feedback age. Read access remains available without a replication entitlement; mutation endpoints enforce their own entitlements and permissions. Runtime diagnostics classify current failures. Table errors and progress are explicitly current, last-known or unavailable; they do not establish completion of a particular restart or resync. Capabilities describe Management API operations: workload_metrics includes query-stats and capacity; query_explain does not describe SQL EXPLAIN through the Warehouse connection.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -1299,7 +1299,7 @@ export interface paths {
     }
     /**
      * Get Warehouse cleanup status
-     * @description Reads the current durable cleanup state without contacting ETL or inspecting the FDW. Disabling means cleanup is in progress; disabled means cleanup completed; deletion_failed means cleanup may be partial. The original data policy and failure reason remain available. Optionally supply operation_id to observe a specific disable attempt. Returns a conflict if no cleanup state is available or the supplied identity does not match the current operation.
+     * @description Reads the current durable cleanup state without contacting ETL. Disabling means cleanup is in progress; disabled means cleanup completed; deletion_failed means cleanup may be partial. The original data policy and failure reason remain available. Optionally supply operation_id to observe a specific disable attempt. Returns a conflict if no cleanup state is available or the supplied identity does not match the current operation.
      *
      *     This endpoint is currently in its **Alpha** stage.
      */
@@ -1459,6 +1459,28 @@ export interface paths {
      *     This endpoint is heavy rate-limited to allow for 10 request within 60 seconds.
      */
     post: operations['v2-projects-ref-webhooks-endpoints-id-test-post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/public/usage-meter-catalog': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get the usage meter catalog
+     * @description Returns the definition of every usage meter: unit, aggregation semantics, variants, breakdown and docs link. The catalog describes usage only. It holds no prices or quotas.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-usage-meter-catalog']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -1827,7 +1849,7 @@ export interface components {
                 /** @default http/protobuf */
                 protocol: string
               }
-          description?: string
+          description?: string | null
           name: string
         }
         id: string
@@ -1950,7 +1972,7 @@ export interface components {
                 /** @default http/protobuf */
                 protocol: string
               }
-          description?: string
+          description?: string | null
           name: string
         }
         id: string
@@ -2079,6 +2101,153 @@ export interface components {
          */
         type: 'log_drain'
       }
+    }
+    UsageMeterCatalogResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Display-only split of the quantity, or null when the meter has none. */
+          breakdown: {
+            /** @description What the breakdown splits the quantity by. */
+            description: string
+            /** @description Keys a usage record can carry in this breakdown. */
+            keys: {
+              /**
+               * @description Customer-facing name of the key.
+               * @example Storage
+               */
+              display_name: string
+              /**
+               * @description Breakdown key.
+               * @example storage
+               */
+              key: string
+            }[]
+            /**
+             * @description Name of the breakdown.
+             * @example egress_source
+             */
+            name: string
+          } | null
+          /**
+           * @description How hourly values are aggregated over a billing cycle.
+           * @enum {string}
+           */
+          cycle_aggregation: 'sum' | 'max' | 'last'
+          /**
+           * @description Unit of the billing-cycle total for meters billed in unit-hours, or null for other meters.
+           * @example GB-hours
+           */
+          cycle_display_unit: string | null
+          /** @description What the meter measures. */
+          description: string
+          /**
+           * @description What to show as current usage: the cycle-to-date sum, the peak so far, or the latest level.
+           * @enum {string}
+           */
+          display_aggregation: 'sum' | 'max' | 'last'
+          /**
+           * @description Divide a quantity in the base unit by this to get the display unit.
+           * @example 1000000000
+           */
+          display_divisor: number
+          /** @description Customer-facing meter name. */
+          display_name: string
+          /**
+           * @description Unit to show to customers.
+           * @example GB
+           */
+          display_unit: string
+          /** @description Documentation of the meter, if any. */
+          docs_url: string | null
+          /**
+           * @description How the value of an hour is reduced for meters that record a level, or null for other meters.
+           * @enum {string|null}
+           */
+          hour_value: 'max_in_hour' | 'last_in_hour' | null
+          /**
+           * @description How hourly values combine. `counter` values add up, `gauge_max` values are peaks, and `gauge_last` values are cycle-to-date totals where only the latest hour counts.
+           * @enum {string}
+           */
+          kind: 'counter' | 'gauge_max' | 'gauge_last'
+          /** @description The unit the meter is priced in, or null when not known. */
+          price_unit: {
+            /**
+             * @description Unit the meter is priced in.
+             * @example GB
+             */
+            unit: string
+          } | null
+          /** @description Identifier of the meter that replaces this one, for deprecated meters. */
+          replaced_by: string | null
+          /**
+           * @description What the resource identifier of a usage record refers to.
+           * @enum {string}
+           */
+          resource_type: 'database' | 'none'
+          /**
+           * @description Product the meter belongs to.
+           * @enum {string}
+           */
+          service:
+            | 'database'
+            | 'storage'
+            | 'realtime'
+            | 'functions'
+            | 'auth'
+            | 'networking'
+            | 'observability'
+          /**
+           * @description Whether the meter is still produced.
+           * @enum {string}
+           */
+          status: 'active' | 'deprecated'
+          /**
+           * @description Base unit of recorded quantities.
+           * @enum {string}
+           */
+          unit:
+            | 'hour'
+            | 'byte'
+            | 'gigabyte'
+            | 'iops'
+            | 'mbps'
+            | 'connection'
+            | 'message'
+            | 'event'
+            | 'invocation'
+            | 'minute'
+            | 'user'
+            | 'image'
+          /** @description Priced variants of the meter. */
+          variants: {
+            /**
+             * @description Customer-facing variant name.
+             * @example Large
+             */
+            display_name: string
+            /**
+             * @description Variant identifier, unique within the meter.
+             * @example large
+             */
+            id: string
+            /**
+             * @description Whether the variant is still produced.
+             * @enum {string}
+             */
+            status: 'active' | 'deprecated'
+          }[]
+        }
+        /**
+         * @description Stable meter identifier. Never renamed or reused.
+         * @example replica_compute_hours
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'usage_meter'
+      }[]
     }
     V2AssignOrganizationMemberRoleRequest: {
       data: {
@@ -4517,11 +4686,6 @@ export interface components {
            */
           destination_project_ref?: string
           /**
-           * @description Whether to configure and install the Warehouse FDW in the project database. Defaults to false. Ignored when targets is empty.
-           * @example false
-           */
-          install_fdw?: boolean
-          /**
            * @description Source PostgreSQL schema. Without tables, selects its currently eligible tables only.
            * @example public
            */
@@ -4974,11 +5138,6 @@ export interface components {
            * @example zyxwvutsrqponmlkjihg
            */
           destination_project_ref?: string
-          /**
-           * @description Whether to configure and install the Warehouse FDW in the project database. Defaults to false. Ignored when targets is empty.
-           * @example false
-           */
-          install_fdw?: boolean
           /** @description Complete selection of schemas and individual tables to copy, replacing the previous selection. Schema targets expand to the eligible tables present when the request is processed. An empty array asynchronously disables Warehouse while retaining its data. Prefer DELETE to disable Warehouse; poll setup-status for completion. */
           targets: (
             | {
@@ -5032,39 +5191,6 @@ export interface components {
           }
           /** @description Warehouse cleanup failure, when present. */
           error?: string
-          /** @description Project database FDW setup markers; null during or after teardown, when setup inspection is inapplicable. */
-          fdw_status: {
-            /**
-             * @description Whether fdw_warehouse is available to install on the project database instance
-             * @example true
-             */
-            extension_available: boolean
-            /**
-             * @description Whether the fdw_warehouse extension exists in the project database
-             * @example true
-             */
-            extension_installed: boolean
-            /**
-             * @description Whether the Warehouse foreign schema import has exposed the Warehouse snapshots table
-             * @example true
-             */
-            foreign_schema_imported: boolean
-            /**
-             * @description Whether the local Warehouse schema exists in the project database
-             * @example true
-             */
-            schema_created: boolean
-            /**
-             * @description Whether the Warehouse foreign server exists in the project database
-             * @example true
-             */
-            server_configured: boolean
-            /**
-             * @description Whether the Warehouse foreign data wrapper exists in the project database
-             * @example true
-             */
-            wrapper_installed: boolean
-          } | null
           /**
            * @description Warehouse replication pipeline ID when it exists
            * @example 03dg2o5teb2eucxr9ggh3uie6
@@ -5104,13 +5230,13 @@ export interface components {
              * @example warehouse_copy
              * @enum {string}
              */
-            name: 'warehouse_pipeline' | 'warehouse_copy' | 'warehouse_fdw'
+            name: 'warehouse_pipeline' | 'warehouse_copy'
             /**
              * @description Derived Warehouse setup step status
              * @example running
              * @enum {string}
              */
-            status: 'waiting' | 'running' | 'completed' | 'skipped' | 'error'
+            status: 'waiting' | 'running' | 'completed' | 'error'
           }[]
           tables: {
             /**
@@ -13416,8 +13542,6 @@ export interface operations {
   'v2-get-warehouse-setup': {
     parameters: {
       query?: {
-        /** @description Inspect database FDW state. Defaults to true for current-status reads and false when selection_id is supplied. */
-        inspect_fdw?: 'true' | 'false'
         /** @description Accepted selection identity returned by enable. A different current nonempty selection returns a conflict. */
         selection_id?: string
       }
@@ -17767,6 +17891,52 @@ export interface operations {
               APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
+        }
+      }
+    }
+  }
+  'v2-get-usage-meter-catalog': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UsageMeterCatalogResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
         }
       }
     }

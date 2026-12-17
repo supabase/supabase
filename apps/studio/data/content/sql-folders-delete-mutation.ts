@@ -16,7 +16,6 @@ export async function deleteSQLSnippetFolders(
   signal?: AbortSignal
 ) {
   const { data, error } = await del('/platform/projects/{ref}/content/folders', {
-    // @ts-expect-error The generated endpoint type omits its required `{ref}` path parameter.
     params: { path: { ref: projectRef }, query: { ids: ids.join(',') } },
     signal,
   })

@@ -25,7 +25,11 @@ function normalizeParams(
   search: Record<string, unknown> | undefined,
   params: Record<string, unknown> | undefined
 ): Record<string, string | string[] | undefined> {
-  const merged = { ...search, ...params }
+  // Overwriting a key preserves its insertion order. Insert path keys last so a
+  // search alias like "function-slug" cannot win when common.useParams camel-cases it.
+  const searchOnly = { ...search }
+  for (const key of Object.keys(params ?? {})) delete searchOnly[key]
+  const merged = { ...searchOnly, ...params }
   const normalized: Record<string, string | string[] | undefined> = {}
   for (const [key, value] of Object.entries(merged)) {
     if (typeof value === 'string') {

@@ -20,7 +20,7 @@ import type { SnippetWithContent } from '@/data/content/sql-folders-query'
 import type { DatabaseEventTrigger } from '@/data/database-event-triggers/database-event-triggers-query'
 import { untrustedLogSql, type UntrustedLogSqlFragment } from '@/data/logs/safe-analytics-sql'
 import type { Database } from '@/data/read-replicas/replicas-query'
-import { applyAutoLimit } from '@/data/sql/utils'
+import { applyAutoLimit, findSqlErrorLineMarker } from '@/data/sql/utils'
 import { generateUuid } from '@/lib/api/snippets.browser'
 import { isStudioError, type StudioErrorTag } from '@/lib/errors/studio-errors'
 import { removeCommentsFromSql } from '@/lib/helpers'
@@ -403,17 +403,22 @@ export function getEditorSql(
 }
 
 /**
- * Parses a Postgres `formattedError` (e.g. `... LINE 3: ...`) into the 1-based
- * editor line to highlight, offset by the selection's start line. Returns `NaN`
- * when the error carries no parseable `LINE` marker; callers guard on that.
+ * Parses the `LINE n:` marker Postgres adds to a syntax error into the 1-based
+ * editor line to highlight. Postgres reports `LINE` relative to the SQL it was
+ * sent (line 1 is the first line of that SQL), so `startLineNumber` is the
+ * 1-based editor line where that SQL begins: the selection's start line, or 1
+ * when the whole editor was run. Reads `formattedError` first and falls back to
+ * `message`, because some environments only return the latter. Returns `NaN`
+ * when neither carries a `LINE` marker; callers guard on that.
  */
 export function computeErrorHighlightLine(
-  error: { formattedError?: string },
+  error: { formattedError?: string; message?: string },
   startLineNumber: number
 ): number {
-  const formattedError = error.formattedError ?? ''
-  const lineError = formattedError.slice(formattedError.indexOf('LINE'))
-  return startLineNumber + Number(lineError.slice(0, lineError.indexOf(':')).split(' ')[1])
+  const marker =
+    findSqlErrorLineMarker(error.formattedError ?? '') ??
+    findSqlErrorLineMarker(error.message ?? '')
+  return marker ? startLineNumber - 1 + marker.line : NaN
 }
 
 /**

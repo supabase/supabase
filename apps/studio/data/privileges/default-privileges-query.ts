@@ -4,7 +4,6 @@ import { queryOptions } from '@tanstack/react-query'
 import { privilegeKeys } from './keys'
 import { unguarded } from '@/data/fetchers'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type DefaultPrivilegesVariables = {
   projectRef?: string
@@ -37,9 +36,6 @@ export async function getDefaultPrivilegesState(
 
   return grantCount === 3
 }
-
-export type DefaultPrivilegesData = Awaited<ReturnType<typeof getDefaultPrivilegesState>>
-export type DefaultPrivilegesError = StudioError
 
 export const defaultPrivilegesQueryOptions = (
   { projectRef, connectionString, schema }: DefaultPrivilegesVariables,

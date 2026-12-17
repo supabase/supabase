@@ -2,7 +2,7 @@ import { BigQuery, ClickHouse, Database } from 'icons'
 import { CircleHelpIcon, SnowflakeIcon } from 'lucide-react'
 import type { ComponentType, SVGProps } from 'react'
 
-import type { ReplicationDestinationType } from './ReplicationDiagram/Nodes.utils'
+import type { ReplicationDestinationType } from './Replication.utils'
 
 type DestinationIconComponent = ComponentType<SVGProps<SVGSVGElement> & { size?: string | number }>
 

@@ -35,7 +35,7 @@ Using the size of your database, you can use this metric to derive an approximat
 When upgrading, a notification will inform you about what is blocking the upgrade process. You need to follow the pre-requisites for the upgrade to successfully complete:
 
 1. Projects with read-replicas can't be upgraded. You need to delete the replicas and re-create them after upgrade completes.
-2. `pg_upgrade` does not support upgrading of databases containing `reg*` data types referencing system OIDs. You need to modify the data to not use `reg*` data types before upgrade.
+2. `pg_upgrade` does not support upgrading of databases containing `reg*` data types referencing system OIDs, whatever the source PostgreSQL version is, or if the `aclitem` data type is used in your pre-PostgreSQL 16 project. In both cases, you need to modify the data to not use those data types before upgrade.
 3. Logical replication slots must be dropped.
 4. Deprecated/unsupported extensions must be dropped. Extensions can have dependencies, make sure you backup that data to restore it after the upgrade, with the updated extension version.
 

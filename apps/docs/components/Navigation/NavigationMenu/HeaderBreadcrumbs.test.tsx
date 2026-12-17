@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
+import { PageCrumbs, PageCrumbsProvider } from '~/layouts/PageCrumbs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { HeaderBreadcrumbs } from './HeaderBreadcrumbs'
@@ -45,5 +46,27 @@ describe('HeaderBreadcrumbs', () => {
 
     expect(getCurrentCrumbNames()).toEqual(['Database replication'])
     expect(screen.queryByText('Overview')).toBeNull()
+  })
+
+  it('shows the crumbs of a page outside the nav tree', () => {
+    navigation.pathname = '/reference-beta/server/server-ident'
+
+    render(
+      <PageCrumbsProvider>
+        <HeaderBreadcrumbs />
+        <PageCrumbs
+          crumbs={[
+            { name: 'Reference', url: '/reference-beta' },
+            { name: 'Server', url: '/reference-beta/server' },
+            { name: 'ident', url: '/reference-beta/server/server-ident' },
+          ]}
+        />
+      </PageCrumbsProvider>
+    )
+
+    expect(screen.getByRole('link', { name: 'Server' }).getAttribute('href')).toBe(
+      '/reference-beta/server'
+    )
+    expect(getCurrentCrumbNames()).toEqual(['ident'])
   })
 })
