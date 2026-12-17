@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  LoadingLine,
   Table,
   TableBody,
   TableCell,
@@ -466,6 +467,12 @@ export const Destinations = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  <TableRow className="border-0">
+                    <TableCell colSpan={6} className="p-0">
+                      <LoadingLine loading={pendingRegions.length > 0} />
+                    </TableCell>
+                  </TableRow>
+
                   {sortedDestinations.map(({ cluster, destination }) => (
                     <DestinationRow
                       key={`${cluster.clusterId ?? 'default'}:${destination.id}`}
@@ -475,14 +482,6 @@ export const Destinations = () => {
                       pipelineRegionCode={cluster.regionCode}
                     />
                   ))}
-                  {pendingRegions.length > 0 && (
-                    <TableRow>
-                      <TableCell colSpan={tableColumnCount}>
-                        <span className="sr-only">Loading pipelines from remaining regions</span>
-                        <ShimmeringLoader />
-                      </TableCell>
-                    </TableRow>
-                  )}
 
                   {!isDestinationsLoading &&
                     !hasClusterErrors &&
