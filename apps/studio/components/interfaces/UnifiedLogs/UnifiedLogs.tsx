@@ -154,7 +154,6 @@ export const UnifiedLogs = ({
   useResetFocus()
 
   const { ref: projectRef } = useParams()
-  const useOtel = useUnifiedLogsBackend()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const orgSlug = selectedOrganization?.slug
   const track = useTrack()
@@ -165,8 +164,6 @@ export const UnifiedLogs = ({
   const { hasLoaded: flagsLoaded, isConfigCatStale } = useFeatureFlags()
   const computeEnabled = useFlag('compute')
   const canOpenLogsQuery = useCanOpenLogsQuery()
-  // The editor SQL is the ClickHouse dialect, so only offer it when this view runs on it too
-  const canOpenInEditor = useOtel && canOpenLogsQuery
   const savedViewsFlag = useFlag(LOGS_SAVED_VIEWS_FLAG)
   const showSavedViews = IS_PLATFORM && savedViewsFlag
   const {
@@ -286,6 +283,8 @@ export const UnifiedLogs = ({
     }
     return parameters
   }, [search, scope, queryLogTypeVisibility])
+  const useOtel = useUnifiedLogsBackend(searchParameters)
+  const canOpenInEditor = useOtel && canOpenLogsQuery
   const urlFilterScope = JSON.stringify([projectRef, search.filter, search.date, scope])
   const parsedFilters = parseLogsFilterUrlParams(searchParameters.filter)
   const selectedLogTypes = [...parsedFilters, ...(scope?.filters ?? [])].filter(
