@@ -112,8 +112,6 @@ When Claude or ChatGPT is the issuer, it confirms only that the person belongs t
 - **To stop using Claude as the issuer**, open the connector's **Managed authorization** settings in Claude and choose **Disable**. Members then connect to Supabase themselves. To stop trusting Claude entirely, also remove the Claude issuer URL in the Supabase Dashboard or restore your IdP's URL.
 - **To stop using ChatGPT as the issuer**, go to **Workspace settings** > **Plugins** in ChatGPT and select the Supabase plugin. Under **Managed authorization**, click **Manage**, then **Turn off**. Members then connect to Supabase themselves. To stop trusting ChatGPT entirely, also remove the ChatGPT issuer URL in the Supabase Dashboard or restore your IdP's URL.
 
-{/* TODO(before merge): confirm that IdP deprovisioning doesn't revoke ChatGPT-issued grants. */}
-
 ## Troubleshooting Claude-issued setup [#troubleshooting-claude-issued-setup]
 
 In Claude, **Run test** stops at the first check that fails.
@@ -139,6 +137,6 @@ For protocol details, see the [Enterprise-Managed Authorization extension](https
 ## Next steps
 
 - **Review authorized apps:** Check which clients your organization has approved under [Authorized apps](/dashboard/org/_/apps).
-  {/* TODO(before merge): add a link to OpenAI's help center article for the Supabase plugin. */}
 - **Adjust Claude roles and scopes:** See [Authorize MCP connectors for your entire organization](https://support.claude.com/en/articles/15537633-auto-connect-your-organization-s-apps-to-claude) in the Claude Help Center for the options.
+- **Adjust ChatGPT roles and identity sources:** See the [managed authorization overview](https://help.openai.com/articles/20001751) and the [Okta setup guide](https://help.openai.com/articles/20001752) in the OpenAI Help Center.
 - **Connect your AI tools:** Point each tool at the [Supabase MCP Server](/docs/guides/ai-tools/mcp).
