@@ -67,6 +67,7 @@ import {
   QUERY_SOURCE_REGISTRY,
   toQuerySourceBinding,
   type QuerySourceBinding,
+  type QuerySourceTag,
 } from '@/data/query-sources/query-source-registry'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { useExecuteSqlMutation } from '@/data/sql/execute-sql-mutation'
@@ -134,7 +135,11 @@ type QueryEditorProps = {
   result?: QueryResult
   roleImpersonationState?: RoleImpersonationController
   display?: QueryDisplay
+  /** Replaces the toolbar title. Defaults to the editable `title` when embedded, or a "Run SQL" label in a viewport. */
+  toolbarTitle?: ReactNode
   toolbarActions?: ReactNode
+  /** Backends the source menu offers. Defaults to every backend the user can query. */
+  sourceTags?: readonly QuerySourceTag[]
   className?: string
   showQuery: boolean
   onShowQueryChange: (showQuery: boolean) => void
@@ -142,7 +147,7 @@ type QueryEditorProps = {
   isRunDisabled?: boolean
   /** Set while the query runs outside this editor (e.g. an approved Assistant tool call). */
   isExternallyExecuting?: boolean
-  onTitleChange: (title: string) => void
+  onTitleChange?: (title: string) => void
   onSqlChange: (sql: string) => void
   onSqlCommit?: (sql: string) => void
   onSourceChange?: (source: QuerySourceBinding) => void
@@ -151,6 +156,8 @@ type QueryEditorProps = {
   onDisplayChange?: (display: QueryDisplay) => void
   onRun?: () => void
   onDebug?: (prompt: string) => void
+  /** Binds Cmd/Ctrl+S in the editor. Only read when the editor mounts. */
+  onSave?: () => void
 }
 
 /**
@@ -169,7 +176,9 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
     result,
     roleImpersonationState,
     display,
+    toolbarTitle,
     toolbarActions,
+    sourceTags,
     className,
     showQuery,
     onShowQueryChange,
@@ -184,6 +193,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
     onDisplayChange,
     onRun,
     onDebug,
+    onSave,
   }: QueryEditorProps,
   ref
 ) {
@@ -192,6 +202,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
   const sql = query.uncheckedSql
   const sqlRef = useLatest<string>(sql)
   const onSqlCommitRef = useLatest(onSqlCommit)
+  const onSaveRef = useLatest(onSave)
 
   const isOtelLogsEnabled = useFlag('otelLegacyLogs')
   const { data: project, isPending: isLoadingProject } = useSelectedProjectQuery()
@@ -535,6 +546,16 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
                 handlePrettify()
               },
             })
+
+            if (onSaveRef.current) {
+              editor.addAction({
+                id: 'save-query',
+                label: 'Save query',
+                keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
+                contextMenuGroupId: 'operation',
+                run: () => onSaveRef.current?.(),
+              })
+            }
           }}
         />
 
@@ -593,11 +614,13 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
           <ExplorerToolbarIcon>
             <CodeSquareIcon size={16} strokeWidth={2} />
           </ExplorerToolbarIcon>
-          {variant === 'viewport' ? (
+          {toolbarTitle}
+          {toolbarTitle === undefined && variant === 'viewport' && (
             <ExplorerToolbarTitle className="text-muted text-xs italic">
               Run SQL
             </ExplorerToolbarTitle>
-          ) : (
+          )}
+          {toolbarTitle === undefined && variant === 'embedded' && (
             <ExplorerToolbarTitle onSaveTitle={onTitleChange}>{title}</ExplorerToolbarTitle>
           )}
           <ExplorerToolbarActions>
@@ -605,6 +628,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
               <QuerySourceMenu
                 disabled={pendingProposal !== null}
                 source={toQuerySourceBinding(query)}
+                sourceTags={sourceTags}
                 onSourceChange={(source) => {
                   setPendingProposal(null)
                   onSourceChange(source)
