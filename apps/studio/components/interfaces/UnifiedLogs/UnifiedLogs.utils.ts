@@ -130,7 +130,8 @@ export const serializeUnifiedLogsSearchParams = createSerializer(SEARCH_PARAMS_P
 
 export function toQuerySearchParams(
   search: Partial<SearchParamsType>,
-  scope?: UnifiedLogsScope
+  scope?: UnifiedLogsScope,
+  visibility?: Partial<Record<UnifiedLogType, boolean>>
 ): QuerySearchParamsType {
   const query: Partial<QuerySearchParamsType> = Object.fromEntries(
     Object.entries(search).filter(([, value]) => value !== null && value !== undefined)
@@ -139,6 +140,9 @@ export function toQuerySearchParams(
   const result = querySearchParamsSchema.safeParse(query)
   if (!result.success) {
     throw new Error('Invalid unified logs search parameters', { cause: result.error })
+  }
+  if (visibility && result.data.filter) {
+    result.data.filter = gateLogTypeFilters(result.data.filter, visibility) ?? undefined
   }
   return result.data
 }

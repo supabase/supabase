@@ -18,6 +18,8 @@ import {
 import { retrieveUnifiedLogs } from '@/data/logs/get-unified-logs'
 import { getUnifiedLogs } from '@/data/logs/unified-logs-infinite-query'
 import type { UnifiedLogsQueryRow } from '@/data/logs/unified-logs.utils'
+import * as openLogsHooks from '@/hooks/analytics/useOpenLogsQuery'
+import { SqlEditorSaveCoordinatorProvider } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { customRender, CustomWrapper } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer, type APIErrorBody } from '@/tests/lib/msw'
 
@@ -70,6 +72,45 @@ describe('UnifiedLogs', () => {
         }),
     })
   })
+
+  it.each([
+    { scoped: true, sourceEnabled: true, otelEnabled: true, visible: true },
+    { scoped: false, sourceEnabled: true, otelEnabled: true, visible: false },
+    { scoped: true, sourceEnabled: false, otelEnabled: true, visible: false },
+    { scoped: true, sourceEnabled: true, otelEnabled: false, visible: false },
+  ])(
+    'gates the editor for scoped=$scoped and source=$sourceEnabled/$otelEnabled',
+    async ({ scoped, sourceEnabled, otelEnabled, visible }) => {
+      addAPIMock({
+        method: 'post',
+        path: scoped
+          ? '/platform/projects/:ref/analytics/endpoints/logs.all.otel'
+          : '/platform/projects/:ref/analytics/endpoints/logs.all',
+        response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
+      })
+      customRender(
+        <FeatureFlagContext.Provider
+          value={{
+            configcat: {
+              otelUnifiedLogs: false,
+              sqlEditorLogsSource: sourceEnabled,
+              otelLegacyLogs: otelEnabled,
+            },
+            posthog: {},
+            hasLoaded: true,
+          }}
+        >
+          <SqlEditorSaveCoordinatorProvider>
+            <UnifiedLogs scope={scoped ? FUNCTION_SCOPE : undefined} hasFilterSideBar={false} />
+          </SqlEditorSaveCoordinatorProvider>
+        </FeatureFlagContext.Provider>
+      )
+      await screen.findByRole('button', { name: /Download logs/i })
+      const action = screen.queryByRole('button', { name: /Open in (SQL editor|Explorer)/ })
+      if (visible) expect(action).toBeInTheDocument()
+      else expect(action).not.toBeInTheDocument()
+    }
+  )
 
   it.each([
     { hasLoaded: true, isConfigCatStale: false, isCreating: true },
@@ -260,6 +301,47 @@ describe('UnifiedLogs', () => {
       expect(params?.get('user')).toBe('test-user')
     })
     expect(auth).toBeChecked()
+  })
+
+  it('opens the current sidebar filters before the URL debounce completes', async () => {
+    const openLogsQuery = vi.fn()
+    const hook = vi
+      .spyOn(openLogsHooks, 'useOpenLogsQuery')
+      .mockReturnValue({ openLogsQuery, destination: 'SQL editor', disabledReason: undefined })
+    const onUrlUpdate = vi.fn()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
+      response: () => HttpResponse.json<AnalyticsResponse>({ result: [] }),
+    })
+    try {
+      customRender(
+        <FeatureFlagContext.Provider
+          value={{
+            configcat: { otelUnifiedLogs: true, sqlEditorLogsSource: true, otelLegacyLogs: true },
+            posthog: {},
+            hasLoaded: true,
+          }}
+        >
+          <UnifiedLogs />
+        </FeatureFlagContext.Provider>,
+        { nuqs: { hasMemory: true, onUrlUpdate }, queryClient }
+      )
+      await screen.findByText('No results found')
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+      fireEvent.click(screen.getByRole('button', { name: 'Method' }))
+      onUrlUpdate.mockClear()
+      fireEvent.click(screen.getByRole('checkbox', { name: /POST/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Open in SQL editor' }))
+      expect(onUrlUpdate).not.toHaveBeenCalled()
+      expect(openLogsQuery).toHaveBeenCalledWith(
+        expect.objectContaining({ sql: expect.stringContaining("IN ('POST')") })
+      )
+      await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
+    } finally {
+      hook.mockRestore()
+    }
   })
 
   it('refreshes pathname options for a sidebar filter change before the URL updates', async () => {

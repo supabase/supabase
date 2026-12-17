@@ -276,13 +276,10 @@ export const UnifiedLogs = ({
     [showMultigresLogs, canShowPipelinesLogs, computeAvailability.canQueryCompute, scope]
   )
 
-  const searchParameters = useMemo(() => {
-    const parameters = toQuerySearchParams(search, scope)
-    if (parameters.filter) {
-      parameters.filter = gateLogTypeFilters(parameters.filter, queryLogTypeVisibility) ?? undefined
-    }
-    return parameters
-  }, [search, scope, queryLogTypeVisibility])
+  const searchParameters = useMemo(
+    () => toQuerySearchParams(search, scope, queryLogTypeVisibility),
+    [search, scope, queryLogTypeVisibility]
+  )
   const useOtel = useUnifiedLogsBackend(searchParameters)
   const canOpenInEditor = useOtel && canOpenLogsQuery
   const urlFilterScope = JSON.stringify([projectRef, search.filter, search.date, scope])
@@ -656,7 +653,7 @@ export const UnifiedLogs = ({
     track('unified_logs_view_modified_popover_closed')
   }
 
-  const applyFilterSearch = () => {
+  const getFilterSearchUpdate = () => {
     const builtInFilterNames = defaultFilterFields.map((field) => field.value)
     const offeredColumnFilters = columnFilters.filter((columnFilter) =>
       isOfferedColumnFilter(columnFilter, builtInFilterNames, offeredFilters)
@@ -665,8 +662,18 @@ export const UnifiedLogs = ({
     if (Array.isArray(update.filter)) {
       update.filter = gateLogTypeFilters(update.filter.map(String), preservedLogTypeVisibility)
     }
-    setSearch(update)
+    return update
   }
+
+  const applyFilterSearch = () => setSearch(getFilterSearchUpdate())
+  const editorSearchParameters =
+    canOpenInEditor && localFilterOrigin === urlFilterScope
+      ? toQuerySearchParams(
+          { ...search, ...getFilterSearchUpdate() },
+          scope,
+          queryLogTypeVisibility
+        )
+      : searchParameters
 
   useFilterSearchSync({
     applyFilterSearch,
@@ -964,7 +971,9 @@ export const UnifiedLogs = ({
                     />
                     <DataTableViewOptions />
                     <DownloadLogsButton searchParameters={searchParameters} />
-                    {canOpenInEditor && <OpenInEditorButton searchParameters={searchParameters} />}
+                    {canOpenInEditor && (
+                      <OpenInEditorButton searchParameters={editorSearchParameters} />
+                    )}
                     <LiveButton
                       fetchPreviousPage={fetchLiveLogs}
                       searchParamsParser={SEARCH_PARAMS_PARSER}
