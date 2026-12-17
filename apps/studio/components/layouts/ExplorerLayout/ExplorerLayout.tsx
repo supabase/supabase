@@ -35,6 +35,7 @@ import {
   useCreateNotebook,
   useCreateQuery,
 } from '@/components/interfaces/Explorer/hooks'
+import { useHasSnippets } from '@/components/interfaces/Explorer/useHasSnippets'
 import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
 import {
   editorEntityTypes,
@@ -55,7 +56,10 @@ export const ExplorerLayout = ({ browserTitle, children, title }: ExplorerLayout
   const { home, hasCompletedOnboarding, isReady } = useExplorerPreferences()
   const shouldShowHomeTab = isReady && (!hasCompletedOnboarding || home === 'home')
 
-  const [section, setSection] = useState<ExplorerResourceType>()
+  const { hasSnippets } = useHasSnippets()
+  const [selectedSection, setSection] = useState<ExplorerResourceType>()
+  // Deleting a project's last snippet takes the section away while it is open
+  const section = selectedSection === 'snippet' && !hasSnippets ? undefined : selectedSection
   // Lives here because the filter sits in the header while the list renders below it
   const [snippetFilter, setSnippetFilter] = useState<SnippetFilter>('all')
 

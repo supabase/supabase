@@ -14,6 +14,7 @@ import { formatRelativeTimeShort, getRecentlyUpdatedItems } from './ExplorerNavH
 import { ExplorerNavItem } from './ExplorerNavItem'
 import { useExplorerDeleteItem } from './ExplorerProvider'
 import { useCreateQuery } from '@/components/interfaces/Explorer/hooks'
+import { useHasSnippets } from '@/components/interfaces/Explorer/useHasSnippets'
 import { useContentCountQuery } from '@/data/content/content-count-query'
 import { useNotebooksInfiniteQuery } from '@/data/content/notebooks/notebooks-infinite-query'
 import { useAiAssistantChatList } from '@/state/ai-assistant-state'
@@ -38,17 +39,13 @@ export const ExplorerNavHome = ({
     projectRef: ref,
     type: 'notebook',
   })
-  const { data: snippetCountData, isPending: isPendingSnippetCount } = useContentCountQuery({
-    projectRef: ref,
-    type: 'sql',
-  })
+  const { snippetCount, hasSnippets } = useHasSnippets()
+  const sections = EXPLORER_SECTIONS.filter(({ type }) => type !== 'snippet' || hasSnippets)
 
   const sectionCounts: Record<ExplorerResourceType, number | undefined> = {
     // [Joshen] Notebooks are all shared by default, none private
     notebook: isPendingNotebookCount ? undefined : (notebookCountData?.shared ?? 0),
-    snippet: isPendingSnippetCount
-      ? undefined
-      : (snippetCountData?.private ?? 0) + (snippetCountData?.shared ?? 0),
+    snippet: snippetCount,
     chat: chats.length,
   }
 
@@ -77,7 +74,7 @@ export const ExplorerNavHome = ({
             <span className="flex-1 text-left">Run SQL</span>
             <PlusIcon size={14} className="shrink-0 text-foreground-muted" />
           </button>
-          {EXPLORER_SECTIONS.map(({ type, label, icon: Icon }) => {
+          {sections.map(({ type, label, icon: Icon }) => {
             return (
               <button
                 key={type}
