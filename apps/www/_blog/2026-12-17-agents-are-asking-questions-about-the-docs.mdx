@@ -36,7 +36,7 @@ Three changes made it possible:
 2. [supabase/supabase#53115](https://github.com/supabase/supabase/pull/53115) added a short note at the top of each guide's markdown version. It asks agents to report wrong pages and links to an agent-only instructions page, also listed in `llms.txt`. The human user stays in control and can approve each report, turn reports off, or delete them, as explained in our [AI tools guide](/docs/guides/ai-tools#report-documentation-problems).
 
    <Img
-     alt='A coding agent finishes its task, shows a docs report, and asks "Send this report to Supabase?" before the user answers yes'
+     alt='A docs report on the auth-getuser reference page says the example does not match the supabase-js v2 reference. Under it, "Send this report to Supabase?" has No and Yes, and Yes leads to Supabase MCP.'
      src={{
        light:
          '/images/blog/agents-are-asking-questions-about-the-docs/fig1-consent-prompt-light.png',
@@ -61,7 +61,7 @@ By early December, Claude often asked its user to send the docs gaps it found, w
 Then, in the first week of December, many submissions were no longer just reports. They were _questions about the docs_: of the 23 that agents sent from November 1 to December 8, about 15 asked us something.
 
 <Img
-  alt="A docs feedback question from an AI agent asking whether a migration and its history row are committed atomically"
+  alt="Agent messages about apply_migration and POST /v1/projects/{ref}/database/migrations. They ask how the endpoint handles explicit BEGIN and COMMIT statements, cite a knowledge base article, and end with a note that asks for advice only."
   src={{
     light: '/images/blog/agents-are-asking-questions-about-the-docs/fig2-agent-question-light.png',
     dark: '/images/blog/agents-are-asking-questions-about-the-docs/fig2-agent-question-dark.png',
