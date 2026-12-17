@@ -911,3 +911,38 @@ describe('Pipelines logs', () => {
     }
   )
 })
+
+describe('Postgres upgrade logs', () => {
+  it('reads them from their own source', () => {
+    const where = getUnifiedLogsQuery(withFilters('log_type:eq:pg_upgrade')).split(/\bWHERE\b/)[1]
+    expect(where).toContain(`source = 'pg_upgrade_logs'`)
+    expect(where).not.toContain(`source = 'postgres_logs'`)
+  })
+
+  it('labels their rows as Postgres upgrade rather than leaving them untyped', () => {
+    expect(getUnifiedLogsQuery(baseSearch)).toContain(
+      `WHEN source = 'pg_upgrade_logs' THEN 'pg_upgrade'`
+    )
+  })
+
+  it('leaves them out of the default view, like the old Postgres page', () => {
+    const where = getUnifiedLogsQuery(baseSearch).split(/\bWHERE\b/)[1]
+    expect(where).toContain(`source = 'postgres_logs'`)
+    expect(where).not.toContain('pg_upgrade_logs')
+  })
+})
+
+describe('read replica filter', () => {
+  it('matches replica rows by identifier, and pooler rows by project prefix like the old pages', () => {
+    const sql = getUnifiedLogsQuery(withFilters('database:eq:abc-rr-us-east-1-xyz'))
+    expect(sql).toContain(`log_attributes['identifier'] = 'abc-rr-us-east-1-xyz'`)
+    expect(sql).toContain(
+      `source = 'supavisor_logs' AND log_attributes['project'] LIKE 'abc-rr-us-east-1-xyz%'`
+    )
+  })
+
+  it('excludes a replica when the filter is negated', () => {
+    const sql = getUnifiedLogsQuery(withFilters('database:neq:abc-rr-us-east-1-xyz'))
+    expect(sql).toContain(`NOT ((log_attributes['identifier'] = 'abc-rr-us-east-1-xyz'`)
+  })
+})

@@ -233,6 +233,14 @@ export function generateDynamicColumns({
         headerClassName: 'w-[105px] hidden md:table-cell',
       },
     },
+    // Always hidden: it only gives the Read replica sidebar filter a column to write to
+    {
+      accessorKey: 'database',
+      header: 'Read replica',
+      filterFn: () => true,
+      enableSorting: false,
+      enableHiding: false,
+    },
     // Event message column - controlled by columnVisibility
     {
       accessorKey: 'event_message',
@@ -295,6 +303,7 @@ export function generateDynamicColumns({
     pathname: !hidePathname,
     event_message: !hideEventMessage,
     pipeline_id: !hidePipelineId,
+    database: false,
     ...(onlyPipelinesLogs ? { status: false } : {}),
   }
 

@@ -22,6 +22,8 @@ export const columnSchema = z.object({
   auth_user: z.string().nullable().optional(),
   metadata: z.record(z.string(), z.unknown()).nullable().optional(),
   pipeline_id: z.string().nullish(),
+  // Never selected: the Read replica filter needs a column, and filters on the server
+  database: z.string().nullish(),
 })
 
 export type ColumnSchema = z.infer<typeof columnSchema>

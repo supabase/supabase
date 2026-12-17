@@ -5,6 +5,8 @@ export type Option = {
   label: string
   value: string
   options?: Option[]
+  /** Offered in the filter bar but not listed in the sidebar */
+  isHiddenInSidebar?: boolean
 }
 
 export type DatePreset = {

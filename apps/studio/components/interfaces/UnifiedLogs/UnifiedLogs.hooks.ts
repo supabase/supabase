@@ -4,9 +4,29 @@ import { useQueryState } from 'nuqs'
 import { useEffect, useMemo, useRef } from 'react'
 
 import { SEARCH_PARAMS_PARSER } from './UnifiedLogs.constants'
+import type { Option } from '@/components/ui/DataTable/DataTable.types'
+import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
+import { formatDatabaseID, formatDatabaseRegion } from '@/data/read-replicas/replicas.utils'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
+import { EMPTY_ARR } from '@/lib/void'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
+
+/** Options for the Read replica filter: the project's read replicas, without the primary. */
+export const useReadReplicaFilterOptions = (projectRef?: string): Option[] => {
+  const { data: databases = EMPTY_ARR } = useReadReplicasQuery({ projectRef })
+
+  return useMemo(
+    () =>
+      databases
+        .filter((database) => database.identifier !== projectRef)
+        .map((database) => ({
+          label: `${formatDatabaseRegion(database.region) ?? database.region} - ${formatDatabaseID(database.identifier)}`,
+          value: database.identifier,
+        })),
+    [databases, projectRef]
+  )
+}
 
 export const useFilterSearchSync = ({
   applyFilterSearch,

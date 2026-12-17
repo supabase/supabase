@@ -5808,6 +5808,7 @@ export interface UnifiedLogsRowClickedEvent {
     logType:
       | 'edge'
       | 'postgres'
+      | 'pg_upgrade'
       | 'postgrest'
       | 'auth'
       | 'storage'

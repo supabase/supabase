@@ -19,6 +19,7 @@ export const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'] as const
 export const LOG_TYPES_LABELS = {
   edge: 'API Gateway',
   postgres: 'Postgres',
+  pg_upgrade: 'Postgres upgrade',
   postgrest: 'PostgREST',
   auth: 'Auth',
   storage: 'Storage',
@@ -54,6 +55,7 @@ export const LOG_TYPE_TO_SOURCE: Record<Exclude<LogType, 'compute'>, string> = {
   postgrest: 'postgrest_logs',
   storage: 'storage_logs',
   postgres: 'postgres_logs',
+  pg_upgrade: 'pg_upgrade_logs',
   'edge function': 'function_edge_logs',
   'edge function runtime': 'function_logs',
   auth: 'auth_logs',
