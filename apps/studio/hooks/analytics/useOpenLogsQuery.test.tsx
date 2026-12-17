@@ -2,6 +2,7 @@ import { renderHook, act } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useOpenLogsQuery } from './useOpenLogsQuery'
+import { hasUnsavedChanges } from '@/state/sql-editor/sql-editor-lifecycle'
 
 const mocks = vi.hoisted(() => ({
   explorer: false,
@@ -15,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   createQuery: vi.fn(),
   addSnippet: vi.fn(),
   setLogRange: vi.fn(),
-  requestSave: vi.fn(),
+  addNeedsSaving: vi.fn(),
   navigate: vi.fn(),
   error: vi.fn(),
 }))
@@ -47,14 +48,14 @@ vi.mock('@/hooks/misc/useCheckPermissionsV2', () => ({
 vi.mock('@/lib/profile', () => ({
   useProfile: () => ({ profile: mocks.profile, isLoading: mocks.profileLoading }),
 }))
-vi.mock('@/state/sql-editor/sql-editor-save-coordinator', () => ({
-  useSqlEditorSaveCoordinator: () => ({ requestSave: mocks.requestSave }),
-}))
 vi.mock('@/state/sql-editor/sql-editor-session-state', () => ({
   useSqlEditorSessionSnapshot: () => ({ setLogRange: mocks.setLogRange }),
 }))
 vi.mock('@/state/sql-editor/sql-editor-state', () => ({
-  useSqlEditorV2StateSnapshot: () => ({ addSnippet: mocks.addSnippet }),
+  useSqlEditorV2StateSnapshot: () => ({
+    addSnippet: mocks.addSnippet,
+    addNeedsSaving: mocks.addNeedsSaving,
+  }),
 }))
 
 beforeEach(() => {
@@ -125,7 +126,7 @@ describe('opening logs queries', () => {
     const { result, rerender } = renderHook(useOpenLogsQuery)
     expect(result.current.disabledReason).toMatch(/administrator/)
     act(() => result.current.openLogsQuery({ sql: 'select timestamp from logs' }))
-    expect(mocks.requestSave).not.toHaveBeenCalled()
+    expect(mocks.addNeedsSaving).not.toHaveBeenCalled()
     mocks.explorer = true
     rerender()
     expect(result.current.disabledReason).toBeUndefined()
@@ -133,7 +134,7 @@ describe('opening logs queries', () => {
     expect(mocks.createQuery).toHaveBeenCalled()
   })
 
-  it('creates and saves a SQL snippet with its logs range before navigating', () => {
+  it('opens a saveable SQL draft with its logs range through the normal save queue', () => {
     const { result } = renderHook(useOpenLogsQuery)
     const timeRange = { _tag: 'relative_time_range' as const, unit: 'hour' as const, amount: 2 }
     expect(result.current.destination).toBe('SQL editor')
@@ -149,9 +150,11 @@ describe('opening logs queries', () => {
         }),
       })
     )
-    const snippetId = mocks.addSnippet.mock.calls[0][0].snippet.id
+    const snippet = mocks.addSnippet.mock.calls[0][0].snippet
+    expect(hasUnsavedChanges(snippet.status)).toBe(true)
+    const snippetId = snippet.id
     expect(mocks.setLogRange).toHaveBeenCalledWith(snippetId, timeRange)
-    expect(mocks.requestSave).toHaveBeenCalledWith(snippetId)
+    expect(mocks.addNeedsSaving).toHaveBeenCalledWith(snippetId)
     expect(mocks.navigate).toHaveBeenCalledWith({
       to: '/project/$ref/sql/$id',
       params: { ref: 'project-ref', id: snippetId },

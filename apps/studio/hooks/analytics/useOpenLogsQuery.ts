@@ -15,7 +15,6 @@ import {
 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useProfile } from '@/lib/profile'
-import { useSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { useSqlEditorSessionSnapshot } from '@/state/sql-editor/sql-editor-session-state'
 import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 
@@ -46,7 +45,6 @@ export const useOpenLogsQuery = () => {
   const { createQuery } = useCreateQuery()
   const sqlEditorSnap = useSqlEditorV2StateSnapshot()
   const sessionSnap = useSqlEditorSessionSnapshot()
-  const { requestSave } = useSqlEditorSaveCoordinator()
 
   let disabledReason: string | undefined
   if (isProjectPending) disabledReason = 'Loading project. Try again in a moment.'
@@ -88,7 +86,7 @@ export const useOpenLogsQuery = () => {
       })
       sqlEditorSnap.addSnippet({ projectRef: ref, snippet })
       sessionSnap.setLogRange(snippet.id, timeRange)
-      requestSave(snippet.id)
+      sqlEditorSnap.addNeedsSaving(snippet.id)
 
       void navigate({ to: '/project/$ref/sql/$id', params: { ref, id: snippet.id } })
     },
@@ -101,7 +99,6 @@ export const useOpenLogsQuery = () => {
       profile,
       sqlEditorSnap,
       sessionSnap,
-      requestSave,
       navigate,
     ]
   )
