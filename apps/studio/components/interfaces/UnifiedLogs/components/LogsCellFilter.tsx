@@ -10,6 +10,9 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from 'ui'
 
 import { LOGS_FILTER_OPERATOR_LABELS } from '../UnifiedLogs.filters'
@@ -48,20 +51,27 @@ export function LogsCellFilter({ table, fieldValue, value, label, children }: Lo
       <div className="min-w-0 flex-1 truncate">{children}</div>
       <div className="flex shrink-0 items-center" onClick={stopRowEvent} onKeyDown={stopRowEvent}>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              tabIndex={0}
-              aria-label={`Actions for ${label}`}
-              className={cn(
-                'focus-ring flex h-5 w-5 shrink-0 items-center justify-center rounded-sm',
-                'text-foreground-lighter hover:bg-selection hover:text-foreground',
-                'opacity-0 focus-visible:opacity-100 group-hover/cell:opacity-100 data-[state=open]:opacity-100'
-              )}
-            >
-              <MoreHorizontalIcon size={12} />
-            </button>
-          </DropdownMenuTrigger>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  tabIndex={0}
+                  aria-label={`Actions for ${label}`}
+                  // Tooltip repeats the label; screen readers would read it twice
+                  aria-describedby={undefined}
+                  className={cn(
+                    'focus-ring flex h-5 w-5 shrink-0 items-center justify-center rounded-sm',
+                    'text-foreground-lighter hover:bg-selection hover:text-foreground',
+                    'opacity-0 focus-visible:opacity-100 group-hover/cell:opacity-100 data-[state=open]:opacity-100'
+                  )}
+                >
+                  <MoreHorizontalIcon size={12} />
+                </button>
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent>Actions for {label}</TooltipContent>
+          </Tooltip>
           <DropdownMenuContent align="end" side="bottom" className="w-56">
             <DropdownMenuItem
               className="flex items-center gap-2"
