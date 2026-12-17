@@ -85,10 +85,6 @@ function rowMatchesOperationIdentifiers(
   return rowMatchesIdentifiers(isObject(identifiers) ? identifiers : row, rowIdentifiers)
 }
 
-export function removeRow(rows: SupaRow[], rowIdentifiers: Record<string, unknown>): SupaRow[] {
-  return rows.filter((row) => !rowMatchesIdentifiers(row, rowIdentifiers))
-}
-
 interface QueueCellEditParams {
   queueOperation: (operation: NewQueuedOperation) => void
   tableId: number

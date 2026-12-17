@@ -3,12 +3,16 @@ import { createSerializer } from 'nuqs'
 import { cn } from 'ui'
 
 import {
+  BIGQUERY_LOG_TYPES,
+  USER_ATTRIBUTABLE_LOG_TYPES,
+  DEFAULT_LOG_TYPES,
   LOG_TYPE_TO_SOURCE,
   LOG_TYPES,
   LOG_TYPES_LABELS,
   SEARCH_PARAMS_PARSER,
 } from './UnifiedLogs.constants'
 import {
+  isLogsFilterColumnValue,
   isLogsFilterGroupValue,
   type LogsFilter,
   logsFiltersToUrlParams,
@@ -38,6 +42,51 @@ export function getComputeLogsAvailability({
     preserveComputeFilter: isPlatform && (!flagsReady || computeEnabled),
     readyToSyncFilters: !isPlatform || flagsReady,
   }
+}
+
+/**
+ * Log types that the unified logs query reads for the current `log_type` column filter,
+ * limited to `availableLogTypes`. Mirrors the source selection in `buildBaseWhere`: with no
+ * `log_type` filter the query falls back to a pipeline, user, or default source set, so the
+ * Log Type checkboxes show those sources as checked instead of showing nothing checked.
+ */
+export function getLogTypeSelection({
+  filterValue,
+  availableLogTypes,
+  hasPipelineFilter = false,
+  hasUserFilter = false,
+  useOtel = true,
+  scoped = false,
+}: {
+  filterValue: unknown
+  availableLogTypes: string[]
+  hasPipelineFilter?: boolean
+  scoped?: boolean
+  useOtel?: boolean
+  hasUserFilter?: boolean
+}) {
+  const filter = isLogsFilterColumnValue(filterValue) ? filterValue : undefined
+  const eligible = availableLogTypes.filter(
+    (type) =>
+      (useOtel || BIGQUERY_LOG_TYPES.includes(type)) &&
+      (!hasPipelineFilter || type === 'pipelines') &&
+      (!useOtel || !hasUserFilter || USER_ATTRIBUTABLE_LOG_TYPES.some((source) => source === type))
+  )
+  const checked = eligible.filter((type) => {
+    if (!filter?.values.length) {
+      return (
+        scoped ||
+        hasPipelineFilter ||
+        (useOtel && hasUserFilter) ||
+        DEFAULT_LOG_TYPES.some((source) => source === type)
+      )
+    }
+    if (filter.operator === '<>') {
+      return !filter.values.includes(type) && (scoped || type !== 'edge function runtime')
+    }
+    return filter.values.includes(type)
+  })
+  return { eligible, checked }
 }
 
 export function getLogTypeVisibility(
@@ -153,17 +202,6 @@ export const getFacetedUniqueValues = <TData>(facets?: Record<string, FacetMetad
   }
 }
 
-export const getFacetedMinMaxValues = <TData>(facets?: Record<string, FacetMetadataSchema>) => {
-  return (_table: TTable<TData>, columnId: string) => {
-    const min = facets?.[columnId]?.min
-    const max = facets?.[columnId]?.max
-    if (typeof min === 'number' && typeof max === 'number') return [min, max]
-    if (typeof min === 'number') return [min, min]
-    if (typeof max === 'number') return [max, max]
-    return undefined
-  }
-}
-
 export function getLogTypeSource(logType: string) {
   const sources: Partial<Record<string, string>> = LOG_TYPE_TO_SOURCE
   return sources[logType]
@@ -241,31 +279,6 @@ export function getLevelRowClassName(value: (typeof LEVELS)[number] | null | und
     default:
       return ''
   }
-}
-
-/**
- * Formats service type strings for display purposes
- * Handles special cases like "edge function" -> "Edge Function"
- * and applies proper capitalization to other service types
- */
-export function formatServiceTypeForDisplay(serviceType: string): string {
-  if (!serviceType) return ''
-
-  // Handle special cases
-  const specialCases: Record<string, string> = {
-    'edge function': 'Edge Function',
-    postgrest: 'PostgREST',
-    postgres: 'Postgres',
-    auth: 'Auth',
-    storage: 'Storage',
-    realtime: 'Realtime',
-    supavisor: 'Supavisor',
-    pgbouncer: 'PgBouncer',
-    multigres: 'Multigres',
-    pipelines: 'Pipelines',
-  }
-
-  return specialCases[serviceType.toLowerCase()] || serviceType
 }
 
 /**

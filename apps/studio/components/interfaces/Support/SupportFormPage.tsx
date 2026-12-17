@@ -29,8 +29,6 @@ import { useStateTransition } from '@/hooks/misc/useStateTransition'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
 
-export { SupportForm, SupportFormStatusButton } from './SupportSidebarForm'
-
 function useSupportFormTelemetry() {
   const track = useTrack()
 

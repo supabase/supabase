@@ -1465,6 +1465,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v2/public/usage-meter-catalog': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get the usage meter catalog
+     * @description Returns the definition of every usage meter: unit, aggregation semantics, variants, breakdown and docs link. The catalog describes usage only. It holds no prices or quotas.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-usage-meter-catalog']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1827,7 +1849,7 @@ export interface components {
                 /** @default http/protobuf */
                 protocol: string
               }
-          description?: string
+          description?: string | null
           name: string
         }
         id: string
@@ -1950,7 +1972,7 @@ export interface components {
                 /** @default http/protobuf */
                 protocol: string
               }
-          description?: string
+          description?: string | null
           name: string
         }
         id: string
@@ -2079,6 +2101,153 @@ export interface components {
          */
         type: 'log_drain'
       }
+    }
+    UsageMeterCatalogResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Display-only split of the quantity, or null when the meter has none. */
+          breakdown: {
+            /** @description What the breakdown splits the quantity by. */
+            description: string
+            /** @description Keys a usage record can carry in this breakdown. */
+            keys: {
+              /**
+               * @description Customer-facing name of the key.
+               * @example Storage
+               */
+              display_name: string
+              /**
+               * @description Breakdown key.
+               * @example storage
+               */
+              key: string
+            }[]
+            /**
+             * @description Name of the breakdown.
+             * @example egress_source
+             */
+            name: string
+          } | null
+          /**
+           * @description How hourly values are aggregated over a billing cycle.
+           * @enum {string}
+           */
+          cycle_aggregation: 'sum' | 'max' | 'last'
+          /**
+           * @description Unit of the billing-cycle total for meters billed in unit-hours, or null for other meters.
+           * @example GB-hours
+           */
+          cycle_display_unit: string | null
+          /** @description What the meter measures. */
+          description: string
+          /**
+           * @description What to show as current usage: the cycle-to-date sum, the peak so far, or the latest level.
+           * @enum {string}
+           */
+          display_aggregation: 'sum' | 'max' | 'last'
+          /**
+           * @description Divide a quantity in the base unit by this to get the display unit.
+           * @example 1000000000
+           */
+          display_divisor: number
+          /** @description Customer-facing meter name. */
+          display_name: string
+          /**
+           * @description Unit to show to customers.
+           * @example GB
+           */
+          display_unit: string
+          /** @description Documentation of the meter, if any. */
+          docs_url: string | null
+          /**
+           * @description How the value of an hour is reduced for meters that record a level, or null for other meters.
+           * @enum {string|null}
+           */
+          hour_value: 'max_in_hour' | 'last_in_hour' | null
+          /**
+           * @description How hourly values combine. `counter` values add up, `gauge_max` values are peaks, and `gauge_last` values are cycle-to-date totals where only the latest hour counts.
+           * @enum {string}
+           */
+          kind: 'counter' | 'gauge_max' | 'gauge_last'
+          /** @description The unit the meter is priced in, or null when not known. */
+          price_unit: {
+            /**
+             * @description Unit the meter is priced in.
+             * @example GB
+             */
+            unit: string
+          } | null
+          /** @description Identifier of the meter that replaces this one, for deprecated meters. */
+          replaced_by: string | null
+          /**
+           * @description What the resource identifier of a usage record refers to.
+           * @enum {string}
+           */
+          resource_type: 'database' | 'none'
+          /**
+           * @description Product the meter belongs to.
+           * @enum {string}
+           */
+          service:
+            | 'database'
+            | 'storage'
+            | 'realtime'
+            | 'functions'
+            | 'auth'
+            | 'networking'
+            | 'observability'
+          /**
+           * @description Whether the meter is still produced.
+           * @enum {string}
+           */
+          status: 'active' | 'deprecated'
+          /**
+           * @description Base unit of recorded quantities.
+           * @enum {string}
+           */
+          unit:
+            | 'hour'
+            | 'byte'
+            | 'gigabyte'
+            | 'iops'
+            | 'mbps'
+            | 'connection'
+            | 'message'
+            | 'event'
+            | 'invocation'
+            | 'minute'
+            | 'user'
+            | 'image'
+          /** @description Priced variants of the meter. */
+          variants: {
+            /**
+             * @description Customer-facing variant name.
+             * @example Large
+             */
+            display_name: string
+            /**
+             * @description Variant identifier, unique within the meter.
+             * @example large
+             */
+            id: string
+            /**
+             * @description Whether the variant is still produced.
+             * @enum {string}
+             */
+            status: 'active' | 'deprecated'
+          }[]
+        }
+        /**
+         * @description Stable meter identifier. Never renamed or reused.
+         * @example replica_compute_hours
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'usage_meter'
+      }[]
     }
     V2AssignOrganizationMemberRoleRequest: {
       data: {
@@ -17722,6 +17891,52 @@ export interface operations {
               APIErrorObject: components['schemas']['APIErrorObject']
             }
           }
+        }
+      }
+    }
+  }
+  'v2-get-usage-meter-catalog': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UsageMeterCatalogResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
         }
       }
     }

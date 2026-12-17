@@ -66,7 +66,7 @@ The example tests a `todos` table whose policy lets each user access only their 
 
 4. In `supabase/tests/todos_rls_test.sql`, write the tests:
 
-   ```sql supabase/tests/todos_rls_test.sql
+   ```sql name=supabase/tests/todos_rls_test.sql
    begin;
    create extension if not exists pgtap with schema extensions;
    select plan(4);
@@ -273,6 +273,18 @@ Use the following approaches so tests don't collide over shared data:
 - **Unique identifiers:** generate unique IDs for each test suite.
 - **Cleanup:** delete the data a suite creates in an `afterAll` or `afterEach` hook.
 - **Isolated data sets:** use prefixes or namespaces in data to separate test cases.
+
+### Check writes through both user sessions
+
+Use two authenticated clients connected to the local Supabase stack. Seed a todo for user 1 and verify that user 1 can read it. Then run the affected operations through the same client code your application uses.
+
+| Request                             | Expected result                                          |
+| ----------------------------------- | -------------------------------------------------------- |
+| User 1 edits their own todo         | The updated value is visible to user 1.                  |
+| User 2 attempts to edit that todo   | No rows change. User 1 can still read the updated value. |
+| User 2 attempts to delete that todo | No rows change. User 1 can still read the todo.          |
+
+Check the documented response for each request and read back the record as user 1. A filtered update or delete can complete without an error even when it matches zero rows.
 
 ## Write quality tests with agents
 

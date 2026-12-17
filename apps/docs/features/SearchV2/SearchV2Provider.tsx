@@ -5,6 +5,7 @@ import type {
   DocsSearchV2AskAiOpenedEvent,
 } from 'common/telemetry-constants'
 import { SearchDialog, useSearchShortcut } from 'docs-search/components'
+import { morphSearchDialog } from 'docs-search/dialog-morph'
 import { useRouter } from 'next/navigation'
 import { createContext, use, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
@@ -53,21 +54,14 @@ export function SearchV2Provider({ children }: SearchV2ProviderProps) {
   const isOpen = isSearchOpen || isAskAiOpen
 
   const showPanel = ({ next, update }: { next: DialogPanel; update: () => void }) => {
-    const canMorph =
-      isOpen &&
-      panel !== next &&
-      typeof document.startViewTransition === 'function' &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!canMorph) {
+    if (!isOpen || panel === next) {
       update()
       return
     }
     // dialog-morph.css in docs-search reads this to pick the roll direction
     const root = document.documentElement
     root.dataset.searchDialogMorph = next
-    document
-      .startViewTransition(() => flushSync(update))
-      .finished.finally(() => delete root.dataset.searchDialogMorph)
+    morphSearchDialog(() => flushSync(update)).finally(() => delete root.dataset.searchDialogMorph)
   }
 
   const closeAskAi = (closeReason: DocsSearchV2AskAiClosedEvent['properties']['closeReason']) => {

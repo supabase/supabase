@@ -9,10 +9,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { OAuthAppsAuthorizedList } from '@/components/interfaces/Organization/OAuthApps/OAuthAppsAuthorizedList'
 import { OAuthApproval, OAuthApprovalsData } from '@/data/oauth-apps/oauth-apps-approvals-query'
-import {
-  OAuthAppMemberGrant,
-  OAuthAppMemberGrantsData,
-} from '@/data/oauth-apps/oauth-apps-member-grants-query'
+import { OAuthAppMemberGrantsData } from '@/data/oauth-apps/oauth-apps-member-grants-query'
 import { API_URL } from '@/lib/constants'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody, mswServer } from '@/tests/lib/msw'
@@ -81,6 +78,8 @@ const createMockApprovals = (
   data: approvals,
   links: { next: null, prev: null },
 })
+
+type OAuthAppMemberGrant = OAuthAppMemberGrantsData['data'][number]
 
 const createMockMemberGrant = (data: PartialDeep<OAuthAppMemberGrant> = {}): OAuthAppMemberGrant =>
   merge(

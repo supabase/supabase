@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   getPrivacyLinkLabel,
+  isUSCountry,
   readVisitorCountry,
   stampVisitorCountryCookie,
   VISITOR_COUNTRY_COOKIE_NAME,
@@ -9,17 +10,31 @@ import {
 
 const US_LABEL = 'Do Not Sell or Share My Personal Information'
 
+describe('isUSCountry', () => {
+  it('is true for the US', () => {
+    expect(isUSCountry('US')).toBe(true)
+  })
+
+  it.each([
+    ['an unknown country', undefined],
+    ['an EU country', 'DE'],
+    ['the UK', 'GB'],
+  ])('is false for %s', (_, country) => {
+    expect(isUSCountry(country)).toBe(false)
+  })
+})
+
 describe('getPrivacyLinkLabel', () => {
   it('shows the opt-out label to US visitors', () => {
     expect(getPrivacyLinkLabel('US')).toBe(US_LABEL)
   })
 
-  it('shows Privacy Settings to non-US visitors', () => {
-    expect(getPrivacyLinkLabel('DE')).toBe('Privacy Settings')
-  })
-
-  it('shows the opt-out label when the country is unknown', () => {
-    expect(getPrivacyLinkLabel(undefined)).toBe(US_LABEL)
+  it.each([
+    ['an unknown country', undefined],
+    ['an EU country', 'DE'],
+    ['the UK', 'GB'],
+  ])('shows Privacy Settings for %s', (_, country) => {
+    expect(getPrivacyLinkLabel(country)).toBe('Privacy Settings')
   })
 })
 

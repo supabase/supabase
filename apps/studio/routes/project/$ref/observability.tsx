@@ -8,9 +8,7 @@ export const Route = createFileRoute('/project/$ref/observability')({
 
 function ObservabilityShell() {
   const title = useMatches({
-    select: (matches) =>
-      (matches[matches.length - 1]?.staticData as { observabilityLayoutTitle?: string } | undefined)
-        ?.observabilityLayoutTitle ?? '',
+    select: (matches) => matches[matches.length - 1]?.staticData.observabilityLayoutTitle ?? '',
   })
 
   return (
