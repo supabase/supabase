@@ -4,6 +4,7 @@ import { Admonition } from './Admonition'
 
 const meta = preview.meta({
   title: 'UI Patterns/Admonition',
+  component: Admonition,
   parameters: {
     a11y: {
       test: 'error',
@@ -28,16 +29,19 @@ export const Basic = meta.story({
   render: (props) => <Admonition {...props} />,
 })
 
-export const Action = meta.story({
-  argTypes: {
-    actionLabel: {
-      control: 'text',
+export const Action = meta
+  // Declare a story specific arg that is not an Admonition prop
+  .type<{ args: { actionLabel: string } }>()
+  .story({
+    argTypes: {
+      actionLabel: {
+        control: 'text',
+      },
     },
-  },
-  args: {
-    actionLabel: 'Do something',
-  },
-  render: ({ actionLabel, ...props }) => (
-    <Admonition {...props} actions={<Button>{actionLabel}</Button>} />
-  ),
-})
+    args: {
+      actionLabel: 'Do something',
+    },
+    render: ({ actionLabel, ...props }) => (
+      <Admonition {...props} actions={<Button>{actionLabel}</Button>} />
+    ),
+  })

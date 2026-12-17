@@ -76,19 +76,22 @@ export const Basic = meta.story({
   render: (props) => <Admonition {...props} />,
 });
 
-export const Action = meta.story({
-  argTypes: {
-    actionLabel: {
-      control: "text",
+export const Action = meta
+  // Declare a story specific arg that is not an Admonition prop
+  .type<{ args: { actionLabel: string } }>()
+  .story({
+    argTypes: {
+      actionLabel: {
+        control: "text",
+      },
     },
-  },
-  args: {
-    actionLabel: "Enable OAuth Server",
-  },
-  render: ({ actionLabel, ...props }) => (
-    <Admonition {...props} actions={<Button>{actionLabel}</Button>} />
-  ),
-});
+    args: {
+      actionLabel: "Do something",
+    },
+    render: ({ actionLabel, ...props }) => (
+      <Admonition {...props} actions={<Button>{actionLabel}</Button>} />
+    ),
+  });
 ```
 
 ## Writing tests for development stories
@@ -101,7 +104,7 @@ Attach tests to development stories with `.test()`. Tests are tagged `_test` and
 - Prefer role-based queries (`canvas.findByRole('button', { name: 'Save' })`).
 - Run story tests with `pnpm --filter supabase-storybook test`.
 
-Example, inside `Button.stories.tsx` where `meta` is the `UI/Button` meta with `component: Button` and `children: 'Save'` in its `args`:
+Example, inside `Button.stories.tsx`:
 
 ```tsx
 import preview from "config/storybook/preview";

@@ -41,11 +41,11 @@ import { Admonition } from "ui-patterns/Admonition";
 
 ### Buttons
 
-Style the color of the button based upon the _context_ of the Admonition, not its inherited `type`. For example, the below `warning` Admonition has an encouraged action, so its button has `type="default"`. The `destructive` Admonition has a button that is destructive, so the button has `type="danger"`.
+Style the color of the button based upon the _context_ of the Admonition, not its inherited `type`. For example, the below `warning` Admonition has an encouraged action, so its button has `variant="default"`. The `destructive` Admonition has a button that is destructive, so the button has `variant="danger"`.
 
 <Canvas of={Buttons} excludeDecorators />
 
-Only ever use the `primary` (green) button `type` on a `default` Admonition. Even then—given that Admonition is an isolated callout—the `primary` button `type` should rarely be used.
+Only ever use the `primary` (green) button `variant` on a `default` Admonition. Even then—given that Admonition is an isolated callout—the `primary` button `variant` should rarely be used.
 
 ### Split button with dropdown
 
