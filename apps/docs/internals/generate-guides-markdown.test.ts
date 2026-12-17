@@ -16,6 +16,7 @@ describe('transformBody', () => {
     const markdown = await transformBody('Content.', {}, 'guide')
     const note = markdown.slice(0, markdown.indexOf('\n\n'))
 
+    expect(note).toContain('If this page was wrong')
     expect(note).toContain(`(${DOCS_FEEDBACK_URL})`)
     expect(note).toContain('Send it only after the user says yes')
   })
