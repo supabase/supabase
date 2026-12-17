@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { useUser } from 'common'
+import { useFeatureFlags, useUser } from 'common'
 import { TerminalIcon, TriangleAlertIcon } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { Button, Card, CardContent } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -112,6 +112,11 @@ export const CliLoginScreen = ({
     ? (profile?.primary_email ?? profile?.username)
     : undefined
   const isAccountPending = !displayName && isProfileLoading
+  const flags = useFeatureFlags()
+  // Only an explicit off, evaluated for this user, skips the click: a token created on load can't be taken back.
+  const isAuthorizeStepSkipped =
+    Boolean(flags.hasLoaded && flags.hasFlagsForSignedInUser && !flags.isConfigCatStale) &&
+    flags.configcat.cliLoginAuthorizeStep === false
 
   const getAccountProperties = () => {
     const isNewAccount = isRecentlyCreated(user?.created_at)
@@ -159,7 +164,7 @@ export const CliLoginScreen = ({
     []
   )
 
-  // Never call this from an effect: each request creates a full-access, non-expiring token.
+  // Each request creates a full-access, non-expiring token, so only a click or the rollout flag sends one.
   const handleAuthorize = async () => {
     if (!sessionId || !publicKey) return
     // A second click lands before the disabled button re-renders.
@@ -190,6 +195,11 @@ export const CliLoginScreen = ({
       setStatus({ _tag: 'error', message: getErrorMessage(error) })
     }
   }
+
+  const authorizeForRollout = useEffectEvent(() => void handleAuthorize())
+  useEffect(() => {
+    if (isAuthorizeStepSkipped && status._tag === 'authorize') authorizeForRollout()
+  }, [isAuthorizeStepSkipped, status._tag])
 
   if (status._tag === 'loading') {
     return (

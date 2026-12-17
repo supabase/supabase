@@ -6,10 +6,18 @@ import { CliLoginScreen } from '@/components/interfaces/CliLogin/CliLoginScreen'
 import type { ProfileContextType } from '@/lib/profile'
 import { customRender } from '@/tests/lib/custom-render'
 
-const { createCliLoginSessionMock, track, mockUser } = vi.hoisted(() => ({
+const { createCliLoginSessionMock, track, mockUser, mockFlags } = vi.hoisted(() => ({
   createCliLoginSessionMock: vi.fn(),
   track: vi.fn(),
   mockUser: { current: null as { id?: string; created_at?: string } | null },
+  mockFlags: {
+    current: {} as {
+      hasLoaded?: boolean
+      hasFlagsForSignedInUser?: boolean
+      isConfigCatStale?: boolean
+      configcat: Record<string, boolean | number | string | null>
+    },
+  },
 }))
 
 vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => track }))
@@ -17,11 +25,13 @@ vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => track }))
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
   useUser: () => mockUser.current,
+  useFeatureFlags: () => mockFlags.current,
 }))
 
 beforeEach(() => {
   track.mockClear()
   mockUser.current = { id: 'gotrue-test', created_at: '2020-01-01T00:00:00Z' }
+  mockFlags.current = { hasLoaded: true, hasFlagsForSignedInUser: true, configcat: {} }
 })
 
 vi.mock('@/data/cli/login', () => ({
@@ -90,6 +100,40 @@ describe('CliLoginScreen', () => {
       'public-key-test',
       'local-dev'
     )
+  })
+
+  describe('rollout flag', () => {
+    test('creates the token on load when the flag is explicitly off for this user', async () => {
+      mockFlags.current.configcat = { cliLoginAuthorizeStep: false }
+      createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
+      const { navigate } = renderScreen()
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cli/login?device_code=ABCDEFGH'))
+      expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
+    })
+
+    test.each([
+      { name: 'flags have not loaded', flags: { hasLoaded: false } },
+      { name: 'flags were fetched before sign-in', flags: { hasFlagsForSignedInUser: false } },
+      { name: 'flags are being re-evaluated', flags: { isConfigCatStale: true } },
+    ])('waits for the click while $name', async ({ flags }) => {
+      mockFlags.current = {
+        ...mockFlags.current,
+        ...flags,
+        configcat: { cliLoginAuthorizeStep: false },
+      }
+      renderScreen()
+
+      expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
+      expect(createCliLoginSessionMock).not.toHaveBeenCalled()
+    })
+
+    test('waits for the click when the flag does not exist', async () => {
+      renderScreen()
+
+      expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
+      expect(createCliLoginSessionMock).not.toHaveBeenCalled()
+    })
   })
 
   test('sends one request when Authorize is clicked twice', async () => {
