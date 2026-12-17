@@ -84,14 +84,6 @@ type CliLoginStatus =
   | { _tag: 'missing-params'; missingParameters: string[] }
   | { _tag: 'error'; message?: string }
 
-// Override cookies are unsigned and readable in production, so they never skip the click.
-const FLAG_OVERRIDE_COOKIES = ['vercel-flag-overrides', 'x-cc-flag-overrides']
-const hasFlagOverrideCookie = (key: string) =>
-  document.cookie.split(';').some((pair) => {
-    const [name, ...value] = pair.trim().split('=')
-    return FLAG_OVERRIDE_COOKIES.includes(name) && value.join('=').includes(key)
-  })
-
 export const CliLoginScreen = ({
   isLoggedIn,
   sessionId,
@@ -112,7 +104,7 @@ export const CliLoginScreen = ({
   const track = useTrack()
   const [status, setStatus] = useState<CliLoginStatus>({ _tag: 'loading' })
   const pendingRequestRef = useRef<{ sessionId: string } | undefined>(undefined)
-  const autoAuthorizedSessionIdRef = useRef<string | undefined>(undefined)
+  const autoAuthorizedSessionIdsRef = useRef(new Set<string>())
   const navigateRef = useLatest(navigate)
   const [createdCode, setCreatedCode] = useState<{ deviceCode: string; sessionId: string }>()
   // The cached profile can outlive an account switch in another tab; the request uses the live session.
@@ -125,8 +117,7 @@ export const CliLoginScreen = ({
   // Only an explicit off, evaluated for this user, skips the click: a token created on load can't be taken back.
   const isAuthorizeStepSkipped =
     Boolean(flags.hasLoaded && flags.hasFlagsForSignedInUser && !flags.isConfigCatStale) &&
-    flags.configcat.cliLoginAuthorizeStep === false &&
-    !hasFlagOverrideCookie('cliLoginAuthorizeStep')
+    flags.configcatEvaluated?.cliLoginAuthorizeStep === false
 
   const getAccountProperties = () => {
     const isNewAccount = isRecentlyCreated(user?.created_at)
@@ -206,10 +197,10 @@ export const CliLoginScreen = ({
     }
   }
 
-  // Params can drop out and come back mid-request, which clears pendingRequestRef; one automatic request per session.
+  // Params can drop out and come back mid-request, which clears pendingRequestRef; one automatic request per session per mount.
   const authorizeForRollout = useEffectEvent(() => {
-    if (!sessionId || autoAuthorizedSessionIdRef.current === sessionId) return
-    autoAuthorizedSessionIdRef.current = sessionId
+    if (!sessionId || autoAuthorizedSessionIdsRef.current.has(sessionId)) return
+    autoAuthorizedSessionIdsRef.current.add(sessionId)
     void handleAuthorize()
   })
   useEffect(() => {

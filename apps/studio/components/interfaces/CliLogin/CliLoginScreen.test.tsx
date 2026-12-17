@@ -16,6 +16,7 @@ const { createCliLoginSessionMock, track, mockUser, mockFlags } = vi.hoisted(() 
       hasFlagsForSignedInUser?: boolean
       isConfigCatStale?: boolean
       configcat: Record<string, boolean | number | string | null>
+      configcatEvaluated?: Record<string, boolean | number | string | null>
     },
   },
 }))
@@ -104,7 +105,7 @@ describe('CliLoginScreen', () => {
 
   describe('rollout flag', () => {
     test('creates the token on load when the flag is explicitly off for this user', async () => {
-      mockFlags.current.configcat = { cliLoginAuthorizeStep: false }
+      mockFlags.current.configcatEvaluated = { cliLoginAuthorizeStep: false }
       createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
       const { navigate } = renderScreen()
 
@@ -120,7 +121,7 @@ describe('CliLoginScreen', () => {
       mockFlags.current = {
         ...mockFlags.current,
         ...flags,
-        configcat: { cliLoginAuthorizeStep: false },
+        configcatEvaluated: { cliLoginAuthorizeStep: false },
       }
       renderScreen()
 
@@ -135,24 +136,40 @@ describe('CliLoginScreen', () => {
       expect(createCliLoginSessionMock).not.toHaveBeenCalled()
     })
 
-    test.each(['vercel-flag-overrides', 'x-cc-flag-overrides'])(
-      'waits for the click when %s sets the flag',
-      async (cookie) => {
-        mockFlags.current.configcat = { cliLoginAuthorizeStep: false }
-        document.cookie = `${cookie}=${encodeURIComponent('{"cliLoginAuthorizeStep":false}')}`
-        try {
-          renderScreen()
+    test('waits for the click when only an override cookie turns the flag off', async () => {
+      mockFlags.current.configcat = { cliLoginAuthorizeStep: false }
+      mockFlags.current.configcatEvaluated = { cliLoginAuthorizeStep: true }
+      renderScreen()
 
-          expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
-          expect(createCliLoginSessionMock).not.toHaveBeenCalled()
-        } finally {
-          document.cookie = `${cookie}=; expires=Thu, 01 Jan 1970 00:00:00 GMT`
-        }
-      }
-    )
+      expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
+      expect(createCliLoginSessionMock).not.toHaveBeenCalled()
+    })
+
+    test('sends one request per session when the page moves between sessions', async () => {
+      mockFlags.current.configcatEvaluated = { cliLoginAuthorizeStep: false }
+      createCliLoginSessionMock.mockImplementation(() => new Promise(() => {}))
+      const { navigate, rerender } = renderScreen()
+      const renderSession = (sessionId: string) =>
+        rerender(
+          <CliLoginScreen
+            isLoggedIn
+            sessionId={sessionId}
+            publicKey="public-key-test"
+            navigate={navigate}
+          />
+        )
+      expect(await screen.findByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
+
+      renderSession('session-other')
+      await waitFor(() => expect(createCliLoginSessionMock).toHaveBeenCalledTimes(2))
+      renderSession('session-test')
+
+      expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
+      expect(createCliLoginSessionMock).toHaveBeenCalledTimes(2)
+    })
 
     test('sends one request when params drop out and come back mid-request', async () => {
-      mockFlags.current.configcat = { cliLoginAuthorizeStep: false }
+      mockFlags.current.configcatEvaluated = { cliLoginAuthorizeStep: false }
       createCliLoginSessionMock.mockImplementation(() => new Promise(() => {}))
       const { navigate, rerender } = renderScreen()
       expect(await screen.findByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
@@ -172,7 +189,7 @@ describe('CliLoginScreen', () => {
     })
 
     test('stays on the error after a failed request', async () => {
-      mockFlags.current.configcat = { cliLoginAuthorizeStep: false }
+      mockFlags.current.configcatEvaluated = { cliLoginAuthorizeStep: false }
       createCliLoginSessionMock.mockRejectedValue(new Error('boom'))
       renderScreen()
 
