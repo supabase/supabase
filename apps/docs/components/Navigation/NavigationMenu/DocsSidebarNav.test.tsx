@@ -114,7 +114,7 @@ describe('DocsSidebarNav', () => {
     expect(screen.getByRole('link', { name: 'JavaScript' })).toBeTruthy()
   })
 
-  it('opens the levels of the page from the option-1 nav, with a getting started link its tree leaves out', () => {
+  it('opens the levels of the page from the option-1 nav, with an overview link its tree leaves out', () => {
     navigation.pathname = '/guides/local-development'
     vi.mocked(useNavItems).mockReturnValue(option1NavItems)
 
@@ -123,8 +123,30 @@ describe('DocsSidebarNav', () => {
     expect(
       screen.getByRole('button', { name: 'Local development and CLI, back to Develop and deploy' })
     ).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Getting started' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
       '/guides/local-development'
+    )
+  })
+
+  it('links the tree home as the overview when a group in the tree lists the product page', () => {
+    navigation.pathname = '/guides/platform/performance'
+    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
+
+    renderSidebar()
+
+    expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
+      '/guides/platform'
+    )
+  })
+
+  it('names the overview link getting started in the start tree, because its home page is the getting started guide', () => {
+    navigation.pathname = '/guides/getting-started/architecture'
+    vi.mocked(useNavItems).mockReturnValue(option1NavItems)
+
+    renderSidebar()
+
+    expect(screen.getByRole('link', { name: 'Getting started' }).getAttribute('href')).toBe(
+      '/guides/getting-started'
     )
   })
 
@@ -195,7 +217,7 @@ describe('DocsSidebarNav', () => {
 
     renderSidebar()
 
-    expect(screen.getByRole('link', { name: 'Getting started' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe(
       '/guides/resources'
     )
   })
@@ -218,10 +240,10 @@ describe('DocsSidebarNav', () => {
     expect(screen.getByRole('button', { name: 'Auth, back to Products' })).toBeTruthy()
   })
 
-  it('adds no getting started link when the tree already lists the home page', () => {
+  it('adds no overview link when the tree already lists the home page', () => {
     renderSidebar()
 
-    expect(screen.queryByRole('link', { name: 'Getting started' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Overview' })).toBeNull()
   })
 
   it('goes back one level and names the level it goes to', () => {

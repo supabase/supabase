@@ -20,7 +20,7 @@ import {
 import { cn } from 'ui'
 
 import type { DropdownMenuItem, NavMenuSection } from '../Navigation.types'
-import type { MenuId } from './NavigationMenu'
+import { MenuId } from './NavigationMenu'
 import {
   DocsSidebarNavContext,
   useDocsSidebarNav,
@@ -35,7 +35,7 @@ import NavigationMenuGuideList from './NavigationMenuGuideList'
 import { SidebarGroupLabel } from './SidebarGroupLabel'
 import { IA_NAV_PENDING_CLASS } from '~/features/IaNav/constants'
 import { useDocsPathname } from '~/features/IaNav/IaNavRouteProvider'
-import { isEnabled, isMenu } from '~/features/IaNav/navTree'
+import { isEnabled, isMenu, menuListsPage } from '~/features/IaNav/navTree'
 import { useIaNavReady } from '~/features/IaNav/useIaNavReady'
 import { useNavItems } from '~/features/IaNav/useNavItems'
 import {
@@ -139,8 +139,8 @@ const getOverviewHref = (
 ): string | undefined => {
   const menu = item.level ? navItems[item.level] : undefined
   if (!isMenu(menu)) return undefined
-  const treeUrls = new Set(menu.items.map((row) => row.url))
-  return [item.href, menu.url].find((href) => href !== undefined && !treeUrls.has(href))
+  // trees like run and manage nest every page in a group, so the check reads the whole tree
+  return [item.href, menu.url].find((href) => href !== undefined && !menuListsPage(menu, href))
 }
 
 // the card position animates, so the cone aims at the place the card moves to
@@ -367,10 +367,12 @@ export const DocsSidebarNav = ({ children }: PropsWithChildren) => {
   const isNavReady = useIaNavReady()
   const isPageTree = level.kind === 'product' && level.item === activeItem
   const overviewHref = level.kind === 'product' ? getOverviewHref(navItems, level.item) : undefined
+  // only the start tree links a getting started guide. the other trees link the home page of a product
+  const isStartTree = level.kind === 'product' && level.item.level === MenuId.GettingStarted
   const overviewLink = overviewHref ? (
     <MenuItem
       href={overviewHref}
-      title="Getting started"
+      title={isStartTree ? 'Getting started' : 'Overview'}
       aria-current={overviewHref === pathname ? 'page' : undefined}
       className={cn(
         MENU_ROW_CLASS_NAME,
