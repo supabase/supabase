@@ -4743,6 +4743,25 @@ export interface SidebarOpenedEvent {
 }
 
 /**
+ * User changed the sidebar behavior (expanded, collapsed, or expand on hover). Fires only when the
+ * chosen behavior differs from the current one.
+ *
+ * @group Events
+ * @source studio
+ * @page Any page with the sidebar (sidebar control menu) and /account/me (Appearance preferences)
+ */
+export interface SidebarBehaviorUpdatedEvent {
+  action: 'sidebar_behavior_updated'
+  properties: {
+    /** The behavior the user switched to: expanded, collapsed, or expand on hover */
+    behavior: 'open' | 'closed' | 'expandable'
+    /** Where the user changed it: the sidebar's control menu or the account preferences page */
+    source: 'sidebar' | 'account_preferences'
+  }
+  groups: Partial<TelemetryGroups>
+}
+
+/**
  * User opened an org menu submenu in the mobile navigation sheet.
  *
  * @group Events
@@ -6624,6 +6643,7 @@ export type TelemetryEvent =
   | InlineEditorSettingClickedEvent
   | QueueOperationsSettingClickedEvent
   | SidebarOpenedEvent
+  | SidebarBehaviorUpdatedEvent
   | LogDrainSaveButtonClickedEvent
   | LogDrainRemovedEvent
   | AuditLogDrainSaveButtonClickedEvent
