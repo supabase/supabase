@@ -10,6 +10,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { DestinationRow as DestinationRowComponent } from './DestinationRow'
 import type { SlotLagMetrics } from './ReplicationPipelineStatus/ReplicationPipelineStatus.types'
 import type { DestinationWireResponse } from '@/data/replication/api-types'
+import { replicationKeys } from '@/data/replication/keys'
 import { API_URL } from '@/lib/constants'
 import { PipelineRequestStatusProvider } from '@/state/replication-pipeline-request-status'
 import { customRender } from '@/tests/lib/custom-render'
@@ -490,6 +491,73 @@ describe('DestinationRow', () => {
     expect(lag.closest('[aria-live="polite"]')).toHaveAttribute('aria-atomic', 'true')
   })
 
+  test('labels the saved zero lag as last reported when the pipeline stops', async () => {
+    addAllMocks()
+    const queryClient = new QueryClient()
+    customRender(
+      <Table>
+        <TableBody>
+          <DestinationRow destinationId={DESTINATION_ID} />
+        </TableBody>
+      </Table>,
+      { queryClient }
+    )
+
+    expect(await screen.findByText('Caught up')).toBeVisible()
+
+    addPipelineStatusMock('stopped')
+    await act(() =>
+      queryClient.invalidateQueries({
+        queryKey: replicationKeys.pipelinesStatus('default', PIPELINE_ID),
+      })
+    )
+
+    expect(await screen.findByText('Last reported')).toBeVisible()
+    expect(screen.getByText('0 bytes')).toBeVisible()
+    expect(screen.queryByText('Caught up')).not.toBeInTheDocument()
+  })
+
+  test('shows the last measured lag instead of cached initial sync after polling fails', async () => {
+    addAllMocks()
+    addReplicationStatusMock(2048, [
+      {
+        id: 1,
+        schema: 'public',
+        name: 'orders',
+        table_id: 1,
+        table_name: 'public.orders',
+        state: { name: 'copying_table' },
+      },
+    ])
+    const queryClient = new QueryClient()
+    customRender(
+      <Table>
+        <TableBody>
+          <DestinationRow destinationId={DESTINATION_ID} />
+        </TableBody>
+      </Table>,
+      { queryClient }
+    )
+
+    expect(await screen.findByText('Initial sync')).toBeVisible()
+
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines/:pipeline_id/replication-status',
+      response: () =>
+        HttpResponse.json<APIErrorBody>({ message: 'Pipeline unavailable' }, { status: 500 }),
+    })
+    await act(() =>
+      queryClient.invalidateQueries({
+        queryKey: replicationKeys.pipelinesReplicationStatus('default', PIPELINE_ID),
+      })
+    )
+
+    expect(await screen.findByText('Last reported')).toBeVisible()
+    expect(screen.getByText('2 KB')).toBeVisible()
+    expect(screen.queryByText('Initial sync')).not.toBeInTheDocument()
+  })
+
   test('shows formatted lag value when confirmed_flush_lsn_bytes is non-zero', async () => {
     addSourcesMock()
     addDestinationMock()
@@ -536,7 +604,7 @@ describe('DestinationRow', () => {
 
     customRender(<DestinationRow destinationId={DESTINATION_ID} />)
 
-    expect(await screen.findByText('Unavailable')).toBeInTheDocument()
+    expect(await screen.findByText('Lag unavailable')).toBeInTheDocument()
     expect(screen.queryByText('Caught up')).not.toBeInTheDocument()
   })
 

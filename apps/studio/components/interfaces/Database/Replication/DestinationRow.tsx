@@ -104,11 +104,16 @@ export const DestinationRow = ({
   // is still running. Say what's actually happening instead.
   const { syncingCount } = getInitialSyncProgress(tableStatuses)
   const isInitialSyncRunning = syncingCount > 0
-  const isCaughtUp = lagBytes === 0
   // Hide old table errors while an optimistic lifecycle action is displayed.
   const isPipelineStopped = statusName === PipelineStatusName.STOPPED
   const isTransitioning = requestStatus !== PipelineStatusRequestStatus.None
   const hasTableErrors = errorCount > 0 && !isPipelineStopped && !isTransitioning
+  const isLagLoading = isPipelineStatusLoading || isReplicationStatusLoading
+  const isLagLive =
+    statusName === PipelineStatusName.STARTED &&
+    isPipelineStatusSuccess &&
+    !isTransitioning &&
+    !isReplicationStatusError
 
   // Check if a newer pipeline version is available (one-time check cached for session)
   const { data: versionData } = useReplicationPipelineVersionQuery({
@@ -152,21 +157,33 @@ export const DestinationRow = ({
     }
   }
 
-  // Five distinct states, so early returns rather than a ternary chain.
   const renderLag = () => {
-    if (isReplicationStatusLoading) return <ShimmeringLoader />
-    if (isInitialSyncRunning)
+    if (isLagLoading) return <ShimmeringLoader />
+
+    if (isLagLive && isInitialSyncRunning)
       return <span className="text-foreground-light whitespace-nowrap">Initial sync</span>
-    if (isReplicationStatusError || !applyLag)
+
+    if (typeof lagBytes !== 'number' || !Number.isFinite(lagBytes))
       return (
         <>
           <MinusIcon size={18} className="text-foreground-light" aria-hidden />
           <span className="sr-only">Lag unavailable</span>
         </>
       )
-    if (isCaughtUp)
-      return <span className="text-foreground-light whitespace-nowrap">Caught up</span>
-    return <span className="text-foreground-light whitespace-nowrap">{lag.display}</span>
+
+    if (!isLagLive)
+      return (
+        <span className="flex flex-col gap-0.5 whitespace-nowrap">
+          <span className="text-foreground-light">{lag.display}</span>
+          <span className="text-xs text-foreground-lighter">Last reported</span>
+        </span>
+      )
+
+    return (
+      <span className="text-foreground-light whitespace-nowrap">
+        {lagBytes === 0 ? 'Caught up' : lag.display}
+      </span>
+    )
   }
 
   return (
@@ -243,7 +260,7 @@ export const DestinationRow = ({
 
           <TableCell>
             <div aria-live="polite" aria-atomic="true">
-              {isReplicationStatusLoading && <span className="sr-only">Loading lag</span>}
+              {isLagLoading && <span className="sr-only">Loading lag</span>}
               {renderLag()}
             </div>
           </TableCell>

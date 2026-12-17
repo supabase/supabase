@@ -55,6 +55,7 @@ import {
   type ReplicationPipelineTableStatus,
 } from '@/data/replication/pipeline-replication-status-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
+import { DOCS_URL } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import {
   PipelineStatusRequestStatus,
@@ -153,11 +154,14 @@ export const ReplicationPipelineStatus = () => {
     pipelineId,
   })
 
-  const { data: pipelineStatusData, isPending: isPipelineStatusLoading } =
-    useReplicationPipelineStatusQuery(
-      { projectRef, clusterId, pipelineId },
-      { enabled: !!pipelineId }
-    )
+  const {
+    data: pipelineStatusData,
+    isPending: isPipelineStatusLoading,
+    isError: isPipelineStatusError,
+  } = useReplicationPipelineStatusQuery(
+    { projectRef, clusterId, pipelineId },
+    { enabled: !!pipelineId }
+  )
 
   const {
     data: replicationStatusData,
@@ -230,8 +234,15 @@ export const ReplicationPipelineStatus = () => {
   const showDisabledState = isPipelineBusy || !isPipelineActionable
   const canResetErroredTables = hasErroredTables && !showDisabledState
   const stateNotice = getPipelineStateNotice({ requestStatus, statusName, tableStatuses })
+  const hasLiveSlotMetrics =
+    statusName === PipelineStatusName.STARTED &&
+    !isPipelineBusy &&
+    !isPipelineStatusError &&
+    !isStatusError
+  const isWalLost = hasLiveSlotMetrics && applyLagMetrics?.wal_status === 'lost'
+  const isWalAtRisk = hasLiveSlotMetrics && applyLagMetrics?.wal_status === 'unreserved'
   const isSlotDisconnected =
-    !isStatusError && statusName === PipelineStatusName.STARTED && applyLagMetrics?.active === false
+    hasLiveSlotMetrics && applyLagMetrics?.active === false && !isWalLost && !isWalAtRisk
 
   const logsUrl = isUnifiedLogsEnabled
     ? getPipelineUnifiedLogsUrl({ projectRef, pipelineId })
@@ -300,6 +311,30 @@ export const ReplicationPipelineStatus = () => {
                     }}
                   >
                     Reset failed tables
+                  </Button>
+                }
+              />
+            )}
+
+            {(isWalLost || isWalAtRisk) && (
+              <Admonition
+                type={isWalLost ? 'destructive' : 'warning'}
+                layout="responsive"
+                title={isWalLost ? 'Replication cannot continue' : 'Replication changes at risk'}
+                description={
+                  isWalLost
+                    ? 'Postgres removed changes this pipeline still needs. Recovering the replication slot replaces the destination tables.'
+                    : 'Postgres may remove changes this pipeline still needs. Check the pipeline logs and resolve connection or throughput problems.'
+                }
+                actions={
+                  <Button asChild variant="default">
+                    <a
+                      href={`${DOCS_URL}/guides/database/replication/pipelines-monitoring#respond-based-on-the-slot-status`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {isWalLost ? 'Review recovery steps' : 'Review how to protect changes'}
+                    </a>
                   </Button>
                 }
               />
