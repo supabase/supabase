@@ -71,7 +71,7 @@ const RealtimeUsage = () => {
     addFilter,
     removeFilters,
     isLoadingData,
-    sql,
+    getQueryParams,
   } = useSharedAPIReport({
     filterBy: 'realtime',
     start: selectedDateRange?.period_start?.date,
@@ -235,7 +235,7 @@ const RealtimeUsage = () => {
             isLoading={isLoading}
             isRefetching={isRefetching}
             hiddenReports={['networkTraffic']}
-            sql={sql}
+            getQueryParams={getQueryParams}
           />
         </div>
       </ReportStickyNav>

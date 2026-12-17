@@ -6,7 +6,10 @@ import { Button, cn, Loading, Tooltip, TooltipContent, TooltipTrigger } from 'ui
 
 import type { LogsEndpointParams } from '../Settings/Logs/Logs.types'
 import type { BaseReportParams, ReportQueryType } from './Reports.types'
+import { OpenLogsQueryButton } from '@/components/ui/OpenLogsQueryButton'
 import Panel from '@/components/ui/Panel'
+import { useReportQueryDestination } from '@/hooks/analytics/useOpenLogsQuery'
+import { toLogsTimeRange } from '@/hooks/analytics/useOpenLogsQuery.utils'
 
 export interface ReportWidgetProps<T = any> {
   data: T[]
@@ -32,8 +35,81 @@ export interface ReportWidgetRendererProps<T = any> extends ReportWidgetProps<T>
   projectRef: string
 }
 
-const ReportWidget = (props: ReportWidgetProps) => {
+interface ReportWidgetOpenButtonProps {
+  projectRef: string
+  params: BaseReportParams | LogsEndpointParams
+  queryType?: ReportQueryType
+  resolvedSql?: string
+}
+
+const ReportWidgetOpenButton = ({
+  projectRef,
+  params,
+  queryType,
+  resolvedSql,
+}: ReportWidgetOpenButtonProps) => {
   const navigate = useNavigate()
+  const destination = useReportQueryDestination()
+
+  if (queryType !== 'db' && (!destination || !params.sql)) return null
+
+  if (queryType !== 'db' && destination !== 'Logs Explorer' && params.sql) {
+    const label = `Open in ${destination}`
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <OpenLogsQueryButton
+            sql={params.sql}
+            timeRange={toLogsTimeRange(params.iso_timestamp_start, params.iso_timestamp_end)}
+            icon={<ExternalLinkIcon />}
+            className="px-1"
+            aria-label={label}
+          />
+        </TooltipTrigger>
+        <TooltipContent side="left">{label}</TooltipContent>
+      </Tooltip>
+    )
+  }
+
+  const label = queryType === 'db' ? 'Open in SQL Editor' : 'Open in Logs Explorer'
+
+  const handleOpen = () => {
+    if (queryType === 'db') {
+      navigate({
+        to: '/project/$ref/sql/$id',
+        params: { ref: projectRef, id: 'new' },
+        search: { content: resolvedSql },
+      })
+      return
+    }
+
+    navigate({
+      to: '/project/$ref/logs/explorer',
+      params: { ref: projectRef },
+      search: {
+        q: params.sql,
+        its: params.iso_timestamp_start || '',
+        ite: params.iso_timestamp_end || '',
+      },
+    })
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          icon={<ExternalLinkIcon />}
+          className="px-1"
+          aria-label={label}
+          onClick={handleOpen}
+        />
+      </TooltipTrigger>
+      <TooltipContent side="left">{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+const ReportWidget = (props: ReportWidgetProps) => {
   const { ref } = useParams()
   const projectRef = ref as string
 
@@ -56,36 +132,12 @@ const ReportWidget = (props: ReportWidgetProps) => {
             <p className="text-sm text-foreground-light">{props.description}</p>
           </div>
           {props.params && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  icon={<ExternalLinkIcon />}
-                  className="px-1"
-                  onClick={() => {
-                    if (props.queryType === 'db') {
-                      navigate({
-                        to: '/project/$ref/sql/$id',
-                        params: { ref: projectRef, id: 'new' },
-                        search: { content: props.resolvedSql },
-                      })
-                    } else {
-                      navigate({
-                        to: '/project/$ref/logs/explorer',
-                        params: { ref: projectRef },
-                        search: {
-                          q: props.params?.sql,
-                          its: props.params?.iso_timestamp_start || '',
-                          ite: props.params?.iso_timestamp_end || '',
-                        },
-                      })
-                    }
-                  }}
-                />
-              </TooltipTrigger>
-              <TooltipContent side="left">
-                {props.queryType === 'db' ? 'Open in SQL Editor' : 'Open in Logs Explorer'}
-              </TooltipContent>
-            </Tooltip>
+            <ReportWidgetOpenButton
+              projectRef={projectRef}
+              params={props.params}
+              queryType={props.queryType}
+              resolvedSql={props.resolvedSql}
+            />
           )}
         </div>
 

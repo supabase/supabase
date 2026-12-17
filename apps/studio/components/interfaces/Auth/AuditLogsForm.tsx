@@ -18,11 +18,13 @@ import * as z from 'zod'
 
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { OpenLogsQueryInlineLink } from '@/components/ui/OpenLogsQueryButton'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
 import { pickLogsQueryBuilder } from '@/data/logs/logs-endpoint'
 import { safeSql } from '@/data/logs/safe-analytics-sql'
 import { useTablesQuery } from '@/data/tables/tables-query'
+import { useCanOpenLogsQuery } from '@/hooks/analytics/useOpenLogsQuery'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -62,6 +64,14 @@ export const AuditLogsForm = () => {
     AUTH_AUDIT_LOGS_QUERY
   )
   const authAuditLogsUrl = `/project/${projectRef}/logs/explorer?q=${encodeURIComponent(authAuditLogsQuery)}`
+  const canOpenLogsQuery = useCanOpenLogsQuery()
+
+  const renderAuthLogsLink = (text: string) =>
+    canOpenLogsQuery ? (
+      <OpenLogsQueryInlineLink sql={authAuditLogsQuery}>{text}</OpenLogsQueryInlineLink>
+    ) : (
+      <InlineLink href={authAuditLogsUrl}>{text}</InlineLink>
+    )
 
   const { can: canUpdateConfig } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.AUTH_CONFIG_WRITE
@@ -168,7 +178,7 @@ export const AuditLogsForm = () => {
                           table.
                           <br />
                           You can disable this to reduce disk usage while still accessing logs
-                          through the <InlineLink href={authAuditLogsUrl}>Auth logs</InlineLink>.
+                          through the {renderAuthLogsLink('Auth logs')}.
                         </p>
                       }
                     >
@@ -190,8 +200,8 @@ export const AuditLogsForm = () => {
                     description={
                       <p>
                         Future audit logs will only appear in the project’s{' '}
-                        <InlineLink href={authAuditLogsUrl}>auth logs</InlineLink>. You are
-                        responsible for backing up, copying, or migrating existing data from the{' '}
+                        {renderAuthLogsLink('auth logs')}. You are responsible for backing up,
+                        copying, or migrating existing data from the{' '}
                         <code className="break-keep!">{AUDIT_LOG_ENTRIES_TABLE}</code> table if
                         needed.
                       </p>

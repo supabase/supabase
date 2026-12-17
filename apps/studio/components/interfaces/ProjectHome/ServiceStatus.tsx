@@ -10,8 +10,8 @@ import {
 } from 'lucide-react'
 import { cn, HoverCard, HoverCardContent, HoverCardTrigger, InfoIcon } from 'ui'
 
-import { useUnifiedLogsPreview } from '../App/FeaturePreview/FeaturePreviewContext'
 import type { ProjectServiceStatus } from './ServiceStatus.utils'
+import { useCanViewUnifiedLogs } from '@/components/interfaces/UnifiedLogs/useCanViewUnifiedLogs'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { SingleStat } from '@/components/ui/SingleStat'
@@ -23,7 +23,7 @@ import {
 } from '@/data/service-status/service-status-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { DOCS_URL } from '@/lib/constants'
+import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 import { useGrant } from '@/lib/grants'
 
 const SERVICE_STATUS_THRESHOLD = 5 // minutes
@@ -109,9 +109,9 @@ const extractDbSchema = (response: ServiceHealthResponse | undefined) => {
  */
 
 export const ServiceStatus = () => {
+  const canViewUnifiedLogs = useCanViewUnifiedLogs()
   const { ref } = useParams()
   const { data: project } = useSelectedProjectQuery()
-  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
   const {
     projectAuthAll: authEnabled,
@@ -201,7 +201,7 @@ export const ServiceStatus = () => {
       docsUrl: undefined,
       isLoading: isLoading,
       status: dbStatus?.status ?? 'UNHEALTHY',
-      logsUrl: isUnifiedLogsEnabled ? '/logs?filter=log_type:eq:postgres' : '/logs/postgres-logs',
+      logsUrl: IS_PLATFORM ? '/logs?filter=log_type:eq:postgres' : '/logs/postgres-logs',
     },
     {
       name: 'PostgREST',
@@ -210,7 +210,7 @@ export const ServiceStatus = () => {
       isLoading,
       // If PostgREST has an empty schema, it means it's been disabled
       status: extractDbSchema(restStatus) === '' ? 'DISABLED' : (restStatus?.status ?? 'UNHEALTHY'),
-      logsUrl: isUnifiedLogsEnabled ? '/logs?filter=log_type:eq:postgrest' : '/logs/postgrest-logs',
+      logsUrl: IS_PLATFORM ? '/logs?filter=log_type:eq:postgrest' : '/logs/postgrest-logs',
     },
     ...(authEnabled
       ? [
@@ -220,7 +220,7 @@ export const ServiceStatus = () => {
             docsUrl: undefined,
             isLoading,
             status: authStatus?.status ?? 'UNHEALTHY',
-            logsUrl: isUnifiedLogsEnabled ? '/logs?filter=log_type:eq:auth' : '/logs/auth-logs',
+            logsUrl: IS_PLATFORM ? '/logs?filter=log_type:eq:auth' : '/logs/auth-logs',
           },
         ]
       : []),
@@ -232,7 +232,7 @@ export const ServiceStatus = () => {
             docsUrl: undefined,
             isLoading,
             status: realtimeStatus?.status ?? 'UNHEALTHY',
-            logsUrl: isUnifiedLogsEnabled
+            logsUrl: canViewUnifiedLogs('realtime')
               ? '/logs?filter=log_type:eq:realtime'
               : '/logs/realtime-logs',
           },
@@ -246,9 +246,7 @@ export const ServiceStatus = () => {
             docsUrl: undefined,
             isLoading,
             status: storageStatus?.status ?? 'UNHEALTHY',
-            logsUrl: isUnifiedLogsEnabled
-              ? '/logs?filter=log_type:eq:storage'
-              : '/logs/storage-logs',
+            logsUrl: IS_PLATFORM ? '/logs?filter=log_type:eq:storage' : '/logs/storage-logs',
           },
         ]
       : []),
@@ -264,7 +262,7 @@ export const ServiceStatus = () => {
               : isLoading
                 ? ('COMING_UP' as const)
                 : ('UNHEALTHY' as const),
-            logsUrl: isUnifiedLogsEnabled
+            logsUrl: IS_PLATFORM
               ? '/logs?filter=log_type:eq:edge+function'
               : '/logs/edge-functions-logs',
           },

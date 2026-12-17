@@ -24,7 +24,6 @@ import { EdgeFunctionPerformanceSection } from './EdgeFunctionPerformanceSection
 import { EdgeFunctionRecentErrors } from './EdgeFunctionRecentErrors'
 import { EdgeFunctionUsageSection } from './EdgeFunctionUsageSection'
 import { useEdgeFunctionOverviewShortcuts } from './useEdgeFunctionOverviewShortcuts'
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { NoPermission } from '@/components/ui/NoPermission'
 import {
   FunctionsCombinedStatsVariables,
@@ -38,7 +37,6 @@ import { navigateToUrl } from '@/lib/navigation'
 export const EdgeFunctionOverview = () => {
   const navigate = useNavigate()
   const { ref: projectRef, functionSlug } = useParams()
-  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
   const [interval, setInterval] = useState<string>('1hr')
   const selectedInterval =
@@ -142,7 +140,7 @@ export const EdgeFunctionOverview = () => {
 
   const openLogsUrl = useMemo(() => {
     if (!projectRef || !functionSlug) return undefined
-    if (!isUnifiedLogsEnabled) return `/project/${projectRef}/functions/${functionSlug}/invocations`
+    if (!IS_PLATFORM) return `/project/${projectRef}/functions/${functionSlug}/invocations`
 
     return getEdgeFunctionLogsUrl({
       projectRef,
@@ -150,19 +148,19 @@ export const EdgeFunctionOverview = () => {
       start: startDate.toISOString(),
       end: endDate.toISOString(),
     })
-  }, [endDate, functionSlug, isUnifiedLogsEnabled, projectRef, startDate])
+  }, [endDate, functionSlug, projectRef, startDate])
   const invocationActions = useMemo(
     () =>
       openLogsUrl
         ? [
             {
-              label: isUnifiedLogsEnabled ? 'Open logs' : 'Open invocations',
+              label: IS_PLATFORM ? 'Open logs' : 'Open invocations',
               href: openLogsUrl,
               icon: <ExternalLinkIcon size={12} />,
             },
           ]
         : [],
-    [isUnifiedLogsEnabled, openLogsUrl]
+    [openLogsUrl]
   )
 
   useEdgeFunctionOverviewShortcuts({
@@ -226,7 +224,7 @@ export const EdgeFunctionOverview = () => {
               getInvocationChartNavigationUrl({
                 projectRef,
                 functionSlug,
-                isUnifiedLogsEnabled,
+                isUnifiedLogsEnabled: IS_PLATFORM,
                 rangeStart: startDate.toISOString(),
                 rangeEnd: endDate.toISOString(),
                 clickedTimestamp: timestamp,

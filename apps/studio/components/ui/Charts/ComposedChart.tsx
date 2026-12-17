@@ -86,7 +86,7 @@ export interface ComposedChartProps<D = Datum> extends CommonChartProps<D> {
   hideHighlightArea?: boolean
   syncId?: string
   docsUrl?: string
-  sql?: string
+  logsQuery?: ChartHeaderProps['logsQuery']
   highlightActions?: ChartHighlightAction[]
   showNewBadge?: boolean
   getHeaderStats?: ChartHeaderProps['getHeaderStats']
@@ -148,7 +148,7 @@ export function ComposedChart({
   hideHighlightArea = false,
   syncId,
   docsUrl,
-  sql,
+  logsQuery,
   highlightActions,
   titleTooltip,
   showNewBadge,
@@ -502,7 +502,7 @@ export function ComposedChart({
         isNetworkChart={isNetworkChart}
         isMemoryChart={isMemoryChart}
         attributes={attributes}
-        sql={sql}
+        logsQuery={logsQuery}
       />
       <Container className="relative z-10">
         <RechartComposedChart

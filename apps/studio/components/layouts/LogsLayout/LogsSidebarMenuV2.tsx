@@ -15,7 +15,6 @@ import { FeaturePreviewSidebarPanel } from '../../ui/FeaturePreviewSidebarPanel'
 import { LOG_DRAIN_TYPES } from '@/components/interfaces/LogDrains/LogDrains.constants'
 import { SavedQueriesItem } from '@/components/interfaces/Settings/Logs/Logs.SavedQueriesItem'
 import { LogsSidebarItem } from '@/components/interfaces/Settings/Logs/SidebarV2/SidebarItem'
-import { UnifiedLogsBanner } from '@/components/interfaces/UnifiedLogs/UnifiedLogsBanner'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useContentQuery } from '@/data/content/content-query'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
@@ -197,8 +196,6 @@ export function LogsSidebarMenuV2() {
 
   return (
     <div className="pb-4 relative">
-      <UnifiedLogsBanner />
-
       <div
         className={cn(
           'flex gap-x-2 items-center sticky top-0 bg-dash-sidebar z-1 px-4',

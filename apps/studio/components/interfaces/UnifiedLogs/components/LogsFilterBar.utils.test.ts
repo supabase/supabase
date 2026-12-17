@@ -26,11 +26,21 @@ describe('buildFilterProperties', () => {
       label: 'Log type',
       value: 'log_type',
       type: 'checkbox',
-      options: [{ label: 'Postgres', value: 'postgres' }],
+      options: [
+        { label: 'Postgres', value: 'postgres' },
+        { label: 'Realtime', value: 'realtime' },
+      ],
     },
     { label: 'Event message', value: 'event_message', type: 'input' },
     { label: 'Pathname', value: 'pathname', type: 'checkbox' },
   ]
+
+  it('only offers log types supported by BigQuery', () => {
+    const types = buildFilterProperties({ fields, isOtel: false }).find(
+      (p) => p.name === 'log_type'
+    )
+    expect(types?.options).toEqual([{ label: 'Postgres', value: 'postgres' }])
+  })
 
   it('includes the time range and appends the synthetic user property last', () => {
     const names = buildFilterProperties({ fields }).map((property) => property.name)

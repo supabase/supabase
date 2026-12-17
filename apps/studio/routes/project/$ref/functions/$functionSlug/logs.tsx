@@ -2,7 +2,6 @@ import { createFileRoute, useLocation, useNavigate } from '@tanstack/react-route
 import { useParams } from 'common'
 import { useCallback, useMemo } from 'react'
 
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import {
   EDGE_FUNCTION_LOGS_VIEW,
   getEdgeFunctionLogsScope,
@@ -11,6 +10,7 @@ import { useFunctionLogsMigration } from '@/components/interfaces/Functions/useF
 import { LogsPreviewer } from '@/components/interfaces/Settings/Logs/LogsPreviewer'
 import { UnifiedLogs } from '@/components/interfaces/UnifiedLogs/UnifiedLogs'
 import { useEdgeFunctionQuery } from '@/data/edge-functions/edge-function-query'
+import { IS_PLATFORM } from '@/lib/constants'
 
 export const Route = createFileRoute('/project/$ref/functions/$functionSlug/logs')({
   component: LogPage,
@@ -23,7 +23,6 @@ function LogPage() {
   const { href: asPath } = useLocation()
   const navigate = useNavigate()
   const { ref, functionSlug } = useParams()
-  const { isEnabled: isUnifiedLogsEnabled, isLoading: isLoadingPreview } = useUnifiedLogsPreview()
 
   const { data: selectedFunction, isPending: isLoading } = useEdgeFunctionQuery({
     projectRef: ref,
@@ -45,13 +44,12 @@ function LogPage() {
     onReplace: handleReplace,
     projectRef: ref,
     functionSlug,
-    isEnabled: isUnifiedLogsEnabled,
-    isLoading: isLoadingPreview,
+    isEnabled: IS_PLATFORM,
   })
 
-  if (selectedFunction === undefined || isLoading || isLoadingPreview || isMigrating) return null
+  if (selectedFunction === undefined || isLoading || isMigrating) return null
 
-  if (isUnifiedLogsEnabled && !shouldUseLegacyLogs) {
+  if (IS_PLATFORM && !shouldUseLegacyLogs) {
     return (
       <div className="relative min-h-0 flex-1">
         <div className="absolute inset-0">

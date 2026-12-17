@@ -59,7 +59,6 @@ import {
 import { UnknownDestinationNotice } from './UnknownDestinationNotice'
 import { UpdateVersionModal } from './UpdateVersionModal'
 import { useReplicationClusters } from './useReplicationClusters'
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { DynamicLink } from '@/components/ui/DynamicLink'
@@ -72,7 +71,7 @@ import { useReplicationPipelineVersionQuery } from '@/data/replication/pipeline-
 import { useRestartPipelineMutation } from '@/data/replication/restart-pipeline-mutation'
 import { useStartPipelineMutation } from '@/data/replication/start-pipeline-mutation'
 import { useStopPipelineMutation } from '@/data/replication/stop-pipeline-mutation'
-import { DOCS_URL } from '@/lib/constants'
+import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import {
   PipelineStatusRequestStatus,
@@ -97,7 +96,6 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
   const region = clusters.find(
     (cluster) => (cluster.isDefault ? undefined : cluster.clusterId) === clusterId
   )
-  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
   const [showUpdateVersionModal, setShowUpdateVersionModal] = useState(false)
   const [showDeleteDestination, setShowDeleteDestination] = useState(false)
@@ -246,7 +244,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
     }
   }
 
-  const logsUrl = isUnifiedLogsEnabled
+  const logsUrl = IS_PLATFORM
     ? getPipelineUnifiedLogsUrl({ projectRef: projectRef!, pipelineId })
     : getPipelineLegacyLogsUrl({ projectRef: projectRef!, pipelineId })
 

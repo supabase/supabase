@@ -65,7 +65,7 @@ const PostgrestReport = () => {
     addFilter,
     removeFilters,
     isLoadingData,
-    sql,
+    getQueryParams,
   } = useSharedAPIReport({
     filterBy: 'postgrest',
     start: selectedDateRange?.period_start?.date,
@@ -186,7 +186,7 @@ const PostgrestReport = () => {
             error={error}
             isLoading={isLoading}
             isRefetching={isRefetching}
-            sql={sql}
+            getQueryParams={getQueryParams}
           />
         </div>
       </ReportStickyNav>

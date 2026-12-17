@@ -12,6 +12,7 @@ import { LogsSidebarItem } from './SidebarV2/SidebarItem'
 import { useContentDeleteMutation } from '@/data/content/content-delete-mutation'
 import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation'
 import type { UntrustedLogSqlFragment } from '@/data/logs/safe-analytics-sql'
+import { useCanOpenLogsQuery } from '@/hooks/analytics/useOpenLogsQuery'
 
 interface SavedQueriesItemProps {
   item: {
@@ -79,6 +80,13 @@ export const SavedQueriesItem = ({ item }: SavedQueriesItemProps) => {
     })
   }
 
+  // Saved logs queries are the SQL editor's logs snippets, and Explorer doesn't list them yet,
+  // so they open there even when Explorer is enabled
+  const canOpenLogsQuery = useCanOpenLogsQuery()
+  const href = canOpenLogsQuery
+    ? `/project/${ref}/sql/${encodeURIComponent(item.id)}`
+    : `/project/${ref}/logs/explorer?queryId=${encodeURIComponent(item.id)}&q=${encodeURIComponent(item.content.unchecked_sql)}`
+
   const isActive = queryId === item.id
 
   return (
@@ -86,7 +94,7 @@ export const SavedQueriesItem = ({ item }: SavedQueriesItemProps) => {
       <LogsSidebarItem
         label={item.name}
         icon={<SqlEditor size="15" />}
-        href={`/project/${ref}/logs/explorer?queryId=${encodeURIComponent(item.id)}&q=${encodeURIComponent(item.content.unchecked_sql)}`}
+        href={href}
         isActive={isActive}
         dropdownItems={
           <>

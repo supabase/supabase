@@ -2,10 +2,10 @@ import { createFileRoute, useLocation, useNavigate } from '@tanstack/react-route
 import { useParams } from 'common'
 import { useCallback } from 'react'
 
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useFunctionLogsMigration } from '@/components/interfaces/Functions/useFunctionLogsMigration'
 import { LogsPreviewer } from '@/components/interfaces/Settings/Logs/LogsPreviewer'
 import { useEdgeFunctionQuery } from '@/data/edge-functions/edge-function-query'
+import { IS_PLATFORM } from '@/lib/constants'
 
 export const Route = createFileRoute('/project/$ref/functions/$functionSlug/invocations')({
   component: LogPage,
@@ -18,7 +18,6 @@ function LogPage() {
   const { href: asPath } = useLocation()
   const navigate = useNavigate()
   const { ref, functionSlug } = useParams()
-  const { isEnabled: isUnifiedLogsEnabled, isLoading: isLoadingPreview } = useUnifiedLogsPreview()
 
   const { data: selectedFunction, isPending: isLoading } = useEdgeFunctionQuery({
     projectRef: ref,
@@ -35,17 +34,15 @@ function LogPage() {
     onReplace: handleReplace,
     projectRef: ref,
     functionSlug,
-    isEnabled: isUnifiedLogsEnabled,
-    isLoading: isLoadingPreview,
+    isEnabled: IS_PLATFORM,
     isInvocationsPage: true,
   })
 
   const shouldWaitForLogs =
     selectedFunction === undefined ||
     isLoading ||
-    isLoadingPreview ||
     isMigrating ||
-    (isUnifiedLogsEnabled && !shouldUseLegacyLogs)
+    (IS_PLATFORM && !shouldUseLegacyLogs)
   if (shouldWaitForLogs) return null
 
   return (

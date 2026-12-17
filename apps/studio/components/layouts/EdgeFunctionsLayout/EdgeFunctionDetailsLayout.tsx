@@ -25,7 +25,6 @@ import { PageNav } from 'ui-patterns/PageNav'
 
 import { ProjectLayout } from '../ProjectLayout'
 import EdgeFunctionsLayout from './EdgeFunctionsLayout'
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { extractFunctionSourcesFromEszip } from '@/components/interfaces/EdgeFunctions/EdgeFunctions.eszip'
 import { getFunctionZipEntries } from '@/components/interfaces/EdgeFunctions/EdgeFunctions.utils'
 import { EdgeFunctionTesterSheet } from '@/components/interfaces/Functions/EdgeFunctionDetails/EdgeFunctionTesterSheet'
@@ -64,8 +63,6 @@ const EdgeFunctionDetailsLayout = ({
   const { isLoading, can: canReadFunctions } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.EDGE_FUNCTIONS_READ
   )
-
-  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
   const [isOpen, setIsOpen] = useState(false)
   const [isDownloadOpen, setIsDownloadOpen] = useState(false)
@@ -112,14 +109,6 @@ const EdgeFunctionDetailsLayout = ({
                 label: 'Overview',
                 href: `/project/${ref}/functions/${functionSlug}`,
               },
-              ...(isUnifiedLogsEnabled
-                ? []
-                : [
-                    {
-                      label: 'Invocations',
-                      href: `/project/${ref}/functions/${functionSlug}/invocations`,
-                    },
-                  ]),
               {
                 label: 'Logs',
                 href: `/project/${ref}/functions/${functionSlug}/logs`,
@@ -223,7 +212,7 @@ const EdgeFunctionDetailsLayout = ({
     functionSlug,
     canReadFunctions,
     isPlatform: IS_PLATFORM,
-    hasInvocationsTab: !isUnifiedLogsEnabled,
+    hasInvocationsTab: !IS_PLATFORM,
     onOpenTest: openTestSheet,
     onOpenDownload: () => setIsDownloadOpen((prev) => !prev),
     onCopyUrl: copyFunctionUrl,

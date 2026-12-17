@@ -26,13 +26,24 @@ import LogsFilterPopover from './LogsFilterPopover'
 import { DatabaseSelector } from '@/components/ui/DatabaseSelector'
 import { DownloadResultsButton } from '@/components/ui/DownloadResultsButton'
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import { OpenLogsQueryButton } from '@/components/ui/OpenLogsQueryButton'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import { type TimeRange } from '@/data/content/notebooks/notebook-schema'
 import { useLoadBalancersQuery } from '@/data/read-replicas/load-balancers-query'
+import { useLogsQueryDestination } from '@/hooks/analytics/useOpenLogsQuery'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { IS_PLATFORM } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
+
+/**
+ * Where the panel's query opens: a new query in Explorer or the SQL editor when the logs query
+ * source is on, otherwise the old Logs Explorer.
+ */
+type PreviewExploreQuery =
+  | { kind: 'logs_explorer'; href: string }
+  | { kind: 'editor'; sql: string; timeRange: TimeRange }
 
 interface PreviewFilterPanelProps {
   defaultSearchValue?: string
@@ -43,8 +54,7 @@ interface PreviewFilterPanelProps {
   newCount: number
   onRefresh?: () => void
   onSearch?: LogSearchCallback
-  onExploreClick?: () => void
-  queryUrl: string
+  exploreQuery: PreviewExploreQuery
   onSelectTemplate: (template: LogTemplate) => void
   table: LogsTableName
   condensedLayout: Boolean
@@ -69,8 +79,7 @@ export const PreviewFilterPanel = ({
   onRefresh,
   onSearch = () => {},
   defaultSearchValue = '',
-  onExploreClick,
-  queryUrl,
+  exploreQuery,
   condensedLayout,
   isShowingEventChart,
   onToggleEventChart,
@@ -278,16 +287,21 @@ export const PreviewFilterPanel = ({
 
       {showDatabaseSelector ? (
         <div className="flex items-center justify-center gap-x-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button asChild className="px-1.5" icon={<TerminalIcon />}>
-                <DynamicLink href={queryUrl} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" className="text-xs">
-              Open query in Logs Explorer
-            </TooltipContent>
-          </Tooltip>
+          {exploreQuery.kind === 'editor' && (
+            <OpenInEditorIconButton sql={exploreQuery.sql} timeRange={exploreQuery.timeRange} />
+          )}
+          {exploreQuery.kind === 'logs_explorer' && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button asChild className="px-1.5" icon={<TerminalIcon />}>
+                  <DynamicLink href={exploreQuery.href} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="text-xs">
+                Open query in Logs Explorer
+              </TooltipContent>
+            </Tooltip>
+          )}
           <DatabaseSelector
             onSelectId={onSelectedDatabaseChange}
             additionalOptions={
@@ -300,10 +314,45 @@ export const PreviewFilterPanel = ({
           />
         </div>
       ) : (
-        <Button asChild onClick={onExploreClick}>
-          <DynamicLink href={queryUrl}>Explore via query</DynamicLink>
-        </Button>
+        <>
+          {exploreQuery.kind === 'editor' && (
+            <OpenLogsQueryButton sql={exploreQuery.sql} timeRange={exploreQuery.timeRange}>
+              Explore via query
+            </OpenLogsQueryButton>
+          )}
+          {exploreQuery.kind === 'logs_explorer' && (
+            <Button asChild>
+              <DynamicLink href={exploreQuery.href}>Explore via query</DynamicLink>
+            </Button>
+          )}
+        </>
       )}
     </div>
+  )
+}
+
+interface OpenInEditorProps {
+  sql: string
+  timeRange: TimeRange
+}
+
+const OpenInEditorIconButton = ({ sql, timeRange }: OpenInEditorProps) => {
+  const label = `Open query in ${useLogsQueryDestination()}`
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <OpenLogsQueryButton
+          sql={sql}
+          timeRange={timeRange}
+          className="px-1.5"
+          icon={<TerminalIcon />}
+          aria-label={label}
+        />
+      </TooltipTrigger>
+      <TooltipContent side="bottom" className="text-xs">
+        {label}
+      </TooltipContent>
+    </Tooltip>
   )
 }

@@ -9,7 +9,6 @@ export function useFunctionLogsMigration({
   projectRef,
   functionSlug,
   isEnabled,
-  isLoading,
   isInvocationsPage = false,
 }: {
   asPath: string
@@ -17,14 +16,13 @@ export function useFunctionLogsMigration({
   projectRef?: string
   functionSlug?: string
   isEnabled: boolean
-  isLoading: boolean
   isInvocationsPage?: boolean
 }) {
   const usesOtelLegacyLogs = useFlag('otelLegacyLogs') === true
   const search = asPath.split('?')[1]?.split('#')[0] ?? ''
   const searchParams = new URLSearchParams(search)
   const hasLegacyParams = ['its', 'ite', 'log', 's', 'f'].some((key) => searchParams.has(key))
-  const shouldMigrate = isEnabled && !isLoading && (isInvocationsPage || hasLegacyParams)
+  const shouldMigrate = isEnabled && (isInvocationsPage || hasLegacyParams)
   const destination =
     shouldMigrate && projectRef && functionSlug
       ? getFunctionLogsMigrationUrl({ projectRef, functionSlug, searchParams, usesOtelLegacyLogs })

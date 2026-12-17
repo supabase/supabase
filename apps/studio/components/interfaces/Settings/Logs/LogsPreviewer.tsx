@@ -26,6 +26,8 @@ import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import useLogsPreview from '@/hooks/analytics/useLogsPreview'
 import { useLogsUrlState } from '@/hooks/analytics/useLogsUrlState'
+import { useCanOpenLogsQuery } from '@/hooks/analytics/useOpenLogsQuery'
+import { toLogsTimeRange } from '@/hooks/analytics/useOpenLogsQuery.utils'
 import { useSelectedLog } from '@/hooks/analytics/useSelectedLog'
 import useSingleLog from '@/hooks/analytics/useSingleLog'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
@@ -69,6 +71,7 @@ export const LogsPreviewer = ({
   const { db, iso_timestamp_start, iso_timestamp_end } = useParams()
   const { data: organization } = useSelectedOrganizationQuery()
   const state = useDatabaseSelectorStateSnapshot()
+  const canOpenLogsQuery = useCanOpenLogsQuery()
 
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [showChart, setShowChart] = useState(true)
@@ -225,9 +228,18 @@ export const LogsPreviewer = ({
     defaultSearchValue: search,
     defaultToValue: timestampEnd,
     defaultFromValue: timestampStart,
-    queryUrl: `/project/${projectRef}/logs/explorer?q=${encodeURIComponent(
-      params.sql || ''
-    )}&its=${encodeURIComponent(timestampStart)}&ite=${encodeURIComponent(timestampEnd)}`,
+    exploreQuery: canOpenLogsQuery
+      ? {
+          kind: 'editor' as const,
+          sql: params.sql || '',
+          timeRange: toLogsTimeRange(timestampStart, timestampEnd),
+        }
+      : {
+          kind: 'logs_explorer' as const,
+          href: `/project/${projectRef}/logs/explorer?q=${encodeURIComponent(
+            params.sql || ''
+          )}&its=${encodeURIComponent(timestampStart)}&ite=${encodeURIComponent(timestampEnd)}`,
+        },
     onSelectTemplate,
     filters,
     onFiltersChange: setFilters,

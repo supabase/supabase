@@ -61,6 +61,7 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { FilterPopover } from '@/components/ui/FilterPopover'
 import { FormHeader } from '@/components/ui/Forms/FormHeader'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { OpenLogsQueryButton, OpenLogsQueryInlineLink } from '@/components/ui/OpenLogsQueryButton'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
 import { useIndexWorkerStatusQuery } from '@/data/auth/index-worker-status-query'
@@ -71,6 +72,7 @@ import { useUsersCountQuery } from '@/data/auth/users-count-query'
 import { User, useUsersInfiniteQuery } from '@/data/auth/users-infinite-query'
 import { pickLogsQueryBuilder } from '@/data/logs/logs-endpoint'
 import { safeSql } from '@/data/logs/safe-analytics-sql'
+import { useCanOpenLogsQuery } from '@/hooks/analytics/useOpenLogsQuery'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -131,6 +133,7 @@ export const UsersV2 = () => {
     INDEX_WORKER_LOGS_QUERY_OTEL,
     INDEX_WORKER_LOGS_QUERY
   )
+  const canOpenLogsQuery = useCanOpenLogsQuery()
 
   const gridRef = useRef<DataGridHandle>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -603,16 +606,23 @@ export const UsersV2 = () => {
                 on the number of users in your project.
               </div>
 
-              <Button variant="link" iconRight={<ExternalLinkIcon />} asChild>
-                <Link
-                  to="/project/$ref/logs/explorer"
-                  params={{ ref: projectRef ?? '_' }}
-                  search={{ q: indexWorkerLogsQuery }}
-                  target="_blank"
-                >
+              {canOpenLogsQuery && (
+                <OpenLogsQueryButton variant="link" sql={indexWorkerLogsQuery}>
                   View logs
-                </Link>
-              </Button>
+                </OpenLogsQueryButton>
+              )}
+              {!canOpenLogsQuery && (
+                <Button variant="link" iconRight={<ExternalLinkIcon />} asChild>
+                  <Link
+                    to="/project/$ref/logs/explorer"
+                    params={{ ref: projectRef ?? '_' }}
+                    search={{ q: indexWorkerLogsQuery }}
+                    target="_blank"
+                  >
+                    View logs
+                  </Link>
+                </Button>
+              )}
             </AlertDescription>
           </Alert>
         )}
@@ -1002,13 +1012,21 @@ export const UsersV2 = () => {
           </li>
           <li className="marker:text-foreground-light">
             You can monitor the progress in the{' '}
-            <InlineLink
-              href={`/project/${projectRef}/logs/explorer?q=${encodeURIComponent(indexWorkerLogsQuery)}`}
-              target="_blank"
-            >
-              project logs
-            </InlineLink>
-            . If you encounter any issues, please contact Supabase support for assistance.
+            {canOpenLogsQuery ? (
+              <OpenLogsQueryInlineLink sql={indexWorkerLogsQuery}>
+                project logs
+              </OpenLogsQueryInlineLink>
+            ) : (
+              <InlineLink
+                href={`/project/${projectRef}/logs/explorer?q=${encodeURIComponent(indexWorkerLogsQuery)}`}
+                target="_blank"
+              >
+                project logs
+              </InlineLink>
+            )}
+            <span>
+              . If you encounter any issues, please contact Supabase support for assistance.
+            </span>
           </li>
         </ul>
       </ConfirmationModal>

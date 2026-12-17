@@ -76,7 +76,6 @@ describe('matchRedirect moved Studio routes', () => {
   it.each([
     [`/project/${ref}/database/backups`, `/project/${ref}/database/backups/scheduled`],
     [`/project/${ref}/auth/emails`, `/project/${ref}/auth/templates`],
-    [`/project/${ref}/logs/edge-functions`, `/project/${ref}/logs/edge-functions-logs`],
     [`/project/${ref}/settings/vault`, `/project/${ref}/integrations/vault/secrets`],
     [`/project/${ref}/settings/billing`, '/org/_/billing'],
     [`/project/${ref}/database/hooks`, `/project/${ref}/integrations/webhooks/overview`],
@@ -161,6 +160,36 @@ describe('matchRedirect moved Studio routes', () => {
 
   it('does not intercept the project selector', () => {
     expect(matchRedirect({ pathname: '/project/_', search: {}, isPlatform: true })).toBeNull()
+  })
+})
+
+describe('legacy logs bookmarks', () => {
+  const redirect = (path: string, search: Record<string, string> = {}, isPlatform = true) =>
+    matchRedirect({ pathname: '/project/abc/' + path, search, isPlatform })
+
+  it('leaves service pages to the backend-aware logs route', () => {
+    expect(redirect('logs/postgres-logs')).toBeNull()
+    expect(redirect('logs/pgcron-logs')).toBeNull()
+    expect(redirect('database/postgres-logs', { log: 'id' })?.destination).toBe(
+      '/project/abc/logs/postgres-logs?log=id'
+    )
+  })
+
+  it.each(['q', 'queryId', 's'])('preserves Explorer queries in %s, including aliases', (key) => {
+    const search = { [key]: 'saved', its: 'start', ite: 'end' }
+    expect(redirect('logs/explorer', search)).toBeNull()
+    for (const alias of ['logs-explorer', 'logs/explorer/recent', 'logs/explorer/saved']) {
+      expect(redirect(alias, search)?.destination).toBe(
+        '/project/abc/logs/explorer?' + new URLSearchParams(search)
+      )
+    }
+  })
+
+  it('only redirects the empty Explorer and templates on platform', () => {
+    for (const path of ['logs/explorer', 'logs/explorer/templates']) {
+      expect(redirect(path)).toEqual({ destination: '/project/abc/logs', permanent: false })
+      expect(redirect(path, {}, false)).toBeNull()
+    }
   })
 })
 

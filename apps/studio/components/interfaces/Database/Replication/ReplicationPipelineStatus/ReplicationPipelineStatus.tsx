@@ -45,7 +45,6 @@ import { PipelineHealthSection } from './PipelineHealthSection'
 import { getPipelineStateNotice, getTableStatusEmptyState } from './PipelineOverview.utils'
 import { getDisabledStateConfig } from './ReplicationPipelineStatus.utils'
 import { TableReplicationRow } from './TableReplicationRow'
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { AlertError } from '@/components/ui/AlertError'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
@@ -55,6 +54,7 @@ import {
   type ReplicationPipelineTableStatus,
 } from '@/data/replication/pipeline-replication-status-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
+import { IS_PLATFORM } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import {
   PipelineStatusRequestStatus,
@@ -121,7 +121,6 @@ const PipelineOverviewSkeleton = () => (
 export const ReplicationPipelineStatus = () => {
   const { ref: projectRef, pipelineId } = useParams()
   const clusterId = useUrlReplicationClusterId()
-  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
   const [searchString, setSearchString] = useQueryState('search', parseAsString.withDefault(''))
 
   const [showErrorDialog, setShowErrorDialog] = useState(false)
@@ -233,7 +232,7 @@ export const ReplicationPipelineStatus = () => {
   const isSlotDisconnected =
     !isStatusError && statusName === PipelineStatusName.STARTED && applyLagMetrics?.active === false
 
-  const logsUrl = isUnifiedLogsEnabled
+  const logsUrl = IS_PLATFORM
     ? getPipelineUnifiedLogsUrl({ projectRef, pipelineId })
     : getPipelineLegacyLogsUrl({ projectRef, pipelineId })
 

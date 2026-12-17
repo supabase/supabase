@@ -8,11 +8,11 @@ import { LogsBarChart } from 'ui-patterns/LogsBarChart'
 import { Row } from 'ui-patterns/Row'
 
 import { isChartIntervalKey, resolveChartInterval } from './ChartInterval.utils'
-import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import {
   buildUnifiedLogsUrl,
   type UnifiedLogType,
 } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
+import { useCanViewUnifiedLogs } from '@/components/interfaces/UnifiedLogs/useCanViewUnifiedLogs'
 import { NoDataPlaceholder } from '@/components/ui/Charts/NoDataPlaceholder'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { ChartIntervalDropdown } from '@/components/ui/Logs/ChartIntervalDropdown'
@@ -53,6 +53,7 @@ type ServiceComputed = ServiceEntry & {
 
 export const ProjectUsageSection = () => {
   const navigate = useNavigate()
+  const canViewUnifiedLogs = useCanViewUnifiedLogs()
   const { ref: projectRef } = useParams()
   const { data: organization } = useSelectedOrganizationQuery()
   const track = useTrack()
@@ -62,7 +63,6 @@ export const ProjectUsageSection = () => {
   ])
   const { getEntitlementMax } = useCheckEntitlements('log.retention_days')
   const retentionDays = getEntitlementMax()
-  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
 
   const [storedInterval, setStoredInterval] = useLocalStorageQuery<string | undefined>(
     LOCAL_STORAGE_KEYS.HOME_CHART_INTERVAL(projectRef ?? ''),
@@ -196,16 +196,13 @@ export const ProjectUsageSection = () => {
     const start = dayjs(datumTimestamp).subtract(1, 'minute').toISOString()
     const end = dayjs(datumTimestamp).add(1, 'minute').toISOString()
 
-    if (isUnifiedLogsEnabled) {
+    if (canViewUnifiedLogs(service.logType)) {
       navigateToUrl(
         navigate,
         buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })
       )
     } else {
-      const queryParams = new URLSearchParams({
-        iso_timestamp_start: start,
-        iso_timestamp_end: end,
-      })
+      const queryParams = new URLSearchParams({ its: start, ite: end })
       navigateToUrl(navigate, `/project/${projectRef}${service.route}?${queryParams.toString()}`)
     }
 

@@ -265,6 +265,7 @@ const EdgeFunctionsUsage = () => {
               .filter((report) => !report.hide)
               .map((report) => (
                 <ReportChartV2
+                  queryGroup={useOtel ? 'edge-functions-otel' : 'edge-functions-bigquery'}
                   key={`${report.id}`}
                   report={report}
                   projectRef={ref!}

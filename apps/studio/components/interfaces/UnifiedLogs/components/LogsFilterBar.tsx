@@ -95,6 +95,7 @@ export const LogsFilterBar = ({ offeredFilters }: LogsFilterBarProps) => {
 
   const filterProperties = buildFilterProperties({
     fields: filterFields,
+    isOtel,
     userOptions: searchUserOptions,
     timeRangeOptions: { component: TimeRangeOption },
   }).filter((property) => isOfferedFilter(property.name, offeredFilters))

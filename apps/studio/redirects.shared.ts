@@ -11,6 +11,8 @@ export interface StudioRedirect {
   destination: string
   permanent: boolean
   has?: Array<{ type: 'query'; key: string; value: string }>
+  /** The rule only applies when none of these query params are present. */
+  missing?: Array<{ type: 'query'; key: string }>
 }
 
 export const PLATFORM_REDIRECTS: StudioRedirect[] = [
@@ -27,6 +29,23 @@ export const PLATFORM_REDIRECTS: StudioRedirect[] = [
   { source: '/login', destination: '/sign-in', permanent: false },
   { source: '/log-in', destination: '/sign-in', permanent: false },
   { source: '/project/:ref/building', destination: '/project/:ref', permanent: false },
+  // Service bookmarks need the project's backend flags and are migrated in the logs route.
+  // The Explorer writes executed queries to "s", while incoming links use "q" or "queryId".
+  {
+    source: '/project/:ref/logs/explorer',
+    missing: [
+      { type: 'query', key: 'q' },
+      { type: 'query', key: 'queryId' },
+      { type: 'query', key: 's' },
+    ],
+    destination: '/project/:ref/logs',
+    permanent: false,
+  },
+  {
+    source: '/project/:ref/logs/explorer/templates',
+    destination: '/project/:ref/logs',
+    permanent: false,
+  },
 ]
 
 export const SELF_HOSTED_REDIRECTS: StudioRedirect[] = [
@@ -480,17 +499,18 @@ function substituteDestination(dest: string, params: Record<string, string>): st
 }
 
 function hasQueryMatches(
-  has: StudioRedirect['has'],
+  { has, missing }: Pick<StudioRedirect, 'has' | 'missing'>,
   search: URLSearchParams | Record<string, string | string[] | undefined>
 ): boolean {
-  if (!has?.length) return true
   const get = (k: string) =>
     search instanceof URLSearchParams
       ? search.get(k)
       : Array.isArray(search[k])
         ? (search[k] as string[])[0]
         : (search[k] as string | undefined)
-  return has.every((h) => h.type === 'query' && get(h.key) === h.value)
+  const hasAll = (has ?? []).every((h) => h.type === 'query' && get(h.key) === h.value)
+  const missesAll = (missing ?? []).every((m) => m.type === 'query' && get(m.key) == null)
+  return hasAll && missesAll
 }
 
 // Merge the incoming request's query params (and hash) onto a redirect
@@ -567,7 +587,7 @@ export function matchRedirect(input: {
   for (const rule of ordered) {
     const params = matchPattern(rule.source, pathname)
     if (!params) continue
-    if (!hasQueryMatches(rule.has, search)) continue
+    if (!hasQueryMatches(rule, search)) continue
     return {
       // Carry the incoming query and hash through to the destination;
       // keys the rule matched on (`has`) are consumed.

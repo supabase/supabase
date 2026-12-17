@@ -13,6 +13,9 @@ import { Badge, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 import { formatPercentage, numberFormatter } from './Charts.utils'
 import { useChartHoverState } from './useChartHoverState'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { OpenLogsQueryButton } from '@/components/ui/OpenLogsQueryButton'
+import { useReportQueryDestination } from '@/hooks/analytics/useOpenLogsQuery'
+import { toLogsTimeRange } from '@/hooks/analytics/useOpenLogsQuery.utils'
 import { formatDateTime, useFormatDateTime } from '@/lib/datetime'
 import { formatBytes, formatBytesMinMB } from '@/lib/helpers'
 
@@ -58,7 +61,7 @@ export interface ChartHeaderProps {
   isNetworkChart?: boolean
   isMemoryChart?: boolean
   attributes?: any[]
-  sql?: string
+  logsQuery?: { sql: string; start: string; end: string }
   titleTooltip?: string
   showNewBadge?: boolean
   /**
@@ -101,14 +104,13 @@ export const ChartHeader = ({
   shouldFormatBytes = false,
   isNetworkChart = false,
   attributes,
-  sql,
+  logsQuery,
   titleTooltip,
   showNewBadge,
   isMemoryChart,
   getHeaderStats,
   focusedIndex,
 }: ChartHeaderProps) => {
-  const { ref } = useParams()
   const { hoveredIndex, isHovered } = useChartHoverState(syncId || 'default')
   const [localHighlightedValue, setLocalHighlightedValue] = useState(highlightedValue)
   const [localHighlightedLabel, setLocalHighlightedLabel] = useState(highlightedLabel)
@@ -334,22 +336,7 @@ export const ChartHeader = ({
             ))}
           </div>
         )}
-        {sql ? (
-          <ButtonTooltip
-            className="px-1.5"
-            asChild
-            tooltip={{
-              content: {
-                side: 'top',
-                text: 'Open in Log Explorer',
-              },
-            }}
-          >
-            <Link to="/project/$ref/logs/explorer" params={{ ref: ref ?? '_' }} search={{ q: sql }}>
-              <SquareTerminalIcon className="w-4 h-4 text-foreground-lighter" />
-            </Link>
-          </ButtonTooltip>
-        ) : null}
+        {logsQuery && <ChartLogsQueryLink {...logsQuery} />}
 
         {thresholdZoneWarning && (
           <Tooltip>
@@ -408,5 +395,46 @@ export const ChartHeader = ({
         )}
       </div>
     </div>
+  )
+}
+
+/** Mounted only when the chart has SQL, so charts without one need no router or project. */
+const ChartLogsQueryLink = ({ sql, start, end }: NonNullable<ChartHeaderProps['logsQuery']>) => {
+  const { ref } = useParams()
+  const destination = useReportQueryDestination()
+
+  if (!destination) return null
+  if (destination !== 'Logs Explorer') {
+    const label = `Open in ${destination}`
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <OpenLogsQueryButton
+            sql={sql}
+            timeRange={toLogsTimeRange(start, end)}
+            className="px-1.5"
+            icon={<SquareTerminalIcon className="text-foreground-lighter" />}
+            aria-label={label}
+          />
+        </TooltipTrigger>
+        <TooltipContent side="top">{label}</TooltipContent>
+      </Tooltip>
+    )
+  }
+
+  return (
+    <ButtonTooltip
+      className="px-1.5"
+      asChild
+      tooltip={{ content: { side: 'top', text: 'Open in Log Explorer' } }}
+    >
+      <Link
+        to="/project/$ref/logs/explorer"
+        params={{ ref: ref ?? '_' }}
+        search={{ q: sql, its: start, ite: end }}
+      >
+        <SquareTerminalIcon className="w-4 h-4 text-foreground-lighter" />
+      </Link>
+    </ButtonTooltip>
   )
 }

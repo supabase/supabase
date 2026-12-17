@@ -5,6 +5,7 @@ import {
   TopApiRoutesRenderer,
   TotalRequestsChartRenderer,
 } from '../renderers/ApiRenderers'
+import type { BaseReportParams } from '../Reports.types'
 import ReportWidget from '../ReportWidget'
 import { SharedAPIReportKey } from './SharedAPIReport.constants'
 
@@ -14,7 +15,7 @@ type SharedAPIReportWidgetsProps = {
   isLoading: any
   isRefetching: boolean
   hiddenReports?: SharedAPIReportKey[]
-  sql: Record<SharedAPIReportKey, string>
+  getQueryParams: (metric: SharedAPIReportKey) => BaseReportParams
 }
 
 export function SharedAPIReport({
@@ -23,7 +24,7 @@ export function SharedAPIReport({
   isLoading,
   isRefetching,
   hiddenReports = [],
-  sql,
+  getQueryParams,
 }: SharedAPIReportWidgetsProps) {
   return (
     <div className="grid @4xl:grid-cols-2 gap-4">
@@ -37,9 +38,7 @@ export function SharedAPIReport({
           append={TopApiRoutesRenderer}
           appendProps={{ data: data.topRoutes }}
           queryType="logs"
-          params={{
-            sql: sql.totalRequests,
-          }}
+          params={getQueryParams('totalRequests')}
         />
       )}
       {!hiddenReports.includes('errorCounts') && (
@@ -55,9 +54,7 @@ export function SharedAPIReport({
           }}
           append={TopApiRoutesRenderer}
           queryType="logs"
-          params={{
-            sql: sql.errorCounts,
-          }}
+          params={getQueryParams('errorCounts')}
         />
       )}
       {!hiddenReports.includes('responseSpeed') && (
@@ -71,9 +68,7 @@ export function SharedAPIReport({
           appendProps={{ data: data.topSlowRoutes || [] }}
           append={TopApiRoutesRenderer}
           queryType="logs"
-          params={{
-            sql: sql.responseSpeed,
-          }}
+          params={getQueryParams('responseSpeed')}
         />
       )}
       {!hiddenReports.includes('networkTraffic') && (
@@ -85,9 +80,7 @@ export function SharedAPIReport({
           data={data.networkTraffic || []}
           renderer={NetworkTrafficRenderer}
           queryType="logs"
-          params={{
-            sql: sql.networkTraffic,
-          }}
+          params={getQueryParams('networkTraffic')}
         />
       )}
     </div>

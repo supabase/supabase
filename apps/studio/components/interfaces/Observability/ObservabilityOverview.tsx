@@ -6,7 +6,6 @@ import { RefreshCwIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
-import { useUnifiedLogsPreview } from '../App/FeaturePreview/FeaturePreviewContext'
 import { DatabaseInfrastructureSection } from './DatabaseInfrastructureSection'
 import { OBSERVABILITY_DOCS_HREFS } from './Observability.constants'
 import { useObservabilityOverviewData } from './ObservabilityOverview.utils'
@@ -19,6 +18,7 @@ import {
   buildUnifiedLogsUrl,
   type UnifiedLogType,
 } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
+import { useCanViewUnifiedLogs } from '@/components/interfaces/UnifiedLogs/useCanViewUnifiedLogs'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ChartIntervalDropdown } from '@/components/ui/Logs/ChartIntervalDropdown'
 import { CHART_INTERVALS } from '@/components/ui/Logs/logs.utils'
@@ -37,11 +37,11 @@ type ChartIntervalKey = '1hr' | '1day' | '7day'
 
 export const ObservabilityOverview = () => {
   const navigate = useNavigate()
+  const canViewUnifiedLogs = useCanViewUnifiedLogs()
   const { ref: projectRef } = useParams()
   const { data: organization } = useSelectedOrganizationQuery()
   const queryClient = useQueryClient()
 
-  const { isEnabled: isUnifiedLogsEnabled } = useUnifiedLogsPreview()
   const { projectStorageAll: storageSupported } = useIsFeatureEnabled(['project_storage:all'])
   const { isEnabled: isDataApiEnabled } = useIsDataApiEnabled({ projectRef })
 
@@ -79,10 +79,10 @@ export const ObservabilityOverview = () => {
 
   const getLogsUrl = useCallback(
     (logType: UnifiedLogType, legacyLogsUrl: string) =>
-      isUnifiedLogsEnabled
+      canViewUnifiedLogs(logType)
         ? buildUnifiedLogsUrl({ projectRef: projectRef!, logType })
         : `/project/${projectRef}${legacyLogsUrl}`,
-    [projectRef, isUnifiedLogsEnabled]
+    [projectRef, canViewUnifiedLogs]
   )
 
   const serviceBase = useMemo(
@@ -169,7 +169,7 @@ export const ObservabilityOverview = () => {
       const start = datum.timestamp
       const end = dayjs.utc(datum.timestamp).add(1, unit).toISOString()
 
-      if (isUnifiedLogsEnabled) {
+      if (canViewUnifiedLogs(service.logType)) {
         navigateToUrl(
           navigate,
           buildUnifiedLogsUrl({ projectRef: projectRef!, logType: service.logType, start, end })
@@ -180,7 +180,7 @@ export const ObservabilityOverview = () => {
         navigateToUrl(navigate, `${service.logsUrl}${separator}${queryParams.toString()}`)
       }
     },
-    [navigate, interval, isUnifiedLogsEnabled, projectRef]
+    [navigate, interval, projectRef, canViewUnifiedLogs]
   )
 
   return (

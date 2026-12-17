@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
-import { FeatureFlagContext, LOCAL_STORAGE_KEYS } from 'common'
+import { FeatureFlagContext } from 'common'
 import { HttpResponse } from 'msw'
 import { ResizablePanelGroup } from 'ui'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -32,9 +32,8 @@ vi.mock('./UserLogs', () => ({
 
 const renderPanel = (
   disabledFeatures: string[] = [],
-  { otel = false, unifiedLogs = false }: { otel?: boolean | null; unifiedLogs?: boolean } = {}
+  { otel = false }: { otel?: boolean | null } = {}
 ) => {
-  localStorage.setItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS, JSON.stringify(unifiedLogs))
   mockPermissions(NO_PERMISSIONS)
   addAPIMock({
     method: 'get',
@@ -117,7 +116,6 @@ function setIsHoverDevice(isHoverDevice: boolean) {
 
 describe('UserPanel', () => {
   afterEach(() => {
-    localStorage.removeItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS)
     setIsHoverDevice(false)
   })
 
@@ -183,7 +181,7 @@ describe('UserPanel', () => {
             result: [],
           }),
       })
-      const { queryClient } = renderPanel([], { otel, unifiedLogs: true })
+      const { queryClient } = renderPanel([], { otel })
       await screen.findByRole('tab', { name: 'Logs' })
       expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
         'Overview',
@@ -206,7 +204,7 @@ describe('UserPanel', () => {
           result: [],
         }),
     })
-    const { updateBackend, queryClient } = renderPanel([], { otel: false, unifiedLogs: true })
+    const { updateBackend, queryClient } = renderPanel([], { otel: false })
     await user.click(await screen.findByRole('tab', { name: 'Logs' }))
     expect(await screen.findByTestId('user-logs')).toBeVisible()
     updateBackend(true)
