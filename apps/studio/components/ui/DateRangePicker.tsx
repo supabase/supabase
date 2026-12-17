@@ -12,7 +12,6 @@ import {
   DropdownMenuTrigger,
 } from 'ui'
 
-
 /**
  * There's timestamp rounding that kicks in if there are more than 50 data points
  * being returned, in order to increase cache hit rates.
