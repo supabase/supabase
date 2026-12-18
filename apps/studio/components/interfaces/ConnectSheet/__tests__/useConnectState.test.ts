@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-import { act, renderHook } from '@testing-library/react'
+import { act } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { useConnectState } from '../useConnectState'
+import { customRenderHook } from '@/tests/lib/custom-render'
 
-vi.mock('common', () => ({
-  useParams: () => ({ ref: 'test-ref' }),
-}))
+const renderHook = <T>(hook: () => T) => customRenderHook(hook, { initialUrl: '/project/test-ref' })
 
 const readReplicasMock: {
   data: Array<{ identifier: string; region: string; inserted_at: string }>

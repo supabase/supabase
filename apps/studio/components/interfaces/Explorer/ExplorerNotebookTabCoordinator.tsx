@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { useContext, useEffect } from 'react'
 import { cn } from 'ui'
 import type { Snapshot } from 'valtio'
@@ -8,6 +7,7 @@ import {
   evictNotebookFromCaches,
   hasDiscardableChanges,
 } from '@/data/content/notebooks/notebook-cache'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { hasNotebookDraft } from '@/state/notebooks/notebook-drafts'
 import { notebooksState, useNotebooksStateSnapshot } from '@/state/notebooks/notebooks-state'
 import type { StateNotebook } from '@/state/notebooks/types'
@@ -19,17 +19,17 @@ function isNotebookTabDirty({
   notebookId,
 }: {
   stateNotebook: StateNotebook | Snapshot<StateNotebook> | undefined
-  ref: string | undefined
+  ref: string
   notebookId: string | undefined
 }): boolean {
   if (!notebookId) return false
   if (stateNotebook) return hasDiscardableChanges(stateNotebook)
 
-  return !!ref && hasNotebookDraft({ projectRef: ref, id: notebookId })
+  return hasNotebookDraft({ projectRef: ref, id: notebookId })
 }
 
 const NotebookTabStatusIndicator = ({ tab }: { tab: Tab }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const notebooksSnap = useNotebooksStateSnapshot()
   const notebookId = tab.metadata?.notebookId
   const stateNotebook = notebookId ? notebooksSnap.notebooks[notebookId] : undefined
@@ -53,7 +53,7 @@ const NotebookTabStatusIndicator = ({ tab }: { tab: Tab }) => {
 }
 
 export const ExplorerNotebookTabCoordinator = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const queryClient = useQueryClient()
   const tabs = useContext(TabsStateContext)
 
@@ -61,7 +61,7 @@ export const ExplorerNotebookTabCoordinator = () => {
     return tabs.registerTabTypeHandler('notebook', {
       onClose: (tab) => {
         const notebookId = tab.metadata?.notebookId
-        if (!ref || !notebookId) return
+        if (!notebookId) return
 
         evictNotebookFromCaches({ queryClient, projectRef: ref, id: notebookId })
       },

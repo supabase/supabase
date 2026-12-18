@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useEffect } from 'react'
 import { Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
 
@@ -8,6 +7,7 @@ import ResourceContent from '../ResourceContent'
 import type { ContentProps } from './Content.types'
 import { tempRemovePostgrestText } from './Content.utils'
 import { useProjectJsonSchemaQuery } from '@/data/docs/project-json-schema-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 function getColumnType(type: string, format: string) {
@@ -31,7 +31,7 @@ function getColumnType(type: string, format: string) {
 }
 
 export const Entity = ({ language, apikey = '', endpoint = '' }: ContentProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const snap = useAppStateSnapshot()
   const resource = snap.activeDocsSection[1]
 

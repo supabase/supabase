@@ -8,14 +8,8 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 const mocks = vi.hoisted(() => ({
   createChat: vi.fn(),
-  useParams: vi.fn(),
   mockCopyToClipboard: vi.fn(),
 }))
-
-vi.mock('common', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('common')>()
-  return { ...actual, useParams: () => mocks.useParams() }
-})
 
 // CopyButton and AiAssistantDropdown write via copyToClipboard from 'ui'. Stub just that
 // export so we can assert the value handed to the clipboard without depending on jsdom's
@@ -35,7 +29,6 @@ vi.mock('@/hooks/misc/useSelectedOrganization', () => ({
 
 describe('QueryResultError', () => {
   beforeEach(() => {
-    mocks.useParams.mockReturnValue({ ref: 'default' })
     // useTrack() (invoked by AiAssistantDropdown) reads the selected project to attach
     // telemetry context, so the platform project fetch needs a handler even though this
     // component doesn't read project data itself.

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import dayjs from 'dayjs'
 import { GitBranchIcon, GitMergeIcon, MoreVerticalIcon, ShieldIcon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -24,13 +24,14 @@ import { useProjectGitHubConnectionQuery } from '@/data/integrations/github-conn
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { useBranchGrant } from '@/hooks/branches/useBranchGrant'
 import { useBranchMergeDiff } from '@/hooks/branches/useBranchMergeDiff'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 
 export const MergeTitle = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const pgDeltaDiffEnabled = useIsPgDeltaDiffEnabled()
 
@@ -80,7 +81,7 @@ export const MergeTitle = () => {
 }
 
 export const MergeSubtitle = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const parentProjectRef = project?.parent_project_ref
 
@@ -130,7 +131,7 @@ export const MergeActions = ({
   onSelectMerge: () => void
 }) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const track = useTrack()
 
@@ -239,7 +240,7 @@ export const MergeActions = ({
             className="gap-x-2"
             disabled={updateBranchGrant.status !== 'granted'}
             onClick={() => {
-              if (!ref || !parentProjectRef || updateBranchGrant.status !== 'granted') return
+              if (!parentProjectRef || updateBranchGrant.status !== 'granted') return
               updateBranch(
                 {
                   grant: updateBranchGrant.grant,

@@ -1,6 +1,6 @@
-import { Link, useLocation, useNavigate } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate, useParams } from '@tanstack/react-router'
 import { BlobReader, BlobWriter, ZipWriter } from '@zip.js/zip.js'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { CopyIcon, DownloadIcon, FileArchiveIcon, SendIcon } from 'lucide-react'
 import { useEffect, useState, type PropsWithChildren } from 'react'
 import { toast } from 'sonner'
@@ -59,7 +59,7 @@ const EdgeFunctionDetailsLayout = ({
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
   const track = useTrack()
-  const { functionSlug, ref } = useParams()
+  const { functionSlug, ref } = useParams({ from: '/project/$ref/functions/$functionSlug' })
 
   const { isLoading, can: canReadFunctions } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.EDGE_FUNCTIONS_READ
@@ -100,42 +100,40 @@ const EdgeFunctionDetailsLayout = ({
   const functionUrl =
     endpoint && selectedFunction?.slug ? `${endpoint}/functions/v1/${selectedFunction.slug}` : ''
   const browserTitle = {
-    entity: functionSlug ? name || functionSlug : undefined,
+    entity: name || functionSlug,
     section: title,
   }
 
-  const navigationItems = functionSlug
-    ? [
-        ...(IS_PLATFORM
-          ? [
-              {
-                label: 'Overview',
-                href: `/project/${ref}/functions/${functionSlug}`,
-              },
-              ...(isUnifiedLogsEnabled
-                ? []
-                : [
-                    {
-                      label: 'Invocations',
-                      href: `/project/${ref}/functions/${functionSlug}/invocations`,
-                    },
-                  ]),
-              {
-                label: 'Logs',
-                href: `/project/${ref}/functions/${functionSlug}/logs`,
-              },
-            ]
-          : []),
-        {
-          label: 'Code',
-          href: `/project/${ref}/functions/${functionSlug}/code`,
-        },
-        {
-          label: 'Settings',
-          href: `/project/${ref}/functions/${functionSlug}/details`,
-        },
-      ]
-    : []
+  const navigationItems = [
+    ...(IS_PLATFORM
+      ? [
+          {
+            label: 'Overview',
+            href: `/project/${ref}/functions/${functionSlug}`,
+          },
+          ...(isUnifiedLogsEnabled
+            ? []
+            : [
+                {
+                  label: 'Invocations',
+                  href: `/project/${ref}/functions/${functionSlug}/invocations`,
+                },
+              ]),
+          {
+            label: 'Logs',
+            href: `/project/${ref}/functions/${functionSlug}/logs`,
+          },
+        ]
+      : []),
+    {
+      label: 'Code',
+      href: `/project/${ref}/functions/${functionSlug}/code`,
+    },
+    {
+      label: 'Settings',
+      href: `/project/${ref}/functions/${functionSlug}/details`,
+    },
+  ]
 
   const downloadFunctionZip = async () => {
     const isExceedMaxSize = isFunctionBodyMaxSizeError(filesError)
@@ -147,7 +145,7 @@ const EdgeFunctionDetailsLayout = ({
     // eszip bundle and extract the original sources from it
     let zipEntries = getFunctionZipEntries({
       files: functionBody.files,
-      slug: functionSlug ?? '',
+      slug: functionSlug,
       source: 'multipart',
     })
 
@@ -155,7 +153,7 @@ const EdgeFunctionDetailsLayout = ({
       try {
         const eszip = await getEdgeFunctionBodyEszip({ projectRef: ref, slug: functionSlug })
         const files = extractFunctionSourcesFromEszip(eszip)
-        zipEntries = getFunctionZipEntries({ files, slug: functionSlug ?? '', source: 'eszip' })
+        zipEntries = getFunctionZipEntries({ files, slug: functionSlug, source: 'eszip' })
       } catch (error) {
         return toast.error(
           `Failed to download edge function: ${getErrorMessage(error, 'Unknown error')}`
@@ -194,9 +192,9 @@ const EdgeFunctionDetailsLayout = ({
   useEffect(() => {
     let cancel = false
 
-    if (!!functionSlug && isError && error.code === 404 && !cancel) {
+    if (isError && error.code === 404 && !cancel) {
       toast('Edge function cannot be found in your project')
-      if (ref) void navigate({ to: '/project/$ref/functions', params: { ref } })
+      void navigate({ to: '/project/$ref/functions', params: { ref } })
     }
 
     return () => {
@@ -205,7 +203,6 @@ const EdgeFunctionDetailsLayout = ({
   }, [isError])
 
   const openTestSheet = () => {
-    if (!functionSlug) return
     setIsOpen(true)
     if (IS_PLATFORM) {
       track('edge_function_test_side_panel_opened')
@@ -292,23 +289,18 @@ const EdgeFunctionDetailsLayout = ({
                     </div>
                   </PopoverContent>
                 </Popover>
-                {!!functionSlug && (
-                  <ShortcutTooltip
-                    shortcutId={SHORTCUT_IDS.FUNCTION_DETAIL_OPEN_TEST}
-                    side="bottom"
-                  >
-                    <Button icon={<SendIcon />} onClick={openTestSheet}>
-                      Test
-                    </Button>
-                  </ShortcutTooltip>
-                )}
+                <ShortcutTooltip shortcutId={SHORTCUT_IDS.FUNCTION_DETAIL_OPEN_TEST} side="bottom">
+                  <Button icon={<SendIcon />} onClick={openTestSheet}>
+                    Test
+                  </Button>
+                </ShortcutTooltip>
               </PageBreadcrumbsActions>
             }
           >
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link to="/project/$ref/functions" params={{ ref: ref ?? '_' }}>
+                  <Link to="/project/$ref/functions" params={{ ref }}>
                     Edge Functions
                   </Link>
                 </BreadcrumbLink>

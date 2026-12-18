@@ -1,6 +1,6 @@
 import { type Hotkey } from '@tanstack/react-hotkeys'
-import { useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import {
   AlignLeftIcon,
   CheckIcon,
@@ -35,7 +35,7 @@ import { createTabId, TabsStateContext } from '@/state/tabs'
 /** Query-tab lifecycle adapter around the shared QueryEditor. */
 export const ExplorerQueryTab = () => {
   const navigate = useNavigate()
-  const { id, ref } = useParams()
+  const { id, ref } = useParams({ from: '/project/$ref/explorer/query/$id' })
   const tabs = useContext(TabsStateContext)
   const querySnap = useExplorerQueryStateSnapshot()
 
@@ -53,38 +53,36 @@ export const ExplorerQueryTab = () => {
   const [restoredQueryKey, setRestoredQueryKey] = useState<string>()
   const [showQuery, setShowQuery] = useState(true)
 
-  const stateDraft = id ? querySnap.drafts[id] : undefined
+  const stateDraft = querySnap.drafts[id]
   const draft = stateDraft?.projectRef === ref ? stateDraft : undefined
-  const result = draft && id ? querySnap.results[id] : undefined
-  const queryKey = id && ref ? `${ref}:${id}` : undefined
-  const isDraftReady = !!queryKey && restoredQueryKey === queryKey
+  const result = draft ? querySnap.results[id] : undefined
+  const queryKey = `${ref}:${id}`
+  const isDraftReady = restoredQueryKey === queryKey
 
   const roleImpersonationState = useControlledRoleImpersonationState(
     draft?._tag === 'database' ? draft.role : undefined,
     useCallback(
       (role) => {
-        if (id) explorerQueryState.setRole({ id, role })
+        explorerQueryState.setRole({ id, role })
       },
       [id]
     )
   )
 
   useEffect(() => {
-    if (!id || !ref) return
-
     setShowQuery(true)
     explorerQueryState.restoreDraft({ id, projectRef: ref })
     setRestoredQueryKey(`${ref}:${id}`)
   }, [id, ref])
 
   useEffect(() => {
-    if (!id || !isDraftReady || !draft?.pendingAutoRun) return
+    if (!isDraftReady || !draft?.pendingAutoRun) return
 
     queryEditorRef.current?.run()
     explorerQueryState.clearPendingAutoRun({ id })
   }, [id, isDraftReady, draft?.pendingAutoRun])
 
-  if (!queryKey || restoredQueryKey !== queryKey) {
+  if (restoredQueryKey !== queryKey) {
     return (
       <div
         role="status"
@@ -96,7 +94,7 @@ export const ExplorerQueryTab = () => {
     )
   }
 
-  if (!id || !draft) {
+  if (!draft) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 bg-surface-100">
         <SquareCodeIcon className="text-foreground-muted" size={24} />
@@ -109,7 +107,7 @@ export const ExplorerQueryTab = () => {
         <Button
           variant="primary"
           onClick={() => {
-            if (ref) void navigate({ to: '/project/$ref/explorer', params: { ref } })
+            void navigate({ to: '/project/$ref/explorer', params: { ref } })
           }}
         >
           Back to Explorer

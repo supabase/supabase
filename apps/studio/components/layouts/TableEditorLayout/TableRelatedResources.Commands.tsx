@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { FunctionSquareIcon, ListTreeIcon, ShieldIcon, ZapIcon } from 'lucide-react'
 import type { ICommand } from 'ui-patterns/CommandMenu'
 import { useCommandMenuOpen, useCurrentPage, useRegisterCommands } from 'ui-patterns/CommandMenu'
@@ -41,7 +41,7 @@ const Badge = ({ children }: { children: string }) => (
  * Registered from the table editor layout, so it is scoped to that route.
  */
 export function useTableRelatedResourcesCommands() {
-  const { id } = useParams()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const { data: project } = useSelectedProjectQuery()
   const isOpen = useCommandMenuOpen()
   const isRootLevel = useCurrentPage() === undefined

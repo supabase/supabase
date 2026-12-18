@@ -1,7 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { IS_PLATFORM } from 'common'
-import { useParams } from 'common/hooks/useParams'
 import type { SqlEditorSnippetActionClickedEvent } from 'common/telemetry-constants'
 import {
   CopyIcon,
@@ -33,6 +32,7 @@ import { LogsSnippetIcon } from '@/components/ui/EntityTypeIcon'
 import { getContentById, getSqlSnippetById } from '@/data/content/content-id-query'
 import { useSQLSnippetFolderContentsQuery } from '@/data/content/sql-folder-contents-query'
 import { Snippet } from '@/data/content/sql-folders-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import {
   FGA_PERMISSIONS,
   useAsyncCheckUserContentPermissions,
@@ -107,7 +107,8 @@ export const SQLEditorTreeViewItem = ({
   ...props
 }: SQLEditorTreeViewItemProps) => {
   const navigate = useNavigate()
-  const { id, ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
   const { className, onClick } = getNodeProps()
@@ -165,7 +166,7 @@ export const SQLEditorTreeViewItem = ({
     }
   )
   useEffect(() => {
-    if (projectRef && isSuccess) {
+    if (isSuccess) {
       data.pages.forEach((page) => {
         page.contents?.forEach((snippet) => {
           snapV2.addSnippet({
@@ -202,7 +203,6 @@ export const SQLEditorTreeViewItem = ({
   const onToggleFavorite = async () => {
     const snippetId = element.metadata.id
     if (!snippetId) return
-    if (!projectRef) return console.error('Project ref is required')
 
     // Persisting a favorite goes through the full content upsert, so the
     // snippet's content must be loaded first — otherwise the PUT endpoint
@@ -220,7 +220,6 @@ export const SQLEditorTreeViewItem = ({
   const onSelectDuplicate = async () => {
     if (!profile) return console.error('Profile is required')
     if (!project) return console.error('Project is required')
-    if (!projectRef) return console.error('Project ref is required')
     if (!id) return console.error('Snippet ID is required')
 
     const snippet = element.metadata
@@ -387,7 +386,7 @@ export const SQLEditorTreeViewItem = ({
                   target="_self"
                   rel="noreferrer"
                   to="/project/$ref/sql/$id"
-                  params={{ ref: projectRef ?? '_', id: String(element.id) }}
+                  params={{ ref: projectRef, id: String(element.id) }}
                 >
                   <ExternalLinkIcon size={14} />
                   Open in new tab

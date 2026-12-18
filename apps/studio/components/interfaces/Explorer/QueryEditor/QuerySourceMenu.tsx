@@ -1,4 +1,4 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import {
   DropdownMenu,
@@ -23,6 +23,7 @@ import {
   QUERY_SOURCES,
   type QuerySourceBinding,
 } from '@/data/query-sources/query-source-registry'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { type RoleImpersonationController } from '@/state/role-impersonation-state'
 
 export type QuerySourceMenuProps = {
@@ -51,7 +52,7 @@ export const QuerySourceMenu = ({
   source,
   onSourceChange,
 }: QuerySourceMenuProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const isLogsSourceEnabled = useFlag('sqlEditorLogsSource')
   const isOtelLogsEnabled = useFlag('otelLegacyLogs')
   const {

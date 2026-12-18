@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { type ReactNode } from 'react'
 
 import { API_DOCS_CATEGORIES } from './ProjectAPIDocs.constants'
@@ -8,6 +7,7 @@ import { StorageResourceList } from './SecondLevelNav.StoragePicker'
 import { useApiDocsFunctions, useApiDocsTables } from './useApiDocsEntities'
 import { useEdgeFunctionsQuery } from '@/data/edge-functions/edge-functions-query'
 import { useBucketInfoQueryPreferCached } from '@/data/storage/buckets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { DOCS_URL } from '@/lib/constants'
 import { useAppStateSnapshot } from '@/state/app-state'
 
@@ -46,7 +46,7 @@ const StoredProceduresSecondLevelNav = () => {
 }
 
 const EdgeFunctionsSecondLevelNav = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const { data: edgeFunctions } = useEdgeFunctionsQuery({ projectRef: ref })
 
@@ -67,7 +67,7 @@ const EdgeFunctionsSecondLevelNav = () => {
 }
 
 const StorageSecondLevelNav = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const snap = useAppStateSnapshot()
   const [, resource] = snap.activeDocsSection

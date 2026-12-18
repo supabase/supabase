@@ -1,16 +1,17 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { WrenchIcon } from 'lucide-react'
 
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { ADMIN_STUDIO_URL, IS_PLATFORM } from '@/lib/constants'
 
 export const AdminStudioButton = () => {
-  const params = useParams()
+  const ref = useProjectRef()
   const adminStudioLinkEnabled = useFlag('adminStudioLink')
 
   const isVisible = IS_PLATFORM ? adminStudioLinkEnabled : false
 
-  if (!isVisible || !ADMIN_STUDIO_URL || !params.ref) return null
+  if (!isVisible || !ADMIN_STUDIO_URL) return null
 
   return (
     <ButtonTooltip
@@ -26,7 +27,7 @@ export const AdminStudioButton = () => {
       }}
     >
       <a
-        href={`${ADMIN_STUDIO_URL}?identifier=${params.ref}`}
+        href={`${ADMIN_STUDIO_URL}?identifier=${ref}`}
         target="_blank"
         rel="noreferrer noopener"
         aria-label="Open in Admin Studio"

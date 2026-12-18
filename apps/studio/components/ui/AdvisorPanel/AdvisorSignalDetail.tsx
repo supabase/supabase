@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { EyeOffIcon, GlobeIcon } from 'lucide-react'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
@@ -8,6 +7,7 @@ import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/L
 import { AiAssistantDropdown } from '@/components/ui/AiAssistantDropdown'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useAdvisorStateSnapshot } from '@/state/advisor-state'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
@@ -26,7 +26,7 @@ const buildSignalAssistantPrompt = (item: AdvisorSignalItem) => {
 }
 
 export const AdvisorSignalDetail = ({ item }: AdvisorSignalDetailProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useOptionalProjectRef()
 
   const snap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()

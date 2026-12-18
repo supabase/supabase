@@ -28,14 +28,8 @@ const keys = (routes: { key: string }[]) => routes.map((r) => r.key)
 
 const iconOf = (route?: Route) => (isValidElement(route?.icon) ? route.icon.type : undefined)
 
-const mockUseParams = vi.fn()
 const mockUseSelectedProjectQuery = vi.fn()
 const mockUseIsExplorerEnabled = vi.fn()
-
-vi.mock('common', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('common')>()),
-  useParams: () => mockUseParams(),
-}))
 
 vi.mock('@/hooks/misc/useSelectedProject', () => ({
   useSelectedProjectQuery: () => mockUseSelectedProjectQuery(),
@@ -48,35 +42,36 @@ vi.mock('@/components/interfaces/App/FeaturePreview/FeaturePreviewContext', () =
 
 describe('useGenerateToolRoutes', () => {
   beforeEach(() => {
-    mockUseParams.mockReturnValue({ ref: REF })
     mockUseSelectedProjectQuery.mockReturnValue({ data: activeProject })
     mockUseIsExplorerEnabled.mockReturnValue(false)
   })
 
   it('always returns Table Editor and SQL Editor', () => {
-    const { result } = renderHook(() => useGenerateToolRoutes())
+    const { result } = renderHook(() => useGenerateToolRoutes(REF))
     expect(keys(result.current)).toEqual(['editor', 'sql'])
   })
 
   it('marks routes as disabled when project is not active', () => {
     mockUseSelectedProjectQuery.mockReturnValue({ data: inactiveProject })
 
-    const { result } = renderHook(() => useGenerateToolRoutes())
+    const { result } = renderHook(() => useGenerateToolRoutes(REF))
     expect(result.current.every((r) => r.disabled)).toBe(true)
   })
 
   it('points links to the building URL when project is building', () => {
     mockUseSelectedProjectQuery.mockReturnValue({ data: buildingProject })
 
-    const { result } = renderHook(() => useGenerateToolRoutes())
+    const { result } = renderHook(() => useGenerateToolRoutes(REF))
     expect(result.current.every((r) => r.link === `/project/${REF}`)).toBe(true)
   })
 
-  it('returns links as false when ref is undefined', () => {
-    mockUseParams.mockReturnValue({ ref: undefined })
-
-    const { result } = renderHook(() => useGenerateToolRoutes())
-    expect(result.current.every((r) => r.link === undefined)).toBe(true)
+  it('uses the supplied project ref while the project is loading', () => {
+    mockUseSelectedProjectQuery.mockReturnValue({ data: undefined })
+    const { result } = renderHook(() => useGenerateToolRoutes(REF))
+    expect(result.current.map((route) => route.link)).toEqual([
+      `/project/${REF}/editor`,
+      `/project/${REF}/sql`,
+    ])
   })
 })
 
@@ -182,15 +177,16 @@ describe('generateOtherRoutes', () => {
   })
 
   it.each([false, true])('wires the Issues flag into generated navigation: %s', (issuesInbox) => {
-    mockUseParams.mockReturnValue({ ref: REF })
     mockUseSelectedProjectQuery.mockReturnValue({ data: activeProject })
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
     queryClient.setQueryData(miscKeys.enabledFeaturesOverride(), { disabled_features: [] })
     queryClient.setQueryData(lintKeys.lint(REF), [])
-    const { result } = renderHook(() => useGenerateOtherRoutes(), {
+    const { result } = renderHook(() => useGenerateOtherRoutes(REF), {
       wrapper: ({ children }) => (
         <FeatureFlagContext.Provider value={{ configcat: { issuesInbox }, posthog: {} }}>
-          <CustomWrapper queryClient={queryClient}>{children}</CustomWrapper>
+          <CustomWrapper queryClient={queryClient} initialUrl={`/project/${REF}`}>
+            {children}
+          </CustomWrapper>
         </FeatureFlagContext.Provider>
       ),
     })

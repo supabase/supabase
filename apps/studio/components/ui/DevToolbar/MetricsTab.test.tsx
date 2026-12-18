@@ -1,9 +1,10 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, expect, it, vi } from 'vitest'
 
 import { MetricsTab } from './MetricsTab'
 import { setMemoryCommitmentPreview } from '@/state/metrics-preview'
+import { customRender as render } from '@/tests/lib/custom-render'
 
 vi.hoisted(() => {
   vi.stubEnv('NEXT_PUBLIC_ENVIRONMENT', 'local')
