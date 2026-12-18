@@ -1,35 +1,20 @@
-import { type Hotkey } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
-import {
-  AlignLeftIcon,
-  CheckIcon,
-  KeyboardIcon,
-  Loader2Icon,
-  MoreVerticalIcon,
-  SquareCodeIcon,
-} from 'lucide-react'
+import { useParams } from 'common'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  KeyboardShortcut,
-} from 'ui'
+import { Button } from 'ui'
 
-import { ExplorerToolbarAction } from './ExplorerToolbar'
+import { ExplorerQueryMoreMenu } from './ExplorerQueryMoreMenu'
+import { ExplorerTabLoading, ExplorerTabPlaceholder } from './ExplorerTabPlaceholder'
 import { QueryEditor, type ExplorerQueryModel, type QueryEditorHandle } from './QueryEditor'
 import { SaveQueryDropdown } from './SaveQueryDropdown'
 import { type QueryDisplay, type QueryResult } from './types'
 import { toQuerySourceBinding } from '@/data/query-sources/query-source-registry'
-import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
-import { explorerQueryState, useExplorerQueryStateSnapshot } from '@/state/explorer-query'
+import {
+  DEFAULT_QUERY_NAME,
+  explorerQueryState,
+  useExplorerQueryStateSnapshot,
+} from '@/state/explorer-query'
 import { useControlledRoleImpersonationState } from '@/state/role-impersonation-state'
-import { hotkeyToKeys } from '@/state/shortcuts/formatShortcut'
-import { SHORTCUT_DEFINITIONS, SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { createTabId, TabsStateContext } from '@/state/tabs'
 
 /** Query-tab lifecycle adapter around the shared QueryEditor. */
@@ -39,16 +24,7 @@ export const ExplorerQueryTab = () => {
   const tabs = useContext(TabsStateContext)
   const querySnap = useExplorerQueryStateSnapshot()
 
-  const [isIntellisenseEnabled, setIsIntellisenseEnabled] = useLocalStorageQuery(
-    LOCAL_STORAGE_KEYS.SQL_EDITOR_INTELLISENSE,
-    true
-  )
-
   const queryEditorRef = useRef<QueryEditorHandle>(null)
-
-  const hotkeySequnece: Hotkey | undefined =
-    SHORTCUT_DEFINITIONS[SHORTCUT_IDS.SQL_EDITOR_FORMAT].sequence[0]
-  const formatKeys = hotkeySequnece ? hotkeyToKeys(hotkeySequnece) : undefined
 
   const [restoredQueryKey, setRestoredQueryKey] = useState<string>()
   const [showQuery, setShowQuery] = useState(true)
@@ -85,27 +61,15 @@ export const ExplorerQueryTab = () => {
   }, [id, isDraftReady, draft?.pendingAutoRun])
 
   if (!queryKey || restoredQueryKey !== queryKey) {
-    return (
-      <div
-        role="status"
-        aria-label="Loading query"
-        className="flex h-full items-center justify-center bg-surface-100"
-      >
-        <Loader2Icon className="animate-spin text-foreground-muted" size={18} />
-      </div>
-    )
+    return <ExplorerTabLoading label="Loading query" />
   }
 
   if (!id || !draft) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 bg-surface-100">
-        <SquareCodeIcon className="text-foreground-muted" size={24} />
-        <div className="text-center">
-          <p className="text-sm font-medium">Query draft not found</p>
-          <p className="text-sm text-foreground-lighter">
-            This local draft may have been closed or cleared from this browser.
-          </p>
-        </div>
+      <ExplorerTabPlaceholder
+        title="Query draft not found"
+        description="This local draft may have been closed or cleared from this browser."
+      >
         <Button
           variant="primary"
           onClick={() => {
@@ -114,7 +78,7 @@ export const ExplorerQueryTab = () => {
         >
           Back to Explorer
         </Button>
-      </div>
+      </ExplorerTabPlaceholder>
     )
   }
 
@@ -156,7 +120,7 @@ export const ExplorerQueryTab = () => {
       roleImpersonationState={roleImpersonationState}
       onTitleChange={(value) => {
         persistTab()
-        const name = value.trim() || 'Run SQL'
+        const name = value.trim() || DEFAULT_QUERY_NAME
         explorerQueryState.updateDraft({ id, name })
         tabs.updateTab(createTabId('query', { id }), { label: name })
       }}
@@ -183,34 +147,7 @@ export const ExplorerQueryTab = () => {
             query={{ title: draft.name, sql: draft.uncheckedSql }}
             source={toQuerySourceBinding(draft)}
           />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <ExplorerToolbarAction icon={<MoreVerticalIcon size={16} strokeWidth={2} />} />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-48" align="end">
-              <DropdownMenuItem
-                className="justify-between"
-                onClick={() => setIsIntellisenseEnabled(!isIntellisenseEnabled)}
-              >
-                <div className="flex items-center gap-x-2">
-                  <KeyboardIcon size={14} />
-                  <span>Intellisense enabled</span>
-                </div>
-                {isIntellisenseEnabled && <CheckIcon className="text-primary" size={16} />}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="justify-between"
-                onClick={() => queryEditorRef.current?.prettify()}
-              >
-                <span className="flex items-center gap-x-2">
-                  <AlignLeftIcon size={14} />
-                  Prettify SQL
-                </span>
-                {formatKeys && <KeyboardShortcut keys={formatKeys} />}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ExplorerQueryMoreMenu onPrettify={() => queryEditorRef.current?.prettify()} />
         </>
       }
     />
