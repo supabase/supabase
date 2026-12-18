@@ -18,6 +18,7 @@ import { TopNavMenuToggle } from 'ui-patterns/TopNav/TopNavMenuToggle'
 import { getCustomContent } from '../../../lib/custom-content/getCustomContent'
 import GlobalNavigationMenu from './GlobalNavigationMenu'
 import { AskAiTrigger, SearchV2Trigger } from '@/features/SearchV2'
+import { useSendTelemetryEvent } from '@/lib/telemetry'
 
 const TopNavDropdown = dynamic(() => import('./TopNavDropdown'))
 
@@ -38,6 +39,14 @@ export const LegacyTopNavBar: FC<TopNavBarProps> = ({
   menuButtonRef,
 }) => {
   const { theme, setTheme } = useTheme()
+  const sendTelemetryEvent = useSendTelemetryEvent()
+
+  function handleSignUpClick() {
+    sendTelemetryEvent({
+      action: 'start_project_button_clicked',
+      properties: { buttonLocation: 'Docs Header Nav' },
+    })
+  }
 
   return (
     <nav
@@ -77,7 +86,13 @@ export const LegacyTopNavBar: FC<TopNavBarProps> = ({
             signedIn={null}
             signedOut={
               <Button variant="primary" asChild>
-                <a href="/dashboard" className="h-[30px]" target="_blank" rel="noreferrer noopener">
+                <a
+                  href="/dashboard"
+                  className="h-[30px]"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  onClick={handleSignUpClick}
+                >
                   Sign up
                 </a>
               </Button>
