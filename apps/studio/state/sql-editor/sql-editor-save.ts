@@ -1,9 +1,17 @@
-import { debounce, memoize } from 'lodash'
+import { debounce, isEqual, memoize } from 'lodash'
 
-import { statusOnSaveError, statusOnSaveStart, statusOnSaveSuccess } from './sql-editor-lifecycle'
+import {
+  isSaving,
+  statusOnEdit,
+  statusOnPersisted,
+  statusOnSaveError,
+  statusOnSaveStart,
+  statusOnSaveSuccess,
+} from './sql-editor-lifecycle'
 import { buildUpsertPayload, isLoadedSnippet } from './sql-editor-rules'
 import type { StateSnippet, StateSnippetFolder } from './types'
 import type { UpsertContentPayload } from '@/data/content/content-upsert-mutation'
+import type { SnippetStatus } from '@/data/content/snippet-status'
 import type { SnippetFolder } from '@/data/content/sql-folders-query'
 import { isStudioError } from '@/lib/errors/studio-errors'
 import { getErrorMessage } from '@/lib/get-error-message'
@@ -30,6 +38,9 @@ export interface SaveMechanismStore {
   folders: { [id: string]: StateSnippetFolder | undefined }
   removeFolder: (id: string) => void
 }
+
+// Project switches remount the save coordinator while the store and pending requests survive.
+const latestSavesByStore = new WeakMap<SaveMechanismStore, Map<string, symbol>>()
 
 export interface SaveMechanismDeps {
   state: SaveMechanismStore
@@ -96,7 +107,15 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
   // successful persist (content or favorite) ends the streak.
   const snippetsWithFailureNotified = new Set<string>()
 
-  type PersistResult = { status: 'skipped' | 'success' } | { status: 'error'; error: unknown }
+  type PersistResult =
+    | { status: 'skipped' | 'success' }
+    | { status: 'error'; error: unknown; isLatest: boolean; isCurrent: boolean }
+
+  // The most recent save started for each snippet. Only it may settle the snippet's status, so an
+  // older request that finishes late can't overwrite a newer request's outcome. An older request
+  // that succeeds still records that the snippet is persisted.
+  const latestSaves = latestSavesByStore.get(state) ?? new Map<string, symbol>()
+  latestSavesByStore.set(state, latestSaves)
 
   /**
    * Upsert a snippet's full current state and reflect the outcome in its
@@ -110,15 +129,40 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     if (snippet === undefined || !isLoadedSnippet(snippet)) return { status: 'skipped' }
 
     const payload = buildPayload(snippet, id)
+    const save = Symbol(id)
+    latestSaves.set(id, save)
+    const isLatest = () => latestSaves.get(id) === save
+
+    // Edits such as renames and favorites replace the snippet object while the request is in
+    // flight, so the outcome is written to whichever snippet the store holds when it settles.
+    const settle = (nextStatus: (live: StateSnippet['snippet']) => SnippetStatus) => {
+      const live = state.snippets[id]?.snippet
+      if (live) live.status = nextStatus(live)
+    }
+
+    snippet.status = statusOnSaveStart(snippet.status)
     try {
-      snippet.status = statusOnSaveStart(snippet.status)
       await upsertContent({ projectRef, payload })
-      snippet.status = statusOnSaveSuccess()
+      settle((live) => {
+        // Discard ends the save. Reopening can load older SQL or start a new edit.
+        if (!isLatest() || !isSaving(live.status)) return statusOnPersisted(live.status)
+
+        // A generated title can arrive during the save without changing the SQL.
+        return !isLoadedSnippet(live) || isEqual(buildPayload(live, id), payload)
+          ? statusOnSaveSuccess()
+          : statusOnEdit(statusOnSaveSuccess())
+      })
       snippetsWithFailureNotified.delete(id)
       return { status: 'success' }
     } catch (error) {
-      snippet.status = statusOnSaveError(snippet.status)
-      return { status: 'error', error }
+      const live = state.snippets[id]?.snippet
+      const latest = isLatest()
+      const isCurrent =
+        latest && live !== undefined && isLoadedSnippet(live) && isSaving(live.status)
+      if (isCurrent) live.status = statusOnSaveError(live.status)
+      return { status: 'error', error, isLatest: latest, isCurrent }
+    } finally {
+      if (isLatest()) latestSaves.delete(id)
     }
   }
 
@@ -126,7 +170,11 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     const result = await persistSnippet(id, projectRef)
     if (result.status === 'success') {
       if (shouldInvalidate) await invalidate(projectRef)
-    } else if (result.status === 'error' && !snippetsWithFailureNotified.has(id)) {
+    } else if (
+      result.status === 'error' &&
+      result.isCurrent &&
+      !snippetsWithFailureNotified.has(id)
+    ) {
       snippetsWithFailureNotified.add(id)
       notify.error(getSnippetSaveErrorMessage(result.error))
     }
@@ -165,12 +213,17 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     const result = await persistSnippet(id, projectRef)
     if (result.status === 'success') {
       await invalidate(projectRef)
-    } else if (result.status === 'error') {
-      notify.error(
-        `Failed to update favorite: ${getErrorMessage(result.error) ?? GENERIC_ERROR_MESSAGE}`
-      )
-      const snippet = state.snippets[id]?.snippet
-      if (snippet) snippet.favorite = previousFavorite
+    } else if (result.status === 'error' && result.isLatest) {
+      const storeSnippet = state.snippets[id]
+      if (!storeSnippet) return
+
+      // Discard clears the content but leaves the optimistic favorite in the store.
+      storeSnippet.snippet = { ...storeSnippet.snippet, favorite: previousFavorite }
+      if (result.isCurrent) {
+        notify.error(
+          `Failed to update favorite: ${getErrorMessage(result.error) ?? GENERIC_ERROR_MESSAGE}`
+        )
+      }
     }
   }
 
@@ -199,7 +252,7 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
       notify.error(`Failed to save folder: ${getErrorMessage(error) ?? GENERIC_ERROR_MESSAGE}`)
       // Roll back the optimistic rename to this folder's own previous name.
       if (storeFolder.previousName !== undefined) {
-        storeFolder.folder.name = storeFolder.previousName
+        storeFolder.folder = { ...storeFolder.folder, name: storeFolder.previousName }
       }
     } finally {
       storeFolder.status = 'idle'

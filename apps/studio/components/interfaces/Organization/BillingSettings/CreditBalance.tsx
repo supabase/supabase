@@ -1,5 +1,6 @@
 import { useParams } from 'common'
 import { useInView } from 'react-intersection-observer'
+import { Card, CardContent, CardFooter } from 'ui'
 import {
   PageSection,
   PageSectionContent,
@@ -8,12 +9,11 @@ import {
   PageSectionSummary,
   PageSectionTitle,
 } from 'ui-patterns/PageSection'
+import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { CreditCodeRedemption } from './CreditCodeRedemption'
 import { CreditTopUp } from './CreditTopUp'
 import { AlertError } from '@/components/ui/AlertError'
-import { FormPanel } from '@/components/ui/Forms/FormPanel'
-import { FormSection, FormSectionContent } from '@/components/ui/Forms/FormSection'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useOrgBalanceQuery } from '@/data/subscriptions/org-balance-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
@@ -59,39 +59,41 @@ const CreditBalance = () => {
         {isPermissionsLoaded && !canReadSubscriptions ? (
           <NoPermission resourceText="view this organization's credits" />
         ) : (
-          <FormPanel
-            footer={
-              balanceData?.billing_via_partner ? undefined : (
-                <div className="flex justify-end items-center py-4 px-8 gap-x-2">
-                  <CreditCodeRedemption slug={slug} />
-                  <CreditTopUp slug={slug} />
+          <Card>
+            <CardContent>
+              {isBalanceLoading && (
+                <div className="flex flex-col gap-y-2">
+                  <ShimmeringLoader />
+                  <ShimmeringLoader className="w-3/4" />
                 </div>
-              )
-            }
-          >
-            <FormSection>
-              <FormSectionContent fullWidth loading={isBalanceLoading}>
-                {isBalanceError && (
-                  <AlertError
-                    subject="Failed to retrieve organization customer profile"
-                    error={balanceError}
-                  />
-                )}
+              )}
 
-                {isBalanceSuccess && (
-                  <div className="flex w-full justify-between items-center">
-                    <span>Balance</span>
-                    <div className="flex items-center space-x-1">
-                      {hasDebt && <h4 className="opacity-50">-</h4>}
-                      <h4 className="opacity-50">$</h4>
-                      <h1 className="relative">{balance}</h1>
-                      {hasCredits && <h4 className="opacity-50">/credits</h4>}
-                    </div>
+              {isBalanceError && (
+                <AlertError
+                  subject="Failed to retrieve organization customer profile"
+                  error={balanceError}
+                />
+              )}
+
+              {isBalanceSuccess && (
+                <div className="flex w-full justify-between items-center">
+                  <span>Balance</span>
+                  <div className="flex items-center space-x-1">
+                    {hasDebt && <h4 className="opacity-50">-</h4>}
+                    <h4 className="opacity-50">$</h4>
+                    <h1 className="relative">{balance}</h1>
+                    {hasCredits && <h4 className="opacity-50">/credits</h4>}
                   </div>
-                )}
-              </FormSectionContent>
-            </FormSection>
-          </FormPanel>
+                </div>
+              )}
+            </CardContent>
+            {!balanceData?.billing_via_partner && (
+              <CardFooter className="justify-end gap-x-2">
+                <CreditCodeRedemption slug={slug} />
+                <CreditTopUp slug={slug} />
+              </CardFooter>
+            )}
+          </Card>
         )}
       </PageSectionContent>
     </PageSection>

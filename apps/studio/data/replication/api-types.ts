@@ -1,10 +1,14 @@
 import type { paths as ApiPaths } from 'api-types'
 
 // Response-only compatibility until production OpenAPI includes unreadable destinations.
-export type DestinationWireResponse<T> = T extends { destinations: (infer Destination)[] }
-  ? Omit<T, 'destinations'> & { destinations: DestinationWireResponse<Destination>[] }
+export type DestinationWireResponse<T> = T extends {
+  destinations: readonly (infer Destination)[]
+}
+  ? Omit<T, 'destinations'> & {
+      readonly destinations: readonly DestinationWireResponse<Destination>[]
+    }
   : T extends { config: infer Config }
-    ? Omit<T, 'config'> & { config: Config | { unknown: Record<string, never> } }
+    ? Omit<T, 'config'> & { readonly config: Config | { unknown: Record<string, never> } }
     : T
 
 type DestinationWireOperation<T> = T extends { responses: infer Responses }
@@ -24,8 +28,8 @@ type DestinationWireOperation<T> = T extends { responses: infer Responses }
   : T
 
 // Readers deploy before platform starts returning strings; keep generated types matched to production.
-export type PipelineWireResponse<T> = T extends { pipelines: (infer Pipeline)[] }
-  ? Omit<T, 'pipelines'> & { pipelines: PipelineWireResponse<Pipeline>[] }
+export type PipelineWireResponse<T> = T extends { pipelines: readonly (infer Pipeline)[] }
+  ? Omit<T, 'pipelines'> & { readonly pipelines: readonly PipelineWireResponse<Pipeline>[] }
   : {
       [Key in keyof T]: Key extends 'id' | 'pipeline_id'
         ? string | number | Extract<T[Key], null | undefined>

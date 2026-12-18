@@ -80,7 +80,14 @@ const Container = memo(function Container({
         className
       )}
     >
-      <div className="flex flex-col sticky top-0">{children}</div>
+      <div
+        className={cn(
+          'flex flex-col sticky top-0',
+          'layout-v2:min-h-dvh layout-v2:lg:min-h-[calc(100dvh-var(--header-height))]'
+        )}
+      >
+        {children}
+      </div>
     </main>
   )
 })
@@ -395,9 +402,9 @@ function SidebarSkeleton({
             />
             <div ref={setTocSlot} className={isLayoutV2 ? undefined : 'md:hidden'} />
           </div>
-          <div className="grow">
+          <div className="grow layout-v2:flex layout-v2:flex-col">
             <MobileHeaderSlotsContext value={{ tocSlot, onTitleScroll: setScrolledTitle }}>
-              {children}
+              <div className="layout-v2:grow">{children}</div>
             </MobileHeaderSlotsContext>
             {hideFooter ? null : <SkeletonFooter />}
           </div>

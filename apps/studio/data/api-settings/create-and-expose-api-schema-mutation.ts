@@ -46,8 +46,8 @@ grant usage on schema api to anon, authenticated;`
     max_rows,
     db_extra_search_path,
     db_schema: `api, ${db_schema}`,
+    ...(db_pool ? { db_pool } : {}),
   }
-  if (db_pool) body.db_pool = db_pool
 
   const { error } = await patch('/platform/projects/{ref}/config/postgrest', {
     params: { path: { ref: projectRef } },

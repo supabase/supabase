@@ -54,6 +54,22 @@ it('exposes path and search params from the route URL to router hooks', async ()
   expect(screen.getByLabelText('href')).toHaveTextContent('/project/xyz/probe?query-tab=sql')
 })
 
+it('keeps the path slug when camel-case and kebab-case search keys collide', async () => {
+  const CodeRoute = createRoute({
+    getParentRoute: () => createRootRoute(),
+    path: 'code',
+    component: Probe,
+  })
+
+  await renderRoute(CodeRoute, {
+    routeId: '/project/$ref/functions/$functionSlug/code',
+    url: '/project/abc/functions/hello/code?functionSlug=first&function-slug=second',
+  })
+
+  expect(readOutput('params').functionSlug).toBe('hello')
+  expect(readOutput('search')).toEqual({ functionSlug: 'first', 'function-slug': 'second' })
+})
+
 it('inherits __root__ and ancestor parentSearch validators and middlewares and auto-splits layout param ancestors', async () => {
   const RootSearchSchema = z.object({ showConnect: searchBoolean(false) })
   const SectionSearchSchema = z.object({ schema: searchString('public') })
