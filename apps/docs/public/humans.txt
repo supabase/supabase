@@ -216,11 +216,8 @@ Joey Lei
 Johan Bergström
 John Fitzgerald
 John Jarvis
-<<<<<<< HEAD
-=======
 John Kerry
 John Murret
->>>>>>> 880b3075cb6ae6239bb448753b9c34e0dbff7d9e
 John Pena
 John Stokvis
 Jon M
