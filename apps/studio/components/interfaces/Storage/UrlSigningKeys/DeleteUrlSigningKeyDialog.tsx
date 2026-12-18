@@ -35,7 +35,11 @@ export const DeleteUrlSigningKeyDialog = ({
       confirmString={selectedKey?.kid ?? ''}
       confirmPlaceholder="Type the key ID to confirm"
       confirmLabel="Delete key"
-      onCancel={onClose}
+      // Dismissing mid-request would let the success handler below close whichever dialog is open
+      // by the time the response arrives.
+      onCancel={() => {
+        if (!isPending) onClose()
+      }}
       onConfirm={() => {
         if (selectedKey) deleteKey({ projectRef, kid: selectedKey.kid })
       }}

@@ -260,6 +260,40 @@ describe('UrlSigningKeys', () => {
     expect(deleted).toEqual(['revoked-key'])
   })
 
+  test('keeps the delete dialog open while the request is in flight', async () => {
+    mockKeys([ACTIVE, REVOKED])
+    let respond: () => void = () => {}
+    let requested = false
+    addAPIMock({
+      method: 'delete',
+      path: '/platform/storage/:ref/jwks/:kid',
+      response: () =>
+        new Promise<Response>((resolve) => {
+          requested = true
+          respond = () => resolve(new HttpResponse(null, { status: 204 }))
+        }),
+    })
+    customRender(<UrlSigningKeys />)
+
+    const revoked = await getRow('revoked-key')
+    await userEvent.click(revoked.getByRole('button', { name: 'More options' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete key' }))
+
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.type(
+      within(dialog).getByPlaceholderText('Type the key ID to confirm'),
+      'revoked-key'
+    )
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete key' }))
+
+    await waitFor(() => expect(requested).toBe(true))
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    respond()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
   test('does not offer to delete standby keys', async () => {
     mockKeys([ACTIVE, STANDBY])
     customRender(<UrlSigningKeys />)
