@@ -8,26 +8,26 @@ A hosted starter deploys a public HTTP app to experimental Supabase Compute in a
 
 ## Prerequisites
 
-You need a [Supabase CLI installation](/docs/guides/local-development/cli/getting-started) with hosted bootstrap support and a project with Compute access. Choose a published template with a `hosted` entry in the [Supabase samples catalog on GitHub](https://github.com/supabase-community/supabase-samples/blob/main/samples.json). A template name alone does not make a local starter deployable. Run `supabase bootstrap --help` and check for `--new-project` to confirm your CLI supports the hosted workflow.
+You need a [Supabase CLI installation](/docs/guides/local-development/cli/getting-started) with hosted bootstrap support and a project with Compute access. Choose a published template with a `hosted` entry in the [Supabase samples catalog on GitHub](https://github.com/supabase-community/supabase-samples/blob/main/samples.json). A template name alone does not make a local starter deployable. Run `supabase bootstrap --help` and check for `--new-project` and `--template-sha` to confirm your CLI supports the hosted workflow.
+
+Hosted catalog source URLs must pin a full 40-character Git commit SHA. Branch names and tags are rejected.
 
 ## Install a hosted starter
 
-To install a hosted template, follow these steps:
-
 1. Sign in with `supabase login`. Your account needs access to the target project and permission to deploy Compute and create any resources the template requests.
-2. Replace `YOUR_HOSTED_TEMPLATE` with a hosted catalog template name, and run:
+2. Replace `YOUR_HOSTED_TEMPLATE` with a hosted catalog template name, and run the command.
 
    ```bash
    supabase bootstrap YOUR_HOSTED_TEMPLATE
    ```
 
-   The CLI uses your linked project when available, or offers a project picker. To choose a project explicitly, replace `YOUR_PROJECT_REF` with its reference:
+   The CLI uses your linked project when available, or offers a project picker. To choose a project explicitly, replace `YOUR_PROJECT_REF` with its reference. `--remote=feature-x` selects a branch of your linked project.
 
    ```bash
    supabase bootstrap YOUR_HOSTED_TEMPLATE --remote=YOUR_PROJECT_REF
    ```
 
-   To create a project during an interactive install, use this alternative:
+   To create a project, use `--new-project` in an interactive run.
 
    ```bash
    supabase bootstrap YOUR_HOSTED_TEMPLATE --new-project
@@ -35,14 +35,19 @@ To install a hosted template, follow these steps:
 
    Project creation asks for an organization, a region, and a database password. The new project also needs Compute access. Bootstrap does not change your checkout's project link.
 
-3. Review the required secret names. The CLI lists every required custom name, including names already stored in the project, before requesting values or consent. Existing values are reused. Enter missing values at the hidden prompts. For example, a Slack app might require a bot token and a signing secret; use the exact names the template declares.
-4. Review the template source, target project, requested changes, and secret scope before consenting. An install can apply migrations, create Storage buckets, store missing project secrets, and deploy public code. Secrets are project-wide: the Compute app receives its declared names, and other project services may also access those secrets. The app must enforce its own authentication and authorization.
+3. Review the repository, pinned commit, and template path printed by the CLI before entering secret values. Check the source and its secret scope. Hosted templates must use `secrets_scope = "none"` or an explicit list of names. Broad `"all"` and `"supabase"` scopes are rejected.
+4. Review the required secret names. The CLI lists every required custom name, including names already stored in the project. Existing values are reused. Enter only missing values at the hidden prompts. You do not need to type their names. Secrets are project-wide. The Compute app receives its declared names, and other project services may also access those secrets.
+5. Review the target project and requested changes before consenting. An install can apply migrations and create Storage buckets when requested by the template, store missing project secrets, and deploy public code. The app must enforce its own authentication and authorization.
 
-The CLI waits for the build and HTTP readiness check, then prints the app URL. Bootstrap does not open the app in a browser.
+The CLI waits for the build and HTTP readiness check, then prints the app URL. Readiness requires a successful HTTP response. Redirects are not followed and do not count as ready. Bootstrap does not open the app in a browser.
+
+You can combine templates in one project when their Compute names differ. Coordinate migration versions and bucket names. Matching migrations are skipped, and conflicting versions stop the install. Existing buckets are reused when their public/private setting matches. A mismatch stops the install without changing the bucket. Avoid concurrent installs to the same Compute name and concurrent secret changes.
 
 ## Install without prompts
 
-Unattended runs, AI agent runs, and structured output runs cannot ask for missing secret values. Create the project first if needed, then store only the names reported as missing in a private environment file. `secrets set` overwrites values for existing names. Keep this file out of version control. Replace `YOUR_PRIVATE_ENV_FILE` with its path and use the exact secret names listed by bootstrap:
+Authenticate first with `supabase login` or `SUPABASE_ACCESS_TOKEN`. Review the template and its permissions before using `--yes`, which accepts the hosted changes. Bootstrap does not load secrets from a downloaded `.env` file.
+
+Unattended runs, AI agent runs, and structured output runs cannot ask for missing secret values. Review the source, target project, and secret scope before storing values. Create the project first if needed, then store only the names reported as missing in a private environment file. `secrets set` overwrites values for existing names. Skip `secrets set` when nothing is missing. Keep this file out of version control. Replace `YOUR_PRIVATE_ENV_FILE` with its path and use the exact secret names listed by bootstrap.
 
 ```bash
 supabase secrets set --env-file YOUR_PRIVATE_ENV_FILE \
@@ -50,13 +55,25 @@ supabase secrets set --env-file YOUR_PRIVATE_ENV_FILE \
 supabase bootstrap YOUR_HOSTED_TEMPLATE --remote=YOUR_PROJECT_REF --yes
 ```
 
-Authenticate first with `supabase login` or `SUPABASE_ACCESS_TOKEN`. Review the template and its permissions before using `--yes`, which accepts the hosted changes. Bootstrap does not load secrets from a downloaded `.env` file.
+For automation that requires approved source, add `--template-sha` with the full 40-character commit you reviewed. Replace `YOUR_APPROVED_COMMIT_SHA` with that commit.
+
+```bash
+supabase bootstrap YOUR_HOSTED_TEMPLATE --remote=YOUR_PROJECT_REF \
+  --template-sha=YOUR_APPROVED_COMMIT_SHA --yes
+```
+
+A catalog mismatch stops before downloading source or requesting project resources. Keep the same pin when retrying, including after storing missing secrets. The flag is optional, including with `--yes`.
 
 ## Check an existing app
 
-Run the same bootstrap command against the same project to read the current Compute state. If an app with the template's Compute name already exists, bootstrap reports that app without reinstalling, requesting secrets, applying migrations, or changing buckets. A matching name does not prove which template created the app.
+From any directory or a new machine, run `supabase bootstrap YOUR_HOSTED_TEMPLATE --remote=YOUR_PROJECT_REF` to read the current Compute state. Authenticate first and use the existing project reference. Bootstrap keeps no local install receipt. Repeating `--new-project` creates another project. If an app with the template's Compute name already exists, bootstrap reports that app without reinstalling, requesting secrets, applying migrations, or changing buckets. If that Compute name is absent, bootstrap starts an install. For a read-only check, use the status command. A matching name does not prove which template created the app.
 
-An active, public app with a positive instance count that is not being deleted gets a Compute base URL. This URL does not include the template's launch path. Bootstrap reports building, failed, private, stopped, and deleting apps too. The repeat run does not perform an HTTP readiness check, redeploy, or open a browser. Use `supabase compute status YOUR_COMPUTE_NAME --remote=YOUR_PROJECT_REF` for details, replacing `YOUR_COMPUTE_NAME` with the app name reported by bootstrap.
+An active, public app with a positive instance count that is not being deleted gets a Compute base URL. This URL does not include the template's launch path. Bootstrap reports building, failed, private, stopped, and deleting apps too. The repeat run does not perform an HTTP readiness check, redeploy, or open a browser. For details, replace `YOUR_COMPUTE_NAME` with the app name reported by bootstrap. Keep the environment prefix so this command works from an empty directory.
+
+```bash
+SUPABASE_EXPERIMENTAL_COMPUTE_ENABLED=true \
+  supabase compute status YOUR_COMPUTE_NAME --remote=YOUR_PROJECT_REF
+```
 
 ## After a failed install
 
