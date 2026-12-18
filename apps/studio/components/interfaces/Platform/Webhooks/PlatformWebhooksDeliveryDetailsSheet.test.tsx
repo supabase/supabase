@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { TooltipProvider } from 'ui'
 import { describe, expect, it, vi } from 'vitest'
@@ -69,5 +69,16 @@ describe('PlatformWebhooksDeliveryDetailsSheet', () => {
     renderComponent({ selectedDelivery: createDelivery({ eventPayload: {} }) })
 
     expect(screen.queryByText('Test')).not.toBeInTheDocument()
+  })
+
+  it('shows the event ID in the Event tab and the delivery ID in the summary', () => {
+    renderComponent({
+      selectedDelivery: createDelivery({ id: 'delivery-123', eventId: 'event-456' }),
+    })
+
+    expect(screen.getByText('delivery-123')).toBeInTheDocument()
+    const eventTab = within(screen.getByRole('tabpanel', { name: 'Event' }))
+    expect(eventTab.getByText('event-456')).toBeInTheDocument()
+    expect(eventTab.queryByText('delivery-123')).not.toBeInTheDocument()
   })
 })
