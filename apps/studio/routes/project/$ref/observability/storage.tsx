@@ -42,6 +42,7 @@ export const Route = createFileRoute('/project/$ref/observability/storage')({
 const REPORT_TITLE = 'Storage'
 
 function StorageReport() {
+  const { ref } = Route.useParams()
   const {
     datePickerHelpers,
     datePickerValue,
@@ -52,7 +53,7 @@ function StorageReport() {
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
   const formatDateTime = useFormatDateTime()
 
-  const report = useStorageReport(selectedDateRange)
+  const report = useStorageReport({ projectRef: ref, dateRange: selectedDateRange })
 
   const { data, error, filters, isLoading, params, removeFilters, addFilter, refresh } = report
 

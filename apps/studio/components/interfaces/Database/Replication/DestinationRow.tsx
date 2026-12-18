@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { ChevronRightIcon, MinusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -26,6 +25,7 @@ import { useReplicationPipelineReplicationStatusQuery } from '@/data/replication
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import { useReplicationPipelineVersionQuery } from '@/data/replication/pipeline-version-query'
 import { useStopPipelineMutation } from '@/data/replication/stop-pipeline-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { createNavigationHandler } from '@/lib/navigation'
 import {
@@ -48,7 +48,7 @@ export const DestinationRow = ({
   pipelineRegionCode,
 }: DestinationRowProps) => {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const [showDeleteDestinationForm, setShowDeleteDestinationForm] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [showUpdateVersionModal, setShowUpdateVersionModal] = useState(false)
@@ -126,9 +126,6 @@ export const DestinationRow = ({
     : undefined
 
   const onDeleteClick = async () => {
-    if (!projectRef) {
-      return console.error('Project ref is required')
-    }
     if (!pipeline) {
       return toast.error('No pipeline found')
     }

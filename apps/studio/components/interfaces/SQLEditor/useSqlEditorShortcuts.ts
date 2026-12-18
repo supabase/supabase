@@ -1,9 +1,9 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useCallback, useEffect } from 'react'
 
 import { resolveDiffKeyAction } from './SQLEditor.utils'
 import { useSQLEditorContext } from './SQLEditorContext'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { detectOS } from '@/lib/helpers'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
@@ -34,12 +34,11 @@ export function useSqlEditorShortcuts({
 }: UseSqlEditorShortcutsArgs) {
   const os = detectOS()
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { editor, refocusEditor } = useSQLEditorContext()
   const track = useTrack()
 
   const openNewSnippet = useCallback(() => {
-    if (!ref) return
     // skip=true bypasses the "load last visited snippet" redirect on /sql/new.
     // Without it, the effect in routes/project/$ref/sql/$id.tsx bounces back
     // to the previous snippet.

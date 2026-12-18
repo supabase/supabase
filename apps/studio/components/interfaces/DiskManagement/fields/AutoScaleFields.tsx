@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { UseFormReturn, useWatch } from 'react-hook-form'
 import {
   FormControl,
@@ -14,6 +13,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { DiskStorageSchemaType } from '../DiskManagement.schema'
 import { DISK_AUTOSCALE_CONFIG_DEFAULTS } from '../ui/DiskManagement.constants'
 import { useDiskAutoscaleCustomConfigQuery } from '@/data/config/disk-autoscale-config-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 type AutoScaleFieldProps = {
   form: UseFormReturn<DiskStorageSchemaType>
@@ -21,7 +21,7 @@ type AutoScaleFieldProps = {
 }
 
 export const AutoScaleFields = ({ form, disableInput = false }: AutoScaleFieldProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const {
     control,
     setValue,

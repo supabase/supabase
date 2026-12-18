@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { FormControl, FormField, Select, SelectContent, SelectItem, SelectTrigger } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -20,6 +19,7 @@ import {
 import { useReplicationPublicationQuery } from '@/data/replication/publication-query'
 import { useReplicationSourceId } from '@/data/replication/sources-query'
 import { useReplicationTablesQuery } from '@/data/replication/tables-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface TableCopySelectionProps {
   showLoadError?: boolean
@@ -39,7 +39,7 @@ export const TableCopySelection = ({
   clusterId,
   showLoadError = true,
 }: TableCopySelectionProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
   const [publicationName, tableSyncCopyMode, tableSyncCopyTableIds] = useWatch({

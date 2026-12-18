@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Card, CardContent } from 'ui'
@@ -8,9 +7,10 @@ import CountdownTimerRadial from '@/components/ui/CountdownTimer/CountdownTimerR
 import CountdownTimerSpan from '@/components/ui/CountdownTimer/CountdownTimerSpan'
 import { useRemainingDurationForDiskAttributeUpdate } from '@/data/config/disk-attributes-query'
 import { COOLDOWN_DURATION } from '@/data/config/disk-attributes-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export function DiskCountdownRadial() {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const [remainingTime, setRemainingTime] = useState(0)
 
   const {

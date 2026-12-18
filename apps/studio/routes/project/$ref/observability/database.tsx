@@ -120,7 +120,7 @@ const DatabaseUsage = () => {
 
   const isReplicaSelected = state.selectedDatabaseId !== project?.ref
 
-  const report = useDatabaseReport()
+  const report = useDatabaseReport({ projectRef: ref })
   const { data, params, largeObjectsSql, isPending: isLoading, refresh } = report
   const summaryQuery = useInfraMonitoringAttributesQuery(
     {

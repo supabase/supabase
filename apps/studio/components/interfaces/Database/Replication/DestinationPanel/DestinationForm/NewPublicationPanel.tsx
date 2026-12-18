@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -34,6 +33,7 @@ import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialo
 import { useCreatePublicationMutation } from '@/data/replication/publication-create-mutation'
 import { useReplicationSourceId } from '@/data/replication/sources-query'
 import { useReplicationTablesQuery } from '@/data/replication/tables-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 
 interface NewPublicationPanelProps {
@@ -63,7 +63,7 @@ const defaultValues: FormValues = {
 }
 
 export const NewPublicationPanel = ({ visible, clusterId, onClose }: NewPublicationPanelProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
   const [shouldLoadTables, setShouldLoadTables] = useState(false)
 
@@ -117,7 +117,6 @@ export const NewPublicationPanel = ({ visible, clusterId, onClose }: NewPublicat
     })
 
   const onSubmit = async (data: FormValues) => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!sourceId) return console.error('Source id is required')
 
     createPublication({

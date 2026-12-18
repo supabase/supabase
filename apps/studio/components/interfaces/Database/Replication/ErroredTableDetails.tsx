@@ -1,9 +1,8 @@
-import { useParams } from 'common'
-
 import { isValidRetryPolicy } from './ReplicationPipelineStatus/ReplicationPipelineStatus.utils'
 import { RetryCountdown } from './RetryCountdown'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { ReplicationPipelineTableStatus } from '@/data/replication/pipeline-replication-status-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface ErroredTableDetailsProps {
   table: ReplicationPipelineTableStatus
@@ -14,7 +13,7 @@ interface ErroredTableDetailsProps {
  * it ends in a period. The error and how to fix it live in ErrorDetailsDialog, via View error.
  */
 export const ErroredTableDetails = ({ table }: ErroredTableDetailsProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const state = table.state as Extract<ReplicationPipelineTableStatus['state'], { name: 'error' }>
 
   if (!isValidRetryPolicy(state.retry_policy)) return <>Retry settings are invalid.</>

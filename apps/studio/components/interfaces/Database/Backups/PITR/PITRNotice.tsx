@@ -1,15 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { CalendarIcon } from 'lucide-react'
 import { Card, CardContent, CardFooter } from 'ui'
 
 import { getPITRRetentionDuration } from './PITR.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 export const PITRNotice = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: addonsResponse } = useProjectAddonsQuery({ projectRef })
   const retentionPeriod = getPITRRetentionDuration(addonsResponse?.selected_addons ?? [])
 

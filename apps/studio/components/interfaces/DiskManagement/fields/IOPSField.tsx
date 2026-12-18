@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { UseFormReturn, useWatch } from 'react-hook-form'
 import {
   Button,
@@ -19,6 +18,7 @@ import { ComputeSizeRecommendationSection } from '../ui/ComputeSizeRecommendatio
 import { DiskType, RESTRICTED_COMPUTE_FOR_IOPS_ON_GP3 } from '../ui/DiskManagement.constants'
 import { DiskManagementIOPSReadReplicas } from '../ui/DiskManagementReadReplicas'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 type IOPSFieldProps = {
   form: UseFormReturn<DiskStorageSchemaType>
@@ -26,7 +26,7 @@ type IOPSFieldProps = {
 }
 
 export function IOPSField({ form, disableInput }: IOPSFieldProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { control, formState, setValue, trigger, getValues } = form
 
   const watchedStorageType = useWatch({ control, name: 'storageType' })

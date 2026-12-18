@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useEffect, useMemo } from 'react'
 import {
   Button,
@@ -30,6 +29,7 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { useReplicationCostEstimateQuery } from '@/data/replication/cost-estimate-query'
 import { useReplicationSourceId } from '@/data/replication/sources-query'
 import type { TableSyncCopyConfig } from '@/data/replication/types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { DOCS_URL } from '@/lib/constants'
 import { formatBytes, formatCurrency } from '@/lib/helpers'
@@ -64,7 +64,7 @@ export const PipelineCostDialog = ({
   onOpenChange,
   onConfirm,
 }: PipelineCostDialogProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
 
   const onConfirmRef = useLatest(onConfirm)

@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
 import { UseFormReturn, useWatch } from 'react-hook-form'
@@ -20,6 +19,7 @@ import {
 } from '../ui/DiskManagement.constants'
 import { DiskManagementThroughputReadReplicas } from '../ui/DiskManagementReadReplicas'
 import { useDiskAttributesQuery } from '@/data/config/disk-attributes-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 type ThroughputFieldProps = {
   form: UseFormReturn<DiskStorageSchemaType>
@@ -27,7 +27,7 @@ type ThroughputFieldProps = {
 }
 
 export function ThroughputField({ form, disableInput }: ThroughputFieldProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const { control, formState, setValue, getValues } = form
 

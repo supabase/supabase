@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { includes, sortBy } from 'lodash'
 import {
   CheckIcon,
@@ -28,6 +27,7 @@ import { getDatabaseFunctionsHref } from '@/components/interfaces/Database/Trigg
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { TableRowNoResults } from '@/components/ui/TableRowNoResults'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface EventTriggerListProps {
   filterString: string
@@ -50,7 +50,7 @@ export const EventTriggerList = ({
   onDuplicateTrigger,
   onDeleteTrigger,
 }: EventTriggerListProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const orderedTriggers = useMemo(() => {
     const searchValue = filterString.toLowerCase()
