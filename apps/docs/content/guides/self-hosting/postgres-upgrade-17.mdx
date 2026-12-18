@@ -257,7 +257,7 @@ To fix, remove the old volume and the data directory that the failed start left 
 ```sh
 sh run.sh stop && \
 docker volume rm supabase_db-config && \
-rm -rf ./volumes/db/data && \
+sudo rm -rf ./volumes/db/data && \
 sh run.sh start
 ```
 
