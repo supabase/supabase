@@ -9,6 +9,7 @@ import utc from 'dayjs/plugin/utc.js'
 import matter from 'gray-matter'
 
 import { getGitHubStars } from './lib/githubStars.mjs'
+import { formatRssDate } from '../lib/rss-date.mjs'
 
 /**
  * Plain `node` does not read `.env` / `.env.local` (Next.js loads those when you run `next`).
@@ -306,9 +307,7 @@ try {
     const encodedTitle = xmlEncode(post.title)
     const encodedPath = xmlEncode(post.path || post.url || `/blog/${post.slug}`)
     const encodedDescription = xmlEncode(post.description)
-    const formattedDate = dayjs(post.date)
-      .utcOffset(0, true)
-      .format('ddd, DD MMM YYYY HH:mm:ss [-0700]')
+    const formattedDate = formatRssDate(post.date)
 
     return `<item>
   <guid>https://supabase.com${encodedPath}</guid>
@@ -322,11 +321,8 @@ try {
 
   const formattedDate =
     allBlogPosts.length > 0
-      ? dayjs(allBlogPosts[0].date)
-          .utcOffset(0, true)
-          .startOf('day')
-          .format('ddd, DD MMM YYYY HH:mm:ss [-0700]')
-      : dayjs().utcOffset(0, true).startOf('day').format('ddd, DD MMM YYYY HH:mm:ss [-0700]')
+      ? formatRssDate(allBlogPosts[0].date, { startOfDay: true })
+      : formatRssDate(new Date(), { startOfDay: true })
 
   const rss = `
   <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
