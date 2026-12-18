@@ -89,6 +89,7 @@ const renderForm = () =>
     </>,
     {
       initialUrl: '/new',
+      routeId: '/_app/new/',
       profileContext: createMockProfileContext({
         profile: createMockProfile({ gotrue_id: PROFILE_ID }),
       }),

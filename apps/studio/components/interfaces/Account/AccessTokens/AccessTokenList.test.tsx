@@ -3,6 +3,7 @@ import { platformComponents as components } from 'api-types'
 import { describe, expect, test, vi } from 'vitest'
 
 import { AccessTokenList } from './AccessTokenList'
+import { Route as TokensRoute } from '@/routes/_app/account/tokens/index'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock } from '@/tests/lib/msw'
 
@@ -34,7 +35,11 @@ describe('AccessTokenList', () => {
     })
     const onDeleteSuccess = vi.fn()
 
-    customRender(<AccessTokenList onDeleteSuccess={onDeleteSuccess} />)
+    customRender(<AccessTokenList onDeleteSuccess={onDeleteSuccess} />, {
+      initialUrl: '/account/tokens',
+      routeId: '/_app/account/tokens/',
+      searchValidator: TokensRoute.options.validateSearch,
+    })
 
     expect(await screen.findByText('CI token')).toBeInTheDocument()
 

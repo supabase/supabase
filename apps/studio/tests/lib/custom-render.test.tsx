@@ -5,7 +5,6 @@ import {
   Outlet,
   stripSearchParams,
   useLoaderData,
-  useParams,
   useSearch,
 } from '@tanstack/react-router'
 import { act, screen, waitFor } from '@testing-library/react'
@@ -14,6 +13,12 @@ import { z } from 'zod'
 
 import { createTestRouter, customRender, customRenderHook } from './custom-render'
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import {
+  useOptionalOrganizationSlug,
+  useOptionalProjectRef,
+  useOrganizationSlug,
+  useProjectRef,
+} from '@/hooks/misc/routeParams'
 import { searchString } from '@/lib/search-params'
 
 const { useSetQueryStates } = createQueryHooks()
@@ -93,33 +98,28 @@ describe('customRender / customRenderHook router support', () => {
     })
   })
 
-  it('matches native useParams({ from }) for project, org, and root fallback routes', () => {
+  it('reads project and organization params on nested routes and handles the root route', () => {
     // Bare customRenderHook defaults to `/project/default`.
-    const { result: defaultProject } = customRenderHook(() =>
-      useParams({ from: '/project/$ref', select: (p) => p.ref })
-    )
+    const { result: defaultProject } = customRenderHook(useProjectRef)
     expect(defaultProject.current).toBe('default')
 
     // Nested project URL matches `/project/$ref`.
-    const { result: nestedProject } = customRenderHook(
-      () => useParams({ from: '/project/$ref', select: (p) => p.ref }),
-      { initialUrl: '/project/my-proj/auth/users' }
-    )
+    const { result: nestedProject } = customRenderHook(useProjectRef, {
+      initialUrl: '/project/my-proj/auth/users',
+    })
     expect(nestedProject.current).toBe('my-proj')
 
     // Org URL matches `/_app/org/$slug`.
-    const { result: orgResult } = customRenderHook(
-      () => useParams({ from: '/_app/org/$slug', select: (p) => p.slug }),
-      { initialUrl: '/org/acme-inc/team' }
-    )
+    const { result: orgResult } = customRenderHook(useOrganizationSlug, {
+      initialUrl: '/org/acme-inc/team',
+    })
     expect(orgResult.current).toBe('acme-inc')
 
-    // Root fallback leaves project/org params undefined for strict: false readers.
     const { result: rootResult } = customRenderHook(
-      () => useParams({ strict: false, select: (p) => p?.ref }),
+      () => ({ ref: useOptionalProjectRef(), slug: useOptionalOrganizationSlug() }),
       { initialUrl: '/' }
     )
-    expect(rootResult.current).toBeUndefined()
+    expect(rootResult.current).toStrictEqual({ ref: undefined, slug: undefined })
   })
 
   it('supports optional routeId so strict getRouteApi(routeId).useSearch() works in customRender', () => {
@@ -127,7 +127,7 @@ describe('customRender / customRenderHook router support', () => {
     const OrgAppsSearchSchema = z.object({ access_app: searchString() })
 
     function StrictOrgAppsProbe() {
-      const slug = useParams({ from: '/_app/org/$slug', select: (p) => p.slug })
+      const slug = useOrganizationSlug()
       const { access_app } = orgAppsRoute.useSearch()
       return <output aria-label="probe">{JSON.stringify({ slug, access_app })}</output>
     }

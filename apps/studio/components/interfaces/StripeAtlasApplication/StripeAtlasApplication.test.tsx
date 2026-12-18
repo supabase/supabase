@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { platformComponents } from 'api-types'
 import { HttpResponse } from 'msw'
 import { toast } from 'sonner'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { StripeAtlasApplicationScreen } from './StripeAtlasApplication'
 import { customRender } from '@/tests/lib/custom-render'
@@ -17,13 +17,6 @@ vi.mock('@/lib/constants', async (importOriginal) => ({
 type PerkApplication = platformComponents['schemas']['PerkApplicationDataResponse_Output']
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
-
-const searchParams = vi.hoisted(() => ({ current: {} as Record<string, string> }))
-
-vi.mock('common', async () => {
-  const actual = await vi.importActual<typeof import('common')>('common')
-  return { ...actual, useParams: () => searchParams.current }
-})
 
 const STRIPE_ATLAS_TOKEN = 'atlas_token_123'
 const APPLICATION: PerkApplication = {
@@ -85,17 +78,22 @@ const mockComplete = (failure?: { message: string; status: number }) => {
 const clickSubmit = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Confirm application' }))
 
-describe('StripeAtlasApplicationScreen', () => {
-  beforeEach(() => {
-    searchParams.current = {
-      data: encodeCallbackData({ type: 'success', stripeAtlasToken: STRIPE_ATLAS_TOKEN }),
-    }
-  })
+const DEFAULT_DATA = encodeCallbackData({ type: 'success', stripeAtlasToken: STRIPE_ATLAS_TOKEN })
 
+const renderScreen = (data?: string | null) => {
+  const query =
+    data === null ? '' : `?data=${encodeURIComponent(data === undefined ? DEFAULT_DATA : data)}`
+  return customRender(<StripeAtlasApplicationScreen />, {
+    initialUrl: `/stripe-atlas-application${query}`,
+    routeId: '/stripe-atlas-application',
+  })
+}
+
+describe('StripeAtlasApplicationScreen', () => {
   it('looks the application up by token and prefills the form with it', async () => {
     const lookups = mockLookup(APPLICATION)
 
-    customRender(<StripeAtlasApplicationScreen />)
+    renderScreen()
 
     expect(await screen.findByLabelText('First name')).toHaveValue('Alice')
     expect(screen.getByLabelText('Last name')).toHaveValue('Founder')
@@ -107,7 +105,7 @@ describe('StripeAtlasApplicationScreen', () => {
   it('renders fields the application does not carry as empty', async () => {
     mockLookup({ stripeAtlasToken: STRIPE_ATLAS_TOKEN, firstname: 'Alice' })
 
-    customRender(<StripeAtlasApplicationScreen />)
+    renderScreen()
 
     expect(await screen.findByLabelText('First name')).toHaveValue('Alice')
     expect(screen.getByLabelText('Last name')).toHaveValue('')
@@ -117,7 +115,7 @@ describe('StripeAtlasApplicationScreen', () => {
   it('surfaces the error instead of the form when the lookup fails', async () => {
     mockLookupFailure('Application not found', 404)
 
-    customRender(<StripeAtlasApplicationScreen />)
+    renderScreen()
 
     expect(await screen.findByText('Application not found')).toBeInTheDocument()
     expect(screen.queryByLabelText('First name')).not.toBeInTheDocument()
@@ -127,7 +125,7 @@ describe('StripeAtlasApplicationScreen', () => {
     mockLookup(APPLICATION)
     const completions = mockComplete()
 
-    customRender(<StripeAtlasApplicationScreen />)
+    renderScreen()
 
     const companyName = await screen.findByLabelText('Company name')
     await userEvent.clear(companyName)
@@ -155,7 +153,7 @@ describe('StripeAtlasApplicationScreen', () => {
     mockLookup(APPLICATION)
     const completions = mockComplete({ message: 'Credit code already redeemed', status: 400 })
 
-    customRender(<StripeAtlasApplicationScreen />)
+    renderScreen()
 
     await screen.findByLabelText('First name')
     clickSubmit()
@@ -175,32 +173,27 @@ describe('StripeAtlasApplicationScreen', () => {
 
   describe('callback data', () => {
     it('shows the error the callback carries', async () => {
-      searchParams.current = {
-        data: encodeCallbackData({ type: 'error', message: 'Something broke at Stripe' }),
-      }
       const lookups = mockLookup(APPLICATION)
 
-      customRender(<StripeAtlasApplicationScreen />)
+      renderScreen(encodeCallbackData({ type: 'error', message: 'Something broke at Stripe' }))
 
       expect(await screen.findByText('Something broke at Stripe')).toBeInTheDocument()
       expect(lookups).toEqual([])
     })
 
     it('asks the user to start from Stripe when there is no callback data', async () => {
-      searchParams.current = {}
       const lookups = mockLookup(APPLICATION)
 
-      customRender(<StripeAtlasApplicationScreen />)
+      renderScreen(null)
 
       expect(await screen.findByText('Only Pre-Filled Applications supported')).toBeInTheDocument()
       expect(lookups).toEqual([])
     })
 
     it('asks the user to start from Stripe when the callback data is not decodable', async () => {
-      searchParams.current = { data: 'not-base64-at-all!!' }
       const lookups = mockLookup(APPLICATION)
 
-      customRender(<StripeAtlasApplicationScreen />)
+      renderScreen('not-base64-at-all!!')
 
       expect(await screen.findByText('Only Pre-Filled Applications supported')).toBeInTheDocument()
       expect(lookups).toEqual([])

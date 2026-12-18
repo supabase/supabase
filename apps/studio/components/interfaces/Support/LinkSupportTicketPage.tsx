@@ -1,11 +1,12 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { CheckIcon, MailIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, cn, DialogSectionSeparator } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { LinkSupportTicketForm } from './LinkSupportTicketForm'
+
+const routeApi = getRouteApi('/_app/support/link')
 
 export function LinkSupportTicketPage() {
   return (
@@ -16,7 +17,7 @@ export function LinkSupportTicketPage() {
 }
 
 function LinkSupportTicketPageContent() {
-  const { conversationId } = useParams()
+  const conversationId = routeApi.useSearch({ select: (search) => search.conversationId })
   const [isSuccess, setIsSuccess] = useState(false)
 
   if (!conversationId) {

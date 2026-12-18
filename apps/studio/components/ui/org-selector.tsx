@@ -1,6 +1,5 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronDownIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { Badge, Button, Card, CardHeader, CardTitle, Input } from 'ui'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
@@ -8,7 +7,9 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { ButtonTooltip } from './ButtonTooltip'
 import { useFreeProjectLimitCheckQuery } from '@/data/organizations/free-project-limit-check-query'
 import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
-import { searchParamsToRecord } from '@/lib/router-search-params'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+
+const { useQueryStates } = createQueryHooks('/claim-project', { strict: false })
 
 export interface ProjectClaimChooseOrgProps {
   onSelect: (orgSlug: string) => void
@@ -102,10 +103,12 @@ export function OrganizationSelector({
     isError: isErrorOrgs,
   } = useOrganizationsQuery()
 
-  const [search, setSearch] = useQueryState(
+  const [{ org: search = '', auth_id: authId, token }, setClaimQuery] = useQueryStates([
     'org',
-    parseAsString.withDefault('').withOptions({ clearOnDefault: true })
-  )
+    'auth_id',
+    'token',
+  ])
+  const pathname = useLocation({ select: (loc) => loc.pathname })
   const [showAll, setShowAll] = useState(false)
 
   const filteredOrgs = useMemo(() => {
@@ -115,18 +118,15 @@ export function OrganizationSelector({
     return organizations.filter((org) => org.name.toLowerCase().includes(search.toLowerCase()))
   }, [organizations, search, showAll, maxOrgsToShow])
 
-  const searchParams = new URLSearchParams(location.search)
-  let pathname = location.pathname
-  const basePath = process.env.NEXT_PUBLIC_BASE_PATH
-  if (basePath) {
-    pathname = pathname.replace(basePath, '')
+  const newOrgSearch = {
+    returnTo: pathname,
+    ...(authId ? { auth_id: authId } : {}),
+    ...(token ? { token } : {}),
   }
-
-  searchParams.set('returnTo', pathname)
 
   const onSelectOrg = (orgSlug: string) => {
     onSelect(orgSlug)
-    setSearch('')
+    void setClaimQuery({ org: null })
   }
 
   return (
@@ -144,7 +144,7 @@ export function OrganizationSelector({
           <Input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => void setClaimQuery({ org: e.target.value || null })}
             placeholder="Search..."
           />
           <div>
@@ -160,7 +160,7 @@ export function OrganizationSelector({
                   icon={<ChevronDownIcon className="w-4 h-4" />}
                   size="tiny"
                   onClick={() => {
-                    setSearch('')
+                    void setClaimQuery({ org: null })
                     setShowAll(true)
                   }}
                 >
@@ -177,7 +177,7 @@ export function OrganizationSelector({
             <CardTitle>Need a new organization?</CardTitle>
           </CardHeader>
           <Button size="small" className="" asChild>
-            <Link to="/new" search={searchParamsToRecord(searchParams)}>
+            <Link to="/new" search={newOrgSearch}>
               New Organization
             </Link>
           </Button>

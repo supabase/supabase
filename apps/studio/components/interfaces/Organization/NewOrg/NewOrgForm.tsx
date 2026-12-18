@@ -3,13 +3,12 @@ import { Elements } from '@stripe/react-stripe-js'
 import type { PaymentIntentResult, PaymentMethod, StripeElementsOptions } from '@stripe/stripe-js'
 import { loadStripe } from '@stripe/stripe-js'
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useDebounce } from '@uidotdev/usehooks'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { groupBy } from 'lodash'
 import { HelpCircleIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { parseAsBoolean, parseAsString, useQueryStates } from 'nuqs'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -44,8 +43,6 @@ import {
   ORG_KIND_DEFAULT,
   ORG_SIZE_DEFAULT,
   onboardingSurveySchema,
-  type OrgKind,
-  type OrgSize,
 } from '@/components/interfaces/OnboardingSurvey/OnboardingSurvey.constants'
 import { OnboardingSurveyFields } from '@/components/interfaces/OnboardingSurvey/OnboardingSurveyFields'
 import { markFollowUpPending } from '@/components/interfaces/OnboardingSurvey/OnboardingSurveyFollowUp.utils'
@@ -85,12 +82,16 @@ interface NewOrgFormProps {
 
 const plans = ['FREE', 'PRO', 'TEAM'] as const
 
+export const newOrgPlanSchema = z
+  .string()
+  .transform((val) => val.toUpperCase())
+  .pipe(z.enum(plans))
+
+const routeApi = getRouteApi('/_app/new/')
+
 const formSchema = onboardingSurveySchema.extend({
   name: z.string().trim().min(1, 'Organization name is required'),
-  plan: z
-    .string()
-    .transform((val) => val.toUpperCase())
-    .pipe(z.enum(plans)),
+  plan: newOrgPlanSchema,
   spend_cap: z.boolean(),
 })
 
@@ -137,28 +138,25 @@ export const NewOrgForm = ({
     [setupIntent, resolvedTheme]
   )
 
-  const [searchParams] = useQueryStates({
-    returnTo: parseAsString.withDefault(''),
-    auth_id: parseAsString.withDefault(''),
-    token: parseAsString.withDefault(''),
-  })
-
-  const [defaultValues] = useQueryStates({
-    name: parseAsString.withDefault(''),
-    kind: parseAsString.withDefault(ORG_KIND_DEFAULT),
-    plan: parseAsString.withDefault('FREE'),
-    size: parseAsString.withDefault(ORG_SIZE_DEFAULT),
-    spend_cap: parseAsBoolean.withDefault(true),
-  })
+  const {
+    returnTo = '',
+    auth_id: authId = '',
+    token = '',
+    name: defaultName = '',
+    kind: defaultKind = ORG_KIND_DEFAULT,
+    plan: defaultPlan = 'FREE',
+    size: defaultSize = ORG_SIZE_DEFAULT,
+    spend_cap: defaultSpendCap = true,
+  } = routeApi.useSearch({ shouldThrow: false }) ?? {}
 
   const form = useForm<FormState>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      plan: defaultValues.plan.toUpperCase() as (typeof plans)[number],
-      name: defaultValues.name,
-      kind: defaultValues.kind as OrgKind,
-      size: defaultValues.size as OrgSize,
-      spend_cap: defaultValues.spend_cap,
+      plan: defaultPlan,
+      name: defaultName,
+      kind: defaultKind,
+      size: defaultSize,
+      spend_cap: defaultSpendCap,
       building: '',
       can_code: '',
     },
@@ -173,15 +171,15 @@ export const NewOrgForm = ({
 
   useEffect(() => {
     form.reset({
-      plan: defaultValues.plan.toUpperCase() as (typeof plans)[number],
-      name: defaultValues.name,
-      kind: defaultValues.kind as OrgKind,
-      size: defaultValues.size as OrgSize,
-      spend_cap: defaultValues.spend_cap,
+      plan: defaultPlan,
+      name: defaultName,
+      kind: defaultKind,
+      size: defaultSize,
+      spend_cap: defaultSpendCap,
       building: form.getValues('building'),
       can_code: form.getValues('can_code'),
     })
-  }, [defaultValues, form])
+  }, [defaultPlan, defaultName, defaultKind, defaultSize, defaultSpendCap, form])
 
   useEffect(() => {
     const currentName = form.getValues('name')
@@ -294,8 +292,8 @@ export const NewOrgForm = ({
     const { building, can_code: canCode, kind } = submission
     const size = kind === 'COMPANY' ? submission.size : undefined
     // Kind and size always hold a value, so only count them as answered when changed
-    const hasKind = kind !== defaultValues.kind.toUpperCase()
-    const hasSize = size !== undefined && size !== defaultValues.size
+    const hasKind = kind !== defaultKind
+    const hasSize = size !== undefined && size !== defaultSize
     const hasBuilding = building !== ''
     const hasCanCode = canCode !== ''
     const profileId = user.profile?.gotrue_id
@@ -406,13 +404,13 @@ export const NewOrgForm = ({
       ? user.profile.username + `'s Project`
       : 'My Project'
 
-    if (searchParams.returnTo) {
-      const url = new URL(validateReturnTo(searchParams.returnTo, '/'), window.location.origin)
-      if (searchParams.auth_id) {
-        url.searchParams.set('auth_id', searchParams.auth_id)
+    if (returnTo) {
+      const url = new URL(validateReturnTo(returnTo, '/'), window.location.origin)
+      if (authId) {
+        url.searchParams.set('auth_id', authId)
       }
-      if (searchParams.token) {
-        url.searchParams.set('token', searchParams.token)
+      if (token) {
+        url.searchParams.set('token', token)
       }
 
       navigateToUrl(navigate, `${url.pathname}${url.search}${url.hash}`)
