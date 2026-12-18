@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { NavMenu, NavMenuItem } from 'ui'
 import { PageNav } from 'ui-patterns/PageNav'
 
@@ -8,30 +9,34 @@ const pages = [
   { id: 'overview', label: 'Overview' },
   { id: 'logs', label: 'Logs' },
   { id: 'settings', label: 'Settings' },
-] as const
+]
 
 export default function PageNavDemo() {
-  const [activePage, setActivePage] = useState<(typeof pages)[number]['id']>('overview')
+  const searchParams = useSearchParams()
+  const current = pages.find(({ id }) => id === searchParams.get('page-nav')) ?? pages[0]
 
   return (
-    <div className="w-full">
-      <PageNav>
-        <NavMenu>
-          {pages.map((page) => (
-            <NavMenuItem key={page.id} active={activePage === page.id}>
-              <button
-                tabIndex={0}
-                type="button"
-                aria-pressed={activePage === page.id}
-                className="h-full cursor-pointer appearance-none bg-transparent text-inherit"
-                onClick={() => setActivePage(page.id)}
+    <PageNav>
+      <NavMenu aria-label="Page navigation example">
+        {pages.map(({ id, label }) => {
+          const active = current.id === id
+          const query = new URLSearchParams(searchParams)
+          query.set('page-nav', id)
+
+          return (
+            <NavMenuItem key={id} active={active}>
+              <Link
+                href={`?${query}`}
+                aria-current={active ? 'page' : undefined}
+                prefetch={false}
+                scroll={false}
               >
-                {page.label}
-              </button>
+                {label}
+              </Link>
             </NavMenuItem>
-          ))}
-        </NavMenu>
-      </PageNav>
-    </div>
+          )
+        })}
+      </NavMenu>
+    </PageNav>
   )
 }

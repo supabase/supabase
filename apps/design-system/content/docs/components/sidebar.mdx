@@ -23,13 +23,19 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from 'ui'
-```
 
-```tsx
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
-      <AppSidebar />
+      <Sidebar>
+        <SidebarHeader>Example project</SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            <a href="/settings">Settings</a>
+          </SidebarGroup>
+        </SidebarContent>
+        <SidebarFooter>Production</SidebarFooter>
+      </Sidebar>
       <main>
         <SidebarTrigger />
         {children}
@@ -39,25 +45,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 ```
 
-```tsx
-export function AppSidebar() {
-  return (
-    <Sidebar>
-      <SidebarHeader />
-      <SidebarContent>
-        <SidebarGroup />
-      </SidebarContent>
-      <SidebarFooter />
-    </Sidebar>
-  )
-}
-```
-
 ## Structure
 
 | Part                              | Role                                                 |
 | --------------------------------- | ---------------------------------------------------- |
-| `SidebarProvider`                 | Open / collapsed state and keyboard shortcut         |
+| `SidebarProvider`                 | Desktop and mobile open state                        |
 | `Sidebar`                         | Collapsible shell (`side`, `variant`, `collapsible`) |
 | `SidebarHeader` / `SidebarFooter` | Sticky top and bottom regions                        |
 | `SidebarContent`                  | Scrollable middle                                    |
@@ -67,8 +59,7 @@ export function AppSidebar() {
 
 ## Theming
 
-Sidebar colours use **full colour** CSS variables (aliases into the semantic
-system), not classic shadcn HSL channel lists. Do not wrap them in `hsl()`.
+Sidebar CSS variables contain complete color values. Use them directly without wrapping them in `hsl()`.
 
 Shared defaults (also in `packages/ui` compat CSS, matching Studio):
 
@@ -87,7 +78,7 @@ Shared defaults (also in `packages/ui` compat CSS, matching Studio):
 
 Apps that import `config/tailwind.config.css` already map these to
 `--color-sidebar*` in `packages/config/css/theme.css`, so utilities like
-`bg-sidebar` and `text-sidebar-foreground` work without a local Tailwind colour
+`bg-sidebar` and `text-sidebar-foreground` work without a local Tailwind color
 entry.
 
 Override any `--sidebar-*` token when the sidebar should diverge from the main
@@ -133,27 +124,39 @@ is no separate CSS variable to override mobile width today.
 
 ## Sidebar
 
-| Prop          | Type                                 | Description        |
-| ------------- | ------------------------------------ | ------------------ |
-| `side`        | `'left' \| 'right'`                  | Which edge         |
-| `variant`     | `'sidebar' \| 'floating' \| 'inset'` | Visual treatment   |
-| `collapsible` | `'offcanvas' \| 'icon' \| 'none'`    | Collapse behaviour |
+| Prop          | Type                                 | Description       |
+| ------------- | ------------------------------------ | ----------------- |
+| `side`        | `'left' \| 'right'`                  | Which edge        |
+| `variant`     | `'sidebar' \| 'floating' \| 'inset'` | Visual treatment  |
+| `collapsible` | `'offcanvas' \| 'icon' \| 'none'`    | Collapse behavior |
 
-| `collapsible` | Behaviour          |
+| `collapsible` | Behavior           |
 | ------------- | ------------------ |
 | `offcanvas`   | Slides off-canvas  |
 | `icon`        | Collapses to icons |
 | `none`        | Always expanded    |
 
-For `variant="inset"`, wrap main content in `SidebarInset`.
+For `variant="inset"`, place the page content inside `SidebarInset`. It renders a `main` element.
 
 ```tsx
-<SidebarProvider>
-  <Sidebar variant="inset" />
-  <SidebarInset>
-    <main>{children}</main>
-  </SidebarInset>
-</SidebarProvider>
+import type { ReactNode } from 'react'
+import { Sidebar, SidebarContent, SidebarInset, SidebarProvider, SidebarTrigger } from 'ui'
+
+export function InsetLayout({ children }: { children: ReactNode }) {
+  return (
+    <SidebarProvider>
+      <Sidebar variant="inset">
+        <SidebarContent>
+          <a href="/settings">Settings</a>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <SidebarTrigger />
+        {children}
+      </SidebarInset>
+    </SidebarProvider>
+  )
+}
 ```
 
 ## useSidebar
@@ -171,26 +174,45 @@ Must be used under `SidebarProvider`.
 
 ## Menu building blocks
 
-Typical nav group:
+Place a group inside `SidebarContent`. Each menu button uses the link as its interactive element.
 
 ```tsx
-<SidebarGroup>
-  <SidebarGroupLabel>Application</SidebarGroupLabel>
-  <SidebarGroupContent>
-    <SidebarMenu>
-      {items.map((item) => (
-        <SidebarMenuItem key={item.title}>
-          <SidebarMenuButton asChild>
-            <a href={item.url}>
-              <item.icon />
-              <span>{item.title}</span>
-            </a>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      ))}
-    </SidebarMenu>
-  </SidebarGroupContent>
-</SidebarGroup>
+import { HouseIcon, SettingsIcon } from 'lucide-react'
+import {
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from 'ui'
+
+const items = [
+  { title: 'Home', url: '/', icon: HouseIcon },
+  { title: 'Settings', url: '/settings', icon: SettingsIcon },
+]
+
+export function AppNavigation() {
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel>Application</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {items.map((item) => (
+            <SidebarMenuItem key={item.url}>
+              <SidebarMenuButton asChild>
+                <a href={item.url}>
+                  <item.icon aria-hidden="true" />
+                  <span>{item.title}</span>
+                </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  )
+}
 ```
 
 Also available: `SidebarMenuAction`, `SidebarMenuBadge`, `SidebarMenuSkeleton`,
@@ -200,12 +222,16 @@ Also available: `SidebarMenuAction`, `SidebarMenuBadge`, `SidebarMenuSkeleton`,
 ## Controlled sidebar
 
 ```tsx
+import { useState } from 'react'
+import { Sidebar, SidebarProvider, SidebarTrigger } from 'ui'
+
 export function AppSidebar() {
-  const [open, setOpen] = React.useState(true)
+  const [open, setOpen] = useState(true)
 
   return (
     <SidebarProvider open={open} onOpenChange={setOpen}>
       <Sidebar />
+      <SidebarTrigger />
     </SidebarProvider>
   )
 }
@@ -226,10 +252,29 @@ Hide a group when the sidebar is icon-collapsed:
 Keep a menu action visible when its button is active:
 
 ```tsx
-<SidebarMenuItem>
-  <SidebarMenuButton />
-  <SidebarMenuAction className="peer-data-[active=true]/menu-button:opacity-100" />
-</SidebarMenuItem>
+import { PlusIcon } from 'lucide-react'
+import { SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from 'ui'
+
+export function ProjectsItem({ onCreate }: { onCreate: () => void }) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive>
+        <a href="/projects" aria-current="page">
+          Projects
+        </a>
+      </SidebarMenuButton>
+      <SidebarMenuAction
+        showOnHover
+        type="button"
+        aria-label="Create project"
+        onClick={onCreate}
+        className="peer-data-[active=true]/menu-button:opacity-100"
+      >
+        <PlusIcon aria-hidden="true" />
+      </SidebarMenuAction>
+    </SidebarMenuItem>
+  )
+}
 ```
 
 ## Source
