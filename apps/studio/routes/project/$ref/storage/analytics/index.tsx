@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { AnalyticsBucket as AnalyticsBucketIcon } from 'icons'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -20,7 +20,7 @@ export const Route = createFileRoute('/project/$ref/storage/analytics/')({
 })
 
 function StorageAnalyticsPage() {
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const isAnalyticsBucketsEnabled = useIsAnalyticsBucketsEnabled({ projectRef })
   const { isLoading: isLoadingStorageConfig } = useProjectStorageConfigQuery({ projectRef })
 

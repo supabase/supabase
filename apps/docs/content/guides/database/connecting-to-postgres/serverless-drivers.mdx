@@ -52,7 +52,7 @@ Choose one of these Vercel Deploy Templates. They use the [Vercel Deploy Integra
 3. Add the suffix `?workaround=supabase-pooler.vercel` to the URI.
 4. Save the result as the `POSTGRES_URL` environment variable.
 
-```dotenv .env.local
+```dotenv name=.env.local
 POSTGRES_URL="postgresql://postgres.[PROJECT-REF]:[YOUR-DATABASE-PASSWORD]@[POOLER-HOST]:6543/postgres?workaround=supabase-pooler.vercel"
 ```
 
@@ -60,7 +60,7 @@ POSTGRES_URL="postgresql://postgres.[PROJECT-REF]:[YOUR-DATABASE-PASSWORD]@[POOL
 
 <TabPanel id="drizzle" label="Drizzle">
 
-```ts lib/drizzle.ts
+```ts name=lib/drizzle.ts
 import { sql } from '@vercel/postgres'
 import { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 import { pgTable, serial, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
@@ -92,7 +92,7 @@ export const db = drizzle(sql)
 </TabPanel>
 <TabPanel id="kysely" label="Kysely">
 
-```ts lib/kysely.ts
+```ts name=lib/kysely.ts
 import { createKysely } from '@vercel/postgres-kysely'
 import { ColumnType, Generated } from 'kysely'
 

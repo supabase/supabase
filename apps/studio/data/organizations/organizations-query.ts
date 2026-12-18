@@ -8,6 +8,7 @@ import type { PlanId } from '@/data/subscriptions/types'
 import type { ManagedBy } from '@/lib/constants/infrastructure'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import { useProfile } from '@/lib/profile'
+import { arrayOrEmpty } from '@/lib/void'
 import type { UseCustomQueryOptions } from '@/types'
 
 export type OrganizationBase = components['schemas']['OrganizationResponse_Output']
@@ -37,9 +38,8 @@ export async function getOrganizations({
   const { data, error } = await get('/platform/organizations', { signal, headers })
 
   if (error) handleError(error)
-  if (!Array.isArray(data)) return []
 
-  return data
+  return arrayOrEmpty(data)
     .map(castOrganizationResponseToOrganization)
     .sort((a, b) => a.name.localeCompare(b.name))
 }

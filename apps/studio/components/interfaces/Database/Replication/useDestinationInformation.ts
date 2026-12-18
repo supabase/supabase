@@ -1,7 +1,7 @@
 import { useParams } from 'common'
 
 import { getStatusName } from './Pipeline.utils'
-import { getReplicationDestinationType } from './ReplicationDiagram/Nodes.utils'
+import { getReplicationDestinationType } from './Replication.utils'
 import { useReplicationDestinationByIdQuery } from '@/data/replication/destination-by-id-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import { useReplicationPipelinesQuery } from '@/data/replication/pipelines-query'

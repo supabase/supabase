@@ -21,8 +21,8 @@ export function OAuthGrantAccess({
 }: {
   id: string
   title: string
-  scopes: string[]
-  projects?: { name: string; ref: string }[]
+  scopes: readonly string[]
+  projects?: readonly { name: string; ref: string }[]
   expanded?: boolean
   icon: ReactNode
 }) {
