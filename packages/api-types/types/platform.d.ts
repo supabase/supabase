@@ -8414,10 +8414,12 @@ export interface components {
     }
     CreateVercelConnectionsBody: {
       connection: {
+        env_sync_targets?: ('development' | 'preview' | 'production')[]
         foreign_project_id: string
         metadata: {
           [key: string]: unknown
         }
+        public_env_var_prefix?: string
         /**
          * @description Project ref
          * @example abcdefghijklmnopqrst

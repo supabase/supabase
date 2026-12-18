@@ -5,6 +5,7 @@ import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
+import { DEFAULT_ENV_SYNC_TARGETS } from '@/components/interfaces/Integrations/Vercel/Integrations-Vercel.constants'
 import { isVercelUrl } from '@/components/interfaces/Integrations/Vercel/VercelIntegration.utils'
 import {
   VercelIntegrationFooter,
@@ -97,6 +98,7 @@ function VercelIntegration() {
               },
             },
           },
+          env_sync_targets: DEFAULT_ENV_SYNC_TARGETS,
         },
         orgSlug: slug,
       })

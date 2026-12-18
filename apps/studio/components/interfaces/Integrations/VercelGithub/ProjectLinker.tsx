@@ -8,8 +8,11 @@ import {
   SupabaseProjectSelector,
 } from './ProjectLinkerComponents'
 import { Project, ProjectLinkerProps } from './VercelGithub.types'
+import { DEFAULT_ENV_SYNC_TARGETS } from '@/components/interfaces/Integrations/Vercel/Integrations-Vercel.constants'
+import { VercelEnvSyncTargetsField } from '@/components/interfaces/Integrations/Vercel/VercelEnvSyncTargetsField'
 import { InterstitialActionError } from '@/components/layouts/InterstitialLayout'
 import ShimmerLine from '@/components/ui/ShimmerLine'
+import type { EnvironmentTargets } from '@/data/integrations/integrations.types'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { BASE_PATH } from '@/lib/constants'
@@ -42,8 +45,12 @@ export const ProjectLinker = ({
   )
   const [selectedSupabaseProject, setSelectedSupabaseProject] = useState<Project>()
   const [validationError, setValidationError] = useState<string>()
+  const [envSyncTargets, setEnvSyncTargets] =
+    useState<EnvironmentTargets[]>(DEFAULT_ENV_SYNC_TARGETS)
 
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
+  const isEnvSyncSupported =
+    mode === 'Vercel' && selectedOrganization?.managed_by !== 'vercel-marketplace'
   const { data: orgProjects, isPending: loadingSupabaseProjects } = useOrgProjectsInfiniteQuery({
     slug,
   })
@@ -82,6 +89,7 @@ export const ProjectLinker = ({
         metadata: {
           ...projectDetails,
         },
+        env_sync_targets: isEnvSyncSupported ? envSyncTargets : undefined,
       },
       orgSlug: selectedOrganization?.slug,
       new: {
@@ -103,6 +111,19 @@ export const ProjectLinker = ({
     isLoading ||
     !selectedSupabaseProject ||
     !selectedForeignProject
+  const showEnvSyncTargets =
+    isEnvSyncSupported &&
+    !loadingForeignProjects &&
+    !loadingSupabaseProjects &&
+    !(showNoEntitiesState && (noSupabaseProjects || noForeignProjects))
+  const envSyncTargetsField = (
+    <VercelEnvSyncTargetsField
+      value={envSyncTargets}
+      onChange={setEnvSyncTargets}
+      projectRef={selectedSupabaseProject?.ref}
+      disabled={isLoading}
+    />
+  )
   const displayedActionError = actionError ?? validationError
   const setForeignProjectSelection: typeof setForeignProjectId = (value) => {
     setForeignProjectId(value)
@@ -175,6 +196,10 @@ export const ProjectLinker = ({
                 getForeignProjectIcon={getForeignProjectIcon}
               />
             </section>
+
+            {showEnvSyncTargets && (
+              <section aria-label="Environment variables">{envSyncTargetsField}</section>
+            )}
           </>
         )}
 
@@ -266,6 +291,8 @@ export const ProjectLinker = ({
           </div>
         )}
       </div>
+
+      {showEnvSyncTargets && <div className="p-4 border-b border-muted">{envSyncTargetsField}</div>}
 
       <div className="flex w-full justify-end gap-2 p-4 bg-surface-75">
         <ActionButtons

@@ -18,6 +18,8 @@ export async function createIntegrationVercelConnections({
         foreign_project_id: connection.foreign_project_id,
         supabase_project_ref: connection.supabase_project_ref,
         metadata: connection.metadata,
+        env_sync_targets: connection.env_sync_targets,
+        public_env_var_prefix: connection.public_env_var_prefix,
       },
     },
   })
