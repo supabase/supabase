@@ -89,7 +89,7 @@ export const generateNodes = ({
   }
 
   const replicaNodes: Node[] = [...replicas]
-    .sort((a, b) => (a.region > b.region ? 1 : -1))
+    .sort((a, b) => a.region.localeCompare(b.region))
     .map((database) => {
       const region = AVAILABLE_REPLICA_REGIONS.find((region) =>
         database.region.includes(region.region)
