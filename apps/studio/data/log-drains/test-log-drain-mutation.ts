@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import type { components } from 'api-types'
 import { toast } from 'sonner'
 
 import { handleError, post } from '@/data/fetchers'
@@ -8,11 +9,14 @@ import type { UseCustomMutationOptions } from '@/types'
 export type LogDrainTestVariables = {
   projectRef: string
   token: string
+  /** Edited config fields, tested over the saved config without saving them */
+  config?: components['schemas']['TestLogDrainParamsOpenapi']['config']
 }
 
-export async function testLogDrain({ projectRef, token }: LogDrainTestVariables) {
+export async function testLogDrain({ projectRef, token, config }: LogDrainTestVariables) {
   const { data, error } = await post('/platform/projects/{ref}/analytics/log-drains/{token}/test', {
     params: { path: { ref: projectRef, token } },
+    body: config === undefined ? undefined : { config },
   })
 
   if (error) handleError(error)
