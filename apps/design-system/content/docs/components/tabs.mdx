@@ -15,12 +15,12 @@ source:
 ## Usage
 
 ```tsx
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from 'ui'
 ```
 
 ```tsx
-<Tabs defaultValue="account" className="w-[400px]">
-  <TabsList>
+<Tabs defaultValue="account">
+  <TabsList aria-label="Profile settings">
     <TabsTrigger value="account">Account</TabsTrigger>
     <TabsTrigger value="password">Password</TabsTrigger>
   </TabsList>

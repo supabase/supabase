@@ -15,11 +15,13 @@ source:
 ## Usage
 
 ```tsx
-import { Progress } from '@/components/ui/progress'
+import { Progress } from 'ui'
 ```
 
+Pass the same percentage to `value` for the visual indicator and `aria-valuenow` for assistive technology.
+
 ```tsx
-<Progress value={33} />
+<Progress aria-label="Upload progress" value={33} aria-valuenow={33} />
 ```
 
 ## Standalone installation

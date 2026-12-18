@@ -14,16 +14,23 @@ source:
 
 ## Usage
 
+This example uses the design system site’s base path. Use your own image URL in other apps.
+
 ```tsx
 import Image from 'next/image'
-
-import { AspectRatio } from '@/components/ui/aspect-ratio'
+import { AspectRatio } from 'ui'
+import { BASE_PATH } from '@/lib/constants'
 ```
 
 ```tsx
-<div className="w-[450px]">
+<div className="w-full max-w-md">
   <AspectRatio ratio={16 / 9}>
-    <Image src="..." alt="Image" className="rounded-md object-cover" />
+    <Image
+      src={`${BASE_PATH}/img/design-system-marks/atoms-illustration--light.svg`}
+      fill
+      alt=""
+      className="rounded-md object-cover"
+    />
   </AspectRatio>
 </div>
 ```

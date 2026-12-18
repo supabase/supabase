@@ -18,11 +18,11 @@ Input OTP is built on top of [input-otp](https://github.com/guilhermerodz/input-
 ## Usage
 
 ```tsx
-import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/components/ui/input-otp'
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from 'ui'
 ```
 
 ```tsx
-<InputOTP maxLength={6}>
+<InputOTP maxLength={6} aria-label="Verification code">
   <InputOTPGroup>
     <InputOTPSlot index={0} />
     <InputOTPSlot index={1} />
@@ -41,22 +41,18 @@ import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/comp
 
 ### Pattern
 
-Use the `pattern` prop to define a custom pattern for the OTP input.
+Set `pattern` to `REGEXP_ONLY_DIGITS_AND_CHARS` to accept letters and digits.
 
 <ComponentPreview name="input-otp-pattern" />
 
-```tsx showLineNumbers {1,7}
-import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp"
+```tsx showLineNumbers {1,3}
+import { InputOTP, InputOTPGroup, InputOTPSlot, REGEXP_ONLY_DIGITS_AND_CHARS } from 'ui'
 
-...
-
-<InputOTP
-  maxLength={6}
-  pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
->
+;<InputOTP maxLength={6} pattern={REGEXP_ONLY_DIGITS_AND_CHARS} aria-label="Verification code">
   <InputOTPGroup>
-    <InputOTPSlot index={0} />
-    {/* ... */}
+    {[0, 1, 2, 3, 4, 5].map((index) => (
+      <InputOTPSlot key={index} index={index} />
+    ))}
   </InputOTPGroup>
 </InputOTP>
 ```
@@ -67,17 +63,10 @@ You can use the `<InputOTPSeparator />` component to add a separator between the
 
 <ComponentPreview name="input-otp-separator" />
 
-```tsx showLineNumbers {4,15}
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from "@/components/ui/input-otp"
+```tsx showLineNumbers {1,8}
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from 'ui'
 
-...
-
-<InputOTP maxLength={4}>
+;<InputOTP maxLength={4} aria-label="Verification code">
   <InputOTPGroup>
     <InputOTPSlot index={0} />
     <InputOTPSlot index={1} />
@@ -118,13 +107,13 @@ You can use the `value` and `onChange` props to control the input value.
 npx shadcn-ui@latest add input-otp
 ```
 
-<Step>Update `tailwind.config.js`</Step>
+<Step>Add the animations to your Tailwind configuration.</Step>
 
-Add the following animations to your `tailwind.config.js` file:
+If you use a JavaScript configuration file, merge these entries into `theme.extend`. The example uses ES modules. For CommonJS, keep your existing `module.exports`.
 
-```js showLineNumbers title="tailwind.config.js" {6-9,12}
+```js showLineNumbers title="tailwind.config.mjs" {6-9,12}
 /** @type {import('tailwindcss').Config} */
-module.exports = {
+export default {
   theme: {
     extend: {
       keyframes: {
@@ -161,13 +150,13 @@ npm install input-otp
 
 <Step>Update the import paths to match your project setup.</Step>
 
-<Step>Update `tailwind.config.js`</Step>
+<Step>Add the animations to your Tailwind configuration.</Step>
 
-Add the following animations to your `tailwind.config.js` file:
+If you use a JavaScript configuration file, merge these entries into `theme.extend`. The example uses ES modules. For CommonJS, keep your existing `module.exports`.
 
-```js showLineNumbers title="tailwind.config.js" {6-9,12}
+```js showLineNumbers title="tailwind.config.mjs" {6-9,12}
 /** @type {import('tailwindcss').Config} */
-module.exports = {
+export default {
   theme: {
     extend: {
       keyframes: {

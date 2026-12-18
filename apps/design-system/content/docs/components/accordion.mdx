@@ -20,12 +20,7 @@ source:
 ## Usage
 
 ```tsx
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from 'ui'
 ```
 
 ```tsx
@@ -56,13 +51,13 @@ import {
 npx shadcn-ui@latest add accordion
 ```
 
-<Step>Update `tailwind.config.js`</Step>
+<Step>Add the animations to your Tailwind configuration.</Step>
 
-Add the following animations to your `tailwind.config.js` file:
+If you use a JavaScript configuration file, merge these entries into `theme.extend`. The example uses ES modules. For CommonJS, keep your existing `module.exports`.
 
-```js title="tailwind.config.js" {5-18}
+```js title="tailwind.config.mjs" {5-18}
 /** @type {import('tailwindcss').Config} */
-module.exports = {
+export default {
   theme: {
     extend: {
       keyframes: {
@@ -104,13 +99,13 @@ npm install @radix-ui/react-accordion
 
 <Step>Update the import paths to match your project setup.</Step>
 
-<Step>Update `tailwind.config.js`</Step>
+<Step>Add the animations to your Tailwind configuration.</Step>
 
-Add the following animations to your `tailwind.config.js` file:
+If you use a JavaScript configuration file, merge these entries into `theme.extend`. The example uses ES modules. For CommonJS, keep your existing `module.exports`.
 
-```js title="tailwind.config.js" {5-18}
+```js title="tailwind.config.mjs" {5-18}
 /** @type {import('tailwindcss').Config} */
-module.exports = {
+export default {
   theme: {
     extend: {
       keyframes: {

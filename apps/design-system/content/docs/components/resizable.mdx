@@ -18,11 +18,11 @@ The `Resizable` component is built on top of [react-resizable-panels](https://gi
 ## Usage
 
 ```tsx
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
 ```
 
 ```tsx
-<ResizablePanelGroup direction="horizontal">
+<ResizablePanelGroup orientation="horizontal">
   <ResizablePanel>One</ResizablePanel>
   <ResizableHandle />
   <ResizablePanel>Two</ResizablePanel>
@@ -33,16 +33,16 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/componen
 
 ### Vertical
 
-Use the `direction` prop to set the direction of the resizable panels.
+Set `orientation="vertical"` to stack the panels.
 
 <ComponentPreview name="resizable-vertical" />
 
-```tsx showLineNumbers {9}
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+```tsx showLineNumbers {5}
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
 
 export default function Example() {
   return (
-    <ResizablePanelGroup direction="vertical">
+    <ResizablePanelGroup orientation="vertical">
       <ResizablePanel>One</ResizablePanel>
       <ResizableHandle />
       <ResizablePanel>Two</ResizablePanel>
@@ -53,16 +53,16 @@ export default function Example() {
 
 ### Handle
 
-You can set or hide the handle by using the `withHandle` prop on the `ResizableHandle` component.
+Add `withHandle` to display a grip on the divider.
 
 <ComponentPreview name="resizable-handle" />
 
-```tsx showLineNumbers {11}
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+```tsx showLineNumbers {7}
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from 'ui'
 
 export default function Example() {
   return (
-    <ResizablePanelGroup direction="horizontal">
+    <ResizablePanelGroup orientation="horizontal">
       <ResizablePanel>One</ResizablePanel>
       <ResizableHandle withHandle />
       <ResizablePanel>Two</ResizablePanel>

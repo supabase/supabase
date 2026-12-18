@@ -9,7 +9,7 @@ links:
 
 ## About
 
-The carousel component is built using the [Embla Carousel](https://www.embla-carousel.com/) library.
+These standalone examples use a local component built with [Embla Carousel](https://www.embla-carousel.com/). The `ui` and `ui-patterns` packages do not export `Carousel`.
 
 ## Usage
 
@@ -26,9 +26,9 @@ import {
 ```tsx
 <Carousel>
   <CarouselContent>
-    <CarouselItem>...</CarouselItem>
-    <CarouselItem>...</CarouselItem>
-    <CarouselItem>...</CarouselItem>
+    <CarouselItem>Choose a project</CarouselItem>
+    <CarouselItem>Connect a data source</CarouselItem>
+    <CarouselItem>Review your settings</CarouselItem>
   </CarouselContent>
   <CarouselPrevious />
   <CarouselNext />
@@ -99,10 +99,10 @@ You can always adjust this in your own project if you need to.
 
 ### Orientation
 
-Use the `orientation` prop to set the orientation of the carousel.
+Set `orientation` to `"vertical"` to stack slides vertically.
 
-```tsx showLineNumbers /vertical | horizontal/
-<Carousel orientation="vertical | horizontal">
+```tsx showLineNumbers /vertical/
+<Carousel orientation="vertical">
   <CarouselContent>
     <CarouselItem>...</CarouselItem>
     <CarouselItem>...</CarouselItem>
@@ -132,10 +132,11 @@ You can pass options to the carousel using the `opts` prop. See the [Embla Carou
 
 ## API
 
-Use a state and the `setApi` props to get an instance of the carousel API.
+Use `setApi` to store the carousel API in state.
 
-```tsx showLineNumbers {1,4,22}
-import { type CarouselApi } from '@/components/ui/carousel'
+```tsx showLineNumbers
+import * as React from 'react'
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from '@/components/ui/carousel'
 
 export function Example() {
   const [api, setApi] = React.useState<CarouselApi>()
@@ -169,10 +170,11 @@ export function Example() {
 
 ## Events
 
-You can listen to events using the api instance from `setApi`.
+Use the API from `setApi` to listen for events.
 
-```tsx showLineNumbers {1,4-14,16}
-import { type CarouselApi } from '@/components/ui/carousel'
+```tsx showLineNumbers
+import * as React from 'react'
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from '@/components/ui/carousel'
 
 export function Example() {
   const [api, setApi] = React.useState<CarouselApi>()
@@ -205,8 +207,8 @@ See the [Embla Carousel docs](https://www.embla-carousel.com/api/events/) for mo
 
 You can use the `plugins` prop to add plugins to the carousel.
 
-```ts showLineNumbers {1,6-10}
-import Autoplay from "embla-carousel-autoplay"
+```tsx showLineNumbers {1,6-10}
+import Autoplay from 'embla-carousel-autoplay'
 
 export function Example() {
   return (
@@ -252,9 +254,10 @@ npx shadcn-ui@latest add carousel
 npm install embla-carousel-react
 ```
 
-<Step>Copy and paste the following code into your project.</Step>
-
-{/* <ComponentSource name="carousel" /> */}
+<Step>
+  Copy the code from the **Manual** tab in the [Carousel installation
+  instructions](https://ui.shadcn.com/docs/components/radix/carousel#installation).
+</Step>
 
 <Step>Update the import paths to match your project setup.</Step>
 

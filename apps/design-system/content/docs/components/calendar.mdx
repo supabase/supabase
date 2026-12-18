@@ -17,13 +17,16 @@ The `Calendar` component is built on top of [React DayPicker](https://react-day-
 ## Usage
 
 ```tsx
-import { Calendar } from '@/components/ui/calendar'
-```
+'use client'
 
-```tsx
-const [date, setDate] = React.useState<Date | undefined>(new Date())
+import { useState } from 'react'
+import { Calendar } from 'ui'
 
-return <Calendar mode="single" selected={date} onSelect={setDate} className="rounded-md border" />
+export function SingleDateCalendar() {
+  const [date, setDate] = useState<Date | undefined>(new Date())
+
+  return <Calendar mode="single" selected={date} onSelect={setDate} className="rounded-md border" />
+}
 ```
 
 See the [React DayPicker](https://react-day-picker.js.org) documentation for more information.
