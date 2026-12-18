@@ -11,6 +11,8 @@ import {
   CommandList,
   CommandSeparator,
   CommandShortcut,
+  DialogTitle,
+  DialogDescription,
 } from 'ui'
 
 export default function CommandDialogDemo() {
@@ -37,6 +39,10 @@ export default function CommandDialogDemo() {
         </kbd>
       </p>
       <CommandDialog open={open} onOpenChange={setOpen}>
+        <DialogTitle className="sr-only">Search commands</DialogTitle>
+        <DialogDescription className="sr-only">
+          Use the arrow keys to move between commands.
+        </DialogDescription>
         <CommandInput placeholder="Type a command or search..." />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>

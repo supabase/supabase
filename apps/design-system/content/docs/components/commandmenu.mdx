@@ -11,10 +11,11 @@ The example below uses `cmd-j` as the shortcut instead of `cmd-k` to avoid clash
 ## Usage
 
 ```tsx
+import { Button } from 'ui'
 import {
-  CommandInput,
-  CommandList,
   CommandMenu,
+  CommandMenuInput,
+  CommandMenuList,
   CommandMenuTrigger as CommandMenuTriggerPrimitive,
   CommandProvider,
   useRegisterCommands,
@@ -49,13 +50,13 @@ function CommandMenuTrigger() {
   )
 }
 
-export default function CommandMenuDemo() {
+export function CommandMenuDemo() {
   return (
     <CommandProvider openKey="j">
       <Commands />
       <CommandMenu trigger={<CommandMenuTrigger />}>
-        <CommandInput />
-        <CommandList />
+        <CommandMenuInput />
+        <CommandMenuList />
       </CommandMenu>
     </CommandProvider>
   )

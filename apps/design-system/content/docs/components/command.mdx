@@ -1,6 +1,6 @@
 ---
 title: Command
-description: Fast, composable, unstyled command menu for React.
+description: A searchable list of commands for an inline menu or dialog.
 component: true
 links:
   doc: https://cmdk.paco.me
@@ -23,6 +23,7 @@ The `<Command />` component uses the [`cmdk`](https://cmdk.paco.me) component by
 ## Usage
 
 ```tsx
+import * as React from 'react'
 import {
   Command,
   CommandDialog,
@@ -32,12 +33,13 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-  CommandShortcut,
-} from '@/components/ui/command'
+  DialogDescription,
+  DialogTitle,
+} from 'ui'
 ```
 
 ```tsx
-<Command>
+<Command label="Search commands">
   <CommandInput placeholder="Type a command or search..." />
   <CommandList>
     <CommandEmpty>No results found.</CommandEmpty>
@@ -62,7 +64,7 @@ import {
 
 <ComponentPreview name="command-dialog" />
 
-To show the command menu in a dialog, use the `<CommandDialog />` component.
+Use `DialogTitle` to name the command dialog and `DialogDescription` for keyboard instructions.
 
 ```tsx
 export function CommandMenu() {
@@ -70,7 +72,7 @@ export function CommandMenu() {
 
   React.useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+      if (e.key === 'j' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault()
         setOpen((open) => !open)
       }
@@ -81,6 +83,10 @@ export function CommandMenu() {
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
+      <DialogTitle className="sr-only">Search commands</DialogTitle>
+      <DialogDescription className="sr-only">
+        Use the arrow keys to move between commands.
+      </DialogDescription>
       <CommandInput placeholder="Type a command or search..." />
       <CommandList>
         <CommandEmpty>No results found.</CommandEmpty>
@@ -97,7 +103,7 @@ export function CommandMenu() {
 
 ### Combobox
 
-You can use the `<Command />` component as a combobox. See the [Combobox](/docs/components/combobox) page for more information.
+See [Combobox](./combobox) for an example that uses `Command` to filter options.
 
 ## Standalone installation
 
