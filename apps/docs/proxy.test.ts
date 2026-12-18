@@ -3,10 +3,19 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { proxy } from './proxy'
 
-// The real manifest is generated at build time by a content script; mocking
-// it here decouples this test from that build step.
+// The real manifests are generated at build time by content scripts; mocking
+// them here decouples this test from those build steps.
 vi.mock('~/public/markdown/manifest.json', () => ({
   default: ['auth'],
+}))
+
+vi.mock('~/public/reference-sections.json', () => ({
+  default: {
+    'javascript-v2': ['introduction', 'select', 'file-buckets-listv2'],
+    'javascript-v1': ['introduction', 'select'],
+    cli: ['supabase-init'],
+    'self-hosting-auth': ['introduction'],
+  },
 }))
 
 // BASE_PATH defaults to '/docs' when NEXT_PUBLIC_BASE_PATH is unset, so test
@@ -209,13 +218,16 @@ describe('docs proxy — reference paths', () => {
     expect(api).toContain('<https://supabase.com/llms/api.txt>')
   })
 
-  it('preserves the original reference path when rewriting browser requests', () => {
-    const req = makeRequest('/docs/reference/cli/does-not-exist-xyz')
-    const response = proxy(req)
+  it('rewrites a known CLI section to the CLI root', () => {
+    const response = proxy(makeRequest('/docs/reference/cli/supabase-init'))
     expect(response.headers.get(REWRITE_HEADER)).toBe('https://supabase.com/docs/reference/cli')
-    expect(response.headers.get('x-middleware-request-x-reference-original-path')).toBe(
-      '/docs/reference/cli/does-not-exist-xyz'
-    )
+    expect(response.headers.get('x-middleware-request-x-reference-original-path')).toBeNull()
+  })
+
+  it('falls through for an unknown CLI section', () => {
+    expect(
+      proxy(makeRequest('/docs/reference/cli/does-not-exist-xyz')).headers.get(REWRITE_HEADER)
+    ).toBeNull()
   })
 
   it('sends the Kotlin root to the crawler renderer for bots', () => {
@@ -226,17 +238,54 @@ describe('docs proxy — reference paths', () => {
     ).toBe('https://supabase.com/docs/api/crawlers')
   })
 
-  it('rewrites versioned SDK sections to the generated root while preserving the requested path', () => {
-    for (const path of [
-      '/docs/reference/javascript/v2/select',
-      '/docs/reference/javascript/v1/select',
-    ]) {
+  it('rewrites known versioned and versionless SDK sections to the generated root', () => {
+    for (const [path, expected] of [
+      ['/docs/reference/javascript/v2/select', 'https://supabase.com/docs/reference/javascript/v2'],
+      ['/docs/reference/javascript/v1/select', 'https://supabase.com/docs/reference/javascript/v1'],
+      ['/docs/reference/javascript/select', 'https://supabase.com/docs/reference/javascript'],
+    ] as const) {
       const response = proxy(makeRequest(path))
 
-      expect(response.headers.get(REWRITE_HEADER)).toBe(
-        'https://supabase.com/docs/reference/javascript'
+      expect(response.headers.get(REWRITE_HEADER)).toBe(expected)
+      expect(response.headers.get('x-middleware-request-x-reference-original-path')).toBeNull()
+    }
+  })
+
+  it('falls through for unknown SDK sections and unsupported versions', () => {
+    for (const path of [
+      '/docs/reference/javascript/v2/does-not-exist-xyz',
+      '/docs/reference/javascript/does-not-exist-xyz',
+      '/docs/reference/javascript/v99/select',
+      '/docs/reference/javascript/v99',
+    ]) {
+      expect(proxy(makeRequest(path)).headers.get(REWRITE_HEADER)).toBeNull()
+    }
+  })
+
+  it('rewrites known self-hosting sections and falls through for unknown ones', () => {
+    expect(
+      proxy(makeRequest('/docs/reference/self-hosting-auth/introduction')).headers.get(
+        REWRITE_HEADER
       )
-      expect(response.headers.get('x-middleware-request-x-reference-original-path')).toBe(path)
+    ).toBe('https://supabase.com/docs/reference/self-hosting-auth')
+    expect(
+      proxy(makeRequest('/docs/reference/self-hosting-auth/does-not-exist-xyz')).headers.get(
+        REWRITE_HEADER
+      )
+    ).toBeNull()
+  })
+
+  it('keeps rewriting reference roots', () => {
+    for (const [path, expected] of [
+      ['/docs/reference/cli', 'https://supabase.com/docs/reference/cli'],
+      ['/docs/reference/javascript', 'https://supabase.com/docs/reference/javascript'],
+      ['/docs/reference/javascript/v2', 'https://supabase.com/docs/reference/javascript/v2'],
+      [
+        '/docs/reference/self-hosting-auth',
+        'https://supabase.com/docs/reference/self-hosting-auth',
+      ],
+    ] as const) {
+      expect(proxy(makeRequest(path)).headers.get(REWRITE_HEADER)).toBe(expected)
     }
   })
 })

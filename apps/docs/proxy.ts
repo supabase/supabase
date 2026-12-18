@@ -1,8 +1,9 @@
-import { clientSdkIds } from '~/content/navigation.references'
+import { clientSdkIds, REFERENCES } from '~/content/navigation.references'
 import { IA_NAV_FLAG, iaNavRoutePrefix, isIaNavVariant } from '~/features/IaNav/constants'
 import { BASE_PATH, PROD_URL } from '~/lib/constants'
 import { MARKDOWN_CONTENT_TYPE } from '~/lib/md-alternates'
 import MARKDOWN_SLUGS from '~/public/markdown/manifest.json'
+import REFERENCE_SECTIONS from '~/public/reference-sections.json'
 import { LLMS_TXT_URL } from 'common/markdown-affordance'
 import { negotiateMarkdown } from 'common/markdown-negotiation'
 import { isbot } from 'isbot'
@@ -12,8 +13,16 @@ const REFERENCE_PATH = `${BASE_PATH ?? ''}/reference`
 const GUIDES_PATH = `${BASE_PATH ?? ''}/guides`
 const GUIDES_MARKDOWN_SLUGS = new Set(MARKDOWN_SLUGS)
 const REFERENCE_MARKDOWN_LIBS = new Set([...clientSdkIds, 'cli', 'api'])
-const REFERENCE_ORIGINAL_PATH_HEADER = 'x-reference-original-path'
 const LLMS_FILE_NAMES: Record<string, string> = { javascript: 'js' }
+const REFERENCE_SECTIONS_BY_KEY = new Map(
+  Object.entries(REFERENCE_SECTIONS).map(([key, slugs]) => [key, new Set(slugs)])
+)
+
+function isValidReferenceSection(key: string, section: string | undefined) {
+  const slugs = REFERENCE_SECTIONS_BY_KEY.get(key)
+  if (!slugs) return false
+  return !section || slugs.has(section)
+}
 
 function markdownUrl(section: string, lib: string | undefined) {
   if (section !== 'reference' || !lib || !REFERENCE_MARKDOWN_LIBS.has(lib)) {
@@ -42,13 +51,6 @@ There is no markdown version of \`${BASE_PATH}/${relativePath}\`.
       'X-Content-Type-Options': 'nosniff',
     },
   })
-}
-
-function rewriteReference(url: URL, request: NextRequest) {
-  const requestHeaders = new Headers(request.headers)
-  const pathname = new URL(request.url).pathname
-  requestHeaders.set(REFERENCE_ORIGINAL_PATH_HEADER, pathname)
-  return NextResponse.rewrite(url, { request: { headers: requestHeaders } })
 }
 
 function forcedVariantRewrite(url: URL, path: string) {
@@ -123,11 +125,16 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  const [, lib, maybeVersion] = pathname.replace(REFERENCE_PATH, '').split('/')
+  const [, lib, maybeVersion, ...slug] = pathname.replace(REFERENCE_PATH, '').split('/')
 
   if (lib === 'cli') {
+    // Unknown sections fall through to the catch-all route, which 404s because
+    // `dynamicParams = false` only pre-renders known reference roots.
+    if (!isValidReferenceSection('cli', maybeVersion)) {
+      return NextResponse.next()
+    }
     const rewritePath = [REFERENCE_PATH, 'cli'].join('/')
-    return rewriteReference(new URL(rewritePath, request.url), request)
+    return NextResponse.rewrite(new URL(rewritePath, request.url))
   }
 
   // Spike (DOCS-1268): only the bare /reference/api needs normalizing now.
@@ -135,18 +142,36 @@ export function proxy(request: NextRequest) {
   // collapse it back to the monolith.
   if (lib === 'api' && !maybeVersion) {
     const rewritePath = [REFERENCE_PATH, 'api'].join('/')
-    return rewriteReference(new URL(rewritePath, request.url), request)
+    return NextResponse.rewrite(new URL(rewritePath, request.url))
   }
 
   if (lib?.startsWith('self-hosting-')) {
+    if (!isValidReferenceSection(lib, maybeVersion)) {
+      return NextResponse.next()
+    }
     const rewritePath = [REFERENCE_PATH, lib].join('/')
-    return rewriteReference(new URL(rewritePath, request.url), request)
+    return NextResponse.rewrite(new URL(rewritePath, request.url))
   }
 
   if (clientSdkIds.includes(lib)) {
-    // The catch-all route pre-renders SDK roots only; the rewrite helper preserves the requested path for validation.
-    const rewritePath = [REFERENCE_PATH, lib].join('/')
-    return rewriteReference(new URL(rewritePath, request.url), request)
+    const hasVersion = /^v\d+$/.test(maybeVersion)
+    const version = hasVersion ? maybeVersion : REFERENCES[lib].versions[0]
+    const section = hasVersion
+      ? slug[0] === 'crawlers'
+        ? slug[1]
+        : slug[0]
+      : maybeVersion === 'crawlers'
+        ? slug[0]
+        : maybeVersion
+
+    if (!isValidReferenceSection(`${lib}-${version}`, section)) {
+      return NextResponse.next()
+    }
+
+    const rewritePath = [REFERENCE_PATH, lib, hasVersion ? maybeVersion : null]
+      .filter(Boolean)
+      .join('/')
+    return NextResponse.rewrite(new URL(rewritePath, request.url))
   }
 
   return NextResponse.next()

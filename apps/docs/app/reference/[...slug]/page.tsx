@@ -1,4 +1,3 @@
-import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 
 import { REFERENCES } from '~/content/navigation.references'
@@ -16,12 +15,7 @@ import {
 export const dynamicParams = false
 
 export default async function ReferencePage(props: { params: Promise<{ slug: Array<string> }> }) {
-  const params = await props.params
-
-  const originalPath = (await headers()).get('x-reference-original-path')
-  const slug = originalPath
-    ? (originalPath.split('/reference/')[1]?.split('/').filter(Boolean) ?? params.slug)
-    : params.slug
+  const { slug } = await props.params
 
   if (!slug[0] || !Object.keys(REFERENCES).includes(slug[0].replaceAll('-', '_'))) {
     notFound()

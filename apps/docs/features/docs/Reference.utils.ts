@@ -78,26 +78,9 @@ export function parseReferencePath(slug: Array<string>) {
   }
 }
 
-async function generateStaticParamsForSdkVersion(sdkId: string, version: string) {
-  const flattenedSections = await getFlattenedSections(sdkId, version)
-
-  return (flattenedSections || [])
-    .filter((section) => section.type !== 'category' && !!section.slug)
-    .map((section) => ({
-      slug: [
-        sdkId,
-        version === REFERENCES[sdkId].versions[0] ? null : version,
-        'crawlers',
-        section.slug,
-      ].filter(Boolean),
-    }))
-}
-
 // Spike (DOCS-1268): one static page per Management API endpoint, in addition
-// to the existing bare `/reference/api` monolith. Deliberately does not reuse
-// generateStaticParamsForSdkVersion's output shape — that function bakes in a
-// 'crawlers' path segment for a separate crawler-only mechanism unrelated to
-// these human-facing per-operation URLs.
+// to the existing bare `/reference/api` monolith. Uses its own output shape
+// rather than the SDK static params, which only emit reference roots.
 async function generateStaticParamsForApi() {
   const flattenedSections = await getFlattenedSections('api', 'latest')
 
