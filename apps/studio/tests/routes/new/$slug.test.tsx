@@ -254,8 +254,8 @@ function mockWizardEndpoints(
       ...(overrides.organizations?.[0] ?? mockOrg()),
       created_at: '2026-01-01T00:00:00Z',
       has_oriole_project: false,
+      organization_contacts: { security: null, abuse: null },
       is_trusted_partner: false,
-      organization_contacts: { abuse: null, security: null },
     },
   })
   mockPermissions(overrides.permissions ?? ADMIN_PERMISSIONS)
