@@ -69,7 +69,7 @@ The `supabase stack` commands exist only when the `experimental.stack` setting i
    In a directory without a config file, set the environment variable instead:
 
    ```bash
-   export SUPABASE_EXPERIMENTAL_STACK=1
+   export SUPABASE_EXPERIMENTAL_STACK_ENABLED=1
    ```
 
 2. Confirm that the commands are available:
@@ -84,7 +84,7 @@ With the setting on, `supabase start`, `supabase status`, and `supabase stop` ru
 
 The setting also routes the local targets of the `db`, `migration`, `test`, `gen`, `inspect`, `pull`, `storage`, `seed`, and `services` commands, and `functions serve`, to the stack.
 
-The environment variable takes precedence over the config file. Set `SUPABASE_EXPERIMENTAL_STACK=0` to use the default commands for one session without editing the file.
+The environment variable takes precedence over the config file. Set `SUPABASE_EXPERIMENTAL_STACK_ENABLED=0` to use the default commands for one session without editing the file.
 
 ## Remove fixed ports from the config file [#remove-fixed-ports-from-configtoml]
 
@@ -93,7 +93,7 @@ The environment variable takes precedence over the config file. Set `SUPABASE_EX
 For a new app, run `init` with the setting turned on. The CLI sets `stack` to `true` under `experimental` in `config.jsonc` and leaves the port keys out:
 
 ```bash
-SUPABASE_EXPERIMENTAL_STACK=1 supabase init
+SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 supabase init
 ```
 
 For an app that already has a config file, remove the port lines from each app that you want to run in parallel:
