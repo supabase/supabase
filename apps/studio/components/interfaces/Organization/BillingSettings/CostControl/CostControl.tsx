@@ -1,19 +1,22 @@
+import { Link } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Image from 'next/image'
-import Link from 'next/link'
 import { Alert, AlertTitle, Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
+import {
+  PageSection,
+  PageSectionContent,
+  PageSectionDescription,
+  PageSectionMeta,
+  PageSectionSummary,
+  PageSectionTitle,
+} from 'ui-patterns/PageSection'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { ProjectUpdateDisabledTooltip } from '../ProjectUpdateDisabledTooltip'
+import { useOrgSettingsPanel } from '../useOrgSettingsPanel'
 import { SpendCapSidePanel } from './SpendCapSidePanel'
-import {
-  ScaffoldSection,
-  ScaffoldSectionContent,
-  ScaffoldSectionDetail,
-} from '@/components/layouts/Scaffold'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { NoPermission } from '@/components/ui/NoPermission'
@@ -24,12 +27,11 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { BASE_PATH, DOCS_URL } from '@/lib/constants'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
-import { useOrgSettingsPageStateSnapshot } from '@/state/organization-settings'
 
 export const CostControl = () => {
   const { slug } = useParams()
   const { resolvedTheme } = useTheme()
-  const snap = useOrgSettingsPageStateSnapshot()
+  const { setPanel } = useOrgSettingsPanel()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
 
   const projectUpdateDisabled = useFlag('disableProjectCreationAndUpdate')
@@ -56,34 +58,31 @@ export const CostControl = () => {
 
   return (
     <>
-      <ScaffoldSection>
-        <ScaffoldSectionDetail>
-          <div className="sticky space-y-6 top-12">
-            <div className="space-y-2">
-              <p className="text-foreground text-base m-0">Cost Control</p>
-              <p className="text-sm text-foreground-light m-0">
+      <PageSection orientation="horizontal">
+        <PageSectionMeta>
+          <PageSectionSummary className="gap-6">
+            <div className="flex flex-col gap-1">
+              <PageSectionTitle>Cost Control</PageSectionTitle>
+              <PageSectionDescription>
                 Allow scaling beyond your plan's{' '}
                 <InlineLink href={`/org/${slug}/usage`}>included quota</InlineLink>.
-              </p>
+              </PageSectionDescription>
             </div>
             <div className="space-y-2">
               <p className="text-sm text-foreground-light m-0">More information</p>
-              <div>
-                <Link
-                  href={`${DOCS_URL}/guides/platform/cost-control#spend-cap`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <div className="flex items-center space-x-2 opacity-50 hover:opacity-100 transition">
-                    <p className="text-sm m-0">Spend cap</p>
-                    <ExternalLinkIcon size={16} strokeWidth={1.5} />
-                  </div>
-                </Link>
-              </div>
+              <a
+                href={`${DOCS_URL}/guides/platform/cost-control#spend-cap`}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="flex items-center space-x-2 opacity-50 hover:opacity-100 transition"
+              >
+                <span className="text-sm">Spend cap</span>
+                <ExternalLinkIcon size={16} strokeWidth={1.5} />
+              </a>
             </div>
-          </div>
-        </ScaffoldSectionDetail>
-        <ScaffoldSectionContent>
+          </PageSectionSummary>
+        </PageSectionMeta>
+        <PageSectionContent className="flex flex-col gap-6">
           {isPermissionsLoaded && !canReadSubscriptions ? (
             <NoPermission resourceText="update this organization's cost control" />
           ) : (
@@ -125,15 +124,19 @@ export const CostControl = () => {
                         } plan`}
                         description={
                           <>
-                            {currentPlan?.name || ''} plan requires you to have spend cap off at all
-                            times. Your projects will never become unresponsive. Only when your{' '}
+                            {currentPlan?.name || ''}{' '}
+                            <span>
+                              plan requires you to have spend cap off at all times. Your projects
+                              will never become unresponsive. Only when your
+                            </span>{' '}
                             <Link
-                              href={`/org/${slug}/usage`}
+                              to="/org/$slug/usage"
+                              params={{ slug: slug ?? '_' }}
                               className="text-green-900 transition hover:text-green-1000"
                             >
                               included usage
                             </Link>{' '}
-                            is exceeded will you be charged for any additional usage.
+                            <span>is exceeded will you be charged for any additional usage.</span>
                           </>
                         }
                       />
@@ -148,8 +151,9 @@ export const CostControl = () => {
                   <div className="flex flex-col md:flex-row gap-6">
                     <div>
                       <div className="rounded-md bg-surface-200 w-[160px] h-[96px] shadow-sm">
-                        <Image
-                          alt="Spend Cap"
+                        <img
+                          alt=""
+                          aria-hidden="true"
                           width={160}
                           height={96}
                           src={
@@ -166,7 +170,8 @@ export const CostControl = () => {
                     </div>
                     <div>
                       <p className="mb-1">
-                        Spend cap is {isUsageBillingEnabled ? 'disabled' : 'enabled'}
+                        Spend cap is{' '}
+                        {isUsageBillingEnabled ? <span>disabled</span> : <span>enabled</span>}
                       </p>
                       <p className="text-sm text-foreground-light">
                         {isUsageBillingEnabled ? (
@@ -183,7 +188,7 @@ export const CostControl = () => {
                         <Button
                           className="mt-4 pointer-events-auto"
                           disabled={!canChangeTier}
-                          onClick={() => snap.setPanelKey('costControl')}
+                          onClick={() => setPanel('costControl')}
                         >
                           Change spend cap
                         </Button>
@@ -194,8 +199,8 @@ export const CostControl = () => {
               )}
             </>
           )}
-        </ScaffoldSectionContent>
-      </ScaffoldSection>
+        </PageSectionContent>
+      </PageSection>
       <SpendCapSidePanel />
     </>
   )

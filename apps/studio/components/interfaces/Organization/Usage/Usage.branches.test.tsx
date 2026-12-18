@@ -1,3 +1,4 @@
+import { createRootRoute, createRoute } from '@tanstack/react-router'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { platformComponents as components } from 'api-types'
@@ -7,13 +8,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Usage } from './Usage'
 import type { Branch } from '@/data/branches/branches-query'
-import { FGA_PERMISSIONS } from '@/hooks/misc/useCheckPermissionsV2'
 import { createMockOrganizationResponse, createMockProject } from '@/tests/helpers'
 import { createTestBranch } from '@/tests/lib/branch-test-utils'
-import { customRender } from '@/tests/lib/custom-render'
+import { createTestRouter, customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+import { mockPermissions } from '@/tests/lib/msw-permissions'
+import { ALL_FGA_PERMISSIONS, allPermissionsFor } from '@/tests/lib/permissions-fixtures'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
-import { routerMock } from '@/tests/lib/route-mock'
 
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
@@ -23,11 +24,6 @@ vi.mock('common', async (importOriginal) => ({
 vi.mock('@/lib/constants', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/constants')>()),
   IS_PLATFORM: true,
-}))
-
-vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => routerMock.pathname,
 }))
 
 const parent = createMockProject({ ref: 'parent-ref', name: 'Parent project' })
@@ -57,11 +53,18 @@ function renderUsage(branchRef: string | null = branch.project_ref, projectRef =
   const onUrlUpdate = vi.fn<(event: UrlUpdateEvent) => void>()
   const searchParams: Record<string, string> = { projectRef }
   if (branchRef !== null) searchParams.branchRef = branchRef
-  routerMock.setCurrentUrl({
-    pathname: '/org/test-org/usage',
-    query: { slug: 'test-org', ...searchParams },
+  const rootRoute = createRootRoute()
+  const usageRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/org/$slug/usage',
   })
+  const query = new URLSearchParams(searchParams).toString()
+  const router = createTestRouter(
+    `/org/test-org/usage${query ? `?${query}` : ''}`,
+    rootRoute.addChildren([usageRoute])
+  )
   customRender(<Usage />, {
+    router,
     profileContext: createMockProfileContext(),
     nuqs: { searchParams, hasMemory: true, onUrlUpdate },
   })
@@ -141,21 +144,7 @@ describe('Usage branch URLs', () => {
           createMockOrganizationResponse({ slug: 'test-org' }),
         ]),
     })
-    addAPIMock({
-      method: 'get',
-      path: '/platform/profile/permissions/v2',
-      response: () =>
-        HttpResponse.json<components['schemas']['UserPermissionsResponse_Output']>({
-          organizations: [
-            {
-              slug: 'test-org',
-              role: 'owner',
-              permissions: [FGA_PERMISSIONS.ORGANIZATION.BILLING_READ],
-              projects: [],
-            },
-          ],
-        }),
-    })
+    mockPermissions(allPermissionsFor(['test-org']))
     addAPIMock({
       method: 'get',
       path: '/platform/organizations/:slug/billing/subscription',
@@ -190,13 +179,8 @@ describe('Usage branch URLs', () => {
           pagination: { count: 0, limit: 96, offset: 0 },
         }),
     })
-    addAPIMock({
-      method: 'get',
-      path: '/platform/profile/permissions/v2',
-      response: () =>
-        HttpResponse.json<components['schemas']['UserPermissionsResponse_Output']>({
-          organizations: [{ slug: 'test-org', role: 'readonly', permissions: [], projects: [] }],
-        }),
+    mockPermissions({
+      organizations: [{ slug: 'test-org', role: 'readonly', permissions: [], projects: [] }],
     })
     const subscriptionRequested = vi.fn()
     addAPIMock({
@@ -412,6 +396,29 @@ describe('Usage branch URLs', () => {
     expect(await screen.findByText('Free Plan')).toBeInTheDocument()
     expect(screen.queryByRole('status', { name: 'Loading branch usage' })).not.toBeInTheDocument()
     expect(screen.queryByText('Branch unavailable')).not.toBeInTheDocument()
+    expect(screen.queryByText('Usage Summary')).not.toBeInTheDocument()
+    expect(requests).toEqual({ usage: [], daily: [] })
+  })
+
+  it('blocks branch usage without falling back to the parent when branch access is denied', async () => {
+    const requests = captureUsageRequests()
+    mockPermissions({
+      organizations: [
+        {
+          slug: 'test-org',
+          role: 'owner',
+          permissions: ALL_FGA_PERMISSIONS.filter(
+            (permission) => !permission.startsWith('branching_')
+          ),
+          projects: [],
+        },
+      ],
+    })
+    renderUsage()
+
+    expect(
+      await screen.findByText(/additional permissions to view this branch's usage/)
+    ).toBeVisible()
     expect(screen.queryByText('Usage Summary')).not.toBeInTheDocument()
     expect(requests).toEqual({ usage: [], daily: [] })
   })

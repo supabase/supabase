@@ -1,4 +1,4 @@
-import { useRouter } from 'next/router'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Card, CardContent, cn, TextArea } from 'ui'
@@ -10,6 +10,7 @@ import { LogicalBackupCliInstructions } from '@/components/layouts/ProjectLayout
 import { InlineLink } from '@/components/ui/InlineLink'
 import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
 import { useSendDowngradeFeedbackMutation } from '@/data/feedback/exit-survey-send'
+import type { Organization } from '@/data/organizations/organizations-query'
 import type { OrgProject } from '@/data/projects/org-projects-infinite-query'
 import { useProjectDeleteMutation } from '@/data/projects/project-delete-mutation'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
@@ -17,7 +18,6 @@ import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganizat
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
-import type { Organization } from '@/types'
 
 export const DeleteProjectModal = ({
   visible,
@@ -30,6 +30,7 @@ export const DeleteProjectModal = ({
   project?: OrgProject
   organization?: Organization
 }) => {
+  const navigate = useNavigate()
   const router = useRouter()
   const { data: projectFromQuery } = useSelectedProjectQuery()
   const { data: organizationFromQuery } = useSelectedOrganizationQuery()
@@ -70,12 +71,13 @@ export const DeleteProjectModal = ({
     onSuccess: async () => {
       toast.success(`Successfully deleted ${project?.name}`)
 
-      // Only redirect if still viewing the deleted project
-      if (router.asPath.startsWith(`/project/${projectRef}`)) {
+      // Only redirect if still viewing the deleted project. The modal may have unmounted since
+      // the deletion started, so read the live location rather than one from the last render.
+      if (router.state.location.pathname.startsWith(`/project/${projectRef}`)) {
         if (lastVisitedOrganization) {
-          router.push(`/org/${lastVisitedOrganization}`)
+          navigate({ to: '/org/$slug', params: { slug: lastVisitedOrganization } })
         } else {
-          router.push('/organizations')
+          navigate({ to: '/organizations' })
         }
       }
     },
@@ -134,11 +136,11 @@ export const DeleteProjectModal = ({
             {shouldShowExitSurvey
               ? 'All project data will be lost, and cannot be undone. '
               : `This will permanently delete the ${project?.name} project and all of its data. `}
-            Read the{' '}
+            <span>Read the</span>{' '}
             <InlineLink href={`${DOCS_URL}/guides/platform/delete-project`}>
               documentation
             </InlineLink>{' '}
-            for prerequisites, implications, and recovery information.
+            <span>for prerequisites, implications, and recovery information.</span>
           </>
         ),
       }}

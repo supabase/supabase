@@ -62,9 +62,7 @@ export const PoolingModesModal = () => {
         </DialogHeader>
         <DialogSectionSeparator />
         <DialogSection>
-          <Markdown
-            className="max-w-full [&>h3]:text-sm"
-            content={`
+          <Markdown className="max-w-full [&>h3]:text-sm">{`
 Each pooling mode handles connections differently.
 
 ### Transaction mode
@@ -79,8 +77,7 @@ This mode is similar to connecting to your database directly. There is full supp
      ? 'You can use the session mode connection string (port 5432) and transaction mode connection string (port 6543) in your application.'
      : 'To get the best of both worlds, as a starting point, we recommend using session mode just when you need support for prepared statements and transaction mode in other cases.'
  }
-`}
-          />
+`}</Markdown>
         </DialogSection>
         {primaryConfig?.pool_mode === 'session' && (
           <div className="px-6">

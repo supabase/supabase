@@ -2,9 +2,7 @@
 
 import 'react-data-grid/lib/styles.css'
 import '@/styles/code.css'
-// Vite-only: defines @font-face for the custom fonts. The Next pipeline
-// (pages/_app.tsx) loads these via next/font instead, so this import has no
-// counterpart there — but dropping it under Vite makes the browser fall back
+// Defines @font-face for the custom fonts; without it the browser falls back
 // to system fonts.
 import '@/styles/fonts.css'
 import '@/styles/graphiql-base.css'
@@ -24,12 +22,13 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import type { QueryClient } from '@tanstack/react-query'
 import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools'
 import {
-  ClientOnly,
   createRootRouteWithContext,
   HeadContent,
   Outlet,
   redirect,
   Scripts,
+  useHydrated,
+  useLocation,
   type AnyRouter,
   type ErrorComponentProps,
 } from '@tanstack/react-router'
@@ -49,36 +48,43 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
 import { DevToolbar, DevToolbarProvider, DevToolbarTrigger, type ExtraTab } from 'dev-tools'
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  type ComponentProps,
-  type ErrorInfo,
-  type ReactNode,
-} from 'react'
+import { lazy, Suspense, useCallback, useEffect, type ComponentProps, type ReactNode } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import { TooltipProvider } from 'ui'
 import { TimestampInfoProvider } from 'ui-patterns/TimestampInfo'
+import { z } from 'zod'
 
+import { RecoveryReminderController } from '@/components/interfaces/Account/RecoveryReminderController'
 import { AppearanceSettingsProvider } from '@/components/interfaces/App/AppearanceSettingsProvider'
 import { StudioCommandMenu } from '@/components/interfaces/App/CommandMenu'
 import { StudioCommandProvider as CommandProvider } from '@/components/interfaces/App/CommandMenu/StudioCommandProvider'
 import { FeaturePreviewContextProvider } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { FeaturePreviewModal } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewModal'
+import { HashScrollController } from '@/components/interfaces/App/HashScrollController'
 import { IndirectTaxDeclarationModal } from '@/components/interfaces/App/IndirectTaxDeclarationModal'
 import { MonacoThemeProvider } from '@/components/interfaces/App/MonacoThemeProvider'
+import { NotFoundPage } from '@/components/interfaces/App/NotFoundPage'
 import { RouteValidationWrapper } from '@/components/interfaces/App/RouteValidationWrapper'
+import { ServerErrorPage } from '@/components/interfaces/App/ServerErrorPage'
 import { ShellFallback } from '@/components/interfaces/App/ShellFallback'
+import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
 import { MainScrollContainerProvider } from '@/components/layouts/MainScrollContainerContext'
+import { SIDEBAR_KEY_VALUES } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { BannerStackProvider } from '@/components/ui/BannerStack/BannerStackProvider'
+import {
+  errorBoundaryHandler,
+  reportGlobalCrashMetric,
+} from '@/components/ui/ErrorBoundary/globalErrorBoundaryHandler'
 import { GlobalErrorBoundaryState } from '@/components/ui/ErrorBoundary/GlobalErrorBoundaryState'
+import { useChunkLoadReload } from '@/components/ui/ErrorBoundary/useChunkLoadReload'
 import { GlobalShortcuts } from '@/components/ui/GlobalShortcuts/GlobalShortcuts'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
+import { usePageviewMetric } from '@/hooks/misc/usePageviewMetric'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedOrganizationCreatedAtQuery } from '@/hooks/misc/useSelectedOrganizationCreatedAt'
 import { AuthProvider } from '@/lib/auth'
+import { isChunkLoadError } from '@/lib/chunk-load-error'
 import { getCLIFaviconRoute } from '@/lib/cli-favicon'
 import { toUnixSecondsString } from '@/lib/configcat-attributes'
 import { configureMonacoLoader } from '@/lib/configure-monaco-loader'
@@ -88,12 +94,13 @@ import { splitInternalUrl } from '@/lib/internal-url'
 // Custom adapter instead of `nuqs/adapters/tanstack-router` — the stock one
 // injects a trailing slash before the query on every nuqs write (see module).
 import { NuqsAdapter } from '@/lib/nuqs-tanstack-adapter'
+import { isPrerenderedRoute } from '@/lib/prerendered-routes'
 import { ProfileProvider } from '@/lib/profile'
+import { searchBoolean, searchEnum, searchString } from '@/lib/search-params'
 import { Telemetry } from '@/lib/telemetry'
+import { MutationTelemetry } from '@/lib/telemetry/mutation-telemetry'
 import { ToastErrorTracker } from '@/lib/toast-errors'
 import { Toaster } from '@/lib/toaster'
-import Error404 from '@/pages/404'
-import Error500 from '@/pages/500'
 import { matchRedirect } from '@/redirects.shared'
 import { AiAssistantStateContextProvider } from '@/state/ai-assistant-state'
 
@@ -113,6 +120,7 @@ const FeatureFlagProviderWithOrgContext = ({
 }: ComponentProps<typeof FeatureFlagProvider>) => {
   const { data: selectedOrganization } = useSelectedOrganizationQuery({ enabled: IS_PLATFORM })
   const { data: organizationCreatedAt } = useSelectedOrganizationCreatedAtQuery()
+  const projectRef = useOptionalProjectRef()
   const cloudProvider = useDefaultProvider()
 
   const getConfigCatFlags = useCallback(
@@ -138,6 +146,7 @@ const FeatureFlagProviderWithOrgContext = ({
       {...props}
       getConfigCatFlags={getConfigCatFlags}
       organizationSlug={selectedOrganization?.slug ?? undefined}
+      projectRef={projectRef}
     >
       {children}
     </FeatureFlagProvider>
@@ -155,7 +164,7 @@ const IS_NON_PROD_ENV =
   process.env.NEXT_PUBLIC_ENVIRONMENT === 'local' ||
   process.env.NEXT_PUBLIC_ENVIRONMENT === 'staging'
 
-// Mirrors the `MAINTENANCE_MODE` reads in `next.config.ts` and `vercel.ts`.
+// Mirrors the `MAINTENANCE_MODE` read in `vercel.ts`.
 // The var is unprefixed, so vite.config.ts inlines it explicitly (see the
 // define there) rather than it arriving via the NEXT_PUBLIC_ sweep — that
 // keeps the toggle a single build-time env var across all three runtimes.
@@ -180,8 +189,23 @@ const ProjectStatusTab = IS_DEV_TOOLBAR_ENABLED
     )
   : () => null
 
+const MetricsTab = IS_DEV_TOOLBAR_ENABLED
+  ? lazy(() =>
+      import('@/components/ui/DevToolbar/MetricsTab').then((m) => ({ default: m.MetricsTab }))
+    )
+  : () => null
+
 const devToolbarExtraTabs: ExtraTab[] = IS_DEV_TOOLBAR_ENABLED
   ? [
+      {
+        id: 'metrics',
+        label: 'Metrics',
+        content: (
+          <Suspense fallback={null}>
+            <MetricsTab />
+          </Suspense>
+        ),
+      },
       {
         id: 'warnings',
         label: 'Warnings',
@@ -249,21 +273,8 @@ function DynamicTitle() {
   return <title>{appTitle}</title>
 }
 
-const errorBoundaryHandler = (error: Error, _info: ErrorInfo) => {
-  Sentry.withScope(function (scope) {
-    scope.setTag('globalErrorBoundary', true)
-    const eventId = Sentry.captureException(error)
-    // Attach the Sentry event ID to the error object so it can be accessed by the error boundary
-    if (eventId && error && typeof error === 'object') {
-      ;(error as Error & { sentryId?: string }).sentryId = eventId
-    }
-  })
-
-  console.error(error.stack)
-}
-
 function NotFound() {
-  return <Error404 />
+  return <NotFoundPage />
 }
 
 function ErrorBoundaryRoute({ error }: ErrorComponentProps) {
@@ -271,22 +282,51 @@ function ErrorBoundaryRoute({ error }: ErrorComponentProps) {
   // `react-error-boundary`) — TanStack's `errorComponent` covers
   // errors thrown during route load/render before the in-tree
   // boundary mounts, so we report from both layers.
+  const { isReloading } = useChunkLoadReload(error)
+
   useEffect(() => {
+    if (isReloading) return
+
     Sentry.withScope((scope) => {
       scope.setTag('routerErrorComponent', true)
+      if (isChunkLoadError(error)) scope.setTag('chunkLoadError', true)
       const eventId = Sentry.captureException(error)
       if (eventId && error && typeof error === 'object') {
         Object.assign(error, { sentryId: eventId })
       }
     })
+    reportGlobalCrashMetric(error)
     console.error(error instanceof Error ? error.stack : error)
-  }, [error])
+  }, [error, isReloading])
 
-  return <Error500 />
+  if (isReloading) return null
+  return <ServerErrorPage />
 }
 
+const rootSearchSchema = z.object({
+  sidebar: searchEnum(SIDEBAR_KEY_VALUES),
+  featurePreviewModal: searchString(),
+  submit_indirect_tax_declaration: searchBoolean(),
+  orgSlug: searchString(),
+  organizationSlug: searchString(),
+  source: searchString(),
+})
+
+type RootSearchOutput = z.output<typeof rootSearchSchema>
+type RootSearchInput = z.input<typeof rootSearchSchema>
+
+// TODO(FE-3191): Replace with `rootSearchSchema` in PR 11 once all routes declare `validateSearch`.
+// Widens only `_input` (not `_output`) so unmigrated PR 4–10 `<Link search>` targets compile
+// while `useSearch({ strict: false })` preserves narrowed output types.
+const rootSearchValidator = rootSearchSchema as unknown as z.ZodType<
+  RootSearchOutput,
+  z.ZodTypeDef,
+  RootSearchInput & Record<string, unknown>
+>
+
 export const Route = createRootRouteWithContext<RouterContext>()({
-  // Mirrors the redirect rules in `next.config.ts` / `vercel.ts`. Vercel's
+  validateSearch: rootSearchValidator,
+  // Mirrors the redirect rules in `vercel.ts`. Vercel's
   // edge layer already handles these for the platform deploy; this is the
   // self-hosted (Node-server) fallback and the client-side safety net.
   beforeLoad: ({ location }) => {
@@ -330,55 +370,64 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 function RootComponent() {
+  const location = useLocation()
+  const isHydrated = useHydrated()
   useThemeSandbox()
+  usePageviewMetric()
+  // Until hydration, match the served HTML: a prerendered page, or the SPA shell's fallback.
+  const canRenderPage = isHydrated || (IS_PLATFORM && isPrerenderedRoute(location.pathname))
 
   return (
     <ErrorBoundary FallbackComponent={GlobalErrorBoundaryState} onError={errorBoundaryHandler}>
-      <NuqsAdapter>
-        <AuthProvider>
-          <FeatureFlagProviderWithOrgContext API_URL={API_URL} enabled={IS_PLATFORM}>
-            <ProfileProvider>
-              <TimezoneProvider>
-                <TimestampInfoTimezoneBridge>
-                  <DynamicTitle />
-                  <TooltipProvider>
-                    <RouteValidationWrapper>
-                      <ThemeProvider>
-                        <DevToolbarProvider apiUrl={API_URL}>
-                          <AiAssistantStateContextProvider>
-                            <CommandProvider>
-                              <BannerStackProvider>
-                                <FeaturePreviewContextProvider>
-                                  <MainScrollContainerProvider>
-                                    <ClientOnly fallback={<ShellFallback />}>
-                                      <Outlet />
-                                    </ClientOnly>
-                                  </MainScrollContainerProvider>
-                                  <GlobalShortcuts />
-                                  <StudioCommandMenu />
-                                  <FeaturePreviewModal />
-                                  <IndirectTaxDeclarationModal />
-                                </FeaturePreviewContextProvider>
-                              </BannerStackProvider>
-                              <Toaster />
-                              <ToastErrorTracker />
-                              <MonacoThemeProvider />
-                              <AppearanceSettingsProvider />
-                            </CommandProvider>
-                          </AiAssistantStateContextProvider>
-                          <DevToolbar extraTabs={devToolbarExtraTabs} />
-                          <DevToolbarTrigger />
-                        </DevToolbarProvider>
-                      </ThemeProvider>
-                    </RouteValidationWrapper>
-                  </TooltipProvider>
-                  <Telemetry />
-                </TimestampInfoTimezoneBridge>
-              </TimezoneProvider>
-            </ProfileProvider>
-          </FeatureFlagProviderWithOrgContext>
-        </AuthProvider>
-      </NuqsAdapter>
+      <StudioFrameworkProvider>
+        <NuqsAdapter>
+          <AuthProvider>
+            <FeatureFlagProviderWithOrgContext API_URL={API_URL} enabled={IS_PLATFORM}>
+              <ProfileProvider>
+                <TimezoneProvider>
+                  <TimestampInfoTimezoneBridge>
+                    <DynamicTitle />
+                    <TooltipProvider>
+                      <RouteValidationWrapper>
+                        <ThemeProvider>
+                          <DevToolbarProvider apiUrl={API_URL}>
+                            <AiAssistantStateContextProvider>
+                              <CommandProvider>
+                                <BannerStackProvider>
+                                  <FeaturePreviewContextProvider>
+                                    <MainScrollContainerProvider>
+                                      <HashScrollController />
+                                      <RecoveryReminderController href={location.href}>
+                                        {canRenderPage ? <Outlet /> : <ShellFallback />}
+                                      </RecoveryReminderController>
+                                    </MainScrollContainerProvider>
+                                    <GlobalShortcuts />
+                                    <StudioCommandMenu />
+                                    <FeaturePreviewModal />
+                                    <IndirectTaxDeclarationModal />
+                                  </FeaturePreviewContextProvider>
+                                </BannerStackProvider>
+                                <Toaster />
+                                <ToastErrorTracker />
+                                <MutationTelemetry />
+                                <MonacoThemeProvider />
+                                <AppearanceSettingsProvider />
+                              </CommandProvider>
+                            </AiAssistantStateContextProvider>
+                            <DevToolbar extraTabs={devToolbarExtraTabs} />
+                            <DevToolbarTrigger />
+                          </DevToolbarProvider>
+                        </ThemeProvider>
+                      </RouteValidationWrapper>
+                    </TooltipProvider>
+                    <Telemetry />
+                  </TimestampInfoTimezoneBridge>
+                </TimezoneProvider>
+              </ProfileProvider>
+            </FeatureFlagProviderWithOrgContext>
+          </AuthProvider>
+        </NuqsAdapter>
+      </StudioFrameworkProvider>
       <TelemetryTagManager />
     </ErrorBoundary>
   )
@@ -399,7 +448,8 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
         {children}
         {!isTestEnv && (
           <TanStackDevtools
-            config={{ position: 'bottom-right' }}
+            // Hidden unless the page is loaded with ?tanstack-devtools in the URL.
+            config={{ position: 'bottom-right', requireUrlFlag: true }}
             plugins={[
               {
                 name: 'TanStack Router',

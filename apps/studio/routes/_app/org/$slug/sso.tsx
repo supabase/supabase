@@ -1,7 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
+import {
+  PageHeader,
+  PageHeaderDescription,
+  PageHeaderMeta,
+  PageHeaderSummary,
+  PageHeaderTitle,
+} from 'ui-patterns/PageHeader'
 
+import { SSOConfig } from '@/components/interfaces/Organization/SSO/SSOConfig'
 import { OrganizationSettingsLayout } from '@/components/layouts/ProjectLayout/OrganizationSettingsLayout'
-import OrgSSOPage from '@/pages/org/[slug]/sso'
+import { UnknownInterface } from '@/components/ui/UnknownInterface'
+import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 
 export const Route = createFileRoute('/_app/org/$slug/sso')({
   component: OrgSSO,
@@ -13,7 +22,32 @@ export const Route = createFileRoute('/_app/org/$slug/sso')({
 function OrgSSO() {
   return (
     <OrganizationSettingsLayout>
-      <OrgSSOPage dehydratedState={undefined} />
+      <OrgSSOPage />
     </OrganizationSettingsLayout>
+  )
+}
+
+function OrgSSOPage() {
+  const { slug } = Route.useParams()
+  const showSsoSettings = useIsFeatureEnabled('organization:show_sso_settings')
+
+  if (!showSsoSettings) {
+    return <UnknownInterface urlBack={`/org/${slug}/general`} />
+  }
+
+  return (
+    <>
+      <PageHeader size="small">
+        <PageHeaderMeta>
+          <PageHeaderSummary>
+            <PageHeaderTitle>Single Sign-On</PageHeaderTitle>
+            <PageHeaderDescription>
+              SAML SSO configuration and domain access controls
+            </PageHeaderDescription>
+          </PageHeaderSummary>
+        </PageHeaderMeta>
+      </PageHeader>
+      <SSOConfig />
+    </>
   )
 }

@@ -1,7 +1,16 @@
-import { useParams } from 'common'
-import { parseAsBoolean, useQueryState } from 'nuqs'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef } from 'react'
-import { cn, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from 'ui'
+import {
+  cn,
+  ScrollBar,
+  ScrollRoot,
+  ScrollViewport,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from 'ui'
 
 import type { ConnectMode, ProjectKeys } from './Connect.types'
 import { ConnectConfigSection, ModeSelector } from './ConnectConfigSection'
@@ -15,16 +24,18 @@ import { useConnectSheetParams } from './useConnectSheetParams'
 import { useConnectSheetShortcut } from './useConnectSheetShortcut'
 import { useConnectState } from './useConnectState'
 import { WarehouseTab } from './WarehouseTab'
-import { useAPIKeys } from '@/data/api-keys/api-keys-query'
+import { ApiKeysAccessNote } from '@/components/ui/ApiKeysAccessNote'
+import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
-import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
+import { useProjectRef } from '@/hooks/misc/routeParams'
+import { useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAppStateSnapshot } from '@/state/app-state'
 
 export const ConnectSheet = () => {
   const track = useTrack()
   const prevShowConnect = useRef(false)
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   useConnectSheetShortcut()
 
@@ -33,22 +44,8 @@ export const ConnectSheet = () => {
   const { state, activeFields, resolvedSteps, schema, getFieldOptions, setMode, updateField } =
     useConnectState()
 
-  const [showConnect, setShowConnect] = useQueryState(
-    'showConnect',
-    parseAsBoolean.withDefault(false)
-  )
-  // URL params have no defaults: a `null` value signals "not in URL" so we can
-  // fall back to the user's last-used selections from localStorage.
-  const { params, storedPrefs, setConnectParams, setQueryParams } = useConnectSheetParams()
-  const {
-    connectTab,
-    framework: queryFramework,
-    using: queryUsing,
-    method: queryMethod,
-    type: queryType,
-    mcpClient: queryMcpClient,
-    warehouseQueryEngine: queryWarehouseQueryEngine,
-  } = params
+  const { showConnect, setShowConnect, params, storedPrefs, setConnectParams, setQueryParams } =
+    useConnectSheetParams()
 
   useEffect(() => {
     const justOpened = showConnect && !prevShowConnect.current
@@ -60,15 +57,7 @@ export const ConnectSheet = () => {
     setConnectSheetSource('header_button')
 
     const { mode, fieldUpdates, urlUpdates } = resolveConnectSheetHydration(
-      {
-        connectTab,
-        framework: queryFramework,
-        using: queryUsing,
-        method: queryMethod,
-        type: queryType,
-        mcpClient: queryMcpClient,
-        warehouseQueryEngine: queryWarehouseQueryEngine,
-      },
+      params,
       storedPrefs,
       availableModeIds
     )
@@ -79,13 +68,7 @@ export const ConnectSheet = () => {
   }, [
     showConnect,
     connectSheetSource,
-    connectTab,
-    queryFramework,
-    queryUsing,
-    queryMethod,
-    queryType,
-    queryMcpClient,
-    queryWarehouseQueryEngine,
+    params,
     storedPrefs,
     availableModeIds,
     track,
@@ -95,21 +78,12 @@ export const ConnectSheet = () => {
     setQueryParams,
   ])
 
-  const clearAllQueryParams = () => {
-    setQueryParams(CLEARED_CONNECT_SHEET_QUERY_PARAMS)
-  }
-
-  const handleOpenChange = (sheetOpen: boolean) => {
-    if (!sheetOpen) clearAllQueryParams()
-    setShowConnect(sheetOpen)
-  }
-
   const { data: endpoint = '' } = useProjectApiUrl({ projectRef }, { enabled: showConnect })
 
-  const { can: canReadAPIKeys } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.PROJECT.API_GATEWAY_KEYS_READ
+  const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
+  const { data: apiKeysData } = useQuery(
+    apiKeysQueryOptions({ projectRef, grant: apiKeysGrant.grant }, { select: getKeys })
   )
-  const { data: apiKeysData } = useAPIKeys({ projectRef }, { enabled: canReadAPIKeys })
 
   const projectKeys: ProjectKeys = useMemo(() => {
     const { anonKey, publishableKey } = apiKeysData ?? {}
@@ -127,28 +101,20 @@ export const ConnectSheet = () => {
 
   const handleModeChange = (mode: ConnectMode) => {
     setMode(mode)
-    setConnectParams({
-      connectTab: mode,
-      framework: null,
-      using: null,
-      method: null,
-      type: null,
-      mcpClient: null,
-      warehouseQueryEngine: null,
-    })
+    setConnectParams({ ...CLEARED_CONNECT_SHEET_QUERY_PARAMS, connectTab: mode })
   }
 
   const handleFieldChange = (fieldId: string, value: string | boolean | string[]) => {
     updateField(fieldId, value)
     const str = String(value)
     if (fieldId === 'framework') {
-      setConnectParams({ framework: str, using: null })
+      setConnectParams({ framework: str, using: undefined })
     } else if (fieldId === 'frameworkVariant') {
       setConnectParams({ using: str })
     } else if (fieldId === 'orm') {
       setConnectParams({ framework: str })
     } else if (fieldId === 'connectionMethod') {
-      setConnectParams({ method: str, type: null })
+      setConnectParams({ method: str, type: undefined })
     } else if (fieldId === 'connectionType') {
       setConnectParams({ type: str })
     } else if (fieldId === 'mcpClient') {
@@ -157,7 +123,7 @@ export const ConnectSheet = () => {
   }
 
   return (
-    <Sheet open={showConnect} onOpenChange={handleOpenChange}>
+    <Sheet open={showConnect} onOpenChange={setShowConnect}>
       <SheetContent
         size="lg"
         className="flex w-full min-w-0 flex-col gap-0 space-y-0 p-0 max-w-4xl"
@@ -167,34 +133,53 @@ export const ConnectSheet = () => {
           <SheetDescription>Choose how you want to use Supabase</SheetDescription>
         </SheetHeader>
 
-        <div className="flex min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden divide-y">
-          <div className="p-8">
-            <ModeSelector
-              modes={availableModes}
-              selected={state.mode}
-              onChange={handleModeChange}
-            />
-          </div>
+        <ScrollRoot className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <ScrollViewport className="*:data-[slot=scroll-area-content]:min-w-0!">
+            <div className="flex min-w-0 flex-col divide-y">
+              <div className="p-8">
+                <ModeSelector
+                  modes={availableModes}
+                  selected={state.mode}
+                  onChange={handleModeChange}
+                />
+              </div>
 
-          {state.mode === 'warehouse' ? (
-            <WarehouseTab />
-          ) : (
-            <>
-              {activeFields.length > 0 && (
-                <div className="p-8">
-                  <ConnectConfigSection
-                    state={state}
-                    activeFields={activeFields}
-                    onFieldChange={handleFieldChange}
-                    getFieldOptions={getFieldOptions}
-                  />
-                </div>
+              {/* Only framework snippets embed API keys. The server env tab renders its own note
+                  next to the keys it offers to copy. */}
+              {state.mode === 'framework' && (
+                <ApiKeysAccessNote
+                  grant={apiKeysGrant}
+                  fallback="Replace the placeholders with your own keys."
+                  className="px-8 py-4"
+                />
               )}
 
-              <ConnectStepsSection steps={resolvedSteps} state={state} projectKeys={projectKeys} />
-            </>
-          )}
-        </div>
+              {state.mode === 'warehouse' ? (
+                <WarehouseTab />
+              ) : (
+                <>
+                  {activeFields.length > 0 && (
+                    <div className="p-8">
+                      <ConnectConfigSection
+                        state={state}
+                        activeFields={activeFields}
+                        onFieldChange={handleFieldChange}
+                        getFieldOptions={getFieldOptions}
+                      />
+                    </div>
+                  )}
+
+                  <ConnectStepsSection
+                    steps={resolvedSteps}
+                    state={state}
+                    projectKeys={projectKeys}
+                  />
+                </>
+              )}
+            </div>
+          </ScrollViewport>
+          <ScrollBar />
+        </ScrollRoot>
       </SheetContent>
     </Sheet>
   )

@@ -250,7 +250,12 @@ describe('ComputeAndDiskUsageCharts utils', () => {
           },
           {
             period_start: '2024-01-02T00:00:00Z',
-            values: { pg_database_size: String(GB), disk_fs_size: String(10 * GB) },
+            values: {
+              pg_database_size: String(GB),
+              disk_fs_used_wal: '0',
+              disk_fs_used_system: '0',
+              disk_fs_size: String(10 * GB),
+            },
           },
         ])
       )
@@ -259,21 +264,6 @@ describe('ComputeAndDiskUsageCharts utils', () => {
       expect(result.diskChartData).toHaveLength(1)
       expect(result.diskChartData[0].timestamp).toBe('2024-01-02T00:00:00Z')
       expect(result.computeChartData).toHaveLength(2)
-    })
-
-    test('keeps missing disk IO balance unavailable', () => {
-      const result = buildUsageChartData(
-        buildMultiResponse([{ period_start: '2024-01-01T00:00:00Z', values: {} }])
-      )
-
-      expect(result.computeChartData).toEqual([
-        {
-          timestamp: '2024-01-01T00:00:00Z',
-          maxCpuUsage: 0,
-          ramUsage: 0,
-          diskIoBalance: undefined,
-        },
-      ])
     })
   })
 

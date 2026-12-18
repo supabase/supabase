@@ -12,6 +12,7 @@ import { useCustomDomainActivateMutation } from '@/data/custom-domains/custom-do
 import { useCustomDomainDeleteMutation } from '@/data/custom-domains/custom-domains-delete-mutation'
 import type { CustomDomainResponse } from '@/data/custom-domains/custom-domains-query'
 import { DOCS_URL } from '@/lib/constants'
+import { useTrack } from '@/lib/telemetry/track'
 
 export type CustomDomainActivateProps = {
   projectRef?: string
@@ -19,6 +20,7 @@ export type CustomDomainActivateProps = {
 }
 
 export const CustomDomainActivate = ({ projectRef, customDomain }: CustomDomainActivateProps) => {
+  const track = useTrack()
   const [isActivateConfirmModalVisible, setIsActivateConfirmModalVisible] = useState(false)
 
   const { data: settings } = useProjectSettingsV2Query({ projectRef })
@@ -43,6 +45,7 @@ export const CustomDomainActivate = ({ projectRef, customDomain }: CustomDomainA
 
   const onActivateCustomDomain = async () => {
     if (!projectRef) return console.error('Project ref is required')
+    track('custom_domain_step_submitted', { step: 'activate' })
     checkCNAMERecord(
       { domain: customDomain.hostname },
       { onSuccess: () => activateCustomDomain({ projectRef }) }
@@ -62,7 +65,7 @@ export const CustomDomainActivate = ({ projectRef, customDomain }: CustomDomainA
             <h4 className="text-foreground">Enable your custom domain</h4>
             <p className="text-sm text-foreground-light">
               Set up is almost complete. Press “Activate” below to enable{' '}
-              <code className="text-code-inline">{customDomain.hostname}</code> for this project.
+              <code>{customDomain.hostname}</code> for this project.
             </p>
             <p className="text-sm text-foreground-light">
               We recommend that you schedule a downtime window of 20 - 30 minutes for your
@@ -76,14 +79,12 @@ export const CustomDomainActivate = ({ projectRef, customDomain }: CustomDomainA
               title="Retain your CNAME record for service continuity after activation"
             >
               <p>
-                Your custom domain CNAME record for{' '}
-                <code className="text-code-inline">{customDomain.hostname}</code> should resolve to{' '}
-                {endpoint ? (
-                  <code className="text-code-inline">{endpoint}</code>
-                ) : (
-                  "your project's API URL"
-                )}
-                . If you're using Cloudflare as your DNS provider, disable the proxy option.
+                Your custom domain CNAME record for <code>{customDomain.hostname}</code> should
+                resolve to{' '}
+                {endpoint ? <code>{endpoint}</code> : <span>your project's API URL</span>}
+                <span>
+                  . If you're using Cloudflare as your DNS provider, disable the proxy option.
+                </span>
               </p>
             </Admonition>
           </div>
@@ -122,9 +123,9 @@ export const CustomDomainActivate = ({ projectRef, customDomain }: CustomDomainA
         onConfirm={onActivateCustomDomain}
       >
         <p className="text-sm">
-          Activating <code className="text-code-inline break-normal!">{customDomain.hostname}</code>{' '}
-          will make it visible to users in place of your project’s Supabase domain. The Supabase
-          domain will continue to work too.
+          Activating <code className="break-normal!">{customDomain.hostname}</code> will make it
+          visible to users in place of your project’s Supabase domain. The Supabase domain will
+          continue to work too.
         </p>
       </ConfirmationModal>
     </>

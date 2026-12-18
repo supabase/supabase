@@ -4,14 +4,15 @@ import { toast } from 'sonner'
 import { organizationKeys } from './keys'
 import type { components } from '@/data/api'
 import { handleError, patch } from '@/data/fetchers'
-import type { ResponseError, UseCustomMutationOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomMutationOptions } from '@/types'
 
 export type OrganizationUpdateVariables = {
   slug: string
   name?: string
   billing_email?: string
-  additional_billing_emails?: string[]
-  opt_in_tags?: string[]
+  additional_billing_emails?: components['schemas']['UpdateOrganizationBody']['additional_billing_emails']
+  opt_in_tags?: components['schemas']['UpdateOrganizationBody']['opt_in_tags']
 }
 
 export async function updateOrganization({
@@ -21,12 +22,12 @@ export async function updateOrganization({
   opt_in_tags,
   additional_billing_emails,
 }: OrganizationUpdateVariables) {
-  // @ts-ignore [Joshen] API spec is wrong
-  const payload: components['schemas']['UpdateOrganizationBody'] = {}
-  if (name) payload.name = name
-  if (billing_email) payload.billing_email = billing_email
-  if (opt_in_tags) payload.opt_in_tags = opt_in_tags as any
-  if (additional_billing_emails) payload.additional_billing_emails = additional_billing_emails
+  const payload: components['schemas']['UpdateOrganizationBody'] = {
+    ...(name ? { name } : {}),
+    ...(billing_email ? { billing_email } : {}),
+    ...(opt_in_tags ? { opt_in_tags } : {}),
+    ...(additional_billing_emails ? { additional_billing_emails } : {}),
+  }
 
   const { data, error } = await patch('/platform/organizations/{slug}', {
     params: { path: { slug } },
@@ -44,12 +45,12 @@ export const useOrganizationUpdateMutation = ({
   onError,
   ...options
 }: Omit<
-  UseCustomMutationOptions<OrganizationUpdateData, ResponseError, OrganizationUpdateVariables>,
+  UseCustomMutationOptions<OrganizationUpdateData, StudioError, OrganizationUpdateVariables>,
   'mutationFn'
 > = {}) => {
   const queryClient = useQueryClient()
 
-  return useMutation<OrganizationUpdateData, ResponseError, OrganizationUpdateVariables>({
+  return useMutation<OrganizationUpdateData, StudioError, OrganizationUpdateVariables>({
     mutationFn: (vars) => updateOrganization(vars),
     async onSuccess(data, variables, context) {
       queryClient.setQueriesData(

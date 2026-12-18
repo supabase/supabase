@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createSupportFormUrl, selectInitialOrgAndProject } from './SupportForm.utils'
+import {
+  createSupportFormUrl,
+  loadSupportFormInitialParams,
+  selectInitialOrgAndProject,
+} from './SupportForm.utils'
 import { createMockOrganization } from '@/tests/helpers'
 
 vi.mock('@/data/projects/project-detail-query', () => ({
@@ -8,24 +12,33 @@ vi.mock('@/data/projects/project-detail-query', () => ({
 }))
 
 describe('createSupportFormUrl', () => {
-  it('returns base URL with no params', () => {
+  it('returns the base URL without a bare ? when there are no params', () => {
     expect(createSupportFormUrl({})).toBe('/support/new')
   })
 
-  it('does not append a bare ? when params are empty', () => {
-    expect(createSupportFormUrl({})).not.toContain('?')
-  })
-
   it('includes provided params in the query string', () => {
-    const url = createSupportFormUrl({ projectRef: 'my-project' })
-    expect(url).toContain('projectRef=my-project')
-  })
-
-  it('includes multiple params', () => {
     const url = createSupportFormUrl({ projectRef: 'my-project', subject: 'help' })
     expect(url).toContain('projectRef=my-project')
     expect(url).toContain('subject=help')
   })
+})
+
+describe('loadSupportFormInitialParams errorCode', () => {
+  it('keeps a well-formed error code from the support URL', () => {
+    const url = createSupportFormUrl({ errorCode: 'bad_oauth_state' })
+    expect(loadSupportFormInitialParams(url.slice(url.indexOf('?'))).errorCode).toBe(
+      'bad_oauth_state'
+    )
+  })
+
+  it.each(['Bad OAuth state', 'user@example.com', 'a'.repeat(65), ''])(
+    'drops a malformed error code: %j',
+    (errorCode) => {
+      expect(loadSupportFormInitialParams(`?errorCode=${encodeURIComponent(errorCode)}`)).toEqual(
+        expect.objectContaining({ errorCode: null })
+      )
+    }
+  )
 })
 
 describe('selectInitialOrgAndProject', () => {

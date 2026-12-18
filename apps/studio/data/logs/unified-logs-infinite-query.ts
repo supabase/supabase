@@ -1,4 +1,9 @@
-import { InfiniteData, keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
+import {
+  InfiniteData,
+  keepPreviousData,
+  useInfiniteQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useFeatureFlags } from 'common'
 
 import { executeAnalyticsSql } from './execute-analytics-sql'
@@ -17,12 +22,30 @@ import {
   QuerySearchParamsType,
 } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.types'
 import { handleError } from '@/data/fetchers'
-import type { ResponseError, UseCustomInfiniteQueryOptions } from '@/types'
+import type { StudioError } from '@/lib/errors/studio-errors'
+import type { UseCustomInfiniteQueryOptions } from '@/types'
 
 const LOGS_PAGE_LIMIT = 50
+const LIVE_LOGS_REQUEST_LIMIT = 3
+const LIVE_LOGS_OVERLAP_MS = 2 * 60 * 1000
+const REFRESH_REQUESTS_PER_RETAINED_PAGE = 2
+const REFRESH_EXTRA_REQUESTS = 10
+const createRefreshBudget = (retainedPageCount = 1) => ({
+  remaining: retainedPageCount * REFRESH_REQUESTS_PER_RETAINED_PAGE + REFRESH_EXTRA_REQUESTS,
+})
+const refreshBudgets = new WeakMap<AbortSignal, { remaining: number }>()
 
 type RowCursor = Pick<UnifiedLogsQueryRow, 'id' | 'timestamp'>
-type UnifiedLogsPageParam = (NonNullable<PageParam> & { row?: RowCursor }) | null | undefined
+type LiveScan = { start: string; end: string; row?: RowCursor }
+type RefreshBoundary = { row: RowCursor; hasMore: true } | { hasMore: false }
+type UnifiedLogsPageParam =
+  | (NonNullable<PageParam> & {
+      row?: RowCursor
+      refreshThrough?: RefreshBoundary
+      liveScan?: LiveScan
+    })
+  | null
+  | undefined
 
 export const UNIFIED_LOGS_QUERY_OPTIONS = {
   refetchOnWindowFocus: false,
@@ -33,12 +56,16 @@ export const UNIFIED_LOGS_QUERY_OPTIONS = {
 }
 
 export type UnifiedLogsData = Awaited<ReturnType<typeof getUnifiedLogs>>
-export type UnifiedLogsError = ResponseError
+export type UnifiedLogsError = StudioError
 export type UnifiedLogsVariables = { projectRef?: string; search: QuerySearchParamsType }
+type UnifiedLogsPageVariables = UnifiedLogsVariables & {
+  pageSize?: number
+}
 
-export const useUnifiedLogsBackend = () => {
+export const useUnifiedLogsBackend = (search?: QuerySearchParamsType) => {
   const { otelUnifiedLogs = true } = useFeatureFlags().configcat
-  return typeof otelUnifiedLogs === 'boolean' ? otelUnifiedLogs : true
+  const isOtelEnabled = typeof otelUnifiedLogs === 'boolean' ? otelUnifiedLogs : true
+  return isOtelEnabled || !!search?.scope
 }
 
 export const getUnifiedLogsISOStartEnd = (
@@ -68,10 +95,15 @@ export async function getUnifiedLogs(
     projectRef,
     search,
     pageParam,
+    pageSize = LOGS_PAGE_LIMIT,
     useOtel = false,
-  }: UnifiedLogsVariables & {
+    refreshThrough = pageParam?.refreshThrough,
+    refreshBudget = createRefreshBudget(),
+  }: UnifiedLogsPageVariables & {
     pageParam: UnifiedLogsPageParam
     useOtel?: boolean
+    refreshThrough?: RefreshBoundary
+    refreshBudget?: { remaining: number }
   },
   signal?: AbortSignal,
   headersInit?: HeadersInit
@@ -85,9 +117,14 @@ export async function getUnifiedLogs(
   const cursorValue = pageParam?.cursor
   const cursorDirection = pageParam?.direction
 
+  let timestampStart = isoTimestampStart
   let timestampEnd = isoTimestampEnd
 
-  if (cursorDirection === 'prev') {
+  if (cursorDirection === 'prev' && pageParam?.liveScan) {
+    timestampStart = pageParam.liveScan.start
+    timestampEnd = pageParam.liveScan.end
+  } else if (cursorDirection === 'prev' && !search.date) {
+    timestampStart = new Date(Number(cursorValue) - LIVE_LOGS_OVERLAP_MS).toISOString()
     timestampEnd = new Date().toISOString()
   } else if (cursorDirection === 'next' && !pageParam?.row) {
     timestampEnd =
@@ -114,17 +151,28 @@ export async function getUnifiedLogs(
     return timestamp
   }
   const fetchPage = async (cursor?: RowCursor) => {
+    signal?.throwIfAborted()
+    if (refreshThrough && refreshBudget.remaining-- <= 0) {
+      throw new Error('Too many logs to refresh. Narrow the time range or filters and try again.')
+    }
     let paginationFilter
     if (cursor) {
       const timestamp = cursorTimestamp(cursor)
       paginationFilter = safeSql`(timestamp < ${timestamp} OR (timestamp = ${timestamp} AND ${idColumn} < ${analyticsLiteral(cursor.id)}))`
     }
-    const sql = safeSql`${buildQuery(search, paginationFilter)} ORDER BY timestamp DESC, ${idColumn} DESC LIMIT ${analyticsLiteral(LOGS_PAGE_LIMIT)}`
+    if (refreshThrough?.hasMore) {
+      const timestamp = cursorTimestamp(refreshThrough.row)
+      const boundaryFilter = safeSql`(timestamp > ${timestamp} OR (timestamp = ${timestamp} AND ${idColumn} >= ${analyticsLiteral(refreshThrough.row.id)}))`
+      paginationFilter = paginationFilter
+        ? safeSql`${paginationFilter} AND ${boundaryFilter}`
+        : boundaryFilter
+    }
+    const sql = safeSql`${buildQuery(search, paginationFilter)} ORDER BY timestamp DESC, ${idColumn} DESC LIMIT ${analyticsLiteral(pageSize)}`
     const data = await executeAnalyticsSql({
       projectRef,
       endpoint,
       sql,
-      iso_timestamp_start: isoTimestampStart,
+      iso_timestamp_start: timestampStart,
       iso_timestamp_end: timestampEnd,
       signal,
       headers: headersInit,
@@ -134,27 +182,48 @@ export async function getUnifiedLogs(
     return parseUnifiedLogsQueryRows(data?.result)
   }
 
-  const rows = await fetchPage(pageParam?.row)
+  const isLivePoll = cursorDirection === 'prev' && !refreshThrough
+  let requests = 1
+  let page = await fetchPage(pageParam?.liveScan?.row ?? pageParam?.row)
+  const rows = [...page]
+
+  if (cursorDirection === 'prev' || refreshThrough) {
+    while (page.length === pageSize && (!isLivePoll || requests < LIVE_LOGS_REQUEST_LIMIT)) {
+      requests++
+      page = await fetchPage(page[page.length - 1])
+      rows.push(...page)
+    }
+  }
   const result = rows.map(mapUnifiedLogRow)
 
-  const firstRow = result.length > 0 ? result[0] : null
   const lastRow = result.length > 0 ? result[result.length - 1] : null
   const lastQueryRow = rows.length > 0 ? rows[rows.length - 1] : pageParam?.row
-  const hasMore = result.length >= LOGS_PAGE_LIMIT - 1
+  const hasMore = refreshThrough?.hasMore ?? result.length >= pageSize
 
   const nextCursor = lastRow ? lastRow.date.getTime() : (pageParam?.cursor ?? null)
-  const prevCursor = firstRow ? firstRow.date.getTime() : new Date().getTime()
+  const isLiveScanIncomplete = isLivePoll && page.length === pageSize
+  const prevCursor = isLiveScanIncomplete ? Number(cursorValue) : new Date(timestampEnd).getTime()
+  const liveScan = isLivePoll ? { start: timestampStart, end: timestampEnd } : undefined
 
   return {
     data: result,
     nextCursor: hasMore ? nextCursor : null,
     prevCursor,
+    liveScan,
+    liveContinuation:
+      isLiveScanIncomplete && lastQueryRow
+        ? {
+            start: timestampStart,
+            end: timestampEnd,
+            row: { id: lastQueryRow.id, timestamp: lastQueryRow.timestamp },
+          }
+        : undefined,
     nextRow: lastQueryRow ? { id: lastQueryRow.id, timestamp: lastQueryRow.timestamp } : null,
   }
 }
 
 export const useUnifiedLogsInfiniteQuery = <TData = UnifiedLogsData>(
-  { projectRef, search }: UnifiedLogsVariables,
+  { projectRef, search, pageSize }: UnifiedLogsPageVariables,
   {
     enabled = true,
     ...options
@@ -166,24 +235,113 @@ export const useUnifiedLogsInfiniteQuery = <TData = UnifiedLogsData>(
     UnifiedLogsPageParam
   > = {}
 ) => {
-  const useOtel = useUnifiedLogsBackend()
+  const useOtel = useUnifiedLogsBackend(search)
+  const queryClient = useQueryClient()
+  const queryKey = [
+    ...logsKeys.unifiedLogsInfinite(projectRef, search),
+    { otel: useOtel, pageSize },
+  ]
+  const getCachedPages = () =>
+    queryClient.getQueryData<InfiniteData<UnifiedLogsData>>(queryKey)?.pages ?? []
+  const getLoadedPages = () => {
+    const pages = getCachedPages().filter(
+      (page, index, pages) => page.data.length > 0 || index === pages.length - 1
+    )
+    const orderedPages: UnifiedLogsData[] = []
+    for (let index = 0; index < pages.length;) {
+      let end = index + 1
+      const scan = pages[index].liveScan
+      while (
+        scan &&
+        pages[end]?.liveScan?.start === scan.start &&
+        pages[end]?.liveScan?.end === scan.end
+      ) {
+        end++
+      }
+      orderedPages.push(pages[index])
+      index = end
+    }
+    return orderedPages
+  }
+  const getRefreshBoundary = (
+    pages: UnifiedLogsData[],
+    index: number
+  ): RefreshBoundary | undefined => {
+    const page = pages[index]
+    if (!page) return undefined
+    const isExhausted = index === pages.length - 1 && page.nextCursor === null
+    if (isExhausted) return { hasMore: false }
+    return page.nextRow ? { row: page.nextRow, hasMore: true } : undefined
+  }
   return useInfiniteQuery({
-    queryKey: [...logsKeys.unifiedLogsInfinite(projectRef, search), { otel: useOtel }],
-    queryFn: ({ signal, pageParam }) =>
-      getUnifiedLogs({ projectRef, search, pageParam, useOtel }, signal),
+    queryKey,
+    queryFn: async ({ signal, pageParam, direction }) => {
+      const effectivePageParam =
+        pageParam?.direction === 'prev' && direction !== 'backward' ? null : pageParam
+      const isRefreshingFirstPage =
+        direction !== 'backward' &&
+        (effectivePageParam === null || effectivePageParam === undefined)
+      const refreshThrough = isRefreshingFirstPage
+        ? getRefreshBoundary(getLoadedPages(), 0)
+        : effectivePageParam?.refreshThrough
+      if (refreshThrough && !refreshBudgets.has(signal)) {
+        const retainedPageCount = getCachedPages().reduce(
+          (count, page, index, pages) =>
+            count +
+            Math.ceil(page.data.length / (pageSize ?? LOGS_PAGE_LIMIT)) +
+            Number(page.data.length === 0 && index === pages.length - 1),
+          0
+        )
+        refreshBudgets.set(signal, createRefreshBudget(retainedPageCount))
+      }
+      const pendingScan = isRefreshingFirstPage ? getCachedPages()[0] : undefined
+      const page = await getUnifiedLogs(
+        {
+          projectRef,
+          search,
+          pageParam: effectivePageParam,
+          pageSize,
+          useOtel,
+          refreshThrough,
+          refreshBudget: refreshBudgets.get(signal),
+        },
+        signal
+      )
+      if (pendingScan?.liveContinuation) {
+        return {
+          ...page,
+          liveScan: {
+            start: pendingScan.liveContinuation.start,
+            end: pendingScan.liveContinuation.end,
+          },
+          liveContinuation: pendingScan.liveContinuation,
+          prevCursor: pendingScan.prevCursor,
+        }
+      }
+      return page
+    },
     enabled: enabled && typeof projectRef !== 'undefined',
     placeholderData: keepPreviousData,
     getPreviousPageParam: (firstPage) => {
       if (!firstPage.prevCursor) return null
-      return { cursor: firstPage.prevCursor, direction: 'prev' } as const
+      return {
+        cursor: firstPage.prevCursor,
+        direction: 'prev',
+        liveScan: firstPage.liveContinuation,
+      } as const
     },
     initialPageParam: null,
-    getNextPageParam(lastPage) {
+    getNextPageParam(lastPage, pages) {
       if (!lastPage.nextCursor || !lastPage.nextRow) return null
+      const cachedPages = getCachedPages()
+      const isRefreshing = pages[0] !== cachedPages[0]
+      const loadedPages = isRefreshing ? getLoadedPages() : []
+      if (isRefreshing && pages.length >= loadedPages.length) return null
       return {
         cursor: lastPage.nextCursor,
         direction: 'next',
         row: lastPage.nextRow ?? undefined,
+        refreshThrough: isRefreshing ? getRefreshBoundary(loadedPages, pages.length) : undefined,
       } as const
     },
     ...UNIFIED_LOGS_QUERY_OPTIONS,

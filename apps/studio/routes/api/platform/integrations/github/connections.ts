@@ -1,10 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { paths } from 'api-types'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/platform/integrations/github/connections'
+import { createApiHandlers } from '@/lib/api/apiWrapper'
 
-const handler = toWebHandler(nextHandler)
+type ResponseData =
+  paths['/platform/integrations/github/connections']['get']['responses']['200']['content']['application/json']
 
 export const Route = createFileRoute('/api/platform/integrations/github/connections')({
-  server: { handlers: { GET: handler } },
+  server: {
+    handlers: createApiHandlers({
+      GET: () => Response.json({ connections: [] } satisfies ResponseData),
+    }),
+  },
 })

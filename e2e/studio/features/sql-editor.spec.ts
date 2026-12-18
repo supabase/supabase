@@ -1,5 +1,5 @@
 import fs from 'fs'
-import { expect, Page } from '@playwright/test'
+import { expect, Page, Route } from '@playwright/test'
 
 import { env } from '../env.config.js'
 import { expectClipboardValue } from '../utils/clipboard.js'
@@ -165,6 +165,31 @@ test.describe('SQL Editor', () => {
     await expect(page.getByRole('heading', { name: 'Potential issue detected' })).toBeVisible()
     await expect(page.getByText('This query includes destructive operations')).toBeVisible()
     await page.getByRole('button', { name: 'Cancel' }).click()
+
+    // clear SQL snippet
+    if (!isCLI()) {
+      await deleteSqlSnippet(page, ref, newSqlSnippetName)
+    } else {
+      await page.reload()
+    }
+  })
+
+  test('keeps inline editor results when opened in the SQL editor', async ({ ref }) => {
+    await page.goto(toUrl(`/project/${ref}`))
+    await page.locator('#editor-trigger').click()
+    await page.locator('.view-lines').click()
+    await page.keyboard.press('ControlOrMeta+KeyA')
+    await page.keyboard.type(`select 'kept on expand';`)
+    await page.getByTestId('sql-run-button').click()
+    await expect(page.getByRole('gridcell', { name: 'kept on expand' })).toBeVisible()
+
+    const expandButton = page.getByRole('button', { name: 'Open in SQL editor' })
+    await expandButton.click()
+    await expect(expandButton, 'Inline editor should close after expanding').not.toBeVisible()
+    await expect(
+      page.getByRole('gridcell', { name: 'kept on expand' }),
+      'Inline editor results should carry over without running the query again'
+    ).toBeVisible()
 
     // clear SQL snippet
     if (!isCLI()) {
@@ -449,6 +474,88 @@ test.describe('SQL Editor', () => {
     }
   })
 
+  test('highlights the erroring line when running the whole editor or a selection', async ({
+    ref,
+  }) => {
+    // Stub the failing query with the message-only error the hosted platform returns, with `LINE`
+    // derived from the SQL the editor actually sent, as Postgres does, so a selection reports a
+    // relative line.
+    const typoQuery = 'selec 3;'
+    const sentQueries: string[] = []
+    const handleQuery = async (route: Route) => {
+      const sent: string | undefined = route.request().postDataJSON()?.query
+      if (!sent?.includes(typoQuery) || sent.trim().toLowerCase().startsWith('explain')) {
+        return route.continue()
+      }
+      sentQueries.push(sent)
+      const line = sent.split('\n').findIndex((l) => l.includes(typoQuery)) + 1
+      await route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          message: `Failed to run sql query: ERROR: 42601: syntax error at or near "selec"\nLINE ${line}: ${typoQuery}`,
+        }),
+      })
+    }
+    await page.route('**/pg-meta/*/query**', handleQuery)
+
+    try {
+      await expect(page.getByText('Loading...')).not.toBeVisible()
+      await page.locator('.view-lines').click()
+      await page.keyboard.press('ControlOrMeta+KeyA')
+      // insertText avoids Enter keypresses being swallowed by Monaco's suggest widget
+      await page.keyboard.insertText(`select 1;\nselect 2;\n${typoQuery}\nselect 4;`)
+
+      const highlightedLine = page.locator('.view-line:has(.bg-warning-400)')
+
+      const runAllPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=', {
+        method: 'POST',
+      })
+      await page.getByTestId('sql-run-button').click()
+      await runAllPromise
+      await expect(
+        highlightedLine,
+        'Running the whole editor should highlight the error line'
+      ).toHaveText(typoQuery)
+
+      // Select lines 2-4; the error is now reported as LINE 2 of the selection
+      await page.keyboard.press('ControlOrMeta+Home')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.down('Shift')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('End')
+      await page.keyboard.up('Shift')
+
+      const runSelectionPromise = waitForApiResponse(page, 'pg-meta', ref, 'query?key=', {
+        method: 'POST',
+      })
+      await page.getByTestId('sql-run-button').click()
+      await runSelectionPromise
+      expect(sentQueries, 'Both runs should reach the stubbed query').toHaveLength(2)
+      expect(sentQueries[1], 'The second run should submit the selected lines').toContain(
+        `select 2;\n${typoQuery}\nselect 4;`
+      )
+      expect(
+        sentQueries[1],
+        'The second run should not submit the unselected first line'
+      ).not.toContain('select 1;')
+      await expect(
+        highlightedLine,
+        'Running a selection should highlight the error line, not the line below it'
+      ).toHaveText(typoQuery)
+    } finally {
+      await page.unroute('**/pg-meta/*/query**', handleQuery)
+    }
+
+    // clear SQL snippet
+    if (!isCLI()) {
+      await deleteSqlSnippet(page, ref, newSqlSnippetName)
+    } else {
+      await page.reload()
+    }
+  })
+
   test('debug button opens the AI Assistant with the query error pre-filled', async ({ ref }) => {
     await expect(page.getByText('Loading...')).not.toBeVisible()
     await page.locator('.view-lines').click()
@@ -562,6 +669,40 @@ hello world`)
     } else {
       await page.reload()
     }
+  })
+
+  test('shows an error toast when a snippet is too large to save', async ({ ref }) => {
+    const isContentUpsert = (url: URL) => /\/platform\/projects\/[^/]+\/content$/.test(url.pathname)
+    const failUpserts = (route: Route) =>
+      route.request().method() === 'PUT'
+        ? route.fulfill({
+            status: 413,
+            contentType: 'application/json',
+            body: JSON.stringify({ message: 'request entity too large' }),
+          })
+        : route.fallback()
+    await page.route(isContentUpsert, failUpserts)
+
+    await expect(page.getByText('Loading...')).not.toBeVisible()
+    await page.locator('.view-lines').click()
+    await page.keyboard.press('ControlOrMeta+KeyA')
+    await page.keyboard.type(`select 'too large to save';`)
+
+    await expect(
+      page.getByText(
+        'This snippet is too large to save. Shorten it or split it into smaller snippets.'
+      ),
+      'autosave should surface the failed save'
+    ).toBeVisible({ timeout: 15000 })
+
+    // The next edit saves successfully once the API accepts it again, leaving no unsaved
+    // state that would block the page reload below.
+    await page.unroute(isContentUpsert, failUpserts)
+    const savePromise = waitForApiResponse(page, 'projects', ref, 'content', { method: 'PUT' })
+    await page.keyboard.type(' ')
+    await savePromise
+
+    await page.reload()
   })
 
   test('snippet favourite works as expected', async ({ ref }) => {

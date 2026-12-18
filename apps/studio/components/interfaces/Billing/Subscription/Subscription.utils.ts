@@ -1,7 +1,12 @@
-import type { OrgSubscription, PlanId, ProjectSelectedAddon } from '@/data/subscriptions/types'
+import type {
+  OrgSubscription,
+  PlanId,
+  ProjectAddonType,
+  ProjectSelectedAddon,
+} from '@/data/subscriptions/types'
 import { IS_PLATFORM } from '@/lib/constants'
 
-export const getAddons = (selectedAddons: ProjectSelectedAddon[]) => {
+export const getAddons = (selectedAddons: readonly ProjectSelectedAddon[]) => {
   const computeInstance = selectedAddons.find((addon) => addon.type === 'compute_instance')
   const pitr = selectedAddons.find((addon) => addon.type === 'pitr')
   const customDomain = selectedAddons.find((addon) => addon.type === 'custom_domain')
@@ -9,6 +14,12 @@ export const getAddons = (selectedAddons: ProjectSelectedAddon[]) => {
 
   return { computeInstance, pitr, customDomain, ipv4 }
 }
+
+/** Counts a project's instances of a per-instance add-on (e.g. log drains, pipelines) */
+export const countSelectedAddons = (
+  selectedAddons: readonly ProjectSelectedAddon[],
+  type: ProjectAddonType
+): number => selectedAddons.filter((addon) => addon.type === type).length
 
 export const subscriptionHasHipaaAddon = (subscription?: OrgSubscription): boolean => {
   if (!IS_PLATFORM) return false
@@ -31,7 +42,7 @@ export const billingPartnerLabel = (billingPartner?: string) => {
   }
 }
 
-type PlanChangeType = 'upgrade' | 'downgrade' | 'none'
+export type PlanChangeType = 'upgrade' | 'downgrade' | 'none'
 
 export const getPlanChangeType = (
   fromPlan: PlanId | undefined,

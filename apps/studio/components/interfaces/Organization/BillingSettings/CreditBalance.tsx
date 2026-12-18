@@ -1,16 +1,19 @@
 import { useParams } from 'common'
 import { useInView } from 'react-intersection-observer'
+import { Card, CardContent, CardFooter } from 'ui'
+import {
+  PageSection,
+  PageSectionContent,
+  PageSectionDescription,
+  PageSectionMeta,
+  PageSectionSummary,
+  PageSectionTitle,
+} from 'ui-patterns/PageSection'
+import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { CreditCodeRedemption } from './CreditCodeRedemption'
 import { CreditTopUp } from './CreditTopUp'
-import {
-  ScaffoldSection,
-  ScaffoldSectionContent,
-  ScaffoldSectionDetail,
-} from '@/components/layouts/Scaffold'
 import { AlertError } from '@/components/ui/AlertError'
-import { FormPanel } from '@/components/ui/Forms/FormPanel'
-import { FormSection, FormSectionContent } from '@/components/ui/Forms/FormSection'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useOrgBalanceQuery } from '@/data/subscriptions/org-balance-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
@@ -39,61 +42,61 @@ const CreditBalance = () => {
   const balance = Math.abs(combinedCreditBalance).toFixed(2)
 
   return (
-    <ScaffoldSection ref={ref}>
-      <ScaffoldSectionDetail>
-        <div className="sticky space-y-2 top-12 pr-3">
-          <div className="flex items-center space-x-2">
-            <p className="text-foreground text-base m-0">Credit Balance</p>
-          </div>
-          <p className="text-sm text-foreground-light m-0">
-            Credits will be applied to future invoices, before charging your payment method. This
-            balance includes purchased credits and any prorated credits from plan changes.
-          </p>
-          <p className="text-sm text-foreground-light m-0">
-            If your credits run out, your default payment method will be charged.
-          </p>
-        </div>
-      </ScaffoldSectionDetail>
-      <ScaffoldSectionContent>
+    <PageSection ref={ref} orientation="horizontal">
+      <PageSectionMeta>
+        <PageSectionSummary>
+          <PageSectionTitle>Credit Balance</PageSectionTitle>
+          <PageSectionDescription className="space-y-2">
+            <p>
+              Credits will be applied to future invoices, before charging your payment method. This
+              balance includes purchased credits and any prorated credits from plan changes.
+            </p>
+            <p>If your credits run out, your default payment method will be charged.</p>
+          </PageSectionDescription>
+        </PageSectionSummary>
+      </PageSectionMeta>
+      <PageSectionContent>
         {isPermissionsLoaded && !canReadSubscriptions ? (
           <NoPermission resourceText="view this organization's credits" />
         ) : (
-          <FormPanel
-            footer={
-              balanceData?.billing_via_partner ? undefined : (
-                <div className="flex justify-end items-center py-4 px-8 gap-x-2">
-                  <CreditCodeRedemption slug={slug} />
-                  <CreditTopUp slug={slug} />
+          <Card>
+            <CardContent>
+              {isBalanceLoading && (
+                <div className="flex flex-col gap-y-2">
+                  <ShimmeringLoader />
+                  <ShimmeringLoader className="w-3/4" />
                 </div>
-              )
-            }
-          >
-            <FormSection>
-              <FormSectionContent fullWidth loading={isBalanceLoading}>
-                {isBalanceError && (
-                  <AlertError
-                    subject="Failed to retrieve organization customer profile"
-                    error={balanceError}
-                  />
-                )}
+              )}
 
-                {isBalanceSuccess && (
-                  <div className="flex w-full justify-between items-center">
-                    <span>Balance</span>
-                    <div className="flex items-center space-x-1">
-                      {hasDebt && <h4 className="opacity-50">-</h4>}
-                      <h4 className="opacity-50">$</h4>
-                      <h1 className="relative">{balance}</h1>
-                      {hasCredits && <h4 className="opacity-50">/credits</h4>}
-                    </div>
+              {isBalanceError && (
+                <AlertError
+                  subject="Failed to retrieve organization customer profile"
+                  error={balanceError}
+                />
+              )}
+
+              {isBalanceSuccess && (
+                <div className="flex w-full justify-between items-center">
+                  <span>Balance</span>
+                  <div className="flex items-center space-x-1">
+                    {hasDebt && <h4 className="opacity-50">-</h4>}
+                    <h4 className="opacity-50">$</h4>
+                    <h1 className="relative">{balance}</h1>
+                    {hasCredits && <h4 className="opacity-50">/credits</h4>}
                   </div>
-                )}
-              </FormSectionContent>
-            </FormSection>
-          </FormPanel>
+                </div>
+              )}
+            </CardContent>
+            {!balanceData?.billing_via_partner && (
+              <CardFooter className="justify-end gap-x-2">
+                <CreditCodeRedemption slug={slug} />
+                <CreditTopUp slug={slug} />
+              </CardFooter>
+            )}
+          </Card>
         )}
-      </ScaffoldSectionContent>
-    </ScaffoldSection>
+      </PageSectionContent>
+    </PageSection>
   )
 }
 

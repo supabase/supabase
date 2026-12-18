@@ -10,13 +10,17 @@ import type { DestinationType } from '../DestinationPanel/DestinationPanel.types
 
 export const usePipelineCreationSubmission = ({
   type,
+  clusterId,
   form,
   validateData,
+  canUseRegion,
   onCreated,
 }: {
   type: DestinationType
+  clusterId?: string
   form: UseFormReturn<DestinationPanelSchemaType>
   validateData: () => Promise<boolean>
+  canUseRegion: () => boolean
   onCreated: () => void
 }) => {
   const {
@@ -25,19 +29,23 @@ export const usePipelineCreationSubmission = ({
     destinationValidationFailures,
     pipelineValidationFailures,
     resetValidation,
-  } = useDestinationForm({ selectedType: type })
+  } = useDestinationForm({ selectedType: type, clusterId })
+
   const [isSubmitting, setIsSubmitting] = useState(false)
+
   const isSubmittingRef = useRef(false)
   const hasCreated = useRef(false)
   const warningSnapshot = useRef<string | undefined>(undefined)
+
   const values = useWatch({
     control: form.control,
     name: DestinationPanelFormSchema.keyof().options,
   })
-  const configurationSnapshot = JSON.stringify([type, values])
+  const configurationSnapshot = JSON.stringify([type, clusterId, values])
   const failures = [...destinationValidationFailures, ...pipelineValidationFailures]
 
   const createPipeline = async (data: DestinationPanelSchemaType) => {
+    if (!canUseRegion()) return
     await submitPipeline({
       data,
       onSuccess: () => {},
@@ -51,7 +59,7 @@ export const usePipelineCreationSubmission = ({
   }
 
   const runSubmission = async (action: () => Promise<void>) => {
-    if (isSubmittingRef.current) return
+    if (!canUseRegion() || isSubmittingRef.current) return
     isSubmittingRef.current = true
     setIsSubmitting(true)
     try {
@@ -63,6 +71,7 @@ export const usePipelineCreationSubmission = ({
       }
     }
   }
+
   const handleSubmit = () =>
     runSubmission(async () => {
       const data = form.getValues()
@@ -71,7 +80,7 @@ export const usePipelineCreationSubmission = ({
         return
       }
       resetValidation()
-      if (!(await validateData())) return
+      if (!(await validateData()) || !canUseRegion()) return
       const result = await validateConfiguration({ data, onValidationFail: () => {} })
       if (!result.canContinue) return
       if (result.warnings.length > 0) {
@@ -89,7 +98,8 @@ export const usePipelineCreationSubmission = ({
   return {
     handleSubmit,
     isSubmitting,
-    failures,
+    destinationValidationFailures,
+    pipelineValidationFailures,
     submitLabel:
       failures.length > 0 && failures.every(({ failure_type }) => failure_type === 'warning')
         ? 'Start pipeline anyway'

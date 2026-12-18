@@ -1,7 +1,15 @@
 import type { ContentListingGroup } from '~/lib/content-listings.schema'
 
 import { aiToolsBuildingIntoApp, aiToolsSupportedAgents } from './ai-tools.data'
+import {
+  buildIntegrationApiBuild,
+  buildIntegrationCatalogPath,
+  buildIntegrationIntegrationPath,
+  buildIntegrationLandingPageBuild,
+  buildIntegrationOauthBuild,
+} from './build-a-supabase-integration.data'
 import { authGetStarted, authNextSteps, authPricing } from './auth.data'
+import { contributingDetails } from './contributing.data'
 import { databaseGetStarted, databaseMultigresWhatYouGet, databaseNextSteps } from './database.data'
 import {
   functionsExamplesAiMedia,
@@ -35,14 +43,37 @@ import { storageExamples, storageGetStarted, storageResources } from './storage.
 import {
   telemetryAccessWhat,
   telemetryDetect,
-  telemetryDiagnose,
   telemetryExport,
   telemetryHireAgent,
 } from './telemetry.data'
+import {
+  supabaseWayAuthBuild,
+  supabaseWayDatabaseBuild,
+  supabaseWayFunctionsBuild,
+  supabaseWayProductionBuild,
+  supabaseWayProgression,
+  supabaseWayRealtimeBuild,
+  supabaseWayRlsBuild,
+  supabaseWayStorageBuild,
+} from './the-supabase-way-to-build.data'
 
 const ALL_GROUPS: readonly ContentListingGroup[] = [
   aiToolsSupportedAgents,
   aiToolsBuildingIntoApp,
+  supabaseWayProgression,
+  supabaseWayDatabaseBuild,
+  supabaseWayAuthBuild,
+  supabaseWayRlsBuild,
+  supabaseWayRealtimeBuild,
+  supabaseWayStorageBuild,
+  supabaseWayFunctionsBuild,
+  supabaseWayProductionBuild,
+  buildIntegrationCatalogPath,
+  buildIntegrationIntegrationPath,
+  buildIntegrationLandingPageBuild,
+  buildIntegrationOauthBuild,
+  buildIntegrationApiBuild,
+  contributingDetails,
   authGetStarted,
   authPricing,
   authNextSteps,
@@ -78,7 +109,6 @@ const ALL_GROUPS: readonly ContentListingGroup[] = [
   storageResources,
   telemetryAccessWhat,
   telemetryDetect,
-  telemetryDiagnose,
   telemetryHireAgent,
   telemetryExport,
 ]

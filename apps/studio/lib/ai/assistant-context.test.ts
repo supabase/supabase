@@ -38,7 +38,6 @@ describe('buildAssistantContextMessages', () => {
 
     expect(messages).toHaveLength(1)
     expect(messages[0].content).toContain('schema_and_log_and_data')
-    expect(messages[0].content).toContain('update_opt_in_level')
   })
 
   it('adds the support instructions in support mode', () => {
@@ -48,7 +47,20 @@ describe('buildAssistantContextMessages', () => {
     })
 
     expect(messages).toHaveLength(1)
-    expect(messages[0].content).toContain('escalate_to_human')
+    expect(messages[0].content).toContain('active support chat')
+    expect(messages[0].content).toContain('only Supabase staff can take')
+    expect(messages[0].content).not.toContain('wait for a human')
+  })
+
+  it('leaves the staff-only actions rule out of non-support chats', () => {
+    const messages = buildAssistantContextMessages({
+      projectRef: 'abcdefghijklmnopqrst',
+      schemasString: SCHEMAS,
+    })
+
+    expect(messages.map((message) => message.content).join('\n')).not.toContain(
+      'only Supabase staff can take'
+    )
   })
 
   it('adds ClickHouse instructions when the conversation attached a logs query', () => {
@@ -65,7 +77,6 @@ describe('buildAssistantContextMessages', () => {
     // ...and the table reference, so it doesn't invent BigQuery-style unnests.
     expect(logsContext).toContain('log_attributes')
     expect(logsContext).toContain("where source = 'edge_logs'")
-    expect(logsContext).toContain('query_logs')
     expect(logsContext).not.toContain('cannot run')
   })
 

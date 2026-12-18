@@ -20,7 +20,7 @@ With TypeScript, `supabase-js` detects things like `not null` constraints and [g
   <RefSubLayout.Examples>
 
     ```bash Terminal
-    supabase gen types typescript --project-id abcdefghijklmnopqrst > database.types.ts
+    supabase gen types typescript --remote=abcdefghijklmnopqrst > database.types.ts
     ```
 
   </RefSubLayout.Examples>
@@ -42,7 +42,7 @@ With TypeScript, `supabase-js` detects things like `not null` constraints and [g
     );
     ```
 
-    ```ts ./database.types.ts
+    ```ts name=./database.types.ts
     export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
     export interface Database {
@@ -82,7 +82,7 @@ With TypeScript, `supabase-js` detects things like `not null` constraints and [g
 
   </RefSubLayout.Details>
   <RefSubLayout.Examples>
-    ```ts ./index.tsx
+    ```ts name=./index.tsx
     import { createClient } from '@supabase/supabase-js'
     import { Database } from './database.types'
 
@@ -106,7 +106,7 @@ You can use the following helper types to make the generated TypeScript types ea
 
   </RefSubLayout.Details>
   <RefSubLayout.Examples>
-    ```ts ./database-generated.types.ts
+    ```ts name=./database-generated.types.ts
     export type Json = // ...
 
     export interface Database {
@@ -114,7 +114,7 @@ You can use the following helper types to make the generated TypeScript types ea
     }
     ```
 
-    ```ts ./database.types.ts
+    ```ts name=./database.types.ts
     import { MergeDeep } from 'type-fest'
     import { Database as DatabaseGenerated } from './database-generated.types'
     export { Json } from './database-generated.types'
@@ -171,7 +171,7 @@ const { data } = await supabase.from('countries').select().single().overrideType
   </RefSubLayout.Details>
   <RefSubLayout.Examples>
 
-    ```ts ./index.ts
+    ```ts name=./index.ts
     import { Database, Tables, Enums } from "./database.types.ts";
 
     // Before 😕

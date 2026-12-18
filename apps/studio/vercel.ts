@@ -9,17 +9,6 @@ import {
 } from './redirects.shared'
 import { getSecurityHeaders } from './security-headers'
 
-// STUDIO_FRAMEWORK gates the TanStack Start deploy. When the env var is
-// unset (the default — used by the Next.js prod deploy) this file returns
-// an empty `VercelConfig` so Vercel honours the dashboard-configured
-// Next.js preset untouched. Vercel reads `vercel.ts` regardless of the
-// framework preset (per vercel.com/docs/project-configuration —
-// `vercel.ts`'s `framework` field overrides the dashboard preset), so a
-// no-op early return is the only way to keep `framework: null` and the
-// headers below from clobbering the Next build. Set
-// `STUDIO_FRAMEWORK=tanstack` on the TanStack Vercel project to opt in.
-const isTanstack = process.env.STUDIO_FRAMEWORK === 'tanstack'
-
 // Routing lives in Nitro's Build Output config (`.vercel/output/config.json`,
 // shaped by scripts/vercel-spa-routes.ts). Vercel applies this file's
 // `redirects`/`headers` ahead of it, which is also why no `rewrites` belong
@@ -30,10 +19,8 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 // Run once per prefix and concatenated so no rule is hand-duplicated.
 function headersFor(prefix: string) {
   return [
-    // Security headers for every response. The Next build sets these via
-    // next.config.ts `headers()`; the TanStack build serves a static shell
-    // from the CDN, so they live at the edge. Matches next.config's `/(.*?)`
-    // block (CSP, X-Frame-Options, HSTS, etc.).
+    // Security headers for every response (CSP, X-Frame-Options, HSTS, etc.).
+    // Studio serves a static shell from the CDN, so these live at the edge.
     { source: `${prefix}/(.*)`, headers: getSecurityHeaders() },
     // Deployment metadata sets its own cache policy based on lookup success.
     // All other API paths retain the private default, including nested paths.
@@ -44,9 +31,7 @@ function headersFor(prefix: string) {
     routes.cacheControl(`${prefix}/_serverFn/(.*)`, { private: true, noStore: true }),
     // Hashed chunks are covered by Nitro (`/_vercel/immutable/*`, immutable).
     // Static images and favicons aren't content-hashed, so they can't be
-    // `immutable`, but they change rarely — mirror next.config's
-    // `cache-control` for these paths (img: max-age=2592000 = 30 days,
-    // favicon: max-age=86400 = 1 day).
+    // `immutable`, but they change rarely (img: 30 days, favicon: 1 day).
     routes.cacheControl(`${prefix}/img/(.*)`, { public: true, maxAge: '30days' }),
     routes.cacheControl(`${prefix}/favicon/(.*)`, { public: true, maxAge: '1day' }),
     // Deno declarations are public TypeScript assets. Keep this override
@@ -56,9 +41,8 @@ function headersFor(prefix: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Redirects — entries live in `redirects.shared.ts`, consumed by both
-// `next.config.ts` and this file. Next auto-prepends `basePath` to its
-// redirects; Vercel doesn't, so we apply it here.
+// Redirects — entries live in `redirects.shared.ts`. Vercel doesn't
+// auto-prepend `basePath` to redirects, so we apply it here.
 // ---------------------------------------------------------------------------
 
 function applyBasePath(r: StudioRedirect): Redirect {
@@ -87,13 +71,11 @@ function buildRedirects(): Redirect[] {
   ]
 }
 
-function buildTanstackConfig(): VercelConfig {
+function buildConfig(): VercelConfig {
   // Vercel's Flags Explorer probes `/.well-known/vercel/flags` and expects
-  // JSON. next.config.ts proxies it to supabase.com's endpoint and forces
-  // `content-type: application/json`; mirror that here. It lives at the domain
-  // root (once, NOT per prefix) because next.config's rewrite sets
-  // `basePath: false` — well-known URLs are at the root regardless of the
-  // app's basePath.
+  // JSON. Proxy it to supabase.com's endpoint and force
+  // `content-type: application/json`. Well-known URLs live at the domain root
+  // (once, NOT per prefix) regardless of the app's basePath.
   const wellKnownFlags = '/.well-known/vercel/flags'
 
   return {
@@ -112,10 +94,7 @@ function buildTanstackConfig(): VercelConfig {
   }
 }
 
-// Empty config = no overrides; Vercel falls back to the dashboard preset.
-const passthrough: VercelConfig = {}
-
-export const config: VercelConfig = isTanstack ? buildTanstackConfig() : passthrough
+export const config: VercelConfig = buildConfig()
 
 // Belt-and-braces: local @vercel/config CLI reads module.default, but the
 // docs claim Vercel's platform looks for a named `config` export. Export

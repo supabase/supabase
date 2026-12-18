@@ -1,10 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { toWebHandler } from '@/compat/next/api'
-import nextHandler from '@/pages/api/platform/telemetry/event'
-
-const handler = toWebHandler(nextHandler)
+import { createApiHandlers } from '@/lib/api/apiWrapper'
 
 export const Route = createFileRoute('/api/platform/telemetry/event')({
-  server: { handlers: { POST: handler } },
+  server: {
+    handlers: createApiHandlers({
+      // Platform specific endpoint
+      POST: () => Response.json({}),
+    }),
+  },
 })

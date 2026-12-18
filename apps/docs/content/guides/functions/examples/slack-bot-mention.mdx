@@ -22,12 +22,12 @@ Deploy the following code as an Edge function using the CLI:
 ```bash
 supabase secrets set \
   SLACK_TOKEN=<xoxb-0000000000-0000000000-01010101010nacho101010> \
-  --project-ref nacho_slacker
+  --remote=nacho_slacker
 ```
 
 Here's the code of the Edge Function, you can change the response to handle the text received:
 
-```ts index.ts
+```ts name=index.ts
 import { WebClient } from 'npm:@slack/web-api@^7'
 import { withSupabase } from 'npm:@supabase/server@^1'
 

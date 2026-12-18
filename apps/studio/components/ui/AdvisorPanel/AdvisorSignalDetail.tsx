@@ -1,12 +1,12 @@
 import { useParams } from 'common'
 import { EyeOffIcon, GlobeIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import type { AdvisorSignalItem } from './AdvisorPanel.types'
 import { useAdvisorSignals } from './useAdvisorSignals'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { AiAssistantDropdown } from '@/components/ui/AiAssistantDropdown'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useAdvisorStateSnapshot } from '@/state/advisor-state'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
@@ -35,9 +35,9 @@ export const AdvisorSignalDetail = ({ item }: AdvisorSignalDetailProps) => {
 
   const issueDescription = (
     <>
-      The IP address <code className="text-code-inline">{item.sourceData.ip}</code> is temporarily
-      blocked because of suspicious traffic or repeated failed password attempts. If this block is
-      expected, you can dismiss this signal or remove the ban.
+      The IP address <code>{item.sourceData.ip}</code> is temporarily blocked because of suspicious
+      traffic or repeated failed password attempts. If this block is expected, you can dismiss this
+      signal or remove the ban.
     </>
   )
 
@@ -89,9 +89,9 @@ export const AdvisorSignalDetail = ({ item }: AdvisorSignalDetailProps) => {
         />
         {item.actions.map((action) => (
           <Button key={`${item.dismissalKey}-${action.href}`} asChild>
-            <Link href={action.href}>
+            <DynamicLink href={action.href}>
               <span className="flex items-center gap-2">{action.label}</span>
-            </Link>
+            </DynamicLink>
           </Button>
         ))}
         <Button icon={<EyeOffIcon size={14} strokeWidth={1.5} />} onClick={onDismissSignal}>

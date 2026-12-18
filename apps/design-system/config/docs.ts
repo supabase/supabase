@@ -71,6 +71,11 @@ export const docsConfig: DocsConfig = {
           items: [],
         },
         {
+          title: 'Tracing',
+          href: '/docs/ui-patterns/tracing',
+          items: [],
+        },
+        {
           title: 'Connect Interstitials',
           href: '/docs/ui-patterns/connect-interstitials',
           items: [],
@@ -125,6 +130,11 @@ export const docsConfig: DocsConfig = {
         {
           title: 'Admonition',
           href: '/docs/fragments/admonition',
+          items: [],
+        },
+        {
+          title: 'Code Block',
+          href: '/docs/fragments/code-block',
           items: [],
         },
         {
@@ -250,6 +260,11 @@ export const docsConfig: DocsConfig = {
         {
           title: 'Skip to Content',
           href: '/docs/fragments/skip-to-content',
+          items: [],
+        },
+        {
+          title: 'Prediction Cone',
+          href: '/docs/fragments/prediction-cone',
           items: [],
         },
       ],

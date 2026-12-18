@@ -1,14 +1,13 @@
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { CodeIcon, ServerIcon, TerminalIcon } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 import { AiIconAnimation, Button, Card, CardContent, CardHeader, CardTitle } from 'ui'
+import { PageSectionTitle } from 'ui-patterns/PageSection'
 
 import { EDGE_FUNCTION_TEMPLATES } from './Functions.templates'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
-import { ScaffoldSectionTitle } from '@/components/layouts/Scaffold'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ResourceItem } from '@/components/ui/Resource/ResourceItem'
 import { ResourceList } from '@/components/ui/Resource/ResourceList'
@@ -21,7 +20,7 @@ import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export const FunctionsEmptyState = () => {
   const { ref } = useParams()
-  const router = useRouter()
+  const navigate = useNavigate()
   const { isCli, isSelfHosted } = useDeploymentMode()
   const aiSnap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()
@@ -44,7 +43,7 @@ export const FunctionsEmptyState = () => {
     : 'Add your first edge function'
 
   return (
-    <>
+    <div>
       <Card>
         <CardHeader>
           <CardTitle>{emptyStateTitle}</CardTitle>
@@ -63,7 +62,7 @@ export const FunctionsEmptyState = () => {
                 </p>
                 <Button
                   onClick={() => {
-                    router.push(`/project/${ref}/functions/new`)
+                    if (ref) void navigate({ to: '/project/$ref/functions/new', params: { ref } })
                     track('edge_function_via_editor_button_clicked', {
                       origin: 'no_functions_block',
                     })
@@ -149,9 +148,7 @@ export const FunctionsEmptyState = () => {
       </Card>
       {IS_PLATFORM && (
         <>
-          <ScaffoldSectionTitle className="text-xl mb-4 mt-12">
-            Start with a template
-          </ScaffoldSectionTitle>
+          <PageSectionTitle className="mb-4 mt-12">Start with a template</PageSectionTitle>
           <ResourceList>
             {templates.map((template) => (
               <ResourceItem
@@ -164,7 +161,11 @@ export const FunctionsEmptyState = () => {
                   })
                 }}
               >
-                <Link href={`/project/${ref}/functions/new?template=${template.value}`}>
+                <Link
+                  to="/project/$ref/functions/new"
+                  params={{ ref: ref ?? '_' }}
+                  search={{ template: template.value }}
+                >
                   <p>{template.name}</p>
                   <p className="text-sm text-foreground-lighter">{template.description}</p>
                 </Link>
@@ -173,7 +174,7 @@ export const FunctionsEmptyState = () => {
           </ResourceList>
         </>
       )}
-    </>
+    </div>
   )
 }
 
@@ -184,9 +185,8 @@ const SelfHostedManualFunctionContent = () => (
       <h4 className="text-base text-foreground">Self-Hosted</h4>
     </div>
     <p className="text-sm text-foreground-light mb-4 mt-1">
-      Place each function at{' '}
-      <code className="text-code-inline">volumes/functions/&lt;function-name&gt;/index.ts</code> and
-      restart the <code className="text-code-inline">functions</code> service to pick up changes.
+      Place each function at <code>volumes/functions/&lt;function-name&gt;/index.ts</code> and
+      restart the <code>functions</code> service to pick up changes.
     </p>
     <DocsButton href={`${DOCS_URL}/guides/self-hosting/self-hosted-functions`} />
   </div>

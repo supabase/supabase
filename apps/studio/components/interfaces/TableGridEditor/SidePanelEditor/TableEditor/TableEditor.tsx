@@ -1,5 +1,6 @@
 import { isEmpty, noop } from 'lodash'
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { parseAsString, useQueryState } from 'nuqs'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge, Checkbox, Input, SidePanel } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -7,7 +8,6 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 
 import { ActionBar } from '../ActionBar'
 import type { ForeignKey } from '../ForeignKeySelector/ForeignKeySelector.types'
-import { formatForeignKeys } from '../ForeignKeySelector/ForeignKeySelector.utils'
 import type { SaveTableParams } from '../SidePanelEditor'
 import type { ColumnField } from '../SidePanelEditor.types'
 import { SpreadsheetImport } from '../SpreadsheetImport/SpreadsheetImport'
@@ -24,6 +24,7 @@ import {
   mergeForeignKeyMeta,
   validateFields,
 } from './TableEditor.utils'
+import { useForeignKeyRelations } from './useForeignKeyRelations'
 import { RLSToggleDialog } from '@/components/interfaces/Database/RLSToggleDialog'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useDatabasePublicationsQuery } from '@/data/database-publications/database-publications-query'
@@ -35,7 +36,6 @@ import { useChanged } from '@/hooks/misc/useChanged'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { useUrlState } from '@/hooks/ui/useUrlState'
 import { useVisibleKey } from '@/hooks/ui/useVisibleKey'
 import { useProtectedSchemas } from '@/hooks/useProtectedSchemas'
 import { DOCS_URL } from '@/lib/constants'
@@ -103,7 +103,10 @@ export const TableEditor = ({
   const { realtimeAll: realtimeEnabled } = useIsFeatureEnabled(['realtime:all'])
   const { docsRowLevelSecurityGuidePath } = useCustomContent(['docs:row_level_security_guide_path'])
 
-  const [params, setParams] = useUrlState()
+  const [createParam, setCreateParam] = useQueryState(
+    'create',
+    parseAsString.withOptions({ history: 'replace' })
+  )
   const { data: project } = useSelectedProjectQuery()
   const { selectedSchema } = useQuerySchemaState()
 
@@ -112,7 +115,6 @@ export const TableEditor = ({
 
   const [errors, setErrors] = useState<PlainObject>({})
   const [tableFields, setTableFields] = useState<TableField>()
-  const [fkRelations, setFkRelations] = useState<ForeignKey[]>([])
   // Tracks whether tableFields has been initialized with fully-loaded server data
   // for the current panel session. Prevents background refetches from resetting
   // local edits (e.g. unsaved newly-added columns) while the panel is open.
@@ -169,13 +171,15 @@ export const TableEditor = ({
         enabled: !isNewRecord && !!table?.schema,
       }
     )
-  const foreignKeys = useMemo(
-    () =>
-      (foreignKeyMeta ?? []).filter(
-        (fk) => fk.source_schema === table?.schema && fk.source_table === table?.name
-      ),
-    [foreignKeyMeta, table]
-  )
+  const {
+    foreignKeys,
+    relations: fkRelations,
+    setRelations: setFkRelations,
+  } = useForeignKeyRelations({
+    foreignKeyMeta,
+    isSuccess: isSuccessForeignKeyMeta,
+    tableId: table?.id,
+  })
 
   const onUpdateField = (changes: Partial<TableField>) => {
     const updatedTableFields = { ...tableFields, ...changes } as TableField
@@ -302,11 +306,11 @@ export const TableEditor = ({
   }
 
   useEffect(() => {
-    if (params.create === 'table' && snap.ui.open === 'none') {
+    if (createParam === 'table' && snap.ui.open === 'none') {
       tableEditorApi.onAddTable()
-      setParams({ ...params, create: undefined })
+      setCreateParam(null)
     }
-  }, [tableEditorApi, setParams, snap.ui.open, params])
+  }, [tableEditorApi, setCreateParam, snap.ui.open, createParam])
 
   useEffect(() => {
     if (visibleChanged && visible) {
@@ -387,10 +391,6 @@ export const TableEditor = ({
     isDuplicating,
     isRealtimeEnabled,
   ])
-
-  useEffect(() => {
-    if (isSuccessForeignKeyMeta) setFkRelations(formatForeignKeys(foreignKeys))
-  }, [isSuccessForeignKeyMeta, foreignKeys])
 
   useEffect(() => {
     if (importContent && !isEmpty(importContent)) {
@@ -510,8 +510,8 @@ export const TableEditor = ({
             title="You are allowing anonymous access to your table"
             description={
               <>
-                {tableFields.name ? `The table ${tableFields.name}` : 'Your table'} will be publicly
-                writable and readable
+                {tableFields.name ? `The table ${tableFields.name}` : 'Your table'}{' '}
+                <span>will be publicly writable and readable</span>
               </>
             }
           >

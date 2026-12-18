@@ -1,6 +1,6 @@
+import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ActivityIcon, BarChartIcon, Loader2Icon } from 'lucide-react'
-import { useRouter } from 'next/router'
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltip, WarningIcon } from 'ui'
@@ -10,7 +10,7 @@ import { ReportBlockContainer } from './ReportBlockContainer'
 import { ChartConfig } from '@/components/interfaces/SQLEditor/UtilityPanel/ChartConfig'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { timestampFormatter } from '@/components/ui/Charts/Charts.utils'
-import NoDataPlaceholder from '@/components/ui/Charts/NoDataPlaceholder'
+import { NoDataPlaceholder } from '@/components/ui/Charts/NoDataPlaceholder'
 import { PortalChartTooltip } from '@/components/ui/Charts/PortalChartTooltip'
 import {
   checkHasNonPositiveValues,
@@ -68,8 +68,7 @@ export const ChartBlock = ({
   maxHeight,
   onUpdateChartConfig,
 }: ChartBlockProps) => {
-  const router = useRouter()
-  const { ref } = router.query
+  const { ref } = useParams()
 
   const state = useDatabaseSelectorStateSnapshot()
   const chartRef = useRef<HTMLDivElement>(null)

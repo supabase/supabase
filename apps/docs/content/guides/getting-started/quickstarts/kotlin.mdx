@@ -8,23 +8,23 @@ breadcrumb: 'Framework Quickstarts'
 
 <$Partial path="quickstart_db_setup.mdx" />
 
-## 3. Create an Android app with Android Studio
+## 3. Create an Android app with Android Studio [#create-an-app]
 
 Select the **Android Studio > New > New Android Project** menu item.
 
-## 4. Set up AI tooling (optional)
+## 4. Set up AI tooling (optional) [#set-up-ai-tooling]
 
 <$Partial path="quickstart_ai_tooling.mdx" />
 
-## 5. Install dependencies
+## 5. Install dependencies [#install-the-client-library]
 
-Open `build.gradle.kts` (app) file and add the serialization plugin, Ktor client, and Supabase client.
+Open the app module's `build.gradle.kts` file and add the serialization plugin, Ktor client, and Supabase client.
 
-Replace the version placeholders `$kotlin_version` with the Kotlin version of the project, and `$supabase_version` and `$ktor_version` with the respective latest versions. For example, Kotlin `2.2.21`, supabase-kt BOM `3.5.0`, and Ktor `3.0.3`.
+Replace `$kotlin_version` with your project's Kotlin version, and replace `$supabase_version` and `$ktor_version` with the latest supabase-kt and Ktor versions. For example, use Kotlin `2.2.21`, supabase-kt BOM `3.5.0`, and Ktor `3.0.3`.
 
 <Admonition type="note">
 
-If your project uses Kotlin 2.0 or newer with Jetpack Compose, declare the Compose compiler plugin in your root `build.gradle.kts`:
+If your project uses Kotlin 2.0 or later with Jetpack Compose, declare the Compose compiler plugin in your root `build.gradle.kts`:
 
 ```kotlin
 id("org.jetbrains.kotlin.plugin.compose") version "$kotlin_version" apply false
@@ -40,7 +40,7 @@ id("org.jetbrains.kotlin.plugin.compose")
 
 <Admonition type="note">
 
-You can find the latest supabase-kt version [on GitHub](https://github.com/supabase-community/supabase-kt/releases) and Ktor [in the Ktor documentation](https://ktor.io/docs/welcome.html). Match your Kotlin version to the supabase-kt release requirements.
+You can find the latest supabase-kt version on the [supabase-kt releases page](https://github.com/supabase/supabase-kt/releases) on GitHub, and the latest Ktor version in the [Ktor documentation](https://ktor.io/docs/welcome.html). Match your Kotlin version to the supabase-kt release requirements.
 
 </Admonition>
 
@@ -58,9 +58,9 @@ dependencies {
 }
 ```
 
-## 6. Add internet access permission
+## 6. Add internet access permission [#add-internet-access-permission]
 
-Add the following line to the `AndroidManifest.xml` file under the `manifest` tag and outside the `application` tag.
+In the `AndroidManifest.xml` file, add the following line under the `manifest` tag and outside the `application` tag.
 
 ```xml
 ...
@@ -68,13 +68,13 @@ Add the following line to the `AndroidManifest.xml` file under the `manifest` ta
 ...
 ```
 
-## 7. Initialize the Supabase client
+## 7. Create the Supabase client [#create-the-client]
 
 You can create a Supabase client whenever you need to perform an API call.
 
-For a quick example, create a client at the top of the `MainActivity.kt` file below the imports.
+For this example, create a client at the top of the `MainActivity.kt` file below the imports.
 
-Replace the `supabaseUrl` and `supabaseKey` with your own, which you can get from the helper below, or [from the project **Connect** panel](/dashboard/project/_?showConnect=true&framework=androidkotlin&connectTab=mobiles):
+Replace the `supabaseUrl` and `supabaseKey` values with your own. Get them from the following helper, or from the project [**Connect** panel](/dashboard/project/_?showConnect=true&framework=androidkotlin&connectTab=mobiles):
 
 <Button variant="primary" asChild>
   <a href="/dashboard/project/_?showConnect=true&connectTab=mobiles&framework=androidkotlin">
@@ -99,11 +99,11 @@ val supabase = createSupabaseClient(
 
 <$Partial path="quickstart_mobile_env_note.mdx" />
 
-## 8. Create a data model for instruments
+## 8. Create a data model for instruments [#create-a-data-model-for-instruments]
 
 Create a serializable data class to represent the data from the database.
 
-Add the following below the `createSupabaseClient` function in the `MainActivity.kt` file.
+In the `MainActivity.kt` file, add the following code below the `createSupabaseClient` function.
 
 ```kotlin
 import kotlinx.serialization.Serializable
@@ -115,7 +115,7 @@ data class Instrument(
 )
 ```
 
-## 9. Query data from the app
+## 9. Query data from the app [#query-data]
 
 Use `LaunchedEffect` to fetch data from the database and display it in a `LazyColumn`.
 
@@ -123,13 +123,13 @@ Replace the default `MainActivity` class with the following code.
 
 <Admonition type="note">
 
-This example application makes a network request from the UI code. In production, you should use a `ViewModel` to separate the UI and data fetching logic.
+This example app makes a network request from the UI code. In production, use a `ViewModel` to separate the UI and data fetching logic.
 
 </Admonition>
 
 <Admonition type="note">
 
-This snippet omits the app-specific theme wrapper that Android Studio generates (named after your project, e.g. `<YourAppName>Theme`), so it compiles regardless of what you named your project. Wrap the `Surface` in your generated theme composable from `ui/theme/Theme.kt` if you want your project's Material theme applied.
+This snippet omits the theme wrapper that Android Studio generates, so it compiles whatever you named your project. The wrapper is named after your project, for example `MyAppTheme`. To apply your project's Material theme, wrap the `Surface` in the theme composable from `ui/theme/Theme.kt`.
 
 </Admonition>
 
@@ -184,13 +184,15 @@ fun InstrumentsList() {
 }
 ```
 
-## 10. Start the app
+## 10. Start the app [#start-the-app]
 
-Run the app on an emulator or a physical device by clicking the `Run app` button in Android Studio.
+In Android Studio, click **Run app** to run the app on an emulator or a physical device.
 
 <$Partial path="quickstart_going_to_production.mdx" />
 
 ## Next steps
+
+Build on this app with the following resources:
 
 - Learn how to build a complete user management app with authentication in the [Kotlin tutorial](/docs/guides/getting-started/tutorials/with-kotlin)
 - Explore the [supabase-kt](https://github.com/supabase-community/supabase-kt) library on GitHub

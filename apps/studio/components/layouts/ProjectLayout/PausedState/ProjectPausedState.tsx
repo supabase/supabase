@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { PauseCircleIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Button, Card, CardContent, CardFooter } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
@@ -105,7 +105,7 @@ export const ProjectPausedState = ({ product }: ProjectPausedStateProps) => {
                           />
                         </>
                       ) : null}
-                      , but inaccessible while paused.
+                      <span>, but inaccessible while paused.</span>
                     </p>
                     <p className="text-sm mt-2">
                       Once resumed, usage will be billed by compute size and hours active.
@@ -122,7 +122,7 @@ export const ProjectPausedState = ({ product }: ProjectPausedStateProps) => {
                       <span className="text-primary">{product}</span> page.
                     </>
                   ) : !isRestoreDisabled ? (
-                    'Resume this project and get back to building!'
+                    <span>Resume this project and get back to building!</span>
                   ) : null}
                 </p>
               ) : null}
@@ -142,13 +142,15 @@ export const ProjectPausedState = ({ product }: ProjectPausedStateProps) => {
       {isPauseStatusSuccess && !isRestoreDisabled && (
         <>
           <CardFooter className="flex flex-wrap justify-end items-center gap-2">
-            <ResumeProjectButton size="tiny" variant="default" />
+            <ResumeProjectButton size="tiny" variant="default" source="project_layout_paused" />
 
             {isFreePlan ? (
               <UpgradePlanButton source="projectPausedStateRestore" />
             ) : (
               <Button asChild>
-                <Link href={`/project/${ref}/settings/general`}>View project settings</Link>
+                <Link to="/project/$ref/settings/general" params={{ ref: ref ?? '_' }}>
+                  View project settings
+                </Link>
               </Button>
             )}
           </CardFooter>

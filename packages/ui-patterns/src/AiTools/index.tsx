@@ -19,6 +19,7 @@ export interface AiToolsProps {
   onPreferredSourceClick?: () => void
   onMarkdownCopy?: () => void
   onAskAiClick?: (agent: AiAgent) => void
+  orientation?: 'vertical' | 'horizontal'
   titleClassName?: string
   className?: string
 }
@@ -36,6 +37,7 @@ export const AiTools = ({
   onPreferredSourceClick,
   onMarkdownCopy,
   onAskAiClick,
+  orientation = 'vertical',
   titleClassName,
   className,
 }: AiToolsProps) => {
@@ -61,28 +63,18 @@ export const AiTools = ({
       >
         AI tools
       </h2>
-      <div className="flex flex-col gap-2">
+      <div
+        className={cn(
+          'flex',
+          orientation === 'vertical' ? 'flex-col gap-2' : 'flex-row flex-wrap items-center gap-4'
+        )}
+      >
         {agentSetupHref ? (
           <a href={agentSetupHref} onClick={onAgentSetupClick} className={ITEM_CLASS}>
             <Sparkles aria-hidden className="size-3.5" strokeWidth={1.5} />
             Connect your AI agent
           </a>
         ) : null}
-        <button
-          type="button"
-          onClick={handleCopy}
-          className={cn(ITEM_CLASS, 'cursor-pointer text-left')}
-        >
-          {copied ? (
-            <Check aria-hidden className="size-3.5 text-primary" strokeWidth={1.5} />
-          ) : (
-            <Copy aria-hidden className="size-3.5" strokeWidth={1.5} />
-          )}
-          {copied ? 'Copied!' : 'Copy as Markdown'}
-        </button>
-        <span className="sr-only" role="status">
-          {copied ? 'Copied to clipboard' : ''}
-        </span>
         <a
           href={urls.chatgpt}
           target="_blank"
@@ -103,6 +95,21 @@ export const AiTools = ({
           <Claude aria-hidden className="size-3.5" />
           Ask Claude
         </a>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className={cn(ITEM_CLASS, 'cursor-pointer text-left')}
+        >
+          {copied ? (
+            <Check aria-hidden className="size-3.5 text-primary" strokeWidth={1.5} />
+          ) : (
+            <Copy aria-hidden className="size-3.5" strokeWidth={1.5} />
+          )}
+          {copied ? 'Copied!' : 'Copy as Markdown'}
+        </button>
+        <span className="sr-only" role="status">
+          {copied ? 'Copied to clipboard' : ''}
+        </span>
         {preferredSourceHref ? (
           <a
             href={preferredSourceHref}

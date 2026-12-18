@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import {
-  getFormattedLagValue,
-  getSlotBudgetSeverity,
-  getSlotHealthSeverity,
-  getTableSyncLagLabel,
-} from './ReplicationPipelineStatus.utils'
+import { getFormattedLagValue, getTableSyncLagLabel } from './ReplicationPipelineStatus.utils'
 import { getFieldDisplay, SLOT_LAG_FIELDS } from './SlotLagMetrics'
 
 describe('lag availability', () => {
@@ -28,38 +23,20 @@ describe('lag availability', () => {
   })
 })
 
-describe('slot health', () => {
-  test.each([
-    [null, null, 'normal'],
-    [null, 0, 'critical'],
-    [0, -1024, 'critical'],
-    [100, 100, 'normal'],
-    [75, 25, 'warning'],
-    [90, 10, 'critical'],
-  ] as const)('classifies retained %s and headroom %s as %s', (retained, headroom, severity) => {
-    expect(getSlotBudgetSeverity(retained, headroom)).toBe(severity)
-  })
-
-  test('preserves lost-slot severity when distances are unavailable', () => {
-    expect(
-      getSlotHealthSeverity({
-        wal_status: 'lost',
-        restart_lsn_bytes: null,
-        safe_wal_size_bytes: null,
-      })
-    ).toBe('critical')
-  })
-})
-
 describe('getTableSyncLagLabel', () => {
-  test('does not infer unlimited retention from missing headroom', () => {
+  // Missing or invalid headroom must not be reported as unlimited (or any) retention
+  test.each([
+    ['null', { safe_wal_size_bytes: null }],
+    ['omitted', {}],
+    ['NaN', { safe_wal_size_bytes: Number.NaN }],
+  ])('omits WAL retention when headroom is %s', (_, headroom) => {
     expect(
       getTableSyncLagLabel({
         active: true,
         wal_status: 'reserved',
         restart_lsn_bytes: 0,
         confirmed_flush_lsn_bytes: 0,
-        safe_wal_size_bytes: null,
+        ...headroom,
       })
     ).toEqual([])
   })
@@ -99,29 +76,6 @@ describe('getTableSyncLagLabel', () => {
         safe_wal_size_bytes: 0,
       })
     ).toEqual(['0 bytes WAL retention remaining', 'Some changes at risk'])
-  })
-
-  test('omits WAL retention when the API does not provide it', () => {
-    expect(
-      getTableSyncLagLabel({
-        active: true,
-        wal_status: 'reserved',
-        restart_lsn_bytes: 0,
-        confirmed_flush_lsn_bytes: 0,
-      })
-    ).toEqual([])
-  })
-
-  test('omits an invalid WAL retention value', () => {
-    expect(
-      getTableSyncLagLabel({
-        active: true,
-        wal_status: 'reserved',
-        restart_lsn_bytes: 0,
-        confirmed_flush_lsn_bytes: 0,
-        safe_wal_size_bytes: Number.NaN,
-      })
-    ).toEqual([])
   })
 
   test('reports an exceeded WAL retention budget', () => {

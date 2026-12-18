@@ -39,7 +39,7 @@ export interface WarehouseSchemaTablePickerProps {
   isEditing?: boolean
   /** Failure from the submit itself, rendered inline rather than as a toast the user can lose. */
   error?: { message: string } | null
-  initialTables?: Pick<WarehouseSetupTable, 'schema' | 'name'>[]
+  initialTables?: readonly Pick<WarehouseSetupTable, 'schema' | 'name'>[]
 }
 
 export const WarehouseSchemaTablePicker = ({
@@ -230,7 +230,7 @@ export const WarehouseSchemaTablePicker = ({
               label="Tables to replicate"
               description={
                 <span aria-live="polite">
-                  {selectedCount} table{selectedCount === 1 ? '' : 's'} selected
+                  {`${selectedCount} ${selectedCount === 1 ? 'table' : 'tables'} selected`}
                 </span>
               }
             >

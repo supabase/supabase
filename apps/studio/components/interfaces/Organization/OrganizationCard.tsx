@@ -1,13 +1,14 @@
+import { Link } from '@tanstack/react-router'
 import { useIsMFAEnabled } from 'common'
 import { BoxesIcon, LockIcon, PlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import { Fragment, type ReactNode } from 'react'
 import { cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { ActionCard } from '@/components/ui/ActionCard'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import PartnerIcon from '@/components/ui/PartnerIcon'
+import type { Organization } from '@/data/organizations/organizations-query'
 import { useOrgProjectsInfiniteQuery } from '@/data/projects/org-projects-infinite-query'
-import type { Organization } from '@/types'
 
 export const OrganizationCard = ({
   organization,
@@ -53,7 +54,7 @@ export const OrganizationCard = ({
                 <>
                   <span className="text-foreground-lighter">·</span>
                   <span>
-                    {numProjects} project{numProjects > 1 ? 's' : ''}
+                    {numProjects} project{numProjects > 1 ? <span>s</span> : ''}
                   </span>
                 </>
               )}
@@ -81,9 +82,9 @@ export const OrganizationCard = ({
 
   if (isLink) {
     return (
-      <Link href={href ?? `/org/${organization.slug}`} tabIndex={0}>
+      <DynamicLink href={href ?? `/org/${organization.slug}`} tabIndex={0}>
         {card}
-      </Link>
+      </DynamicLink>
     )
   } else {
     return <Fragment>{card}</Fragment>
@@ -101,7 +102,6 @@ export const CreateOrganizationCard = ({
   onClick?: () => void
   disabled?: boolean
 }) => {
-  const createOrganizationHref = `/new${Object.keys(params).length > 0 ? `?${new URLSearchParams(params).toString()}` : ''}`
   const card = (
     <ActionCard
       bgColor="bg border"
@@ -132,7 +132,11 @@ export const CreateOrganizationCard = ({
   }
 
   return (
-    <Link href={createOrganizationHref} className="group block">
+    <Link
+      to="/new"
+      search={Object.keys(params).length > 0 ? params : undefined}
+      className="group block"
+    >
       {card}
     </Link>
   )

@@ -6,7 +6,6 @@ import { storageKeys } from '../keys'
 import { dropPartialTrailingPath, toArchivedObjects } from './archived-objects-query'
 import { EMPTY_FOLDER_PLACEHOLDER_FILE_NAME } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { ResponseError } from '@/types'
 
 type StorageObjectV2 = components['schemas']['StorageListResponseV2_Output']['objects'][number]
 
@@ -16,8 +15,6 @@ export type ArchivedObjectNamesVariables = {
   /** Bucket-relative folder path, empty at the root. */
   path: string
 }
-
-export type ArchivedObjectNamesError = ResponseError
 
 /**
  * One page only. A folder holding more versioned rows than this just goes unchecked, which
@@ -34,7 +31,10 @@ const PAGE_SIZE = 1000
  * v2 also returns `name` as the full key from the bucket root rather than a leaf, so a raw
  * comparison against an uploaded file's name matches nothing below the root.
  */
-export const toArchivedFileNames = (objects: StorageObjectV2[] = [], hasNext = false): string[] => {
+export const toArchivedFileNames = (
+  objects: readonly StorageObjectV2[] = [],
+  hasNext = false
+): string[] => {
   // A page cap can cut one path's rows in half, and a fragment misclassifies either way.
   const rows = hasNext ? dropPartialTrailingPath(objects) : objects
   const names = toArchivedObjects(rows)
@@ -69,8 +69,6 @@ async function getArchivedObjectNames(
 
   return toArchivedFileNames(data?.objects, data?.hasNext)
 }
-
-export type ArchivedObjectNamesData = Awaited<ReturnType<typeof getArchivedObjectNames>>
 
 export const archivedObjectNamesQueryOptions = ({
   projectRef,

@@ -1,86 +1,45 @@
 ---
-title: 'Rate limits'
-subtitle: 'Rate limits protect your services from abuse'
+title: 'Auth rate limits'
+description: 'Look up the rate limits Supabase Auth applies to each endpoint, including emails, SMS, sign-ins, OTPs, token requests, and MFA, and how each limit is counted.'
 ---
 
-Supabase Auth enforces rate limits on authentication endpoints to prevent abuse. Some rate limits are customizable, and you can configure them in your project [**Authentication** > **Rate Limits**](/dashboard/project/_/auth/rate-limits).
+Look up the rate limit on a Supabase Auth endpoint, and whether you can change it. Check this page when Supabase Auth returns any of the following:
 
-You can also manage rate limits using the Management API:
+- A `429 Too Many Requests` status code
+- An `over_request_rate_limit`, `over_email_send_rate_limit`, or `over_sms_send_rate_limit` error code
 
-```bash
-# Get your access token from https://supabase.com/dashboard/account/tokens
-export SUPABASE_ACCESS_TOKEN="your-access-token"
-export PROJECT_REF="your-project-ref"
+To change a limit, see [Change Auth rate limits](/docs/guides/auth/rate-limits/change).
 
-# Get current rate limits
-curl -X GET "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
-  -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-  | jq 'to_entries | map(select(.key | startswith("rate_limit_"))) | from_entries'
+## Limits by endpoint
 
-# Update rate limits
-curl -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
-  -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "rate_limit_anonymous_users": 10,
-    "rate_limit_email_sent": 10,
-    "rate_limit_sms_sent": 10,
-    "rate_limit_verify": 10,
-    "rate_limit_token_refresh": 10,
-    "rate_limit_otp": 10,
-    "rate_limit_web3": 10
-  }'
-```
-
-## Rate limit behavior
-
-Supabase Auth uses a token bucket algorithm for endpoint operations that are limited by IP address.
-
-Most buckets have a maximum capacity of 30 requests. When a bucket is full, brief bursts of up to 30 requests can be allowed in a short period. [Anonymous sign-ins](/docs/guides/auth/auth-anonymous) are an exception: the bucket capacity matches the configured number of anonymous sign-ins per hour. Once a bucket empties, requests are rate limited until tokens refill. The rate limit defines the rate at which the bucket is refilled.
-
-This means a client that has been idle will tolerate a brief spike in traffic, but sustained requests above the rate limit are denied. When rate limits are exceeded, a **429 Too Many Requests** error is returned.
-
-The table below shows the rate limit quotas and additional details for authentication endpoints.
+The following table lists each limit, what it's counted by, and whether you can change it.
 
 <$Partial path="auth_rate_limits.mdx" />
 
+## Rate limit behavior
+
+The following notes apply to the limits in the table:
+
+- Endpoint operations limited by IP address use a token bucket algorithm. The rate limit defines the rate at which the bucket is refilled.
+- Most buckets have a maximum capacity of 30 requests, so a client that has been idle can send a brief burst of up to 30 requests. [Anonymous sign-ins](/docs/guides/auth/auth-anonymous) are an exception: the bucket capacity matches the configured number of anonymous sign-ins per hour.
+- Once a bucket empties, requests are rate limited until tokens refill. Sustained requests above the rate limit are denied with a **429 Too Many Requests** error.
+
 ## IP address forwarding
 
-By default, Supabase Auth uses the IP address of the client for rate limiting. In certain cases, such as when using server-side frameworks or proxies in front of a project, it may be necessary to forward the end-user IP address to avoid being rate limited based on the address of the server-side client. To use a forwarded IP address for rate limiting in Supabase Auth, set the `Sb-Forwarded-For` header to the end-user IP address and make a request with a [secret API key](/docs/guides/getting-started/api-keys). Publishable API keys and legacy `anon`/`service_role` API keys are not supported.
+By default, Supabase Auth uses the IP address of the client for rate limiting. With IP address forwarding, it uses the end-user IP address in the `Sb-Forwarded-For` header instead, such as when a server-side framework or proxy in front of your project calls Supabase Auth for your users.
 
-IP address forwarding must be explicitly enabled for new projects. You can enable this feature in your project under the **IP Address Forwarding** section of your project's rate limit settings at [**Authentication** > **Rate Limits**](/dashboard/project/_/auth/rate-limits).
+The following conditions apply:
 
-You can also enable IP address forwarding using the management API:
+- Requests must use a [secret API key](/docs/guides/getting-started/api-keys). Publishable API keys and legacy `anon` and `service_role` API keys are not supported.
+- IP address forwarding must be explicitly enabled for new projects.
 
-```bash
-# Get your access token from https://supabase.com/dashboard/account/tokens
-export SUPABASE_ACCESS_TOKEN="your-access-token"
-export PROJECT_REF="your-project-ref"
+To turn it on, see [Forward end-user IP addresses](/docs/guides/auth/rate-limits/ip-forwarding).
 
-# Update IP address forwarding settings
-curl -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
-     -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-     -H "Content-Type: application/json" \
-     -d '{
-      "security_sb_forwarded_for_enabled": true
-        }' \
-    | jq '.security_sb_forwarded_for_enabled'
-```
+## Related resources
 
-Once IP address forwarding is enabled, set the `Sb-Forwarded-For` header using the Supabase SDK:
+To change these limits or work within them, see these pages:
 
-```typescript
-import { createServerClient } from '@supabase/ssr'
-
-const supabase = createServerClient(
-  'https://<your-project-id>.supabase.co',
-  '<your-secret-key>', // Key should start with sb_secret
-  {
-    global: {
-      headers: {
-        'sb-forwarded-for': request.headers.get('x-forwarded-for'),
-      },
-    },
-  }
-)
-```
+- [Change Auth rate limits](/docs/guides/auth/rate-limits/change): change a limit in the Dashboard or with the Management API.
+- [Forward end-user IP addresses](/docs/guides/auth/rate-limits/ip-forwarding): rate limit by your end user's IP address when a server calls Supabase Auth for them.
+- [Test auth flows](/docs/guides/auth/testing-auth-flows): test email and phone sign-in without hitting the email and SMS sending limits. The other limits on this page apply to tests too.
+- [Auth error codes](/docs/guides/auth/debugging/error-codes): every error code Supabase Auth returns, including the rate limit ones.

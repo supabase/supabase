@@ -11,7 +11,11 @@ import {
   useWatch,
 } from 'ui'
 
-import type { PermissionCatalogEntry, PermissionMode } from '../../AccessToken.permissions'
+import {
+  PERMISSION_MODE_LABEL,
+  type PermissionCatalogEntry,
+  type PermissionMode,
+} from '../../AccessToken.permissions'
 import type { EntryAccess } from '../../AccessToken.roles'
 import { ExceedsRoleBadge } from '../ExceedsRoleBadge'
 import { TokenFormValues } from './NewScopedTokenForm.utils'
@@ -21,6 +25,7 @@ interface PermissionRowProps {
   control: Control<TokenFormValues>
   entry: PermissionCatalogEntry
   mode: PermissionMode
+  modes: PermissionMode[]
   onChange: (mode: PermissionMode) => void
   entryAccess?: EntryAccess
 }
@@ -29,6 +34,7 @@ export const PermissionRow = ({
   control,
   entry,
   mode,
+  modes,
   onChange,
   entryAccess,
 }: PermissionRowProps) => {
@@ -64,12 +70,15 @@ export const PermissionRow = ({
   }
 
   return (
-    <div className="flex items-center justify-between gap-4 py-4">
+    <div className="grid grid-cols-1 items-start gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
       <div className="min-w-0 flex flex-col gap-1">
-        <span className="flex items-start md:items-center gap-2 flex-col-reverse md:flex-row">
+        <span className="flex items-start md:items-center gap-1.5 flex-col-reverse md:flex-row">
           <Label htmlFor={`${entry.key}-permissions`}>
             <span
-              className={cn('text-sm text-foreground', isMissingDependencies && 'text-lighter')}
+              className={cn(
+                'text-sm font-medium text-foreground',
+                isMissingDependencies && 'text-lighter'
+              )}
             >
               {entry.name} <span className="sr-only">permissions</span>
             </span>
@@ -79,7 +88,7 @@ export const PermissionRow = ({
             <ExceedsRoleBadge entry={entry} mode={mode} access={entryAccess} />
           )}
         </span>
-        <p id={`${entry.key}-permissions-description`} className="text-xs text-foreground-lighter">
+        <p id={`${entry.key}-permissions-description`} className="text-sm text-foreground-lighter">
           {entry.description}
           {entry.dependencies.length > 0 ? (
             <b>
@@ -87,9 +96,11 @@ export const PermissionRow = ({
               Requires{' '}
               {entry.dependencies.map((dependency, index) => (
                 <Fragment key={dependency.key}>
-                  {dependency.label} set to{' '}
-                  {dependency.permissions === 'read' ? 'read' : 'read or read-write'}
-                  {index < entry.dependencies.length - 1 ? ', ' : null}
+                  {dependency.label} set to {PERMISSION_MODE_LABEL.read}
+                  {dependency.permissions !== 'read' && (
+                    <span>{` or ${PERMISSION_MODE_LABEL.readwrite}`}</span>
+                  )}
+                  {index < entry.dependencies.length - 1 ? <span>{', '}</span> : null}
                 </Fragment>
               ))}
               .
@@ -106,16 +117,18 @@ export const PermissionRow = ({
       <div className="flex shrink-0 items-center gap-2">
         <Select disabled={isMissingDependencies} value={mode} onValueChange={handleChange}>
           <SelectTrigger
-            className="w-36 shrink-0"
+            className="w-full"
             id={`${entry.key}-permissions`}
             aria-describedby={`${entry.key}-permissions-description`}
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">None</SelectItem>
-            <SelectItem value="read">Read</SelectItem>
-            {entry.writable && <SelectItem value="readwrite">Read-write</SelectItem>}
+            {modes.map((value) => (
+              <SelectItem key={value} value={value}>
+                {PERMISSION_MODE_LABEL[value]}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

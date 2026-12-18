@@ -1,8 +1,10 @@
 import { FIRST_REFERRER_COOKIE_NAME } from 'common/first-referrer-cookie'
+import { VISITOR_COUNTRY_COOKIE_NAME } from 'common/visitor-country'
+import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
 import { NextRequest } from 'next/server'
 import { describe, expect, it, vi } from 'vitest'
 
-import { proxy } from './proxy'
+import { config, proxy } from './proxy'
 
 // content.generated.ts is produced by scripts/generateMdContent.mjs at
 // content:build time and gitignored, so it isn't on disk in CI before tests
@@ -21,20 +23,20 @@ function makeRequest(
     hasCookie,
     accept,
     userAgent,
-    routerStateTree,
+    country,
   }: {
     referer?: string
     hasCookie?: boolean
     accept?: string
     userAgent?: string
-    routerStateTree?: string
+    country?: string
   } = {}
 ): NextRequest {
   const headers: Record<string, string> = {}
   if (referer) headers.referer = referer
   if (accept) headers.accept = accept
   if (userAgent) headers['user-agent'] = userAgent
-  if (routerStateTree) headers['next-router-state-tree'] = routerStateTree
+  if (country) headers['x-vercel-ip-country'] = country
   const req = new NextRequest(new URL(url, 'https://supabase.com'), { headers })
   if (hasCookie) {
     req.cookies.set(FIRST_REFERRER_COOKIE_NAME, 'existing')
@@ -43,49 +45,6 @@ function makeRequest(
 }
 
 describe('www proxy', () => {
-  describe('Next.js 15 router state tree', () => {
-    // Shape sent by a Next.js 15 client: the root layout segment has `isRootLayout: true`.
-    const v15Tree = encodeURIComponent(
-      JSON.stringify(['', { children: ['blog', { children: ['__PAGE__', {}] }] }, null, null, true])
-    )
-    // Shape sent by a Next.js 16 client: the fifth element is a numeric flags bitmask.
-    const v16Tree = encodeURIComponent(
-      JSON.stringify(['', { children: ['blog', { children: ['__PAGE__', {}] }] }, null, null, 1])
-    )
-
-    it('rejects v15-shaped state with a 400 instead of letting the renderer throw', () => {
-      const res = proxy(makeRequest('/blog?_rsc=abc', { routerStateTree: v15Tree }))
-
-      expect(res.status).toBe(400)
-      expect(res.headers.get('Cache-Control')).toBe('no-store')
-    })
-
-    it.each(['/docs/guides/auth', '/docs', '/dashboard/project/x', '/kb/guides/x'])(
-      'does not touch v15-shaped state on other zones (%s)',
-      (path) => {
-        const res = proxy(makeRequest(`${path}?_rsc=abc`, { routerStateTree: v15Tree }))
-
-        expect(res.status).toBe(200)
-      }
-    )
-
-    it('passes v16-shaped state through', () => {
-      const res = proxy(makeRequest('/blog?_rsc=abc', { routerStateTree: v16Tree }))
-
-      expect(res.status).toBe(200)
-    })
-
-    it('passes requests without the header through', () => {
-      expect(proxy(makeRequest('/blog')).status).toBe(200)
-    })
-
-    it('leaves malformed state for Next.js to handle', () => {
-      const res = proxy(makeRequest('/blog?_rsc=abc', { routerStateTree: '%7Bnot-json' }))
-
-      expect(res.status).toBe(200)
-    })
-  })
-
   describe('cookie stamping on www paths', () => {
     it('stamps cookie for external referrer on www path', () => {
       const req = makeRequest('/pricing', { referer: 'https://google.com' })
@@ -447,5 +406,42 @@ describe('www proxy', () => {
 
       expect(res.headers.get('x-middleware-rewrite')).toBeNull()
     })
+  })
+})
+
+describe('www proxy matcher', () => {
+  const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url })
+
+  it.each([
+    '/dashboard/_vercel/immutable/initial/nitro/index-abc123.js',
+    '/dashboard/_serverFn/abc123',
+    '/dashboard/api/get-deployment-commit',
+  ])('skips non-document Studio traffic: %s', (url) => {
+    expect(matches(url)).toBe(false)
+  })
+
+  it.each([
+    '/dashboard',
+    '/dashboard/sign-up',
+    '/dashboard/project/abc',
+    '/dashboard/apikeys',
+    '/dashboard-preview',
+    '/pricing',
+  ])('runs on documents: %s', (url) => {
+    expect(matches(url)).toBe(true)
+  })
+})
+
+describe('visitor country cookie', () => {
+  it('stamps the Vercel country on page requests', () => {
+    const res = proxy(makeRequest('/pricing', { country: 'DE' }))
+    expect(res.cookies.get(VISITOR_COUNTRY_COOKIE_NAME)?.value).toBe('DE')
+  })
+
+  it('stamps the country on docs and kb requests rewritten through www', () => {
+    for (const path of ['/docs/guides/auth', '/kb']) {
+      const res = proxy(makeRequest(path, { country: 'US' }))
+      expect(res.cookies.get(VISITOR_COUNTRY_COOKIE_NAME)?.value).toBe('US')
+    }
   })
 })

@@ -17,6 +17,7 @@ const pgRoleZod = z.object({
   connectionLimit: z.number(),
   validUntil: z.union([z.string(), z.null()]),
   config: z.record(z.string(), z.string()),
+  comment: z.string().nullable(),
 })
 const pgRoleArrayZod = z.array(pgRoleZod)
 const pgRoleOptionalZod = z.optional(pgRoleZod)
@@ -75,6 +76,15 @@ function getIdentifierWhereClause(identifier: RoleIdentifier): SafeSqlFragment {
     return safeSql`${ident('id')} = ${literal(identifier.id)}`
   } else if ('name' in identifier && identifier.name) {
     return safeSql`${ident('name')} = ${literal(identifier.name)}`
+  }
+  throw new Error('Must provide either id or name')
+}
+
+function getRoleNotFoundSql(identifier: RoleIdentifier): SafeSqlFragment {
+  if ('id' in identifier && identifier.id) {
+    return safeSql`raise exception 'Cannot find role with id %', ${literal(identifier.id)};`
+  } else if ('name' in identifier && identifier.name) {
+    return safeSql`raise exception 'Cannot find role with name %', ${literal(identifier.name)};`
   }
   throw new Error('Must provide either id or name')
 }
@@ -185,7 +195,7 @@ begin
   with roles as (${ROLES_SQL})
   select * into old from roles where ${getIdentifierWhereClause(identifier)};
   if old is null then
-    raise exception 'Cannot find role with id %', id;
+    ${getRoleNotFoundSql(identifier)}
   end if;
 
   execute format('alter role %I
@@ -197,9 +207,9 @@ begin
     ${isReplicationRole === undefined ? safeSql`` : isReplicationRole ? safeSql`replication` : safeSql`noreplication`}
     ${canBypassRls === undefined ? safeSql`` : canBypassRls ? safeSql`bypassrls` : safeSql`nobypassrls`}
     ${connectionLimit === undefined ? safeSql`` : safeSql`connection limit ${literal(connectionLimit)}`}
-    ${password === undefined ? safeSql`` : safeSql`password ${literal(password)}`}
+    ${password === undefined ? safeSql`` : safeSql`password %L`}
     ${validUntil === undefined ? safeSql`` : safeSql`valid until %L`}
-  ', old.name${validUntil === undefined ? safeSql`` : safeSql`, ${literal(validUntil)}`});
+  ', old.name${password === undefined ? safeSql`` : safeSql`, ${literal(password)}`}${validUntil === undefined ? safeSql`` : safeSql`, ${literal(validUntil)}`});
 
   ${
     newName === undefined
@@ -232,7 +242,7 @@ begin
   with roles as (${ROLES_SQL})
   select * into old from roles where ${getIdentifierWhereClause(identifier)};
   if old is null then
-    raise exception 'Cannot find role with id %', id;
+    ${getRoleNotFoundSql(identifier)}
   end if;
 
   execute format('drop role ${ifExists ? safeSql`if exists` : safeSql``} %I;', old.name);
