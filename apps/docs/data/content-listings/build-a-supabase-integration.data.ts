@@ -64,13 +64,8 @@ export const buildIntegrationLandingPageBuild: ContentListingGroup = {
   headingAnchor: 'build-it-landing-page',
   headingLevel: 'h3',
   type: 'grid',
-  columns: 3,
+  columns: 2,
   items: [
-    {
-      title: 'Postgres connection',
-      href: '/guides/database/connecting-to-postgres',
-      description: "Connect any Postgres client or driver to a project's database.",
-    },
     {
       title: 'Project REST API',
       href: '/guides/api',
@@ -130,6 +125,12 @@ export const buildIntegrationApiBuild: ContentListingGroup = {
       title: 'Management API reference',
       href: '/reference/api/introduction',
       description: 'Look up the endpoints your scopes allow.',
+    },
+    {
+      title: 'Database token access',
+      href: '/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners',
+      description:
+        "For Trusted Partners: connect to a user's database with their OAuth token instead of their database password.",
     },
   ],
 }
