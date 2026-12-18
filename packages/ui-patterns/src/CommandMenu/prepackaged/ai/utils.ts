@@ -20,6 +20,8 @@ interface Message {
   status: MessageStatus
   idempotencyKey?: number
   sources?: SourceLink[]
+  // the code the API sent with a failed answer, such as `question_too_long`
+  errorCode?: string
 }
 
 interface NewMessageAction {
