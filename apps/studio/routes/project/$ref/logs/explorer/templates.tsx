@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { CodeIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Button, cn, Popover, PopoverContent, PopoverTrigger } from 'ui'
@@ -17,7 +17,7 @@ export const Route = createFileRoute('/project/$ref/logs/explorer/templates')({
 })
 
 function LogsTemplatesPage() {
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const { logsTemplates: isTemplatesEnabled, logsShowMetadataIpTemplate: showMetadataIpTemplate } =
     useIsFeatureEnabled(['logs:templates', 'logs:show_metadata_ip_template'])
   const useOtelEndpoint = useFlag('otelLegacyLogs')
@@ -46,7 +46,7 @@ function LogsTemplatesPage() {
   )
 }
 
-const Template = ({ projectRef, template }: { projectRef?: string; template: LogTemplate }) => {
+const Template = ({ projectRef, template }: { projectRef: string; template: LogTemplate }) => {
   const [showPreview, setShowPreview] = useState(false)
 
   return (

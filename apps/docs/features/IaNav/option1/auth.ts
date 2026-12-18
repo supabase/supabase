@@ -109,7 +109,13 @@ export const auth: NavMenuConstant = {
         },
         { name: 'Password-based', url: '/guides/auth/passwords' },
         { name: 'Email (magic link or OTP)', url: '/guides/auth/auth-email-passwordless' },
-        { name: 'Phone sign-in', url: '/guides/auth/phone-login' },
+        {
+          name: 'Phone sign-in',
+          items: [
+            { name: 'Enable phone sign-in', url: '/guides/auth/phone-login' },
+            { name: 'Update a phone number', url: '/guides/auth/phone-login/update-phone-number' },
+          ],
+        },
         { name: 'Passkey', url: '/guides/auth/passkeys' },
         {
           name: 'Enterprise SSO',

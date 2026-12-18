@@ -16,11 +16,11 @@ catalog:
   '@sentry/nextjs': ^10.75.2
   '@sentry/node': ^10.75.2
   '@sentry/tanstackstart-react': ^10.75.2
-  '@supabase/auth-js': 2.117.3
-  '@supabase/postgrest-js': 2.117.3
-  '@supabase/realtime-js': 2.117.3
+  '@supabase/auth-js': 2.120.1
+  '@supabase/postgrest-js': 2.120.1
+  '@supabase/realtime-js': 2.120.1
   '@supabase/ssr': 0.12.7
-  '@supabase/supabase-js': 2.117.3
+  '@supabase/supabase-js': 2.120.1
   '@tanstack/react-router': ^1.170.44
   '@tanstack/react-start': ^1.169.2
   '@tanstack/react-table': ^8.21.3
@@ -37,6 +37,7 @@ catalog:
   '@vitest/coverage-v8': ^5.1.1
   '@vitest/ui': ^5.1.1
   cn: ^0.4.0
+  effect: ^4.2.0
   github-slugger: ^2.0.0
   lodash: ^4.18.1
   lodash-es: ^4.18.1
@@ -45,7 +46,7 @@ catalog:
   lucide-react: ^1.55.0
   monaco-editor: 0.52.2
   motion: ^11.18.2
-  next: ^16.4.3
+  next: ^16.5.1
   next-themes: ^0.4.6
   # Pin exact version while oxfmt is 0.x so patch releases don't cause surprise CI diffs.
   oxfmt: 0.79.0

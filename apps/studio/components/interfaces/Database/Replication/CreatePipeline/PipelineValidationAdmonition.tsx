@@ -17,7 +17,7 @@ const getValidationHeading = ({
   hasCritical,
   title,
 }: {
-  failures: ValidationFailure[]
+  failures: readonly ValidationFailure[]
   hasCritical: boolean
   title?: string
 }) => {
@@ -38,7 +38,7 @@ const getValidationHeading = ({
 export const PipelineValidationAdmonition = forwardRef<
   ComponentRef<typeof Admonition>,
   {
-    failures: ValidationFailure[]
+    failures: readonly ValidationFailure[]
     title?: string
     hint?: string
   }

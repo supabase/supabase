@@ -66,7 +66,7 @@ The example tests a `todos` table whose policy lets each user access only their 
 
 4. In `supabase/tests/todos_rls_test.sql`, write the tests:
 
-   ```sql supabase/tests/todos_rls_test.sql
+   ```sql name=supabase/tests/todos_rls_test.sql
    begin;
    create extension if not exists pgtap with schema extensions;
    select plan(4);

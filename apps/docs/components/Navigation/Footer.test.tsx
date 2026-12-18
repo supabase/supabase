@@ -4,10 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { FooterBottomRow } from './Footer'
 
 describe('FooterBottomRow', () => {
-  it('renders the opt-out label hidden before the country is known', () => {
+  it('renders the default label hidden before the country is known', () => {
     const html = renderToStaticMarkup(<FooterBottomRow />)
-    expect(html).toContain(
-      '<span class="invisible">Do Not Sell or Share My Personal Information</span>'
-    )
+    expect(html).toContain('<span class="invisible">Privacy Settings</span>')
   })
 })

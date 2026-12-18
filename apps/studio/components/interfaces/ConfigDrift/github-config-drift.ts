@@ -100,6 +100,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return isPlainObject(value)
 }
 
+// diffProjectConfig normalizes these config.toml keys to the dashboard's signup paths.
+const DOCUMENT_PATH_ALIASES: Record<string, string[]> = {
+  'auth.email.enable_signup': ['auth.email.enabled'],
+  'auth.sms.enable_signup': ['auth.sms.enabled'],
+}
+
 /**
  * Whether `configPath` (dotted, e.g. `api.max_rows`) is declared anywhere in the raw config.toml
  * document — walking the parsed document itself rather than the decoded config, since decoding
@@ -112,12 +118,14 @@ function isPathDeclaredInDocument(
   document: Record<string, unknown> | undefined,
   configPath: string
 ): boolean {
-  let current: unknown = document
-  for (const segment of configPath.split('.')) {
-    if (!isRecord(current) || !(segment in current)) return false
-    current = current[segment]
-  }
-  return true
+  return [configPath, ...(DOCUMENT_PATH_ALIASES[configPath] ?? [])].some((path) => {
+    let current: unknown = document
+    for (const segment of path.split('.')) {
+      if (!isRecord(current) || !(segment in current)) return false
+      current = current[segment]
+    }
+    return true
+  })
 }
 
 export type ConfigDriftResult =

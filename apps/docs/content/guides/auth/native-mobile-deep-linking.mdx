@@ -35,7 +35,7 @@ With Deep Linking, you can configure this redirect to open a specific page. This
 
     Finally, implement the OAuth and linking handlers. See the [supabase-js reference](/docs/reference/javascript/initializing?example=react-native-options-async-storage) for instructions on initializing the supabase-js client in React Native.
 
-    ```tsx ./components/Auth.tsx
+    ```tsx name=./components/Auth.tsx
     import { Button } from "react-native";
     import { makeRedirectUri } from "expo-auth-session";
     import * as QueryParams from "expo-auth-session/build/QueryParams";
@@ -324,7 +324,7 @@ With Deep Linking, you can configure this redirect to open a specific page. This
 
     Or, declare the URL scheme manually in your `Info.plist` file.
 
-    ```xml Info.plist
+    ```xml name=Info.plist
       <?xml version="1.0" encoding="UTF-8"?>
       <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
       <plist version="1.0">

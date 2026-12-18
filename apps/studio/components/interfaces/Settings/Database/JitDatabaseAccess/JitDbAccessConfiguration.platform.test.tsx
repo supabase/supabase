@@ -439,14 +439,18 @@ test.each([false, true])(
   'opens SSL confirmation only with update permission (%s)',
   async (canUpdateSSL) => {
     mockAccess()
-    const permissions = allPermissionsFor(['test-org'])
-    if (!canUpdateSSL) {
-      for (const organization of permissions.organizations) {
-        organization.permissions = organization.permissions.filter(
-          (permission) => permission !== FGA_PERMISSIONS.PROJECT.DATABASE_SSL_CONFIG_WRITE
-        )
-      }
-    }
+    const allPermissions = allPermissionsFor(['test-org'])
+    const permissions = canUpdateSSL
+      ? allPermissions
+      : {
+          ...allPermissions,
+          organizations: allPermissions.organizations.map((organization) => ({
+            ...organization,
+            permissions: organization.permissions.filter(
+              (permission) => permission !== FGA_PERMISSIONS.PROJECT.DATABASE_SSL_CONFIG_WRITE
+            ),
+          })),
+        }
     mockPermissions(permissions)
     addAPIMock({
       method: 'get',

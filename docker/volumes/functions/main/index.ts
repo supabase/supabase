@@ -1,6 +1,7 @@
 import * as jose from 'jsr:@panva/jose@6'
 import { emitLog, logInternal } from './logging.ts'
 import { startMemoryPressureLoop } from './memory-pressure.ts'
+import { handleMetricsRequest } from './metrics.ts'
 
 logInternal('main', 'info', 'main function started')
 startMemoryPressureLoop()
@@ -314,6 +315,10 @@ Deno.serve({ onError }, async (req: Request) => {
   const requestId = crypto.randomUUID()
   const url = new URL(req.url)
   const { pathname } = url
+  if (pathname === '/_internal/metrics') {
+    return handleMetricsRequest(req)
+  }
+
   const path_parts = pathname.split('/')
   const service_name = path_parts[1]
 
