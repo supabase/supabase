@@ -133,12 +133,14 @@ export function toOpenApi31(node) {
 
 function resolveLocalRef(spec, value, seen = new Set()) {
   const ref = value?.$ref
-  const tokens = Predicate.isString(ref) ? JsonPointer.parseUriFragment(ref) : undefined
-  if (!tokens) return value
+  if (!Predicate.isString(ref)) return value
+  const tokens = ref.startsWith('#') ? JsonPointer.parseUriFragment(ref) : undefined
+  if (!tokens || tokens.length === 0) throw new Error(`Unsupported or invalid $ref: ${ref}`)
   if (seen.has(ref)) throw new Error(`Circular local $ref detected: ${ref}`)
   seen.add(ref)
   const target = tokens.reduce((node, token) => node?.[token], spec)
-  return target === undefined ? value : resolveLocalRef(spec, target, seen)
+  if (target === undefined) throw new Error(`Unresolvable local $ref: ${ref}`)
+  return resolveLocalRef(spec, target, seen)
 }
 
 const parameterSchema = (parameter) => {
@@ -200,26 +202,42 @@ function literalSchema(value) {
 }
 
 const SCHEMA_ARRAYS = new Set(['allOf', 'anyOf', 'oneOf', 'prefixItems'])
-const SUBSCHEMAS = new Set([
-  'items',
-  'additionalProperties',
-  'propertyNames',
-  'unevaluatedProperties',
-  'unevaluatedItems',
+const SUBSCHEMAS = new Set(['items', 'additionalProperties', 'propertyNames', 'contentSchema'])
+const VALIDATION_ONLY = new Set([
+  'contains',
+  'minContains',
+  'maxContains',
   'not',
   'if',
   'then',
   'else',
-  'contentSchema',
+  'dependentRequired',
+  'dependentSchemas',
+  'unevaluatedItems',
+  'unevaluatedProperties',
 ])
 
 const isStructuredLiteral = (value) => Array.isArray(value) || Predicate.isObject(value)
 
 function lowerForEffect(schema) {
   if (!Predicate.isObject(schema)) return schema
-  // TypeScript cannot enforce contains counts. Only visit schema positions so these names
-  // remain intact in property maps, annotations, and literal values.
-  const { contains: _contains, minContains: _min, maxContains: _max, ...rest } = schema
+  // Check before lowering: dropping constraints inside a nonempty "not" could turn it into never.
+  const isAlwaysFalseNot =
+    schema.not === true || (Predicate.isObject(schema.not) && Object.keys(schema.not).length === 0)
+  // Only omit unsupported refinements at schema positions, never in property maps or literals.
+  const rest = Record.filter(schema, (_, key) => !VALIDATION_ONLY.has(key))
+  if (isAlwaysFalseNot) rest.not = {}
+
+  // Draft-07 uses items for the tuple prefix and additionalItems for its rest schema.
+  if (Array.isArray(rest.items) && !Object.hasOwn(rest, 'prefixItems')) {
+    rest.prefixItems = rest.items
+    if (Object.hasOwn(rest, 'additionalItems')) {
+      rest.items = rest.additionalItems
+      delete rest.additionalItems
+    } else {
+      delete rest.items
+    }
+  }
   const out = Record.map(rest, (value, key) => {
     if (SCHEMA_MAPS.has(key)) return Record.map(value, lowerForEffect)
     if (SCHEMA_ARRAYS.has(key)) return value.map(lowerForEffect)
@@ -391,11 +409,13 @@ export function generateOpenApiTypesSource(openApiSpec) {
     const requestBody = body
       ? entryType('requestBodies', body, `${prefix}Request`, requestBodyType)
       : 'never'
-    const responses = sortedEntries(operation.responses).map(([status, response]) => [
-      // openapi-fetch matches status codes as numeric keys.
-      /^\d+$/.test(status) ? status : propertyKey(status),
-      entryType('responses', response, `${prefix}${String.capitalize(status)}`, responseType),
-    ])
+    const responses = sortedEntries(operation.responses)
+      .filter(([status, response]) => !status.startsWith('x-') && Predicate.isObject(response))
+      .map(([status, response]) => [
+        // openapi-fetch matches status codes as numeric keys.
+        /^\d+$/.test(status) ? status : propertyKey(status),
+        entryType('responses', response, `${prefix}${String.capitalize(status)}`, responseType),
+      ])
     return [
       ['parameters', parameters],
       ['requestBody', requestBody, { optional: resolve(body)?.required !== true }],
@@ -425,11 +445,11 @@ export function generateOpenApiTypesSource(openApiSpec) {
     return [['parameters', parameterGroups(identifier(path), pathParameters)], ...methods]
   }
 
-  const pathItems = (items) =>
+  const pathItems = (items, include = () => true) =>
     sortedEntries(items)
-      .filter(([, item]) => Predicate.isObject(item))
+      .filter(([name, item]) => include(name) && Predicate.isObject(item))
       .map(([name, item]) => [propertyKey(name), entryType('pathItems', item, name, pathItemType)])
-  const paths = pathItems(spec.paths)
+  const paths = pathItems(spec.paths, (name) => !name.startsWith('x-'))
   const webhooks = pathItems(spec.webhooks)
 
   // Collect inline schemas from reusable components before Codegen allocates names.

@@ -214,6 +214,20 @@ test('preserves false schemas, typed nullable allOf, and avoids shadowing Record
   assert.match(output, /200: \{[^}]*\}\n\s*content: \{\n\s*"application\/json": never\n/)
 })
 
+test('rejects external, invalid, and dangling OpenAPI references', () => {
+  for (const $ref of ['./common.json#/components/parameters/Id', '#', '#invalid']) {
+    const paths = { '/items': { get: { parameters: [{ $ref }] } } }
+    assert.throws(() => generateOpenApiTypesSource({ paths }), {
+      message: `Unsupported or invalid $ref: ${$ref}`,
+    })
+  }
+  const response = { $ref: '#/components/responses/Missing' }
+  const paths = { '/items': { get: { responses: { 200: response } } } }
+  assert.throws(() => generateOpenApiTypesSource({ paths }), {
+    message: 'Unresolvable local $ref: #/components/responses/Missing',
+  })
+})
+
 test('detects circular local $ref chains instead of looping infinitely', () => {
   const spec = {
     openapi: '3.1.0',
@@ -511,6 +525,138 @@ test('ignores contains constraints while keeping a property named contains and i
     output,
     /export type Group = \{ readonly "contains"\?: globalThis\.ReadonlyArray<number> \}/
   )
+})
+
+test('preserves impossible negations without turning unsupported constraints into never', () => {
+  const output = generateOpenApiTypesSource({
+    components: {
+      schemas: {
+        Name: { type: 'string', not: { enum: ['reserved'] } },
+        Impossible: { not: {} },
+        Blocked: { type: 'string', not: true },
+        Allowed: { type: 'number', not: false },
+        Values: { type: 'array', not: { contains: { const: 1 } } },
+        Literal: { const: { not: true } },
+      },
+    },
+  })
+
+  assert.match(output, /export type Name = string/)
+  assert.match(output, /export type Impossible = never/)
+  assert.match(output, /export type Blocked = never/)
+  assert.match(output, /export type Allowed = number/)
+  assert.match(output, /export type Values = globalThis\.ReadonlyArray<unknown>/)
+  assert.match(output, /export type Literal = \{ readonly "not": true \}/)
+})
+
+test('drops unsupported refinements while preserving equally named properties', () => {
+  const constraints = {
+    not: { const: null },
+    if: { required: ['if'] },
+    then: { required: ['then'] },
+    else: { required: ['else'] },
+    dependentRequired: { if: ['then'] },
+    dependentSchemas: { then: { required: ['if'] } },
+    unevaluatedProperties: false,
+    unevaluatedItems: false,
+  }
+  const properties = Object.fromEntries(
+    Object.keys(constraints).map((key) => [key, { type: 'string' }])
+  )
+  const output = generateOpenApiTypesSource({
+    components: { schemas: { Group: { type: 'object', properties, ...constraints } } },
+  })
+  for (const key of Object.keys(constraints)) {
+    assert.ok(output.includes(`readonly "${key}"?: string`))
+  }
+})
+
+test('still rejects unsupported dynamic references', () => {
+  assert.throws(
+    () => generateOpenApiTypesSource({ components: { schemas: { Ref: { $dynamicRef: '#foo' } } } }),
+    /Cannot import JSON Schema keyword "\$dynamicRef"/
+  )
+})
+
+test('preserves Draft-07 tuple lengths, rest items, and properties named like tuple keywords', () => {
+  const pair = {
+    type: 'array',
+    items: [{ type: 'string' }, { type: 'number' }],
+    additionalItems: false,
+  }
+  const output = generateOpenApiTypesSource({
+    components: {
+      schemas: {
+        Pair: { ...pair, minItems: 2 },
+        Referenced: {
+          ...pair,
+          minItems: 2,
+          $defs: { First: { type: 'string' } },
+          items: [{ $ref: '#/$defs/First' }, { type: 'number' }],
+        },
+        Shorter: pair,
+        Open: { type: 'array', items: [{ type: 'string', not: { const: 'skip' } }], minItems: 1 },
+        Fields: {
+          type: 'object',
+          properties: { items: pair, additionalItems: { type: 'string' } },
+        },
+      },
+    },
+  })
+
+  assert.match(output, /export type Pair = readonly \[string, number\]/)
+  const first = output.match(/export type Referenced = readonly \[([\w$]+), number\]/)?.[1]
+  assert.ok(output.includes(`export type ${first} = string`))
+  assert.match(output, /export type Shorter = readonly \[\(string\)\?, \(number\)\?\]/)
+  assert.match(output, /export type Open = readonly \[string, \.\.\.globalThis\.Array<unknown>\]/)
+  assert.match(output, /readonly "items"\?: readonly \[.*?\], readonly "additionalItems"\?: string/)
+})
+
+test('normalizes nullable schemas and scopes local references throughout Draft-07 tuples', () => {
+  const output = generateOpenApiTypesSource({
+    components: {
+      schemas: {
+        Value: { type: 'boolean' },
+        Tuple: {
+          type: 'array',
+          $defs: { Value: { type: 'string' }, Rest: { type: 'number' } },
+          items: [{ $ref: '#/$defs/Value' }, { type: 'boolean', nullable: true }],
+          minItems: 2,
+          additionalItems: { $ref: '#/$defs/Rest', nullable: true },
+        },
+      },
+    },
+  })
+
+  const tuple = output.match(
+    /export type Tuple = readonly \[([\w$]+), boolean \| null, \.\.\.globalThis\.Array<([\w$]+) \| null>\]/
+  )
+  assert.ok(tuple)
+  assert.ok(output.includes(`export type ${tuple[1]} = string`))
+  assert.ok(output.includes(`export type ${tuple[2]} = number`))
+})
+
+test('skips extensions in paths and responses while keeping webhook and header names', () => {
+  const output = generateOpenApiTypesSource({
+    paths: {
+      'x-path': { get: { operationId: 'ignored' } },
+      '/items': {
+        get: {
+          responses: {
+            'x-response': {},
+            'x-null': null,
+            200: { headers: { 'x-request-id': { schema: { type: 'string' } } } },
+          },
+        },
+      },
+    },
+    webhooks: { 'x-event': { post: { responses: { 204: {} } } } },
+  })
+
+  assert.doesNotMatch(output, /x-path|ignored|x-response|x-null/)
+  assert.match(output, /"\/items": \{/)
+  assert.match(output, /"x-request-id"\?: string/)
+  assert.match(output, /export interface webhooks \{\s*"x-event": \{/)
 })
 
 test('emits inline and reusable webhook path items, including keyword names', () => {

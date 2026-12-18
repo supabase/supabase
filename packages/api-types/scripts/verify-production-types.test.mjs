@@ -178,13 +178,33 @@ test('rejects failed OpenAPI requests', () =>
     )
   ))
 
-test('rejects malformed formatter configuration before writing generated files', async () => {
-  const fs = FileSystem.makeNoop({ readFileString: () => Effect.succeed('{"semi": false,,}') })
-  await assert.rejects(
-    run(
-      generateTypes([], '/unused').pipe(Effect.provideService(FileSystem.FileSystem, fs)),
-      respondWith('{}')
-    ),
-    (error) => error._tag === 'FormatError' && error.filename.endsWith('.oxfmtrc.jsonc')
-  )
+test('requires a JSON object as the formatter configuration root', async () => {
+  const spec = {
+    openapi: '3.1.0',
+    components: {
+      schemas: {
+        CreateScopedAccessTokenBody: { properties: { permissions: { items: { enum: ['read'] } } } },
+      },
+    },
+  }
+  const generate = (config) => {
+    const fs = FileSystem.makeNoop({
+      readFileString: () => Effect.succeed(config),
+      writeFileString: () => Effect.void,
+    })
+    return run(
+      generateTypes([specifications[0]], '/unused').pipe(
+        Effect.provideService(FileSystem.FileSystem, fs)
+      ),
+      respondWith(JSON.stringify(spec))
+    )
+  }
+
+  for (const config of ['{"semi": false,,}', '[]', 'false', 'null', '"str"', '123']) {
+    await assert.rejects(
+      generate(config),
+      (error) => error._tag === 'FormatError' && error.filename.endsWith('.oxfmtrc.jsonc')
+    )
+  }
+  await generate('{}')
 })

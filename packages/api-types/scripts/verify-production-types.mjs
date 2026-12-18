@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 
 import { NodeRuntime, NodeServices } from '@effect/platform-node'
-import { Config, Console, Effect, FileSystem, Layer, Path, Schema, Stream } from 'effect'
+import { Config, Console, Effect, FileSystem, Layer, Path, Predicate, Schema, Stream } from 'effect'
 import { FetchHttpClient, HttpClient, HttpClientResponse } from 'effect/http'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 import { parse as parseJsonc } from 'jsonc-parser'
@@ -77,7 +77,15 @@ const loadFormatConfig = Effect.gen(function* () {
   const parsed = parseJsonc(yield* fs.readFileString(oxfmtConfigPath), errors, {
     allowTrailingComma: true,
   })
-  if (errors.length > 0) return yield* new FormatError({ filename: oxfmtConfigPath, cause: errors })
+  if (errors.length > 0 || !Predicate.isObject(parsed)) {
+    return yield* new FormatError({
+      filename: oxfmtConfigPath,
+      cause:
+        errors.length > 0
+          ? errors
+          : new TypeError('Formatter configuration root must be a JSON object.'),
+    })
+  }
   const { $schema, overrides, ignorePatterns, ...config } = parsed
   return config
 })
