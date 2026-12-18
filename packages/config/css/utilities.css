@@ -438,3 +438,20 @@
     border-radius: var(--radius-md, 0.375rem);
   }
 }
+
+@utility image-frame {
+  border-radius: var(--radius-lg);
+  outline: 1px solid hsl(var(--colors-black) / 0.1);
+  outline-offset: -1px;
+
+  @variant dark {
+    border: 3px solid hsl(var(--colors-black) / 0.4);
+    outline-color: hsl(var(--colors-white) / 0.08);
+  }
+
+  /* the zoom makes an image focusable, and this outline replaces the browser focus ring */
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+}
