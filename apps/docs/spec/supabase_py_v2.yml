@@ -2178,13 +2178,13 @@ functions:
         isSpotlight: true
         code: |
           ```python
-          response = supabase.auth.admin.get_user_by_id(1)
+          response = supabase.auth.admin.get_user_by_id("715ed5db-f090-4b8c-a067-640ecee36aa0")
           ```
         response: |
           ```json
           {
             "user": {
-              "id": "1",
+              "id": "715ed5db-f090-4b8c-a067-640ecee36aa0",
               "aud": "authenticated",
               "role": "authenticated",
               "email": "example@email.com",
@@ -2198,13 +2198,13 @@ functions:
               "identities": [
                 {
                   "identity_id": "22222222-2222-2222-2222-222222222222",
-                  "id": "1",
-                  "user_id": "1",
+                  "id": "715ed5db-f090-4b8c-a067-640ecee36aa0",
+                  "user_id": "715ed5db-f090-4b8c-a067-640ecee36aa0",
                   "identity_data": {
                     "email": "example@email.com",
                     "email_verified": true,
                     "phone_verified": false,
-                    "sub": "1"
+                    "sub": "715ed5db-f090-4b8c-a067-640ecee36aa0"
                   },
                   "provider": "email",
                   "last_sign_in_at": "2024-01-01T00:00:00Z",
@@ -2862,8 +2862,10 @@ functions:
         name: List OAuth clients with pagination
         code: |
           ```python
+          from supabase_auth.types import PageParams
+
           response = supabase.auth.admin.oauth.list_clients(
-              params={"page": 1, "per_page": 10}
+              params=PageParams(page=1, per_page=10)
           )
           ```
 
@@ -7298,7 +7300,7 @@ functions:
         isSpotlight: true
         code: |
           ```python
-          from supafunc.errors import FunctionsRelayError, FunctionsHttpError
+          from supabase_functions.errors import FunctionsRelayError, FunctionsHttpError
 
           try:
               response = supabase.functions.invoke(
@@ -8249,12 +8251,14 @@ functions:
         name: Create Signed URL with upsert option
         code: |
           ```python
+          from storage3.types import CreateSignedUploadUrlOptions
+
           response = (
               supabase.storage
               .from_("avatars")
               .create_signed_upload_url(
                   "folder/avatar1.png",
-                  options={"upsert": "true"}
+                  options=CreateSignedUploadUrlOptions(upsert="true")
               )
           )
           ```
@@ -9116,12 +9120,14 @@ functions:
         name: Put vectors
         code: |
           ```python
+          from storage3.types import VectorObject
+
           supabase.storage.vectors().from_("vectors-bucket").index("my-index").put([
-              {
-                  "key": "vector-1",
-                  "data": {"float32": [0.1, 0.2, 0.3]},
-                  "metadata": {"category": "example"}
-              }
+              VectorObject(
+                  key="vector-1",
+                  data={"float32": [0.1, 0.2, 0.3]},
+                  metadata={"category": "example"},
+              )
           ])
           ```
 
