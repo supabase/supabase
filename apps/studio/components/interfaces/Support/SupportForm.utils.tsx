@@ -19,6 +19,10 @@ import { getProjectDetail } from '@/data/projects/project-detail-query'
 export const NO_PROJECT_MARKER = 'no-project'
 export const NO_ORG_MARKER = 'no-org'
 
+export function isAppleRelayEmail(email: string | null | undefined) {
+  return email?.toLowerCase().endsWith('@privaterelay.appleid.com') ?? false
+}
+
 export const DISABLE_SUPPORT_ACCESS_CATEGORIES: ExtendedSupportCategories[] = [
   SupportCategories.ACCOUNT_DELETION,
   SupportCategories.SALES_ENQUIRY,
