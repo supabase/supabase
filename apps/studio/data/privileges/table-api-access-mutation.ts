@@ -21,12 +21,10 @@ export type TableApiAccessPrivilegesVariables = ConnectionVars & {
   privileges: DeepReadonly<ApiPrivilegesByRole>
 }
 
-export async function updateTableApiAccessPrivileges({
-  projectRef,
-  connectionString,
-  relationId,
-  privileges,
-}: TableApiAccessPrivilegesVariables) {
+export function buildTableApiAccessSql(
+  relationId: number,
+  privileges: DeepReadonly<ApiPrivilegesByRole>
+): SafeSqlFragment | null {
   const sqlStatements: Array<SafeSqlFragment> = []
 
   for (const role of API_ACCESS_ROLES) {
@@ -59,7 +57,18 @@ export async function updateTableApiAccessPrivileges({
     }
   }
 
-  if (sqlStatements.length === 0) {
+  return sqlStatements.length > 0 ? joinSqlFragments(sqlStatements, '\n') : null
+}
+
+export async function updateTableApiAccessPrivileges({
+  projectRef,
+  connectionString,
+  relationId,
+  privileges,
+}: TableApiAccessPrivilegesVariables) {
+  const sql = buildTableApiAccessSql(relationId, privileges)
+
+  if (sql === null) {
     return null
   }
 
@@ -68,7 +77,7 @@ export async function updateTableApiAccessPrivileges({
     connectionString,
     sqlOrigin: 'studio',
     queryName: 'table-api-access-update-privileges',
-    sql: joinSqlFragments(sqlStatements, '\n'),
+    sql,
     queryKey: ['table-api-access', 'update-privileges'],
     grant: unguarded.migrating,
   })

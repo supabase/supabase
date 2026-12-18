@@ -95,15 +95,16 @@ function addOrRemoveOperation(
   return state
 }
 
-export function usePrivilegesState({
-  defaultTableCheckedStates,
-  defaultColumnCheckedStates,
-  tableId,
-  role,
-}: UsePrivilegesStateOptions) {
-  const [operations, setOperations] = useState<PrivilegeOperation[]>([])
+type TableCheckedStates = ReturnType<typeof getDefaultTableCheckedStates>
+type ColumnCheckedStates = ReturnType<typeof getDefaultColumnCheckedStates>
 
-  const tableCheckedStates = operations.reduce((acc, op) => {
+export function getTableCheckedStates(
+  operations: PrivilegeOperation[],
+  defaultTableCheckedStates: TableCheckedStates,
+  tableId: number,
+  role: string
+): TableCheckedStates {
+  return operations.reduce((acc, op) => {
     if (op.object === 'table' && op.id === tableId && op.grantee === role) {
       return {
         ...acc,
@@ -113,8 +114,14 @@ export function usePrivilegesState({
 
     return acc
   }, defaultTableCheckedStates)
+}
 
-  const columnCheckedStates = operations.reduce((acc, op) => {
+export function getColumnCheckedStates(
+  operations: PrivilegeOperation[],
+  defaultColumnCheckedStates: ColumnCheckedStates,
+  role: string
+): ColumnCheckedStates {
+  return operations.reduce((acc, op) => {
     let curr = acc
 
     if (op.object === 'table' && op.grantee === role) {
@@ -143,112 +150,163 @@ export function usePrivilegesState({
 
     return curr
   }, defaultColumnCheckedStates)
+}
 
-  function toggleTablePrivilege(privilegeType: string) {
-    const shouldGrant = !tableCheckedStates[privilegeType]
+export function toggleTablePrivilegeOperations(
+  operations: PrivilegeOperation[],
+  {
+    tableId,
+    role,
+    privilegeType,
+    tableCheckedStates,
+  }: {
+    tableId: number
+    role: string
+    privilegeType: string
+    tableCheckedStates: TableCheckedStates
+  }
+): PrivilegeOperation[] {
+  const shouldGrant = !tableCheckedStates[privilegeType]
+  let state = [...operations]
 
-    setOperations((prevState) => {
-      let state = [...prevState]
+  if (COLUMN_PRIVILEGE_TYPES.includes(privilegeType as ColumnPrivilegeType)) {
+    if (shouldGrant) {
+      // remove all operations for the columns since
+      // the table privilege will take precedence
+      state = state.filter(
+        (op) =>
+          !(op.object === 'column' && op.grantee === role && op.privilege_type === privilegeType)
+      )
+    }
+  }
 
-      if (COLUMN_PRIVILEGE_TYPES.includes(privilegeType as ColumnPrivilegeType)) {
-        if (shouldGrant) {
-          // remove all operations for the columns since
-          // the table privilege will take precedence
-          state = state.filter(
-            (op) =>
-              !(
-                op.object === 'column' &&
-                op.grantee === role &&
-                op.privilege_type === privilegeType
-              )
-          )
-        }
-      }
+  return addOrRemoveOperation(state, {
+    object: 'table',
+    type: shouldGrant ? 'grant' : 'revoke',
+    id: tableId,
+    grantee: role,
+    privilege_type: privilegeType,
+  })
+}
 
-      state = addOrRemoveOperation(state, {
+export function toggleColumnPrivilegeOperations(
+  operations: PrivilegeOperation[],
+  {
+    tableId,
+    role,
+    columnId,
+    privilegeType,
+    tableCheckedStates,
+    columnCheckedStates,
+  }: {
+    tableId: number
+    role: string
+    columnId: string
+    privilegeType: string
+    tableCheckedStates: TableCheckedStates
+    columnCheckedStates: ColumnCheckedStates
+  }
+): PrivilegeOperation[] {
+  const shouldGrant = !columnCheckedStates[columnId][privilegeType]
+  let state = [...operations]
+
+  // if the user is revoking a column and the table is enabled
+  if (!shouldGrant && tableCheckedStates[privilegeType]) {
+    // also revoke the table privilege
+    state = addOrRemoveOperation(state, {
+      object: 'table',
+      type: 'revoke',
+      id: tableId,
+      grantee: role,
+      privilege_type: privilegeType,
+    })
+
+    // grant all other enabled columns
+    const columnOperations = Object.entries(columnCheckedStates)
+      .filter(([id]) => id !== columnId)
+      .map(([id, column]) => ({
+        object: 'column' as const,
+        type: column[privilegeType] ? ('grant' as const) : ('revoke' as const),
+        id,
+        grantee: role,
+        privilege_type: privilegeType,
+      }))
+    columnOperations.forEach((op) => {
+      state = addOrRemoveOperation(state, op)
+    })
+  }
+
+  if (shouldGrant) {
+    const areAllOtherColumnsEnabled = Object.entries(columnCheckedStates).every(
+      ([id, column]) => id === columnId || column[privilegeType]
+    )
+
+    if (areAllOtherColumnsEnabled) {
+      // remove all operations for the columns since
+      // the table privilege will take precedence
+      state = state.filter(
+        (op) =>
+          !(op.object === 'column' && op.grantee === role && op.privilege_type === privilegeType)
+      )
+
+      // grant the table privilege
+      return addOrRemoveOperation(state, {
         object: 'table',
-        type: shouldGrant ? 'grant' : 'revoke',
+        type: 'grant',
         id: tableId,
         grantee: role,
         privilege_type: privilegeType,
       })
+    }
+  }
 
-      return state
-    })
+  return addOrRemoveOperation(state, {
+    object: 'column',
+    type: shouldGrant ? 'grant' : 'revoke',
+    id: columnId,
+    grantee: role,
+    privilege_type: privilegeType,
+  })
+}
+
+export function usePrivilegesState({
+  defaultTableCheckedStates,
+  defaultColumnCheckedStates,
+  tableId,
+  role,
+}: UsePrivilegesStateOptions) {
+  const [operations, setOperations] = useState<PrivilegeOperation[]>([])
+
+  const tableCheckedStates = getTableCheckedStates(
+    operations,
+    defaultTableCheckedStates,
+    tableId,
+    role
+  )
+  const columnCheckedStates = getColumnCheckedStates(operations, defaultColumnCheckedStates, role)
+
+  function toggleTablePrivilege(privilegeType: string) {
+    setOperations((prevState) =>
+      toggleTablePrivilegeOperations(prevState, {
+        tableId,
+        role,
+        privilegeType,
+        tableCheckedStates,
+      })
+    )
   }
 
   function toggleColumnPrivilege(columnId: string, privilegeType: string) {
-    const shouldGrant = !columnCheckedStates[columnId][privilegeType]
-
-    setOperations((prevState) => {
-      let state = [...prevState]
-
-      // if the user is revoking a column and the table is enabled
-      if (!shouldGrant && tableCheckedStates[privilegeType]) {
-        // also revoke the table privilege
-        state = addOrRemoveOperation(state, {
-          object: 'table',
-          type: 'revoke',
-          id: tableId,
-          grantee: role,
-          privilege_type: privilegeType,
-        })
-
-        // grant all other enabled columns
-        const operations = Object.entries(columnCheckedStates)
-          .filter(([id]) => id !== columnId)
-          .map(([id, column]) => ({
-            object: 'column' as const,
-            type: column[privilegeType] ? ('grant' as const) : ('revoke' as const),
-            id,
-            grantee: role,
-            privilege_type: privilegeType,
-          }))
-        operations.forEach((op) => {
-          state = addOrRemoveOperation(state, op)
-        })
-      }
-
-      if (shouldGrant) {
-        const areAllOtherColumnsEnabled = Object.entries(columnCheckedStates).every(
-          ([id, column]) => id === columnId || column[privilegeType]
-        )
-
-        if (areAllOtherColumnsEnabled) {
-          // remove all operations for the columns since
-          // the table privilege will take precedence
-          state = state.filter(
-            (op) =>
-              !(
-                op.object === 'column' &&
-                op.grantee === role &&
-                op.privilege_type === privilegeType
-              )
-          )
-
-          // grant the table privilege
-          state = addOrRemoveOperation(state, {
-            object: 'table',
-            type: 'grant',
-            id: tableId,
-            grantee: role,
-            privilege_type: privilegeType,
-          })
-
-          return state
-        }
-      }
-
-      state = addOrRemoveOperation(state, {
-        object: 'column',
-        type: shouldGrant ? 'grant' : 'revoke',
-        id: columnId,
-        grantee: role,
-        privilege_type: privilegeType,
+    setOperations((prevState) =>
+      toggleColumnPrivilegeOperations(prevState, {
+        tableId,
+        role,
+        columnId,
+        privilegeType,
+        tableCheckedStates,
+        columnCheckedStates,
       })
-
-      return state
-    })
+    )
   }
 
   const resetOperations = useCallback(() => {
@@ -262,6 +320,35 @@ export function usePrivilegesState({
     toggleTablePrivilege,
     toggleColumnPrivilege,
     resetOperations,
+  }
+}
+
+/** Grouped in the order the mutations run: Postgres can't process them in parallel. */
+export function groupPrivilegeOperations(operations: PrivilegeOperation[]) {
+  const tableOperations = operations.filter((op) => op.object === 'table')
+  const columnOperations = operations.filter((op) => op.object === 'column')
+
+  const toTableGrant = (op: PrivilegeOperation): TablePrivilegesGrant => ({
+    relationId: Number(op.id),
+    grantee: op.grantee,
+    privilegeType: op.privilege_type as TablePrivilegesGrant['privilegeType'],
+  })
+  const toTableRevoke = (op: PrivilegeOperation): TablePrivilegesRevoke => ({
+    relationId: Number(op.id),
+    grantee: op.grantee,
+    privilegeType: op.privilege_type as TablePrivilegesRevoke['privilegeType'],
+  })
+  const toColumn = (op: PrivilegeOperation) => ({
+    column_id: String(op.id),
+    grantee: op.grantee,
+    privilege_type: op.privilege_type as ColumnPrivilegesRevoke['privilege_type'],
+  })
+
+  return {
+    revokeTable: tableOperations.filter((op) => op.type === 'revoke').map(toTableRevoke),
+    grantTable: tableOperations.filter((op) => op.type === 'grant').map(toTableGrant),
+    revokeColumn: columnOperations.filter((op) => op.type === 'revoke').map(toColumn),
+    grantColumn: columnOperations.filter((op) => op.type === 'grant').map(toColumn),
   }
 }
 
@@ -285,38 +372,12 @@ export function useApplyPrivilegeOperations({
 
       setIsLoading(true)
 
-      const tableOperations = operations.filter((op) => op.object === 'table')
-      const columnOperations = operations.filter((op) => op.object === 'column')
-
-      const grantTableOperations = tableOperations
-        .filter((op) => op.type === 'grant')
-        .map((op) => ({
-          relationId: Number(op.id),
-          grantee: op.grantee,
-          privilegeType: op.privilege_type as TablePrivilegesGrant['privilegeType'],
-        }))
-      const revokeTableOperations = tableOperations
-        .filter((op) => op.type === 'revoke')
-        .map((op) => ({
-          relationId: Number(op.id),
-          grantee: op.grantee,
-          privilegeType: op.privilege_type as TablePrivilegesRevoke['privilegeType'],
-        }))
-
-      const grantColumnOperations = columnOperations
-        .filter((op) => op.type === 'grant')
-        .map((op) => ({
-          column_id: String(op.id),
-          grantee: op.grantee,
-          privilege_type: op.privilege_type as ColumnPrivilegesRevoke['privilege_type'],
-        }))
-      const revokeColumnOperations = columnOperations
-        .filter((op) => op.type === 'revoke')
-        .map((op) => ({
-          column_id: String(op.id),
-          grantee: op.grantee,
-          privilege_type: op.privilege_type as ColumnPrivilegesRevoke['privilege_type'],
-        }))
+      const {
+        revokeTable: revokeTableOperations,
+        grantTable: grantTableOperations,
+        revokeColumn: revokeColumnOperations,
+        grantColumn: grantColumnOperations,
+      } = groupPrivilegeOperations(operations)
 
       // annoyingly these can't be run all at once
       // as postgres can't process them in parallel
