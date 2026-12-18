@@ -48,7 +48,7 @@ Click a pipeline in the list to inspect its metrics and table states.
 | **Queued**        | Waiting to begin initial sync                                        |
 | **Copying**       | Copying existing rows                                                |
 | **Copied**        | Copy finished; changes made during the copy still need to be applied |
-| **Live**          | Following WAL changes, including catch-up after copying              |
+| **Live**          | Applying changes, including catch-up after copying                   |
 | **Error**         | Replication encountered an error                                     |
 | **Resetting**     | A table reset request is in progress                                 |
 | **Not Available** | State is temporarily unavailable during a pipeline state change      |
@@ -56,24 +56,22 @@ Click a pipeline in the list to inspect its metrics and table states.
 
 ### Replication lag metrics
 
-These metrics come from Postgres replication slot state. **Lag** measures the gap between WAL flushed on a primary, or replayed on a standby, and the slot's confirmed flush position. It includes unrelated database activity and can trail the pipeline's local progress until Postgres receives feedback. WAL bytes do not measure destination payload size or elapsed delay.
+Postgres records changes in its write-ahead log (WAL). A replication slot tells Postgres which changes to keep for a pipeline. **Lag** shows how many bytes of that log the pipeline still needs to confirm. It includes activity outside your publication, so you can't use it to predict how many rows remain or how long catch-up will take.
 
-**Caught up** means this gap is zero at measurement time. It does not guarantee that every table has finished initial sync or that data is visible to destination queries. Missing lag is shown as **Unavailable**.
+**Caught up** means the slot showed zero lag at the last check. Look at individual tables too. A table can still be copying, and changes can take time to appear in destination queries. **Unavailable** means there's no measurement.
 
 | Metric                      | Meaning                                                                                            | Investigate when                       |
 | --------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| **Lag**                     | WAL bytes available for replication but not yet acknowledged on the main slot                      | The value keeps growing                |
+| **Lag**                     | WAL bytes the pipeline still needs to confirm on the main slot                                     | The value keeps growing                |
 | **WAL retention remaining** | WAL that can accumulate before the slot risks becoming unusable, based on `max_slot_wal_keep_size` | The value is small or shrinking        |
-| **Last check-in**           | Source time minus the client's last feedback timestamp; clock skew can make this negative          | Feedback is old or missing             |
+| **Last check-in**           | Time since the pipeline last contacted the source database                                         | The last check-in is old or missing    |
 | **Slot status**             | Whether required WAL is still retained                                                             | The slot is **Unreserved** or **Lost** |
 
-The Dashboard displays **Unavailable** when Postgres returns no `safe_wal_size`. This can mean unlimited retention or unavailable headroom, including a **Lost** slot. A negative value is shown as **Budget exceeded**. Check slot status alongside retention headroom. See [Postgres replication slot metrics](https://www.postgresql.org/docs/current/view-pg-replication-slots.html).
+If **WAL retention remaining** shows **Unavailable**, check **Slot status**. Postgres can report no remaining estimate when retention is unlimited or a slot is already **Lost**. **Budget exceeded** means the slot has gone past its retention limit. Follow the [recovery steps](#respond-based-on-the-slot-status) for its current status.
 
-Pipelines keeps sending feedback during slow writes and while WAL reading is paused. It repeats the last safe position without acknowledging unfinished writes. A recent check-in and an active connection can therefore coexist with growing lag.
+A recent **Last check-in** means the pipeline is communicating with Postgres. Lag can still grow while the pipeline waits for the destination to finish a write. Retries can [send a change again](/docs/guides/database/replication/pipelines-faq#can-data-be-processed-more-than-once).
 
-Reading a change or having a destination accept it is not enough to advance durable progress. Retries can resend recent changes; see [delivery guarantees](/docs/guides/database/replication/pipelines-faq#can-data-be-processed-more-than-once) for how each destination processes replay.
-
-The main slot tracks ongoing replication. [Table-sync slots](#initial-sync-and-table-sync-slots) appear temporarily during initial sync and have the same metrics.
+The main slot tracks ongoing changes. For warnings next to a table name, see [initial sync and table-sync slots](#initial-sync-and-table-sync-slots). For the underlying measurements, see [Postgres replication slot metrics](https://www.postgresql.org/docs/current/view-pg-replication-slots.html).
 
 ### Slot statuses
 
@@ -119,32 +117,74 @@ Common causes include a slow destination, source or pipeline resource limits, ne
 
 ### Initial sync and table-sync slots
 
-Pipelines uses one main slot plus up to one temporary slot per active table-sync worker. These slots retain changes made while rows are copied. After copying and catch-up finish, the temporary slot is removed and the table continues through the main slot.
+Pipelines uses one main replication slot for ongoing changes and a separate slot for each table it copies. A table's **WAL backlog** can grow while its status is **Copying**. This is expected. Pipelines copies existing rows first, then applies changes made during the copy.
 
-During copying, the table's **WAL backlog** grows from its snapshot boundary. Copying more rows does not advance this WAL position. After copying finishes, the table-sync worker applies accumulated changes and acknowledges progress. The table state distinguishes copying from this catch-up phase; the main slot's lag covers ongoing replication separately.
+Check the message next to the table name, even if the main slot shows **Caught up**.
 
-If a table-sync slot is lost, that table must repeat its initial sync. Automatic retries can recover individual tables; a manual [table reset](#restarting-tables) temporarily stops the whole pipeline.
+| Table message                                                 | What to do                                                                                                                                                                                    |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **WAL backlog**                                               | Watch for the backlog to shrink after copying finishes. A table can show **Live** while it catches up.                                                                                        |
+| **Some changes at risk** or **WAL retention budget exceeded** | Check [disk space and copy speed](#wal-retention-during-initial-sync) now. Postgres might remove changes the table still needs.                                                               |
+| **Some changes lost**                                         | Fix the retention or copy speed problem and check for a scheduled retry. If the table stays in **Error**, [reset that table](#restarting-tables). A reset interrupts other unfinished copies. |
 
-To improve copy throughput:
+Pipelines normally removes the table's slot after catch-up. If disk use keeps growing after the table catches up, [contact support](/dashboard/support/new) with the pipeline ID. An inactive slot can still hold WAL on disk.
 
-- Increase **Initial sync connections per table** when one large table is the bottleneck.
-- Increase **Table sync workers** when several tables need to copy concurrently.
-- Reduce bulk writes until the table is **Live** and its lag has caught up.
+### Tune copy throughput
 
-Higher concurrency uses more source connections, and additional workers need more slots. Increase it only while the source database, network, and destination have capacity. See [setting defaults and limits](/docs/guides/database/replication/pipelines#advanced-settings).
+Choose a setting based on what's slow.
+
+- If many tables are **Queued**, increase **Table sync workers** to copy more tables at once. Each additional active copy needs a replication slot.
+- If one large table is **Copying** slowly, increase **Initial sync connections per table** to let more connections copy that table.
+
+Both settings use more database connections. Check the [defaults and limits](/docs/guides/database/replication/pipelines#advanced-settings) and make sure the database, network, and destination have capacity. Adjust one setting at a time.
+
+Tune these settings before starting a large copy when possible. Applying changes to a running pipeline restarts it, so unfinished copies [start again from scratch](/docs/guides/database/replication/pipelines#pipeline-restarts-and-recovery).
+
+### WAL retention during initial sync
+
+A large copy can keep WAL on disk even when the main slot shows **Caught up**. Estimate the space you need using the amount of WAL your whole database generates per hour and how long the copy will take. Leave room for catch-up, retries, and older row versions that Postgres must keep until the copy finishes.
+
+1. Monitor every table's progress, **WAL retention remaining**, **Slot status**, and available database disk space.
+2. If copying slows or stops, check destination errors, throughput, and source resource usage. Reduce bulk writes or add capacity so catch-up can outpace incoming changes.
+3. [Tune concurrency](#tune-copy-throughput) to available capacity. Fewer workers reduce load but can extend the copy and its storage needs.
+4. Increase WAL retention only if disk space permits and the required WAL is still available. A larger limit buys time but does not fix a stalled copy.
+
+Disk usage can temporarily exceed `max_slot_wal_keep_size` because Postgres checks this limit periodically. A value of `-1` allows unlimited retention. Always check free disk space alongside **WAL retention remaining**.
+
+If required WAL is removed, increasing retention cannot recover it. Fix the cause, then follow the [slot recovery steps](#respond-based-on-the-slot-status). Copying data again incurs [additional charges](/docs/guides/platform/manage-your-usage/pipelines#how-data-processed-is-measured).
+
+Keep monitoring storage while a pipeline is stopped. Its slots still retain WAL. Review the [recovery guidance](/docs/guides/database/replication/pipelines#pipeline-restarts-and-recovery) before restarting.
+
+### Lock conflicts during initial sync
+
+A schema migration or table truncation can wait for an initial copy to finish. Later application queries can then wait behind that operation, even though the migration has not started changing the table.
+
+1. Check source database sessions for a waiting migration or table truncation.
+2. If it's safe to do so, cancel the waiting operation. Roll back its transaction in the session that issued it.
+3. Reschedule it after the affected tables finish copying and catching up.
+
+Canceling the waiting operation can unblock application queries without stopping the copy. Pipelines does not stop the copy automatically. Set a short `lock_timeout` in your migration tool to limit how long migrations wait.
+
+A lock conflict can also cause Pipelines to retry a table copy from the beginning. If retries are exhausted, resolve the conflict and follow [Table errors](#table-errors) for recovery.
+
+If maintenance cannot wait, stop the affected pipelines and wait until each is **Stopped** before proceeding. Review how [restarts affect unfinished copies](/docs/guides/database/replication/pipelines#pipeline-restarts-and-recovery) first.
 
 ### Respond based on the slot status
 
-| Slot status                  | Action                                                                                                                                        |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Reserved** or **Extended** | Monitor the trend. If lag keeps growing, investigate destination performance, source write volume, and logs.                                  |
-| **Unreserved**               | Restore connectivity or resolve throughput and write failures before Postgres removes required WAL. Contact support if lag continues to grow. |
-| **Lost**                     | For a table-sync slot, retry the affected table. For the main slot, use the recovery procedure that follows.                                  |
-| **Unknown**                  | Check logs and slot details. If the state persists, contact support with the pipeline ID and error details.                                   |
+Use **Slot status** to choose the recovery action for the main slot.
+
+| Slot status                  | Action                                                                                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Reserved** or **Extended** | Monitor the trend. If lag keeps growing, investigate destination performance, source write volume, and logs.                                                   |
+| **Unreserved**               | Restore connectivity or resolve throughput and write failures before Postgres removes required WAL. Contact support if lag continues to grow.                  |
+| **Lost**                     | [Recover a lost main slot](#recover-a-lost-main-slot). For **Some changes lost** next to a table, follow [table recovery](#initial-sync-and-table-sync-slots). |
+| **Unknown**                  | Check logs and slot details. If the state persists, contact support with the pipeline ID and error details.                                                    |
+
+### Recover a lost main slot
 
 Recovering a lost main slot **replaces every destination table**. Existing source rows are copied only for tables [selected for initial sync](/docs/guides/database/replication/pipelines#choosing-which-tables-to-copy); excluded tables resume with new changes only. Data processed again is [billed again](/docs/guides/platform/manage-your-usage/pipelines#how-data-processed-is-measured).
 
-To recover a lost main slot:
+To rebuild the main slot using the existing pipeline, change its recovery setting and start it again.
 
 1. In the Supabase Dashboard, open **Edit pipeline > Advanced settings**.
 2. Set **Invalidated slot behavior** to **Recreate slot** and save the changes.
