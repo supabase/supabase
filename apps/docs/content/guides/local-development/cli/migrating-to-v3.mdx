@@ -155,6 +155,8 @@ Don't swap `--linked` for `--remote` in place. Move `--remote` to the end of the
 - `db schema declarative generate` no longer asks which target to use.
 - `db schema declarative sync` with no declarative files generates them from the local database, and no longer offers the linked project as the source. To start from the linked project, run `supabase db schema declarative generate --remote` first.
 
+With no template argument, `supabase bootstrap` now asks you to choose a template before asking for a local directory. Hosted templates skip the local directory prompt.
+
 ## Hosted changes need confirmation
 
 Every command that changes a hosted project asks for confirmation first. The question defaults to **No**, except for commands that only create something: `projects create`, `orgs create`, `branches create`, `domains create`, and local starter `bootstrap`. Pressing Enter now declines `db push`, deploys, secret changes, and migration history updates.
