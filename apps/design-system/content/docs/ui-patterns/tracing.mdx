@@ -3,10 +3,6 @@ title: Tracing
 description: Composable primitives for distributed-trace views built on the shared design system
 ---
 
-```tsx
-import { Trace } from 'ui-patterns/Trace'
-```
-
 `Trace.Root` indexes a list of OpenTelemetry-style spans and shares the result with every part inside it. The other parts are small primitives you compose into the view you need.
 
 ## Composition
@@ -14,42 +10,48 @@ import { Trace } from 'ui-patterns/Trace'
 <ComponentPreview name="trace-waterfall-demo" peekCode wide squared />
 
 ```tsx
-<Trace.Root trace={trace}>
-  <Trace.Header>
-    <Trace.Title />
-    <Trace.Status />
-  </Trace.Header>
-  <Trace.Summary>
-    <Trace.SummaryItem label="Duration">
-      <Trace.TotalDuration />
-    </Trace.SummaryItem>
-    <Trace.SummaryItem label="Depth">
-      <Trace.Depth />
-    </Trace.SummaryItem>
-    <Trace.SummaryItem label="Total Spans">
-      <Trace.SpanCount />
-    </Trace.SummaryItem>
-  </Trace.Summary>
-  <Trace.Waterfall minimap={<Trace.Minimap />}>
-    <Trace.Ruler>
-      <Trace.CollapseAll />
-      <Trace.ResetZoom />
-    </Trace.Ruler>
-    <Trace.Grid />
-    <Trace.Cursor />
-    <Trace.Scrubber />
-    <Trace.Rows>
-      <Trace.Cell />
-      <Trace.Lane>
-        <Trace.Bar />
-        <Trace.Timing />
-        <Trace.CollapsedChildren />
-        <Trace.Markers />
-      </Trace.Lane>
-    </Trace.Rows>
-  </Trace.Waterfall>
-  <Trace.Inspector />
-</Trace.Root>
+import { Trace, type TraceData } from 'ui-patterns/Trace'
+
+export function TraceDetails({ trace }: { trace: TraceData }) {
+  return (
+    <Trace.Root trace={trace}>
+      <Trace.Header>
+        <Trace.Title />
+        <Trace.Status />
+      </Trace.Header>
+      <Trace.Summary>
+        <Trace.SummaryItem label="Duration">
+          <Trace.TotalDuration />
+        </Trace.SummaryItem>
+        <Trace.SummaryItem label="Depth">
+          <Trace.Depth />
+        </Trace.SummaryItem>
+        <Trace.SummaryItem label="Total spans">
+          <Trace.SpanCount />
+        </Trace.SummaryItem>
+      </Trace.Summary>
+      <Trace.Waterfall minimap={<Trace.Minimap />}>
+        <Trace.Ruler>
+          <Trace.CollapseAll />
+          <Trace.ResetZoom />
+        </Trace.Ruler>
+        <Trace.Grid />
+        <Trace.Cursor />
+        <Trace.Scrubber />
+        <Trace.Rows>
+          <Trace.Cell />
+          <Trace.Lane>
+            <Trace.Bar />
+            <Trace.Timing />
+            <Trace.CollapsedChildren />
+            <Trace.Markers />
+          </Trace.Lane>
+        </Trace.Rows>
+      </Trace.Waterfall>
+      <Trace.Inspector />
+    </Trace.Root>
+  )
+}
 ```
 
 ## Header
