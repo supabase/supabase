@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   build:
@@ -22,8 +23,27 @@ jobs:
           ref: master
       - uses: sobolevn/misspell-fixer-action@06ff0b508d4f4c0ba70d15f9a628232c0aade536 # 0.1.0
 
+      # create-pull-request rebases the PR on every master push, re-running PR CI even when the fix is identical.
+      # Skip when rebasing the open PR's commit onto this master gives exactly the tree a fresh fix gives.
+      - name: Skip if the open autofix PR already has this fix
+        id: unchanged
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fixed=$(GIT_INDEX_FILE="$RUNNER_TEMP/fix-index" sh -c 'git read-tree HEAD && git add -A && git write-tree') || exit 0
+          [ "$fixed" != "$(git rev-parse 'HEAD^{tree}')" ] || exit 0
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:create-pull-request/patch&base=master&state=open" --jq '.[0].number // empty') || pr=""
+          [ -n "$pr" ] || exit 0
+          git fetch --quiet --depth=2 origin create-pull-request/patch || exit 0
+          rebased=$(git merge-tree --write-tree --merge-base=FETCH_HEAD~1 HEAD FETCH_HEAD) || exit 0
+          [ "$rebased" = "$fixed" ] || exit 0
+          # A typo fixed on master by hand would leave a redundant hunk in the PR, so let the action rewrite it
+          [ "$(git diff --numstat FETCH_HEAD~1 FETCH_HEAD)" = "$(git diff --numstat HEAD "$fixed")" ] || exit 0
+          echo "skip=true" >> "$GITHUB_OUTPUT"
+
       - name: Generate token
         id: app-token
+        if: steps.unchanged.outputs.skip != 'true'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
           client-id: ${{ vars.GH_AUTOFIX_APP_CLIENT_ID }}
@@ -32,5 +52,7 @@ jobs:
           permission-pull-requests: write
 
       - uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6.1.0
+        if: steps.unchanged.outputs.skip != 'true'
         with:
           token: ${{ steps.app-token.outputs.token }}
+          delete-branch: true
