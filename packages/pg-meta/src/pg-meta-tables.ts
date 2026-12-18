@@ -158,9 +158,11 @@ function remove(
   return { sql }
 }
 
+// Materialize `columns` so PostgreSQL 12+ doesn't inline the single-reference
+// CTE into coalesceRowsToArray()'s correlated subquery and re-run it per table.
 const generateEnrichedTablesSql = ({ includeColumns }: { includeColumns?: boolean }) => safeSql`
   with tables as (${TABLES_SQL})
-  ${includeColumns ? safeSql`, columns as (${COLUMNS_SQL})` : safeSql``}
+  ${includeColumns ? safeSql`, columns as materialized (${COLUMNS_SQL})` : safeSql``}
   select
     *
     ${includeColumns ? safeSql`, ${coalesceRowsToArray('columns', safeSql`columns.table_id = tables.id`)}` : safeSql``}
