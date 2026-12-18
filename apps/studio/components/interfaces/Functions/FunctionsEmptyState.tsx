@@ -1,7 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { CodeIcon, ServerIcon, TerminalIcon } from 'lucide-react'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 import { AiIconAnimation, Button, Card, CardContent, CardHeader, CardTitle } from 'ui'
 import { PageSectionTitle } from 'ui-patterns/PageSection'
@@ -11,6 +9,8 @@ import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/L
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ResourceItem } from '@/components/ui/Resource/ResourceItem'
 import { ResourceList } from '@/components/ui/Resource/ResourceList'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
@@ -18,15 +18,17 @@ import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
+const { useSetQueryState } = createQueryHooks('/project/$ref/functions/')
+
 export const FunctionsEmptyState = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const navigate = useNavigate()
   const { isCli, isSelfHosted } = useDeploymentMode()
   const aiSnap = useAiAssistantStateSnapshot()
   const { openSidebar } = useSidebarManagerSnapshot()
 
   const track = useTrack()
-  const [, setCreateMethod] = useQueryState('create', parseAsString)
+  const setCreate = useSetQueryState('create')
 
   const showStripeExample = useIsFeatureEnabled('edge_functions:show_stripe_example')
   const templates = useMemo(() => {
@@ -62,7 +64,7 @@ export const FunctionsEmptyState = () => {
                 </p>
                 <Button
                   onClick={() => {
-                    if (ref) void navigate({ to: '/project/$ref/functions/new', params: { ref } })
+                    void navigate({ to: '/project/$ref/functions/new', params: { ref } })
                     track('edge_function_via_editor_button_clicked', {
                       origin: 'no_functions_block',
                     })
@@ -134,7 +136,7 @@ export const FunctionsEmptyState = () => {
 
               <Button
                 onClick={() => {
-                  setCreateMethod('cli')
+                  void setCreate('cli')
                   track('edge_function_via_cli_button_clicked', { origin: 'no_functions_block' })
                 }}
               >
@@ -163,7 +165,7 @@ export const FunctionsEmptyState = () => {
               >
                 <Link
                   to="/project/$ref/functions/new"
-                  params={{ ref: ref ?? '_' }}
+                  params={{ ref }}
                   search={{ template: template.value }}
                 >
                   <p>{template.name}</p>

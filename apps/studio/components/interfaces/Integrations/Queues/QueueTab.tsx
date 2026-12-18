@@ -1,7 +1,5 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { LockIcon, PaintbrushIcon, PlusCircleIcon, Trash2Icon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, cn, LoadingLine, Popover, PopoverContent, PopoverTrigger, Separator } from 'ui'
@@ -23,18 +21,21 @@ import { useQueueMessagesInfiniteQuery } from '@/data/database-queues/database-q
 import { useQueuesExposePostgrestStatusQuery } from '@/data/database-queues/database-queues-expose-postgrest-status-query'
 import { useTableUpdateMutation } from '@/data/tables/table-update-mutation'
 import { useTablesQuery } from '@/data/tables/tables-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
+const integrationChildRouteApi = getRouteApi('/project/$ref/integrations/$id/$pageId/$childId/')
+const { useQueryState } = createQueryHooks(integrationChildRouteApi.id)
+
 export const QueueTab = () => {
-  const { childId: queueName, ref } = useParams()
+  const { childId: queueName, ref } = integrationChildRouteApi.useParams()
   const { data: project } = useSelectedProjectQuery()
 
   const [openRlsPopover, setOpenRlsPopover] = useState(false)
   const [rlsConfirmModalOpen, setRlsConfirmModalOpen] = useState(false)
-  const [sendMessageModalShown, setSendMessageModalShown] = useQueryState(
-    'new-message',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const [sendMessageModalShown = false, setSendMessageModalShown] = useQueryState('new-message', {
+    history: 'push',
+  })
   const [purgeQueueModalShown, setPurgeQueueModalShown] = useState(false)
   const [deleteQueueModalShown, setDeleteQueueModalShown] = useState(false)
   const [selectedTypes, setSelectedTypes] = useState<QUEUE_MESSAGE_TYPE[]>([])
@@ -150,7 +151,7 @@ export const QueueTab = () => {
                 >
                   <Link
                     to="/project/$ref/database/policies"
-                    params={{ ref: ref ?? '_' }}
+                    params={{ ref }}
                     search={{
                       search: queueTable?.id !== undefined ? String(queueTable.id) : undefined,
                       schema: 'pgmq',
@@ -178,7 +179,7 @@ export const QueueTab = () => {
                 >
                   <Link
                     to="/project/$ref/database/policies"
-                    params={{ ref: ref ?? '_' }}
+                    params={{ ref }}
                     search={{
                       search: queueTable?.id !== undefined ? String(queueTable.id) : undefined,
                       schema: 'pgmq',
@@ -241,7 +242,7 @@ You may opt to manage your queues via any Supabase client libraries or PostgREST
             </Popover>
           )}
 
-          <Button variant="primary" onClick={() => setSendMessageModalShown(true)}>
+          <Button variant="primary" onClick={() => void setSendMessageModalShown(true)}>
             Add message
           </Button>
 
@@ -255,12 +256,12 @@ You may opt to manage your queues via any Supabase client libraries or PostgREST
         error={error}
         messages={messages || []}
         isLoading={isLoading}
-        showMessageModal={() => setSendMessageModalShown(true)}
+        showMessageModal={() => void setSendMessageModalShown(true)}
         fetchNextPage={fetchNextPage}
       />
       <SendMessageModal
         visible={sendMessageModalShown}
-        onClose={() => setSendMessageModalShown(false)}
+        onClose={() => void setSendMessageModalShown(null)}
       />
       <DeleteQueue
         queueName={queueName!}

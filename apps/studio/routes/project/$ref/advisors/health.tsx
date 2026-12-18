@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { useMemo, useState } from 'react'
 import { LoadingLine } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { IssuesCategoryRedirect } from '@/components/interfaces/Issues/IssuesCategoryRedirect'
-import { LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.constants'
-import { lintInfoMap, parseLinterLevel } from '@/components/interfaces/Linter/Linter.utils'
+import { advisorSearchSchema, LINTER_LEVELS } from '@/components/interfaces/Linter/Linter.constants'
+import { lintInfoMap } from '@/components/interfaces/Linter/Linter.utils'
 import { LinterDataGrid } from '@/components/interfaces/Linter/LinterDataGrid'
 import { LinterFilters } from '@/components/interfaces/Linter/LinterFilters'
 import { LintPageTabs } from '@/components/interfaces/Linter/LintPageTabs'
@@ -18,6 +18,7 @@ import { Lint } from '@/data/lint/lint-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
 export const Route = createFileRoute('/project/$ref/advisors/health')({
+  validateSearch: advisorSearchSchema,
   component: AdvisorsHealthRoute,
   staticData: { skipAdvisorsLayout: true },
 })
@@ -45,7 +46,7 @@ const ProjectHealthLints = () => {
 }
 
 const ProjectHealthLintsContent = () => {
-  const { preset, id } = useParams()
+  const { preset: currentTab = LINTER_LEVELS.ERROR, id } = Route.useSearch()
   const { data: project } = useSelectedProjectQuery()
 
   const [filters, setFilters] = useState<{ level: LINTER_LEVELS; filters: string[] }[]>([
@@ -53,9 +54,6 @@ const ProjectHealthLintsContent = () => {
     { level: LINTER_LEVELS.WARN, filters: [] },
     { level: LINTER_LEVELS.INFO, filters: [] },
   ])
-  const [currentTab, setCurrentTab] = useState<LINTER_LEVELS>(
-    parseLinterLevel(preset) ?? LINTER_LEVELS.ERROR
-  )
   const { data, isPending, isRefetching, refetch } = useProjectHealthLintsQuery({
     projectRef: project?.ref,
   })
@@ -81,7 +79,6 @@ const ProjectHealthLintsContent = () => {
   }, [id, activeLints])
 
   useAdvisorPageShortcuts({
-    setCurrentTab,
     refetch,
     hasSelectedLint: selectedLint !== null,
     isRefreshDisabled: isLoading || isRefetching,
@@ -90,12 +87,7 @@ const ProjectHealthLintsContent = () => {
   return (
     <div className="h-full flex flex-col">
       <FormHeader className="py-4 px-6 -mb-px!" title="Health Advisor" />
-      <LintPageTabs
-        activeLints={activeLints}
-        isLoading={isLoading}
-        currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
-      />
+      <LintPageTabs activeLints={activeLints} isLoading={isLoading} currentTab={currentTab} />
       <LinterFilters
         filterOptions={filterOptions}
         filteredLints={filteredLints}

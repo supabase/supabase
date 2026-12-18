@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useSearch } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -14,6 +14,7 @@ import { useOpenAPISpecQuery } from '@/data/open-api/api-spec-query'
 import { partitionExposedDocsEntities } from '@/data/privileges/exposed-docs-entities'
 import { useExposedFunctionsQuery } from '@/data/privileges/exposed-functions-query'
 import { useExposedTablesQuery } from '@/data/privileges/exposed-tables-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -21,7 +22,16 @@ import { PROJECT_STATUS } from '@/lib/constants'
 
 export const DataApiDocsTab = () => {
   const DEFAULT_KEY = { name: 'hide', key: 'SUPABASE_KEY' }
-  const { ref: projectRef, page, resource, rpc } = useParams()
+  const projectRef = useProjectRef()
+  const { page, resource, rpc } = useSearch({
+    strict: false,
+    select: (s) => ({
+      page: typeof s.page === 'string' ? s.page : undefined,
+      resource: typeof s.resource === 'string' ? s.resource : undefined,
+      rpc: typeof s.rpc === 'string' ? s.rpc : undefined,
+    }),
+    structuralSharing: true,
+  })
   const { data: project } = useSelectedProjectQuery()
   const { projectAuthAll: authEnabled } = useIsFeatureEnabled(['project_auth:all'])
   const isPaused = project?.status === PROJECT_STATUS.INACTIVE
