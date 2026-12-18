@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { BracesIcon, Volume1Icon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ReactNode, useEffect, useState } from 'react'
 import { Button, cn } from 'ui'
 
 import { useIsLogVolumeControlEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 const ROTATE_INTERVAL_MS = 12000
 
@@ -20,7 +20,7 @@ interface FooterCarouselItem {
 }
 
 export function FilterSideBarFooter() {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const shouldReduceMotion = useReducedMotion()
   const [activeId, setActiveId] = useState<string>()
   const isLogVolumeControlsEnabled = useIsLogVolumeControlEnabled()
