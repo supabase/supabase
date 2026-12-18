@@ -1,7 +1,7 @@
 'use client'
 
 import { HelpCircle } from 'lucide-react'
-import { forwardRef, useEffect, useRef } from 'react'
+import { forwardRef, useEffect, useId, useRef } from 'react'
 import { Card, CardHeader, cn } from 'ui'
 
 import { WarningIcon } from '../Admonition'
@@ -32,6 +32,7 @@ export const ErrorDisplay = forwardRef<HTMLDivElement, ErrorDisplayProps>(
     },
     ref
   ) => {
+    const titleId = useId()
     const hasFired = useRef(false)
     useEffect(() => {
       if (hasFired.current) return
@@ -47,14 +48,14 @@ export const ErrorDisplay = forwardRef<HTMLDivElement, ErrorDisplayProps>(
         ref={ref}
         className={cn('rounded-lg border border-default', className)}
         role="alert"
-        aria-labelledby="error-display-title"
+        aria-labelledby={titleId}
         {...props}
       >
         <CardHeader className="flex-row items-center gap-2.5 space-y-0 p-3">
           <div className="bg-warning p-1 text-background rounded-md">
             {icon ?? <WarningIcon className="w-3 h-3" />}
           </div>
-          <h3 id="error-display-title" className="text-sm text-foreground mt-0">
+          <h3 id={titleId} className="text-sm text-foreground mt-0">
             {title}
           </h3>
         </CardHeader>
