@@ -30,7 +30,7 @@ import { YouTube } from '~/features/ui/YouTube'
 import { ArrowDown, Check, X } from 'lucide-react'
 import Link from 'next/link'
 import { type ComponentPropsWithoutRef } from 'react'
-import { Badge, Button, Heading, Table } from 'ui'
+import { Badge, Button, cn, Heading, Table } from 'ui'
 import { Admonition, type AdmonitionProps } from 'ui-patterns/Admonition'
 import { GlassPanel } from 'ui-patterns/GlassPanel'
 import { Image, type ImageProps } from 'ui-patterns/Image'
@@ -95,7 +95,10 @@ const components = {
   IconArrowDown: ArrowDown,
   IconCheck: Check,
   IconX: X,
-  Image: (props: ImageProps) => <Image zoomable className="rounded-md w-full" {...props} />,
+  // an author class replaces w-full, because w-full stretches an image that has a max-h size
+  Image: ({ className, ...props }: ImageProps) => (
+    <Image zoomable className={cn('image-frame', className ?? 'w-full')} {...props} />
+  ),
   Link,
   McpCiConfigBlock,
   McpConfigPanel,
