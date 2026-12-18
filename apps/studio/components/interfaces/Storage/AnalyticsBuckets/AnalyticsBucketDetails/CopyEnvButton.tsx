@@ -32,11 +32,10 @@ export const CopyEnvButton = ({
       })
     ).then((values) => values.join('\n'))
 
-    copyToClipboard(envFile, () => {
+    copyToClipboard(envFile, () =>
       toast.success('Copied to clipboard as environment variables')
-      setIsLoading(false)
-    })
-  }, [serverOptions, values])
+    ).finally(() => setIsLoading(false))
+  }, [serverOptions, values, project?.ref, project?.connectionString])
 
   return (
     <Button loading={isLoading} icon={<CopyIcon />} onClick={onCopy}>
