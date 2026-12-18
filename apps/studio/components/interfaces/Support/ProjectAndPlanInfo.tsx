@@ -1,7 +1,6 @@
 // End of third-party imports
 
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { CheckIcon, ChevronsUpDownIcon, ExternalLinkIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { UseFormReturn } from 'react-hook-form'
@@ -16,6 +15,7 @@ import type { SupportFormValues } from './SupportForm.schema'
 import { NO_ORG_MARKER, NO_PROJECT_MARKER } from './SupportForm.utils'
 import CopyButton from '@/components/ui/CopyButton'
 import { OrganizationProjectSelector } from '@/components/ui/OrganizationProjectSelector'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 
 interface ProjectAndPlanProps {
@@ -54,7 +54,7 @@ interface ProjectSelectorProps {
 }
 
 function ProjectSelector({ form, orgSlug, projectRef }: ProjectSelectorProps) {
-  const { ref: routeProjectRef } = useParams()
+  const routeProjectRef = useOptionalProjectRef()
 
   return (
     <FormField

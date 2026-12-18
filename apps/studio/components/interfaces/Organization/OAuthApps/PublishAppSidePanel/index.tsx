@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { OAuthScope } from '@supabase/shared-types/out/constants'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { EditIcon, TrashIcon, UploadIcon } from 'lucide-react'
 import { ChangeEvent, useEffect, useRef, useState } from 'react'
 import { Control, SubmitHandler, useFieldArray, useForm, useWatch } from 'react-hook-form'
@@ -60,6 +60,7 @@ import {
 import { useOAuthAppUpdateMutation } from '@/data/oauth/oauth-app-update-mutation'
 import type { OAuthApp } from '@/data/oauth/oauth-apps-query'
 import { useOrganizationQuery } from '@/data/organizations/organization-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { DOCS_URL } from '@/lib/constants'
 import { uuidv4 } from '@/lib/helpers'
@@ -140,7 +141,7 @@ export const PublishAppSidePanel = ({
   onClose,
   onCreateSuccess,
 }: PublishAppSidePanelProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const uploadButtonRef = useRef<HTMLInputElement | null>(null)
   const areOAuthAppScopedGrantsEnabled = useFlag('enableScopedOAuthPublish')
 
@@ -209,7 +210,6 @@ export const PublishAppSidePanel = ({
 
   const saveApp = async (values: FormSchema | FormSchemaWithOAuthAppScopedGrants) => {
     if (hasScopeError) return
-    if (!slug) return console.error('Slug is required')
     if (isSaving) return
 
     setIsSavingApp(true)

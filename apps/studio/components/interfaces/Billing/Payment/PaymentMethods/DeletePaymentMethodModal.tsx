@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -14,6 +13,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 
 import { useOrganizationPaymentMethodDeleteMutation } from '@/data/organizations/organization-payment-method-delete-mutation'
 import type { OrganizationPaymentMethod } from '@/data/organizations/organization-payment-methods-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 
 export interface DeletePaymentMethodModalProps {
   selectedPaymentMethod?: OrganizationPaymentMethod
@@ -24,7 +24,7 @@ const DeletePaymentMethodModal = ({
   selectedPaymentMethod,
   onClose,
 }: DeletePaymentMethodModalProps) => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
 
   const { mutateAsync: deletePayment } = useOrganizationPaymentMethodDeleteMutation({
     onSuccess: () => {
@@ -36,7 +36,6 @@ const DeletePaymentMethodModal = ({
   })
 
   const onConfirmDelete = async () => {
-    if (!slug) return console.error('Slug is required')
     if (!selectedPaymentMethod) return console.error('Card ID is required')
     await deletePayment({ slug, cardId: selectedPaymentMethod.id })
   }

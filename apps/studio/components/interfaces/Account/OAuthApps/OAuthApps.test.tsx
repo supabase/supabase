@@ -16,11 +16,6 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
-vi.mock('common', async (importOriginal) => {
-  const actual = (await importOriginal()) as typeof import('common')
-  return { ...actual, useParams: () => ({ slug: 'northwind-traders' }) }
-})
-
 let canRevoke = true
 
 mockIntersectionObserver()

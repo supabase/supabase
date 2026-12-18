@@ -1,15 +1,14 @@
-import { useParams } from 'common'
-
 import {
   isOrioleDbVersionAtLeast,
   ORIOLEDB_PUBLIC_BETA_VERSION,
   type OrioleDbReleaseStage,
 } from './useSelectedProject.utils'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { PROJECT_STATUS, PROVIDERS } from '@/lib/constants'
 
 export function useSelectedProjectQuery({ enabled = true } = {}) {
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef()
 
   return useProjectDetailQuery(
     { ref },

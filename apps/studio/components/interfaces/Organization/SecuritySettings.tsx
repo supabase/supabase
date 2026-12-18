@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -18,6 +17,7 @@ import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
 import { useOrganizationMembersQuery } from '@/data/organizations/organization-members-query'
 import { useOrganizationMfaToggleMutation } from '@/data/organizations/organization-mfa-mutation'
 import { useOrganizationMfaQuery } from '@/data/organizations/organization-mfa-query'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useProfile } from '@/lib/profile'
@@ -28,7 +28,7 @@ const schema = z.object({
 })
 
 export const SecuritySettings = () => {
-  const { slug } = useParams()
+  const slug = useOrganizationSlug()
   const { profile } = useProfile()
   const {
     data: members,
@@ -97,7 +97,7 @@ export const SecuritySettings = () => {
     isMfaEnforcementSwitchDisabled || isLoadingMfa || !form.formState.isDirty
 
   const onSubmit = (values: { enforceMfa: boolean }) => {
-    if (!slug || !hasAccessToEnforceMfa) return
+    if (!hasAccessToEnforceMfa) return
     toggleMfa({ slug, setEnforced: values.enforceMfa })
   }
 

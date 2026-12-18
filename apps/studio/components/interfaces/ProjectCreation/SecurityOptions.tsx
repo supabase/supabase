@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useId } from 'react'
 import { UseFormReturn, useFormState } from 'react-hook-form'
@@ -25,13 +24,18 @@ import {
 import { DOCS_URL } from '@/lib/constants'
 
 interface SecurityOptionsProps {
+  slug: string
   form: UseFormReturn<CreateProjectForm>
   layout?: 'vertical' | 'horizontal'
   surface: 'main' | 'vercel'
 }
 
-export const SecurityOptions = ({ form, layout = 'horizontal', surface }: SecurityOptionsProps) => {
-  const { slug } = useParams()
+export const SecurityOptions = ({
+  slug,
+  form,
+  layout = 'horizontal',
+  surface,
+}: SecurityOptionsProps) => {
   const apiAccessOptionsId = useId()
   const reduceMotion = useReducedMotion()
   const isDataApiRevokeOnCreateDefault = useDataApiRevokeOnCreateDefaultEnabled()
