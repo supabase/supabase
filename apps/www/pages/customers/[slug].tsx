@@ -15,11 +15,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Button } from 'ui'
 
+import { AiTools } from '@/components/AiTools'
 import SectionContainer from '@/components/Layouts/SectionContainer'
-import { MarkdownActions } from '@/components/MarkdownActions'
-
-// table of contents extractor
-const toc = require('markdown-toc')
 
 export async function getStaticPaths() {
   const paths = getAllPostSlugs('_customers')
@@ -60,7 +57,6 @@ export async function getStaticProps({ params }: any) {
         content: mdxSource,
         source: content,
         ...data,
-        toc: toc(content, { maxdepth: data.toc_depth ? data.toc_depth : 2 }),
       },
     },
   }
@@ -157,7 +153,7 @@ function CaseStudyPage(props: any) {
                   <div className="flex flex-col gap-4 sm:gap-8 max-w-xxl">
                     <Link
                       href="/customers"
-                      className="text-brand hover:text-brand-600 sm:mb-2 mt-0"
+                      className="text-primary hover:text-brand-600 sm:mb-2 mt-0"
                     >
                       Customer Stories
                     </Link>
@@ -205,14 +201,14 @@ function CaseStudyPage(props: any) {
                                   sizes="80px"
                                   draggable={false}
                                   className="
-                                    bg-no-repeat
-                                    object-left
-                                    object-contain
-                                    m-0
+                                bg-no-repeat
+                                object-left
+                                object-contain
+                                m-0
 
-                                    in-data-[theme*=dark]:brightness-200
-                                    in-data-[theme*=dark]:contrast-0
-                                    in-data-[theme*=dark]:filter
+                                in-data-[theme*=dark]:brightness-200
+                                in-data-[theme*=dark]:contrast-0
+                                in-data-[theme*=dark]:filter
                                   "
                                 />
                               </div>
@@ -246,9 +242,10 @@ function CaseStudyPage(props: any) {
                           )
                         })}
 
-                        <MarkdownActions
+                        <AiTools
                           pagePath={`/customers/${slug}`}
                           pageType="customers"
+                          titleClassName="sr-only"
                           className="not-prose"
                         />
 
@@ -257,7 +254,7 @@ function CaseStudyPage(props: any) {
                           <div>
                             <Button asChild iconRight={<ChevronRight />}>
                               <Link
-                                href="https://supabase.com/contact/enterprise"
+                                href="https://forms.supabase.com/enterprise"
                                 className="no-underline"
                               >
                                 Contact sales
@@ -269,13 +266,22 @@ function CaseStudyPage(props: any) {
                     </div>
                     <div className="xm:col-span-7 col-span-12 lg:col-span-8 xl:col-span-8 ">
                       {keyResults.length > 0 && (
-                        <div className="not-prose mb-10 grid grid-cols-1 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2">
-                          {keyResults.map((x) => (
-                            <div key={x.stat} className="flex flex-col gap-1 bg-surface-100 p-5">
-                              <span className="text-foreground text-2xl font-medium">{x.stat}</span>
-                              <span className="text-foreground-light text-sm">{x.label}</span>
-                            </div>
-                          ))}
+                        <div className="not-prose mb-10 overflow-hidden rounded-lg border bg-border">
+                          <div className="bg-surface-100 px-5 py-3">
+                            <h2 className="text-foreground-lighter text-sm font-normal">
+                              Key results
+                            </h2>
+                          </div>
+                          <div className="grid grid-cols-1 gap-px sm:grid-cols-2">
+                            {keyResults.map((x) => (
+                              <div key={x.stat} className="flex flex-col gap-1 bg-surface-100 p-5">
+                                <span className="text-foreground text-2xl font-medium">
+                                  {x.stat}
+                                </span>
+                                <span className="text-foreground-light text-sm">{x.label}</span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )}
                       <MDXClient {...content} components={mdxComponents()} />
