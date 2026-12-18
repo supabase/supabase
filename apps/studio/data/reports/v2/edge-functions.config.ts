@@ -292,7 +292,10 @@ order by
  * @param functions - Array of function objects with id and name
  * @returns Transformed data with normalized timestamps and function names
  */
-export function transformInvocationData(data: any[], functions: { id: string; name: string }[]) {
+export function transformInvocationData(
+  data: readonly any[],
+  functions: readonly { id: string; name: string }[]
+) {
   return data.map((log: any) => ({
     ...log,
     timestamp: isUnixMicro(log.timestamp)
@@ -330,7 +333,7 @@ export const edgeFunctionReports = ({
   useOtel = false,
 }: {
   projectRef: string
-  functions: { id: string; name: string }[]
+  functions: readonly { id: string; name: string }[]
   startDate: string
   endDate: string
   interval: AnalyticsInterval

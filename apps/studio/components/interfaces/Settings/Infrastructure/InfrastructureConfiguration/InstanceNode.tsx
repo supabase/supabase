@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router'
 import { Handle, Node, NodeProps, Position } from '@xyflow/react'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import {
   DatabaseBackupIcon,
@@ -9,7 +8,6 @@ import {
   Loader2Icon,
   MoreVerticalIcon,
 } from 'lucide-react'
-import { parseAsBoolean, parseAsString, useQueryStates } from 'nuqs'
 import { toast } from 'sonner'
 import {
   Badge,
@@ -39,6 +37,7 @@ import {
   ReplicaNodeData,
 } from './InstanceConfiguration.constants'
 import { formatSeconds } from './InstanceConfiguration.utils'
+import { useOpenConnectSheet } from '@/components/interfaces/ConnectSheet/useOpenConnectSheet'
 import { getReadReplicaPath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { REPLICA_STATUS } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/ReadReplicas.constants'
 import { RegionFlag } from '@/components/ui/RegionFlag'
@@ -49,11 +48,12 @@ import {
   useReadReplicasStatusesQuery,
 } from '@/data/read-replicas/replicas-status-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
 export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { numDatabases } = data
 
   return (
@@ -88,7 +88,7 @@ export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) =>
               <DropdownMenuItem asChild className="gap-x-2">
                 <Link
                   to="/project/$ref/integrations/$id/$pageId"
-                  params={{ ref: ref ?? '_', id: 'data_api', pageId: 'overview' }}
+                  params={{ ref, id: 'data_api', pageId: 'overview' }}
                   search={{ source: 'load-balancer' }}
                 >
                   View API URL
@@ -184,17 +184,14 @@ export const PrimaryNode = ({ data }: NodeProps<Node<PrimaryNodeData>>) => {
 }
 
 export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { id, region, computeSize, status, inserted_at } = data
   const { projectHomepageShowInstanceSize } = useIsFeatureEnabled([
     'project_homepage:show_instance_size',
   ])
 
   const state = useDatabaseSelectorStateSnapshot()
-  const [, setConnect] = useQueryStates({
-    showConnect: parseAsBoolean.withDefault(false),
-    source: parseAsString,
-  })
+  const openConnectSheet = useOpenConnectSheet()
 
   const { data: databaseStatuses } = useReadReplicasStatusesQuery({ projectRef: ref })
   const { replicaInitializationStatus } =
@@ -387,7 +384,7 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
             <DropdownMenuItem
               className="gap-x-2"
               onClick={() => {
-                setConnect({ showConnect: true, source: id })
+                openConnectSheet({ source: id })
                 state.setSelectedDatabaseId(id)
               }}
             >

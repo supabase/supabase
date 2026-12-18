@@ -1,3 +1,4 @@
+import type { DbIntegrityOperation } from './db-integrity.schema'
 import { sqlKeys } from '@/data/sql/keys'
 
 export const databaseKeys = {
@@ -86,6 +87,8 @@ export const databaseKeys = {
     ['projects', projectRef, 'database-activity'] as const,
   authenticatorRoleConfig: (projectRef: string | undefined) =>
     ['projects', projectRef, 'authenticator-role-config'] as const,
+  dbIntegrity: (projectRef: string | undefined, operation: DbIntegrityOperation) =>
+    ['projects', projectRef, 'db-integrity', operation] as const,
 }
 
 export const getLiveTupleEstimateKey = (

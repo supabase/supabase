@@ -285,9 +285,9 @@ export interface TokenAccessEvaluation {
 export interface TokenRoleContextArgs {
   resourceAccess: ResourceAccessMode
   /** Token-bound org slugs (organization mode), or the parent org (project mode, from the form). */
-  organizationSlugs: string[]
+  organizationSlugs: readonly string[]
   /** Token-bound project refs (project mode). */
-  projectRefs: string[]
+  projectRefs: readonly string[]
   /** The user's own ABAC permission rows; undefined while loading. */
   permissions: PermissionsV2Data | undefined
   /** Organizations the user can currently access. */
