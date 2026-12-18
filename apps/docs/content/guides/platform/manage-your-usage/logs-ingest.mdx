@@ -82,7 +82,14 @@ Custom RPC functions and stored procedures are also worth reviewing. A PL/pgSQL 
 
 ### Log volume control
 
-Open [Project Settings](/dashboard/project/_/settings/general#logs), set **Log volume control** to **Errors Only**, and click **Save changes**. This is more than a filter: it reduces your project's ingest and the cost that comes with it, keeping only Postgres errors and HTTP 4xx and 5xx responses. Everything else is excluded, so it doesn't count toward your project's Logs Ingest usage and doesn't appear in Logs.
+Log volume control is in beta, and only organizations in the beta see its feature preview.
+
+This is more than a filter: it reduces your project's ingest and the cost that comes with it, keeping only Postgres errors and HTTP 4xx and 5xx responses. Everything else is excluded, so it doesn't count toward your project's Logs Ingest usage and doesn't appear in Logs.
+
+To keep only error logs:
+
+1. Open the [Log volume control feature preview](/dashboard/project/_/settings/general?featurePreviewModal=supabase-ui-log-volume-control) and click **Enable feature**.
+2. In [Project Settings](/dashboard/project/_/settings/general#logs), under **Logs**, select **Errors Only** and click **Save changes**.
 
 <Image
   alt="Project Settings page with Log volume control set to Errors Only"
