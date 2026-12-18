@@ -114,6 +114,12 @@ echo "Updating .env (previous file saved as .env.old)..."
 # One backup per run: sed -i.old in the loop would overwrite it on every pass.
 cp -p .env .env.old
 
+# A .env file without a final newline: add one first, or the first appended
+# variable is joined to the last line.
+if [ -s .env ] && [ -n "$(tail -c 1 .env)" ]; then
+    echo "" >> .env
+fi
+
 for var in SUPABASE_PUBLISHABLE_KEY SUPABASE_SECRET_KEY; do
     eval "val=\$$var"
     if grep -q "^${var}=" .env; then
