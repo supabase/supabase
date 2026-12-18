@@ -97,6 +97,12 @@ re-routed to another region.
 
 During outages, consider temporarily changing to a different region.
 
+<Admonition type="note">
+
+Use a region name exactly as listed in [Available regions](#available-regions), in lowercase. If the value is not a supported region name, the request is not rejected. It runs in the default region. Check the `x-sb-edge-region` response header to confirm where a request ran.
+
+</Admonition>
+
 <Admonition type="caution">
 
 Test your function's performance with and without regional specification to determine if the benefits outweigh automatic region selection.
