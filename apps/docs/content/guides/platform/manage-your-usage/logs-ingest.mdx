@@ -1,6 +1,6 @@
 ---
-id: 'manage-usage-logs-ingest'
-title: 'Manage Logs Ingest usage'
+id: "manage-usage-logs-ingest"
+title: "Manage Logs Ingest usage"
 ---
 
 <Admonition type="caution" title="Not yet billed">
@@ -82,9 +82,9 @@ Custom RPC functions and stored procedures are also worth reviewing. A PL/pgSQL 
 
 ### Log volume control
 
-Log volume control is in beta, and only organizations in the beta see its feature preview.
+Log volume control is in beta, and can be accessed via feature preview.
 
-This is more than a filter: it reduces your project's ingest and the cost that comes with it, keeping only Postgres errors and HTTP 4xx and 5xx responses. Everything else is excluded, so it doesn't count toward your project's Logs Ingest usage and doesn't appear in Logs.
+With **Errors Only** selected, Supabase keeps only Postgres errors and API gateway responses with a 4xx or 5xx status. Other Postgres and API gateway events don't count toward your Logs Ingest usage and don't appear in Logs. Logs from other services, such as Auth, Storage, Realtime, and Edge Functions, are ingested as usual.
 
 To keep only error logs:
 
@@ -94,20 +94,20 @@ To keep only error logs:
 <Image
   alt="Project Settings page with Log volume control set to Errors Only"
   src={{
-    light: '/docs/img/platform/log-volume/log-volume-light.jpg',
-    dark: '/docs/img/platform/log-volume/log-volume-dark.jpg',
+    light: "/docs/img/platform/log-volume/log-volume-light.jpg",
+    dark: "/docs/img/platform/log-volume/log-volume-dark.jpg",
   }}
   width={2400}
   height={1200}
 />
 
+Changing this setting only affects events ingested afterward. Switching back to **All** doesn't restore events that **Errors Only** already excluded.
+
 <Admonition type="caution" title="You lose visibility into non-error events">
 
-With **Errors Only** selected, you only see Postgres errors and HTTP 4xx and 5xx responses. Other activity, such as successful requests, is hidden, which can make it harder to investigate an issue that doesn't raise an error, such as a slow but successful query.
+With **Errors Only**, non-error Postgres and API gateway events don't reach your [log drains](/docs/guides/observability/log-drains), and slow but successful requests leave no log entry. To investigate a problem that doesn't raise an error, switch back to **All** and reproduce it.
 
 </Admonition>
-
-Changing this setting only affects events ingested afterward. Switching back to **All** doesn't restore events that **Errors Only** already excluded.
 
 ## Checking your new usage baseline
 
