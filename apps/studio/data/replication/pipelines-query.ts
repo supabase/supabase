@@ -39,13 +39,24 @@ export type ReplicationPipelinesData = Awaited<ReturnType<typeof fetchReplicatio
 export type Pipeline = ReplicationPipelinesData['pipelines'][0]
 
 const PIPELINE_LIST_META_KEY = 'replicationPipelineList'
-const pipelineListMetaSchema = z.object({ projectRef: z.string(), clusterId: z.string().optional() })
+const pipelineListMetaSchema = z.object({
+  projectRef: z.string(),
+  clusterId: z.string().optional(),
+})
 
 /** Identifies a pipelines-list query (and its scope) from a cache event; undefined for others. */
 export const getPipelineListMeta = (query: Pick<Query, 'meta'>) => {
   const result = pipelineListMetaSchema.safeParse(query.meta?.[PIPELINE_LIST_META_KEY])
   return result.success ? result.data : undefined
 }
+
+/** Drops the `moved` copy a move leaves behind in its source cluster. Pass it as `select`. */
+export const excludeMovedPipelines = (
+  data: ReplicationPipelinesData
+): ReplicationPipelinesData => ({
+  ...data,
+  pipelines: data.pipelines.filter(({ lifecycle_state }) => lifecycle_state !== 'moved'),
+})
 
 export const replicationPipelinesQueryOptions = ({
   projectRef,
@@ -55,10 +66,6 @@ export const replicationPipelinesQueryOptions = ({
     queryKey: replicationKeys.pipelines(projectRef, clusterId),
     queryFn: ({ signal }) => fetchReplicationPipelines({ projectRef, clusterId }, signal),
     meta: { [PIPELINE_LIST_META_KEY]: { projectRef, clusterId } },
-    select: (data) => ({
-      ...data,
-      pipelines: data.pipelines.filter(({ lifecycle_state }) => lifecycle_state !== 'moved'),
-    }),
     enabled: typeof projectRef !== 'undefined',
     refetchOnWindowFocus: false,
     retry: checkReplicationFeatureFlagRetry,

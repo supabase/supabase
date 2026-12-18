@@ -2,11 +2,7 @@ import { useQueries } from '@tanstack/react-query'
 
 import { resolvePipelineCopies } from './Pipeline.utils'
 import { useReplicationClusters } from './useReplicationClusters'
-import {
-  replicationPipelinesQueryOptions,
-  type Pipeline,
-  type ReplicationPipelinesData,
-} from '@/data/replication/pipelines-query'
+import { replicationPipelinesQueryOptions, type Pipeline } from '@/data/replication/pipelines-query'
 
 /** A ready source copy still cannot change while another cluster is preparing its move. */
 export const usePipelineLifecycleState = (
@@ -23,7 +19,6 @@ export const usePipelineLifecycleState = (
       })
       return {
         ...options,
-        select: (data: ReplicationPipelinesData) => data,
         enabled: options.enabled && pipeline !== undefined,
       }
     }),

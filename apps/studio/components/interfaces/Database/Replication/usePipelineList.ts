@@ -8,7 +8,10 @@ import { replicationDestinationsQueryOptions } from '@/data/replication/destinat
 import { replicationKeys } from '@/data/replication/keys'
 import { replicationPipelineStatusQueryOptions } from '@/data/replication/pipeline-status-query'
 import { fetchReplicationPipelineVersion } from '@/data/replication/pipeline-version-query'
-import { replicationPipelinesQueryOptions } from '@/data/replication/pipelines-query'
+import {
+  excludeMovedPipelines,
+  replicationPipelinesQueryOptions,
+} from '@/data/replication/pipelines-query'
 import { replicationSourcesQueryOptions } from '@/data/replication/sources-query'
 import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 
@@ -60,9 +63,10 @@ export function usePipelineList({
     ),
   })
   const pipelineResults = useQueries({
-    queries: requestClusters.map(({ clusterId }) =>
-      replicationPipelinesQueryOptions({ projectRef, clusterId })
-    ),
+    queries: requestClusters.map(({ clusterId }) => ({
+      ...replicationPipelinesQueryOptions({ projectRef, clusterId }),
+      select: excludeMovedPipelines,
+    })),
   })
   const sourceResults = useQueries({
     queries: requestClusters.map(({ clusterId }) =>
@@ -80,7 +84,7 @@ export function usePipelineList({
     const sourcesResult = sourceResults[index]
     const destinations = destinationsResult.data?.destinations ?? []
     const pipelines = (pipelinesResult.data?.pipelines ?? []).filter(
-      (pipeline) => pipeline.lifecycle_state !== 'moved' && !pipelineCopies.isMoveTarget(pipeline)
+      (pipeline) => !pipelineCopies.isMoveTarget(pipeline)
     )
     const pipelinesByDestination = new Map(
       pipelines.map((pipeline) => [pipeline.destination_id, pipeline])
