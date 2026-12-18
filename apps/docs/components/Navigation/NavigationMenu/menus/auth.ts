@@ -1,7 +1,7 @@
 import { isFeatureEnabled } from 'common/enabled-features'
 
 import type { NavMenuConstant } from '@/components/Navigation/Navigation.types'
-import { SocialSignInItems } from '@/components/Navigation/NavigationMenu/NavigationMenu.constants'
+import { SocialSignInItems } from './shared'
 
 const {
   authenticationShowProviders: allAuthProvidersEnabled,

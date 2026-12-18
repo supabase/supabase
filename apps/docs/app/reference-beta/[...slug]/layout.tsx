@@ -28,7 +28,7 @@ export default async function ReferenceBetaSlugLayout(props: {
       hasRightRail
       NavigationMenu={<ReferenceBetaNavigation id={library.slug.join('/')} menu={menu} />}
     >
-      <LayoutMainContent className="pb-0 layout-v2:lg:px-20">{props.children}</LayoutMainContent>
+      <LayoutMainContent className="pb-0 lg:px-20">{props.children}</LayoutMainContent>
     </SidebarSkeleton>
   )
 }

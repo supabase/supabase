@@ -1,5 +1,5 @@
 import type { NavMenuConstant } from '@/components/Navigation/Navigation.types'
-import { vectorIndexItems } from '@/components/Navigation/NavigationMenu/NavigationMenu.constants'
+import { vectorIndexItems } from './shared'
 
 export const ai: NavMenuConstant = {
   icon: 'ai',
