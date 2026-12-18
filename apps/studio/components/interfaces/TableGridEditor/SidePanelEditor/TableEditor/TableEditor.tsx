@@ -358,6 +358,7 @@ export const TableEditor = ({
     isDuplicating,
     table,
     visibleChanged,
+    setFkRelations,
     isSuccessForeignKeyMeta,
   ])
 
@@ -397,7 +398,7 @@ export const TableEditor = ({
       const importedColumns = formatImportedContentToColumnFields(importContent)
       onUpdateField({ columns: importedColumns })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [importContent])
 
   if (!tableFields) return null
