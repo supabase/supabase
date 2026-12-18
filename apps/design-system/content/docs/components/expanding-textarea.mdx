@@ -11,11 +11,20 @@ source:
 ## Usage
 
 ```tsx
+import { useState } from 'react'
 import { ExpandingTextArea } from 'ui'
-```
 
-```tsx
-<ExpandingTextArea />
+export function MessageInput() {
+  const [value, setValue] = useState('')
+
+  return (
+    <ExpandingTextArea
+      aria-label="Message"
+      value={value}
+      onChange={(event) => setValue(event.target.value)}
+    />
+  )
+}
 ```
 
 ## Examples

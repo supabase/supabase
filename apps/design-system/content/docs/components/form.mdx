@@ -7,146 +7,20 @@ source:
   shadcn: true
 ---
 
-Forms are tricky. They are one of the most common things you'll build in a web application, but also one of the most complex.
-
-Well-designed HTML forms are:
-
-- Well-structured and semantically correct.
-- Easy to use and navigate (keyboard).
-- Accessible with ARIA attributes and proper labels.
-- Has support for client and server side validation.
-- Well-styled and consistent with the rest of the application.
-
-In this guide, we will take a look at building forms with [`react-hook-form`](https://react-hook-form.com/) and [`zod`](https://zod.dev). We're going to use a `<FormField>` component to compose accessible forms using Radix UI components.
+Use [React Hook Form](https://react-hook-form.com/) to manage field values and [Zod](https://zod.dev) to validate them. The [profile form](#build-your-form) shows how to save changes and keep edits when a save fails.
 
 ## Features
 
-The `<Form />` component is a wrapper around the `react-hook-form` library. It provides a few things:
-
-- Composable components for building forms.
-- A `<FormField />` component for building controlled form fields.
-- Form validation using `zod`.
-- Handles accessibility and error messages.
-- Uses `React.useId()` for generating unique IDs.
-- Applies the correct `aria` attributes to form fields based on states.
-- Built to work with all Radix UI components.
-- Bring your own schema library. We use `zod` but you can use anything you want.
-- **You have full control over the markup and styling.**
+- `Form` shares the form state with its children.
+- `FormField` connects a controlled input to React Hook Form.
+- `FormItem` generates an ID that connects the label, control, description, and validation message.
 
 ## Anatomy
 
-```tsx
-<Form>
-  <FormField
-    control={...}
-    name="..."
-    render={() => (
-      <FormItem>
-        <FormLabel />
-        <FormControl>
-          { /* Your form field */}
-        </FormControl>
-        <FormDescription />
-        <FormMessage />
-      </FormItem>
-    )}
-  />
-</Form>
-```
-
-<Admonition title="Please use FormLabel component.">
-  **Do not** use the standard [Label](/design-system/docs/components/label) component inside Form
-  components.
-</Admonition>
-
-## Example
+Use `FormLabel` inside `FormItem` to connect the label to the input in `FormControl`.
 
 ```tsx
-const form = useForm()
-
-<FormField
-  control={form.control}
-  name="username"
-  render={({ field }) => (
-    <FormItem>
-      <FormLabel>Username</FormLabel>
-      <FormControl>
-        <Input placeholder="shadcn" {...field} />
-      </FormControl>
-      <FormDescription>This is your public display name.</FormDescription>
-      <FormMessage />
-    </FormItem>
-  )}
-/>
-```
-
-## Usage
-
-<Steps>
-
-### Create a form schema
-
-Define the shape of your form using a Zod schema. You can read more about using Zod in the [Zod documentation](https://zod.dev).
-
-```tsx showLineNumbers {3,5-7}
-'use client'
-
-import { z } from 'zod'
-
-const formSchema = z.object({
-  username: z.string().min(2).max(50),
-})
-```
-
-### Define a form
-
-Use the `useForm` hook from `react-hook-form` to create a form.
-
-```tsx showLineNumbers {3-4,14-20,22-27}
-'use client'
-
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { z } from 'zod'
-
-const formSchema = z.object({
-  username: z.string().min(2, {
-    message: 'Username must be at least 2 characters.',
-  }),
-})
-
-export function ProfileForm() {
-  // 1. Define your form.
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      username: '',
-    },
-  })
-
-  // 2. Define a submit handler.
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // Do something with the form values.
-    // ✅ This will be type-safe and validated.
-    console.log(values)
-  }
-}
-```
-
-Since `FormField` is using a controlled component, you need to provide a default value for the field. See the [React Hook Form docs](https://react-hook-form.com/docs/usecontroller) to learn more about controlled components.
-
-### Build your form
-
-We can now use the `<Form />` components to build our form.
-
-```tsx showLineNumbers {7-17,28-50}
-'use client'
-
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
-import { z } from 'zod'
-
-import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
@@ -155,36 +29,157 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
+  Input,
+} from 'ui'
 
-const formSchema = z.object({
-  username: z.string().min(2, {
-    message: 'Username must be at least 2 characters.',
-  }),
-})
+const defaultValues = { username: '' }
 
-export function ProfileForm() {
-  // ...
+export function UsernameFieldParts() {
+  const form = useForm({ defaultValues })
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <FormField
+        control={form.control}
+        name="username"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Username</FormLabel>
+            <FormControl>
+              <Input {...field} />
+            </FormControl>
+            <FormDescription>This is your public display name.</FormDescription>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </Form>
+  )
+}
+```
+
+## Example
+
+In Studio, [FormItemLayout](../fragments/form-item-layout) groups the label, description, and validation message. Wrap the input directly in `FormControl` so the label points to the right element.
+
+```tsx
+import { useForm } from 'react-hook-form'
+import { Form, FormControl, FormField, Input } from 'ui'
+import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
+
+const defaultValues = { username: '' }
+
+export function UsernameField() {
+  const form = useForm({ defaultValues })
+
+  return (
+    <Form {...form}>
+      <FormField
+        control={form.control}
+        name="username"
+        render={({ field }) => (
+          <FormItemLayout label="Username" description="This is your public display name.">
+            <FormControl>
+              <Input {...field} />
+            </FormControl>
+          </FormItemLayout>
+        )}
+      />
+    </Form>
+  )
+}
+```
+
+## Usage
+
+Add the three code blocks to the same file.
+
+<Steps>
+
+### Create a form schema
+
+Use a Zod schema to set the username length and provide an error message for each limit.
+
+```tsx showLineNumbers
+'use client'
+
+import { z } from 'zod'
+
+const formSchema = z.object({
+  username: z
+    .string()
+    .min(2, 'Enter at least 2 characters.')
+    .max(50, 'Use 50 characters or fewer.'),
+})
+
+type Profile = z.infer<typeof formSchema>
+```
+
+### Define a form
+
+Pass the schema to `zodResolver`. Give each controlled field an initial value so resetting the form also resets its inputs.
+
+```tsx showLineNumbers
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+
+const defaultValues: Profile = { username: '' }
+
+function useProfileForm() {
+  return useForm<Profile>({ resolver: zodResolver(formSchema), defaultValues })
+}
+```
+
+### Build your form
+
+Pass a `save` function that returns the saved profile. If the save fails, the user can edit the form and try again. After a successful save, **Cancel** restores the saved values.
+
+```tsx showLineNumbers
+import { Button, Form, FormControl, FormField, Input } from 'ui'
+import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
+
+export function ProfileForm({ save }: { save: (profile: Profile) => Promise<Profile> }) {
+  const form = useProfileForm()
+  const { isDirty, isSubmitting, errors } = form.formState
+
+  async function onSubmit(values: Profile) {
+    try {
+      const profile = await save(values)
+      form.reset(profile)
+    } catch {
+      form.setError('root', { message: 'Unable to save your profile. Try again.' })
+    }
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <FormField
           control={form.control}
           name="username"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Username</FormLabel>
+            <FormItemLayout label="Username" description="This is your public display name.">
               <FormControl>
-                <Input placeholder="shadcn" {...field} />
+                <Input {...field} disabled={isSubmitting} />
               </FormControl>
-              <FormDescription>This is your public display name.</FormDescription>
-              <FormMessage />
-            </FormItem>
+            </FormItemLayout>
           )}
         />
-        <Button type="submit">Submit</Button>
+        {errors.root?.message && (
+          <p role="alert" className="text-sm text-destructive">
+            {errors.root.message}
+          </p>
+        )}
+        <div className="flex gap-4">
+          {isDirty && (
+            <Button type="button" disabled={isSubmitting} onClick={() => form.reset()}>
+              Cancel
+            </Button>
+          )}
+          <Button type="submit" disabled={!isDirty} loading={isSubmitting}>
+            Save profile
+          </Button>
+        </div>
       </form>
     </Form>
   )
@@ -193,7 +188,7 @@ export function ProfileForm() {
 
 ### Done
 
-That's it. You now have a fully accessible form that is type-safe with client-side validation.
+To check validation, enter a one-character username in the demo and select **Submit**. The input should receive focus and show the minimum length.
 
 <ComponentPreview
   name="input-form"
@@ -204,16 +199,16 @@ That's it. You now have a fully accessible form that is type-safe with client-si
 
 ## Examples
 
-See the following links for more examples on how to use the `<Form />` component with other components:
+See how to connect these controls to React Hook Form.
 
-- [Checkbox](/docs/components/checkbox#form)
-- [Date Picker](/docs/components/date-picker#form)
-- [Input](/docs/components/input#form)
-- [Radio Group](/docs/components/radio-group#form)
-- [Select](/docs/components/select#form)
-- [Switch](/docs/components/switch#form)
-- [Textarea](/docs/components/textarea#form)
-- [Combobox](/docs/components/combobox#form)
+- [Checkbox](./checkbox#form)
+- [Date Picker](./date-picker#form)
+- [Input](./input#form)
+- [Radio Group](./radio-group#form)
+- [Select](./select#form)
+- [Switch](./switch#form)
+- [Textarea](./textarea#form)
+- [Combobox](./combobox#form)
 
 ## Standalone installation
 
