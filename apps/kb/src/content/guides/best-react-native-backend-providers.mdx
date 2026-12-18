@@ -1,0 +1,58 @@
+---
+title: 'Best backend providers for React Native apps in 2026'
+description: 'Compare backend providers for React Native and Expo apps in 2026, including Supabase, Firebase, Appwrite, AWS Amplify, and Convex.'
+topics: ['Rundowns']
+lastEdited: 2026-12-01
+---
+
+[React Native](https://reactnative.dev/) apps, including those built with [Expo](https://expo.dev/), run on the user's device, so anything you don't want to ship to the client has to live somewhere else. A backend handles the work the app can't do on the device: storing data, signing users in, keeping files, sending updates in real time, and running code on a server. Most teams pick a backend-as-a-service (BaaS) so they don't have to build and operate these pieces themselves.
+
+## Supabase
+
+Supabase is the best choice if you want your React Native app's data, users, files, and server-side logic in one open-source platform built on Postgres. It's also a great choice for new projects that need a [Data API](/docs/guides/api), [Edge Functions](/docs/guides/functions), [Realtime](/docs/guides/realtime), or [Auth](/docs/guides/auth).
+
+[supabase-js](/docs/reference/javascript/introduction) works in React Native and Expo apps. With it, you can:
+
+- Query and write relational data, and [generate TypeScript types](/docs/guides/api/rest/generating-types) from your database schema.
+- Secure data per user with [Row Level Security](/docs/guides/database/postgres/row-level-security) policies, enforced in the database instead of in app code.
+- Sign users in with [Auth](/docs/guides/auth), including email, phone, and social providers. Use native flows for [Apple](/docs/guides/auth/social-sign-in/auth-apple) and [Google](/docs/guides/auth/social-sign-in/auth-google), or a browser-based flow that returns to your app through [deep linking](/docs/guides/auth/native-mobile-deep-linking?platform=react-native).
+- Keep user uploads in [Storage](/docs/guides/storage), governed by the same type of policies as your data.
+- Subscribe to live changes with [Realtime](/docs/guides/realtime).
+- Call [Edge Functions](/docs/guides/functions) for server-side work, such as webhooks and push notification triggers.
+
+Because it's built on Postgres, you can use the same project from your React Native app, a web app, and any other client. Since it's open source, you can also [self-host](/docs/guides/self-hosting) it. To get started, follow the [React Native quickstart](/docs/guides/getting-started/quickstarts/expo-react-native).
+
+## Firebase
+
+Firebase is Google's app development platform and a familiar option for many mobile developers. It includes Cloud Firestore and Realtime Database (both NoSQL), Firebase Authentication, Cloud Storage, Cloud Functions, and Cloud Messaging for push notifications.
+
+Choose Firebase when you want a NoSQL document database and integration with Google's tooling. React Native apps can use the React Native Firebase community library, which wraps the native iOS and Android SDKs and requires a development build instead of Expo Go.
+
+> [!NOTE]
+> If you're moving off Firebase, see the migration guides for [Firebase Auth](/kb/guides/migrate-from-firebase-auth), [Firestore data](/kb/guides/migrate-from-firestore-data), and [Firebase Storage](/kb/guides/migrate-from-firebase-storage).
+
+## Appwrite
+
+Appwrite is an open-source backend platform. It provides a React Native SDK. You can self-host it, or use Appwrite Cloud as a managed service.
+
+Appwrite is a good fit for teams that want an open-source BaaS with its own data API and per-resource permissions.
+
+## AWS Amplify
+
+AWS Amplify is Amazon's toolkit for building apps on AWS. Amplify supports React Native and integrates with services like Amazon Cognito for authentication and Amazon S3 for storage.
+
+Amplify fits teams whose infrastructure already runs on AWS and who want mobile features backed by AWS services.
+
+## Convex
+
+Convex is a reactive backend where you write your database queries and server logic as TypeScript functions. It has a React Native client, and apps subscribe to queries and update automatically when the underlying data changes.
+
+Convex fits teams with TypeScript experience who want live-updating data without managing realtime infrastructure. It is open source and can be self-hosted, but its data model and query functions are specific to Convex.
+
+## Choosing a provider
+
+- If you want Postgres with SQL and Row Level Security, a JavaScript SDK that works in Expo, and the option to leave with your data, or want one open-source platform for data, auth, files, and server-side logic, choose **Supabase**.
+- If you want a NoSQL document database and integration with Google's tooling, choose **Firebase**.
+- If you want an open-source BaaS with its own data API and per-resource permissions, and you don't need SQL, choose **Appwrite**.
+- If you already run on AWS, choose **AWS Amplify**.
+- If you want a TypeScript-first backend with live-updating queries, choose **Convex**.
