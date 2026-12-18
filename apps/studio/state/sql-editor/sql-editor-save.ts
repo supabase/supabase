@@ -39,6 +39,9 @@ export interface SaveMechanismStore {
   removeFolder: (id: string) => void
 }
 
+// Project switches remount the save coordinator while the store and pending requests survive.
+const latestSavesByStore = new WeakMap<SaveMechanismStore, Map<string, symbol>>()
+
 export interface SaveMechanismDeps {
   state: SaveMechanismStore
   upsertContent: (vars: { projectRef: string; payload: UpsertContentPayload }) => Promise<unknown>
@@ -111,7 +114,8 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
   // The most recent save started for each snippet. Only it may settle the snippet's status, so an
   // older request that finishes late can't overwrite a newer request's outcome. An older request
   // that succeeds still records that the snippet is persisted.
-  const latestSaves = new Map<string, symbol>()
+  const latestSaves = latestSavesByStore.get(state) ?? new Map<string, symbol>()
+  latestSavesByStore.set(state, latestSaves)
 
   /**
    * Upsert a snippet's full current state and reflect the outcome in its

@@ -17,7 +17,7 @@ import type { Database } from '@/data/read-replicas/replicas-query'
 // [Joshen] Just FYI the nodes generation assumes each project only has one load balancer
 // Will need to change if this eventually becomes otherwise
 
-export const generateNodes = ({
+export const generateNodesAndEdges = ({
   primary,
   replicas,
   loadBalancers,
@@ -28,7 +28,7 @@ export const generateNodes = ({
   loadBalancers: readonly LoadBalancer[]
   /** Abstract size label (e.g. "Small") — replicas always match the primary's compute size */
   computeSize?: string
-}): Node[] => {
+}): { nodes: Node[]; edges: Edge[] } => {
   const position = { x: 0, y: 0 }
   const regions = groupBy(replicas, (d) => {
     const region = AVAILABLE_REPLICA_REGIONS.find((region) => d.region.includes(region.region))
@@ -88,33 +88,54 @@ export const generateNodes = ({
     },
   }
 
-  const replicaNodes: Node[] = [...replicas]
-    .sort((a, b) => a.region.localeCompare(b.region))
-    .map((database) => {
-      const region = AVAILABLE_REPLICA_REGIONS.find((region) =>
-        database.region.includes(region.region)
-      )
-
-      return {
-        position,
-        id: database.identifier,
-        type: 'READ_REPLICA',
-        data: {
-          id: database.identifier,
-          region,
-          provider: database.cloud_provider,
-          inserted_at: database.inserted_at,
-          computeSize,
-          status: database.status,
-        },
-      }
+  const nodes: Node[] = [...(loadBalancerNode ? [loadBalancerNode] : []), primaryNode]
+  const edges: Edge[] = []
+  if (loadBalancerNode) {
+    edges.push({
+      id: `load-balancer-${primary.identifier}`,
+      source: loadBalancerNode.id,
+      target: primary.identifier,
+      type: 'smoothstep',
+      // The line only indicates a relation, so it stays static.
+      className: 'cursor-default!',
     })
+  }
 
-  return [
-    ...(loadBalancerNode !== undefined ? [loadBalancerNode] : []),
-    primaryNode,
-    ...replicaNodes,
-  ]
+  // Dagre uses edge insertion order, so keep it in sync with the region-sorted nodes.
+  const sortedReplicas = [...replicas].sort((a, b) => a.region.localeCompare(b.region))
+  for (const database of sortedReplicas) {
+    const region = AVAILABLE_REPLICA_REGIONS.find((region) =>
+      database.region.includes(region.region)
+    )
+    nodes.push({
+      position,
+      id: database.identifier,
+      type: 'READ_REPLICA',
+      data: {
+        id: database.identifier,
+        region,
+        provider: database.cloud_provider,
+        inserted_at: database.inserted_at,
+        computeSize,
+        status: database.status,
+      },
+    })
+    edges.push({
+      id: `${primary.identifier}-${database.identifier}`,
+      source: primary.identifier,
+      target: database.identifier,
+      type: 'smoothstep',
+      animated: true,
+      className: 'cursor-default!',
+      data: {
+        status: database.status,
+        identifier: database.identifier,
+        connectionString: database.connectionString,
+      },
+    })
+  }
+
+  return { nodes, edges }
 }
 
 export const getDagreNodeHeight = (node: Node) => {

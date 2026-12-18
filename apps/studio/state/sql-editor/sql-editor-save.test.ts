@@ -414,6 +414,31 @@ describe('save mechanism — overlapping saves', () => {
     return pending
   }
 
+  it('ignores an older failure while a remounted coordinator saves the same snippet', async () => {
+    vi.useFakeTimers()
+    const storeSnippet = makeStateSnippet({ status: 'unsaved' })
+    const t = setup({ snippets: { 'snippet-1': storeSnippet } })
+    const pending = deferredUpserts(t)
+    const args = { id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false }
+
+    t.mechanism.saveSnippet(args)
+    await vi.runAllTimersAsync()
+
+    const remounted = createSaveMechanism(t)
+    storeSnippet.snippet.content!.unchecked_sql = untrustedSql('select 2')
+    remounted.saveSnippet(args)
+    await vi.runAllTimersAsync()
+
+    pending[0].reject(new Error('older save failed'))
+    await vi.runAllTimersAsync()
+    expect(storeSnippet.snippet.status).toBe('saving')
+    expect(t.notify.error).not.toHaveBeenCalled()
+
+    pending[1].resolve()
+    await vi.runAllTimersAsync()
+    expect(storeSnippet.snippet.status).toBe('saved')
+  })
+
   it.each([
     { change: 'an unchanged copy', edits: {}, expected: 'saved' },
     { change: 'a rename', edits: { name: 'Renamed' }, expected: 'unsaved' },
