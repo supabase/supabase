@@ -8,6 +8,7 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { isVercelUrl } from '@/components/interfaces/Integrations/Vercel/VercelIntegration.utils'
 import {
   VercelIntegrationFooter,
+  VercelIntegrationInterstitialErrorState,
   VercelIntegrationLogo,
 } from '@/components/interfaces/Integrations/Vercel/VercelIntegrationInterstitial'
 import { ProjectCreationForm } from '@/components/interfaces/ProjectCreation/ProjectCreationForm'
@@ -17,6 +18,7 @@ import { useIntegrationsQuery } from '@/data/integrations/integrations-query'
 import { useIntegrationVercelConnectionsCreateMutation } from '@/data/integrations/integrations-vercel-connections-create-mutation'
 import { useVercelProjectsQuery } from '@/data/integrations/integrations-vercel-projects-query'
 import { withAuth } from '@/hooks/misc/withAuth'
+import { getErrorMessage } from '@/lib/get-error-message'
 import { buildStudioPageTitle } from '@/lib/page-title'
 import { useIntegrationInstallationSnapshot } from '@/state/integration-installation'
 
@@ -42,8 +44,15 @@ function VercelIntegration() {
   const [isConnecting, setIsConnecting] = useState(false)
   const [isConnectionComplete, setIsConnectionComplete] = useState(false)
 
-  const { data: integrationData } = useIntegrationsQuery()
-  const organizationIntegration = integrationData?.find((x) => x.organization.slug === slug)
+  const {
+    data: integrationData,
+    isPending: isLoadingIntegrations,
+    isError: isIntegrationsError,
+    error: integrationsError,
+  } = useIntegrationsQuery()
+  const organizationIntegration = integrationData?.find(
+    (x) => x.organization.slug === slug && x.integration.name === 'Vercel'
+  )
 
   const { data: vercelProjects } = useVercelProjectsQuery(
     { organization_integration_id: organizationIntegration?.id },
@@ -129,6 +138,49 @@ function VercelIntegration() {
 
   const renderContent = () => {
     if (newProjectRef === undefined) {
+      // Validate everything the connection step needs before creating a project, so we never
+      // create a project we cannot connect to Vercel
+      if (isLoadingIntegrations) {
+        return (
+          <div className="px-6 pb-6">
+            <ShimmeringLoader className="h-10 w-full rounded-md py-0" />
+          </div>
+        )
+      }
+
+      if (isIntegrationsError) {
+        return (
+          <div className="px-6 pb-6">
+            <VercelIntegrationInterstitialErrorState
+              title="Unable to load Vercel integration"
+              errorMessage={getErrorMessage(integrationsError)}
+            />
+          </div>
+        )
+      }
+
+      if (organizationIntegration === undefined) {
+        return (
+          <div className="px-6 pb-6">
+            <VercelIntegrationInterstitialErrorState
+              title="Unable to load Vercel integration"
+              errorMessage="Vercel integration not found for this organization."
+            />
+          </div>
+        )
+      }
+
+      if (!foreignProjectId) {
+        return (
+          <div className="px-6 pb-6">
+            <VercelIntegrationInterstitialErrorState
+              title="Unable to load Vercel integration"
+              errorMessage="Vercel project ID is missing from the request."
+            />
+          </div>
+        )
+      }
+
       return <ProjectCreationForm isVercelIntegrationFlow onCreateSuccess={setNewProjectRef} />
     }
 

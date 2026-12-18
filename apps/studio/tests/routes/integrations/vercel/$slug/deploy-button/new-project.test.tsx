@@ -16,14 +16,24 @@ vi.mock('@/components/interfaces/ProjectCreation/ProjectCreationForm', () => ({
   ),
 }))
 
+const ROUTE_ID = '/integrations/vercel/$slug/deploy-button/new-project'
+const VERCEL_INTEGRATION = {
+  id: 'vercel-org-integration-id',
+  organization: { slug: 'acme' },
+  integration: { name: 'Vercel' },
+}
+const GITHUB_INTEGRATION = {
+  id: 'github-org-integration-id',
+  organization: { slug: 'acme' },
+  integration: { name: 'GitHub' },
+}
+
 test('shows a recoverable partial-success state without recreating the project', async () => {
   const user = userEvent.setup()
   let connectionRequests = 0
 
   mswServer.use(
-    http.get(`${API_URL}/platform/integrations`, () =>
-      HttpResponse.json([{ id: 'org-integration-id', organization: { slug: 'acme' } }])
-    ),
+    http.get(`${API_URL}/platform/integrations`, () => HttpResponse.json([VERCEL_INTEGRATION])),
     http.get(`${API_URL}/platform/integrations/vercel/projects/:id`, () =>
       HttpResponse.json({ projects: [] })
     ),
@@ -39,7 +49,7 @@ test('shows a recoverable partial-success state without recreating the project',
   )
 
   await renderRoute(Route, {
-    routeId: '/integrations/vercel/$slug/deploy-button/new-project',
+    routeId: ROUTE_ID,
     url: '/integrations/vercel/acme/deploy-button/new-project?currentProjectId=vercel-project-id',
   })
 
@@ -59,5 +69,75 @@ test('shows a recoverable partial-success state without recreating the project',
 
   expect(await screen.findByText('Project connected')).toBeInTheDocument()
   expect(connectionRequests).toBe(2)
+  expect(screen.queryByRole('button', { name: 'Create project' })).not.toBeInTheDocument()
+})
+
+test('connects using the Vercel integration when the org has other integrations listed first', async () => {
+  const user = userEvent.setup()
+  let connectionBody: unknown
+
+  mswServer.use(
+    http.get(`${API_URL}/platform/integrations`, () =>
+      HttpResponse.json([GITHUB_INTEGRATION, VERCEL_INTEGRATION])
+    ),
+    http.get(`${API_URL}/platform/integrations/vercel/projects/:id`, () =>
+      HttpResponse.json({ projects: [] })
+    ),
+    http.get(`${API_URL}/platform/projects/:ref/settings`, () =>
+      HttpResponse.json({ service_api_keys: [{ tags: 'anon' }] })
+    ),
+    http.post(`${API_URL}/platform/integrations/vercel/connections`, async ({ request }) => {
+      connectionBody = await request.json()
+      return HttpResponse.json({})
+    })
+  )
+
+  await renderRoute(Route, {
+    routeId: ROUTE_ID,
+    url: '/integrations/vercel/acme/deploy-button/new-project?currentProjectId=vercel-project-id',
+  })
+
+  await user.click(await screen.findByRole('button', { name: 'Create project' }))
+
+  expect(await screen.findByText('Project connected')).toBeInTheDocument()
+  expect(connectionBody).toMatchObject({
+    organization_integration_id: VERCEL_INTEGRATION.id,
+  })
+})
+
+test('shows an error instead of the project form when the org has no Vercel integration', async () => {
+  mswServer.use(
+    http.get(`${API_URL}/platform/integrations`, () => HttpResponse.json([GITHUB_INTEGRATION]))
+  )
+
+  await renderRoute(Route, {
+    routeId: ROUTE_ID,
+    url: '/integrations/vercel/acme/deploy-button/new-project?currentProjectId=vercel-project-id',
+  })
+
+  expect(
+    await screen.findByText('Vercel integration not found for this organization.', {
+      exact: false,
+    })
+  ).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Create project' })).not.toBeInTheDocument()
+})
+
+test('shows an error instead of the project form when currentProjectId is missing', async () => {
+  mswServer.use(
+    http.get(`${API_URL}/platform/integrations`, () => HttpResponse.json([VERCEL_INTEGRATION])),
+    http.get(`${API_URL}/platform/integrations/vercel/projects/:id`, () =>
+      HttpResponse.json({ projects: [] })
+    )
+  )
+
+  await renderRoute(Route, {
+    routeId: ROUTE_ID,
+    url: '/integrations/vercel/acme/deploy-button/new-project',
+  })
+
+  expect(
+    await screen.findByText('Vercel project ID is missing from the request.', { exact: false })
+  ).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Create project' })).not.toBeInTheDocument()
 })
