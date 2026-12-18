@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -20,6 +19,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import * as z from 'zod'
 
 import { useUserInviteMutation } from '@/data/auth/user-invite-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useTrack } from '@/lib/telemetry/track'
 
@@ -34,7 +34,7 @@ const formSchema = z.object({
 const formId = 'invite-user-form'
 
 const InviteUserModal = ({ visible, setVisible }: InviteUserModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const track = useTrack()
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -56,7 +56,6 @@ const InviteUserModal = ({ visible, setVisible }: InviteUserModalProps) => {
   )
 
   const onInviteUser: SubmitHandler<z.infer<typeof formSchema>> = async (values) => {
-    if (!projectRef) return console.error('Project ref is required')
     inviteUser(
       { projectRef, email: values.email },
       {

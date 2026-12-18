@@ -1,9 +1,9 @@
-import { useParams } from 'common'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
 import { useUserDeleteMutation } from '@/data/auth/user-delete-mutation'
 import { User } from '@/data/auth/users-infinite-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface DeleteUserModalProps {
   visible: boolean
@@ -18,7 +18,7 @@ export const DeleteUserModal = ({
   onClose,
   onDeleteSuccess,
 }: DeleteUserModalProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const { mutate: deleteUser, isPending: isDeleting } = useUserDeleteMutation({
     onSuccess: () => {
@@ -28,7 +28,6 @@ export const DeleteUserModal = ({
   })
 
   const handleDeleteUser = async () => {
-    if (!projectRef) return console.error('Project ref is required')
     if (selectedUser?.id === undefined) {
       return toast.error(`Failed to delete user: User ID not found`)
     }

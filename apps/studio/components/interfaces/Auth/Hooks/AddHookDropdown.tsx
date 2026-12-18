@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { ChevronDownIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import {
@@ -16,6 +15,7 @@ import { extractMethod, isValidHook } from './hooks.utils'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -37,7 +37,7 @@ export const AddHookDropdown = ({
   onOpenChange,
   onSelectHook,
 }: AddHookDropdownProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: organization } = useSelectedOrganizationQuery()
 
   const { data: authConfig } = useAuthConfigQuery({ projectRef })

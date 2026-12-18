@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { PlusIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Control, SubmitHandler, useFieldArray, useForm, useWatch } from 'react-hook-form'
@@ -51,7 +51,9 @@ interface CreateTableSheetProps {
 }
 
 export const CreateTableSheet = ({ open, onOpenChange }: CreateTableSheetProps) => {
-  const { ref: projectRef, bucketId } = useParams()
+  const { ref: projectRef, bucketId } = useParams({
+    from: '/project/$ref/storage/analytics/buckets/$bucketId',
+  })
   const [isCreating, setIsCreating] = useState(false)
 
   const FormSchema = createFormSchema()
@@ -87,7 +89,6 @@ export const CreateTableSheet = ({ open, onOpenChange }: CreateTableSheetProps) 
   const { mutateAsync: createTable } = useIcebergNamespaceTableCreateMutation()
 
   const onSubmit: SubmitHandler<z.infer<typeof FormSchema>> = async (values) => {
-    if (!bucketId) return console.error('Bucket ID is missing')
     if (namespaces.includes(values.newNamespace ?? '')) {
       return form.setError('newNamespace', { message: 'Namespace name already exists' })
     }

@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -28,6 +27,7 @@ import { useDatabaseExtensionEnableMutation } from '@/data/database-extensions/d
 import { useS3VectorsWrapperCreateMutation } from '@/data/storage/s3-vectors-wrapper-create-mutation'
 import { useVectorBucketCreateMutation } from '@/data/storage/vector-bucket-create-mutation'
 import { useVectorBucketsQuery } from '@/data/storage/vector-buckets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
@@ -87,7 +87,7 @@ export const CreateVectorBucketDialog = ({
   visible: boolean
   setVisible: (visible: boolean) => void
 }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const [isLoading, setIsLoading] = useState(false)
 
@@ -111,8 +111,6 @@ export const CreateVectorBucketDialog = ({
   const { mutateAsync: enableExtension } = useDatabaseExtensionEnableMutation()
 
   const onSubmit: SubmitHandler<CreateBucketForm> = async (values) => {
-    if (!ref) return console.error('Project ref is required')
-
     const hasExistingBucket = (data?.vectorBuckets ?? []).some(
       (x) => x.vectorBucketName === values.name
     )

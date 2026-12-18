@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -19,6 +18,7 @@ import { getSiteUrlError } from '../Auth.constants'
 import { AlertError } from '@/components/ui/AlertError'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 
 const schema = z.object({
@@ -40,7 +40,7 @@ const schema = z.object({
 })
 
 const SiteUrl = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const {
     data: authConfig,
     error: authConfigError,
@@ -74,7 +74,7 @@ const SiteUrl = () => {
     setIsUpdatingSiteUrl(true)
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: values },
+      { projectRef, config: values },
       {
         onError: (error) => {
           toast.error(`Failed to update site URL: ${error?.message}`)

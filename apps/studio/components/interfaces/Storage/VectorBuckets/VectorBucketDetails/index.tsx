@@ -1,5 +1,4 @@
-import { Link, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { SqlEditor, TableEditor } from 'icons'
 import { MoreVerticalIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
@@ -50,11 +49,12 @@ import { useVectorBucketsIndexesQuery } from '@/data/storage/vector-buckets-inde
 import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { navigateToUrl } from '@/lib/navigation'
 
-const { useQueryStates } = createQueryHooks('/project/$ref/storage/vectors/buckets/$bucketId')
+const vectorBucketRouteApi = getRouteApi('/project/$ref/storage/vectors/buckets/$bucketId')
+const { useQueryStates } = createQueryHooks(vectorBucketRouteApi.id)
 
 export const VectorBucketDetails = () => {
   const navigate = useNavigate()
-  const { ref: projectRef, bucketId } = useParams()
+  const { ref: projectRef, bucketId } = vectorBucketRouteApi.useParams()
   const { data: _bucket, isSuccess } = useSelectedVectorBucket()
 
   const [filterString, setFilterString] = useState('')
@@ -143,14 +143,14 @@ export const VectorBucketDetails = () => {
 
             {state === 'not-installed' && (
               <ExtensionNotInstalled
-                projectRef={projectRef!}
+                projectRef={projectRef}
                 wrapperMeta={wrapperMeta!}
                 wrappersExtension={wrappersExtension!}
               />
             )}
             {state === 'needs-upgrade' && (
               <ExtensionNeedsUpgrade
-                projectRef={projectRef!}
+                projectRef={projectRef}
                 wrapperMeta={wrapperMeta!}
                 wrappersExtension={wrappersExtension!}
               />
@@ -237,7 +237,7 @@ export const VectorBucketDetails = () => {
                                         >
                                           <Link
                                             to="/project/$ref/sql/$id"
-                                            params={{ ref: projectRef ?? '_', id: 'new' }}
+                                            params={{ ref: projectRef, id: 'new' }}
                                             search={{
                                               content: `select * from "${foreignTable.schema}"."${foreignTable.name}";`,
                                             }}
@@ -257,7 +257,7 @@ export const VectorBucketDetails = () => {
                                           <Link
                                             to="/project/$ref/editor/$id"
                                             params={{
-                                              ref: projectRef ?? '_',
+                                              ref: projectRef,
                                               id: String(foreignTable.id),
                                             }}
                                             search={{ schema: foreignTable.schema }}

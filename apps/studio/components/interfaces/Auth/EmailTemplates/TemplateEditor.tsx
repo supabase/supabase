@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import type { editor } from 'monaco-editor'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -38,6 +37,7 @@ import type { AuthConfigResponse } from '@/data/auth/auth-config-query'
 import { useAuthConfigQuery } from '@/data/auth/auth-config-query'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
 import { useValidateSpamMutation, ValidateSpamResponse } from '@/data/auth/validate-spam-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { usePreventNavigationOnUnsavedChanges } from '@/hooks/ui/usePreventNavigationOnUnsavedChanges'
 import { DOCS_URL } from '@/lib/constants'
@@ -86,7 +86,7 @@ const getPreviewSrcDoc = (html: string) => {
 }
 
 export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { can: canUpdateConfig } = useAsyncCheckPermissionsV2(
     FGA_PERMISSIONS.PROJECT.AUTH_CONFIG_WRITE
   )
@@ -144,7 +144,6 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
   })
 
   const onSubmit = (values: z.infer<typeof template.validationSchema>) => {
-    if (!projectRef) return console.error('Project ref is required')
     if (!canEdit) return
 
     setIsSavingTemplate(true)
@@ -250,7 +249,7 @@ export const TemplateEditor = ({ template, isReadOnly = false }: TemplateEditorP
   }, [authConfig, getFormValuesFromConfig, messageSlug, form])
 
   useEffect(() => {
-    if (projectRef && id && !!authConfig) {
+    if (id && !!authConfig) {
       const [subjectKey] = Object.keys(properties)
 
       validateSpam({

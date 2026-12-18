@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useEffect } from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -23,6 +22,7 @@ import * as z from 'zod'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useCreateThirdPartyAuthIntegrationMutation } from '@/data/third-party-auth/integration-create-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 
 interface CreateClerkAuthIntegrationProps {
@@ -59,7 +59,7 @@ export const CreateClerkAuthIntegrationDialog = ({
   visible,
   onClose,
 }: CreateClerkAuthIntegrationProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const createGrant = useGrant('POST /v1/projects/{ref}/config/auth/third-party-auth', {
     projectRef,
   })
@@ -99,7 +99,7 @@ export const CreateClerkAuthIntegrationDialog = ({
       return
     }
     createAuthIntegration({
-      projectRef: projectRef!,
+      projectRef,
       grant: createGrant.grant,
       oidcIssuerUrl: values.domain,
     })

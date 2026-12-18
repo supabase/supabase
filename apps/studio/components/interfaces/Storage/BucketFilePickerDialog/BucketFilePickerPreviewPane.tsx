@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { AlertCircleIcon, LoaderCircleIcon, XIcon } from 'lucide-react'
 import SVG from 'react-inlinesvg'
 import { Button } from 'ui'
@@ -6,19 +5,20 @@ import { Button } from 'ui'
 import { StorageItemWithColumn } from '../Storage.types'
 import { useFetchFileUrlQuery } from '../StorageExplorer/useFetchFileUrlQuery'
 import { useBucketFilePickerStateSnapshot } from './BucketFilePickerState'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { BASE_PATH } from '@/lib/constants'
 import { formatBytes } from '@/lib/helpers'
 
 const PREVIEW_SIZE_LIMIT = 10 * 1024 * 1024 // 10MB
 
 const PreviewFile = ({ item }: { item: StorageItemWithColumn }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { bucket, columns } = useBucketFilePickerStateSnapshot()
   const path = columns.slice(0, item.columnIndex).concat(item.name).join('/')
 
   const { data: previewUrl, isPending: isLoading } = useFetchFileUrlQuery({
     path,
-    projectRef: projectRef!,
+    projectRef,
     bucket,
   })
 
@@ -108,7 +108,7 @@ const PreviewFile = ({ item }: { item: StorageItemWithColumn }) => {
 }
 
 export const PreviewPane = ({ onSelect }: { onSelect: (url: string) => void }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const {
     selectedFilePreview: file,
     setSelectedFilePreview,
@@ -118,7 +118,7 @@ export const PreviewPane = ({ onSelect }: { onSelect: (url: string) => void }) =
 
   const path = file ? columns.slice(0, file.columnIndex).concat(file.name).join('/') : ''
   const { data: previewUrl, isLoading } = useFetchFileUrlQuery(
-    { path, projectRef: projectRef!, bucket },
+    { path, projectRef, bucket },
     { enabled: !!file }
   )
 
