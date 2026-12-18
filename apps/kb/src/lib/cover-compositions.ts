@@ -1,4 +1,9 @@
-import { cube, type IsoBox, type IsoRing, type IsoView } from './iso-shapes'
+import {
+  cube,
+  type IsoBox,
+  type IsoRing,
+  type IsoView,
+} from 'ui-patterns/IsoShape/IsoShape.geometry'
 import type { Topic } from './topics'
 
 interface IsoComposition {
@@ -12,6 +17,8 @@ interface IsoComposition {
 }
 
 const LOCK_BODY: IsoBox = { x: 0, y: 0, z: 0, w: 0.8, d: 1.8, h: 1.3, inset: 'front' }
+
+const SECURITY_SAFE: IsoBox = { ...cube(0, 0, 0, 2), h: 1.8, inset: 'front' }
 
 const DATABASE_DISKS: IsoBox[] = [0, 0.5, 1.026].map((z) => ({
   x: 0,
@@ -94,6 +101,12 @@ export const ISO_COMPOSITIONS: Record<Topic, IsoComposition> = {
     ],
     fillBoxes: [LOCK_BODY],
   },
+  Security: {
+    titleAt: 'top',
+    boxes: [SECURITY_SAFE, { x: 2, y: 0.8, z: 0.7, w: 0.3, d: 0.4, h: 0.4 }],
+    fillBoxes: [SECURITY_SAFE],
+    zoom: 0.88,
+  },
   Database: {
     titleAt: 'top',
     view: 'front',
@@ -167,6 +180,10 @@ export const ISO_COMPOSITIONS: Record<Topic, IsoComposition> = {
     zoom: 0.645,
   },
   FAQs: {
+    titleAt: 'top',
+    boxes: FAQ_BLOCKS,
+  },
+  Community: {
     titleAt: 'top',
     boxes: FAQ_BLOCKS,
   },

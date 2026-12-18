@@ -1,6 +1,5 @@
 'use client'
 
-import { CrossfadeIcon } from 'ui-patterns/CodeBlock/CodeBlockControls'
 import { BASE_PATH, PROD_URL } from '~/lib/constants'
 import { useDocsPathname } from '~/features/IaNav/IaNavRouteProvider'
 import { mdUrl } from '~/lib/md-alternates'
@@ -16,6 +15,7 @@ import {
   Button,
   cn,
   copyToClipboard,
+  CrossfadeIcon,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -108,7 +108,7 @@ const getLinkTarget = (action: LinkPageAction) =>
 
 export const PageActionButtons = ({ className }: PageActionButtonsProps) => {
   const pathname = useDocsPathname()
-  // guides built from app routes, like the cli config page, have no markdown version
+  // a guide missing from the markdown manifest has no markdown version
   const markdownUrl = pathname.startsWith('/guides/')
     ? mdUrl(pathname.slice('/guides/'.length))
     : undefined

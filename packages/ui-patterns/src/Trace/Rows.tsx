@@ -1,18 +1,24 @@
 'use client'
 
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ChevronRight, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import type { ComponentProps, KeyboardEvent } from 'react'
 import { createContext, use, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, cn, ScrollBar, ScrollRoot, ScrollViewport } from 'ui'
 
 import { useTrace, useView } from './Trace'
 import type { SpanContextValue } from './types'
-import { effectiveEndMs, flattenTree, formatDuration } from './utils'
+import { effectiveEndMs, flattenTree, formatDuration, STATUS_LABEL, STATUS_TEXT } from './utils'
 
-const ROW_HEIGHT = 24
+const ROW_HEIGHT = 28
 const OVERSCAN = 8
 const INDENT = 14
+const BASE_PADDING = 16
+const TOGGLE_CENTER_OFFSET = 9
+/** The cell's own `gap-1.5`, needed to reach the status dot from the toggle slot. */
+const CELL_GAP = 6
+/** Width of a guide line. The elbow starts past it so the two don't stack and read brighter. */
+const GUIDE_WIDTH = 1
 
 const SpanContext = createContext<SpanContextValue | null>(null)
 
@@ -29,18 +35,16 @@ export function Rows({
   ...props
 }: ComponentProps<typeof ScrollRoot>) {
   const index = useTrace()
-  const { selectedId, collapsed, select, setCollapsed } = useView()
+  const { selectedId, collapsed, select, setCollapsed, treeRef, scrollRef } = useView()
   const rows = useMemo(() => flattenTree(index, collapsed), [index, collapsed])
   const rowIndexById = useMemo(() => new Map(rows.map((row, i) => [row.span.id, i])), [rows])
 
-  const viewportRef = useRef<HTMLDivElement>(null)
-  const treeRef = useRef<HTMLDivElement>(null)
   const pendingFocus = useRef(false)
   const [focusedId, setFocusedId] = useState<string | null>(null)
 
   const virtualizer = useVirtualizer({
     count: rows.length,
-    getScrollElement: () => viewportRef.current,
+    getScrollElement: () => scrollRef.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: OVERSCAN,
     getItemKey: (i) => rows[i].span.id,
@@ -68,6 +72,11 @@ export function Rows({
     focusRow(0)
     return () => cancelAnimationFrame(frame)
   }, [focusedId])
+
+  useEffect(() => {
+    const selectedIndex = selectedId === null ? undefined : rowIndexById.get(selectedId)
+    if (selectedIndex !== undefined) virtualizer.scrollToIndex(selectedIndex)
+  }, [selectedId])
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return
@@ -109,7 +118,7 @@ export function Rows({
 
   return (
     <ScrollRoot data-trace-rows className={cn('relative min-h-0 flex-1', className)} {...props}>
-      <ScrollViewport ref={viewportRef} className="h-full w-full">
+      <ScrollViewport ref={scrollRef} className="h-full w-full">
         <div
           ref={treeRef}
           role="tree"
@@ -133,7 +142,7 @@ export function Rows({
                   tabIndex={id === tabbableId ? 0 : -1}
                   data-trace-row
                   data-trace-row-id={id}
-                  className="focus-inset absolute left-0 top-0 flex w-full cursor-pointer items-stretch divide-x divide-border hover:bg-control aria-selected:bg-selection"
+                  className="focus-inset absolute left-0 top-0 flex w-full cursor-pointer items-stretch hover:bg-control aria-selected:bg-selection"
                   style={{ height: item.size, transform: `translateY(${item.start}px)` }}
                   onClick={() => {
                     select(id)
@@ -161,49 +170,76 @@ export function Cell({ className, style, ...props }: ComponentProps<'div'>) {
     <div
       data-trace-cell
       className={cn(
-        'flex w-(--trace-tree-width) shrink-0 items-center gap-1.5 overflow-hidden pr-2',
+        'relative flex w-(--trace-tree-width) shrink-0 items-center gap-1.5 overflow-hidden pr-2',
         className
       )}
-      style={{ paddingLeft: row.depth * INDENT + 4, ...style }}
+      style={{ paddingLeft: row.depth * INDENT + BASE_PADDING, ...style }}
       {...props}
     >
+      {Array.from({ length: row.depth }, (_, depth) => (
+        <span
+          key={depth}
+          aria-hidden
+          className="absolute inset-y-0 w-px bg-border"
+          style={{ left: depth * INDENT + BASE_PADDING + TOGGLE_CENTER_OFFSET }}
+        />
+      ))}
+      {/*
+        A leaf has no toggle to anchor it to its parent's guide, so an elbow runs from that
+        guide across the empty toggle slot to the status dot. Rows that do have a toggle are
+        already anchored by the toggle itself.
+      */}
+      {!row.hasChildren && row.depth > 0 && (
+        <span
+          aria-hidden
+          className="absolute top-1/2 h-px -translate-y-1/2 bg-border"
+          style={{
+            left: (row.depth - 1) * INDENT + BASE_PADDING + TOGGLE_CENTER_OFFSET + GUIDE_WIDTH,
+            width: INDENT + TOGGLE_CENTER_OFFSET + CELL_GAP - GUIDE_WIDTH,
+          }}
+        />
+      )}
       <span className="flex size-4.5 shrink-0 items-center justify-center">
         {row.hasChildren && (
           <Button
-            variant="text"
+            variant="outline"
             size="tiny"
             tabIndex={-1}
             aria-label={row.isExpanded ? 'Collapse' : 'Expand'}
-            className="size-4.5 p-0"
-            icon={
-              <ChevronRight
-                className={cn(
-                  'transition-transform motion-reduce:transition-none',
-                  row.isExpanded && 'rotate-90'
-                )}
-              />
-            }
+            className="size-4.5 rounded-xs border-border p-0 font-mono text-[10px] tabular-nums text-foreground-muted"
             onClick={(event) => {
               event.stopPropagation()
               setCollapsed(row.span.id, row.isExpanded)
             }}
-          />
+          >
+            {row.childCount}
+          </Button>
         )}
       </span>
-      <span data-trace-name className="min-w-0 flex-1 truncate font-mono text-xs">
+      <span
+        aria-hidden
+        className={cn('size-1.5 shrink-0 rounded-full bg-current', STATUS_TEXT[row.span.status])}
+      />
+      <span
+        data-trace-name
+        className={cn(
+          'min-w-0 flex-1 truncate font-mono text-xs',
+          row.span.endMs === null && 'text-foreground-light'
+        )}
+      >
         {row.span.name}
       </span>
       {row.span.endMs === null && (
-        <>
-          <Loader2
-            aria-hidden
-            data-trace-spinner
-            className="size-3 shrink-0 text-foreground-muted motion-safe:animate-spin"
-          />
-          <span className="sr-only">Running</span>
-        </>
+        <Loader2
+          aria-hidden
+          data-trace-spinner
+          className="size-3 shrink-0 text-foreground-muted motion-safe:animate-spin"
+        />
       )}
-      {row.span.status === 'error' && <span className="sr-only">Error</span>}
+      {/* The dot carries status by color alone, so every row states it in text too. */}
+      <span className="sr-only">
+        {row.span.endMs === null ? 'Running' : STATUS_LABEL[row.span.status]}
+      </span>
     </div>
   )
 }

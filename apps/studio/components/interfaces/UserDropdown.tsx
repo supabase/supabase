@@ -1,8 +1,7 @@
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { useDevToolbar } from 'dev-tools'
 import { FlaskConicalIcon, Loader2Icon, ScrollTextIcon, User2Icon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { useState } from 'react'
 import {
   cn,
@@ -38,7 +37,9 @@ export function UserDropdown({
   triggerClassName?: string
   contentClassName?: string
 }) {
-  const router = useRouter()
+  const navigate = useNavigate()
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const currentRoute = useLocation({ select: (location) => location.href })
   const { theme, setTheme } = useTheme()
   const appStateSnapshot = useAppStateSnapshot()
   const profileShowEmailEnabled = useIsFeatureEnabled('profile:show_email')
@@ -52,20 +53,13 @@ export function UserDropdown({
   // The upgrade CTA is org-scoped, so only enable it on routes where an org is in scope.
   // Excludes /account/*, /organizations, /new, marketing routes, etc. Gating the hook here
   // also skips fetching organization data on routes where the CTA can't render.
-  const isOrgScopedRoute =
-    router.pathname.startsWith('/project/') || router.pathname.startsWith('/org/')
+  const isOrgScopedRoute = pathname.startsWith('/project/') || pathname.startsWith('/org/')
   const { showUpgradeCta } = useShowUpgradeCta({ enabled: isOrgScopedRoute })
 
   const [isOpen, setIsOpen] = useState(false)
 
   return (
-    <DropdownMenu
-      open={isOpen}
-      onOpenChange={(open) => {
-        setIsOpen(open)
-        if (open) track('header_user_dropdown_opened')
-      }}
-    >
+    <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild className={cn('border shrink-0 px-3', triggerClassName)}>
         <ButtonTooltip
           className="[&>span]:flex px-0 py-0 rounded-full overflow-hidden h-8 w-8"
@@ -111,10 +105,10 @@ export function UserDropdown({
             <DropdownMenuGroup>
               <DropdownMenuItem className="flex gap-2 cursor-pointer" asChild>
                 <Link
-                  href="/account/me"
+                  to="/account/me"
                   onClick={() => {
-                    if (router.pathname !== '/account/me') {
-                      appStateSnapshot.setLastRouteBeforeVisitingAccountPage(router.asPath)
+                    if (pathname !== '/account/me') {
+                      appStateSnapshot.setLastRouteBeforeVisitingAccountPage(currentRoute)
                     }
                   }}
                 >
@@ -130,14 +124,10 @@ export function UserDropdown({
                 Feature previews
               </DropdownMenuItem>
               <DropdownMenuItem className="flex gap-2 cursor-pointer" asChild>
-                <Link
-                  href="https://supabase.com/changelog"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <a href="https://supabase.com/changelog" target="_blank" rel="noopener noreferrer">
                   <ScrollTextIcon size={14} strokeWidth={1.5} className="text-foreground-lighter" />
                   Changelog
-                </Link>
+                </a>
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </>
@@ -196,7 +186,7 @@ export function UserDropdown({
               <DropdownMenuItem
                 className="cursor-pointer"
                 onSelect={() => {
-                  router.push('/logout')
+                  navigate({ to: '/logout' })
                 }}
               >
                 Sign out

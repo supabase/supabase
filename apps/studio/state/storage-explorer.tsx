@@ -211,7 +211,11 @@ export function createStorageExplorerState({
     setSelectedFilePreview: (file?: StorageItemWithColumn) => (state.selectedFilePreview = file),
 
     selectedFileCustomExpiry: undefined as StorageItem | undefined,
-    setSelectedFileCustomExpiry: (item?: StorageItem) => (state.selectedFileCustomExpiry = item),
+    selectedFileCustomExpiryVersionId: undefined as string | undefined,
+    setSelectedFileCustomExpiry: (item?: StorageItem, versionId?: string) => {
+      state.selectedFileCustomExpiry = item
+      state.selectedFileCustomExpiryVersionId = versionId
+    },
 
     // Functions that manage the UI of the Storage Explorer
 
@@ -1145,6 +1149,7 @@ export function createStorageExplorerState({
       if (filesWithinUploadLimit.length < filesToUpload.length) {
         const numberOfFilesRejected = filesToUpload.length - filesWithinUploadLimit.length
         const { value, unit } = convertFromBytes(fileSizeLimit as number)
+        const projectRef = state.projectRef
 
         toast.error(
           <div className="flex flex-col gap-y-1">
@@ -1158,7 +1163,7 @@ export function createStorageExplorerState({
             </p>
             <p className="text-foreground-light">
               You can change the global file size upload limit in{' '}
-              <InlineLink href={`/project/${state.projectRef}/storage/settings`}>
+              <InlineLink href={`/project/${projectRef}/storage/settings`}>
                 Storage Settings
               </InlineLink>
               .
@@ -1531,11 +1536,12 @@ export function createStorageExplorerState({
               state.abortUploadCallbacks[toastId] = []
             }
             state.abortUploadCallbacks[toastId].push(() => {
-              try {
-                upload.abort(true)
-              } catch (error) {
-                // Ignore error
-              }
+              // abort(true) returns a promise that rejects if the terminate request fails
+              // (e.g. network unreachable). The upload is already stopped locally, so the
+              // failure is safe to ignore, but it must be caught to avoid an unhandled rejection.
+              upload.abort(true).catch((error) => {
+                console.warn('Failed to terminate upload on the server', error)
+              })
               reject(new Error('Upload aborted by user'))
             })
 

@@ -1,125 +1,39 @@
 ---
 id: 'standard-uploads'
-title: 'Standard Uploads'
-description: 'Learn how to upload files to Supabase Storage.'
-subtitle: 'Learn how to upload files to Supabase Storage.'
+title: 'Upload files with standard uploads'
+description: 'Upload a file to a Supabase Storage bucket in one request, replace it with a new version, and let a client without a session upload through a signed URL.'
 sidebar_label: 'Uploads'
 ---
 
-## Uploading
+Upload a file to a Storage bucket in a single request with a client library or the REST API. You can replace the file with a new version later, and let a client without a session upload through a signed URL.
 
-The standard file upload method is ideal for small files that are not larger than 6MB.
+Standard uploads suit files up to 6 MB. For larger files, use [resumable uploads](/docs/guides/storage/uploads/resumable-uploads), which are more reliable. A standard upload accepts files up to 5 GB, or up to your project's [file size limit](/docs/guides/storage/uploads/file-limits) if that's lower.
 
-You implement file uploads with the supabase-js SDK using the traditional `multipart/form-data` format. Here's an example of how to upload a file using the standard upload method:
+## Prerequisites
 
-<Admonition type="note">
+Before you upload, you need the following:
 
-Though you can upload up to 5GB files using the standard upload method, we recommend using [TUS Resumable Upload](/docs/guides/storage/uploads/resumable-uploads) for uploading files greater than 6MB in size for better reliability.
+- A bucket. To create one, see [Creating buckets](/docs/guides/storage/buckets/creating-buckets).
+- A Supabase client set up with your project URL and publishable key. For JavaScript, see [Initializing](/docs/reference/javascript/initializing). REST requests need your project reference and publishable key instead.
+- To upload with a user's session, an `INSERT` policy on `storage.objects` for the bucket. Without one, Storage refuses the upload. To write one, see [Storage access control](/docs/guides/storage/security/access-control). Requests made with a secret key skip policies, so use one only on a server.
 
-</Admonition>
+## Procedure
 
-<Tabs
-  scrollable
-  size="small"
-  type="underlined"
-  defaultActiveId="js"
-  queryGroup="language"
->
-<TabPanel id="js" label="JavaScript">
+Upload the first version of a file, then replace it with later versions at the same path. To let a client upload without a session, see [Upload with a signed URL](#presigned-uploads).
 
-```javascript
-// @noImplicitAny: false
+### 1. Upload a file [#uploading]
 
-// ---cut---
-import { createClient } from '@supabase/supabase-js'
+To upload a file to your bucket:
 
-// Create Supabase client
-const supabase = createClient('your_project_url', 'your_supabase_api_key')
+1. Replace `YOUR_BUCKET` with your bucket's name and `YOUR_FILE_PATH` with the path to store the file at, such as `folder/avatar.png`.
+2. For C# or a REST request, replace `YOUR_LOCAL_FILE_PATH` with the path of the file on your machine.
+3. For a REST request, replace `YOUR_ACCESS_TOKEN` with the signed-in user's access token. Replace `YOUR_PROJECT_REF` with the reference in your project URL and `YOUR_PUBLISHABLE_KEY` with your publishable key:
 
-// Upload file using standard upload
-async function uploadFile(file) {
-  const { data, error } = await supabase.storage.from('bucket_name').upload('file_path', file)
-  if (error) {
-    // Handle error
-  } else {
-    // Handle success
-  }
-}
-```
+   <ProjectConfigVariables variable="url" />
+   <ProjectConfigVariables variable="publishable" />
 
-</TabPanel>
-<$Show if="sdk:dart">
-<TabPanel id="dart" label="Dart">
-
-```dart
-// Upload file using standard upload
-Future<void> uploadFile(File file) async {
-  await supabase.storage.from('bucket_name').upload('file_path', file);
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
-
-```swift
-import Supabase
-
-// Create Supabase client
-let supabase = SupabaseClient(supabaseURL: URL(string: "your_project_url")!, supabaseKey: "your_supabase_api_key")
-
-try await supabase.storage.from("bucket_name").upload(path: "file_path", file: file)
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-```kotlin
-supabase.storage.from("bucket_name").upload("file_path", bytes)
-
-//Or on JVM/Android: (This will stream the data from the file to supabase)
-supabase.storage.from("bucket_name").upload("file_path", file)
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-```python
-response = supabase.storage.from_('bucket_name').upload('file_path', file)
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:csharp">
-<TabPanel id="csharp" label="C#">
-
-```c#
-await supabase.Storage.From("bucket_name").Upload("local_file_path", "file_path");
-```
-
-</TabPanel>
-</$Show>
-<TabPanel id="curl" label="cURL">
-
-```bash
-curl -X POST "https://{your_project_ref}.supabase.co/storage/v1/object/{bucket_name}/{file_path}" \
-  -H "apikey: {your_anon_key}" \
-  -H "Authorization: Bearer {your_jwt_token}" \
-  --data-binary "@/local/path/to/your/file.ext"
-```
-
-</TabPanel>
-</Tabs>
-
-## Overwriting files
-
-When uploading a file to a path that already exists, the default behavior is to return a `400 Asset Already Exists` error.
-If you want to overwrite a file on a specific path you can set the `upsert` options to `true` or using the `x-upsert` header.
+4. Set the file's content type, such as `image/jpeg`. Without it, the stored type depends on the client. For example, a cURL request with no `Content-Type` header stores the file as `application/x-www-form-urlencoded`.
+5. Upload the file:
 
 <Tabs
   scrollable
@@ -133,124 +47,11 @@ If you want to overwrite a file on a specific path you can set the `upsert` opti
 ```javascript
 import { createClient } from '@supabase/supabase-js'
 
+const supabase = createClient('https://YOUR_PROJECT_REF.supabase.co', 'YOUR_PUBLISHABLE_KEY')
 const file = new Blob()
 
 // ---cut---
-// Create Supabase client
-const supabase = createClient('your_project_url', 'your_supabase_api_key')
-
-await supabase.storage.from('bucket_name').upload('file_path', file, {
-  upsert: true,
-})
-```
-
-</TabPanel>
-<$Show if="sdk:dart">
-<TabPanel id="dart" label="Dart">
-
-```dart
-await supabase.storage.from('bucket_name').upload(
-      'file_path',
-      file,
-      fileOptions: const FileOptions(upsert: true),
-    );
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:swift">
-<TabPanel id="swift" label="Swift">
-
-```swift
-import Supabase
-
-// Create Supabase client
-let supabase = SupabaseClient(supabaseURL: URL(string: "your_project_url")!, supabaseKey: "your_supabase_api_key")
-
-try await supabase.storage.from("bucket_name")
-  .upload(
-    path: "file_path",
-    file: file,
-    options: FileOptions(
-      upsert: true
-    )
-  )
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:kotlin">
-<TabPanel id="kotlin" label="Kotlin">
-
-```kotlin
-supabase.storage.from("bucket_name").upload("file_path", bytes) {
-    upsert = true
-}
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:python">
-<TabPanel id="python" label="Python">
-
-```python
-response = supabase.storage.from_('bucket_name').upload('file_path', file, {
-  'upsert': 'true',
-})
-```
-
-</TabPanel>
-</$Show>
-<$Show if="sdk:csharp">
-<TabPanel id="csharp" label="C#">
-
-```c#
-await supabase.Storage
-  .From("bucket_name")
-  .Upload("local_file_path", "file_path", new FileOptions { Upsert = true });
-```
-
-</TabPanel>
-</$Show>
-<TabPanel id="curl" label="cURL">
-
-```bash
-curl -X POST "https://{your_project_ref}.supabase.co/storage/v1/object/{bucket_name}/{file_path}" \
-  -H "apikey: {your_anon_key}" \
-  -H "Authorization: Bearer {your_jwt_token}" \
-  -H "x-upsert: true" \
-  --data-binary "@/local/path/to/your/file.ext"
-```
-
-</TabPanel>
-</Tabs>
-
-We do advise against overwriting files when possible, as our Content Delivery Network will take sometime to propagate the changes to all the edge nodes leading to stale content.
-Uploading a file to a new path is the recommended way to avoid propagation delays and stale content.
-
-## Content type
-
-By default, Storage will assume the content type of an asset from the file extension. If you want to specify the content type for your asset, pass the `contentType` option during upload.
-
-<Tabs
-  scrollable
-  size="small"
-  type="underlined"
-  defaultActiveId="js"
-  queryGroup="language"
->
-<TabPanel id="js" label="JavaScript">
-
-```javascript
-import { createClient } from '@supabase/supabase-js'
-
-const file = new Blob()
-
-// ---cut---
-// Create Supabase client
-const supabase = createClient('your_project_url', 'your_supabase_api_key')
-
-await supabase.storage.from('bucket_name').upload('file_path', file, {
+const { data, error } = await supabase.storage.from('YOUR_BUCKET').upload('YOUR_FILE_PATH', file, {
   contentType: 'image/jpeg',
 })
 ```
@@ -260,8 +61,8 @@ await supabase.storage.from('bucket_name').upload('file_path', file, {
 <TabPanel id="dart" label="Dart">
 
 ```dart
-await supabase.storage.from('bucket_name').upload(
-      'file_path',
+await supabase.storage.from('YOUR_BUCKET').upload(
+      'YOUR_FILE_PATH',
       file,
       fileOptions: const FileOptions(contentType: 'image/jpeg'),
     );
@@ -273,14 +74,10 @@ await supabase.storage.from('bucket_name').upload(
 <TabPanel id="swift" label="Swift">
 
 ```swift
-import Supabase
-
-// Create Supabase client
-let supabase = SupabaseClient(supabaseURL: URL(string: "your_project_url")!, supabaseKey: "your_supabase_api_key")
-
-try await supabase.storage.from("bucket_name")
+try await supabase.storage
+  .from("YOUR_BUCKET")
   .upload(
-    path: "file_path",
+    path: "YOUR_FILE_PATH",
     file: file,
     options: FileOptions(
       contentType: "image/jpeg"
@@ -294,7 +91,12 @@ try await supabase.storage.from("bucket_name")
 <TabPanel id="kotlin" label="Kotlin">
 
 ```kotlin
-supabase.storage.from("bucket_name").upload("file_path", bytes) {
+supabase.storage.from("YOUR_BUCKET").upload("YOUR_FILE_PATH", bytes) {
+    contentType = ContentType.Image.JPEG
+}
+
+// On JVM or Android, stream the file instead of loading it into memory
+supabase.storage.from("YOUR_BUCKET").upload("YOUR_FILE_PATH", file) {
     contentType = ContentType.Image.JPEG
 }
 ```
@@ -305,7 +107,7 @@ supabase.storage.from("bucket_name").upload("file_path", bytes) {
 <TabPanel id="python" label="Python">
 
 ```python
-response = supabase.storage.from_('bucket_name').upload('file_path', file, {
+response = supabase.storage.from_('YOUR_BUCKET').upload('YOUR_FILE_PATH', file, {
   'content-type': 'image/jpeg',
 })
 ```
@@ -317,10 +119,10 @@ response = supabase.storage.from_('bucket_name').upload('file_path', file, {
 
 ```c#
 await supabase.Storage
-  .From("bucket_name")
+  .From("YOUR_BUCKET")
   .Upload(
-    "local_file_path",
-    "file_path",
+    "YOUR_LOCAL_FILE_PATH",
+    "YOUR_FILE_PATH",
     new FileOptions { ContentType = "image/jpeg" },
     inferContentType: false);
 ```
@@ -330,42 +132,42 @@ await supabase.Storage
 <TabPanel id="curl" label="cURL">
 
 ```bash
-curl -X POST "https://{your_project_ref}.supabase.co/storage/v1/object/{bucket_name}/{file_path}" \
-  -H "apikey: {your_anon_key}" \
-  -H "Authorization: Bearer {your_jwt_token}" \
-  -H "Content-Type: {Content-Type}" \
-  --data-binary "@/local/path/to/your/file.ext"
+curl -X POST "https://YOUR_PROJECT_REF.supabase.co/storage/v1/object/YOUR_BUCKET/YOUR_FILE_PATH" \
+  -H "apikey: YOUR_PUBLISHABLE_KEY" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Content-Type: image/jpeg" \
+  --data-binary "@YOUR_LOCAL_FILE_PATH"
 ```
 
 </TabPanel>
 </Tabs>
 
-## Concurrency
+### 2. Replace the file [#overwriting-files]
 
-When two or more clients upload a file to the same path, the first client to complete the upload will succeed and the other clients will receive a `400 Asset Already Exists` error.
-If you provide the `x-upsert` header the last client to complete the upload will succeed instead.
+An upload to a path that already holds a file fails with HTTP 400, `statusCode: "409"`, and the message `The resource already exists`. To replace the file with a new version:
 
-## Presigned uploads
-
-Standard uploads also support using signed upload tokens to create time-limited URLs that you can share with your users. Create the signed URL by invoking the `createSignedUploadUrl` method on the SDK, then pass the returned token to `uploadToSignedUrl` to complete the upload.
+1. If you upload with a user's session, add `SELECT` and `UPDATE` policies on `storage.objects` alongside the `INSERT` policy. With only an `INSERT` policy, Storage refuses any upload that can overwrite a file, even to an empty path. To write the policies, see [Storage access control](/docs/guides/storage/security/access-control).
+2. Upload the new version to the same path with `upsert` set to `true`. In a REST request, set the `x-upsert` header to `true` instead:
 
 <Tabs
   scrollable
   size="small"
   type="underlined"
-  defaultActiveId="javascript"
+  defaultActiveId="js"
   queryGroup="language"
 >
-<TabPanel id="javascript" label="JavaScript">
+<TabPanel id="js" label="JavaScript">
 
-```typescript
-// Create a signed upload URL
-const { data } = await supabase.storage.from('bucket_name').createSignedUploadUrl('file_path')
+```javascript
+import { createClient } from '@supabase/supabase-js'
 
-// Upload to the signed URL
-const { error } = await supabase.storage
-  .from('bucket_name')
-  .uploadToSignedUrl('file_path', data.token, file)
+const supabase = createClient('https://YOUR_PROJECT_REF.supabase.co', 'YOUR_PUBLISHABLE_KEY')
+const file = new Blob()
+
+// ---cut---
+const { data, error } = await supabase.storage.from('YOUR_BUCKET').upload('YOUR_FILE_PATH', file, {
+  upsert: true,
+})
 ```
 
 </TabPanel>
@@ -373,11 +175,11 @@ const { error } = await supabase.storage
 <TabPanel id="dart" label="Dart">
 
 ```dart
-// Create a signed upload URL
-final response = await supabase.storage.from('bucket_name').createSignedUploadUrl('file_path');
-
-// Upload to the signed URL
-await supabase.storage.from('bucket_name').uploadToSignedUrl('file_path', response.token, file);
+await supabase.storage.from('YOUR_BUCKET').upload(
+      'YOUR_FILE_PATH',
+      file,
+      fileOptions: const FileOptions(upsert: true),
+    );
 ```
 
 </TabPanel>
@@ -386,12 +188,15 @@ await supabase.storage.from('bucket_name').uploadToSignedUrl('file_path', respon
 <TabPanel id="swift" label="Swift">
 
 ```swift
-// Create a signed upload URL
-let signedUrl = try await supabase.storage.from("bucket_name").createSignedUploadURL(path: "file_path")
-
-// Upload to the signed URL
-try await supabase.storage.from("bucket_name")
-  .uploadToSignedURL(path: "file_path", token: signedUrl.token, data: file)
+try await supabase.storage
+  .from("YOUR_BUCKET")
+  .upload(
+    path: "YOUR_FILE_PATH",
+    file: file,
+    options: FileOptions(
+      upsert: true
+    )
+  )
 ```
 
 </TabPanel>
@@ -400,11 +205,9 @@ try await supabase.storage.from("bucket_name")
 <TabPanel id="kotlin" label="Kotlin">
 
 ```kotlin
-// Create a signed upload URL
-val signedUrl = supabase.storage.from("bucket_name").createSignedUploadUrl("file_path")
-
-// Upload to the signed URL
-supabase.storage.from("bucket_name").uploadToSignedUrl("file_path", signedUrl.token, bytes)
+supabase.storage.from("YOUR_BUCKET").upload("YOUR_FILE_PATH", bytes) {
+    upsert = true
+}
 ```
 
 </TabPanel>
@@ -413,14 +216,232 @@ supabase.storage.from("bucket_name").uploadToSignedUrl("file_path", signedUrl.to
 <TabPanel id="python" label="Python">
 
 ```python
-# Create a signed upload URL
-response = supabase.storage.from_('bucket_name').create_signed_upload_url('file_path')
+response = supabase.storage.from_('YOUR_BUCKET').upload('YOUR_FILE_PATH', file, {
+  'upsert': 'true',
+})
+```
 
-# Upload to the signed URL
-with open('local_file_path', 'rb') as f:
-    supabase.storage.from_('bucket_name').upload_to_signed_url(
-        path='file_path',
-        token=response.token,
+</TabPanel>
+</$Show>
+<$Show if="sdk:csharp">
+<TabPanel id="csharp" label="C#">
+
+```c#
+await supabase.Storage
+  .From("YOUR_BUCKET")
+  .Upload("YOUR_LOCAL_FILE_PATH", "YOUR_FILE_PATH", new FileOptions { Upsert = true });
+```
+
+</TabPanel>
+</$Show>
+<TabPanel id="curl" label="cURL">
+
+```bash
+curl -X POST "https://YOUR_PROJECT_REF.supabase.co/storage/v1/object/YOUR_BUCKET/YOUR_FILE_PATH" \
+  -H "apikey: YOUR_PUBLISHABLE_KEY" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Content-Type: image/jpeg" \
+  -H "x-upsert: true" \
+  --data-binary "@YOUR_LOCAL_FILE_PATH"
+```
+
+</TabPanel>
+</Tabs>
+
+When two or more clients upload to the same path at once, the first to finish succeeds and the others get the same error. With `upsert`, the last to finish succeeds instead.
+
+<Admonition type="caution">
+
+A replaced file can be served stale until the CDN propagates the change to every edge node. To avoid stale content, upload each new version to a new path instead of replacing the file.
+
+</Admonition>
+
+## Upload with a signed URL [#presigned-uploads]
+
+A signed upload URL lets a client upload one file to one path without a session until the URL expires. Create the URL where you have a session or a secret key, such as on your server, then pass its token to the client.
+
+### 1. Create a signed upload URL
+
+Storage checks your policies when it creates the URL rather than when the client uploads. To create the URL:
+
+1. If you create the URL with a user's session, check that the user has the policies from the [procedure](#procedure): `INSERT` to upload, plus `SELECT` and `UPDATE` to replace a file.
+2. If the path might already hold a file, set `upsert` to `true` when you create the URL. Without it, creating the URL fails with HTTP 400 and `The resource already exists`. Setting `upsert` when the client uploads has no effect. In a REST request, send the `x-upsert` header with the request that creates the URL.
+3. Create the URL, then pass the returned token to the client:
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="js"
+  queryGroup="language"
+>
+<TabPanel id="js" label="JavaScript">
+
+```javascript
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient('https://YOUR_PROJECT_REF.supabase.co', 'YOUR_PUBLISHABLE_KEY')
+
+// ---cut---
+const { data, error } = await supabase.storage
+  .from('YOUR_BUCKET')
+  .createSignedUploadUrl('YOUR_FILE_PATH', { upsert: true })
+
+// Pass data.token to the client
+```
+
+</TabPanel>
+<$Show if="sdk:dart">
+<TabPanel id="dart" label="Dart">
+
+```dart
+final response = await supabase.storage
+    .from('YOUR_BUCKET')
+    .createSignedUploadUrl('YOUR_FILE_PATH', upsert: true);
+
+// Pass response.token to the client
+```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:swift">
+<TabPanel id="swift" label="Swift">
+
+```swift
+let signedUrl = try await supabase.storage
+  .from("YOUR_BUCKET")
+  .createSignedUploadURL(
+    path: "YOUR_FILE_PATH",
+    options: CreateSignedUploadURLOptions(upsert: true)
+  )
+
+// Pass signedUrl.token to the client
+```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:kotlin">
+<TabPanel id="kotlin" label="Kotlin">
+
+```kotlin
+val signedUrl = supabase.storage.from("YOUR_BUCKET").createSignedUploadUrl("YOUR_FILE_PATH", upsert = true)
+
+// Pass signedUrl.token to the client
+```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:python">
+<TabPanel id="python" label="Python">
+
+```python
+from storage3.types import CreateSignedUploadUrlOptions
+
+response = supabase.storage.from_('YOUR_BUCKET').create_signed_upload_url(
+    'YOUR_FILE_PATH',
+    options=CreateSignedUploadUrlOptions(upsert='true'),
+)
+
+# Pass response['token'] to the client
+```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:csharp">
+<TabPanel id="csharp" label="C#">
+
+The C# client can't set `upsert` on a signed upload URL. To replace a file, [remove it](/docs/reference/csharp/storage-from-remove) before you create the URL.
+
+```c#
+var signedUrl = await supabase.Storage.From("YOUR_BUCKET").CreateUploadSignedUrl("YOUR_FILE_PATH");
+
+// Pass signedUrl to the client
+```
+
+</TabPanel>
+</$Show>
+<TabPanel id="curl" label="cURL">
+
+```bash
+curl -X POST "https://YOUR_PROJECT_REF.supabase.co/storage/v1/object/upload/sign/YOUR_BUCKET/YOUR_FILE_PATH" \
+  -H "apikey: YOUR_PUBLISHABLE_KEY" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "x-upsert: true"
+
+# Pass the token from the response to the client
+```
+
+</TabPanel>
+</Tabs>
+
+### 2. Upload to the signed URL
+
+The client needs no session to upload, only the token. To upload the file:
+
+1. Replace `YOUR_TOKEN` with the token from the signed URL. Use the same bucket and path the URL was created for.
+2. Upload the file:
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="js"
+  queryGroup="language"
+>
+<TabPanel id="js" label="JavaScript">
+
+```javascript
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient('https://YOUR_PROJECT_REF.supabase.co', 'YOUR_PUBLISHABLE_KEY')
+const file = new Blob()
+
+// ---cut---
+const { data, error } = await supabase.storage
+  .from('YOUR_BUCKET')
+  .uploadToSignedUrl('YOUR_FILE_PATH', 'YOUR_TOKEN', file)
+```
+
+</TabPanel>
+<$Show if="sdk:dart">
+<TabPanel id="dart" label="Dart">
+
+```dart
+await supabase.storage
+    .from('YOUR_BUCKET')
+    .uploadToSignedUrl('YOUR_FILE_PATH', 'YOUR_TOKEN', file);
+```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:swift">
+<TabPanel id="swift" label="Swift">
+
+```swift
+try await supabase.storage
+  .from("YOUR_BUCKET")
+  .uploadToSignedURL("YOUR_FILE_PATH", token: "YOUR_TOKEN", data: file)
+```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:kotlin">
+<TabPanel id="kotlin" label="Kotlin">
+
+```kotlin
+supabase.storage.from("YOUR_BUCKET").uploadToSignedUrl("YOUR_FILE_PATH", "YOUR_TOKEN", bytes)
+```
+
+</TabPanel>
+</$Show>
+<$Show if="sdk:python">
+<TabPanel id="python" label="Python">
+
+```python
+with open('YOUR_LOCAL_FILE_PATH', 'rb') as f:
+    supabase.storage.from_('YOUR_BUCKET').upload_to_signed_url(
+        path='YOUR_FILE_PATH',
+        token='YOUR_TOKEN',
         file=f,
     )
 ```
@@ -431,11 +452,7 @@ with open('local_file_path', 'rb') as f:
 <TabPanel id="csharp" label="C#">
 
 ```c#
-// Create a signed upload URL
-var signedUrl = await supabase.Storage.From("bucket_name").CreateUploadSignedUrl("file_path");
-
-// Upload to the signed URL
-await supabase.Storage.From("bucket_name").UploadToSignedUrl("local_file_path", signedUrl);
+await supabase.Storage.From("YOUR_BUCKET").UploadToSignedUrl("YOUR_LOCAL_FILE_PATH", signedUrl);
 ```
 
 </TabPanel>
@@ -443,19 +460,44 @@ await supabase.Storage.From("bucket_name").UploadToSignedUrl("local_file_path", 
 <TabPanel id="curl" label="cURL">
 
 ```bash
-# Create a signed upload URL
-curl -X POST "https://{your_project_ref}.supabase.co/storage/v1/object/upload/sign/{bucket_name}/{file_path}" \
-  -H "apikey: {your_anon_key}" \
-  -H "Authorization: Bearer {your_jwt_token}"
-
-# Upload to the signed URL, using the token returned above
-curl -X PUT "https://{your_project_ref}.supabase.co/storage/v1/object/upload/sign/{bucket_name}/{file_path}?token={token}" \
-  --data-binary "@/local/path/to/your/file.ext"
+curl -X PUT "https://YOUR_PROJECT_REF.supabase.co/storage/v1/object/upload/sign/YOUR_BUCKET/YOUR_FILE_PATH?token=YOUR_TOKEN" \
+  -H "Content-Type: image/jpeg" \
+  --data-binary "@YOUR_LOCAL_FILE_PATH"
 ```
 
 </TabPanel>
 </Tabs>
 
-### Revoke signed URLs
+### Revoke signed URLs [#revoke-signed-urls]
 
-You can't revoke individual signed URLs. To revoke all signed URLs, rotate your project's URL signing key, and then revoke the previous key. For more information, see [URL Signing Keys](/docs/guides/storage/security/signing-keys).
+You can't revoke a single signed URL. To revoke all of them, rotate your project's URL signing key, then revoke the previous key. For more information, see [URL signing keys](/docs/guides/storage/security/signing-keys).
+
+## Verify
+
+To confirm that Storage holds the file you uploaded:
+
+1. Request the file's headers, with the placeholders replaced as in the [procedure](#procedure):
+
+   ```bash
+   curl -I "https://YOUR_PROJECT_REF.supabase.co/storage/v1/object/authenticated/YOUR_BUCKET/YOUR_FILE_PATH" \
+     -H "apikey: YOUR_PUBLISHABLE_KEY" \
+     -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+   ```
+
+2. Check that the status is `200`, that `Content-Type` is the type you set, and that `Content-Length` is the size of the latest version. A `400` means the file isn't at that path, or the user has no `SELECT` policy to read it.
+
+## Next steps
+
+To keep going, use these pages:
+
+- [Resumable uploads](/docs/guides/storage/uploads/resumable-uploads): upload files larger than 6 MB.
+- [Serving assets from Storage](/docs/guides/storage/serving/downloads): download the files you uploaded or share them through signed URLs.
+- [Storage access control](/docs/guides/storage/security/access-control): write the policies that decide who can upload, replace, and read files.
+
+## Related resources
+
+To read more about how uploads work, see these pages:
+
+- [Upload FAQ](/docs/guides/storage/uploads/faq): when Storage checks policies and when uploads expire.
+- [Storage upload limits](/docs/guides/storage/uploads/file-limits): the file size and file name limits for uploads.
+- [Storage error codes](/docs/guides/storage/debugging/error-codes): what each error means and how to resolve it.

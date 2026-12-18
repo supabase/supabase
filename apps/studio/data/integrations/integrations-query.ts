@@ -15,7 +15,6 @@ export async function getIntegrations(signal?: AbortSignal) {
 }
 
 export type IntegrationsData = Awaited<ReturnType<typeof getIntegrations>>
-export type ProjectIntegrationConnectionsData = Awaited<ReturnType<typeof getIntegrations>>
 export type IntegrationsError = StudioError
 
 export const useIntegrationsQuery = <TData = IntegrationsData>({

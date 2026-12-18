@@ -239,14 +239,16 @@ export const RegionSelector = ({
                 layout={layout}
                 label="Region"
                 description={
+                  // Distinct keys keep React from reusing the div across branches and removing
+                  // text nodes that browser translation already replaced
                   restrictHighAvailabilityRegion ? (
-                    <div className="text-warning">
+                    <div key="high-availability" className="text-warning">
                       High Availability projects are currently limited to{' '}
                       {regionOptions[0]?.name ?? highAvailabilityRegionCode}
                       <span>.</span>
                     </div>
                   ) : showNonProdFields ? (
-                    <div className="text-warning">
+                    <div key="non-prod" className="text-warning">
                       <p>Only these regions are supported for local/staging projects:</p>
                       <ul className="list-disc list-inside mt-1">
                         <li>East US (North Virginia)</li>

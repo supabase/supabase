@@ -34,15 +34,8 @@ export const roleEntry = (slug: string, role: Role, refs: string[] = []): Permis
         projects: refs.map((ref) => ({ ref, role, permissions: [] })),
       }
 
-export const memberRows = (slug: string, refs: string[] = []) => [roleEntry(slug, 'member', refs)]
 export const readonlyRows = (slug: string, refs: string[] = []) => [
   roleEntry(slug, 'readonly', refs),
-]
-export const developerRows = (slug: string, refs: string[] = []) => [
-  roleEntry(slug, 'developer', refs),
-]
-export const administratorRows = (slug: string, refs: string[] = []) => [
-  roleEntry(slug, 'administrator', refs),
 ]
 export const ownerRows = (slug: string, refs: string[] = []) => [roleEntry(slug, 'owner', refs)]
 

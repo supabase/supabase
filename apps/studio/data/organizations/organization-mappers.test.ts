@@ -32,6 +32,7 @@ const baseOrganizationSlugResponse = {
   has_oriole_project: false,
   id: 1,
   integration_source: null,
+  is_trusted_partner: false,
   name: 'Toolshed',
   opt_in_tags: [] as string[],
   plan: { id: 'pro' as const, name: 'Pro' },

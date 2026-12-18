@@ -1,5 +1,5 @@
-import { useBreakpoint, useFlag, useParams } from 'common'
-import { useRouter } from 'next/router'
+import { useLocation } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS, useBreakpoint, useFlag, useParams } from 'common'
 import { PropsWithChildren, useEffect, useState } from 'react'
 import { ResizablePanel, ResizablePanelGroup, SidebarProvider, usePanelRef } from 'ui'
 import { SkipToContent } from 'ui-patterns/SkipToContent'
@@ -18,8 +18,9 @@ import { ProjectContextProvider } from './ProjectLayout/ProjectContext'
 import { AppBannerWrapper } from '@/components/interfaces/App/AppBannerWrapper'
 import { GitHubConfigDriftBanner } from '@/components/interfaces/App/GitHubConfigDriftBanner'
 import { OnboardingSurveyFollowUpCard } from '@/components/interfaces/OnboardingSurvey/OnboardingSurveyFollowUpCard'
-import { Sidebar } from '@/components/interfaces/Sidebar'
+import { DEFAULT_SIDEBAR_BEHAVIOR, Sidebar } from '@/components/interfaces/Sidebar'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
+import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
 import { useCheckLatestDeploy } from '@/hooks/use-check-latest-deploy'
 import { IS_PLATFORM } from '@/lib/constants'
 import { getPathSegment } from '@/lib/pathname.utils'
@@ -49,7 +50,7 @@ export const DefaultLayout = ({
   useCheckLatestDeploy()
 
   const { ref } = useParams()
-  const router = useRouter()
+  const pathname = useLocation({ select: (location) => location.pathname })
   const panelRef = usePanelRef()
   const isMobile = useBreakpoint('md')
   const isSidebarOverlay = useBreakpoint('xl')
@@ -59,8 +60,12 @@ export const DefaultLayout = ({
   const showConfigDrift = useFlag('ConfigDrift') && IS_PLATFORM
 
   const [isMounted, setIsMounted] = useState(false)
+  const [sidebarBehavior] = useLocalStorage(
+    LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,
+    DEFAULT_SIDEBAR_BEHAVIOR
+  )
 
-  const backToDashboardURL = router.pathname.startsWith('/account')
+  const backToDashboardURL = pathname.startsWith('/account')
     ? appSnap.lastRouteBeforeVisitingAccountPage.length > 0
       ? appSnap.lastRouteBeforeVisitingAccountPage
       : IS_PLATFORM && !!lastVisitedOrganization
@@ -93,7 +98,7 @@ export const DefaultLayout = ({
   }
 
   return (
-    <SidebarProvider defaultOpen={false}>
+    <SidebarProvider defaultOpen={sidebarBehavior === 'open'}>
       <LayoutSidebarProvider>
         <ProjectContextProvider projectRef={ref}>
           <MobileSheetProvider>
@@ -114,7 +119,7 @@ export const DefaultLayout = ({
               {/* Main Content Area */}
               <div className="flex flex-1 w-full overflow-y-hidden">
                 {/* Sidebar - Only show for project pages, not account pages */}
-                {!router.pathname.startsWith('/account') && <Sidebar />}
+                {!pathname.startsWith('/account') && <Sidebar />}
                 {/* Main Content with Layout Sidebar */}
                 <ResizablePanelGroup
                   orientation="horizontal"
@@ -146,7 +151,7 @@ export const DefaultLayout = ({
             <BannerStack />
             {IS_PLATFORM && <OnboardingSurveyFollowUpCard />}
             <StudioMobileSheetNav
-              shouldCloseOnQueryChange={getPathSegment(router.pathname, 3) !== 'issues'}
+              shouldCloseOnQueryChange={getPathSegment(pathname, 3) !== 'issues'}
             />
           </MobileSheetProvider>
         </ProjectContextProvider>

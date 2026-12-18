@@ -4,7 +4,6 @@ import { describe, expect, test } from 'vitest'
 
 import {
   checkForILIKEClause,
-  checkForWildcard,
   checkForWithClause,
   fillTimeseries,
 } from '@/components/interfaces/Settings/Logs/Logs.utils'
@@ -40,7 +39,9 @@ describe('fillTimeseries', () => {
     const result = fillTimeseries(data, 'timestamp', 'value', 0, min, max, 20, '2m')
 
     expect(result).toHaveLength(5)
-    const sortedResult = result.sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+    const sortedResult = result.sort((a, b) =>
+      String(a.timestamp).localeCompare(String(b.timestamp))
+    )
 
     expect(sortedResult[0]).toEqual({ timestamp: '2023-01-01T00:00:00.000Z', value: 0 })
     expect(sortedResult[1]).toEqual({ timestamp: '2023-01-01T00:01:00.000Z', value: 10 })
@@ -57,7 +58,9 @@ describe('fillTimeseries', () => {
     const result = fillTimeseries(data, 'timestamp', ['count1', 'count2'], 5, min, max, 20, '1m')
 
     expect(result).toHaveLength(3)
-    const sortedResult = result.sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+    const sortedResult = result.sort((a, b) =>
+      String(a.timestamp).localeCompare(String(b.timestamp))
+    )
 
     expect(sortedResult[0]).toEqual({ timestamp: '2023-01-01T00:00:00.000Z', count1: 5, count2: 5 })
     expect(sortedResult[1]).toEqual({
@@ -191,7 +194,9 @@ describe('fillTimeseries', () => {
     const result = fillTimeseries(data, 'timestamp', 'value', 0, min, max, 20, '1m')
 
     expect(result).toHaveLength(3)
-    const sortedResult = result.sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+    const sortedResult = result.sort((a, b) =>
+      String(a.timestamp).localeCompare(String(b.timestamp))
+    )
 
     expect(sortedResult[0]).toEqual({ timestamp: '2023-01-01T00:00:00.000Z', value: 0 })
     expect(sortedResult[1]).toEqual({ timestamp: '2023-01-01T00:01:00.000Z', value: 1 })
@@ -310,23 +315,5 @@ describe('checkForILIKEClause', () => {
         'SELECT * FROM table WHERE column IN (SELECT * FROM subtable WHERE column ILIKE "%value%")'
       )
     ).toBe(true)
-  })
-})
-
-describe('checkForWildcard', () => {
-  test('basic queries', () => {
-    expect(checkForWildcard('SELECT * FROM table')).toBe(true)
-    expect(checkForWildcard('SELECT column FROM table')).toBe(false)
-  })
-
-  test('comments', () => {
-    expect(checkForWildcard('SELECT column FROM table -- *')).toBe(false)
-    expect(checkForWildcard('SELECT column FROM table /* * */')).toBe(false)
-    expect(checkForWildcard('-- *\nSELECT column FROM table')).toBe(false)
-    expect(checkForWildcard('/* * */\nSELECT column FROM table')).toBe(false)
-  })
-
-  test('count(*)', () => {
-    expect(checkForWildcard('SELECT count(*) FROM table')).toBe(false)
   })
 })

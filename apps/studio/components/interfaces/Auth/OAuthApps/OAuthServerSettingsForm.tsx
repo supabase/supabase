@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -248,7 +248,8 @@ export const OAuthServerSettingsForm = () => {
                           <>
                             The base URL of your application, configured in{' '}
                             <Link
-                              href={`/project/${projectRef}/auth/url-configuration`}
+                              to="/project/$ref/auth/url-configuration"
+                              params={{ ref: projectRef ?? '_' }}
                               rel="noreferrer"
                               className="text-foreground-light underline hover:text-foreground transition"
                             >

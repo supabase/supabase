@@ -1,5 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { Handle, Node, NodeProps, Position } from '@xyflow/react'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import {
   DatabaseBackupIcon,
@@ -8,8 +8,6 @@ import {
   Loader2Icon,
   MoreVerticalIcon,
 } from 'lucide-react'
-import Link from 'next/link'
-import { parseAsBoolean, parseAsString, useQueryStates } from 'nuqs'
 import { toast } from 'sonner'
 import {
   Badge,
@@ -39,6 +37,7 @@ import {
   ReplicaNodeData,
 } from './InstanceConfiguration.constants'
 import { formatSeconds } from './InstanceConfiguration.utils'
+import { useOpenConnectSheet } from '@/components/interfaces/ConnectSheet/useOpenConnectSheet'
 import { getReadReplicaPath } from '@/components/interfaces/Settings/Infrastructure/Infrastructure.utils'
 import { REPLICA_STATUS } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/ReadReplicas.constants'
 import { RegionFlag } from '@/components/ui/RegionFlag'
@@ -49,11 +48,12 @@ import {
   useReadReplicasStatusesQuery,
 } from '@/data/read-replicas/replicas-status-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
 export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { numDatabases } = data
 
   return (
@@ -77,11 +77,20 @@ export const LoadBalancerNode = ({ data }: NodeProps<Node<LoadBalancerData>>) =>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="text" icon={<MoreVerticalIcon />} className="px-1" />
+              <Button
+                aria-label="More options"
+                variant="text"
+                icon={<MoreVerticalIcon />}
+                className="px-1"
+              />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-40" side="bottom" align="end">
               <DropdownMenuItem asChild className="gap-x-2">
-                <Link href={`/project/${ref}/integrations/data_api/overview?source=load-balancer`}>
+                <Link
+                  to="/project/$ref/integrations/$id/$pageId"
+                  params={{ ref, id: 'data_api', pageId: 'overview' }}
+                  search={{ source: 'load-balancer' }}
+                >
                   View API URL
                 </Link>
               </DropdownMenuItem>
@@ -130,13 +139,13 @@ export const PrimaryNode = ({ data }: NodeProps<Node<PrimaryNodeData>>) => {
                     <span
                       className="text-sm transition text-foreground-light hover:text-foreground"
                       onClick={async () =>
-                        await copyToClipboard(region.region, () => toast('Copied project region'))
+                        await copyToClipboard(region.region, () => toast('Copied region'))
                       }
                     >
                       {region.region}
                     </span>
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Click to copy</TooltipContent>
+                  <TooltipContent side="bottom">Copy region</TooltipContent>
                 </Tooltip>
                 {projectHomepageShowInstanceSize && (
                   <>
@@ -175,17 +184,14 @@ export const PrimaryNode = ({ data }: NodeProps<Node<PrimaryNodeData>>) => {
 }
 
 export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { id, region, computeSize, status, inserted_at } = data
   const { projectHomepageShowInstanceSize } = useIsFeatureEnabled([
     'project_homepage:show_instance_size',
   ])
 
   const state = useDatabaseSelectorStateSnapshot()
-  const [, setConnect] = useQueryStates({
-    showConnect: parseAsBoolean.withDefault(false),
-    source: parseAsString,
-  })
+  const openConnectSheet = useOpenConnectSheet()
 
   const { data: databaseStatuses } = useReadReplicasStatusesQuery({ projectRef: ref })
   const { replicaInitializationStatus } =
@@ -202,6 +208,8 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
     estimations?: DatabaseInitEstimations
     error?: string
   }) ?? { status: undefined, progress: undefined, estimations: undefined, error: undefined }
+
+  const handleCopyId = () => copyToClipboard(id, () => toast('Copied replica ID'))
 
   const created = dayjs(inserted_at).format('DD MMM YYYY')
   const stage = progress !== undefined ? Number(progress.split('_')[0]) : 0
@@ -245,9 +253,19 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
           </div>
           <div className="flex flex-col gap-y-0.5">
             <div className="flex items-center gap-x-2">
-              <p className="text-sm truncate">
-                Replica {id.length > 0 && <span>{`(ID: ${formatDatabaseID(id)})`}</span>}
-              </p>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    tabIndex={0}
+                    className="text-sm truncate cursor-pointer"
+                    onClick={handleCopyId}
+                  >
+                    Replica{id.length > 0 && <span> (ID: {formatDatabaseID(id)})</span>}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Copy ID</TooltipContent>
+              </Tooltip>
               {initStatus === ReplicaInitializationStatus.InProgress ||
               status === REPLICA_STATUS.COMING_UP ||
               status === REPLICA_STATUS.UNKNOWN ||
@@ -355,21 +373,29 @@ export const ReplicaNode = ({ data }: NodeProps<Node<ReplicaNodeData>>) => {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="text" icon={<MoreVerticalIcon />} className="px-1" />
+            <Button
+              aria-label="More options"
+              variant="text"
+              icon={<MoreVerticalIcon />}
+              className="px-1"
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-40" side="bottom" align="end">
             <DropdownMenuItem
               className="gap-x-2"
               onClick={() => {
-                setConnect({ showConnect: true, source: id })
+                openConnectSheet({ source: id })
                 state.setSelectedDatabaseId(id)
               }}
             >
               View connection string
             </DropdownMenuItem>
+            <DropdownMenuItem className="gap-x-2" onClick={handleCopyId}>
+              Copy replica ID
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="gap-x-2" asChild>
-              <Link href={getReadReplicaPath(ref, id)}>Manage replica</Link>
+              <Link to={getReadReplicaPath(ref, id)}>Manage replica</Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

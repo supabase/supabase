@@ -3,7 +3,7 @@ import { consentState } from 'common/consent-state'
 import type { DocsSearchV2State } from 'common/hooks/useDocsSearchV2'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { KbSearch, openKbSearch } from './KbSearch'
 
@@ -46,7 +46,7 @@ const resultsState: DocsSearchV2State = {
   status: 'results',
   key: 1,
   results: [result('/kb/guides/a'), result('/kb/guides/b'), result('/kb/guides/c')],
-  query: 'secret query',
+  query: 'storage policies',
 }
 
 describe('KbSearch telemetry', () => {
@@ -109,14 +109,17 @@ describe('KbSearch telemetry', () => {
       )
     })
 
-  it('sends kb_search_submitted with counts and no query text', () => {
+  it('sends kb_search_submitted with the keyword text, its shape and counts', () => {
     renderWithState(resultsState)
 
     expect(sentWith('kb_search_submitted')).toHaveLength(1)
-    expect(sentWith('kb_search_submitted')[0]).toMatchObject({
-      custom_properties: { queryLength: 12, resultCount: 3, hasResults: true },
+    expect(sentWith('kb_search_submitted')[0].custom_properties).toEqual({
+      query: 'storage policies',
+      queryLength: 16,
+      queryWordCount: 2,
+      resultCount: 3,
+      hasResults: true,
     })
-    expect(JSON.stringify(sentWith('kb_search_submitted')[0])).not.toContain('secret')
   })
 
   it('posts to the telemetry endpoint with cookies and no auth header', () => {
@@ -146,7 +149,20 @@ describe('KbSearch telemetry', () => {
     renderWithState({ status: 'noResults', key: 1, query: 'zzz' })
 
     expect(sentWith('kb_search_submitted')[0].custom_properties).toEqual({
+      query: 'zzz',
       queryLength: 3,
+      queryWordCount: 1,
+      resultCount: 0,
+      hasResults: false,
+    })
+  })
+
+  it('leaves the query text out of kb_search_submitted when it is not a keyword', () => {
+    renderWithState({ status: 'noResults', key: 1, query: 'person@example.com' })
+
+    expect(sentWith('kb_search_submitted')[0].custom_properties).toEqual({
+      queryLength: 18,
+      queryWordCount: 1,
       resultCount: 0,
       hasResults: false,
     })
@@ -254,5 +270,31 @@ describe('KbSearch telemetry', () => {
     renderWithState(resultsState)
 
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('drops a hero open that a shortcut close overtook', () => {
+    const queued: Array<() => void> = []
+    Object.assign(document, {
+      startViewTransition: (update: () => void) => {
+        queued.push(update)
+        return { ready: Promise.resolve(), finished: Promise.resolve() }
+      },
+    })
+    const hero = document.createElement('button')
+    hero.setAttribute('data-hero-search', '')
+    hero.getBoundingClientRect = () => ({ top: 100, bottom: 148 }) as DOMRect
+    document.body.appendChild(hero)
+    onTestFinished(() => {
+      hero.remove()
+      Reflect.deleteProperty(document, 'startViewTransition')
+      document.documentElement.removeAttribute('data-hero-search-open')
+    })
+
+    renderWithState({ status: 'initial', key: 0 })
+    pressShortcut()
+    act(() => queued.forEach((update) => update()))
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.documentElement.hasAttribute('data-hero-search-open')).toBe(false)
   })
 })

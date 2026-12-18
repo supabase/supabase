@@ -1,10 +1,10 @@
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { AnimatePresence, motion } from 'motion/react'
-import Link from 'next/link'
 
 import { useEditorType } from '../editors/EditorsLayout.hooks'
 import { buildTableEditorUrl } from '@/components/grid/SupabaseGrid.utils'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { EntityTypeIcon } from '@/components/ui/EntityTypeIcon'
 import { ENTITY_TYPE } from '@/data/entity-types/entity-type-constants'
 import { editorEntityTypes, useTabsStateSnapshot, type RecentItem } from '@/state/tabs'
@@ -77,7 +77,7 @@ export function RecentItems() {
                   exit={{ opacity: 0 }}
                   transition={{ delay: index * 0.012, duration: 0.15 }}
                 >
-                  <Link
+                  <DynamicLink
                     href={getRecentItemHref(item, ref)}
                     className="flex items-center gap-4 rounded-lg bg-surface-100 py-2 transition-colors hover:bg-surface-200"
                   >
@@ -95,7 +95,7 @@ export function RecentItems() {
                         {dayjs(item.timestamp).fromNow()}
                       </span>
                     </div>
-                  </Link>
+                  </DynamicLink>
                 </motion.div>
               ))}
             </div>

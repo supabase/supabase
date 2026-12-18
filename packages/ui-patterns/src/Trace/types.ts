@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, ReactNode, RefObject } from 'react'
 
 export type SpanStatus = 'ok' | 'error' | 'unset'
 
@@ -50,6 +50,7 @@ export interface TimeScale {
   width: number
   durationMs: number
   ticks: readonly TimeTick[]
+  minorTicks: readonly number[]
   toFraction: (ms: number) => number
   toX: (ms: number) => number
   toMs: (x: number) => number
@@ -64,6 +65,8 @@ export interface RootProps {
 
 export interface WaterfallProps extends ComponentProps<'div'> {
   treeWidth?: number
+  minTreeWidth?: number
+  minimap?: ReactNode
 }
 
 export interface VisibleRow {
@@ -71,13 +74,21 @@ export interface VisibleRow {
   depth: number
   hasChildren: boolean
   isExpanded: boolean
+  childCount: number
 }
 
 export interface ViewContextValue {
   selectedId: string | null
   collapsed: ReadonlySet<string>
+  window: TimeWindow
+  isZoomed: boolean
   select: (id: string | null) => void
   setCollapsed: (id: string, collapsed: boolean) => void
+  toggleCollapseAll: () => void
+  setWindow: (start: number, end: number) => void
+  resetWindow: () => void
+  treeRef: RefObject<HTMLDivElement | null>
+  scrollRef: RefObject<HTMLDivElement | null>
 }
 
 export interface SpanContextValue {

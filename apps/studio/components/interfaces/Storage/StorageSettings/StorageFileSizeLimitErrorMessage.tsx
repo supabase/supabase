@@ -1,5 +1,5 @@
 import { LARGEST_SIZE_LIMIT_BUCKETS_COUNT } from '@supabase/pg-meta'
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { type FieldError } from 'react-hook-form'
 import { cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
@@ -83,7 +83,9 @@ export const StorageFileSizeLimitErrorMessage = ({
                       <li key={name} className="hover:underline underline-offset-2">
                         {projectRef !== undefined ? (
                           <Link
-                            href={`/project/${projectRef}/storage/files/buckets/${name}?action=edit`}
+                            to="/project/$ref/storage/files/buckets/$bucketId"
+                            params={{ ref: projectRef, bucketId: name }}
+                            search={{ action: 'edit' }}
                           >
                             {name} ({formattedLimit})
                           </Link>

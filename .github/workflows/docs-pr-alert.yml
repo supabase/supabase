@@ -1,0 +1,41 @@
+name: Alert on critical docs PRs
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, edited]
+    paths:
+      - 'apps/docs/**'
+      - 'packages/shared-data/scoped-access-token-permissions.ts'
+
+permissions: {}
+
+jobs:
+  post-to-slack:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Post to Slack
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_DOCS_WEBHOOK_URL }}
+        with:
+          script: |
+            const isCritical = (body) => /^\s*[-*]\s*\[[xX]\]\s*Critical\b/m.test(body ?? '')
+            const pr = context.payload.pull_request
+            if (!isCritical(pr.body)) return
+            if (context.payload.action === 'edited' && isCritical(context.payload.changes?.body?.from ?? pr.body)) return
+
+            const escape = (text) =>
+              text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            const text = `:rotating_light: Critical docs PR needs a review now: <${pr.html_url}|#${pr.number} ${escape(pr.title)}> by ${pr.user.login}`
+
+            const response = await fetch(process.env.SLACK_WEBHOOK_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text, unfurl_links: false }),
+            })
+            if (!response.ok) {
+              core.setFailed(`Slack returned ${response.status}: ${await response.text()}`)
+            }

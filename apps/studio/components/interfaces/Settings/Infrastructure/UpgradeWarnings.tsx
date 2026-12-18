@@ -1,14 +1,18 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
+import { COLLATION_DOCS_URL } from '@/components/interfaces/Database/Collation/Collation.constants'
+import { useIsCollationUpgradeUxEnabled } from '@/components/interfaces/Database/Collation/useIsCollationUpgradeUxEnabled'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import {
   ProjectUpgradeEligibilityValidationError,
   ProjectUpgradeEligibilityWarning,
 } from '@/data/config/project-upgrade-eligibility-query'
 import { DOCS_URL } from '@/lib/constants'
+import { pluralize } from '@/lib/helpers'
 
 export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: string }) => {
   const { ref } = useParams()
@@ -21,7 +25,9 @@ export const ReadReplicasWarning = ({ latestPgVersion }: { latestPgVersion: stri
       description={`You will need to remove all read replicas prior to upgrading your Postgres version to the latest available (${latestPgVersion}).`}
       actions={
         <Button asChild>
-          <Link href={`/project/${ref}/settings/infrastructure`}>Manage read replicas</Link>
+          <Link to="/project/$ref/settings/infrastructure" params={{ ref: ref ?? '_' }}>
+            Manage read replicas
+          </Link>
         </Button>
       }
     />
@@ -47,6 +53,7 @@ const getValidationErrorTitle = (error: ProjectUpgradeEligibilityValidationError
     case 'active_replication_slot':
       return error.slot_name
     case 'table_using_reg_type':
+    case 'table_using_aclitem_type':
       return `${error.schema_name}.${error.table_name}`
     case 'project_hibernating':
       return 'Project is hibernating'
@@ -74,6 +81,7 @@ const getValidationErrorDescription = (error: ProjectUpgradeEligibilityValidatio
     case 'active_replication_slot':
       return 'Drop the active replication slot'
     case 'table_using_reg_type':
+    case 'table_using_aclitem_type':
       return `Change the type of column ${error.column_name}, which uses the unsupported type ${error.type_name}`
     case 'project_hibernating':
       return 'The project is currently hibernating and will wake on next supported request'
@@ -97,6 +105,7 @@ const ValidationErrorItem = ({ error }: { error: ProjectUpgradeEligibilityValida
       case 'indexes_referencing_ll_to_earth':
         return `/project/${projectRef}/database/indexes?schema=${encode(error.schema_name)}&search=${encode(error.index_name)}`
       case 'table_using_reg_type':
+      case 'table_using_aclitem_type':
       case 'unlogged_table_with_persistent_sequence':
         return `/project/${projectRef}/database/tables?schema=${encode(error.schema_name)}&search=${encode(error.table_name)}`
       case 'user_defined_objects_in_internal_schemas':
@@ -130,9 +139,37 @@ const ValidationErrorItem = ({ error }: { error: ProjectUpgradeEligibilityValida
       </div>
       {manageLink && (
         <Button size="tiny" asChild>
-          <Link href={manageLink}>Manage</Link>
+          <DynamicLink href={manageLink}>Manage</DynamicLink>
         </Button>
       )}
+    </li>
+  )
+}
+
+const isEtlReplicationSlot = (error: ProjectUpgradeEligibilityValidationError) =>
+  error.type === 'active_replication_slot' && error.slot_name.startsWith('supabase_etl_')
+
+const isEtlApplySlot = (error: ProjectUpgradeEligibilityValidationError) =>
+  error.type === 'active_replication_slot' && error.slot_name.startsWith('supabase_etl_apply')
+
+const PipelinesValidationErrorItem = ({ pipelineCount }: { pipelineCount: number }) => {
+  const { ref: projectRef } = useParams()
+  const description =
+    pipelineCount > 0
+      ? `Stop all pipelines before upgrading (${pipelineCount} active ${pluralize(pipelineCount, 'pipeline')})`
+      : 'Stop all pipelines before upgrading'
+
+  return (
+    <li className="py-3 last:pb-0 flex flex-row gap-x-3 justify-between items-center">
+      <div className="flex flex-col gap-y-0.5 flex-1 min-w-0">
+        <h6 className="text-sm font-normal text-foreground">Active pipelines must be stopped</h6>
+        <p className="text-foreground-lighter text-xs">{description}</p>
+      </div>
+      <Button size="tiny" asChild>
+        <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
+          Manage
+        </Link>
+      </Button>
     </li>
   )
 }
@@ -144,26 +181,41 @@ export const ValidationErrorsWarning = ({
 }) => {
   if (validationErrors.length === 0) return null
 
+  // Pipelines create several replication slots; surface them as a single issue, counting
+  // pipelines via their apply slot (one per pipeline)
+  const hasEtlSlots = validationErrors.some(isEtlReplicationSlot)
+  const pipelineCount = validationErrors.filter(isEtlApplySlot).length
+  const otherErrors = validationErrors.filter((error) => !isEtlReplicationSlot(error))
+
   return (
     <Admonition type="note" showIcon={false} title="A newer version of Postgres is available">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col">
         <p>
           The following issues must be resolved before upgrading.{' '}
           <InlineLink href={`${DOCS_URL}/guides/platform/upgrading`}>Learn more</InlineLink>
         </p>
-        <ul className="border-t border-border-muted flex flex-col divide-y divide-border-muted">
-          {validationErrors.map((error, idx) => (
+        <ul className="border-t border-border-muted flex flex-col divide-y divide-border-muted [&>li]:before:hidden pl-0!">
+          {otherErrors.map((error, idx) => (
             <ValidationErrorItem key={`${error.type}-${idx}`} error={error} />
           ))}
+          {hasEtlSlots && <PipelinesValidationErrorItem pipelineCount={pipelineCount} />}
         </ul>
       </div>
     </Admonition>
   )
 }
 
+export const COLLATION_WARNING_TITLE = "Your database's collation will change with this upgrade"
+export const COLLATION_WARNING_DESCRIPTION =
+  'After the upgrade, Supabase will try to fix affected indexes automatically. If the automatic fix fails, or your database is too large to fix automatically, you will need to come back and reindex them yourself.'
+
 // The API can return warning types this bundle doesn't know about yet, regardless of the
-// generated types, so each helper below needs a default case.
-const getWarningTitle = (warning: ProjectUpgradeEligibilityWarning): string => {
+// generated types, so each helper below needs a default case. With the collation flag off,
+// the collation warning intentionally falls through to that default.
+const getWarningTitle = (
+  warning: ProjectUpgradeEligibilityWarning,
+  isCollationUxEnabled: boolean
+): string => {
   switch (warning.type) {
     case 'pg_graphql_introspection_change':
       return 'GraphQL introspection will be disabled by default after upgrade'
@@ -173,12 +225,18 @@ const getWarningTitle = (warning: ProjectUpgradeEligibilityWarning): string => {
       return 'Custom operators may need attention after this upgrade'
     case 'btree_gist_nan_reindex':
       return 'btree_gist indexes on float columns must be reindexed after this upgrade'
+    case 'collation_reindex_required':
+      if (isCollationUxEnabled) return COLLATION_WARNING_TITLE
+    // falls through
     default:
       return 'Review the upgrade notes before upgrading'
   }
 }
 
-const getWarningDescription = (warning: ProjectUpgradeEligibilityWarning): string => {
+const getWarningDescription = (
+  warning: ProjectUpgradeEligibilityWarning,
+  isCollationUxEnabled: boolean
+): string => {
   switch (warning.type) {
     case 'pg_graphql_introspection_change':
       return 'After upgrading, queries to `__schema` and `__type` will return an error unless introspection is explicitly re-enabled on the schema. Regular data queries are not affected.'
@@ -188,12 +246,18 @@ const getWarningDescription = (warning: ProjectUpgradeEligibilityWarning): strin
       return 'After upgrading, recreating an operator that references a non-built-in selectivity estimator (for example during a restore or branch) requires superuser and may fail. Most projects are not affected.'
     case 'btree_gist_nan_reindex':
       return 'After upgrading, btree_gist indexes on float columns can return wrong results for rows containing NaN until they are rebuilt. If those columns may contain NaN values, run `REINDEX INDEX CONCURRENTLY` on the affected indexes — this runs online with no downtime.'
+    case 'collation_reindex_required':
+      if (isCollationUxEnabled) return COLLATION_WARNING_DESCRIPTION
+    // falls through
     default:
       return 'This upgrade may affect your project.'
   }
 }
 
-const getWarningLink = (warning: ProjectUpgradeEligibilityWarning): string => {
+const getWarningLink = (
+  warning: ProjectUpgradeEligibilityWarning,
+  isCollationUxEnabled: boolean
+): string => {
   switch (warning.type) {
     case 'pg_graphql_introspection_change':
       return `${DOCS_URL}/guides/platform/upgrading#upgrading-to-pg_graphql-160`
@@ -203,6 +267,9 @@ const getWarningLink = (warning: ProjectUpgradeEligibilityWarning): string => {
       return `${DOCS_URL}/guides/platform/upgrading#custom-operator-selectivity-estimators`
     case 'btree_gist_nan_reindex':
       return `${DOCS_URL}/guides/platform/upgrading#btree_gist-indexes-on-float-columns-require-reindexing-after-upgrade`
+    case 'collation_reindex_required':
+      if (isCollationUxEnabled) return COLLATION_DOCS_URL
+    // falls through
     default:
       return `${DOCS_URL}/guides/platform/upgrading#specific-upgrade-notes`
   }
@@ -213,19 +280,25 @@ export const ValidationWarningsAdmonition = ({
 }: {
   warnings: ProjectUpgradeEligibilityWarning[]
 }) => {
+  const isCollationUxEnabled = useIsCollationUpgradeUxEnabled()
+
   if (warnings.length === 0) return null
 
   return warnings.map((warning, idx) => (
     <Admonition
       key={`${warning.type}-${idx}`}
       type="default"
-      title={getWarningTitle(warning)}
-      description={getWarningDescription(warning)}
+      title={getWarningTitle(warning, isCollationUxEnabled)}
+      description={getWarningDescription(warning, isCollationUxEnabled)}
     >
       <Button asChild className="mt-2">
-        <Link href={getWarningLink(warning)} target="_blank" rel="noreferrer">
+        <a
+          href={getWarningLink(warning, isCollationUxEnabled)}
+          target="_blank"
+          rel="noreferrer noopener"
+        >
           Read upgrade notes
-        </Link>
+        </a>
       </Button>
     </Admonition>
   ))

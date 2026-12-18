@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import { Badge, NavMenu, NavMenuItem } from 'ui'
 
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
@@ -43,7 +43,7 @@ function DatabaseBackupsNav({ active }: Props) {
         (item) =>
           item.enabled && (
             <NavMenuItem key={item.id} active={item.id === active}>
-              <Link href={item.href}>{item.label}</Link>
+              <DynamicLink href={item.href}>{item.label}</DynamicLink>
             </NavMenuItem>
           )
       )}
