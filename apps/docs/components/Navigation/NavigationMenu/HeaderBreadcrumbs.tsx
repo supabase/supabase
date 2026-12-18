@@ -4,6 +4,7 @@ import RefVersionDropdown from '~/components/RefVersionDropdown'
 import { getCrumbName, resolveBreadcrumbs, type BreadcrumbItem as Crumb } from '~/lib/breadcrumbs'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useIsHydrated } from '~/hooks/useIsHydrated'
 import { usePageCrumbs } from '~/layouts/PageCrumbs'
 import { Fragment, type Ref } from 'react'
 import {
@@ -32,6 +33,7 @@ interface BreadcrumbCrumbProps {
 export const HeaderBreadcrumbs = ({ headingSlotRef, className }: HeaderBreadcrumbsProps) => {
   const pathname = usePathname()
   const pageCrumbs = usePageCrumbs()
+  const isHydrated = useIsHydrated()
   // a group with an overview page links to it, so on that page the group is the current crumb
   const linkedCrumbs =
     pageCrumbs ??
@@ -73,6 +75,17 @@ export const HeaderBreadcrumbs = ({ headingSlotRef, className }: HeaderBreadcrum
             ) : null}
           </Fragment>
         ))}
+        {/* a reference page script names the section before hydration, and this item shows it until the slot fills */}
+        {isHydrated ? null : (
+          <li
+            aria-hidden
+            className={cn(
+              'hidden shrink-0 items-center gap-2 in-data-heading-crumb:flex',
+              'before:size-1 before:bg-foreground-muted',
+              'after:text-foreground after:content-(--heading-crumb)'
+            )}
+          />
+        )}
         <li ref={headingSlotRef} className="flex shrink-0 items-center gap-2 empty:hidden" />
       </BreadcrumbList>
     </Breadcrumb>

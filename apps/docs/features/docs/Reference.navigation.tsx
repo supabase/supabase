@@ -11,6 +11,7 @@ import {
 } from '~/features/docs/Reference.navigation.client'
 import { type AbbrevApiReferenceSection } from '~/features/docs/Reference.utils'
 import { type CrumbHeading } from '~/layouts/HeadingSlot'
+import { BASE_PATH } from '~/lib/constants'
 
 export interface ReferenceNavigationProps {
   libraryId: string
@@ -23,12 +24,23 @@ export interface ReferenceNavigationProps {
   // instead of scrolling within one giant page. SDK/CLI/self-hosting callers
   // never pass this, so their behavior is unchanged.
   realNavigation?: boolean
+  className?: string
 }
+
+type ReferenceHeadingCrumbProps = Pick<
+  ReferenceNavigationProps,
+  'libraryId' | 'libPath' | 'version' | 'isLatestVersion'
+>
 
 interface RefCategoryProps {
   basePath: string
   section: AbbrevApiReferenceSection
   realNavigation?: boolean
+}
+
+interface HeadingCrumbMark {
+  prefix: string
+  titles: Record<string, string>
 }
 
 const flattenSections = (sections: AbbrevApiReferenceSection[]): AbbrevApiReferenceSection[] =>
@@ -42,32 +54,37 @@ const getCrumbHeadings = (basePath: string, sections: AbbrevApiReferenceSection[
     return headings
   }, [])
 
-export async function ReferenceNavigation({
-  libraryId,
-  name,
-  menuData,
-  libPath,
-  version,
-  isLatestVersion,
-  realNavigation,
-}: ReferenceNavigationProps) {
-  const navSections = await getReferenceSections(libraryId, version)
-  const filteredNavSections = navSections?.filter((section) => section.title !== 'Auth')
-  const displayedNavSections = isFeatureEnabled('sdk:auth') ? navSections : filteredNavSections
+const getBasePath = ({ libPath, version, isLatestVersion }: ReferenceHeadingCrumbProps) =>
+  `/reference/${libPath}${isLatestVersion ? '' : `/${version}`}`
 
-  const basePath = `/reference/${libPath}${isLatestVersion ? '' : `/${version}`}`
+const getDisplayedSections = async ({ libraryId, version }: ReferenceHeadingCrumbProps) => {
+  const navSections = await getReferenceSections(libraryId, version)
+  return isFeatureEnabled('sdk:auth')
+    ? navSections
+    : navSections?.filter((section) => section.title !== 'Auth')
+}
+
+// the page inlines this function's source, so it must not use anything outside its own body
+const markHeadingCrumb = ({ prefix, titles }: HeadingCrumbMark) => {
+  try {
+    const title = titles[location.pathname.slice(prefix.length + 1)]
+    if (!title) return
+    const root = document.documentElement
+    root.setAttribute('data-heading-crumb', '')
+    root.style.setProperty('--heading-crumb', JSON.stringify(title))
+  } catch {}
+}
+
+export async function ReferenceNavigation(props: ReferenceNavigationProps) {
+  const { name, menuData, libPath, version, realNavigation, className } = props
+  const displayedNavSections = await getDisplayedSections(props)
+  const basePath = getBasePath(props)
 
   return (
     <ReferenceNavigationScrollHandler
       aria-label={`${name} reference`}
-      className="w-full flex flex-col gap-4"
+      className={cn('w-full flex flex-col gap-4', className)}
     >
-      {displayedNavSections ? (
-        <ReferenceActiveCrumb
-          basePath={basePath}
-          headings={getCrumbHeadings(basePath, displayedNavSections)}
-        />
-      ) : null}
       <div className="flex items-center gap-3 lg:hidden">
         {'icon' in menuData ? (
           <MenuIconPicker icon={menuData.icon || ''} width={21} height={21} className="size-4" />
@@ -89,6 +106,33 @@ export async function ReferenceNavigation({
         )}
       </ul>
     </ReferenceNavigationScrollHandler>
+  )
+}
+
+export async function ReferenceHeadingCrumb(props: ReferenceHeadingCrumbProps) {
+  const sections = await getDisplayedSections(props)
+  if (!sections) return null
+
+  const basePath = getBasePath(props)
+  // every section url gets the same html, so only the browser knows the section before hydration
+  const titles = flattenSections(sections).reduce<Record<string, string>>((titles, section) => {
+    if (section.slug && section.title) titles[section.slug] = section.title
+    return titles
+  }, {})
+  // the base path shows the introduction
+  titles[''] = titles.introduction
+  // a title can hold "</script", which ends the inline script early
+  const mark = JSON.stringify({ prefix: `${BASE_PATH}${basePath}`, titles }).replaceAll(
+    '<',
+    '\\u003c'
+  )
+
+  return (
+    <ReferenceActiveCrumb
+      basePath={basePath}
+      headings={getCrumbHeadings(basePath, sections)}
+      crumbScript={`(${markHeadingCrumb.toString()})(${mark})`}
+    />
   )
 }
 
