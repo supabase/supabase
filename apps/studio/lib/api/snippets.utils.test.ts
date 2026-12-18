@@ -1,6 +1,6 @@
 import fs from 'fs/promises'
 import path from 'path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { generateDeterministicUuid } from './snippets.browser'
 import {
@@ -28,6 +28,9 @@ vi.mock('fs/promises', () => ({
     unlink: vi.fn(),
     rm: vi.fn(),
     stat: vi.fn(),
+    realpath: vi.fn(),
+    rename: vi.fn(),
+    link: vi.fn(),
   },
 }))
 const mockedFS = vi.mocked(fs)
@@ -533,6 +536,10 @@ describe('snippets.utils', () => {
     const id = generateDeterministicUuid(['existing-snippet.sql'])
     const targetFolderId = generateDeterministicUuid(['target-folder'])
 
+    beforeEach(() => {
+      mockedFS.realpath.mockImplementation(async (filePath) => String(filePath))
+    })
+
     it('should rename and update content, removing the old file', async () => {
       mockTree({ root: [file('existing-snippet.sql')], content: 'SELECT * FROM old;' })
 
@@ -544,8 +551,12 @@ describe('snippets.utils', () => {
       expect(mockedFS.unlink).toHaveBeenCalledWith(
         path.join(MOCK_SNIPPETS_DIR, 'existing-snippet.sql')
       )
+      expect(mockedFS.link).toHaveBeenCalledWith(
+        expect.any(String),
+        path.join(MOCK_SNIPPETS_DIR, 'updated-snippet.sql')
+      )
       expect(mockedFS.writeFile).toHaveBeenCalledWith(
-        path.join(MOCK_SNIPPETS_DIR, 'updated-snippet.sql'),
+        expect.stringContaining('.snippet-'),
         'SELECT * FROM new;',
         'utf-8'
       )
@@ -562,14 +573,28 @@ describe('snippets.utils', () => {
       expect(result.content.sql).toBe('SELECT * FROM old;')
     })
 
+    it('moves a snippet to a folder without changing its name', async () => {
+      mockTree({ root: [file('existing-snippet.sql'), dir('target-folder')], content: 'SELECT * FROM old;' })
+      const result = await updateSnippet(id, { folder_id: targetFolderId })
+      expect(mockedFS.link).toHaveBeenCalledWith(
+        expect.any(String),
+        path.join(MOCK_SNIPPETS_DIR, 'target-folder', 'existing-snippet.sql')
+      )
+      expect(result).toMatchObject({ name: 'existing-snippet', folder_id: targetFolderId })
+    })
+
     it('should update content to empty string', async () => {
       mockTree({ root: [file('existing-snippet.sql')], content: 'SELECT * FROM old;' })
 
       const result = await updateSnippet(id, { content: { sql: '' } })
 
       expect(result.content.sql).toBe('')
+      expect(mockedFS.rename).toHaveBeenCalledWith(
+        expect.any(String),
+        path.join(MOCK_SNIPPETS_DIR, 'existing-snippet.sql')
+      )
       expect(mockedFS.writeFile).toHaveBeenCalledWith(
-        path.join(MOCK_SNIPPETS_DIR, 'existing-snippet.sql'),
+        expect.stringContaining('.snippet-'),
         '',
         'utf-8'
       )
@@ -595,8 +620,9 @@ describe('snippets.utils', () => {
         content: { sql: 'SELECT * FROM new;' },
       })
 
+      expect(mockedFS.link).toHaveBeenCalledWith(expect.any(String), path.join(MOCK_SNIPPETS_DIR, 'target-folder', 'renamed-snippet.sql'))
       expect(mockedFS.writeFile).toHaveBeenCalledWith(
-        path.join(MOCK_SNIPPETS_DIR, 'target-folder', 'renamed-snippet.sql'),
+        expect.stringContaining('.snippet-'),
         'SELECT * FROM new;',
         'utf-8'
       )
@@ -619,8 +645,9 @@ describe('snippets.utils', () => {
         { folder_id: null }
       )
 
+      expect(mockedFS.link).toHaveBeenCalledWith(expect.any(String), path.join(MOCK_SNIPPETS_DIR, 'existing-snippet.sql'))
       expect(mockedFS.writeFile).toHaveBeenCalledWith(
-        path.join(MOCK_SNIPPETS_DIR, 'existing-snippet.sql'),
+        expect.stringContaining('.snippet-'),
         'SELECT * FROM folder;',
         'utf-8'
       )
@@ -651,19 +678,25 @@ describe('snippets.utils', () => {
 
     it('should throw when old file deletion fails with an error other than ENOENT', async () => {
       mockTree({ root: [file('existing-snippet.sql')] })
-      mockedFS.unlink.mockRejectedValue(errnoError('Permission denied', 'EACCES'))
+      mockedFS.unlink.mockImplementation(async (filePath) => {
+        if (filePath === path.join(MOCK_SNIPPETS_DIR, 'existing-snippet.sql')) {
+          throw errnoError('Permission denied', 'EACCES')
+        }
+      })
 
       await expect(updateSnippet(id, { name: 'new-name' })).rejects.toThrow('Permission denied')
     })
 
-    it('should continue when old file deletion fails with ENOENT', async () => {
+    it('should roll back the destination when the source disappears', async () => {
       mockTree({ root: [file('existing-snippet.sql')], content: 'SELECT * FROM old;' })
-      mockedFS.unlink.mockRejectedValue(errnoError('File not found', 'ENOENT'))
+      mockedFS.unlink.mockImplementation(async (filePath) => {
+        if (filePath === path.join(MOCK_SNIPPETS_DIR, 'existing-snippet.sql')) {
+          throw errnoError('File not found', 'ENOENT')
+        }
+      })
 
-      const result = await updateSnippet(id, { name: 'new-name' })
-
-      expect(result.name).toBe('new-name')
-      expect(result.content.sql).toBe('SELECT * FROM old;')
+      await expect(updateSnippet(id, { name: 'new-name' })).rejects.toThrow('File not found')
+      expect(mockedFS.unlink).toHaveBeenCalledWith(path.join(MOCK_SNIPPETS_DIR, 'new-name.sql'))
     })
   })
 
