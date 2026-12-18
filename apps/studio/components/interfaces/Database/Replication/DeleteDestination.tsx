@@ -5,7 +5,6 @@ import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
 
 interface DeleteDestinationProps {
   visible: boolean
-  isLoading: boolean
   name: string
   lifecycleState?: PipelineLifecycleState
   setVisible: (value: boolean) => void
@@ -14,7 +13,6 @@ interface DeleteDestinationProps {
 
 export const DeleteDestination = ({
   visible,
-  isLoading,
   name,
   lifecycleState,
   setVisible,
@@ -31,9 +29,9 @@ export const DeleteDestination = ({
     <TextConfirmModal
       variant="destructive"
       visible={visible && canDelete}
-      loading={isLoading}
+      loading={false}
       title="Delete this pipeline"
-      confirmLabel={isLoading ? 'Deleting…' : 'Delete pipeline'}
+      confirmLabel="Delete pipeline"
       confirmPlaceholder="Type the pipeline name"
       confirmString={name ?? 'Unknown'}
       text={

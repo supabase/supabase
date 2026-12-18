@@ -10,7 +10,6 @@ test('closes an open deletion confirmation when a move blocks deletion', () => {
   const renderDialog = (lifecycleState: 'ready' | 'moving') => (
     <DeleteDestination
       visible
-      isLoading={false}
       name="Warehouse"
       lifecycleState={lifecycleState}
       setVisible={setVisible}

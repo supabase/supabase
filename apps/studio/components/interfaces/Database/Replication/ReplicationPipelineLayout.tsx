@@ -520,7 +520,6 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
         visible={showDeleteDestination}
         setVisible={setShowDeleteDestination}
         onDelete={onDeleteDestination}
-        isLoading={false}
         name={pipeline?.destination_name ?? ''}
         lifecycleState={lifecycleState}
       />

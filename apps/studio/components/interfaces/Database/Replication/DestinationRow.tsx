@@ -320,7 +320,6 @@ export const DestinationRow = ({
         visible={showDeleteDestinationForm}
         setVisible={setShowDeleteDestinationForm}
         onDelete={onDeleteClick}
-        isLoading={false}
         name={destinationName}
         lifecycleState={lifecycleState}
       />
