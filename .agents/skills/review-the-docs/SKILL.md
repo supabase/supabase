@@ -235,7 +235,7 @@ The page's reader never sees the issue, and came to the page for its topic. Judg
 each sentence as that reader, also when the issue asks for the sentence.
 
 **2. Give each new and changed sentence a verdict,** and the sentence right after
-each change. Each of these problems is a blocker:
+each change. Each of these problems is a blocker unless noted otherwise:
 
 - **It repeats a fact.** Another section of the page, or another page, already states
   it. See
