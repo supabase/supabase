@@ -43,12 +43,12 @@ export const PlanColumn = ({
         plan.id === 'tier_free' && 'xl:rounded-l-xl',
         plan.id === 'tier_enterprise' && 'xl:border-r xl:rounded-r-xl',
         isCurrentPlan
-          ? 'relative z-10 bg-surface-300 codeblock-drop-shadow xl:border! xl:rounded-xl! xl:-m-1'
-          : 'bg-background dark:bg-surface-75',
+          ? 'relative z-10 bg-card dark:bg-surface-300 codeblock-drop-shadow xl:border! xl:rounded-xl! xl:-m-1'
+          : 'bg-muted dark:bg-surface-75',
         liftedSide === 'right' &&
-          'xl:relative xl:before:absolute xl:before:-top-px xl:before:left-full xl:before:size-4 xl:before:border-t xl:before:bg-background dark:xl:before:bg-surface-75 xl:after:absolute xl:after:-bottom-px xl:after:left-full xl:after:size-4 xl:after:border-b xl:after:bg-background dark:xl:after:bg-surface-75',
+          'xl:relative xl:before:absolute xl:before:-top-px xl:before:left-full xl:before:size-4 xl:before:border-t xl:before:bg-muted dark:xl:before:bg-surface-75 xl:after:absolute xl:after:-bottom-px xl:after:left-full xl:after:size-4 xl:after:border-b xl:after:bg-muted dark:xl:after:bg-surface-75',
         liftedSide === 'left' &&
-          'xl:relative xl:border-l-0 xl:before:absolute xl:before:-top-px xl:before:right-full xl:before:size-4 xl:before:border-t xl:before:bg-background dark:xl:before:bg-surface-75 xl:after:absolute xl:after:-bottom-px xl:after:right-full xl:after:size-4 xl:after:border-b xl:after:bg-background dark:xl:after:bg-surface-75',
+          'xl:relative xl:border-l-0 xl:before:absolute xl:before:-top-px xl:before:right-full xl:before:size-4 xl:before:border-t xl:before:bg-muted dark:xl:before:bg-surface-75 xl:after:absolute xl:after:-bottom-px xl:after:right-full xl:after:size-4 xl:after:border-b xl:after:bg-muted dark:xl:after:bg-surface-75',
         className
       )}
     >

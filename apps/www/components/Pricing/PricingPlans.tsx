@@ -49,12 +49,12 @@ const PricingPlans = ({ organizations, hasExistingOrganizations }: PricingPlansP
                 className={cn(
                   'flex flex-col lg:row-span-2 lg:grid lg:grid-rows-subgrid lg:gap-y-0 border xl:border-r-0 last:border-r rounded-xl xl:rounded-none first:rounded-l-xl last:rounded-r-xl',
                   isProPlan &&
-                    'relative z-10 border! bg-surface-300 codeblock-drop-shadow rounded-xl! xl:-m-1',
-                  !isProPlan && 'bg-background dark:bg-surface-75',
+                    'relative z-10 border! bg-card dark:bg-surface-300 codeblock-drop-shadow rounded-xl! xl:-m-1',
+                  !isProPlan && 'bg-muted dark:bg-surface-75',
                   isFreePlan &&
-                    'xl:relative xl:before:absolute xl:before:-top-px xl:before:left-full xl:before:size-4 xl:before:border-t xl:before:bg-background dark:xl:before:bg-surface-75 xl:after:absolute xl:after:-bottom-px xl:after:left-full xl:after:size-4 xl:after:border-b xl:after:bg-background dark:xl:after:bg-surface-75',
+                    'xl:relative xl:before:absolute xl:before:-top-px xl:before:left-full xl:before:size-4 xl:before:border-t xl:before:bg-muted dark:xl:before:bg-surface-75 xl:after:absolute xl:after:-bottom-px xl:after:left-full xl:after:size-4 xl:after:border-b xl:after:bg-muted dark:xl:after:bg-surface-75',
                   isTeamPlan &&
-                    'xl:relative xl:border-l-0 xl:before:absolute xl:before:-top-px xl:before:right-full xl:before:size-4 xl:before:border-t xl:before:bg-background dark:xl:before:bg-surface-75 xl:after:absolute xl:after:-bottom-px xl:after:right-full xl:after:size-4 xl:after:border-b xl:after:bg-background dark:xl:after:bg-surface-75'
+                    'xl:relative xl:border-l-0 xl:before:absolute xl:before:-top-px xl:before:right-full xl:before:size-4 xl:before:border-t xl:before:bg-muted dark:xl:before:bg-surface-75 xl:after:absolute xl:after:-bottom-px xl:after:right-full xl:after:size-4 xl:after:border-b xl:after:bg-muted dark:xl:after:bg-surface-75'
                 )}
               >
                 <div
