@@ -108,6 +108,33 @@
       border-bottom-left-radius: var(--radius-sm);
     }
   }
+
+  /*
+   * Variants without a raised surface (primary, danger, text...) draw their own edge, so
+   * they only need their inner corners joined. The 1px overlap leaves one edge between them.
+   */
+  & > :not(.raised-control-surface):has(~ :not(.raised-control-surface)) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+
+    &:focus-visible {
+      z-index: 10;
+      border-top-right-radius: var(--radius-sm);
+      border-bottom-right-radius: var(--radius-sm);
+    }
+  }
+
+  & > :not(.raised-control-surface) ~ :not(.raised-control-surface) {
+    margin-left: -1px;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+
+    &:focus-visible {
+      z-index: 10;
+      border-top-left-radius: var(--radius-sm);
+      border-bottom-left-radius: var(--radius-sm);
+    }
+  }
 }
 
 @utility raised-control-surface {
