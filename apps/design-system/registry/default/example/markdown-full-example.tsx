@@ -16,7 +16,7 @@ const greeting = 'Hello, Markdown!'
 console.log(greeting)
 \`\`\`
 
-### Lists
+### Ordered and unordered lists
 
 **Unordered list:**
 - First item
