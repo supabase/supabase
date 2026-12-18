@@ -296,6 +296,7 @@ import { Route as ApiPlatformAuthRefUsersIdIndexRouteImport } from './routes/api
 import { Route as ApiPlatformAuthRefUsersIdFactorsRouteImport } from './routes/api/platform/auth/$ref/users/$id/factors'
 import { Route as ApiPlatformProjectsRefAnalyticsEndpointsNameRouteImport } from './routes/api/platform/projects/$ref/analytics/endpoints/$name'
 import { Route as ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteImport } from './routes/api/platform/projects/$ref/analytics/log-drains/$uuid'
+import { Route as ApiPlatformProjectsRefAnalyticsLogDrainsTestRouteImport } from './routes/api/platform/projects/$ref/analytics/log-drains/test'
 import { Route as ApiPlatformProjectsRefConfigSecretsUpdateStatusRouteImport } from './routes/api/platform/projects/$ref/config/secrets/update-status'
 import { Route as ApiPlatformProjectsRefContentFoldersIndexRouteImport } from './routes/api/platform/projects/$ref/content/folders/index'
 import { Route as ApiPlatformProjectsRefContentFoldersIdRouteImport } from './routes/api/platform/projects/$ref/content/folders/$id'
@@ -1908,6 +1909,12 @@ const ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute =
     path: '/$uuid',
     getParentRoute: () => ApiPlatformProjectsRefAnalyticsLogDrainsRoute,
   } as any)
+const ApiPlatformProjectsRefAnalyticsLogDrainsTestRoute =
+  ApiPlatformProjectsRefAnalyticsLogDrainsTestRouteImport.update({
+    id: '/test',
+    path: '/test',
+    getParentRoute: () => ApiPlatformProjectsRefAnalyticsLogDrainsRoute,
+  } as any)
 const ApiPlatformProjectsRefConfigSecretsUpdateStatusRoute =
   ApiPlatformProjectsRefConfigSecretsUpdateStatusRouteImport.update({
     id: '/api/platform/projects/$ref/config/secrets/update-status',
@@ -2326,6 +2333,7 @@ export interface FileRoutesByFullPath {
   '/api/platform/auth/$ref/users/$id/factors': typeof ApiPlatformAuthRefUsersIdFactorsRoute
   '/api/platform/projects/$ref/analytics/endpoints/$name': typeof ApiPlatformProjectsRefAnalyticsEndpointsNameRoute
   '/api/platform/projects/$ref/analytics/log-drains/$uuid': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteWithChildren
+  '/api/platform/projects/$ref/analytics/log-drains/test': typeof ApiPlatformProjectsRefAnalyticsLogDrainsTestRoute
   '/api/platform/projects/$ref/config/secrets/update-status': typeof ApiPlatformProjectsRefConfigSecretsUpdateStatusRoute
   '/api/platform/projects/$ref/content/folders/$id': typeof ApiPlatformProjectsRefContentFoldersIdRoute
   '/api/platform/projects/$ref/content/item/$id': typeof ApiPlatformProjectsRefContentItemIdRoute
@@ -2618,6 +2626,7 @@ export interface FileRoutesByTo {
   '/api/platform/auth/$ref/users/$id/factors': typeof ApiPlatformAuthRefUsersIdFactorsRoute
   '/api/platform/projects/$ref/analytics/endpoints/$name': typeof ApiPlatformProjectsRefAnalyticsEndpointsNameRoute
   '/api/platform/projects/$ref/analytics/log-drains/$uuid': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteWithChildren
+  '/api/platform/projects/$ref/analytics/log-drains/test': typeof ApiPlatformProjectsRefAnalyticsLogDrainsTestRoute
   '/api/platform/projects/$ref/config/secrets/update-status': typeof ApiPlatformProjectsRefConfigSecretsUpdateStatusRoute
   '/api/platform/projects/$ref/content/folders/$id': typeof ApiPlatformProjectsRefContentFoldersIdRoute
   '/api/platform/projects/$ref/content/item/$id': typeof ApiPlatformProjectsRefContentItemIdRoute
@@ -2930,6 +2939,7 @@ export interface FileRoutesById {
   '/api/platform/auth/$ref/users/$id/factors': typeof ApiPlatformAuthRefUsersIdFactorsRoute
   '/api/platform/projects/$ref/analytics/endpoints/$name': typeof ApiPlatformProjectsRefAnalyticsEndpointsNameRoute
   '/api/platform/projects/$ref/analytics/log-drains/$uuid': typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteWithChildren
+  '/api/platform/projects/$ref/analytics/log-drains/test': typeof ApiPlatformProjectsRefAnalyticsLogDrainsTestRoute
   '/api/platform/projects/$ref/config/secrets/update-status': typeof ApiPlatformProjectsRefConfigSecretsUpdateStatusRoute
   '/api/platform/projects/$ref/content/folders/$id': typeof ApiPlatformProjectsRefContentFoldersIdRoute
   '/api/platform/projects/$ref/content/item/$id': typeof ApiPlatformProjectsRefContentItemIdRoute
@@ -3241,6 +3251,7 @@ export interface FileRouteTypes {
     | '/api/platform/auth/$ref/users/$id/factors'
     | '/api/platform/projects/$ref/analytics/endpoints/$name'
     | '/api/platform/projects/$ref/analytics/log-drains/$uuid'
+    | '/api/platform/projects/$ref/analytics/log-drains/test'
     | '/api/platform/projects/$ref/config/secrets/update-status'
     | '/api/platform/projects/$ref/content/folders/$id'
     | '/api/platform/projects/$ref/content/item/$id'
@@ -3533,6 +3544,7 @@ export interface FileRouteTypes {
     | '/api/platform/auth/$ref/users/$id/factors'
     | '/api/platform/projects/$ref/analytics/endpoints/$name'
     | '/api/platform/projects/$ref/analytics/log-drains/$uuid'
+    | '/api/platform/projects/$ref/analytics/log-drains/test'
     | '/api/platform/projects/$ref/config/secrets/update-status'
     | '/api/platform/projects/$ref/content/folders/$id'
     | '/api/platform/projects/$ref/content/item/$id'
@@ -3844,6 +3856,7 @@ export interface FileRouteTypes {
     | '/api/platform/auth/$ref/users/$id/factors'
     | '/api/platform/projects/$ref/analytics/endpoints/$name'
     | '/api/platform/projects/$ref/analytics/log-drains/$uuid'
+    | '/api/platform/projects/$ref/analytics/log-drains/test'
     | '/api/platform/projects/$ref/config/secrets/update-status'
     | '/api/platform/projects/$ref/content/folders/$id'
     | '/api/platform/projects/$ref/content/item/$id'
@@ -5985,6 +5998,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteImport
       parentRoute: typeof ApiPlatformProjectsRefAnalyticsLogDrainsRoute
     }
+    '/api/platform/projects/$ref/analytics/log-drains/test': {
+      id: '/api/platform/projects/$ref/analytics/log-drains/test'
+      path: '/test'
+      fullPath: '/api/platform/projects/$ref/analytics/log-drains/test'
+      preLoaderRoute: typeof ApiPlatformProjectsRefAnalyticsLogDrainsTestRouteImport
+      parentRoute: typeof ApiPlatformProjectsRefAnalyticsLogDrainsRoute
+    }
     '/api/platform/projects/$ref/config/secrets/update-status': {
       id: '/api/platform/projects/$ref/config/secrets/update-status'
       path: '/api/platform/projects/$ref/config/secrets/update-status'
@@ -6909,12 +6929,15 @@ const ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteWithChildren =
 
 interface ApiPlatformProjectsRefAnalyticsLogDrainsRouteChildren {
   ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute: typeof ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteWithChildren
+  ApiPlatformProjectsRefAnalyticsLogDrainsTestRoute: typeof ApiPlatformProjectsRefAnalyticsLogDrainsTestRoute
 }
 
 const ApiPlatformProjectsRefAnalyticsLogDrainsRouteChildren: ApiPlatformProjectsRefAnalyticsLogDrainsRouteChildren =
   {
     ApiPlatformProjectsRefAnalyticsLogDrainsUuidRoute:
       ApiPlatformProjectsRefAnalyticsLogDrainsUuidRouteWithChildren,
+    ApiPlatformProjectsRefAnalyticsLogDrainsTestRoute:
+      ApiPlatformProjectsRefAnalyticsLogDrainsTestRoute,
   }
 
 const ApiPlatformProjectsRefAnalyticsLogDrainsRouteWithChildren =
