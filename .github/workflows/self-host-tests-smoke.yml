@@ -5,6 +5,7 @@ on:
     branches: ['master']
     paths:
       - 'docker/**/*'
+      - '.github/workflows/self-host-tests-smoke.yml'
 
 # Cancel old builds on new commit for same workflow + branch/PR
 concurrency:
@@ -15,6 +16,31 @@ permissions:
   contents: read
 
 jobs:
+  # Tests for update.sh and upgrades.json. They need git and jq, no running stack.
+  update-tests:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docker/
+
+      - name: Run update script tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd docker
+          sh tests/test-update.sh
+
+      - name: Run upgrade manifest tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd docker
+          sh tests/test-upgrades-manifest.sh
+
   build:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     strategy:
