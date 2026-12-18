@@ -1,5 +1,5 @@
 import { components } from 'api-types'
-import { Axiom, Datadog, Grafana, Last9, Otlp, Sentry } from 'icons'
+import { Axiom, Bronto, Datadog, Grafana, Last9, Otlp, Sentry } from 'icons'
 import { BracesIcon, CloudIcon, ServerIcon } from 'lucide-react'
 
 const iconProps = {
@@ -28,6 +28,12 @@ export const LOG_DRAIN_TYPES = [
     name: 'Datadog',
     description: 'Datadog is a monitoring service for cloud-scale applications',
     icon: <Datadog {...iconProps} fill="currentColor" />,
+  },
+  {
+    value: 'bronto',
+    name: 'Bronto',
+    description: 'Bronto is an observability solution for agents, logs, metrics, and traces',
+    icon: <Bronto {...iconProps} fill="none" />,
   },
   {
     value: 'loki',
@@ -117,6 +123,17 @@ export const LAST9_REGIONS = [
   {
     label: 'AP South 1',
     value: 'AP-SOUTH-1',
+  },
+] as const
+
+export const BRONTO_REGIONS = [
+  {
+    label: 'US',
+    value: 'US',
+  },
+  {
+    label: 'EU',
+    value: 'EU',
   },
 ] as const
 

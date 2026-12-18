@@ -92,7 +92,9 @@ Deno.serve(async (req) => {
   try {
     const contentEncoding = req.headers.get('content-encoding')
     if (contentEncoding !== 'gzip') {
-      return new Response('Request body is not gzip compressed', { status: 400 })
+      return new Response('Request body is not gzip compressed', {
+        status: 400,
+      })
     }
 
     const compressedBody = await req.arrayBuffer()
@@ -309,6 +311,25 @@ Logs are sent to Last9 using its OpenTelemetry-native ingestion endpoint. Creden
 **Steps:**
 
 1. In the Last9 dashboard, open the OTEL integration panel and note your region, username, and password.
+2. Create the drain in [Project Settings > Log Drains](/dashboard/project/_/settings/log-drains).
+
+## Bronto
+
+Logs are sent to Bronto using its OpenTelemetry-native ingestion endpoint and an API key.
+
+A Bronto drain requires the following configuration:
+
+- Region — your Bronto account region, either US or EU
+- API Key — a Bronto API key with ingestion permissions
+
+You can also set the following optional configuration:
+
+- Dataset — the name of the Bronto dataset to store logs in
+- Collection — a namespace that groups multiple datasets
+
+To send logs to Bronto, complete the following steps:
+
+1. In Bronto, create an API key with ingestion permissions.
 2. Create the drain in [Project Settings > Log Drains](/dashboard/project/_/settings/log-drains).
 
 ## Syslog

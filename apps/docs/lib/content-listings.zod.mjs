@@ -9,6 +9,7 @@ const contentListingIconKindSchema = z.enum([
   'sentry',
   'axiom',
   'last9',
+  'bronto',
   'server',
 ])
 

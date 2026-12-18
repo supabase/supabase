@@ -6,6 +6,7 @@ export { default as Auth } from './auth';
 export { default as Axiom } from './axiom';
 export { default as BigQuery } from './big-query';
 export { default as BoxPlus } from './box-plus';
+export { default as Bronto } from './bronto';
 export { default as BucketPlus } from './bucket-plus';
 export { default as Chatgpt } from './chatgpt';
 export { default as Claude } from './claude';

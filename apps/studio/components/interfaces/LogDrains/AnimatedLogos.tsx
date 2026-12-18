@@ -1,4 +1,4 @@
-import { Axiom, Datadog, Grafana, Last9, Otlp, Sentry } from 'icons'
+import { Axiom, Bronto, Datadog, Grafana, Last9, Otlp, Sentry } from 'icons'
 import { BracesIcon, CloudIcon, ServerIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
@@ -29,6 +29,7 @@ export const AnimatedLogos = ({ iconSize = 36, className }: AnimatedLogosProps) 
     { id: 'sentry', name: 'Sentry', icon: <Sentry fill="currentColor" size={iconSize} /> },
     { id: 'axiom', name: 'Axiom', icon: <Axiom fill="currentColor" size={iconSize} /> },
     { id: 'last9', name: 'Last9', icon: <Last9 fill="currentColor" size={iconSize} /> },
+    { id: 'bronto', name: 'Bronto', icon: <Bronto fill="currentColor" size={iconSize} /> },
     { id: 'syslog', name: 'Syslog', icon: <ServerIcon size={iconSize} /> },
   ]
 

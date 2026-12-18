@@ -4869,6 +4869,7 @@ export interface LogDrainSaveButtonClickedEvent {
       | 's3'
       | 'axiom'
       | 'last9'
+      | 'bronto'
       | 'otlp'
       | 'syslog'
   }
@@ -4901,6 +4902,7 @@ export interface LogDrainRemovedEvent {
       | 'last9'
       | 'otlp'
       | 'syslog'
+      | 'bronto'
   }
   groups: TelemetryGroups
 }
@@ -4929,6 +4931,7 @@ export interface AuditLogDrainSaveButtonClickedEvent {
       | 's3'
       | 'axiom'
       | 'last9'
+      | 'bronto'
       | 'otlp'
       | 'syslog'
   }
@@ -4959,6 +4962,7 @@ export interface AuditLogDrainRemovedEvent {
       | 's3'
       | 'axiom'
       | 'last9'
+      | 'bronto'
       | 'otlp'
       | 'syslog'
   }

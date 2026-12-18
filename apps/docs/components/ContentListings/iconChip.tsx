@@ -9,6 +9,7 @@ import {
   EdgeFunctions,
   Grafana,
   Last9,
+  Bronto,
   Otlp,
   Realtime,
   Sentry,
@@ -28,6 +29,7 @@ const ICON_KIND_COMPONENTS: Record<IconKind, ReactNode> = {
   sentry: <Sentry className="h-5 w-5" />,
   axiom: <Axiom className="h-5 w-5" />,
   last9: <Last9 className="h-5 w-5" />,
+  bronto: <Bronto className="h-5 w-5" />,
   server: <Server className="h-5 w-5" strokeWidth={1.5} />,
 }
 
