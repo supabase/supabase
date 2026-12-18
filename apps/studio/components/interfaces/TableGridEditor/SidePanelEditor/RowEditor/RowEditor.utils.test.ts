@@ -427,6 +427,22 @@ describe('validateFields', () => {
     expect(validateFields(fields)).toEqual({ tags: 'Value is an invalid array' })
   })
 
+  it.each(['42', 'true', 'false', '{"tag":"value"}'])(
+    'should reject non-array JSON values in array fields: %s',
+    (value) => {
+      const fields = [createField({ name: 'tags', format: '_text', value })]
+      expect(validateFields(fields)).toEqual({ tags: 'Value is an invalid array' })
+    }
+  )
+
+  it.each(['[]', '[["a"],["b"]]', 'null', '"{a,b}"', null, undefined])(
+    'should preserve supported array inputs: %s',
+    (value) => {
+      const fields = [createField({ name: 'tags', format: '_text', value })]
+      expect(validateFields(fields)).toEqual({})
+    }
+  )
+
   it('should accept valid JSON', () => {
     const fields: RowField[] = [
       createField({
