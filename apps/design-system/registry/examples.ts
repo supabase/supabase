@@ -1712,6 +1712,11 @@ export const examples: Registry = [
     files: ['example/color-usage-surface-studio.tsx'],
   },
   {
+    name: 'color-usage-surface-stack',
+    type: 'docs:example',
+    files: ['example/color-usage-surface-stack.tsx'],
+  },
+  {
     name: 'color-usage-surface-studio-frame',
     type: 'docs:example',
     files: ['example/color-usage-surface-studio-frame.tsx'],
