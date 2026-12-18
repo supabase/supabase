@@ -15,6 +15,7 @@ import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { LogDrainDestinationSheetForm } from './LogDrainDestinationSheetForm'
 import { LogDrainType } from './LogDrains.constants'
+import { pickEditedConfig } from './LogDrains.utils'
 import { LogDrainsList } from './LogDrainsList'
 import { useEnabledLogDrainTypes } from './useEnabledLogDrainTypes'
 import { Shortcut } from '@/components/ui/Shortcut'
@@ -211,11 +212,13 @@ export function OrgAuditLogDrains() {
           track('audit_log_drain_save_button_clicked', { destination: type })
         }}
         onSubmit={({ name, description, type, ...values }) => {
+          const config =
+            mode === 'update' ? pickEditedConfig(values, selectedLogDrain?.config) : values
           const logDrainValues = {
             name,
             description: description || '',
             type,
-            config: values as AuditLogDrainConfig,
+            config: config as AuditLogDrainConfig,
             id: selectedLogDrain?.id,
             slug,
             token: selectedLogDrain?.token,
