@@ -53,7 +53,7 @@ export const CONFIG_FIELD_REGISTRY: Record<string, ConfigFieldDefinition> = {
     settingHref: toDataApiSettingsHref,
     label: 'Auto-expose new tables',
   },
-  'api.db_pool': { settingHref: toProjectHref, label: 'Database pool size' },
+  'api.db_pool': { settingHref: toDataApiSettingsHref, label: 'Database pool size' },
   'api.enabled': { settingHref: toDataApiSettingsHref, label: 'API enabled' },
   'api.extra_search_path': { settingHref: toDataApiSettingsHref, label: 'Extra search path' },
   'api.max_rows': { settingHref: toDataApiSettingsHref, label: 'Max rows' },
