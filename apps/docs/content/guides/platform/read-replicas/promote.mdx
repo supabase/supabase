@@ -1,0 +1,60 @@
+---
+title: 'Promote a Read Replica'
+description: 'Promote a Read Replica to the primary database of your Supabase project from the Supabase Dashboard, then confirm the promoted database accepts writes.'
+---
+
+Make a Read Replica the new primary database of your project. When the promotion finishes, the promoted database accepts reads and writes.
+
+## Overview
+
+Promotion sets your project to read-only and flushes all write-ahead log (WAL) to the Read Replica, so committed writes carry over. The project is unavailable for 1-2 minutes while DNS records update. The whole process takes about 10 minutes.
+
+The promoted Read Replica is not re-created. If you had only one Read Replica, the API load balancer is removed. You can add a new Read Replica at any time.
+
+## Prerequisites
+
+Before you promote, make sure you have the following:
+
+- A healthy Read Replica in the same region as your primary database. See [Getting started with Read Replicas](/docs/guides/platform/read-replicas/getting-started).
+
+## Promote a Read Replica
+
+To promote a Read Replica from the Supabase Dashboard:
+
+1. Go to the [**Infrastructure** settings page](/dashboard/project/_/settings/infrastructure).
+2. Find the Read Replica to promote and open its menu, then select **Promote to primary**. You can also open the Read Replica and click **Promote to primary** on its page.
+3. Review the confirmation dialog and click **Promote to primary**.
+
+Your project shows as promoting, and the Supabase Dashboard is unavailable for it until the promotion finishes.
+
+<Admonition type="note">
+
+You can also promote a Read Replica with the experimental [Management API endpoint](https://api.supabase.com/api/v0#tag/database/POST/v0/projects/%7Bref%7D/read-replicas/promote). This endpoint only accepts an experimental API token, not a regular access token. To create one, go to the [Access Tokens page](/dashboard/account/tokens), open the menu next to **Generate new token**, and select **Generate token for experimental API**.
+
+</Admonition>
+
+## Verify
+
+To confirm the promotion finished, check that the promoted database accepts writes:
+
+1. Wait for your project to come back online. Check its status on the [Infrastructure settings page](/dashboard/project/_/settings/infrastructure).
+2. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
+
+   ```sql
+   select pg_is_in_recovery();
+   ```
+
+3. Check that the result is `false`. A primary database isn't in recovery.
+
+## Next steps
+
+To keep going, use these pages:
+
+- [Getting started with Read Replicas](/docs/guides/platform/read-replicas/getting-started): add a new Read Replica to replace the one you promoted.
+- [Upgrading](/docs/guides/platform/upgrading): upgrade Postgres with minimal downtime by promoting a Read Replica.
+
+## Related resources
+
+To read more about how Read Replicas work, see this page:
+
+- [Read Replicas](/docs/guides/platform/read-replicas): endpoints, the API load balancer, and replication.
