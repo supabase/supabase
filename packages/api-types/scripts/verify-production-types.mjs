@@ -71,9 +71,12 @@ const OpenApiSpecification = Schema.StructWithRest(Schema.Struct({ openapi: Sche
 // Its `overrides` and `ignorePatterns` only target other paths in the monorepo.
 const loadFormatConfig = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
-  const { $schema, overrides, ignorePatterns, ...config } = parseJsonc(
-    yield* fs.readFileString(oxfmtConfigPath)
-  )
+  const errors = []
+  const parsed = parseJsonc(yield* fs.readFileString(oxfmtConfigPath), errors, {
+    allowTrailingComma: true,
+  })
+  if (errors.length > 0) return yield* new FormatError({ filename: oxfmtConfigPath, cause: errors })
+  const { $schema, overrides, ignorePatterns, ...config } = parsed
   return config
 })
 

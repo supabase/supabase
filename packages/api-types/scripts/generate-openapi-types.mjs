@@ -15,7 +15,6 @@ const { code, deferred, docComment, join, literal, propertyKey } = Codegen
 
 const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']
 const PARAMETER_LOCATIONS = ['query', 'header', 'path', 'cookie']
-const COMPONENT_KINDS = ['responses', 'parameters', 'requestBodies', 'headers', 'pathItems']
 const UNKNOWN = { _tag: 'Unknown', checks: [] }
 
 const sortedEntries = (record = {}) =>
@@ -83,6 +82,19 @@ function withNull(schema) {
   return schema
 }
 
+function mapChildren(node, visit) {
+  return Object.fromEntries(
+    Object.entries(node).map(([key, value]) => [
+      key,
+      LITERAL_KEYS.has(key)
+        ? value
+        : NAMED_MAPS.has(key) && Predicate.isObject(value) && !Array.isArray(value)
+          ? Record.map(value, visit)
+          : visit(value),
+    ])
+  )
+}
+
 // Supabase's specs declare OpenAPI 3.0 but already use Draft 2020-12 keywords (`const`,
 // `propertyNames`, `$defs`), which Effect's 3.0 converter rejects. Lift the 3.0-only keywords
 // (`nullable`, boolean exclusive bounds, `example`) so the spec can be read as OpenAPI 3.1.
@@ -92,16 +104,7 @@ export function toOpenApi31(node) {
   if (!Predicate.isObject(node)) return node
 
   const { nullable, example: _example, examples: _examples, ...rest } = node
-  const out = Object.fromEntries(
-    Object.entries(rest).map(([key, value]) => [
-      key,
-      LITERAL_KEYS.has(key)
-        ? value
-        : NAMED_MAPS.has(key) && Predicate.isObject(value) && !Array.isArray(value)
-          ? Record.map(value, toOpenApi31)
-          : toOpenApi31(value),
-    ])
-  )
+  const out = mapChildren(rest, toOpenApi31)
   for (const [bound, exclusive] of EXCLUSIVE_BOUNDS) {
     if (typeof out[exclusive] !== 'boolean') continue
     const isExclusive = out[exclusive] && typeof out[bound] === 'number'
@@ -134,6 +137,40 @@ const parameterSchema = (parameter) => {
   return {}
 }
 
+const schemaRef = (name) =>
+  `#/components/schemas/${encodeURIComponent(JsonPointer.escapeToken(name))}`
+
+// Effect rewrites component pointers to #/$defs/... and extracts root $defs. Qualify local
+// pointers first so they cannot accidentally resolve to a component with the same name.
+function scopeDefinitions(schema, name) {
+  const visit = (node) => {
+    if (Array.isArray(node)) return node.map(visit)
+    if (!Predicate.isObject(node)) return node
+    // A nested resource owns its fragment identifiers.
+    if (node !== schema && Predicate.isString(node.$id) && /^[^#]/.test(node.$id)) return node
+    const out = mapChildren(node, visit)
+    for (const key of ['$ref', '$dynamicRef']) {
+      const ref = out[key]
+      if (Predicate.isString(ref) && ref.startsWith('#/$defs/')) {
+        out[key] = `${schemaRef(name)}${ref.slice(1)}`
+      }
+    }
+    return out
+  }
+  // This root is about to become a definition in the shared document. Its qualified
+  // pointers must resolve against that document, even if it originally had its own ID.
+  const { $id, ...scoped } = visit(schema)
+  return scoped
+}
+
+function convertSchema(schema) {
+  // Effect's OpenAPI importer expects an object and would turn false into {}.
+  if (typeof schema === 'boolean') return schema
+  const doc = JsonSchema.fromSchemaOpenApi3_1(schema)
+  if (Object.keys(doc.definitions).length === 0) return doc.schema
+  return { ...doc.schema, $defs: doc.definitions }
+}
+
 /**
  * Generates OpenAPI `.d.ts` declarations (`paths`, `operations`, `components`) in the shape
  * openapi-fetch expects. Effect's `Codegen` renders every schema and allocates every declaration
@@ -147,24 +184,50 @@ export function generateOpenApiTypesSource(openApiSpec) {
 
   // Every component and inline schema becomes a root of one JSON Schema document. Bindings render
   // lazily because the module only allocates names once every inline schema has been collected.
-  const roots = Record.map(components, (_, name) => ({ $ref: `#/components/schemas/${name}` }))
+  const roots = Record.map(components, (_, name) => ({ $ref: schemaRef(name) }))
+  const definitions = Record.map(components, (schema, name) =>
+    schema.$defs ? scopeDefinitions(schema, name) : schema
+  )
+  const uniqueName = (name) => {
+    let unique = name
+    let suffix = 2
+    while (Object.hasOwn(roots, unique) || Object.hasOwn(definitions, unique)) {
+      unique = `${name}${suffix++}`
+    }
+    return unique
+  }
+
+  // A schema with local definitions needs a stable pointer even when it becomes a property
+  // of a parameter group. Effect only emits the definitions reached by a reference.
+  const inlineSchema = (schema, name) => {
+    if (!schema?.$defs) return schema
+    const { $defs, ...root } = scopeDefinitions(schema, name)
+    definitions[name] = { $defs }
+    return root
+  }
   let bindings
   const binding = (name) => deferred((render) => render(bindings.get(name)))
 
-  const componentRef = (schema) => {
-    if (Object.keys(schema).length !== 1 || !Predicate.isString(schema.$ref)) return undefined
-    const [root, kind, name, ...rest] = JsonPointer.parseUriFragment(schema.$ref) ?? []
-    const isComponent = root === 'components' && kind === 'schemas' && rest.length === 0
-    return isComponent && Object.hasOwn(components, name) ? name : undefined
+  const componentRef = (value, kind) => {
+    if (!Predicate.isString(value?.$ref) || Object.keys(value).length !== 1) return
+    const tokens = JsonPointer.parseUriFragment(value.$ref)
+    if (tokens?.length !== 3 || tokens[0] !== 'components' || tokens[1] !== kind) return
+    if (Object.hasOwn(spec.components?.[kind] ?? {}, tokens[2])) return tokens[2]
+  }
+
+  const entryType = (kind, value, prefix, build) => {
+    const name = componentRef(value, kind)
+    return name === undefined
+      ? build(resolve(value), prefix)
+      : code`components[${literal(kind)}][${literal(name)}]`
   }
 
   const schemaType = (name, schema) => {
     if (!Predicate.isObject(schema)) return schema === false ? 'never' : 'unknown'
-    const component = componentRef(schema)
-    if (component) return binding(component)
-    let unique = name
-    for (let suffix = 2; Object.hasOwn(roots, unique); suffix++) unique = `${name}${suffix}`
-    roots[unique] = schema
+    const component = componentRef(schema, 'schemas')
+    if (component !== undefined) return binding(component)
+    const unique = uniqueName(name)
+    roots[unique] = inlineSchema(schema, unique)
     return binding(unique)
   }
 
@@ -174,15 +237,15 @@ export function generateOpenApiTypesSource(openApiSpec) {
       schemaType(`${prefix}${identifier(mediaType)}`, media?.schema),
     ])
 
-  const operationType = (operation, prefix, pathParameters) => {
+  const parameterGroups = (prefix, pathParameters, operationParameters = []) => {
     const parameters = new Map()
-    for (const parameter of [...pathParameters, ...(operation.parameters ?? []).map(resolve)]) {
+    for (const parameter of [...pathParameters, ...operationParameters.map(resolve)]) {
       if (parameter?.name && parameter.in) {
         parameters.set(`${parameter.in}:${parameter.name}`, parameter)
       }
     }
 
-    const parameterTypes = PARAMETER_LOCATIONS.map((location) => {
+    return PARAMETER_LOCATIONS.map((location) => {
       const group = Arr.sortWith(
         [...parameters.values()].filter((parameter) => parameter.in === location),
         (parameter) => parameter.name,
@@ -191,52 +254,80 @@ export function generateOpenApiTypesSource(openApiSpec) {
       if (group.length === 0) return [location, 'never', { optional: true }]
 
       const required = group.filter((p) => p.required || location === 'path').map((p) => p.name)
+      const name = `${prefix}${String.capitalize(location)}`
+      const properties = group.map((parameter) => {
+        const schema = parameterSchema(parameter)
+        const key = uniqueName(`${name}${identifier(parameter.name)}`)
+        return [parameter.name, inlineSchema(schema, key)]
+      })
       const schema = {
         type: 'object',
-        properties: Object.fromEntries(group.map((p) => [p.name, parameterSchema(p)])),
+        properties: Object.fromEntries(properties),
         ...(required.length > 0 ? { required } : {}),
       }
-      const name = `${prefix}${String.capitalize(location)}`
       return [location, schemaType(name, schema), { optional: required.length === 0 }]
     })
-
-    const requestBody = resolve(operation.requestBody)
-    const requestBodyContent = contentTypes(`${prefix}Request`, requestBody?.content)
-    const requestBodyType =
-      requestBodyContent.length > 0
-        ? [
-            'requestBody',
-            [['content', requestBodyContent]],
-            { optional: requestBody.required !== true },
-          ]
-        : ['requestBody', 'never', { optional: true }]
-
-    const responseTypes = sortedEntries(operation.responses).map(([status, response]) => {
-      const content = contentTypes(
-        `${prefix}${String.capitalize(status)}`,
-        resolve(response)?.content
-      )
-      return [
-        // openapi-fetch matches status codes as numeric keys.
-        /^\d+$/.test(status) ? status : propertyKey(status),
-        [
-          ['headers', [['[name: string]', 'unknown']]],
-          content.length > 0 ? ['content', content] : ['content', 'never', { optional: true }],
-        ],
-      ]
-    })
-
-    return [['parameters', parameterTypes], requestBodyType, ['responses', responseTypes]]
   }
 
-  const paths = []
+  const parameterEntryType = (parameter, prefix) => {
+    const schema = parameterSchema(parameter)
+    // Keep simple header and parameter values inline. Constraints such as enum and const
+    // still need Effect's schema conversion to preserve their narrower types.
+    if (
+      Object.keys(schema).every((key) =>
+        ['type', 'format', 'minimum', 'maximum', 'description'].includes(key)
+      )
+    ) {
+      if (schema.type === 'integer' || schema.type === 'number') return 'number'
+      if (schema.type === 'string' || schema.type === 'boolean') return schema.type
+    }
+    return schemaType(prefix, schema)
+  }
+
+  const responseHeaders = (headers, prefix) => [
+    ...sortedEntries(headers).map(([name, header]) => {
+      const resolved = resolve(header)
+      return [
+        propertyKey(name),
+        entryType('headers', header, `${prefix}Header${identifier(name)}`, parameterEntryType),
+        { optional: resolved?.required !== true, deprecated: resolved?.deprecated === true },
+      ]
+    }),
+    ['[name: string]', 'unknown'],
+  ]
+
+  const responseType = (response, prefix) => {
+    const content = contentTypes(prefix, response.content)
+    return [
+      ['headers', responseHeaders(response.headers, prefix)],
+      content.length > 0 ? ['content', content] : ['content', 'never', { optional: true }],
+    ]
+  }
+
+  const requestBodyType = (body, prefix) => [['content', contentTypes(prefix, body.content)]]
+
+  const operationType = (operation, prefix, pathParameters) => {
+    const parameters = parameterGroups(prefix, pathParameters, operation.parameters)
+    const body = operation.requestBody
+    const requestBody = body
+      ? entryType('requestBodies', body, `${prefix}Request`, requestBodyType)
+      : 'never'
+    const responses = sortedEntries(operation.responses).map(([status, response]) => [
+      // openapi-fetch matches status codes as numeric keys.
+      /^\d+$/.test(status) ? status : propertyKey(status),
+      entryType('responses', response, `${prefix}${String.capitalize(status)}`, responseType),
+    ])
+    return [
+      ['parameters', parameters],
+      ['requestBody', requestBody, { optional: resolve(body)?.required !== true }],
+      ['responses', responses],
+    ]
+  }
+
   const operations = []
   const operationIds = new Set()
-  for (const [path, rawPathItem] of sortedEntries(spec.paths)) {
-    const pathItem = resolve(rawPathItem)
-    if (!Predicate.isObject(pathItem)) continue
+  const pathItemType = (pathItem, path) => {
     const pathParameters = (pathItem.parameters ?? []).map(resolve)
-
     const methods = HTTP_METHODS.map((method) => {
       const operation = pathItem[method]
       if (!Predicate.isObject(operation)) return [method, 'never', { optional: true }]
@@ -252,13 +343,29 @@ export function generateOpenApiTypesSource(openApiSpec) {
       return [method, code`operations[${literal(operationId)}]`, options]
     })
 
-    const pathParameterTypes = PARAMETER_LOCATIONS.map((location) => [
-      location,
-      'never',
-      { optional: true },
-    ])
-    paths.push([propertyKey(path), [['parameters', pathParameterTypes], ...methods]])
+    return [['parameters', parameterGroups(identifier(path), pathParameters)], ...methods]
   }
+
+  const paths = sortedEntries(spec.paths)
+    .filter(([, item]) => Predicate.isObject(item))
+    .map(([path, item]) => [propertyKey(path), entryType('pathItems', item, path, pathItemType)])
+
+  // Collect inline schemas from reusable components before Codegen allocates names.
+  const componentMap = (kind, build) => {
+    const entries = sortedEntries(spec.components?.[kind]).map(([name, value]) => [
+      propertyKey(name),
+      kind === 'schemas' ? binding(name) : build(resolve(value), identifier(name)),
+    ])
+    return [kind, entries.length ? entries : 'never']
+  }
+  const componentTypes = [
+    componentMap('schemas'),
+    componentMap('responses', responseType),
+    componentMap('parameters', parameterEntryType),
+    componentMap('requestBodies', requestBodyType),
+    componentMap('headers', parameterEntryType),
+    componentMap('pathItems', pathItemType),
+  ]
 
   const module = new Codegen.Module([
     'paths',
@@ -267,18 +374,15 @@ export function generateOpenApiTypesSource(openApiSpec) {
     '$defs',
     'operations',
     'Record',
+    'globalThis',
   ])
   const names = Object.keys(roots)
   if (names.length > 0) {
-    const definitions = Record.map(
-      components,
-      (schema) => JsonSchema.fromSchemaOpenApi3_1(schema).schema
-    )
     const schemas = SchemaRepresentation.fromJsonSchemaMultiDocument(
       {
         dialect: 'draft-2020-12',
-        schemas: names.map((name) => JsonSchema.fromSchemaOpenApi3_1(roots[name]).schema),
-        definitions,
+        schemas: names.map((name) => convertSchema(roots[name])),
+        definitions: Record.map(definitions, convertSchema),
       },
       // Types never enforce patterns, so they are not compiled.
       { patterns: 'ignore', closeObjects: true }
@@ -292,15 +396,6 @@ export function generateOpenApiTypesSource(openApiSpec) {
     )
   }
 
-  const componentTypes = [
-    [
-      'schemas',
-      Object.keys(components)
-        .sort()
-        .map((name) => [propertyKey(name), binding(name)]),
-    ],
-    ...COMPONENT_KINDS.map((kind) => [kind, 'never']),
-  ]
   module.add(code`export interface paths ${object(paths)}
 
 export type webhooks = Record<string, never>

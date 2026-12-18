@@ -5,12 +5,13 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 import { NodeServices } from '@effect/platform-node'
-import { ConfigProvider, Console, Effect, Layer } from 'effect'
+import { ConfigProvider, Console, Effect, FileSystem, Layer } from 'effect'
 import { HttpClient, HttpClientError, HttpClientResponse } from 'effect/http'
 
 import {
   fetchOpenApiSpecifications,
   findMismatchedTypes,
+  generateTypes,
   reportTypeDifferences,
 } from './verify-production-types.mjs'
 
@@ -165,3 +166,14 @@ test('rejects failed OpenAPI requests', () =>
       )
     )
   ))
+
+test('rejects malformed formatter configuration before writing generated files', async () => {
+  const fs = FileSystem.makeNoop({ readFileString: () => Effect.succeed('{"semi": false,,}') })
+  await assert.rejects(
+    run(
+      generateTypes([], '/unused').pipe(Effect.provideService(FileSystem.FileSystem, fs)),
+      respondWith('{}')
+    ),
+    (error) => error._tag === 'FormatError' && error.filename.endsWith('.oxfmtrc.jsonc')
+  )
+})

@@ -228,3 +228,203 @@ test('detects circular local $ref chains instead of looping infinitely', () => {
 
   assert.throws(() => generateOpenApiTypesSource(spec), /Circular local \$ref detected/)
 })
+
+test('keeps required, optional, deprecated and referenced response headers alongside unknown ones', () => {
+  const output = generateOpenApiTypesSource({
+    components: {
+      headers: { Token: { required: true, deprecated: true, schema: { type: 'string' } } },
+    },
+    paths: {
+      '/items': {
+        head: {
+          responses: {
+            200: {
+              headers: {
+                'X-Total-Count': { schema: { type: 'integer', format: 'int64', minimum: 0 } },
+                'X-Token': { $ref: '#/components/headers/Token' },
+                'X-Flag': { required: true, ...json({ type: 'boolean' }) },
+                'X-Old': { deprecated: true, schema: false },
+              },
+            },
+          },
+        },
+      },
+    },
+  })
+
+  assert.match(output, /"X-Flag": boolean/)
+  assert.match(output, /@deprecated \*\/\n\s*"X-Old"\?: never/)
+  assert.match(output, /@deprecated \*\/\n\s*"X-Token": components\["headers"\]\["Token"\]/)
+  assert.match(output, /"X-Total-Count"\?: number\n\s*\[name: string\]: unknown/)
+})
+
+test('emits reusable components and follows references for metadata and inherited parameters', () => {
+  const output = generateOpenApiTypesSource({
+    components: {
+      responses: {
+        Created: {
+          headers: { Location: { $ref: '#/components/headers/Url' } },
+          ...json({ type: 'number' }),
+        },
+      },
+      parameters: { Id: { name: 'id', in: 'path', schema: { type: 'integer' } } },
+      requestBodies: { Create: { required: true, ...json({ type: 'string' }) } },
+      headers: { Url: json({ type: 'string' }) },
+      pathItems: {
+        Item: {
+          parameters: [{ $ref: '#/components/parameters/Id' }],
+          post: {
+            operationId: 'createItem',
+            requestBody: { $ref: '#/components/requestBodies/Create' },
+            responses: { 201: { $ref: '#/components/responses/Created' } },
+          },
+        },
+      },
+    },
+    paths: { '/items/{id}': { $ref: '#/components/pathItems/Item' } },
+  })
+
+  assert.match(
+    output,
+    /responses: \{\s*Created: \{\s*headers: \{\s*Location\?: components\["headers"\]\["Url"\]\s*\[name: string\]: unknown\s*\}\s*content: \{\s*"application\/json": \w+/
+  )
+  assert.match(output, /parameters: \{\s*Id: number/)
+  assert.match(output, /requestBodies: \{\s*Create: \{\s*content: \{\s*"application\/json": \w+/)
+  assert.match(output, /headers: \{\s*Url: string/)
+  assert.match(
+    output,
+    /pathItems: \{\s*Item: \{\s*parameters: \{[^}]*path: \w+[^}]*\}[^}]*post: operations\["createItem"\]/
+  )
+  assert.match(output, /"\/items\/\{id\}": components\["pathItems"\]\["Item"\]/)
+  assert.match(output, /requestBody: components\["requestBodies"\]\["Create"\]/)
+  assert.match(output, /201: components\["responses"\]\["Created"\]/)
+  assert.match(output, /export type CreateItemPath = \{ readonly "id": number \}/)
+})
+
+test('emits never for every empty component map', () => {
+  const output = generateOpenApiTypesSource({ components: { schemas: {} }, paths: {} })
+  for (const kind of [
+    'schemas',
+    'responses',
+    'parameters',
+    'requestBodies',
+    'headers',
+    'pathItems',
+  ]) {
+    assert.ok(output.includes(`${kind}: never`))
+  }
+})
+
+test('keeps path parameters separate from operation overrides', () => {
+  const output = generateOpenApiTypesSource({
+    paths: {
+      '/items': {
+        parameters: [{ name: 'page', in: 'query', schema: { type: 'integer' } }],
+        get: {
+          operationId: 'list',
+          parameters: [{ name: 'page', in: 'query', required: true, schema: { type: 'string' } }],
+        },
+      },
+    },
+  })
+  const query = output.match(/"\/items": \{\s*parameters: \{\s*query\?: (\w+)/)?.[1]
+  assert.ok(output.includes(`export type ${query} = { readonly "page"?: number }`))
+  assert.match(output, /export type ListQuery = \{ readonly "page": string \}/)
+})
+
+for (const ref of ['#/components/schemas/Box/$defs/Value', '#/$defs/Value']) {
+  test(`preserves component definitions referenced through ${ref}`, () => {
+    const output = generateOpenApiTypesSource({
+      components: {
+        schemas: {
+          Box: {
+            $defs: { Value: { type: 'string' } },
+            type: 'object',
+            properties: { value: { $ref: ref } },
+          },
+        },
+      },
+    })
+    const value = output.match(/export type Box = \{ readonly "value"\?: ([\w$]+) \}/)?.[1]
+    assert.ok(output.includes(`export type ${value} = string`))
+  })
+}
+
+test('isolates inline definitions from components and other inline roots without emitting unused definitions', () => {
+  const local = (type) => ({
+    type: 'object',
+    $defs: { Value: { type }, Unused: { const: 'stray' } },
+    properties: {
+      local: { $ref: '#/$defs/Value' },
+      shared: { $ref: '#/components/schemas/Value' },
+    },
+  })
+  const output = generateOpenApiTypesSource({
+    components: {
+      schemas: { Value: { type: 'boolean' }, List200ApplicationJson: { type: 'number' } },
+    },
+    paths: {
+      '/items': {
+        get: {
+          operationId: 'list',
+          responses: {
+            200: json(local('string')),
+            201: json(local('integer')),
+            202: json({ type: 'string', $defs: { Unused: { const: 'stray' } } }),
+          },
+        },
+      },
+    },
+  })
+
+  assert.match(output, /export type Value = boolean/)
+  const locals = [...output.matchAll(/readonly "local"\?: ([\w$]+), readonly "shared"\?: Value/g)]
+  assert.equal(locals.length, 2)
+  assert.ok(output.includes(`export type ${locals[0][1]} = string`))
+  assert.ok(output.includes(`export type ${locals[1][1]} = number`))
+  assert.doesNotMatch(output, /Unused|stray/)
+})
+
+test('escapes schema pointers and keeps false components and global array references intact', () => {
+  const output = generateOpenApiTypesSource({
+    components: {
+      schemas: {
+        'A/B~C': { type: 'integer' },
+        Blocked: false,
+        globalThis: { type: 'array', items: { $ref: '#/components/schemas/A~1B~0C' } },
+      },
+    },
+  })
+  assert.match(output, /export type Blocked = never/)
+  assert.doesNotMatch(output, /export type globalThis =/)
+  const item = output.match(/"A\/B~C": (\w+)/)?.[1]
+  assert.ok(output.includes(`export type ${item} = number`))
+  assert.ok(output.includes(`globalThis.ReadonlyArray<${item}>`))
+})
+
+test('keeps parameter-local definitions in scope when building parameter groups', () => {
+  const output = generateOpenApiTypesSource({
+    components: { schemas: { Id: { type: 'boolean' } } },
+    paths: {
+      '/items': {
+        get: {
+          operationId: 'find',
+          parameters: [
+            {
+              name: 'id',
+              in: 'query',
+              schema: {
+                $id: 'https://example.com/id',
+                $defs: { Id: { type: 'integer' } },
+                $ref: '#/$defs/Id',
+              },
+            },
+          ],
+        },
+      },
+    },
+  })
+  const id = output.match(/export type FindQuery = \{ readonly "id"\?: ([\w$]+) \}/)?.[1]
+  assert.ok(output.includes(`export type ${id} = number`))
+  assert.match(output, /export type Id = boolean/)
+})
