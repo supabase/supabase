@@ -202,6 +202,24 @@ const mockReplicationStatus = () =>
       }),
   })
 
+const TWO_CLUSTERS: ReplicationClustersData = {
+  default_cluster_id: '1',
+  regions: [
+    {
+      accepts_new_pipelines: true,
+      cluster_id: '1',
+      region_name: 'Singapore',
+      region_code: 'ap-southeast-1',
+    },
+    {
+      accepts_new_pipelines: true,
+      cluster_id: 'target',
+      region_name: 'Frankfurt',
+      region_code: 'eu-central-1',
+    },
+  ],
+}
+
 describe('ReplicationPipelineLayout', () => {
   beforeEach(() => {
     routeParams.pipelineId = '42'
@@ -289,23 +307,7 @@ describe('ReplicationPipelineLayout', () => {
   test('blocks a direct edit URL while a matching target copy is moving', async () => {
     mockStatus('started')
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    client.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
-      default_cluster_id: '1',
-      regions: [
-        {
-          accepts_new_pipelines: true,
-          cluster_id: '1',
-          region_name: 'Singapore',
-          region_code: 'ap-southeast-1',
-        },
-        {
-          accepts_new_pipelines: true,
-          cluster_id: 'target',
-          region_name: 'Frankfurt',
-          region_code: 'eu-central-1',
-        },
-      ],
-    })
+    client.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), TWO_CLUSTERS)
     addAPIMock({
       method: 'get',
       path: '/platform/replication/:ref/pipelines',
@@ -341,23 +343,7 @@ describe('ReplicationPipelineLayout', () => {
   test('keeps a moved source locked while its by-ID response is still ready', async () => {
     mockStatus('started')
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    client.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
-      default_cluster_id: '1',
-      regions: [
-        {
-          accepts_new_pipelines: true,
-          cluster_id: '1',
-          region_name: 'Singapore',
-          region_code: 'ap-southeast-1',
-        },
-        {
-          accepts_new_pipelines: true,
-          cluster_id: 'target',
-          region_name: 'Frankfurt',
-          region_code: 'eu-central-1',
-        },
-      ],
-    })
+    client.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), TWO_CLUSTERS)
     addAPIMock({
       method: 'get',
       path: '/platform/replication/:ref/pipelines',

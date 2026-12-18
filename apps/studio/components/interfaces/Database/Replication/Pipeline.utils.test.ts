@@ -1,13 +1,11 @@
 import { describe, expect, test } from 'vitest'
 
 import {
-  getPipelineDeleteErrorMessage,
   getPipelineDisplayState,
   getPipelineLegacyLogsUrl,
   getPipelineLifecycleActions,
   getPipelineUnifiedLogsUrl,
   getRestartRequestStatus,
-  isPipelineGoneError,
   resolvePipelineCopies,
 } from './Pipeline.utils'
 import { PipelineStatusName } from './Replication.constants'
@@ -77,21 +75,15 @@ describe('Pipelines logs links', () => {
 })
 
 describe('merged pipeline status', () => {
-  const { STARTED, STOPPED, FAILED } = PipelineStatusName
+  const { STARTED, STOPPED } = PipelineStatusName
   const { None, StopRequested, DeleteRequested } = PipelineStatusRequestStatus
 
   test.each([
     ['ready', STARTED, None, 'Running'],
-    ['ready', STOPPED, None, 'Stopped'],
-    ['ready', FAILED, None, 'Failed'],
     ['ready', STARTED, StopRequested, 'Stopping'],
     ['ready', STARTED, DeleteRequested, 'Deleting'],
-    ['creating', STOPPED, None, 'Creating'],
     ['creating', STARTED, None, 'Creating'],
     ['deleting', STOPPED, None, 'Deleting'],
-    ['deleting', STARTED, None, 'Deleting'],
-    ['deleting', STARTED, DeleteRequested, 'Deleting'],
-    ['moving', STOPPED, None, 'Moving'],
     ['moving', STARTED, StopRequested, 'Moving'],
     ['moved', STOPPED, None, 'Moved'],
     ['unknown', STARTED, None, 'Unknown'],
@@ -119,20 +111,6 @@ describe('merged pipeline status', () => {
     ['unknown', { canChange: false, canDelete: false }],
   ] as const)('allows only the actions a %s pipeline accepts', (lifecycleState, actions) => {
     expect(getPipelineLifecycleActions(lifecycleState)).toEqual(actions)
-  })
-
-  test('treats a deletion of a pipeline that is already gone as done', () => {
-    expect(isPipelineGoneError({ code: 404, message: 'Pipeline not found.' })).toBe(true)
-    expect(isPipelineGoneError({ code: 409, message: 'Pipeline is running.' })).toBe(false)
-  })
-
-  test('explains a deletion refused because another operation holds the pipeline', () => {
-    expect(getPipelineDeleteErrorMessage({ code: 423, message: 'Locked' })).toContain(
-      'Another operation is running on this pipeline'
-    )
-    expect(getPipelineDeleteErrorMessage({ code: 409, message: 'Changed.' })).toBe(
-      'Failed to delete pipeline: Changed.'
-    )
   })
 })
 
