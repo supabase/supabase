@@ -26,6 +26,14 @@ describe('EdgeFunctionRecentErrors.utils', () => {
     expect(toIsoTimestamp('not-a-date')).toBeUndefined()
   })
 
+  it.each([1774001700.125, '1774001700.125000', '1774001700125.000'])(
+    'starts the error range at the fractional deploy timestamp %s',
+    (updatedAt) => {
+      const range = getSinceLastDeployLogRange(updatedAt, new Date('2026-03-20T12:00:00.000Z'))
+      expect(range.isoTimestampStart).toBe('2026-03-20T10:15:00.125Z')
+    }
+  )
+
   it.each([
     {
       behavior: 'shows errors since a recent deploy',

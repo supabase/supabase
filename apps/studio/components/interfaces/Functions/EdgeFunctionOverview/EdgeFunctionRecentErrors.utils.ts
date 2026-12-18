@@ -27,8 +27,10 @@ export const toIsoTimestamp = (value?: string | number) => {
     const numericValue = Number(stringValue)
     if (!Number.isFinite(numericValue)) return new Date(NaN)
 
-    if (stringValue.length >= 16) return new Date(numericValue / 1000)
-    if (stringValue.length <= 10) return new Date(numericValue * 1000)
+    // Fractional precision must not change the epoch unit.
+    const integerDigits = stringValue.split('.')[0].length
+    if (integerDigits >= 16) return new Date(numericValue / 1000)
+    if (integerDigits <= 10) return new Date(numericValue * 1000)
     return new Date(numericValue)
   })()
 
