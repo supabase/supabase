@@ -198,10 +198,14 @@ function VercelIntegration() {
     // An integrations refetch can drop the Vercel entry after the project was created, which would
     // otherwise leave connectProject silently waiting forever
     if (organizationIntegration === undefined && !isConnectionComplete) {
+      const missingIntegrationMessage = isIntegrationsError
+        ? (getErrorMessage(integrationsError, 'Unable to load the Vercel integration.') ?? '')
+        : 'Vercel integration not found for this organization.'
+
       return (
         <VercelConnectionError
           projectRef={newProjectRef}
-          message="Vercel integration not found for this organization."
+          message={missingIntegrationMessage}
           onRetry={() => void refetchIntegrations()}
         />
       )
