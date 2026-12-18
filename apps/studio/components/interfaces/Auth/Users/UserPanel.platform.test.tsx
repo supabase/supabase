@@ -32,7 +32,11 @@ vi.mock('./UserLogs', () => ({
 
 const renderPanel = (
   disabledFeatures: string[] = [],
-  { otel = false, unifiedLogs = false }: { otel?: boolean | null; unifiedLogs?: boolean } = {}
+  {
+    otel = false,
+    unifiedLogs = false,
+    user = mockUser,
+  }: { otel?: boolean | null; unifiedLogs?: boolean; user?: User } = {}
 ) => {
   localStorage.setItem(LOCAL_STORAGE_KEYS.UI_PREVIEW_UNIFIED_LOGS, JSON.stringify(unifiedLogs))
   mockPermissions(NO_PERMISSIONS)
@@ -67,7 +71,7 @@ const renderPanel = (
   addAPIMock({
     method: 'post',
     path: '/platform/pg-meta/:ref/query',
-    response: () => HttpResponse.json<User[]>([mockUser]),
+    response: () => HttpResponse.json<User[]>([user]),
   })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(miscKeys.enabledFeaturesOverride(), { disabled_features: [] })
@@ -90,7 +94,7 @@ const renderPanel = (
   const rendered = customRender(content(), {
     queryClient,
     initialUrl: '/project/default/auth/users',
-    nuqs: { searchParams: `?show=${mockUser.id}` },
+    nuqs: { searchParams: `?show=${user.id}` },
     profileContext: createMockProfileContext({
       profile: createMockProfile({ disabled_features: disabledFeatures }),
     }),
@@ -171,6 +175,25 @@ describe('UserPanel', () => {
     expect(screen.queryByPlaceholderText('Filter...')).not.toBeInTheDocument()
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   })
+  it('shows an active ban with the Unban action', async () => {
+    const { queryClient } = renderPanel([], {
+      user: { ...mockUser, banned_until: '2999-01-01T00:00:00Z' },
+    })
+    expect(await screen.findByRole('button', { name: 'Unban user' })).toBeVisible()
+    expect(screen.getByText(/^User banned until/)).toBeVisible()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
+  it('treats an expired ban as not banned', async () => {
+    const { queryClient } = renderPanel([], {
+      user: { ...mockUser, banned_until: '2000-01-01T00:00:00Z' },
+    })
+    expect(await screen.findByRole('button', { name: 'Ban user' })).toBeVisible()
+    expect(screen.queryByText(/^User banned until/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Unban user' })).not.toBeInTheDocument()
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+  })
+
   it.each([true, null])(
     'shows recent user logs after Raw JSON with backend flag %s',
     async (otel) => {
