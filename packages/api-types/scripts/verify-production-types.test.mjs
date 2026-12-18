@@ -145,7 +145,8 @@ const rejectsFetch = (layer) =>
         'Could not fetch the api-v1 OpenAPI specification from https://example.com/api/v1-json.'
   )
 
-test('rejects unsuccessful OpenAPI responses', () => rejectsFetch(respondWith('down', 503)))
+test('rejects unsuccessful OpenAPI responses', () =>
+  rejectsFetch(respondWith(JSON.stringify({ openapi: '3.1.0' }), 503)))
 
 test('rejects malformed OpenAPI responses', async () => {
   await rejectsFetch(respondWith('{bad json'))

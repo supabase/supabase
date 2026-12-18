@@ -28,12 +28,12 @@ type ComponentMap<K extends keyof apiV2Components> = MergeMaps<
 >
 
 export interface components {
-  schemas: ComponentMap<'schemas'>
-  responses: ComponentMap<'responses'>
-  parameters: ComponentMap<'parameters'>
-  requestBodies: ComponentMap<'requestBodies'>
-  headers: ComponentMap<'headers'>
-  pathItems: ComponentMap<'pathItems'>
+  readonly schemas: ComponentMap<'schemas'>
+  readonly responses: ComponentMap<'responses'>
+  readonly parameters: ComponentMap<'parameters'>
+  readonly requestBodies: ComponentMap<'requestBodies'>
+  readonly headers: ComponentMap<'headers'>
+  readonly pathItems: ComponentMap<'pathItems'>
 }
 
 export type { platformComponents, apiV1Components, apiV2Components }

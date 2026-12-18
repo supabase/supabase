@@ -26,7 +26,7 @@ const object = (entries) =>
   code`{\n${join(
     entries.map(
       ([key, type, { optional, deprecated } = {}]) =>
-        code`${deprecated ? docComment('@deprecated') : ''}${key}${optional ? '?' : ''}: ${
+        code`${deprecated ? docComment('@deprecated') : ''}readonly ${key}${optional ? '?' : ''}: ${
           Array.isArray(type) ? object(type) : type
         }`
     ),
@@ -138,9 +138,19 @@ function resolveLocalRef(spec, value, seen = new Set()) {
   if (!tokens || tokens.length === 0) throw new Error(`Unsupported or invalid $ref: ${ref}`)
   if (seen.has(ref)) throw new Error(`Circular local $ref detected: ${ref}`)
   seen.add(ref)
-  const target = tokens.reduce((node, token) => node?.[token], spec)
+  const target = tokens.reduce(
+    (node, token) =>
+      typeof node === 'object' && node !== null && Object.hasOwn(node, token)
+        ? node[token]
+        : undefined,
+    spec
+  )
   if (target === undefined) throw new Error(`Unresolvable local $ref: ${ref}`)
-  return resolveLocalRef(spec, target, seen)
+  const resolved = resolveLocalRef(spec, target, seen)
+  const { $ref: _ref, ...siblings } = value
+  return Object.keys(siblings).length > 0 && Predicate.isObject(resolved)
+    ? { ...resolved, ...siblings }
+    : resolved
 }
 
 const parameterSchema = (parameter) => {

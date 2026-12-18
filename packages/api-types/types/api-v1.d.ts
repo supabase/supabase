@@ -3403,9690 +3403,9690 @@ export type V1ListAllSnippetsQuery = {
 export type V1GetASnippetPath = { readonly id: string }
 
 export interface paths {
-  '/v1/branches/{branch_id_or_ref}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/branches/{branch_id_or_ref}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-a-branch-config']
-    put?: never
-    post?: never
-    delete: operations['v1-delete-a-branch']
-    options?: never
-    head?: never
-    patch: operations['v1-update-a-branch-config']
-    trace?: never
+    readonly get: operations['v1-get-a-branch-config']
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v1-delete-a-branch']
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-a-branch-config']
+    readonly trace?: never
   }
-  '/v1/branches/{branch_id_or_ref}/diff': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/branches/{branch_id_or_ref}/diff': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-diff-a-branch']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-diff-a-branch']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/branches/{branch_id_or_ref}/merge': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/branches/{branch_id_or_ref}/merge': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-merge-a-branch']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-merge-a-branch']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/branches/{branch_id_or_ref}/push': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/branches/{branch_id_or_ref}/push': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-push-a-branch']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-push-a-branch']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/branches/{branch_id_or_ref}/reset': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/branches/{branch_id_or_ref}/reset': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-reset-a-branch']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-reset-a-branch']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/branches/{branch_id_or_ref}/restore': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/branches/{branch_id_or_ref}/restore': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-restore-a-branch']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-restore-a-branch']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/oauth/authorize': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/oauth/authorize': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-authorize-user']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-authorize-user']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/oauth/authorize/project-claim': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/oauth/authorize/project-claim': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-oauth-authorize-project-claim']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-oauth-authorize-project-claim']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/oauth/revoke': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/oauth/revoke': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-revoke-token']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-revoke-token']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/oauth/token': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/oauth/token': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-exchange-oauth-token']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-exchange-oauth-token']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/organizations': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/organizations': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-list-all-organizations']
-    put?: never
-    post: operations['v1-create-an-organization']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-list-all-organizations']
+    readonly put?: never
+    readonly post: operations['v1-create-an-organization']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/organizations/{slug}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/organizations/{slug}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-an-organization']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-an-organization']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/organizations/{slug}/entitlements': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/organizations/{slug}/entitlements': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-organization-entitlements']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-organization-entitlements']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/organizations/{slug}/members': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/organizations/{slug}/members': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-list-organization-members']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-list-organization-members']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/organizations/{slug}/project-claim/{token}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/organizations/{slug}/project-claim/{token}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-organization-project-claim']
-    put?: never
-    post: operations['v1-claim-project-for-organization']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-organization-project-claim']
+    readonly put?: never
+    readonly post: operations['v1-claim-project-for-organization']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/organizations/{slug}/projects': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/organizations/{slug}/projects': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-all-projects-for-organization']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-all-projects-for-organization']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/profile': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/profile': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-profile']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-profile']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-list-all-projects']
-    put?: never
-    post: operations['v1-create-a-project']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-list-all-projects']
+    readonly put?: never
+    readonly post: operations['v1-create-a-project']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/available-regions': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/available-regions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-available-regions']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-available-regions']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-project']
-    put?: never
-    post?: never
-    delete: operations['v1-delete-a-project']
-    options?: never
-    head?: never
-    patch: operations['v1-update-a-project']
-    trace?: never
+    readonly get: operations['v1-get-project']
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v1-delete-a-project']
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-a-project']
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/actions': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/actions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-list-action-runs']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head: operations['v1-count-action-runs']
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-list-action-runs']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head: operations['v1-count-action-runs']
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/actions/{run_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/actions/{run_id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-action-run']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-action-run']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/actions/{run_id}/logs': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/actions/{run_id}/logs': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-action-run-logs']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-action-run-logs']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/actions/{run_id}/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/actions/{run_id}/status': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v1-update-action-run-status']
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-action-run-status']
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/advisors/performance': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/advisors/performance': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-performance-advisors']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-performance-advisors']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/advisors/security': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/advisors/security': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-security-advisors']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-security-advisors']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/analytics/endpoints/functions.combined-stats': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/analytics/endpoints/functions.combined-stats': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-project-function-combined-stats']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-function-combined-stats']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/analytics/endpoints/logs': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/analytics/endpoints/logs': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-project-logs']
-    put?: never
-    post: operations['v1-post-project-logs']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-logs']
+    readonly put?: never
+    readonly post: operations['v1-post-project-logs']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/analytics/endpoints/logs.all': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @deprecated */
-    get: operations['v1-get-project-logs-all']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/analytics/endpoints/metrics': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/analytics/endpoints/logs.all': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
     /** @deprecated */
-    get: operations['v1-scrape-project-metrics-legacy']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-logs-all']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/analytics/endpoints/usage.api-counts': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/analytics/endpoints/metrics': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-project-usage-api-count']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/analytics/endpoints/usage.api-requests-count': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-project-usage-request-count']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/analytics/metrics': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-scrape-project-metrics']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/api-keys': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-project-api-keys']
-    put?: never
-    post: operations['v1-create-project-api-key']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/api-keys/legacy': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-project-legacy-api-keys']
-    put: operations['v1-update-project-legacy-api-keys']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/api-keys/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-project-api-key']
-    put?: never
-    post?: never
-    delete: operations['v1-delete-project-api-key']
-    options?: never
-    head?: never
-    patch: operations['v1-update-project-api-key']
-    trace?: never
-  }
-  '/v1/projects/{ref}/billing/addons': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-list-project-addons']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v1-apply-project-addon']
-    trace?: never
-  }
-  '/v1/projects/{ref}/billing/addons/{addon_variant}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete: operations['v1-remove-project-addon']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/branches': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-list-all-branches']
-    put?: never
-    post: operations['v1-create-a-branch']
-    delete: operations['v1-disable-preview-branching']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/branches/{name}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-a-branch']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/claim-token': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-project-claim-token']
-    put?: never
-    post: operations['v1-create-project-claim-token']
-    delete: operations['v1-delete-project-claim-token']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/cli/login-role': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-create-login-role']
-    delete: operations['v1-delete-login-roles']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/auth': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-auth-service-config']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v1-update-auth-service-config']
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/auth/signing-keys': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-project-signing-keys']
-    put?: never
-    post: operations['v1-create-project-signing-key']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/auth/signing-keys/legacy': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-legacy-signing-key']
-    put?: never
-    post: operations['v1-create-legacy-signing-key']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/auth/signing-keys/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-project-signing-key']
-    put?: never
-    post?: never
-    delete: operations['v1-remove-project-signing-key']
-    options?: never
-    head?: never
-    patch: operations['v1-update-project-signing-key']
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/auth/sso/providers': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-list-all-sso-provider']
-    put?: never
-    post: operations['v1-create-a-sso-provider']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/auth/sso/providers/{provider_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-a-sso-provider']
-    put: operations['v1-update-a-sso-provider']
-    post?: never
-    delete: operations['v1-delete-a-sso-provider']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/auth/third-party-auth': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-list-project-tpa-integrations']
-    put?: never
-    post: operations['v1-create-project-tpa-integration']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/auth/third-party-auth/{tpa_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-project-tpa-integration']
-    put?: never
-    post?: never
-    delete: operations['v1-delete-project-tpa-integration']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/database/pgbouncer': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-project-pgbouncer-config']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/database/pooler': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-pooler-config']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v1-update-pooler-config']
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/database/postgres': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-postgres-config']
-    put: operations['v1-update-postgres-config']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v1-patch-postgres-config']
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/disk': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-database-disk']
-    put?: never
-    post: operations['v1-modify-database-disk']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/disk/autoscale': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-project-disk-autoscale-config']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/disk/util': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-disk-utilization']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/realtime': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-realtime-config']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v1-update-realtime-config']
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/realtime/shutdown': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-shutdown-realtime']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/config/storage': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-storage-config']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v1-update-storage-config']
-    trace?: never
-  }
-  '/v1/projects/{ref}/custom-hostname': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-hostname-config']
-    put?: never
-    post?: never
-    delete: operations['v1-Delete hostname config']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/custom-hostname/activate': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-activate-custom-hostname']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/custom-hostname/initialize': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-update-hostname-config']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/custom-hostname/reverify': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-verify-dns-config']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/backups': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-list-all-backups']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/backups/restore': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-restore-physical-backup']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/backups/restore-pitr': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-restore-pitr-backup']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/backups/restore-point': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-restore-point']
-    put?: never
-    post: operations['v1-create-restore-point']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/backups/schedule': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-backup-schedule']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v1-update-backup-schedule']
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/backups/undo': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-undo']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/context': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-database-metadata']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/jit': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-jit-access']
-    put: operations['v1-update-jit-access']
-    post: operations['v1-authorize-jit-access']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/jit/invite': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-invite-external-jit-access']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/jit/invite/accept': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-accept-invite-external-jit-access']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/jit/invite/{invite_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete: operations['v1-delete-invite-external-jit-access']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/jit/list': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-list-jit-access']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/jit/{user_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete: operations['v1-delete-jit-access']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/migrations': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-list-migration-history']
-    put: operations['v1-upsert-a-migration']
-    post: operations['v1-apply-a-migration']
-    delete: operations['v1-rollback-migrations']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/migrations/{version}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-a-migration']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v1-patch-a-migration']
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/openapi': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-get-database-openapi']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/password': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v1-update-database-password']
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/query': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-run-a-query']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/query/read-only': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-read-only-query']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/database/webhooks/enable': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v1-enable-database-webhook']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/projects/{ref}/functions': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v1-list-all-functions']
-    put: operations['v1-bulk-update-functions']
     /** @deprecated */
-    post: operations['v1-create-a-function']
-    delete: operations['v1-delete-all-functions']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-scrape-project-metrics-legacy']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/functions/deploy': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/analytics/endpoints/usage.api-counts': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-deploy-a-function']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-usage-api-count']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/functions/{function_slug}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/analytics/endpoints/usage.api-requests-count': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-a-function']
-    put?: never
-    post?: never
-    delete: operations['v1-delete-a-function']
-    options?: never
-    head?: never
-    patch: operations['v1-update-a-function']
-    trace?: never
+    readonly get: operations['v1-get-project-usage-request-count']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/functions/{function_slug}/body': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/analytics/metrics': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-a-function-body']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-scrape-project-metrics']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/health': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/api-keys': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-services-health']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-api-keys']
+    readonly put?: never
+    readonly post: operations['v1-create-project-api-key']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/jit-access': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/api-keys/legacy': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-jit-access-config']
-    put: operations['v1-update-jit-access-config']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-legacy-api-keys']
+    readonly put: operations['v1-update-project-legacy-api-keys']
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/network-bans': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/api-keys/{id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post?: never
-    delete: operations['v1-delete-network-bans']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-api-key']
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v1-delete-project-api-key']
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-project-api-key']
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/network-bans/retrieve': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/billing/addons': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-list-all-network-bans']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-list-project-addons']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-apply-project-addon']
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/network-bans/retrieve/enriched': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/billing/addons/{addon_variant}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-list-all-network-bans-enriched']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v1-remove-project-addon']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/network-restrictions': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/branches': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-network-restrictions']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v1-patch-network-restrictions']
-    trace?: never
+    readonly get: operations['v1-list-all-branches']
+    readonly put?: never
+    readonly post: operations['v1-create-a-branch']
+    readonly delete: operations['v1-disable-preview-branching']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/network-restrictions/apply': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/branches/{name}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-update-network-restrictions']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-a-branch']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/network-restrictions/review': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/claim-token': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-review-network-restrictions']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-claim-token']
+    readonly put?: never
+    readonly post: operations['v1-create-project-claim-token']
+    readonly delete: operations['v1-delete-project-claim-token']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/oauth/token': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/cli/login-role': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-exchange-project-token']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-create-login-role']
+    readonly delete: operations['v1-delete-login-roles']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/pause': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/auth': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-pause-a-project']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-auth-service-config']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-auth-service-config']
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/pgsodium': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/auth/signing-keys': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-pgsodium-config']
-    put: operations['v1-update-pgsodium-config']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-signing-keys']
+    readonly put?: never
+    readonly post: operations['v1-create-project-signing-key']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/postgrest': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/auth/signing-keys/legacy': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-postgrest-service-config']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v1-update-postgrest-service-config']
-    trace?: never
+    readonly get: operations['v1-get-legacy-signing-key']
+    readonly put?: never
+    readonly post: operations['v1-create-legacy-signing-key']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/read-replicas/remove': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/auth/signing-keys/{id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-remove-a-read-replica']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-signing-key']
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v1-remove-project-signing-key']
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-project-signing-key']
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/read-replicas/setup': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/auth/sso/providers': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-setup-a-read-replica']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-list-all-sso-provider']
+    readonly put?: never
+    readonly post: operations['v1-create-a-sso-provider']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/readonly': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/auth/sso/providers/{provider_id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-readonly-mode-status']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-a-sso-provider']
+    readonly put: operations['v1-update-a-sso-provider']
+    readonly post?: never
+    readonly delete: operations['v1-delete-a-sso-provider']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/readonly/temporary-disable': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/auth/third-party-auth': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-disable-readonly-mode-temporarily']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-list-project-tpa-integrations']
+    readonly put?: never
+    readonly post: operations['v1-create-project-tpa-integration']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/restart': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/auth/third-party-auth/{tpa_id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-restart-a-project']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-tpa-integration']
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v1-delete-project-tpa-integration']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/restore': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/database/pgbouncer': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-list-available-restore-versions']
-    put?: never
-    post: operations['v1-restore-a-project']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-pgbouncer-config']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/restore/cancel': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/database/pooler': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-cancel-a-project-restoration']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-pooler-config']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-pooler-config']
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/secrets': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/database/postgres': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-list-all-secrets']
-    put?: never
-    post: operations['v1-bulk-create-secrets']
-    delete: operations['v1-bulk-delete-secrets']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-postgres-config']
+    readonly put: operations['v1-update-postgres-config']
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-patch-postgres-config']
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/ssl-enforcement': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/disk': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-ssl-enforcement-config']
-    put: operations['v1-update-ssl-enforcement-config']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-database-disk']
+    readonly put?: never
+    readonly post: operations['v1-modify-database-disk']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/storage/buckets': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/disk/autoscale': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-list-all-buckets']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-project-disk-autoscale-config']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/types/typescript': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/disk/util': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-generate-typescript-types']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-disk-utilization']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/upgrade': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/realtime': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-upgrade-postgres-version']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-realtime-config']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-realtime-config']
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/upgrade/eligibility': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/realtime/shutdown': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-postgres-upgrade-eligibility']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-shutdown-realtime']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/upgrade/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/config/storage': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-postgres-upgrade-status']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-storage-config']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-storage-config']
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/vanity-subdomain': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/custom-hostname': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-vanity-subdomain-config']
-    put?: never
-    post?: never
-    delete: operations['v1-deactivate-vanity-subdomain-config']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-get-hostname-config']
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v1-Delete hostname config']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/vanity-subdomain/activate': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/custom-hostname/activate': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-activate-vanity-subdomain-config']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-activate-custom-hostname']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/projects/{ref}/vanity-subdomain/check-availability': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/custom-hostname/initialize': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get?: never
-    put?: never
-    post: operations['v1-check-vanity-subdomain-availability']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-update-hostname-config']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/snippets': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/custom-hostname/reverify': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-list-all-snippets']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-verify-dns-config']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
-  '/v1/snippets/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly '/v1/projects/{ref}/database/backups': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    get: operations['v1-get-a-snippet']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+    readonly get: operations['v1-list-all-backups']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/backups/restore': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-restore-physical-backup']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/backups/restore-pitr': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-restore-pitr-backup']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/backups/restore-point': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-restore-point']
+    readonly put?: never
+    readonly post: operations['v1-create-restore-point']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/backups/schedule': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-backup-schedule']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-backup-schedule']
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/backups/undo': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-undo']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/context': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-database-metadata']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/jit': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-jit-access']
+    readonly put: operations['v1-update-jit-access']
+    readonly post: operations['v1-authorize-jit-access']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/jit/invite': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-invite-external-jit-access']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/jit/invite/accept': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-accept-invite-external-jit-access']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/jit/invite/{invite_id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v1-delete-invite-external-jit-access']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/jit/list': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-list-jit-access']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/jit/{user_id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v1-delete-jit-access']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/migrations': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-list-migration-history']
+    readonly put: operations['v1-upsert-a-migration']
+    readonly post: operations['v1-apply-a-migration']
+    readonly delete: operations['v1-rollback-migrations']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/migrations/{version}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-a-migration']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-patch-a-migration']
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/openapi': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-database-openapi']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/password': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-database-password']
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/query': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-run-a-query']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/query/read-only': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-read-only-query']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/database/webhooks/enable': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-enable-database-webhook']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/functions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-list-all-functions']
+    readonly put: operations['v1-bulk-update-functions']
+    /** @deprecated */
+    readonly post: operations['v1-create-a-function']
+    readonly delete: operations['v1-delete-all-functions']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/functions/deploy': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-deploy-a-function']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/functions/{function_slug}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-a-function']
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v1-delete-a-function']
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-a-function']
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/functions/{function_slug}/body': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-a-function-body']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/health': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-services-health']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/jit-access': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-jit-access-config']
+    readonly put: operations['v1-update-jit-access-config']
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/network-bans': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v1-delete-network-bans']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/network-bans/retrieve': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-list-all-network-bans']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/network-bans/retrieve/enriched': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-list-all-network-bans-enriched']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/network-restrictions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-network-restrictions']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-patch-network-restrictions']
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/network-restrictions/apply': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-update-network-restrictions']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/network-restrictions/review': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-review-network-restrictions']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/oauth/token': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-exchange-project-token']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/pause': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-pause-a-project']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/pgsodium': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-pgsodium-config']
+    readonly put: operations['v1-update-pgsodium-config']
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/postgrest': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-postgrest-service-config']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v1-update-postgrest-service-config']
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/read-replicas/remove': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-remove-a-read-replica']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/read-replicas/setup': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-setup-a-read-replica']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/readonly': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-readonly-mode-status']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/readonly/temporary-disable': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-disable-readonly-mode-temporarily']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/restart': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-restart-a-project']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/restore': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-list-available-restore-versions']
+    readonly put?: never
+    readonly post: operations['v1-restore-a-project']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/restore/cancel': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-cancel-a-project-restoration']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/secrets': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-list-all-secrets']
+    readonly put?: never
+    readonly post: operations['v1-bulk-create-secrets']
+    readonly delete: operations['v1-bulk-delete-secrets']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/ssl-enforcement': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-ssl-enforcement-config']
+    readonly put: operations['v1-update-ssl-enforcement-config']
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/storage/buckets': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-list-all-buckets']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/types/typescript': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-generate-typescript-types']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/upgrade': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-upgrade-postgres-version']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/upgrade/eligibility': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-postgres-upgrade-eligibility']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/upgrade/status': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-postgres-upgrade-status']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/vanity-subdomain': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-vanity-subdomain-config']
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v1-deactivate-vanity-subdomain-config']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/vanity-subdomain/activate': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-activate-vanity-subdomain-config']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/projects/{ref}/vanity-subdomain/check-availability': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v1-check-vanity-subdomain-availability']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/snippets': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-list-all-snippets']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v1/snippets/{id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v1-get-a-snippet']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
 }
 
 export type webhooks = Record<string, never>
 
 export interface components {
-  schemas: {
-    AcceptInviteExternalUserJitAccessBody: AcceptInviteExternalUserJitAccessBody
-    ActionRunApiError: ActionRunApiError
-    ActionRunResponse_Output: ActionRunResponse_Output
-    ActivateVanitySubdomainResponse_Output: ActivateVanitySubdomainResponse_Output
-    AnalyticsResponse_Output: AnalyticsResponse_Output
-    ApiKeyResponse_Output: ApiKeyResponse_Output
-    ApplyProjectAddonBody: ApplyProjectAddonBody
-    AuthConfigResponse_Output: AuthConfigResponse_Output
-    AuthorizeJitAccessBody: AuthorizeJitAccessBody
-    BranchActionBody: BranchActionBody
-    BranchDeleteResponse_Output: BranchDeleteResponse_Output
-    BranchDetailResponse_Output: BranchDetailResponse_Output
-    BranchResponse_Output: BranchResponse_Output
-    BranchRestoreResponse_Output: BranchRestoreResponse_Output
-    BranchUpdateResponse_Output: BranchUpdateResponse_Output
-    BulkUpdateFunctionBody: BulkUpdateFunctionBody
-    BulkUpdateFunctionResponse_Output: BulkUpdateFunctionResponse_Output
-    CreateApiKeyBody: CreateApiKeyBody
-    CreateBranchBody: CreateBranchBody
-    CreateOrganizationV1: CreateOrganizationV1
-    CreateProjectClaimTokenResponse_Output: CreateProjectClaimTokenResponse_Output
-    CreateProviderBody: CreateProviderBody
-    CreateProviderResponse_Output: CreateProviderResponse_Output
-    CreateRoleBody: CreateRoleBody
-    CreateRoleResponse_Output: CreateRoleResponse_Output
-    CreateSecretBody: CreateSecretBody
-    CreateSigningKeyBody: CreateSigningKeyBody
-    CreateThirdPartyAuthBody: CreateThirdPartyAuthBody
-    DatabaseUpgradeStatusResponse_Output: DatabaseUpgradeStatusResponse_Output
-    DeleteProviderResponse_Output: DeleteProviderResponse_Output
-    DeleteRolesResponse_Output: DeleteRolesResponse_Output
-    DeleteSecretsBody: DeleteSecretsBody
-    DeployFunctionResponse_Output: DeployFunctionResponse_Output
-    DiskAutoscaleConfig_Output: DiskAutoscaleConfig_Output
-    DiskRequestBody: DiskRequestBody
-    DiskResponse_Output: DiskResponse_Output
-    DiskUtilMetricsResponse_Output: DiskUtilMetricsResponse_Output
-    FunctionDeployBody: FunctionDeployBody
-    FunctionResponse_Output: FunctionResponse_Output
-    FunctionSlugResponse_Output: FunctionSlugResponse_Output
-    GetProjectAvailableRestoreVersionsResponse_Output: GetProjectAvailableRestoreVersionsResponse_Output
-    GetProjectDbMetadataResponse_Output: GetProjectDbMetadataResponse_Output
-    GetProviderResponse_Output: GetProviderResponse_Output
-    InviteExternalUserJitAccessBody: InviteExternalUserJitAccessBody
-    InviteExternalUserJitResponse_Output: InviteExternalUserJitResponse_Output
-    JitAccessRequestRequest: JitAccessRequestRequest
-    JitAccessResponse_Output: JitAccessResponse_Output
-    JitAuthorizeAccessResponse_Output: JitAuthorizeAccessResponse_Output
-    JitListAccessResponse_Output: JitListAccessResponse_Output
-    JsonValue_Output: JsonValue_Output
-    LegacyApiKeysResponse_Output: LegacyApiKeysResponse_Output
-    ListActionRunResponse_Output: ListActionRunResponse_Output
-    ListProjectAddonsResponse_Output: ListProjectAddonsResponse_Output
-    ListProvidersResponse_Output: ListProvidersResponse_Output
-    NetworkBanResponseEnriched_Output: NetworkBanResponseEnriched_Output
-    NetworkBanResponse_Output: NetworkBanResponse_Output
-    NetworkRestrictionsPatchRequest: NetworkRestrictionsPatchRequest
-    NetworkRestrictionsRequest: NetworkRestrictionsRequest
-    NetworkRestrictionsResponse_Output: NetworkRestrictionsResponse_Output
-    NetworkRestrictionsReviewRequest: NetworkRestrictionsReviewRequest
-    NetworkRestrictionsV2Response_Output: NetworkRestrictionsV2Response_Output
-    OAuthRevokeTokenBody: OAuthRevokeTokenBody
-    OAuthTokenBody: OAuthTokenBody
-    OAuthTokenResponse_Output: OAuthTokenResponse_Output
-    OrganizationProjectClaimResponse_Output: OrganizationProjectClaimResponse_Output
-    OrganizationProjectsResponse_Output: OrganizationProjectsResponse_Output
-    OrganizationResponseV1_Output: OrganizationResponseV1_Output
-    PgsodiumConfigResponse_Output: PgsodiumConfigResponse_Output
-    PlanGateErrorBody: PlanGateErrorBody
-    PostgresConfigResponse_Output: PostgresConfigResponse_Output
-    PostgrestConfigWithJWTSecretResponse_Output: PostgrestConfigWithJWTSecretResponse_Output
-    ProjectClaimTokenResponse_Output: ProjectClaimTokenResponse_Output
-    ProjectOAuthTokenBody: ProjectOAuthTokenBody
-    ProjectOAuthTokenResponse_Output: ProjectOAuthTokenResponse_Output
-    ProjectUpgradeEligibilityResponse_Output: ProjectUpgradeEligibilityResponse_Output
-    ProjectUpgradeInitiateResponse_Output: ProjectUpgradeInitiateResponse_Output
-    ReadOnlyStatusResponse_Output: ReadOnlyStatusResponse_Output
-    RealtimeConfigResponse_Output: RealtimeConfigResponse_Output
-    RegionsInfoV1_Output: RegionsInfoV1_Output
-    RemoveNetworkBanRequest: RemoveNetworkBanRequest
-    RemoveReadReplicaBody: RemoveReadReplicaBody
-    SecretResponse_Output: SecretResponse_Output
-    SetUpReadReplicaBody: SetUpReadReplicaBody
-    SigningKeyResponse_Output: SigningKeyResponse_Output
-    SigningKeysResponse_Output: SigningKeysResponse_Output
-    SnippetList_Output: SnippetList_Output
-    SnippetResponse_Output: SnippetResponse_Output
-    SslEnforcementRequest: SslEnforcementRequest
-    SslEnforcementResponse_Output: SslEnforcementResponse_Output
-    StorageConfigResponse_Output: StorageConfigResponse_Output
-    StreamableFile: StreamableFile
-    SubdomainAvailabilityResponse_Output: SubdomainAvailabilityResponse_Output
-    SupavisorConfigResponse_Output: SupavisorConfigResponse_Output
-    ThirdPartyAuth_Output: ThirdPartyAuth_Output
-    TypescriptResponse_Output: TypescriptResponse_Output
-    UpdateApiKeyBody: UpdateApiKeyBody
-    UpdateAuthConfigBody: UpdateAuthConfigBody
-    UpdateBranchBody: UpdateBranchBody
-    UpdateCustomHostnameBody: UpdateCustomHostnameBody
-    UpdateCustomHostnameResponse_Output: UpdateCustomHostnameResponse_Output
-    UpdateJitAccessBody: UpdateJitAccessBody
-    UpdatePgsodiumConfigBody: UpdatePgsodiumConfigBody
-    UpdatePostgresConfigBody: UpdatePostgresConfigBody
-    UpdateProviderBody: UpdateProviderBody
-    UpdateProviderResponse_Output: UpdateProviderResponse_Output
-    UpdateRealtimeConfigBody: UpdateRealtimeConfigBody
-    UpdateRunStatusBody: UpdateRunStatusBody
-    UpdateRunStatusResponse_Output: UpdateRunStatusResponse_Output
-    UpdateSigningKeyBody: UpdateSigningKeyBody
-    UpdateStorageConfigBody: UpdateStorageConfigBody
-    UpdateSupavisorConfigBody: UpdateSupavisorConfigBody
-    UpdateSupavisorConfigResponse_Output: UpdateSupavisorConfigResponse_Output
-    UpgradeDatabaseBody: UpgradeDatabaseBody
-    V1BackupScheduleResponse_Output: V1BackupScheduleResponse_Output
-    V1BackupsResponse_Output: V1BackupsResponse_Output
-    V1CreateFunctionBody: V1CreateFunctionBody
-    V1CreateMigrationBody: V1CreateMigrationBody
-    V1CreateProjectBody: V1CreateProjectBody
-    V1GetMigrationResponse_Output: V1GetMigrationResponse_Output
-    V1GetUsageApiCountResponse_Output: V1GetUsageApiCountResponse_Output
-    V1GetUsageApiRequestsCountResponse_Output: V1GetUsageApiRequestsCountResponse_Output
-    V1ListEntitlementsResponse_Output: V1ListEntitlementsResponse_Output
-    V1ListMigrationsResponse_Output: V1ListMigrationsResponse_Output
-    V1OrganizationMemberResponse_Output: V1OrganizationMemberResponse_Output
-    V1OrganizationSlugResponse_Output: V1OrganizationSlugResponse_Output
-    V1PatchMigrationBody: V1PatchMigrationBody
-    V1PgbouncerConfigResponse_Output: V1PgbouncerConfigResponse_Output
-    V1PostProjectLogsBody: V1PostProjectLogsBody
-    V1PostgrestConfigResponse_Output: V1PostgrestConfigResponse_Output
-    V1ProfileResponse_Output: V1ProfileResponse_Output
-    V1ProjectAdvisorsResponse_Output: V1ProjectAdvisorsResponse_Output
-    V1ProjectRefResponse_Output: V1ProjectRefResponse_Output
-    V1ProjectResponse_Output: V1ProjectResponse_Output
-    V1ProjectWithDatabaseResponse_Output: V1ProjectWithDatabaseResponse_Output
-    V1ReadOnlyQueryBody: V1ReadOnlyQueryBody
-    V1RestoreBackupBody: V1RestoreBackupBody
-    V1RestorePitrBody: V1RestorePitrBody
-    V1RestorePointPostBody: V1RestorePointPostBody
-    V1RestorePointResponse: V1RestorePointResponse
-    V1RunQueryBody: V1RunQueryBody
-    V1ServiceHealthResponse_Output: V1ServiceHealthResponse_Output
-    V1StorageBucketResponse_Output: V1StorageBucketResponse_Output
-    V1UndoBody: V1UndoBody
-    V1UpdateBackupScheduleBody: V1UpdateBackupScheduleBody
-    V1UpdateFunctionBodyEszip: V1UpdateFunctionBodyEszip
-    V1UpdateFunctionBodyJson: V1UpdateFunctionBodyJson
-    V1UpdatePasswordBody: V1UpdatePasswordBody
-    V1UpdatePasswordResponse_Output: V1UpdatePasswordResponse_Output
-    V1UpdatePostgrestConfigBody: V1UpdatePostgrestConfigBody
-    V1UpdateProjectBody: V1UpdateProjectBody
-    V1UpsertMigrationBody: V1UpsertMigrationBody
-    VanitySubdomainBody: VanitySubdomainBody
-    VanitySubdomainConfigResponse_Output: VanitySubdomainConfigResponse_Output
+  readonly schemas: {
+    readonly AcceptInviteExternalUserJitAccessBody: AcceptInviteExternalUserJitAccessBody
+    readonly ActionRunApiError: ActionRunApiError
+    readonly ActionRunResponse_Output: ActionRunResponse_Output
+    readonly ActivateVanitySubdomainResponse_Output: ActivateVanitySubdomainResponse_Output
+    readonly AnalyticsResponse_Output: AnalyticsResponse_Output
+    readonly ApiKeyResponse_Output: ApiKeyResponse_Output
+    readonly ApplyProjectAddonBody: ApplyProjectAddonBody
+    readonly AuthConfigResponse_Output: AuthConfigResponse_Output
+    readonly AuthorizeJitAccessBody: AuthorizeJitAccessBody
+    readonly BranchActionBody: BranchActionBody
+    readonly BranchDeleteResponse_Output: BranchDeleteResponse_Output
+    readonly BranchDetailResponse_Output: BranchDetailResponse_Output
+    readonly BranchResponse_Output: BranchResponse_Output
+    readonly BranchRestoreResponse_Output: BranchRestoreResponse_Output
+    readonly BranchUpdateResponse_Output: BranchUpdateResponse_Output
+    readonly BulkUpdateFunctionBody: BulkUpdateFunctionBody
+    readonly BulkUpdateFunctionResponse_Output: BulkUpdateFunctionResponse_Output
+    readonly CreateApiKeyBody: CreateApiKeyBody
+    readonly CreateBranchBody: CreateBranchBody
+    readonly CreateOrganizationV1: CreateOrganizationV1
+    readonly CreateProjectClaimTokenResponse_Output: CreateProjectClaimTokenResponse_Output
+    readonly CreateProviderBody: CreateProviderBody
+    readonly CreateProviderResponse_Output: CreateProviderResponse_Output
+    readonly CreateRoleBody: CreateRoleBody
+    readonly CreateRoleResponse_Output: CreateRoleResponse_Output
+    readonly CreateSecretBody: CreateSecretBody
+    readonly CreateSigningKeyBody: CreateSigningKeyBody
+    readonly CreateThirdPartyAuthBody: CreateThirdPartyAuthBody
+    readonly DatabaseUpgradeStatusResponse_Output: DatabaseUpgradeStatusResponse_Output
+    readonly DeleteProviderResponse_Output: DeleteProviderResponse_Output
+    readonly DeleteRolesResponse_Output: DeleteRolesResponse_Output
+    readonly DeleteSecretsBody: DeleteSecretsBody
+    readonly DeployFunctionResponse_Output: DeployFunctionResponse_Output
+    readonly DiskAutoscaleConfig_Output: DiskAutoscaleConfig_Output
+    readonly DiskRequestBody: DiskRequestBody
+    readonly DiskResponse_Output: DiskResponse_Output
+    readonly DiskUtilMetricsResponse_Output: DiskUtilMetricsResponse_Output
+    readonly FunctionDeployBody: FunctionDeployBody
+    readonly FunctionResponse_Output: FunctionResponse_Output
+    readonly FunctionSlugResponse_Output: FunctionSlugResponse_Output
+    readonly GetProjectAvailableRestoreVersionsResponse_Output: GetProjectAvailableRestoreVersionsResponse_Output
+    readonly GetProjectDbMetadataResponse_Output: GetProjectDbMetadataResponse_Output
+    readonly GetProviderResponse_Output: GetProviderResponse_Output
+    readonly InviteExternalUserJitAccessBody: InviteExternalUserJitAccessBody
+    readonly InviteExternalUserJitResponse_Output: InviteExternalUserJitResponse_Output
+    readonly JitAccessRequestRequest: JitAccessRequestRequest
+    readonly JitAccessResponse_Output: JitAccessResponse_Output
+    readonly JitAuthorizeAccessResponse_Output: JitAuthorizeAccessResponse_Output
+    readonly JitListAccessResponse_Output: JitListAccessResponse_Output
+    readonly JsonValue_Output: JsonValue_Output
+    readonly LegacyApiKeysResponse_Output: LegacyApiKeysResponse_Output
+    readonly ListActionRunResponse_Output: ListActionRunResponse_Output
+    readonly ListProjectAddonsResponse_Output: ListProjectAddonsResponse_Output
+    readonly ListProvidersResponse_Output: ListProvidersResponse_Output
+    readonly NetworkBanResponseEnriched_Output: NetworkBanResponseEnriched_Output
+    readonly NetworkBanResponse_Output: NetworkBanResponse_Output
+    readonly NetworkRestrictionsPatchRequest: NetworkRestrictionsPatchRequest
+    readonly NetworkRestrictionsRequest: NetworkRestrictionsRequest
+    readonly NetworkRestrictionsResponse_Output: NetworkRestrictionsResponse_Output
+    readonly NetworkRestrictionsReviewRequest: NetworkRestrictionsReviewRequest
+    readonly NetworkRestrictionsV2Response_Output: NetworkRestrictionsV2Response_Output
+    readonly OAuthRevokeTokenBody: OAuthRevokeTokenBody
+    readonly OAuthTokenBody: OAuthTokenBody
+    readonly OAuthTokenResponse_Output: OAuthTokenResponse_Output
+    readonly OrganizationProjectClaimResponse_Output: OrganizationProjectClaimResponse_Output
+    readonly OrganizationProjectsResponse_Output: OrganizationProjectsResponse_Output
+    readonly OrganizationResponseV1_Output: OrganizationResponseV1_Output
+    readonly PgsodiumConfigResponse_Output: PgsodiumConfigResponse_Output
+    readonly PlanGateErrorBody: PlanGateErrorBody
+    readonly PostgresConfigResponse_Output: PostgresConfigResponse_Output
+    readonly PostgrestConfigWithJWTSecretResponse_Output: PostgrestConfigWithJWTSecretResponse_Output
+    readonly ProjectClaimTokenResponse_Output: ProjectClaimTokenResponse_Output
+    readonly ProjectOAuthTokenBody: ProjectOAuthTokenBody
+    readonly ProjectOAuthTokenResponse_Output: ProjectOAuthTokenResponse_Output
+    readonly ProjectUpgradeEligibilityResponse_Output: ProjectUpgradeEligibilityResponse_Output
+    readonly ProjectUpgradeInitiateResponse_Output: ProjectUpgradeInitiateResponse_Output
+    readonly ReadOnlyStatusResponse_Output: ReadOnlyStatusResponse_Output
+    readonly RealtimeConfigResponse_Output: RealtimeConfigResponse_Output
+    readonly RegionsInfoV1_Output: RegionsInfoV1_Output
+    readonly RemoveNetworkBanRequest: RemoveNetworkBanRequest
+    readonly RemoveReadReplicaBody: RemoveReadReplicaBody
+    readonly SecretResponse_Output: SecretResponse_Output
+    readonly SetUpReadReplicaBody: SetUpReadReplicaBody
+    readonly SigningKeyResponse_Output: SigningKeyResponse_Output
+    readonly SigningKeysResponse_Output: SigningKeysResponse_Output
+    readonly SnippetList_Output: SnippetList_Output
+    readonly SnippetResponse_Output: SnippetResponse_Output
+    readonly SslEnforcementRequest: SslEnforcementRequest
+    readonly SslEnforcementResponse_Output: SslEnforcementResponse_Output
+    readonly StorageConfigResponse_Output: StorageConfigResponse_Output
+    readonly StreamableFile: StreamableFile
+    readonly SubdomainAvailabilityResponse_Output: SubdomainAvailabilityResponse_Output
+    readonly SupavisorConfigResponse_Output: SupavisorConfigResponse_Output
+    readonly ThirdPartyAuth_Output: ThirdPartyAuth_Output
+    readonly TypescriptResponse_Output: TypescriptResponse_Output
+    readonly UpdateApiKeyBody: UpdateApiKeyBody
+    readonly UpdateAuthConfigBody: UpdateAuthConfigBody
+    readonly UpdateBranchBody: UpdateBranchBody
+    readonly UpdateCustomHostnameBody: UpdateCustomHostnameBody
+    readonly UpdateCustomHostnameResponse_Output: UpdateCustomHostnameResponse_Output
+    readonly UpdateJitAccessBody: UpdateJitAccessBody
+    readonly UpdatePgsodiumConfigBody: UpdatePgsodiumConfigBody
+    readonly UpdatePostgresConfigBody: UpdatePostgresConfigBody
+    readonly UpdateProviderBody: UpdateProviderBody
+    readonly UpdateProviderResponse_Output: UpdateProviderResponse_Output
+    readonly UpdateRealtimeConfigBody: UpdateRealtimeConfigBody
+    readonly UpdateRunStatusBody: UpdateRunStatusBody
+    readonly UpdateRunStatusResponse_Output: UpdateRunStatusResponse_Output
+    readonly UpdateSigningKeyBody: UpdateSigningKeyBody
+    readonly UpdateStorageConfigBody: UpdateStorageConfigBody
+    readonly UpdateSupavisorConfigBody: UpdateSupavisorConfigBody
+    readonly UpdateSupavisorConfigResponse_Output: UpdateSupavisorConfigResponse_Output
+    readonly UpgradeDatabaseBody: UpgradeDatabaseBody
+    readonly V1BackupScheduleResponse_Output: V1BackupScheduleResponse_Output
+    readonly V1BackupsResponse_Output: V1BackupsResponse_Output
+    readonly V1CreateFunctionBody: V1CreateFunctionBody
+    readonly V1CreateMigrationBody: V1CreateMigrationBody
+    readonly V1CreateProjectBody: V1CreateProjectBody
+    readonly V1GetMigrationResponse_Output: V1GetMigrationResponse_Output
+    readonly V1GetUsageApiCountResponse_Output: V1GetUsageApiCountResponse_Output
+    readonly V1GetUsageApiRequestsCountResponse_Output: V1GetUsageApiRequestsCountResponse_Output
+    readonly V1ListEntitlementsResponse_Output: V1ListEntitlementsResponse_Output
+    readonly V1ListMigrationsResponse_Output: V1ListMigrationsResponse_Output
+    readonly V1OrganizationMemberResponse_Output: V1OrganizationMemberResponse_Output
+    readonly V1OrganizationSlugResponse_Output: V1OrganizationSlugResponse_Output
+    readonly V1PatchMigrationBody: V1PatchMigrationBody
+    readonly V1PgbouncerConfigResponse_Output: V1PgbouncerConfigResponse_Output
+    readonly V1PostProjectLogsBody: V1PostProjectLogsBody
+    readonly V1PostgrestConfigResponse_Output: V1PostgrestConfigResponse_Output
+    readonly V1ProfileResponse_Output: V1ProfileResponse_Output
+    readonly V1ProjectAdvisorsResponse_Output: V1ProjectAdvisorsResponse_Output
+    readonly V1ProjectRefResponse_Output: V1ProjectRefResponse_Output
+    readonly V1ProjectResponse_Output: V1ProjectResponse_Output
+    readonly V1ProjectWithDatabaseResponse_Output: V1ProjectWithDatabaseResponse_Output
+    readonly V1ReadOnlyQueryBody: V1ReadOnlyQueryBody
+    readonly V1RestoreBackupBody: V1RestoreBackupBody
+    readonly V1RestorePitrBody: V1RestorePitrBody
+    readonly V1RestorePointPostBody: V1RestorePointPostBody
+    readonly V1RestorePointResponse: V1RestorePointResponse
+    readonly V1RunQueryBody: V1RunQueryBody
+    readonly V1ServiceHealthResponse_Output: V1ServiceHealthResponse_Output
+    readonly V1StorageBucketResponse_Output: V1StorageBucketResponse_Output
+    readonly V1UndoBody: V1UndoBody
+    readonly V1UpdateBackupScheduleBody: V1UpdateBackupScheduleBody
+    readonly V1UpdateFunctionBodyEszip: V1UpdateFunctionBodyEszip
+    readonly V1UpdateFunctionBodyJson: V1UpdateFunctionBodyJson
+    readonly V1UpdatePasswordBody: V1UpdatePasswordBody
+    readonly V1UpdatePasswordResponse_Output: V1UpdatePasswordResponse_Output
+    readonly V1UpdatePostgrestConfigBody: V1UpdatePostgrestConfigBody
+    readonly V1UpdateProjectBody: V1UpdateProjectBody
+    readonly V1UpsertMigrationBody: V1UpsertMigrationBody
+    readonly VanitySubdomainBody: VanitySubdomainBody
+    readonly VanitySubdomainConfigResponse_Output: VanitySubdomainConfigResponse_Output
   }
-  responses: never
-  parameters: never
-  requestBodies: never
-  headers: never
-  pathItems: never
+  readonly responses: never
+  readonly parameters: never
+  readonly requestBodies: never
+  readonly headers: never
+  readonly pathItems: never
 }
 
 export type $defs = Record<string, never>
 
 export interface operations {
-  'v1-get-a-branch-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetABranchConfigPath
-      cookie?: never
+  readonly 'v1-get-a-branch-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetABranchConfigPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': BranchDetailResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-delete-a-branch': {
-    parameters: {
-      query?: V1DeleteABranchQuery
-      header?: never
-      path: V1DeleteABranchPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': BranchDeleteResponse_Output
+        readonly content: {
+          readonly 'application/json': BranchDetailResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-update-a-branch-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateABranchConfigPath
-      cookie?: never
+  readonly 'v1-delete-a-branch': {
+    readonly parameters: {
+      readonly query?: V1DeleteABranchQuery
+      readonly header?: never
+      readonly path: V1DeleteABranchPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': UpdateBranchBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': BranchResponse_Output
+        readonly content: {
+          readonly 'application/json': BranchDeleteResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-diff-a-branch': {
-    parameters: {
-      query?: V1DiffABranchQuery
-      header?: never
-      path: V1DiffABranchPath
-      cookie?: never
+  readonly 'v1-update-a-branch-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateABranchConfigPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'text/plain': V1DiffABranch200TextPlain
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdateBranchBody
       }
     }
-  }
-  'v1-merge-a-branch': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1MergeABranchPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': BranchActionBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': BranchUpdateResponse_Output
+        readonly content: {
+          readonly 'application/json': BranchResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
     }
   }
-  'v1-push-a-branch': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1PushABranchPath
-      cookie?: never
+  readonly 'v1-diff-a-branch': {
+    readonly parameters: {
+      readonly query?: V1DiffABranchQuery
+      readonly header?: never
+      readonly path: V1DiffABranchPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': BranchActionBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': BranchUpdateResponse_Output
+        readonly content: {
+          readonly 'text/plain': V1DiffABranch200TextPlain
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-reset-a-branch': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ResetABranchPath
-      cookie?: never
+  readonly 'v1-merge-a-branch': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1MergeABranchPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': BranchActionBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': BranchUpdateResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': BranchActionBody
       }
     }
-  }
-  'v1-restore-a-branch': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1RestoreABranchPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': BranchRestoreResponse_Output
+        readonly content: {
+          readonly 'application/json': BranchUpdateResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-authorize-user': {
-    parameters: {
-      query: V1AuthorizeUserQuery
-      header?: never
-      path?: never
-      cookie?: never
+  readonly 'v1-push-a-branch': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1PushABranchPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': BranchActionBody
       }
     }
-  }
-  'v1-oauth-authorize-project-claim': {
-    parameters: {
-      query: V1OauthAuthorizeProjectClaimQuery
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content: {
+          readonly 'application/json': BranchUpdateResponse_Output
+        }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
     }
   }
-  'v1-revoke-token': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly 'v1-reset-a-branch': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ResetABranchPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': OAuthRevokeTokenBody
-      }
-    }
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': BranchActionBody
       }
     }
-  }
-  'v1-exchange-oauth-token': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/x-www-form-urlencoded': OAuthTokenBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': OAuthTokenResponse_Output
+        readonly content: {
+          readonly 'application/json': BranchUpdateResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
     }
   }
-  'v1-list-all-organizations': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly 'v1-restore-a-branch': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1RestoreABranchPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1ListAllOrganizations200ApplicationJson
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-create-an-organization': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': CreateOrganizationV1
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': OrganizationResponseV1_Output
+        readonly content: {
+          readonly 'application/json': BranchRestoreResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-get-an-organization': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetAnOrganizationPath
-      cookie?: never
+  readonly 'v1-authorize-user': {
+    readonly parameters: {
+      readonly query: V1AuthorizeUserQuery
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1OrganizationSlugResponse_Output
-        }
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-get-organization-entitlements': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetOrganizationEntitlementsPath
-      cookie?: never
+  readonly 'v1-oauth-authorize-project-claim': {
+    readonly parameters: {
+      readonly query: V1OauthAuthorizeProjectClaimQuery
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1ListEntitlementsResponse_Output
-        }
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-list-organization-members': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListOrganizationMembersPath
-      cookie?: never
+  readonly 'v1-revoke-token': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1ListOrganizationMembers200ApplicationJson
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': OAuthRevokeTokenBody
       }
     }
-  }
-  'v1-get-organization-project-claim': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetOrganizationProjectClaimPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': OrganizationProjectClaimResponse_Output
-        }
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-claim-project-for-organization': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ClaimProjectForOrganizationPath
-      cookie?: never
+  readonly 'v1-exchange-oauth-token': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/x-www-form-urlencoded': OAuthTokenBody
       }
     }
-  }
-  'v1-get-all-projects-for-organization': {
-    parameters: {
-      query?: V1GetAllProjectsForOrganizationQuery
-      header?: never
-      path: V1GetAllProjectsForOrganizationPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': OrganizationProjectsResponse_Output
+        readonly content: {
+          readonly 'application/json': OAuthTokenResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-get-profile': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly 'v1-list-all-organizations': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1ProfileResponse_Output
-        }
-      }
-    }
-  }
-  'v1-list-all-projects': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1ListAllProjects200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V1ListAllOrganizations200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
     }
   }
-  'v1-create-a-project': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly 'v1-create-an-organization': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V1CreateProjectBody
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': CreateOrganizationV1
       }
     }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1ProjectResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
+        readonly content: {
+          readonly 'application/json': OrganizationResponseV1_Output
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
+      }
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
     }
   }
-  'v1-get-available-regions': {
-    parameters: {
-      query: V1GetAvailableRegionsQuery
-      header?: never
-      path?: never
-      cookie?: never
+  readonly 'v1-get-an-organization': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetAnOrganizationPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': RegionsInfoV1_Output
+        readonly content: {
+          readonly 'application/json': V1OrganizationSlugResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-organization-entitlements': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetOrganizationEntitlementsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1ListEntitlementsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-list-organization-members': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListOrganizationMembersPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1ListOrganizationMembers200ApplicationJson
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-organization-project-claim': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetOrganizationProjectClaimPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': OrganizationProjectClaimResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-claim-project-for-organization': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ClaimProjectForOrganizationPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-all-projects-for-organization': {
+    readonly parameters: {
+      readonly query?: V1GetAllProjectsForOrganizationQuery
+      readonly header?: never
+      readonly path: V1GetAllProjectsForOrganizationPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': OrganizationProjectsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-profile': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1ProfileResponse_Output
         }
       }
     }
   }
-  'v1-get-project': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetProjectPath
-      cookie?: never
+  readonly 'v1-list-all-projects': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1ProjectWithDatabaseResponse_Output
+        readonly content: {
+          readonly 'application/json': V1ListAllProjects200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-delete-a-project': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DeleteAProjectPath
-      cookie?: never
+  readonly 'v1-create-a-project': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1ProjectRefResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1CreateProjectBody
       }
     }
-  }
-  'v1-update-a-project': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateAProjectPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1UpdateProjectBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1ProjectRefResponse_Output
+        readonly content: {
+          readonly 'application/json': V1ProjectResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-list-action-runs': {
-    parameters: {
-      query?: V1ListActionRunsQuery
-      header?: never
-      path: V1ListActionRunsPath
-      cookie?: never
+  readonly 'v1-get-available-regions': {
+    readonly parameters: {
+      readonly query: V1GetAvailableRegionsQuery
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ListActionRunResponse_Output
+        readonly content: {
+          readonly 'application/json': RegionsInfoV1_Output
         }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
       }
     }
   }
-  'v1-count-action-runs': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1CountActionRunsPath
-      cookie?: never
+  readonly 'v1-get-project': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetProjectPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          'X-Total-Count'?: number
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-action-run': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetActionRunPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': ActionRunResponse_Output
+        readonly content: {
+          readonly 'application/json': V1ProjectWithDatabaseResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-get-action-run-logs': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetActionRunLogsPath
-      cookie?: never
+  readonly 'v1-delete-a-project': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DeleteAProjectPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'text/plain': V1GetActionRunLogs200TextPlain
+        readonly content: {
+          readonly 'application/json': V1ProjectRefResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-update-action-run-status': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateActionRunStatusPath
-      cookie?: never
+  readonly 'v1-update-a-project': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateAProjectPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': UpdateRunStatusBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': UpdateRunStatusResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1UpdateProjectBody
       }
     }
-  }
-  'v1-get-performance-advisors': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetPerformanceAdvisorsPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1ProjectAdvisorsResponse_Output
+        readonly content: {
+          readonly 'application/json': V1ProjectRefResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
     }
   }
-  'v1-get-security-advisors': {
-    parameters: {
-      query?: V1GetSecurityAdvisorsQuery
-      header?: never
-      path: V1GetSecurityAdvisorsPath
-      cookie?: never
+  readonly 'v1-list-action-runs': {
+    readonly parameters: {
+      readonly query?: V1ListActionRunsQuery
+      readonly header?: never
+      readonly path: V1ListActionRunsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1ProjectAdvisorsResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-project-function-combined-stats': {
-    parameters: {
-      query: V1GetProjectFunctionCombinedStatsQuery
-      header?: never
-      path: V1GetProjectFunctionCombinedStatsPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': AnalyticsResponse_Output
+        readonly content: {
+          readonly 'application/json': ListActionRunResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-get-project-logs': {
-    parameters: {
-      query?: V1GetProjectLogsQuery
-      header?: never
-      path: V1GetProjectLogsPath
-      cookie?: never
+  readonly 'v1-count-action-runs': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1CountActionRunsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly 'X-Total-Count'?: number
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': AnalyticsResponse_Output
-        }
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-    }
-  }
-  'v1-post-project-logs': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1PostProjectLogsPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1PostProjectLogsBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': AnalyticsResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  /** @deprecated */
-  'v1-get-project-logs-all': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetProjectLogsAllPath
-      cookie?: never
+  readonly 'v1-get-action-run': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetActionRunPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      401: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content: {
+          readonly 'application/json': ActionRunResponse_Output
+        }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      410: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-action-run-logs': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetActionRunLogsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'text/plain': V1GetActionRunLogs200TextPlain
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-action-run-status': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateActionRunStatusPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdateRunStatusBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': UpdateRunStatusResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-performance-advisors': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetPerformanceAdvisorsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1ProjectAdvisorsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-security-advisors': {
+    readonly parameters: {
+      readonly query?: V1GetSecurityAdvisorsQuery
+      readonly header?: never
+      readonly path: V1GetSecurityAdvisorsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1ProjectAdvisorsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-project-function-combined-stats': {
+    readonly parameters: {
+      readonly query: V1GetProjectFunctionCombinedStatsQuery
+      readonly header?: never
+      readonly path: V1GetProjectFunctionCombinedStatsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': AnalyticsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-project-logs': {
+    readonly parameters: {
+      readonly query?: V1GetProjectLogsQuery
+      readonly header?: never
+      readonly path: V1GetProjectLogsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': AnalyticsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-post-project-logs': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1PostProjectLogsPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1PostProjectLogsBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': AnalyticsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
     }
   }
   /** @deprecated */
-  'v1-scrape-project-metrics-legacy': {
-    parameters: {
-      query?: V1ScrapeProjectMetricsLegacyQuery
-      header?: never
-      path: V1ScrapeProjectMetricsLegacyPath
-      cookie?: never
+  readonly 'v1-get-project-logs-all': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetProjectLogsAllPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/openmetrics-text': V1ScrapeProjectMetricsLegacy200ApplicationOpenmetricsText
-          'text/plain': V1ScrapeProjectMetricsLegacy200TextPlain
-        }
-      }
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-project-usage-api-count': {
-    parameters: {
-      query?: V1GetProjectUsageApiCountQuery
-      header?: never
-      path: V1GetProjectUsageApiCountPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1GetUsageApiCountResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-project-usage-request-count': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetProjectUsageRequestCountPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1GetUsageApiRequestsCountResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-scrape-project-metrics': {
-    parameters: {
-      query?: V1ScrapeProjectMetricsQuery
-      header?: never
-      path: V1ScrapeProjectMetricsPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/openmetrics-text': V1ScrapeProjectMetrics200ApplicationOpenmetricsText
-          'text/plain': V1ScrapeProjectMetrics200TextPlain
-        }
-      }
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-project-api-keys': {
-    parameters: {
-      query?: V1GetProjectApiKeysQuery
-      header?: never
-      path: V1GetProjectApiKeysPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1GetProjectApiKeys200ApplicationJson
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-create-project-api-key': {
-    parameters: {
-      query?: V1CreateProjectApiKeyQuery
-      header?: never
-      path: V1CreateProjectApiKeyPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': CreateApiKeyBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': ApiKeyResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-project-legacy-api-keys': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetProjectLegacyApiKeysPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': LegacyApiKeysResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-project-legacy-api-keys': {
-    parameters: {
-      query: V1UpdateProjectLegacyApiKeysQuery
-      header?: never
-      path: V1UpdateProjectLegacyApiKeysPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': LegacyApiKeysResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-project-api-key': {
-    parameters: {
-      query?: V1GetProjectApiKeyQuery
-      header?: never
-      path: V1GetProjectApiKeyPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': ApiKeyResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-delete-project-api-key': {
-    parameters: {
-      query?: V1DeleteProjectApiKeyQuery
-      header?: never
-      path: V1DeleteProjectApiKeyPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': ApiKeyResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-project-api-key': {
-    parameters: {
-      query?: V1UpdateProjectApiKeyQuery
-      header?: never
-      path: V1UpdateProjectApiKeyPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': UpdateApiKeyBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': ApiKeyResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-list-project-addons': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListProjectAddonsPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': ListProjectAddonsResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-apply-project-addon': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ApplyProjectAddonPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': ApplyProjectAddonBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-remove-project-addon': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1RemoveProjectAddonPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-list-all-branches': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListAllBranchesPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1ListAllBranches200ApplicationJson
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-create-a-branch': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1CreateABranchPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': CreateBranchBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': BranchResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-disable-preview-branching': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DisablePreviewBranchingPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-a-branch': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetABranchPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': BranchResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-project-claim-token': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetProjectClaimTokenPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': ProjectClaimTokenResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-create-project-claim-token': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1CreateProjectClaimTokenPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': CreateProjectClaimTokenResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-delete-project-claim-token': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DeleteProjectClaimTokenPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-create-login-role': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1CreateLoginRolePath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': CreateRoleBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': CreateRoleResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-delete-login-roles': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DeleteLoginRolesPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': DeleteRolesResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-auth-service-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetAuthServiceConfigPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': AuthConfigResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-auth-service-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateAuthServiceConfigPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': UpdateAuthConfigBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': AuthConfigResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-project-signing-keys': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetProjectSigningKeysPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': SigningKeysResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-create-project-signing-key': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1CreateProjectSigningKeyPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': CreateSigningKeyBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': SigningKeyResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-legacy-signing-key': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetLegacySigningKeyPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': SigningKeyResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-create-legacy-signing-key': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1CreateLegacySigningKeyPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': SigningKeyResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-project-signing-key': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetProjectSigningKeyPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': SigningKeyResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-remove-project-signing-key': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1RemoveProjectSigningKeyPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': SigningKeyResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-project-signing-key': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateProjectSigningKeyPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': UpdateSigningKeyBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': SigningKeyResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-list-all-sso-provider': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListAllSsoProviderPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': ListProvidersResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-create-a-sso-provider': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1CreateASsoProviderPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': CreateProviderBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': CreateProviderResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-a-sso-provider': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetASsoProviderPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': GetProviderResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-a-sso-provider': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateASsoProviderPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': UpdateProviderBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': UpdateProviderResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-delete-a-sso-provider': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DeleteASsoProviderPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': DeleteProviderResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-list-project-tpa-integrations': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListProjectTpaIntegrationsPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1ListProjectTpaIntegrations200ApplicationJson
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-create-project-tpa-integration': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1CreateProjectTpaIntegrationPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': CreateThirdPartyAuthBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': ThirdPartyAuth_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-project-tpa-integration': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetProjectTpaIntegrationPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': ThirdPartyAuth_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-delete-project-tpa-integration': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DeleteProjectTpaIntegrationPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': ThirdPartyAuth_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-project-pgbouncer-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetProjectPgbouncerConfigPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1PgbouncerConfigResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-pooler-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetPoolerConfigPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1GetPoolerConfig200ApplicationJson
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-pooler-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdatePoolerConfigPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': UpdateSupavisorConfigBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': UpdateSupavisorConfigResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-postgres-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetPostgresConfigPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PostgresConfigResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-postgres-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdatePostgresConfigPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': UpdatePostgresConfigBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PostgresConfigResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-patch-postgres-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1PatchPostgresConfigPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': UpdatePostgresConfigBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PostgresConfigResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-database-disk': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetDatabaseDiskPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': DiskResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-modify-database-disk': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ModifyDatabaseDiskPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': DiskRequestBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-project-disk-autoscale-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetProjectDiskAutoscaleConfigPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': DiskAutoscaleConfig_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-disk-utilization': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetDiskUtilizationPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': DiskUtilMetricsResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-realtime-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetRealtimeConfigPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': RealtimeConfigResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-realtime-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateRealtimeConfigPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': UpdateRealtimeConfigBody
-      }
-    }
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-shutdown-realtime': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ShutdownRealtimePath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-storage-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetStorageConfigPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': StorageConfigResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-storage-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateStorageConfigPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': UpdateStorageConfigBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-hostname-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetHostnameConfigPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': UpdateCustomHostnameResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-Delete hostname config': {
-    parameters: {
-      query?: V1DeleteHostnameConfigQuery
-      header?: never
-      path: V1DeleteHostnameConfigPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-activate-custom-hostname': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ActivateCustomHostnamePath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': UpdateCustomHostnameResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-hostname-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateHostnameConfigPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': UpdateCustomHostnameBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': UpdateCustomHostnameResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-verify-dns-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1VerifyDnsConfigPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': UpdateCustomHostnameResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-list-all-backups': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListAllBackupsPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1BackupsResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-restore-physical-backup': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1RestorePhysicalBackupPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1RestoreBackupBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-restore-pitr-backup': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1RestorePitrBackupPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1RestorePitrBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-restore-point': {
-    parameters: {
-      query?: V1GetRestorePointQuery
-      header?: never
-      path: V1GetRestorePointPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1RestorePointResponse
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-create-restore-point': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1CreateRestorePointPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1RestorePointPostBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1RestorePointResponse
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-backup-schedule': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetBackupSchedulePath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1BackupScheduleResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-backup-schedule': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateBackupSchedulePath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1UpdateBackupScheduleBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1BackupScheduleResponse_Output
-        }
-      }
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-undo': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UndoPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1UndoBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-database-metadata': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetDatabaseMetadataPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': GetProjectDbMetadataResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-jit-access': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetJitAccessPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': JitAccessResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-jit-access': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateJitAccessPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': UpdateJitAccessBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': JitAccessResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-authorize-jit-access': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1AuthorizeJitAccessPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': AuthorizeJitAccessBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': JitAuthorizeAccessResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-invite-external-jit-access': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1InviteExternalJitAccessPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': InviteExternalUserJitAccessBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': InviteExternalUserJitResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-accept-invite-external-jit-access': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1AcceptInviteExternalJitAccessPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': AcceptInviteExternalUserJitAccessBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': JitAccessResponse_Output
-        }
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-delete-invite-external-jit-access': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DeleteInviteExternalJitAccessPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-list-jit-access': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListJitAccessPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': JitListAccessResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-delete-jit-access': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DeleteJitAccessPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-list-migration-history': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListMigrationHistoryPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1ListMigrationsResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-upsert-a-migration': {
-    parameters: {
-      query?: never
-      header?: V1UpsertAMigrationHeader
-      path: V1UpsertAMigrationPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1UpsertMigrationBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-apply-a-migration': {
-    parameters: {
-      query?: never
-      header?: V1ApplyAMigrationHeader
-      path: V1ApplyAMigrationPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1CreateMigrationBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-rollback-migrations': {
-    parameters: {
-      query: V1RollbackMigrationsQuery
-      header?: never
-      path: V1RollbackMigrationsPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-a-migration': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetAMigrationPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1GetMigrationResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-patch-a-migration': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1PatchAMigrationPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1PatchMigrationBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-database-openapi': {
-    parameters: {
-      query?: V1GetDatabaseOpenapiQuery
-      header?: never
-      path: V1GetDatabaseOpenapiPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1GetDatabaseOpenapi200ApplicationJson
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-update-database-password': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateDatabasePasswordPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1UpdatePasswordBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1UpdatePasswordResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-run-a-query': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1RunAQueryPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1RunQueryBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-read-only-query': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ReadOnlyQueryPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': V1ReadOnlyQueryBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-enable-database-webhook': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1EnableDatabaseWebhookPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-list-all-functions': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListAllFunctionsPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1ListAllFunctions200ApplicationJson
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-bulk-update-functions': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1BulkUpdateFunctionsPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': BulkUpdateFunctionBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': BulkUpdateFunctionResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 410: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
   /** @deprecated */
-  'v1-create-a-function': {
-    parameters: {
-      query?: V1CreateAFunctionQuery
-      header?: never
-      path: V1CreateAFunctionPath
-      cookie?: never
+  readonly 'v1-scrape-project-metrics-legacy': {
+    readonly parameters: {
+      readonly query?: V1ScrapeProjectMetricsLegacyQuery
+      readonly header?: never
+      readonly path: V1ScrapeProjectMetricsLegacyPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V1CreateFunctionBody
-        'application/vnd.denoland.eszip': V1CreateAFunctionRequestApplicationVndDenolandEszip
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': FunctionResponse_Output
+        readonly content: {
+          readonly 'application/openmetrics-text': V1ScrapeProjectMetricsLegacy200ApplicationOpenmetricsText
+          readonly 'text/plain': V1ScrapeProjectMetricsLegacy200TextPlain
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-    }
-  }
-  'v1-delete-all-functions': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DeleteAllFunctionsPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-deploy-a-function': {
-    parameters: {
-      query?: V1DeployAFunctionQuery
-      header?: never
-      path: V1DeployAFunctionPath
-      cookie?: never
+  readonly 'v1-get-project-usage-api-count': {
+    readonly parameters: {
+      readonly query?: V1GetProjectUsageApiCountQuery
+      readonly header?: never
+      readonly path: V1GetProjectUsageApiCountPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'multipart/form-data': FunctionDeployBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': DeployFunctionResponse_Output
+        readonly content: {
+          readonly 'application/json': V1GetUsageApiCountResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-get-a-function': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetAFunctionPath
-      cookie?: never
+  readonly 'v1-get-project-usage-request-count': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetProjectUsageRequestCountPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': FunctionSlugResponse_Output
+        readonly content: {
+          readonly 'application/json': V1GetUsageApiRequestsCountResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-    }
-  }
-  'v1-delete-a-function': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DeleteAFunctionPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-update-a-function': {
-    parameters: {
-      query?: V1UpdateAFunctionQuery
-      header?: never
-      path: V1UpdateAFunctionPath
-      cookie?: never
+  readonly 'v1-scrape-project-metrics': {
+    readonly parameters: {
+      readonly query?: V1ScrapeProjectMetricsQuery
+      readonly header?: never
+      readonly path: V1ScrapeProjectMetricsPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V1UpdateFunctionBodyJson
-        'application/vnd.denoland.eszip': V1UpdateFunctionBodyEszip
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': FunctionSlugResponse_Output
+        readonly content: {
+          readonly 'application/openmetrics-text': V1ScrapeProjectMetrics200ApplicationOpenmetricsText
+          readonly 'text/plain': V1ScrapeProjectMetrics200TextPlain
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-    }
-  }
-  'v1-get-a-function-body': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetAFunctionBodyPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': StreamableFile
-        }
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-get-services-health': {
-    parameters: {
-      query: V1GetServicesHealthQuery
-      header?: never
-      path: V1GetServicesHealthPath
-      cookie?: never
+  readonly 'v1-get-project-api-keys': {
+    readonly parameters: {
+      readonly query?: V1GetProjectApiKeysQuery
+      readonly header?: never
+      readonly path: V1GetProjectApiKeysPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1GetServicesHealth200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V1GetProjectApiKeys200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-get-jit-access-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetJitAccessConfigPath
-      cookie?: never
+  readonly 'v1-create-project-api-key': {
+    readonly parameters: {
+      readonly query?: V1CreateProjectApiKeyQuery
+      readonly header?: never
+      readonly path: V1CreateProjectApiKeyPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1GetJitAccessConfig200ApplicationJson
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': CreateApiKeyBody
       }
     }
-  }
-  'v1-update-jit-access-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateJitAccessConfigPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': JitAccessRequestRequest
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1UpdateJitAccessConfig200ApplicationJson
+        readonly content: {
+          readonly 'application/json': ApiKeyResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-delete-network-bans': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DeleteNetworkBansPath
-      cookie?: never
+  readonly 'v1-get-project-legacy-api-keys': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetProjectLegacyApiKeysPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': RemoveNetworkBanRequest
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
+        readonly content: {
+          readonly 'application/json': LegacyApiKeysResponse_Output
         }
-        content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-list-all-network-bans': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListAllNetworkBansPath
-      cookie?: never
+  readonly 'v1-update-project-legacy-api-keys': {
+    readonly parameters: {
+      readonly query: V1UpdateProjectLegacyApiKeysQuery
+      readonly header?: never
+      readonly path: V1UpdateProjectLegacyApiKeysPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': NetworkBanResponse_Output
+        readonly content: {
+          readonly 'application/json': LegacyApiKeysResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-list-all-network-bans-enriched': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListAllNetworkBansEnrichedPath
-      cookie?: never
+  readonly 'v1-get-project-api-key': {
+    readonly parameters: {
+      readonly query?: V1GetProjectApiKeyQuery
+      readonly header?: never
+      readonly path: V1GetProjectApiKeyPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': NetworkBanResponseEnriched_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-get-network-restrictions': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetNetworkRestrictionsPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': NetworkRestrictionsResponse_Output
+        readonly content: {
+          readonly 'application/json': ApiKeyResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-patch-network-restrictions': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1PatchNetworkRestrictionsPath
-      cookie?: never
+  readonly 'v1-delete-project-api-key': {
+    readonly parameters: {
+      readonly query?: V1DeleteProjectApiKeyQuery
+      readonly header?: never
+      readonly path: V1DeleteProjectApiKeyPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': NetworkRestrictionsPatchRequest
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': NetworkRestrictionsV2Response_Output
+        readonly content: {
+          readonly 'application/json': ApiKeyResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-update-network-restrictions': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateNetworkRestrictionsPath
-      cookie?: never
+  readonly 'v1-update-project-api-key': {
+    readonly parameters: {
+      readonly query?: V1UpdateProjectApiKeyQuery
+      readonly header?: never
+      readonly path: V1UpdateProjectApiKeyPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': NetworkRestrictionsRequest
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': NetworkRestrictionsResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdateApiKeyBody
       }
     }
-  }
-  'v1-review-network-restrictions': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ReviewNetworkRestrictionsPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': NetworkRestrictionsReviewRequest
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': NetworkRestrictionsResponse_Output
+        readonly content: {
+          readonly 'application/json': ApiKeyResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
     }
   }
-  'v1-exchange-project-token': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ExchangeProjectTokenPath
-      cookie?: never
+  readonly 'v1-list-project-addons': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListProjectAddonsPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/x-www-form-urlencoded': ProjectOAuthTokenBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ProjectOAuthTokenResponse_Output
+        readonly content: {
+          readonly 'application/json': ListProjectAddonsResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-    }
-  }
-  'v1-pause-a-project': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1PauseAProjectPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-get-pgsodium-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetPgsodiumConfigPath
-      cookie?: never
+  readonly 'v1-apply-project-addon': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ApplyProjectAddonPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PgsodiumConfigResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': ApplyProjectAddonBody
       }
     }
-  }
-  'v1-update-pgsodium-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdatePgsodiumConfigPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': UpdatePgsodiumConfigBody
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': PgsodiumConfigResponse_Output
-        }
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-get-postgrest-service-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetPostgrestServiceConfigPath
-      cookie?: never
+  readonly 'v1-remove-project-addon': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1RemoveProjectAddonPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': PostgrestConfigWithJWTSecretResponse_Output
-        }
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-update-postgrest-service-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdatePostgrestServiceConfigPath
-      cookie?: never
+  readonly 'v1-list-all-branches': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListAllBranchesPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V1UpdatePostgrestConfigBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1PostgrestConfigResponse_Output
+        readonly content: {
+          readonly 'application/json': V1ListAllBranches200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-remove-a-read-replica': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1RemoveAReadReplicaPath
-      cookie?: never
+  readonly 'v1-create-a-branch': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1CreateABranchPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': RemoveReadReplicaBody
-      }
-    }
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': CreateBranchBody
       }
     }
-  }
-  'v1-setup-a-read-replica': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1SetupAReadReplicaPath
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': SetUpReadReplicaBody
-      }
-    }
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
+        readonly content: {
+          readonly 'application/json': BranchResponse_Output
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
     }
   }
-  'v1-get-readonly-mode-status': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetReadonlyModeStatusPath
-      cookie?: never
+  readonly 'v1-disable-preview-branching': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DisablePreviewBranchingPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ReadOnlyStatusResponse_Output
-        }
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-disable-readonly-mode-temporarily': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DisableReadonlyModeTemporarilyPath
-      cookie?: never
+  readonly 'v1-get-a-branch': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetABranchPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content: {
+          readonly 'application/json': BranchResponse_Output
+        }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-    }
-  }
-  'v1-restart-a-project': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1RestartAProjectPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-list-available-restore-versions': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListAvailableRestoreVersionsPath
-      cookie?: never
+  readonly 'v1-get-project-claim-token': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetProjectClaimTokenPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': GetProjectAvailableRestoreVersionsResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-restore-a-project': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1RestoreAProjectPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      402: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': PlanGateErrorBody
+        readonly content: {
+          readonly 'application/json': ProjectClaimTokenResponse_Output
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
     }
   }
-  'v1-cancel-a-project-restoration': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1CancelAProjectRestorationPath
-      cookie?: never
+  readonly 'v1-create-project-claim-token': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1CreateProjectClaimTokenPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-list-all-secrets': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListAllSecretsPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': V1ListAllSecrets200ApplicationJson
+        readonly content: {
+          readonly 'application/json': CreateProjectClaimTokenResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-bulk-create-secrets': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1BulkCreateSecretsPath
-      cookie?: never
+  readonly 'v1-delete-project-claim-token': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DeleteProjectClaimTokenPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': CreateSecretBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-bulk-delete-secrets': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1BulkDeleteSecretsPath
-      cookie?: never
+  readonly 'v1-create-login-role': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1CreateLoginRolePath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': DeleteSecretsBody
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': CreateRoleBody
       }
     }
-  }
-  'v1-get-ssl-enforcement-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetSslEnforcementConfigPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': SslEnforcementResponse_Output
+        readonly content: {
+          readonly 'application/json': CreateRoleResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-update-ssl-enforcement-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpdateSslEnforcementConfigPath
-      cookie?: never
+  readonly 'v1-delete-login-roles': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DeleteLoginRolesPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': SslEnforcementRequest
-      }
-    }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': SslEnforcementResponse_Output
+        readonly content: {
+          readonly 'application/json': DeleteRolesResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-list-all-buckets': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ListAllBucketsPath
-      cookie?: never
+  readonly 'v1-get-auth-service-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetAuthServiceConfigPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V1ListAllBuckets200ApplicationJson
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-    }
-  }
-  'v1-generate-typescript-types': {
-    parameters: {
-      query?: V1GenerateTypescriptTypesQuery
-      header?: never
-      path: V1GenerateTypescriptTypesPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': TypescriptResponse_Output
+        readonly content: {
+          readonly 'application/json': AuthConfigResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-upgrade-postgres-version': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1UpgradePostgresVersionPath
-      cookie?: never
+  readonly 'v1-update-auth-service-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateAuthServiceConfigPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': UpgradeDatabaseBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': ProjectUpgradeInitiateResponse_Output
-        }
-      }
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdateAuthConfigBody
       }
     }
-  }
-  'v1-get-postgres-upgrade-eligibility': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetPostgresUpgradeEligibilityPath
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ProjectUpgradeEligibilityResponse_Output
+        readonly content: {
+          readonly 'application/json': AuthConfigResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
     }
   }
-  'v1-get-postgres-upgrade-status': {
-    parameters: {
-      query?: V1GetPostgresUpgradeStatusQuery
-      header?: never
-      path: V1GetPostgresUpgradeStatusPath
-      cookie?: never
+  readonly 'v1-get-project-signing-keys': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetProjectSigningKeysPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': DatabaseUpgradeStatusResponse_Output
+        readonly content: {
+          readonly 'application/json': SigningKeysResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-get-vanity-subdomain-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetVanitySubdomainConfigPath
-      cookie?: never
+  readonly 'v1-create-project-signing-key': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1CreateProjectSigningKeyPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': CreateSigningKeyBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': VanitySubdomainConfigResponse_Output
+        readonly content: {
+          readonly 'application/json': SigningKeyResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-deactivate-vanity-subdomain-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1DeactivateVanitySubdomainConfigPath
-      cookie?: never
+  readonly 'v1-get-legacy-signing-key': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetLegacySigningKeyPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content: {
+          readonly 'application/json': SigningKeyResponse_Output
+        }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-activate-vanity-subdomain-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1ActivateVanitySubdomainConfigPath
-      cookie?: never
+  readonly 'v1-create-legacy-signing-key': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1CreateLegacySigningKeyPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': VanitySubdomainBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ActivateVanitySubdomainResponse_Output
+        readonly content: {
+          readonly 'application/json': SigningKeyResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-check-vanity-subdomain-availability': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1CheckVanitySubdomainAvailabilityPath
-      cookie?: never
+  readonly 'v1-get-project-signing-key': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetProjectSigningKeyPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': VanitySubdomainBody
-      }
-    }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': SubdomainAvailabilityResponse_Output
+        readonly content: {
+          readonly 'application/json': SigningKeyResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': PlanGateErrorBody
-        }
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-list-all-snippets': {
-    parameters: {
-      query?: V1ListAllSnippetsQuery
-      header?: never
-      path?: never
-      cookie?: never
+  readonly 'v1-remove-project-signing-key': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1RemoveProjectSigningKeyPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': SnippetList_Output
+        readonly content: {
+          readonly 'application/json': SigningKeyResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
-      }
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
+        readonly content?: never
       }
     }
   }
-  'v1-get-a-snippet': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V1GetASnippetPath
-      cookie?: never
+  readonly 'v1-update-project-signing-key': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateProjectSigningKeyPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdateSigningKeyBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': SnippetResponse_Output
+        readonly content: {
+          readonly 'application/json': SigningKeyResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+    }
+  }
+  readonly 'v1-list-all-sso-provider': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListAllSsoProviderPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content: {
+          readonly 'application/json': ListProvidersResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-create-a-sso-provider': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1CreateASsoProviderPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': CreateProviderBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': CreateProviderResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-a-sso-provider': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetASsoProviderPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': GetProviderResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-a-sso-provider': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateASsoProviderPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdateProviderBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': UpdateProviderResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-delete-a-sso-provider': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DeleteASsoProviderPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': DeleteProviderResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-list-project-tpa-integrations': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListProjectTpaIntegrationsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1ListProjectTpaIntegrations200ApplicationJson
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-create-project-tpa-integration': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1CreateProjectTpaIntegrationPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': CreateThirdPartyAuthBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': ThirdPartyAuth_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-project-tpa-integration': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetProjectTpaIntegrationPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': ThirdPartyAuth_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-delete-project-tpa-integration': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DeleteProjectTpaIntegrationPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': ThirdPartyAuth_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-project-pgbouncer-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetProjectPgbouncerConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1PgbouncerConfigResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-pooler-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetPoolerConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1GetPoolerConfig200ApplicationJson
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-pooler-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdatePoolerConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdateSupavisorConfigBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': UpdateSupavisorConfigResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-postgres-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetPostgresConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PostgresConfigResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-postgres-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdatePostgresConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdatePostgresConfigBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PostgresConfigResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-patch-postgres-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1PatchPostgresConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdatePostgresConfigBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PostgresConfigResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-database-disk': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetDatabaseDiskPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': DiskResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-modify-database-disk': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ModifyDatabaseDiskPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': DiskRequestBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-project-disk-autoscale-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetProjectDiskAutoscaleConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': DiskAutoscaleConfig_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-disk-utilization': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetDiskUtilizationPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': DiskUtilMetricsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-realtime-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetRealtimeConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': RealtimeConfigResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-realtime-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateRealtimeConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdateRealtimeConfigBody
+      }
+    }
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-shutdown-realtime': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ShutdownRealtimePath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-storage-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetStorageConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': StorageConfigResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-storage-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateStorageConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdateStorageConfigBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-hostname-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetHostnameConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': UpdateCustomHostnameResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-Delete hostname config': {
+    readonly parameters: {
+      readonly query?: V1DeleteHostnameConfigQuery
+      readonly header?: never
+      readonly path: V1DeleteHostnameConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-activate-custom-hostname': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ActivateCustomHostnamePath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': UpdateCustomHostnameResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-hostname-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateHostnameConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdateCustomHostnameBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': UpdateCustomHostnameResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-verify-dns-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1VerifyDnsConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': UpdateCustomHostnameResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-list-all-backups': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListAllBackupsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1BackupsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-restore-physical-backup': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1RestorePhysicalBackupPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1RestoreBackupBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-restore-pitr-backup': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1RestorePitrBackupPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1RestorePitrBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-restore-point': {
+    readonly parameters: {
+      readonly query?: V1GetRestorePointQuery
+      readonly header?: never
+      readonly path: V1GetRestorePointPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1RestorePointResponse
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-create-restore-point': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1CreateRestorePointPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1RestorePointPostBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1RestorePointResponse
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-backup-schedule': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetBackupSchedulePath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1BackupScheduleResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-backup-schedule': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateBackupSchedulePath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1UpdateBackupScheduleBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1BackupScheduleResponse_Output
+        }
+      }
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-undo': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UndoPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1UndoBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-database-metadata': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetDatabaseMetadataPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': GetProjectDbMetadataResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-jit-access': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetJitAccessPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': JitAccessResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-jit-access': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateJitAccessPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdateJitAccessBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': JitAccessResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-authorize-jit-access': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1AuthorizeJitAccessPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': AuthorizeJitAccessBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': JitAuthorizeAccessResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-invite-external-jit-access': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1InviteExternalJitAccessPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': InviteExternalUserJitAccessBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': InviteExternalUserJitResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-accept-invite-external-jit-access': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1AcceptInviteExternalJitAccessPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': AcceptInviteExternalUserJitAccessBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': JitAccessResponse_Output
+        }
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-delete-invite-external-jit-access': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DeleteInviteExternalJitAccessPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-list-jit-access': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListJitAccessPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': JitListAccessResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-delete-jit-access': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DeleteJitAccessPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-list-migration-history': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListMigrationHistoryPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1ListMigrationsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-upsert-a-migration': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: V1UpsertAMigrationHeader
+      readonly path: V1UpsertAMigrationPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1UpsertMigrationBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-apply-a-migration': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: V1ApplyAMigrationHeader
+      readonly path: V1ApplyAMigrationPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1CreateMigrationBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-rollback-migrations': {
+    readonly parameters: {
+      readonly query: V1RollbackMigrationsQuery
+      readonly header?: never
+      readonly path: V1RollbackMigrationsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-a-migration': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetAMigrationPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1GetMigrationResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-patch-a-migration': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1PatchAMigrationPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1PatchMigrationBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-database-openapi': {
+    readonly parameters: {
+      readonly query?: V1GetDatabaseOpenapiQuery
+      readonly header?: never
+      readonly path: V1GetDatabaseOpenapiPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1GetDatabaseOpenapi200ApplicationJson
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-database-password': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateDatabasePasswordPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1UpdatePasswordBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1UpdatePasswordResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-run-a-query': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1RunAQueryPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1RunQueryBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-read-only-query': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ReadOnlyQueryPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1ReadOnlyQueryBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-enable-database-webhook': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1EnableDatabaseWebhookPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-list-all-functions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListAllFunctionsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1ListAllFunctions200ApplicationJson
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-bulk-update-functions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1BulkUpdateFunctionsPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': BulkUpdateFunctionBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': BulkUpdateFunctionResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  /** @deprecated */
+  readonly 'v1-create-a-function': {
+    readonly parameters: {
+      readonly query?: V1CreateAFunctionQuery
+      readonly header?: never
+      readonly path: V1CreateAFunctionPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1CreateFunctionBody
+        readonly 'application/vnd.denoland.eszip': V1CreateAFunctionRequestApplicationVndDenolandEszip
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': FunctionResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-delete-all-functions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DeleteAllFunctionsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-deploy-a-function': {
+    readonly parameters: {
+      readonly query?: V1DeployAFunctionQuery
+      readonly header?: never
+      readonly path: V1DeployAFunctionPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'multipart/form-data': FunctionDeployBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': DeployFunctionResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-a-function': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetAFunctionPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': FunctionSlugResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-delete-a-function': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DeleteAFunctionPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-a-function': {
+    readonly parameters: {
+      readonly query?: V1UpdateAFunctionQuery
+      readonly header?: never
+      readonly path: V1UpdateAFunctionPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1UpdateFunctionBodyJson
+        readonly 'application/vnd.denoland.eszip': V1UpdateFunctionBodyEszip
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': FunctionSlugResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-a-function-body': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetAFunctionBodyPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': StreamableFile
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-services-health': {
+    readonly parameters: {
+      readonly query: V1GetServicesHealthQuery
+      readonly header?: never
+      readonly path: V1GetServicesHealthPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1GetServicesHealth200ApplicationJson
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-jit-access-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetJitAccessConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1GetJitAccessConfig200ApplicationJson
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-jit-access-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateJitAccessConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': JitAccessRequestRequest
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1UpdateJitAccessConfig200ApplicationJson
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-delete-network-bans': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DeleteNetworkBansPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': RemoveNetworkBanRequest
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-list-all-network-bans': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListAllNetworkBansPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': NetworkBanResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-list-all-network-bans-enriched': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListAllNetworkBansEnrichedPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': NetworkBanResponseEnriched_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-network-restrictions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetNetworkRestrictionsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': NetworkRestrictionsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-patch-network-restrictions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1PatchNetworkRestrictionsPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': NetworkRestrictionsPatchRequest
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': NetworkRestrictionsV2Response_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-network-restrictions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateNetworkRestrictionsPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': NetworkRestrictionsRequest
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': NetworkRestrictionsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-review-network-restrictions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ReviewNetworkRestrictionsPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': NetworkRestrictionsReviewRequest
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': NetworkRestrictionsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-exchange-project-token': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ExchangeProjectTokenPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/x-www-form-urlencoded': ProjectOAuthTokenBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': ProjectOAuthTokenResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-pause-a-project': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1PauseAProjectPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-pgsodium-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetPgsodiumConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PgsodiumConfigResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-pgsodium-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdatePgsodiumConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdatePgsodiumConfigBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PgsodiumConfigResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-postgrest-service-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetPostgrestServiceConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PostgrestConfigWithJWTSecretResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-postgrest-service-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdatePostgrestServiceConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V1UpdatePostgrestConfigBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1PostgrestConfigResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-remove-a-read-replica': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1RemoveAReadReplicaPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': RemoveReadReplicaBody
+      }
+    }
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-setup-a-read-replica': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1SetupAReadReplicaPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': SetUpReadReplicaBody
+      }
+    }
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-readonly-mode-status': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetReadonlyModeStatusPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': ReadOnlyStatusResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-disable-readonly-mode-temporarily': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DisableReadonlyModeTemporarilyPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-restart-a-project': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1RestartAProjectPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-list-available-restore-versions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListAvailableRestoreVersionsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': GetProjectAvailableRestoreVersionsResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-restore-a-project': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1RestoreAProjectPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-cancel-a-project-restoration': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1CancelAProjectRestorationPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-list-all-secrets': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListAllSecretsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1ListAllSecrets200ApplicationJson
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-bulk-create-secrets': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1BulkCreateSecretsPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': CreateSecretBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-bulk-delete-secrets': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1BulkDeleteSecretsPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': DeleteSecretsBody
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-ssl-enforcement-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetSslEnforcementConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': SslEnforcementResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-update-ssl-enforcement-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpdateSslEnforcementConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': SslEnforcementRequest
+      }
+    }
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': SslEnforcementResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-list-all-buckets': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ListAllBucketsPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': V1ListAllBuckets200ApplicationJson
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-generate-typescript-types': {
+    readonly parameters: {
+      readonly query?: V1GenerateTypescriptTypesQuery
+      readonly header?: never
+      readonly path: V1GenerateTypescriptTypesPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': TypescriptResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-upgrade-postgres-version': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1UpgradePostgresVersionPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpgradeDatabaseBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': ProjectUpgradeInitiateResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-postgres-upgrade-eligibility': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetPostgresUpgradeEligibilityPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': ProjectUpgradeEligibilityResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-postgres-upgrade-status': {
+    readonly parameters: {
+      readonly query?: V1GetPostgresUpgradeStatusQuery
+      readonly header?: never
+      readonly path: V1GetPostgresUpgradeStatusPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': DatabaseUpgradeStatusResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-vanity-subdomain-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetVanitySubdomainConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': VanitySubdomainConfigResponse_Output
+        }
+      }
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-deactivate-vanity-subdomain-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1DeactivateVanitySubdomainConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-activate-vanity-subdomain-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1ActivateVanitySubdomainConfigPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': VanitySubdomainBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': ActivateVanitySubdomainResponse_Output
+        }
+      }
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-check-vanity-subdomain-availability': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1CheckVanitySubdomainAvailabilityPath
+      readonly cookie?: never
+    }
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': VanitySubdomainBody
+      }
+    }
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': SubdomainAvailabilityResponse_Output
+        }
+      }
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': PlanGateErrorBody
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-list-all-snippets': {
+    readonly parameters: {
+      readonly query?: V1ListAllSnippetsQuery
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': SnippetList_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+    }
+  }
+  readonly 'v1-get-a-snippet': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V1GetASnippetPath
+      readonly cookie?: never
+    }
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content: {
+          readonly 'application/json': SnippetResponse_Output
+        }
+      }
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
+      }
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
+        }
+        readonly content?: never
       }
     }
   }

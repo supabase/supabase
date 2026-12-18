@@ -7074,6548 +7074,6548 @@ export type V2ProjectsRefWebhooksEndpointsIdTestPost500ApplicationJson = {
 }
 
 export interface paths {
-  '/v2/organizations/{slug}/billing/subscription': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-organization-billing-subscription']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/integrations/github/connections': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-organization-github-connections']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/maintenance/windows': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-organization-maintenance-windows']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/members': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-organization-members']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/members/invitations': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-organization-invitations']
-    put?: never
-    post: operations['v2-create-organization-invitations']
-    delete: operations['v2-delete-organization-invitations']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/members/{user_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete: operations['v2-remove-organization-members']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/members/{user_id}/roles': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v2-assign-organization-member-role']
-    trace?: never
-  }
-  '/v2/organizations/{slug}/projects': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-organization-projects']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/roles': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-organization-roles']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/usage/meters/{meter}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-organization-usage-meter']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/usage/meters/{meter}/top-projects': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-organization-usage-meter-top-projects']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/webhooks/deliveries/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-organizations-slug-webhooks-deliveries-id-get']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/webhooks/deliveries/{id}/retry': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-organizations-slug-webhooks-deliveries-id-retry-post']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/webhooks/endpoints': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-organizations-slug-webhooks-endpoints-get']
-    put?: never
-    post: operations['v2-organizations-slug-webhooks-endpoints-post']
-    delete: operations['v2-organizations-slug-webhooks-endpoints-delete']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/webhooks/endpoints/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-organizations-slug-webhooks-endpoints-id-get']
-    put?: never
-    post?: never
-    delete: operations['v2-organizations-slug-webhooks-endpoints-id-delete']
-    options?: never
-    head?: never
-    patch: operations['v2-organizations-slug-webhooks-endpoints-id-patch']
-    trace?: never
-  }
-  '/v2/organizations/{slug}/webhooks/endpoints/{id}/deliveries': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-organizations-slug-webhooks-endpoints-id-deliveries-get']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/organizations/{slug}/webhooks/endpoints/{id}/test': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-organizations-slug-webhooks-endpoints-id-test-post']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/advisors/run': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-run-project-advisors']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/analytics/log-drains': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-log-drains']
-    put?: never
-    post: operations['v2-create-log-drain']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/analytics/log-drains/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put: operations['v2-update-log-drain']
-    post?: never
-    delete: operations['v2-delete-log-drain']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/analytics/traces/{trace_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-trace']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/backups/download': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-download-project-backup']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/backups/downloadable-backups': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-project-get-downloadable-backups']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/branches': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-create-a-branch']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/compute': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-all-compute-instances']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/compute/{name}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-a-compute-instance']
-    put?: never
-    post?: never
-    delete: operations['v2-delete-a-compute-instance']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/compute/{name}/deploy': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-deploy-a-compute-instance']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/compute/{name}/uploads': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-create-compute-instance-upload']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/config': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-project-config']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/database/clone/cloneable-backups': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-projects-database-cloneable-backups']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/database/clone/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-projects-database-clone-status']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/environments/{environment}/deploy': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-deploy-environment']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/environments/{environment}/secrets': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-environment-secrets']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/environments/{environment}/secrets/{name}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put: operations['v2-set-environment-secret']
-    post?: never
-    delete: operations['v2-delete-environment-secret']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/environments/{environment}/variables': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-environment-variables']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/environments/{environment}/variables/{name}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put: operations['v2-set-environment-variable']
-    post?: never
-    delete: operations['v2-delete-environment-variable']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/functions': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete: operations['v2-delete-project-function']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/notebooks': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-notebooks']
-    put?: never
-    post: operations['v2-create-notebook']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/notebooks/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-notebook']
-    put?: never
-    post?: never
-    delete: operations['v2-delete-notebook']
-    options?: never
-    head?: never
-    patch: operations['v2-update-notebook']
-    trace?: never
-  }
-  '/v2/projects/{ref}/private-link/associations': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-private-link-associations']
-    put?: never
-    post: operations['v2-create-private-link-association']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/private-link/associations/aws-account/{aws_account_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete: operations['v2-delete-private-link-association']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/private-link/associations/aws-account/{aws_account_id}/database/{database_identifier}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete: operations['v2-delete-private-link-association-for-database']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/transfers': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-transfer-a-project']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/transfers/previews': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-preview-a-project-transfer']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete: operations['v2-disable-warehouse']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/capacity': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-warehouse-capacity']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/connection': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-warehouse-connection']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/enable': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-enable-warehouse']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/ingestion-stats': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-warehouse-ingestion-stats']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/query-stats': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-warehouse-query-stats']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/replication/add': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-add-warehouse-replication']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/replication/remove': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-remove-warehouse-replication']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/replication/restart': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-restart-warehouse-replication']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/replication/resync': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-resync-warehouse-replication']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/setups': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-create-warehouse-setup']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/setups/current': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-warehouse-setup']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-warehouse-status']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/storage-stats': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-warehouse-storage-stats']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/tables': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-list-warehouse-tables']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/tables/{table_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-warehouse-table']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/tables/{table_id}/layout': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-warehouse-table-layout']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['v2-update-warehouse-table-layout']
-    trace?: never
-  }
-  '/v2/projects/{ref}/warehouse/teardowns/current': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-warehouse-teardown']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/webhooks/deliveries/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-projects-ref-webhooks-deliveries-id-get']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/webhooks/deliveries/{id}/retry': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-projects-ref-webhooks-deliveries-id-retry-post']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/webhooks/endpoints': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-projects-ref-webhooks-endpoints-get']
-    put?: never
-    post: operations['v2-projects-ref-webhooks-endpoints-post']
-    delete: operations['v2-projects-ref-webhooks-endpoints-delete']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/webhooks/endpoints/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-projects-ref-webhooks-endpoints-id-get']
-    put?: never
-    post?: never
-    delete: operations['v2-projects-ref-webhooks-endpoints-id-delete']
-    options?: never
-    head?: never
-    patch: operations['v2-projects-ref-webhooks-endpoints-id-patch']
-    trace?: never
-  }
-  '/v2/projects/{ref}/webhooks/endpoints/{id}/deliveries': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-projects-ref-webhooks-endpoints-id-deliveries-get']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/projects/{ref}/webhooks/endpoints/{id}/test': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post: operations['v2-projects-ref-webhooks-endpoints-id-test-post']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v2/public/usage-meter-catalog': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['v2-get-usage-meter-catalog']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
+  readonly '/v2/organizations/{slug}/billing/subscription': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-organization-billing-subscription']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/integrations/github/connections': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-organization-github-connections']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/maintenance/windows': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-organization-maintenance-windows']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/members': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-organization-members']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/members/invitations': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-organization-invitations']
+    readonly put?: never
+    readonly post: operations['v2-create-organization-invitations']
+    readonly delete: operations['v2-delete-organization-invitations']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/members/{user_id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v2-remove-organization-members']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/members/{user_id}/roles': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v2-assign-organization-member-role']
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/projects': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-organization-projects']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/roles': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-organization-roles']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/usage/meters/{meter}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-organization-usage-meter']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/usage/meters/{meter}/top-projects': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-organization-usage-meter-top-projects']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/webhooks/deliveries/{id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-organizations-slug-webhooks-deliveries-id-get']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/webhooks/deliveries/{id}/retry': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-organizations-slug-webhooks-deliveries-id-retry-post']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/webhooks/endpoints': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-organizations-slug-webhooks-endpoints-get']
+    readonly put?: never
+    readonly post: operations['v2-organizations-slug-webhooks-endpoints-post']
+    readonly delete: operations['v2-organizations-slug-webhooks-endpoints-delete']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/webhooks/endpoints/{id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-organizations-slug-webhooks-endpoints-id-get']
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v2-organizations-slug-webhooks-endpoints-id-delete']
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v2-organizations-slug-webhooks-endpoints-id-patch']
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/webhooks/endpoints/{id}/deliveries': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-organizations-slug-webhooks-endpoints-id-deliveries-get']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/organizations/{slug}/webhooks/endpoints/{id}/test': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-organizations-slug-webhooks-endpoints-id-test-post']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/advisors/run': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-run-project-advisors']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/analytics/log-drains': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-log-drains']
+    readonly put?: never
+    readonly post: operations['v2-create-log-drain']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/analytics/log-drains/{id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put: operations['v2-update-log-drain']
+    readonly post?: never
+    readonly delete: operations['v2-delete-log-drain']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/analytics/traces/{trace_id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-trace']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/backups/download': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-download-project-backup']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/backups/downloadable-backups': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-project-get-downloadable-backups']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/branches': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-create-a-branch']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/compute': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-all-compute-instances']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/compute/{name}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-a-compute-instance']
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v2-delete-a-compute-instance']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/compute/{name}/deploy': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-deploy-a-compute-instance']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/compute/{name}/uploads': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-create-compute-instance-upload']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-project-config']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/database/clone/cloneable-backups': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-projects-database-cloneable-backups']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/database/clone/status': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-projects-database-clone-status']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/environments/{environment}/deploy': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-deploy-environment']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/environments/{environment}/secrets': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-environment-secrets']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/environments/{environment}/secrets/{name}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put: operations['v2-set-environment-secret']
+    readonly post?: never
+    readonly delete: operations['v2-delete-environment-secret']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/environments/{environment}/variables': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-environment-variables']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/environments/{environment}/variables/{name}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put: operations['v2-set-environment-variable']
+    readonly post?: never
+    readonly delete: operations['v2-delete-environment-variable']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/functions': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v2-delete-project-function']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/notebooks': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-notebooks']
+    readonly put?: never
+    readonly post: operations['v2-create-notebook']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/notebooks/{id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-notebook']
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v2-delete-notebook']
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v2-update-notebook']
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/private-link/associations': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-private-link-associations']
+    readonly put?: never
+    readonly post: operations['v2-create-private-link-association']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/private-link/associations/aws-account/{aws_account_id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v2-delete-private-link-association']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/private-link/associations/aws-account/{aws_account_id}/database/{database_identifier}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v2-delete-private-link-association-for-database']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/transfers': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-transfer-a-project']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/transfers/previews': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-preview-a-project-transfer']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v2-disable-warehouse']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/capacity': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-warehouse-capacity']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/connection': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-warehouse-connection']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/enable': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-enable-warehouse']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/ingestion-stats': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-warehouse-ingestion-stats']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/query-stats': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-warehouse-query-stats']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/replication/add': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-add-warehouse-replication']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/replication/remove': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-remove-warehouse-replication']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/replication/restart': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-restart-warehouse-replication']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/replication/resync': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-resync-warehouse-replication']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/setups': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-create-warehouse-setup']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/setups/current': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-warehouse-setup']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/status': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-warehouse-status']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/storage-stats': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-warehouse-storage-stats']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/tables': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-list-warehouse-tables']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/tables/{table_id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-warehouse-table']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/tables/{table_id}/layout': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-warehouse-table-layout']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v2-update-warehouse-table-layout']
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/warehouse/teardowns/current': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-warehouse-teardown']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/webhooks/deliveries/{id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-projects-ref-webhooks-deliveries-id-get']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/webhooks/deliveries/{id}/retry': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-projects-ref-webhooks-deliveries-id-retry-post']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/webhooks/endpoints': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-projects-ref-webhooks-endpoints-get']
+    readonly put?: never
+    readonly post: operations['v2-projects-ref-webhooks-endpoints-post']
+    readonly delete: operations['v2-projects-ref-webhooks-endpoints-delete']
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/webhooks/endpoints/{id}': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-projects-ref-webhooks-endpoints-id-get']
+    readonly put?: never
+    readonly post?: never
+    readonly delete: operations['v2-projects-ref-webhooks-endpoints-id-delete']
+    readonly options?: never
+    readonly head?: never
+    readonly patch: operations['v2-projects-ref-webhooks-endpoints-id-patch']
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/webhooks/endpoints/{id}/deliveries': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-projects-ref-webhooks-endpoints-id-deliveries-get']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/projects/{ref}/webhooks/endpoints/{id}/test': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get?: never
+    readonly put?: never
+    readonly post: operations['v2-projects-ref-webhooks-endpoints-id-test-post']
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
+  }
+  readonly '/v2/public/usage-meter-catalog': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
+    }
+    readonly get: operations['v2-get-usage-meter-catalog']
+    readonly put?: never
+    readonly post?: never
+    readonly delete?: never
+    readonly options?: never
+    readonly head?: never
+    readonly patch?: never
+    readonly trace?: never
   }
 }
 
 export type webhooks = Record<string, never>
 
 export interface components {
-  schemas: {
-    APIErrorObject: APIErrorObject
-    CloneStatusResponse_Output: CloneStatusResponse_Output
-    CloneableBackupsResponse_Output: CloneableBackupsResponse_Output
-    CreateLogDrainRequestOpenApi: CreateLogDrainRequestOpenApi
-    DownloadBackupBody: DownloadBackupBody
-    DownloadBackupResponse_Output: DownloadBackupResponse_Output
-    DownloadableBackupsResponse_Output: DownloadableBackupsResponse_Output
-    ErrorResponseBody: ErrorResponseBody
-    ListLogDrainsResponse_Output: ListLogDrainsResponse_Output
-    ListSpansResponse_Output: ListSpansResponse_Output
-    LogDrainResponse_Output: LogDrainResponse_Output
-    OrganizationMemberRoleResponse_Output: OrganizationMemberRoleResponse_Output
-    UpdateLogDrainRequestOpenApi: UpdateLogDrainRequestOpenApi
-    UsageMeterCatalogResponse_Output: UsageMeterCatalogResponse_Output
-    V2AssignOrganizationMemberRoleRequest: V2AssignOrganizationMemberRoleRequest
-    V2BranchResponse_Output: V2BranchResponse_Output
-    V2ComputeInstanceResponse_Output: V2ComputeInstanceResponse_Output
-    V2ComputeInstanceUploadResponse_Output: V2ComputeInstanceUploadResponse_Output
-    V2CreateBranchRequest: V2CreateBranchRequest
-    V2CreateInvitationsRequest: V2CreateInvitationsRequest
-    V2CreateInvitationsResponse_Output: V2CreateInvitationsResponse_Output
-    V2CreateNotebookRequest: V2CreateNotebookRequest
-    V2CreatePrivateLinkAssociationRequest: V2CreatePrivateLinkAssociationRequest
-    V2DeleteInvitationsRequest: V2DeleteInvitationsRequest
-    V2DeleteInvitationsResponse_Output: V2DeleteInvitationsResponse_Output
-    V2DeployComputeInstanceRequest: V2DeployComputeInstanceRequest
-    V2DeployEnvironmentResponse_Output: V2DeployEnvironmentResponse_Output
-    V2EnvironmentSecretResponse_Output: V2EnvironmentSecretResponse_Output
-    V2EnvironmentVariableResponse_Output: V2EnvironmentVariableResponse_Output
-    V2GetBillingSubscriptionResponse_Output: V2GetBillingSubscriptionResponse_Output
-    V2GetOrganizationUsageMeterResponse_Output: V2GetOrganizationUsageMeterResponse_Output
-    V2ListComputeInstancesResponse_Output: V2ListComputeInstancesResponse_Output
-    V2ListEnvironmentSecretsResponse_Output: V2ListEnvironmentSecretsResponse_Output
-    V2ListEnvironmentVariablesResponse_Output: V2ListEnvironmentVariablesResponse_Output
-    V2ListGitHubConnectionsResponse_Output: V2ListGitHubConnectionsResponse_Output
-    V2ListInvitationsResponse_Output: V2ListInvitationsResponse_Output
-    V2ListMaintenanceWindowsResponse_Output: V2ListMaintenanceWindowsResponse_Output
-    V2ListMembersResponse_Output: V2ListMembersResponse_Output
-    V2ListNotebooksResponse_Output: V2ListNotebooksResponse_Output
-    V2ListOrganizationUsageMeterTopProjectsResponse_Output: V2ListOrganizationUsageMeterTopProjectsResponse_Output
-    V2ListPrivateLinkAssociationsResponse_Output: V2ListPrivateLinkAssociationsResponse_Output
-    V2ListProjectsResponse_Output: V2ListProjectsResponse_Output
-    V2ListRolesResponse_Output: V2ListRolesResponse_Output
-    V2NotebookResponse_Output: V2NotebookResponse_Output
-    V2PreviewProjectTransferResponse_Output: V2PreviewProjectTransferResponse_Output
-    V2PrivateLinkAssociationResponse_Output: V2PrivateLinkAssociationResponse_Output
-    V2ProjectAdvisorsResponse_Output: V2ProjectAdvisorsResponse_Output
-    V2ProjectConfigResponse_Output: V2ProjectConfigResponse_Output
-    V2RunProjectAdvisorsBody: V2RunProjectAdvisorsBody
-    V2SetEnvironmentSecretRequest: V2SetEnvironmentSecretRequest
-    V2SetEnvironmentVariableRequest: V2SetEnvironmentVariableRequest
-    V2TransferProjectBody: V2TransferProjectBody
-    V2UpdateNotebookRequest: V2UpdateNotebookRequest
-    V2WarehouseCapacityResponse_Output: V2WarehouseCapacityResponse_Output
-    V2WarehouseConnectionResponse_Output: V2WarehouseConnectionResponse_Output
-    V2WarehouseContextResponse_Output: V2WarehouseContextResponse_Output
-    V2WarehouseEnableAcceptedResponse_Output: V2WarehouseEnableAcceptedResponse_Output
-    V2WarehouseEnableRequest: V2WarehouseEnableRequest
-    V2WarehouseIngestionStatsResponse_Output: V2WarehouseIngestionStatsResponse_Output
-    V2WarehouseQueryStatsResponse_Output: V2WarehouseQueryStatsResponse_Output
-    V2WarehouseReplicationRequest: V2WarehouseReplicationRequest
-    V2WarehouseReplicationResponse_Output: V2WarehouseReplicationResponse_Output
-    V2WarehouseRestartResponse_Output: V2WarehouseRestartResponse_Output
-    V2WarehouseResyncRequest: V2WarehouseResyncRequest
-    V2WarehouseResyncResponse_Output: V2WarehouseResyncResponse_Output
-    V2WarehouseSetupAcceptedResponse_Output: V2WarehouseSetupAcceptedResponse_Output
-    V2WarehouseSetupRequest: V2WarehouseSetupRequest
-    V2WarehouseSetupStatusResponse_Output: V2WarehouseSetupStatusResponse_Output
-    V2WarehouseStorageStatsResponse_Output: V2WarehouseStorageStatsResponse_Output
-    V2WarehouseTableLayoutResponse_Output: V2WarehouseTableLayoutResponse_Output
-    V2WarehouseTableLayoutUpdateRequest: V2WarehouseTableLayoutUpdateRequest
-    V2WarehouseTableResponse_Output: V2WarehouseTableResponse_Output
-    V2WarehouseTablesResponse_Output: V2WarehouseTablesResponse_Output
-    V2WarehouseTeardownResponse_Output: V2WarehouseTeardownResponse_Output
+  readonly schemas: {
+    readonly APIErrorObject: APIErrorObject
+    readonly CloneStatusResponse_Output: CloneStatusResponse_Output
+    readonly CloneableBackupsResponse_Output: CloneableBackupsResponse_Output
+    readonly CreateLogDrainRequestOpenApi: CreateLogDrainRequestOpenApi
+    readonly DownloadBackupBody: DownloadBackupBody
+    readonly DownloadBackupResponse_Output: DownloadBackupResponse_Output
+    readonly DownloadableBackupsResponse_Output: DownloadableBackupsResponse_Output
+    readonly ErrorResponseBody: ErrorResponseBody
+    readonly ListLogDrainsResponse_Output: ListLogDrainsResponse_Output
+    readonly ListSpansResponse_Output: ListSpansResponse_Output
+    readonly LogDrainResponse_Output: LogDrainResponse_Output
+    readonly OrganizationMemberRoleResponse_Output: OrganizationMemberRoleResponse_Output
+    readonly UpdateLogDrainRequestOpenApi: UpdateLogDrainRequestOpenApi
+    readonly UsageMeterCatalogResponse_Output: UsageMeterCatalogResponse_Output
+    readonly V2AssignOrganizationMemberRoleRequest: V2AssignOrganizationMemberRoleRequest
+    readonly V2BranchResponse_Output: V2BranchResponse_Output
+    readonly V2ComputeInstanceResponse_Output: V2ComputeInstanceResponse_Output
+    readonly V2ComputeInstanceUploadResponse_Output: V2ComputeInstanceUploadResponse_Output
+    readonly V2CreateBranchRequest: V2CreateBranchRequest
+    readonly V2CreateInvitationsRequest: V2CreateInvitationsRequest
+    readonly V2CreateInvitationsResponse_Output: V2CreateInvitationsResponse_Output
+    readonly V2CreateNotebookRequest: V2CreateNotebookRequest
+    readonly V2CreatePrivateLinkAssociationRequest: V2CreatePrivateLinkAssociationRequest
+    readonly V2DeleteInvitationsRequest: V2DeleteInvitationsRequest
+    readonly V2DeleteInvitationsResponse_Output: V2DeleteInvitationsResponse_Output
+    readonly V2DeployComputeInstanceRequest: V2DeployComputeInstanceRequest
+    readonly V2DeployEnvironmentResponse_Output: V2DeployEnvironmentResponse_Output
+    readonly V2EnvironmentSecretResponse_Output: V2EnvironmentSecretResponse_Output
+    readonly V2EnvironmentVariableResponse_Output: V2EnvironmentVariableResponse_Output
+    readonly V2GetBillingSubscriptionResponse_Output: V2GetBillingSubscriptionResponse_Output
+    readonly V2GetOrganizationUsageMeterResponse_Output: V2GetOrganizationUsageMeterResponse_Output
+    readonly V2ListComputeInstancesResponse_Output: V2ListComputeInstancesResponse_Output
+    readonly V2ListEnvironmentSecretsResponse_Output: V2ListEnvironmentSecretsResponse_Output
+    readonly V2ListEnvironmentVariablesResponse_Output: V2ListEnvironmentVariablesResponse_Output
+    readonly V2ListGitHubConnectionsResponse_Output: V2ListGitHubConnectionsResponse_Output
+    readonly V2ListInvitationsResponse_Output: V2ListInvitationsResponse_Output
+    readonly V2ListMaintenanceWindowsResponse_Output: V2ListMaintenanceWindowsResponse_Output
+    readonly V2ListMembersResponse_Output: V2ListMembersResponse_Output
+    readonly V2ListNotebooksResponse_Output: V2ListNotebooksResponse_Output
+    readonly V2ListOrganizationUsageMeterTopProjectsResponse_Output: V2ListOrganizationUsageMeterTopProjectsResponse_Output
+    readonly V2ListPrivateLinkAssociationsResponse_Output: V2ListPrivateLinkAssociationsResponse_Output
+    readonly V2ListProjectsResponse_Output: V2ListProjectsResponse_Output
+    readonly V2ListRolesResponse_Output: V2ListRolesResponse_Output
+    readonly V2NotebookResponse_Output: V2NotebookResponse_Output
+    readonly V2PreviewProjectTransferResponse_Output: V2PreviewProjectTransferResponse_Output
+    readonly V2PrivateLinkAssociationResponse_Output: V2PrivateLinkAssociationResponse_Output
+    readonly V2ProjectAdvisorsResponse_Output: V2ProjectAdvisorsResponse_Output
+    readonly V2ProjectConfigResponse_Output: V2ProjectConfigResponse_Output
+    readonly V2RunProjectAdvisorsBody: V2RunProjectAdvisorsBody
+    readonly V2SetEnvironmentSecretRequest: V2SetEnvironmentSecretRequest
+    readonly V2SetEnvironmentVariableRequest: V2SetEnvironmentVariableRequest
+    readonly V2TransferProjectBody: V2TransferProjectBody
+    readonly V2UpdateNotebookRequest: V2UpdateNotebookRequest
+    readonly V2WarehouseCapacityResponse_Output: V2WarehouseCapacityResponse_Output
+    readonly V2WarehouseConnectionResponse_Output: V2WarehouseConnectionResponse_Output
+    readonly V2WarehouseContextResponse_Output: V2WarehouseContextResponse_Output
+    readonly V2WarehouseEnableAcceptedResponse_Output: V2WarehouseEnableAcceptedResponse_Output
+    readonly V2WarehouseEnableRequest: V2WarehouseEnableRequest
+    readonly V2WarehouseIngestionStatsResponse_Output: V2WarehouseIngestionStatsResponse_Output
+    readonly V2WarehouseQueryStatsResponse_Output: V2WarehouseQueryStatsResponse_Output
+    readonly V2WarehouseReplicationRequest: V2WarehouseReplicationRequest
+    readonly V2WarehouseReplicationResponse_Output: V2WarehouseReplicationResponse_Output
+    readonly V2WarehouseRestartResponse_Output: V2WarehouseRestartResponse_Output
+    readonly V2WarehouseResyncRequest: V2WarehouseResyncRequest
+    readonly V2WarehouseResyncResponse_Output: V2WarehouseResyncResponse_Output
+    readonly V2WarehouseSetupAcceptedResponse_Output: V2WarehouseSetupAcceptedResponse_Output
+    readonly V2WarehouseSetupRequest: V2WarehouseSetupRequest
+    readonly V2WarehouseSetupStatusResponse_Output: V2WarehouseSetupStatusResponse_Output
+    readonly V2WarehouseStorageStatsResponse_Output: V2WarehouseStorageStatsResponse_Output
+    readonly V2WarehouseTableLayoutResponse_Output: V2WarehouseTableLayoutResponse_Output
+    readonly V2WarehouseTableLayoutUpdateRequest: V2WarehouseTableLayoutUpdateRequest
+    readonly V2WarehouseTableResponse_Output: V2WarehouseTableResponse_Output
+    readonly V2WarehouseTablesResponse_Output: V2WarehouseTablesResponse_Output
+    readonly V2WarehouseTeardownResponse_Output: V2WarehouseTeardownResponse_Output
   }
-  responses: never
-  parameters: never
-  requestBodies: never
-  headers: never
-  pathItems: never
+  readonly responses: never
+  readonly parameters: never
+  readonly requestBodies: never
+  readonly headers: never
+  readonly pathItems: never
 }
 
 export type $defs = Record<string, never>
 
 export interface operations {
-  'v2-get-organization-billing-subscription': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2GetOrganizationBillingSubscriptionPath
-      cookie?: never
+  readonly 'v2-get-organization-billing-subscription': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2GetOrganizationBillingSubscriptionPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2GetBillingSubscriptionResponse_Output
+        readonly content: {
+          readonly 'application/json': V2GetBillingSubscriptionResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-organization-github-connections': {
-    parameters: {
-      query?: V2ListOrganizationGithubConnectionsQuery
-      header?: never
-      path: V2ListOrganizationGithubConnectionsPath
-      cookie?: never
+  readonly 'v2-list-organization-github-connections': {
+    readonly parameters: {
+      readonly query?: V2ListOrganizationGithubConnectionsQuery
+      readonly header?: never
+      readonly path: V2ListOrganizationGithubConnectionsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ListGitHubConnectionsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ListGitHubConnectionsResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-organization-maintenance-windows': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ListOrganizationMaintenanceWindowsPath
-      cookie?: never
+  readonly 'v2-list-organization-maintenance-windows': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ListOrganizationMaintenanceWindowsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ListMaintenanceWindowsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ListMaintenanceWindowsResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-organization-members': {
-    parameters: {
-      query?: V2ListOrganizationMembersQuery
-      header?: never
-      path: V2ListOrganizationMembersPath
-      cookie?: never
+  readonly 'v2-list-organization-members': {
+    readonly parameters: {
+      readonly query?: V2ListOrganizationMembersQuery
+      readonly header?: never
+      readonly path: V2ListOrganizationMembersPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ListMembersResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ListMembersResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-organization-invitations': {
-    parameters: {
-      query?: V2ListOrganizationInvitationsQuery
-      header?: never
-      path: V2ListOrganizationInvitationsPath
-      cookie?: never
+  readonly 'v2-list-organization-invitations': {
+    readonly parameters: {
+      readonly query?: V2ListOrganizationInvitationsQuery
+      readonly header?: never
+      readonly path: V2ListOrganizationInvitationsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ListInvitationsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ListInvitationsResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-create-organization-invitations': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2CreateOrganizationInvitationsPath
-      cookie?: never
+  readonly 'v2-create-organization-invitations': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2CreateOrganizationInvitationsPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2CreateInvitationsRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2CreateInvitationsRequest
       }
     }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2CreateInvitationsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2CreateInvitationsResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-delete-organization-invitations': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2DeleteOrganizationInvitationsPath
-      cookie?: never
+  readonly 'v2-delete-organization-invitations': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2DeleteOrganizationInvitationsPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2DeleteInvitationsRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2DeleteInvitationsRequest
       }
     }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2DeleteInvitationsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2DeleteInvitationsResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-remove-organization-members': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2RemoveOrganizationMembersPath
-      cookie?: never
+  readonly 'v2-remove-organization-members': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2RemoveOrganizationMembersPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-assign-organization-member-role': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2AssignOrganizationMemberRolePath
-      cookie?: never
+  readonly 'v2-assign-organization-member-role': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2AssignOrganizationMemberRolePath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2AssignOrganizationMemberRoleRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2AssignOrganizationMemberRoleRequest
       }
     }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': OrganizationMemberRoleResponse_Output
+        readonly content: {
+          readonly 'application/json': OrganizationMemberRoleResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-organization-projects': {
-    parameters: {
-      query?: V2ListOrganizationProjectsQuery
-      header?: never
-      path: V2ListOrganizationProjectsPath
-      cookie?: never
+  readonly 'v2-list-organization-projects': {
+    readonly parameters: {
+      readonly query?: V2ListOrganizationProjectsQuery
+      readonly header?: never
+      readonly path: V2ListOrganizationProjectsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ListProjectsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ListProjectsResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-organization-roles': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ListOrganizationRolesPath
-      cookie?: never
+  readonly 'v2-list-organization-roles': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ListOrganizationRolesPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ListRolesResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ListRolesResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-organization-usage-meter': {
-    parameters: {
-      query: V2GetOrganizationUsageMeterQuery
-      header?: never
-      path: V2GetOrganizationUsageMeterPath
-      cookie?: never
+  readonly 'v2-get-organization-usage-meter': {
+    readonly parameters: {
+      readonly query: V2GetOrganizationUsageMeterQuery
+      readonly header?: never
+      readonly path: V2GetOrganizationUsageMeterPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2GetOrganizationUsageMeterResponse_Output
+        readonly content: {
+          readonly 'application/json': V2GetOrganizationUsageMeterResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-organization-usage-meter-top-projects': {
-    parameters: {
-      query: V2ListOrganizationUsageMeterTopProjectsQuery
-      header?: never
-      path: V2ListOrganizationUsageMeterTopProjectsPath
-      cookie?: never
+  readonly 'v2-list-organization-usage-meter-top-projects': {
+    readonly parameters: {
+      readonly query: V2ListOrganizationUsageMeterTopProjectsQuery
+      readonly header?: never
+      readonly path: V2ListOrganizationUsageMeterTopProjectsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ListOrganizationUsageMeterTopProjectsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ListOrganizationUsageMeterTopProjectsResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-organizations-slug-webhooks-deliveries-id-get': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2OrganizationsSlugWebhooksDeliveriesIdGetPath
-      cookie?: never
+  readonly 'v2-organizations-slug-webhooks-deliveries-id-get': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2OrganizationsSlugWebhooksDeliveriesIdGetPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdGet500ApplicationJson
         }
       }
     }
   }
-  'v2-organizations-slug-webhooks-deliveries-id-retry-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2OrganizationsSlugWebhooksDeliveriesIdRetryPostPath
-      cookie?: never
+  readonly 'v2-organizations-slug-webhooks-deliveries-id-retry-post': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2OrganizationsSlugWebhooksDeliveriesIdRetryPostPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost201ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost201ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksDeliveriesIdRetryPost500ApplicationJson
         }
       }
     }
   }
-  'v2-organizations-slug-webhooks-endpoints-get': {
-    parameters: {
-      query?: V2OrganizationsSlugWebhooksEndpointsGetQuery
-      header?: never
-      path: V2OrganizationsSlugWebhooksEndpointsGetPath
-      cookie?: never
+  readonly 'v2-organizations-slug-webhooks-endpoints-get': {
+    readonly parameters: {
+      readonly query?: V2OrganizationsSlugWebhooksEndpointsGetQuery
+      readonly header?: never
+      readonly path: V2OrganizationsSlugWebhooksEndpointsGetPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsGet200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsGet200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsGet401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsGet401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsGet403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsGet403ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsGet408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsGet408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsGet429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsGet429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsGet500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsGet500ApplicationJson
         }
       }
     }
   }
-  'v2-organizations-slug-webhooks-endpoints-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2OrganizationsSlugWebhooksEndpointsPostPath
-      cookie?: never
+  readonly 'v2-organizations-slug-webhooks-endpoints-post': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2OrganizationsSlugWebhooksEndpointsPostPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2OrganizationsSlugWebhooksEndpointsPostRequestApplicationJson
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsPostRequestApplicationJson
       }
     }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsPost201ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsPost201ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsPost401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsPost401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsPost403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsPost403ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsPost408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsPost408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsPost429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsPost429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsPost500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsPost500ApplicationJson
         }
       }
     }
   }
-  'v2-organizations-slug-webhooks-endpoints-delete': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2OrganizationsSlugWebhooksEndpointsDeletePath
-      cookie?: never
+  readonly 'v2-organizations-slug-webhooks-endpoints-delete': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2OrganizationsSlugWebhooksEndpointsDeletePath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsDelete200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsDelete200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsDelete401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsDelete401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsDelete403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsDelete403ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsDelete408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsDelete408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsDelete429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsDelete429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsDelete500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsDelete500ApplicationJson
         }
       }
     }
   }
-  'v2-organizations-slug-webhooks-endpoints-id-get': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2OrganizationsSlugWebhooksEndpointsIdGetPath
-      cookie?: never
+  readonly 'v2-organizations-slug-webhooks-endpoints-id-get': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2OrganizationsSlugWebhooksEndpointsIdGetPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdGet500ApplicationJson
         }
       }
     }
   }
-  'v2-organizations-slug-webhooks-endpoints-id-delete': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2OrganizationsSlugWebhooksEndpointsIdDeletePath
-      cookie?: never
+  readonly 'v2-organizations-slug-webhooks-endpoints-id-delete': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2OrganizationsSlugWebhooksEndpointsIdDeletePath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDelete500ApplicationJson
         }
       }
     }
   }
-  'v2-organizations-slug-webhooks-endpoints-id-patch': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2OrganizationsSlugWebhooksEndpointsIdPatchPath
-      cookie?: never
+  readonly 'v2-organizations-slug-webhooks-endpoints-id-patch': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2OrganizationsSlugWebhooksEndpointsIdPatchPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatchRequestApplicationJson
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatchRequestApplicationJson
       }
     }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdPatch500ApplicationJson
         }
       }
     }
   }
-  'v2-organizations-slug-webhooks-endpoints-id-deliveries-get': {
-    parameters: {
-      query?: V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGetQuery
-      header?: never
-      path: V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGetPath
-      cookie?: never
+  readonly 'v2-organizations-slug-webhooks-endpoints-id-deliveries-get': {
+    readonly parameters: {
+      readonly query?: V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGetQuery
+      readonly header?: never
+      readonly path: V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGetPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdDeliveriesGet500ApplicationJson
         }
       }
     }
   }
-  'v2-organizations-slug-webhooks-endpoints-id-test-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2OrganizationsSlugWebhooksEndpointsIdTestPostPath
-      cookie?: never
+  readonly 'v2-organizations-slug-webhooks-endpoints-id-test-post': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2OrganizationsSlugWebhooksEndpointsIdTestPostPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPostRequestApplicationJson
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPostRequestApplicationJson
       }
     }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost201ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost201ApplicationJson
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost400ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost400ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2OrganizationsSlugWebhooksEndpointsIdTestPost500ApplicationJson
         }
       }
     }
   }
-  'v2-run-project-advisors': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2RunProjectAdvisorsPath
-      cookie?: never
+  readonly 'v2-run-project-advisors': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2RunProjectAdvisorsPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2RunProjectAdvisorsBody
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2RunProjectAdvisorsBody
       }
     }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectAdvisorsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ProjectAdvisorsResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-log-drains': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ListLogDrainsPath
-      cookie?: never
+  readonly 'v2-list-log-drains': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ListLogDrainsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ListLogDrainsResponse_Output
+        readonly content: {
+          readonly 'application/json': ListLogDrainsResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-create-log-drain': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2CreateLogDrainPath
-      cookie?: never
+  readonly 'v2-create-log-drain': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2CreateLogDrainPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': CreateLogDrainRequestOpenApi
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': CreateLogDrainRequestOpenApi
       }
     }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': LogDrainResponse_Output
+        readonly content: {
+          readonly 'application/json': LogDrainResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-update-log-drain': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2UpdateLogDrainPath
-      cookie?: never
+  readonly 'v2-update-log-drain': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2UpdateLogDrainPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': UpdateLogDrainRequestOpenApi
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': UpdateLogDrainRequestOpenApi
       }
     }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': LogDrainResponse_Output
+        readonly content: {
+          readonly 'application/json': LogDrainResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-delete-log-drain': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2DeleteLogDrainPath
-      cookie?: never
+  readonly 'v2-delete-log-drain': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2DeleteLogDrainPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-trace': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2GetTracePath
-      cookie?: never
+  readonly 'v2-get-trace': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2GetTracePath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ListSpansResponse_Output
+        readonly content: {
+          readonly 'application/json': ListSpansResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-download-project-backup': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2DownloadProjectBackupPath
-      cookie?: never
+  readonly 'v2-download-project-backup': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2DownloadProjectBackupPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': DownloadBackupBody
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': DownloadBackupBody
       }
     }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': DownloadBackupResponse_Output
+        readonly content: {
+          readonly 'application/json': DownloadBackupResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-project-get-downloadable-backups': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ProjectGetDownloadableBackupsPath
-      cookie?: never
+  readonly 'v2-project-get-downloadable-backups': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ProjectGetDownloadableBackupsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': DownloadableBackupsResponse_Output
+        readonly content: {
+          readonly 'application/json': DownloadableBackupsResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-create-a-branch': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2CreateABranchPath
-      cookie?: never
+  readonly 'v2-create-a-branch': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2CreateABranchPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2CreateBranchRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2CreateBranchRequest
       }
     }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2BranchResponse_Output
+        readonly content: {
+          readonly 'application/json': V2BranchResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-all-compute-instances': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ListAllComputeInstancesPath
-      cookie?: never
+  readonly 'v2-list-all-compute-instances': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ListAllComputeInstancesPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ListComputeInstancesResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ListComputeInstancesResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-a-compute-instance': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2GetAComputeInstancePath
-      cookie?: never
+  readonly 'v2-get-a-compute-instance': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2GetAComputeInstancePath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ComputeInstanceResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ComputeInstanceResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-delete-a-compute-instance': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2DeleteAComputeInstancePath
-      cookie?: never
+  readonly 'v2-delete-a-compute-instance': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2DeleteAComputeInstancePath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-deploy-a-compute-instance': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2DeployAComputeInstancePath
-      cookie?: never
+  readonly 'v2-deploy-a-compute-instance': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2DeployAComputeInstancePath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2DeployComputeInstanceRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2DeployComputeInstanceRequest
       }
     }
-    responses: {
-      202: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 202: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ComputeInstanceResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ComputeInstanceResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-create-compute-instance-upload': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2CreateComputeInstanceUploadPath
-      cookie?: never
+  readonly 'v2-create-compute-instance-upload': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2CreateComputeInstanceUploadPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ComputeInstanceUploadResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ComputeInstanceUploadResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-project-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2GetProjectConfigPath
-      cookie?: never
+  readonly 'v2-get-project-config': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2GetProjectConfigPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectConfigResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ProjectConfigResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-projects-database-cloneable-backups': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ProjectsDatabaseCloneableBackupsPath
-      cookie?: never
+  readonly 'v2-projects-database-cloneable-backups': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ProjectsDatabaseCloneableBackupsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': CloneableBackupsResponse_Output
+        readonly content: {
+          readonly 'application/json': CloneableBackupsResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-projects-database-clone-status': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ProjectsDatabaseCloneStatusPath
-      cookie?: never
+  readonly 'v2-projects-database-clone-status': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ProjectsDatabaseCloneStatusPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': CloneStatusResponse_Output
+        readonly content: {
+          readonly 'application/json': CloneStatusResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-deploy-environment': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2DeployEnvironmentPath
-      cookie?: never
+  readonly 'v2-deploy-environment': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2DeployEnvironmentPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      202: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 202: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2DeployEnvironmentResponse_Output
+        readonly content: {
+          readonly 'application/json': V2DeployEnvironmentResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-environment-secrets': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ListEnvironmentSecretsPath
-      cookie?: never
+  readonly 'v2-list-environment-secrets': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ListEnvironmentSecretsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ListEnvironmentSecretsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ListEnvironmentSecretsResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-set-environment-secret': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2SetEnvironmentSecretPath
-      cookie?: never
+  readonly 'v2-set-environment-secret': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2SetEnvironmentSecretPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2SetEnvironmentSecretRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2SetEnvironmentSecretRequest
       }
     }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2EnvironmentSecretResponse_Output
+        readonly content: {
+          readonly 'application/json': V2EnvironmentSecretResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-delete-environment-secret': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2DeleteEnvironmentSecretPath
-      cookie?: never
+  readonly 'v2-delete-environment-secret': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2DeleteEnvironmentSecretPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-environment-variables': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ListEnvironmentVariablesPath
-      cookie?: never
+  readonly 'v2-list-environment-variables': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ListEnvironmentVariablesPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ListEnvironmentVariablesResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ListEnvironmentVariablesResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-set-environment-variable': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2SetEnvironmentVariablePath
-      cookie?: never
+  readonly 'v2-set-environment-variable': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2SetEnvironmentVariablePath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2SetEnvironmentVariableRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2SetEnvironmentVariableRequest
       }
     }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2EnvironmentVariableResponse_Output
+        readonly content: {
+          readonly 'application/json': V2EnvironmentVariableResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-delete-environment-variable': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2DeleteEnvironmentVariablePath
-      cookie?: never
+  readonly 'v2-delete-environment-variable': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2DeleteEnvironmentVariablePath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-delete-project-function': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2DeleteProjectFunctionPath
-      cookie?: never
+  readonly 'v2-delete-project-function': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2DeleteProjectFunctionPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-notebooks': {
-    parameters: {
-      query?: V2ListNotebooksQuery
-      header?: never
-      path: V2ListNotebooksPath
-      cookie?: never
+  readonly 'v2-list-notebooks': {
+    readonly parameters: {
+      readonly query?: V2ListNotebooksQuery
+      readonly header?: never
+      readonly path: V2ListNotebooksPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ListNotebooksResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ListNotebooksResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-create-notebook': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2CreateNotebookPath
-      cookie?: never
+  readonly 'v2-create-notebook': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2CreateNotebookPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2CreateNotebookRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2CreateNotebookRequest
       }
     }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2NotebookResponse_Output
+        readonly content: {
+          readonly 'application/json': V2NotebookResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-notebook': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2GetNotebookPath
-      cookie?: never
+  readonly 'v2-get-notebook': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2GetNotebookPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2NotebookResponse_Output
+        readonly content: {
+          readonly 'application/json': V2NotebookResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-delete-notebook': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2DeleteNotebookPath
-      cookie?: never
+  readonly 'v2-delete-notebook': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2DeleteNotebookPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-update-notebook': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2UpdateNotebookPath
-      cookie?: never
+  readonly 'v2-update-notebook': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2UpdateNotebookPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2UpdateNotebookRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2UpdateNotebookRequest
       }
     }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2NotebookResponse_Output
+        readonly content: {
+          readonly 'application/json': V2NotebookResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-private-link-associations': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ListPrivateLinkAssociationsPath
-      cookie?: never
+  readonly 'v2-list-private-link-associations': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ListPrivateLinkAssociationsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ListPrivateLinkAssociationsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2ListPrivateLinkAssociationsResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-create-private-link-association': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2CreatePrivateLinkAssociationPath
-      cookie?: never
+  readonly 'v2-create-private-link-association': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2CreatePrivateLinkAssociationPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2CreatePrivateLinkAssociationRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2CreatePrivateLinkAssociationRequest
       }
     }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2PrivateLinkAssociationResponse_Output
+        readonly content: {
+          readonly 'application/json': V2PrivateLinkAssociationResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-delete-private-link-association': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2DeletePrivateLinkAssociationPath
-      cookie?: never
+  readonly 'v2-delete-private-link-association': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2DeletePrivateLinkAssociationPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-delete-private-link-association-for-database': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2DeletePrivateLinkAssociationForDatabasePath
-      cookie?: never
+  readonly 'v2-delete-private-link-association-for-database': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2DeletePrivateLinkAssociationForDatabasePath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 204: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-transfer-a-project': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2TransferAProjectPath
-      cookie?: never
+  readonly 'v2-transfer-a-project': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2TransferAProjectPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2TransferProjectBody
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2TransferProjectBody
       }
     }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content?: never
+        readonly content?: never
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-preview-a-project-transfer': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2PreviewAProjectTransferPath
-      cookie?: never
+  readonly 'v2-preview-a-project-transfer': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2PreviewAProjectTransferPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2TransferProjectBody
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2TransferProjectBody
       }
     }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2PreviewProjectTransferResponse_Output
+        readonly content: {
+          readonly 'application/json': V2PreviewProjectTransferResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-disable-warehouse': {
-    parameters: {
-      query?: V2DisableWarehouseQuery
-      header?: never
-      path: V2DisableWarehousePath
-      cookie?: never
+  readonly 'v2-disable-warehouse': {
+    readonly parameters: {
+      readonly query?: V2DisableWarehouseQuery
+      readonly header?: never
+      readonly path: V2DisableWarehousePath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      202: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 202: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseTeardownResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseTeardownResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-warehouse-capacity': {
-    parameters: {
-      query?: V2GetWarehouseCapacityQuery
-      header?: never
-      path: V2GetWarehouseCapacityPath
-      cookie?: never
+  readonly 'v2-get-warehouse-capacity': {
+    readonly parameters: {
+      readonly query?: V2GetWarehouseCapacityQuery
+      readonly header?: never
+      readonly path: V2GetWarehouseCapacityPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseCapacityResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseCapacityResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-warehouse-connection': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2GetWarehouseConnectionPath
-      cookie?: never
+  readonly 'v2-get-warehouse-connection': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2GetWarehouseConnectionPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseConnectionResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseConnectionResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-enable-warehouse': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2EnableWarehousePath
-      cookie?: never
+  readonly 'v2-enable-warehouse': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2EnableWarehousePath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2WarehouseEnableRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2WarehouseEnableRequest
       }
     }
-    responses: {
-      202: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 202: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseEnableAcceptedResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseEnableAcceptedResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-warehouse-ingestion-stats': {
-    parameters: {
-      query?: V2GetWarehouseIngestionStatsQuery
-      header?: never
-      path: V2GetWarehouseIngestionStatsPath
-      cookie?: never
+  readonly 'v2-get-warehouse-ingestion-stats': {
+    readonly parameters: {
+      readonly query?: V2GetWarehouseIngestionStatsQuery
+      readonly header?: never
+      readonly path: V2GetWarehouseIngestionStatsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseIngestionStatsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseIngestionStatsResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-warehouse-query-stats': {
-    parameters: {
-      query?: V2GetWarehouseQueryStatsQuery
-      header?: never
-      path: V2GetWarehouseQueryStatsPath
-      cookie?: never
+  readonly 'v2-get-warehouse-query-stats': {
+    readonly parameters: {
+      readonly query?: V2GetWarehouseQueryStatsQuery
+      readonly header?: never
+      readonly path: V2GetWarehouseQueryStatsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseQueryStatsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseQueryStatsResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-add-warehouse-replication': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2AddWarehouseReplicationPath
-      cookie?: never
+  readonly 'v2-add-warehouse-replication': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2AddWarehouseReplicationPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2WarehouseReplicationRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2WarehouseReplicationRequest
       }
     }
-    responses: {
-      202: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 202: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseReplicationResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseReplicationResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-remove-warehouse-replication': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2RemoveWarehouseReplicationPath
-      cookie?: never
+  readonly 'v2-remove-warehouse-replication': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2RemoveWarehouseReplicationPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2WarehouseReplicationRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2WarehouseReplicationRequest
       }
     }
-    responses: {
-      202: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 202: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseReplicationResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseReplicationResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-restart-warehouse-replication': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2RestartWarehouseReplicationPath
-      cookie?: never
+  readonly 'v2-restart-warehouse-replication': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2RestartWarehouseReplicationPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      202: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 202: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseRestartResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseRestartResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-resync-warehouse-replication': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ResyncWarehouseReplicationPath
-      cookie?: never
+  readonly 'v2-resync-warehouse-replication': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ResyncWarehouseReplicationPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2WarehouseResyncRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2WarehouseResyncRequest
       }
     }
-    responses: {
-      202: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 202: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseResyncResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseResyncResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-create-warehouse-setup': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2CreateWarehouseSetupPath
-      cookie?: never
+  readonly 'v2-create-warehouse-setup': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2CreateWarehouseSetupPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2WarehouseSetupRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2WarehouseSetupRequest
       }
     }
-    responses: {
-      202: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 202: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseSetupAcceptedResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseSetupAcceptedResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-warehouse-setup': {
-    parameters: {
-      query?: V2GetWarehouseSetupQuery
-      header?: never
-      path: V2GetWarehouseSetupPath
-      cookie?: never
+  readonly 'v2-get-warehouse-setup': {
+    readonly parameters: {
+      readonly query?: V2GetWarehouseSetupQuery
+      readonly header?: never
+      readonly path: V2GetWarehouseSetupPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseSetupStatusResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseSetupStatusResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-warehouse-status': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2GetWarehouseStatusPath
-      cookie?: never
+  readonly 'v2-get-warehouse-status': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2GetWarehouseStatusPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseContextResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseContextResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-warehouse-storage-stats': {
-    parameters: {
-      query?: V2GetWarehouseStorageStatsQuery
-      header?: never
-      path: V2GetWarehouseStorageStatsPath
-      cookie?: never
+  readonly 'v2-get-warehouse-storage-stats': {
+    readonly parameters: {
+      readonly query?: V2GetWarehouseStorageStatsQuery
+      readonly header?: never
+      readonly path: V2GetWarehouseStorageStatsPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseStorageStatsResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseStorageStatsResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-list-warehouse-tables': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ListWarehouseTablesPath
-      cookie?: never
+  readonly 'v2-list-warehouse-tables': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ListWarehouseTablesPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseTablesResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseTablesResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-warehouse-table': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2GetWarehouseTablePath
-      cookie?: never
+  readonly 'v2-get-warehouse-table': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2GetWarehouseTablePath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseTableResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseTableResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-warehouse-table-layout': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2GetWarehouseTableLayoutPath
-      cookie?: never
+  readonly 'v2-get-warehouse-table-layout': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2GetWarehouseTableLayoutPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseTableLayoutResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseTableLayoutResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-update-warehouse-table-layout': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2UpdateWarehouseTableLayoutPath
-      cookie?: never
+  readonly 'v2-update-warehouse-table-layout': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2UpdateWarehouseTableLayoutPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2WarehouseTableLayoutUpdateRequest
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2WarehouseTableLayoutUpdateRequest
       }
     }
-    responses: {
-      202: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 202: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseTableLayoutResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseTableLayoutResponse_Output
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      402: {
-        headers: {
-          [name: string]: unknown
+      readonly 402: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-get-warehouse-teardown': {
-    parameters: {
-      query?: V2GetWarehouseTeardownQuery
-      header?: never
-      path: V2GetWarehouseTeardownPath
-      cookie?: never
+  readonly 'v2-get-warehouse-teardown': {
+    readonly parameters: {
+      readonly query?: V2GetWarehouseTeardownQuery
+      readonly header?: never
+      readonly path: V2GetWarehouseTeardownPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2WarehouseTeardownResponse_Output
+        readonly content: {
+          readonly 'application/json': V2WarehouseTeardownResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      409: {
-        headers: {
-          [name: string]: unknown
+      readonly 409: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      503: {
-        headers: {
-          [name: string]: unknown
+      readonly 503: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }
   }
-  'v2-projects-ref-webhooks-deliveries-id-get': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ProjectsRefWebhooksDeliveriesIdGetPath
-      cookie?: never
+  readonly 'v2-projects-ref-webhooks-deliveries-id-get': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ProjectsRefWebhooksDeliveriesIdGetPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdGet200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdGet200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdGet401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdGet401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdGet403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdGet403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdGet404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdGet404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdGet408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdGet408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdGet429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdGet429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdGet500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdGet500ApplicationJson
         }
       }
     }
   }
-  'v2-projects-ref-webhooks-deliveries-id-retry-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ProjectsRefWebhooksDeliveriesIdRetryPostPath
-      cookie?: never
+  readonly 'v2-projects-ref-webhooks-deliveries-id-retry-post': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ProjectsRefWebhooksDeliveriesIdRetryPostPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost201ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost201ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksDeliveriesIdRetryPost500ApplicationJson
         }
       }
     }
   }
-  'v2-projects-ref-webhooks-endpoints-get': {
-    parameters: {
-      query?: V2ProjectsRefWebhooksEndpointsGetQuery
-      header?: never
-      path: V2ProjectsRefWebhooksEndpointsGetPath
-      cookie?: never
+  readonly 'v2-projects-ref-webhooks-endpoints-get': {
+    readonly parameters: {
+      readonly query?: V2ProjectsRefWebhooksEndpointsGetQuery
+      readonly header?: never
+      readonly path: V2ProjectsRefWebhooksEndpointsGetPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsGet200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsGet200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsGet401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsGet401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsGet403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsGet403ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsGet408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsGet408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsGet429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsGet429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsGet500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsGet500ApplicationJson
         }
       }
     }
   }
-  'v2-projects-ref-webhooks-endpoints-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ProjectsRefWebhooksEndpointsPostPath
-      cookie?: never
+  readonly 'v2-projects-ref-webhooks-endpoints-post': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ProjectsRefWebhooksEndpointsPostPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2ProjectsRefWebhooksEndpointsPostRequestApplicationJson
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2ProjectsRefWebhooksEndpointsPostRequestApplicationJson
       }
     }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsPost201ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsPost201ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsPost401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsPost401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsPost403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsPost403ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsPost408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsPost408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsPost429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsPost429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsPost500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsPost500ApplicationJson
         }
       }
     }
   }
-  'v2-projects-ref-webhooks-endpoints-delete': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ProjectsRefWebhooksEndpointsDeletePath
-      cookie?: never
+  readonly 'v2-projects-ref-webhooks-endpoints-delete': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ProjectsRefWebhooksEndpointsDeletePath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsDelete200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsDelete200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsDelete401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsDelete401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsDelete403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsDelete403ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsDelete408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsDelete408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsDelete429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsDelete429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsDelete500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsDelete500ApplicationJson
         }
       }
     }
   }
-  'v2-projects-ref-webhooks-endpoints-id-get': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ProjectsRefWebhooksEndpointsIdGetPath
-      cookie?: never
+  readonly 'v2-projects-ref-webhooks-endpoints-id-get': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ProjectsRefWebhooksEndpointsIdGetPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdGet200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdGet200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdGet401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdGet401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdGet403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdGet403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdGet404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdGet404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdGet408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdGet408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdGet429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdGet429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdGet500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdGet500ApplicationJson
         }
       }
     }
   }
-  'v2-projects-ref-webhooks-endpoints-id-delete': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ProjectsRefWebhooksEndpointsIdDeletePath
-      cookie?: never
+  readonly 'v2-projects-ref-webhooks-endpoints-id-delete': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ProjectsRefWebhooksEndpointsIdDeletePath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDelete200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDelete200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDelete401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDelete401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDelete403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDelete403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDelete404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDelete404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDelete408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDelete408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDelete429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDelete429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDelete500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDelete500ApplicationJson
         }
       }
     }
   }
-  'v2-projects-ref-webhooks-endpoints-id-patch': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ProjectsRefWebhooksEndpointsIdPatchPath
-      cookie?: never
+  readonly 'v2-projects-ref-webhooks-endpoints-id-patch': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ProjectsRefWebhooksEndpointsIdPatchPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2ProjectsRefWebhooksEndpointsIdPatchRequestApplicationJson
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdPatchRequestApplicationJson
       }
     }
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdPatch200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdPatch200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdPatch401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdPatch401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdPatch403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdPatch403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdPatch404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdPatch404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdPatch408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdPatch408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdPatch429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdPatch429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdPatch500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdPatch500ApplicationJson
         }
       }
     }
   }
-  'v2-projects-ref-webhooks-endpoints-id-deliveries-get': {
-    parameters: {
-      query?: V2ProjectsRefWebhooksEndpointsIdDeliveriesGetQuery
-      header?: never
-      path: V2ProjectsRefWebhooksEndpointsIdDeliveriesGetPath
-      cookie?: never
+  readonly 'v2-projects-ref-webhooks-endpoints-id-deliveries-get': {
+    readonly parameters: {
+      readonly query?: V2ProjectsRefWebhooksEndpointsIdDeliveriesGetQuery
+      readonly header?: never
+      readonly path: V2ProjectsRefWebhooksEndpointsIdDeliveriesGetPath
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet200ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet200ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdDeliveriesGet500ApplicationJson
         }
       }
     }
   }
-  'v2-projects-ref-webhooks-endpoints-id-test-post': {
-    parameters: {
-      query?: never
-      header?: never
-      path: V2ProjectsRefWebhooksEndpointsIdTestPostPath
-      cookie?: never
+  readonly 'v2-projects-ref-webhooks-endpoints-id-test-post': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path: V2ProjectsRefWebhooksEndpointsIdTestPostPath
+      readonly cookie?: never
     }
-    requestBody: {
-      content: {
-        'application/json': V2ProjectsRefWebhooksEndpointsIdTestPostRequestApplicationJson
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdTestPostRequestApplicationJson
       }
     }
-    responses: {
-      201: {
-        headers: {
-          [name: string]: unknown
+    readonly responses: {
+      readonly 201: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost201ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost201ApplicationJson
         }
       }
-      400: {
-        headers: {
-          [name: string]: unknown
+      readonly 400: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost400ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost400ApplicationJson
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost401ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost401ApplicationJson
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost403ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost403ApplicationJson
         }
       }
-      404: {
-        headers: {
-          [name: string]: unknown
+      readonly 404: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost404ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost404ApplicationJson
         }
       }
-      408: {
-        headers: {
-          [name: string]: unknown
+      readonly 408: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost408ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost408ApplicationJson
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost429ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost429ApplicationJson
         }
       }
-      500: {
-        headers: {
-          [name: string]: unknown
+      readonly 500: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost500ApplicationJson
+        readonly content: {
+          readonly 'application/json': V2ProjectsRefWebhooksEndpointsIdTestPost500ApplicationJson
         }
       }
     }
   }
-  'v2-get-usage-meter-catalog': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
+  readonly 'v2-get-usage-meter-catalog': {
+    readonly parameters: {
+      readonly query?: never
+      readonly header?: never
+      readonly path?: never
+      readonly cookie?: never
     }
-    requestBody?: never
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown
+    readonly requestBody?: never
+    readonly responses: {
+      readonly 200: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': UsageMeterCatalogResponse_Output
+        readonly content: {
+          readonly 'application/json': UsageMeterCatalogResponse_Output
         }
       }
-      401: {
-        headers: {
-          [name: string]: unknown
+      readonly 401: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      403: {
-        headers: {
-          [name: string]: unknown
+      readonly 403: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
-      429: {
-        headers: {
-          [name: string]: unknown
+      readonly 429: {
+        readonly headers: {
+          readonly [name: string]: unknown
         }
-        content: {
-          'application/json': ErrorResponseBody
+        readonly content: {
+          readonly 'application/json': ErrorResponseBody
         }
       }
     }

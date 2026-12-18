@@ -46,18 +46,24 @@ test('emits openapi-fetch shaped paths, operations, and components', () => {
     },
   })
 
-  assert.match(output, /\/\*\* @deprecated \*\/\n\s*get: operations\["get-item"\]/)
+  assert.match(output, /\/\*\* @deprecated \*\/\n\s*readonly get: operations\["get-item"\]/)
   // Identifier-like operation ids must still be string literals when indexing `operations`.
-  assert.match(output, /post: operations\["createItem"\]/)
-  assert.match(output, /query\?: GetItemQuery\n\s*header\?: never\n\s*path: GetItemPath/)
-  assert.match(output, /200: \{[^}]*\}\n\s*content: \{\n\s*"application\/json": Item\n/)
-  assert.match(output, /204: \{[^}]*\}\n\s*content\?: never/)
+  assert.match(output, /readonly post: operations\["createItem"\]/)
   assert.match(
     output,
-    /requestBody: \{\n\s*content: \{\n\s*"application\/json": CreateItemRequestApplicationJson/
+    /readonly query\?: GetItemQuery\n\s*readonly header\?: never\n\s*readonly path: GetItemPath/
+  )
+  assert.match(
+    output,
+    /readonly 200: \{[^}]*\}\n\s*readonly content: \{\n\s*readonly "application\/json": Item\n/
+  )
+  assert.match(output, /readonly 204: \{[^}]*\}\n\s*readonly content\?: never/)
+  assert.match(
+    output,
+    /readonly requestBody: \{\n\s*readonly content: \{\n\s*readonly "application\/json": CreateItemRequestApplicationJson/
   )
   assert.match(output, /export type CreateItem201ApplicationJson = globalThis\.ReadonlyArray<Item>/)
-  assert.match(output, /schemas: \{\n\s*Item: Item\n/)
+  assert.match(output, /readonly schemas: \{\n\s*readonly Item: Item\n/)
   assert.doesNotMatch(output, /Schema\.|^import /m)
 
   // OpenAPI 3.0 keywords are lifted to 3.1 without touching properties that share their names, and
@@ -85,7 +91,7 @@ test('keeps nullable enums nullable and components named like 3.0 keywords', () 
   })
 
   assert.match(output, /export type Status = "active" \| null/)
-  assert.match(output, /schemas: \{[^}]*\bexample: Example\n/)
+  assert.match(output, /readonly schemas: \{[^}]*\bexample: Example\n/)
   assert.match(output, /export type Wrapper = \{ readonly "inner"\?: Example \}/)
 })
 
@@ -205,13 +211,16 @@ test('preserves false schemas, typed nullable allOf, and avoids shadowing Record
   assert.doesNotMatch(output, /export type Record =/)
   assert.match(output, /export type webhooks = Record<string, never>/)
   assert.match(output, /export type \$defs = Record<string, never>/)
-  assert.match(output, /schemas: \{[^}]*\bRecord: Record\d+\n/)
+  assert.match(output, /readonly schemas: \{[^}]*\bRecord: Record\d+\n/)
   assert.match(output, /export type TypedNullableAllOf = \{ readonly "a": string \} \| null/)
   assert.match(
     output,
     /export type EdgeQuery = \{ readonly "blocked"\?: never, readonly "contentBlocked"\?: never \}/
   )
-  assert.match(output, /200: \{[^}]*\}\n\s*content: \{\n\s*"application\/json": never\n/)
+  assert.match(
+    output,
+    /readonly 200: \{[^}]*\}\n\s*readonly content: \{\n\s*readonly "application\/json": never\n/
+  )
 })
 
 test('rejects external, invalid, and dangling OpenAPI references', () => {
@@ -226,6 +235,57 @@ test('rejects external, invalid, and dangling OpenAPI references', () => {
   assert.throws(() => generateOpenApiTypesSource({ paths }), {
     message: 'Unresolvable local $ref: #/components/responses/Missing',
   })
+})
+
+test('merges Path Item siblings at each reference and keeps bare component references', () => {
+  const shared = { $ref: '#/components/pathItems/Shared' }
+  const output = generateOpenApiTypesSource({
+    components: {
+      pathItems: {
+        Shared: { get: { operationId: 'readItem' } },
+        Editable: { ...shared, put: { operationId: 'updateItem' } },
+      },
+    },
+    paths: {
+      '/bare': shared,
+      '/items': {
+        $ref: '#/components/pathItems/Editable',
+        delete: { operationId: 'deleteItem' },
+      },
+    },
+  })
+
+  const [paths] = output.split('export type webhooks')
+  assert.match(paths, /readonly "\/bare": components\["pathItems"\]\["Shared"\]/)
+  assert.match(paths, /readonly get: operations\["readItem"\]/)
+  assert.match(paths, /readonly put: operations\["updateItem"\]/)
+  assert.match(paths, /readonly delete: operations\["deleteItem"\]/)
+})
+
+test('resolves only own properties of local reference targets', () => {
+  const $ref = '#/components/headers/toString'
+  const response = { headers: { Token: { $ref } } }
+  const paths = { '/items': { get: { responses: { 200: response } } } }
+  assert.throws(() => generateOpenApiTypesSource({ paths, components: { headers: {} } }), {
+    message: 'Unresolvable local $ref: #/components/headers/toString',
+  })
+
+  const headers = { toString: { required: true, schema: { type: 'string' } } }
+  const output = generateOpenApiTypesSource({ paths, components: { headers } })
+  assert.match(output, /readonly Token: components\["headers"\]\["toString"\]/)
+  assert.match(output, /readonly toString: string/)
+})
+
+test('resolves array indices in local references', () => {
+  const output = generateOpenApiTypesSource({
+    paths: {
+      '/items': {
+        parameters: [{ name: 'page', in: 'query', schema: { type: 'integer' } }],
+      },
+    },
+    components: { parameters: { Page: { $ref: '#/paths/~1items/parameters/0' } } },
+  })
+  assert.match(output, /readonly Page: number/)
 })
 
 test('detects circular local $ref chains instead of looping infinitely', () => {
@@ -266,10 +326,13 @@ test('keeps required, optional, deprecated and referenced response headers along
     },
   })
 
-  assert.match(output, /"X-Flag": boolean/)
-  assert.match(output, /@deprecated \*\/\n\s*"X-Old"\?: never/)
-  assert.match(output, /@deprecated \*\/\n\s*"X-Token": components\["headers"\]\["Token"\]/)
-  assert.match(output, /"X-Total-Count"\?: number\n\s*\[name: string\]: unknown/)
+  assert.match(output, /readonly "X-Flag": boolean/)
+  assert.match(output, /@deprecated \*\/\n\s*readonly "X-Old"\?: never/)
+  assert.match(
+    output,
+    /@deprecated \*\/\n\s*readonly "X-Token": components\["headers"\]\["Token"\]/
+  )
+  assert.match(output, /readonly "X-Total-Count"\?: number\n\s*readonly \[name: string\]: unknown/)
 })
 
 test('emits reusable components and follows references for metadata and inherited parameters', () => {
@@ -300,18 +363,25 @@ test('emits reusable components and follows references for metadata and inherite
 
   assert.match(
     output,
-    /responses: \{\s*Created: \{\s*headers: \{\s*Location\?: components\["headers"\]\["Url"\]\s*\[name: string\]: unknown\s*\}\s*content: \{\s*"application\/json": \w+/
+    /readonly responses: \{\s*readonly Created: \{\s*readonly headers: \{\s*readonly Location\?: components\["headers"\]\["Url"\]/
   )
-  assert.match(output, /parameters: \{\s*Id: number/)
-  assert.match(output, /requestBodies: \{\s*Create: \{\s*content: \{\s*"application\/json": \w+/)
-  assert.match(output, /headers: \{\s*Url: string/)
   assert.match(
     output,
-    /pathItems: \{\s*Item: \{\s*parameters: \{[^}]*path: \w+[^}]*\}[^}]*post: operations\["createItem"\]/
+    /readonly \[name: string\]: unknown\s*\}\s*readonly content: \{\s*readonly "application\/json": \w+/
   )
-  assert.match(output, /"\/items\/\{id\}": components\["pathItems"\]\["Item"\]/)
-  assert.match(output, /requestBody: components\["requestBodies"\]\["Create"\]/)
-  assert.match(output, /201: components\["responses"\]\["Created"\]/)
+  assert.match(output, /readonly parameters: \{\s*readonly Id: number/)
+  assert.match(
+    output,
+    /readonly requestBodies: \{\s*readonly Create: \{\s*readonly content: \{\s*readonly "application\/json": \w+/
+  )
+  assert.match(output, /readonly headers: \{\s*readonly Url: string/)
+  assert.match(
+    output,
+    /readonly pathItems: \{\s*readonly Item: \{\s*readonly parameters: \{[^}]*readonly path: \w+[^}]*\}[^}]*readonly post: operations\["createItem"\]/
+  )
+  assert.match(output, /readonly "\/items\/\{id\}": components\["pathItems"\]\["Item"\]/)
+  assert.match(output, /readonly requestBody: components\["requestBodies"\]\["Create"\]/)
+  assert.match(output, /readonly 201: components\["responses"\]\["Created"\]/)
   assert.match(output, /export type CreateItemPath = \{ readonly "id": number \}/)
 })
 
@@ -325,7 +395,7 @@ test('emits never for every empty component map', () => {
     'headers',
     'pathItems',
   ]) {
-    assert.ok(output.includes(`${kind}: never`))
+    assert.ok(output.includes(`readonly ${kind}: never`))
   }
 })
 
@@ -341,7 +411,9 @@ test('keeps path parameters separate from operation overrides', () => {
       },
     },
   })
-  const query = output.match(/"\/items": \{\s*parameters: \{\s*query\?: (\w+)/)?.[1]
+  const query = output.match(
+    /readonly "\/items": \{\s*readonly parameters: \{\s*readonly query\?: (\w+)/
+  )?.[1]
   assert.ok(output.includes(`export type ${query} = { readonly "page"?: number }`))
   assert.match(output, /export type ListQuery = \{ readonly "page": string \}/)
 })
@@ -654,9 +726,9 @@ test('skips extensions in paths and responses while keeping webhook and header n
   })
 
   assert.doesNotMatch(output, /x-path|ignored|x-response|x-null/)
-  assert.match(output, /"\/items": \{/)
-  assert.match(output, /"x-request-id"\?: string/)
-  assert.match(output, /export interface webhooks \{\s*"x-event": \{/)
+  assert.match(output, /readonly "\/items": \{/)
+  assert.match(output, /readonly "x-request-id"\?: string/)
+  assert.match(output, /export interface webhooks \{\s*readonly "x-event": \{/)
 })
 
 test('emits inline and reusable webhook path items, including keyword names', () => {
@@ -679,10 +751,13 @@ test('emits inline and reusable webhook path items, including keyword names', ()
 
   assert.match(
     output,
-    /export interface webhooks \{\s*example: \{[\s\S]*?post: operations\["onEvent"\]/
+    /export interface webhooks \{\s*readonly example: \{[\s\S]*?readonly post: operations\["onEvent"\]/
   )
-  assert.match(output, /nullable: components\["pathItems"\]\["Event"\]/)
-  assert.match(output, /post: operations\["onChange"\]/)
-  assert.match(output, /export interface operations \{\s*onEvent: \{[\s\S]*?onChange: \{/)
+  assert.match(output, /readonly nullable: components\["pathItems"\]\["Event"\]/)
+  assert.match(output, /readonly post: operations\["onChange"\]/)
+  assert.match(
+    output,
+    /export interface operations \{\s*readonly onEvent: \{[\s\S]*?readonly onChange: \{/
+  )
   assert.match(output, /export type OnEventRequestApplicationJson = string/)
 })
