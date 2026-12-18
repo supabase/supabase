@@ -1,6 +1,5 @@
 import { isEmpty, noop } from 'lodash'
-import { parseAsString, useQueryState } from 'nuqs'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge, Checkbox, Input, SidePanel } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -42,7 +41,6 @@ import { DOCS_URL } from '@/lib/constants'
 import type { SafePostgresTable } from '@/lib/postgres-types'
 import { useTrack } from '@/lib/telemetry/track'
 import { type PlainObject } from '@/lib/type-helpers'
-import { TableEditorStateContext, useTableEditorStateSnapshot } from '@/state/table-editor'
 
 type SaveTableParamsFor<Action extends SaveTableParams['action']> = Extract<
   SaveTableParams,
@@ -98,15 +96,9 @@ export const TableEditor = ({
   apiAccessToggleHandler,
 }: TableEditorProps) => {
   const track = useTrack()
-  const snap = useTableEditorStateSnapshot()
-  const tableEditorApi = useContext(TableEditorStateContext)
   const { realtimeAll: realtimeEnabled } = useIsFeatureEnabled(['realtime:all'])
   const { docsRowLevelSecurityGuidePath } = useCustomContent(['docs:row_level_security_guide_path'])
 
-  const [createParam, setCreateParam] = useQueryState(
-    'create',
-    parseAsString.withOptions({ history: 'replace' })
-  )
   const { data: project } = useSelectedProjectQuery()
   const { selectedSchema } = useQuerySchemaState()
 
@@ -306,13 +298,6 @@ export const TableEditor = ({
   }
 
   useEffect(() => {
-    if (createParam === 'table' && snap.ui.open === 'none') {
-      tableEditorApi.onAddTable()
-      setCreateParam(null)
-    }
-  }, [tableEditorApi, setCreateParam, snap.ui.open, createParam])
-
-  useEffect(() => {
     if (visibleChanged && visible) {
       setErrors({})
       setImportContent(undefined)
@@ -358,6 +343,7 @@ export const TableEditor = ({
     isDuplicating,
     table,
     visibleChanged,
+    setFkRelations,
     isSuccessForeignKeyMeta,
   ])
 
