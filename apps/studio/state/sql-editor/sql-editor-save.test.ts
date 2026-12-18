@@ -411,22 +411,28 @@ describe('save mechanism — overlapping saves', () => {
     return pending
   }
 
-  it('settles the snippet the store holds when the request finishes', async () => {
-    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
-    const pending = deferredUpserts(t)
+  it.each([
+    { change: 'an unchanged copy', edits: {}, expected: 'saved' },
+    { change: 'a rename', edits: { name: 'Renamed' }, expected: 'unsaved' },
+  ])(
+    'marks the live snippet $expected after $change during a save',
+    async ({ edits, expected }) => {
+      const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+      const pending = deferredUpserts(t)
 
-    const saving = t.mechanism.saveFavorite({
-      id: 'snippet-1',
-      projectRef: 'ref',
-      previousFavorite: false,
-    })
-    const storeSnippet = t.state.snippets['snippet-1']!
-    storeSnippet.snippet = { ...storeSnippet.snippet, name: 'Renamed' }
-    pending[0].resolve()
-    await saving
+      const saving = t.mechanism.saveFavorite({
+        id: 'snippet-1',
+        projectRef: 'ref',
+        previousFavorite: false,
+      })
+      const storeSnippet = t.state.snippets['snippet-1']!
+      storeSnippet.snippet = { ...storeSnippet.snippet, ...edits }
+      pending[0].resolve()
+      await saving
 
-    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
-  })
+      expect(t.state.snippets['snippet-1']!.snippet.status).toBe(expected)
+    }
+  )
 
   it('keeps a newer save outcome when an older request finishes last', async () => {
     const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })

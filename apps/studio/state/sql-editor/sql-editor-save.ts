@@ -137,9 +137,10 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     try {
       await upsertContent({ projectRef, payload })
       if (isLatest()) {
-        // Content edited during the request stays unsaved; unloaded or unchanged content is saved.
+        // A generated title can arrive during the save without changing the SQL.
+        // Compare every persisted field unless the user discarded the content.
         settle((live) =>
-          !isLoadedSnippet(live) || isEqual({ ...live.content, content_id: id }, payload.content)
+          !isLoadedSnippet(live) || isEqual(buildPayload(live, id), payload)
             ? statusOnSaveSuccess()
             : statusOnEdit(statusOnSaveSuccess())
         )
