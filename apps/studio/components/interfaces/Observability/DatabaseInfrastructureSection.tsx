@@ -14,6 +14,7 @@ import {
   DatabaseInfrastructureMetric,
   INFRASTRUCTURE_METRIC_ATTRIBUTES,
 } from './DatabaseInfrastructureMetric'
+import { HitRateCards } from './HitRateCards'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useInfraMonitoringAttributesQuery } from '@/data/analytics/infra-monitoring-query'
@@ -152,6 +153,8 @@ export const DatabaseInfrastructureSection = ({
             </MetricCardContent>
           </MetricCard>
         </Link>
+
+        <HitRateCards projectRef={projectRef} />
 
         {!infraQuery.isError &&
           (['connections', 'disk', 'diskIo', 'ram', 'cpu'] as const).map((metric) => (

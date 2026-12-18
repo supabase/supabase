@@ -11,7 +11,7 @@ export const NEW_PAYMENT_METHOD_VALUE = 'new'
 
 interface PaymentMethodRadioListProps {
   label: string
-  paymentMethods: OrganizationPaymentMethod[]
+  paymentMethods: readonly OrganizationPaymentMethod[]
   /** A saved payment method id, or `NEW_PAYMENT_METHOD_VALUE`. */
   value: string | undefined
   disabled?: boolean
