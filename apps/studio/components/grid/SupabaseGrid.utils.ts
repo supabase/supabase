@@ -33,9 +33,12 @@ export function formatSortURLParams(
   if (Array.isArray(sort)) {
     return compact(
       sort.map((s) => {
-        const [column, order] = s.split(':')
-        // Reject any possible malformed sort param
-        if (!column || !order) return undefined
+        const separator = s.lastIndexOf(':')
+        if (separator <= 0) return undefined
+        const column = s.slice(0, separator)
+        const order = s.slice(separator + 1)
+        // Only accept supported directions; column names may contain colons.
+        if (order !== 'asc' && order !== 'desc') return undefined
         // if the sort column name doesn't exist in the table, reject it as well to avoid confusion
         if (table.columns.find((c) => c.name === column) === undefined) return undefined
         else return { table: table.name, column, ascending: order === 'asc' }

@@ -6,6 +6,7 @@ import {
   formatFilterURLParams,
   formatSortURLParams,
   handleCellKeyDown,
+  sortsToUrlParams,
 } from '@/components/grid/SupabaseGrid.utils'
 
 const { toastError, toastSuccess } = vi.hoisted(() => ({
@@ -46,6 +47,19 @@ describe('SupabaseGrid.utils: formatSortURLParams', () => {
         ascending: true,
       },
     ])
+  })
+
+  test('should restore sorting for columns containing colons', () => {
+    const table = { name: 'fakeTable', columns: [{ name: 'metrics:total' }, { name: 'metrics' }] }
+    const sorts = [{ column: 'metrics:total', ascending: true }]
+    expect(formatSortURLParams(table, sortsToUrlParams(sorts))).toStrictEqual([
+      { table: 'fakeTable', column: 'metrics:total', ascending: true },
+    ])
+  })
+
+  test('should reject unsupported sort directions instead of applying descending order', () => {
+    const table = { name: 'fakeTable', columns: [{ name: 'name' }] }
+    expect(formatSortURLParams(table, ['name:invalid', 'name:asc:desc'])).toStrictEqual([])
   })
 
   test('should reject any sort options with non-existent columns based on URL params', () => {
