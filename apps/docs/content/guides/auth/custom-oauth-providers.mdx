@@ -149,24 +149,19 @@ await supabase.auth.signInWithOAuth(
 ```
 
 </TabPanel>
-<TabPanel id="swift" label="Swift">
-
-```swift
-try await supabase.auth.signInWithOAuth(
-  provider: "custom:my-provider",
-  redirectTo: URL(string: "my-custom-scheme://my-app-host")
-)
-```
-
-</TabPanel>
 <TabPanel id="kotlin" label="Kotlin">
 
 ```kotlin
-supabase.auth.signInWith(CustomProvider("custom:my-provider"))
+import io.github.jan.supabase.auth.providers.OAuthProvider
+import io.github.jan.supabase.auth.providers.invoke
+
+supabase.auth.signInWith(OAuthProvider("custom:my-provider"))
 ```
 
 </TabPanel>
 </Tabs>
+
+supabase-swift 2.x accepts only built-in providers in `signInWithOAuth()`, so it can't start a custom provider sign-in.
 
 ## Managing providers
 
@@ -301,7 +296,7 @@ const { data, error } = await supabase.auth.admin.customProviders.createProvider
 
 ### Email-optional providers
 
-By default, providers must return an email address. Set `email_optional` to `true` when creating or updating a provider to allow sign-in without an email. This applies to both OAuth2 and OIDC providers.
+By default, providers must return an email address. To allow sign-in without an email, turn on **Allow users without email** in the provider form, or set `email_optional` to `true` when you create or update the provider through the API. This applies to both OAuth2 and OIDC providers.
 
 ### OIDC-specific options
 

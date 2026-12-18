@@ -1,0 +1,200 @@
+---
+id: 'auth-chatgpt'
+title: 'Sign in with ChatGPT'
+description: 'Let users sign in to your app with their ChatGPT account by registering an OpenAI OAuth app and adding it to Supabase Auth as a custom OpenID Connect provider.'
+---
+
+Let users sign in to your app with their ChatGPT account. When you finish, Supabase Auth creates a user from the person's OpenAI identity and your app receives a normal Supabase session.
+
+## Overview
+
+OpenAI is an OpenID Connect (OIDC) identity provider, so you add Sign in with ChatGPT to your project as a [custom OIDC provider](/docs/guides/auth/custom-oauth-providers) rather than a built-in one. Supabase Auth discovers OpenAI's endpoints from its issuer URL, runs the authorization code flow, and reads the user's details from the signed ID token.
+
+```mermaid
+sequenceDiagram
+  accTitle: Sign in with ChatGPT flow
+  accDescr: The app calls Supabase Auth, which redirects the user to OpenAI. After the user approves, OpenAI redirects back to Supabase Auth with a code. Supabase Auth exchanges the code for an ID token, creates or updates the user, and redirects back to the app with a session.
+  participant App as Your app
+  participant Auth as Supabase Auth
+  participant OpenAI
+  App->>Auth: signInWithOAuth({ provider: 'custom:chatgpt' })
+  Auth->>OpenAI: Redirect to authorize
+  OpenAI->>Auth: Redirect to /auth/v1/callback with code
+  Auth->>OpenAI: Exchange code for ID token
+  Auth->>App: Redirect with Supabase session
+```
+
+<Admonition type="note">
+
+Sign in with ChatGPT is available only to selected partners through a limited trial. To request access, complete OpenAI's [Sign in with ChatGPT interest form](https://openai.com/form/sign-in-with-chatgpt-interest/). For more information, see OpenAI's [Sign in with ChatGPT documentation](https://developers.openai.com/siwc).
+
+</Admonition>
+
+## Prerequisites
+
+Before you start, you need the following:
+
+- A Supabase project.
+- An [OpenAI Platform](https://platform.openai.com) organization that has access to Sign in with ChatGPT. If the organization has access, you see an **OAuth apps** page in the OpenAI Platform.
+- The owner role in that organization, or a role with the **OAuth apps → Manage** permission.
+
+## Find your callback URL
+
+OpenAI needs your project's callback URL before you register the app:
+
+1. Go to [Auth Providers](/dashboard/project/_/auth/providers) in the Supabase Dashboard and scroll to the **Custom Providers** section.
+2. Click **New Provider**. If the section shows **Enable Custom Providers** instead, click it first.
+3. Copy the **Callback URL** at the bottom of the form. It has the form `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`.
+
+Keep the form open. You complete it after you register the OpenAI app.
+
+## Register an OpenAI OAuth app
+
+Register your app in the OpenAI Platform to get a client ID and client secret:
+
+1. Go to [OAuth apps](https://platform.openai.com/oauth-apps) in the OpenAI Platform and click **Register app**.
+2. Use a confidential client, which has a client secret. Supabase Auth exchanges the code on its server, so it can keep the secret private.
+3. Enter your Supabase callback URL as the redirect URL. It must match exactly.
+4. Click **Submit for review**.
+5. Copy the **client ID**. It typically starts with `oaiapp_`.
+6. Copy the **client secret**.
+
+You can test sign-in while OpenAI reviews the app. The following _Publish your OpenAI app_ section covers what happens after the review.
+
+## Add ChatGPT to Supabase Auth
+
+Create the custom provider with OpenAI's issuer URL and your app credentials.
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="dashboard"
+  queryGroup="setup-method"
+>
+<TabPanel id="dashboard" label="Dashboard">
+
+In the **New Provider** form you opened earlier:
+
+1. Enter `chatgpt` as the **Provider Identifier**. The Dashboard adds the `custom:` prefix, so the full identifier is `custom:chatgpt`.
+2. Enter `ChatGPT` as the **Display Name**.
+3. Under **Configuration Method**, select **Auto-discovery (Recommended)**.
+4. Enter `https://auth.openai.com` as the **Issuer URL**.
+5. Paste your OpenAI **Client ID** and **Client Secret**.
+6. Enter `openid, email, profile` as the **Scopes**.
+7. Click **Create and enable provider**.
+
+</TabPanel>
+<TabPanel id="js" label="JavaScript">
+
+Run this on a server with your project's secret key. The admin API isn't safe to call from a browser.
+
+```js
+const { data, error } = await supabase.auth.admin.customProviders.createProvider({
+  provider_type: 'oidc',
+  identifier: 'custom:chatgpt',
+  name: 'ChatGPT',
+  client_id: 'YOUR_OPENAI_CLIENT_ID',
+  client_secret: 'YOUR_OPENAI_CLIENT_SECRET',
+  issuer: 'https://auth.openai.com',
+  scopes: ['openid', 'email', 'profile'],
+})
+```
+
+</TabPanel>
+</Tabs>
+
+The `email` scope adds the user's email address and whether OpenAI verified it. The `profile` scope adds their name and profile picture when OpenAI has them.
+
+## Add sign-in code to your app
+
+Call `signInWithOAuth()` with `custom:chatgpt` as the provider:
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="js"
+  queryGroup="language"
+>
+<TabPanel id="js" label="JavaScript">
+
+<$Partial path="create_client_snippet.mdx" />
+
+```js
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+
+// ---cut---
+async function signInWithChatGPT() {
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'custom:chatgpt',
+  })
+}
+```
+
+</TabPanel>
+<TabPanel id="flutter" label="Flutter">
+
+```dart
+Future<void> signInWithChatGPT() async {
+  await supabase.auth.signInWithOAuth(
+    OAuthProvider('custom:chatgpt'),
+  );
+}
+```
+
+</TabPanel>
+<TabPanel id="kotlin" label="Kotlin">
+
+```kotlin
+import io.github.jan.supabase.auth.providers.OAuthProvider
+import io.github.jan.supabase.auth.providers.invoke
+
+supabase.auth.signInWith(OAuthProvider("custom:chatgpt"))
+```
+
+</TabPanel>
+</Tabs>
+
+supabase-swift 2.x accepts only built-in providers in `signInWithOAuth()`, so it can't start a ChatGPT sign-in.
+
+OpenAI recommends the labels **Continue with ChatGPT** and **Sign in with ChatGPT** for the button, and asks you to use its approved branding and assets. Add the `data-oai-siwc-button` attribute, with no value, to the button element so that OpenAI can verify your integration. For the button styles, see OpenAI's [website guide](https://developers.openai.com/siwc/website).
+
+## Verify
+
+To confirm sign-in works, sign in with a test user:
+
+1. Use a ChatGPT account that belongs to the OpenAI Platform organization where you registered the app. Until the app is published, only members of that organization can sign in. Sharing a ChatGPT workspace isn't enough.
+2. Click your sign-in button and approve the request on OpenAI.
+3. Go to [Users](/dashboard/project/_/auth/users) in the Dashboard and check that a user with the `chatgpt` provider and the **Custom** provider type appears.
+
+## Publish your OpenAI app
+
+OpenAI's approval doesn't change who can sign in. When the app shows **Ready to publish** in the OpenAI Platform, click **Publish app** and confirm. After publication finishes, people outside your organization can sign in.
+
+If you edit a published app, its current configuration stays live until you publish the approved changes.
+
+To keep a staging project limited to your organization after launch, register a separate OpenAI app with the staging callback URL. Publish only the production app.
+
+## Email verification
+
+With the `email` scope, OpenAI asks a user who has a missing or unverified email address to add or verify one before sign-in finishes. OpenAI doesn't guarantee this, though: the ID token can still lack an email address, or have `email_verified` set to `false`. Supabase Auth treats an email as unverified when the claim is missing or `false`. With **Confirm email** turned on, Supabase Auth sends a confirmation email to new users who have unverified addresses. They must confirm before they can sign in.
+
+When the ID token has no email address, sign-in fails. To let these users sign in, turn on **Allow users without email** for the provider, as [Email-optional providers](/docs/guides/auth/custom-oauth-providers#email-optional-providers) describes.
+
+## Next steps
+
+To keep going, use these pages:
+
+- [Custom OAuth/OIDC providers](/docs/guides/auth/custom-oauth-providers): update, rotate the secret, or turn off the ChatGPT provider.
+- [Identity linking](/docs/guides/auth/auth-identity-linking): let existing users connect their ChatGPT account.
+- [Server-side Auth](/docs/guides/auth/server-side): add the callback route for server-rendered apps.
+
+## Related resources
+
+To read more about Sign in with ChatGPT, see these pages:
+
+- [Request a client ID](https://developers.openai.com/siwc/request-client-id): how OpenAI registers, reviews, and publishes OAuth apps.
+- [On your website](https://developers.openai.com/siwc/website): OpenAI's button styles, and a sample ID token with what each claim means.

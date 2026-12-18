@@ -633,6 +633,12 @@ export const SocialSignInItems: Array<Partial<NavMenuSection>> = [
     url: '/guides/auth/social-sign-in/auth-bitbucket',
   },
   {
+    name: 'ChatGPT',
+    icon: '/docs/img/icons/agent-openai-icon',
+    url: '/guides/auth/social-sign-in/auth-chatgpt',
+    hasLightIcon: true,
+  },
+  {
     name: 'Claude',
     icon: '/docs/img/icons/agent-claude-icon',
     url: '/guides/auth/social-sign-in/auth-claude',
