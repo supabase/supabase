@@ -3,6 +3,7 @@ import { get, handleError } from '@/data/fetchers'
 import { grantedQueryOptions, type GrantedQueryCallerOptions } from '@/data/granted-query-options'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { GrantFor } from '@/lib/grants'
+import { arrayOrEmpty } from '@/lib/void'
 
 type LegacyKeys = {
   api_key: string
@@ -72,7 +73,7 @@ async function getAPIKeys(
   if (error) handleError(error)
 
   // [Jonny]: Overriding the types here since some stuff is not actually nullable or optional
-  return data as unknown as APIKey[]
+  return data as readonly APIKey[]
 }
 
 export type APIKeysData = Awaited<ReturnType<typeof getAPIKeys>>
@@ -116,18 +117,8 @@ export const revealedApiKeysQueryOptions = <TData = APIKeysData>(
     options
   )
 
-const EmptyKey = {
-  anonKey: undefined,
-  serviceKey: undefined,
-  publishableKey: undefined,
-  secretKey: undefined,
-  allSecretKeys: [],
-}
-
-export const getKeys = (apiKeys: APIKey[] = []) => {
-  if (!Array.isArray(apiKeys)) {
-    return EmptyKey
-  }
+export const getKeys = (data?: readonly APIKey[]) => {
+  const apiKeys = arrayOrEmpty(data)
   const anonKey = apiKeys.find((x) => x.name === 'anon')
   const serviceKey = apiKeys.find((x) => x.name === 'service_role')
 

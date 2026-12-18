@@ -55,6 +55,7 @@ import { legacyJWTSigningKeyQueryOptions } from '@/data/jwt-signing-keys/legacy-
 import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
+import { arrayOrEmpty } from '@/lib/void'
 
 type DialogType = 'legacy' | 'create' | 'rotate' | 'key-details' | 'revoke' | 'delete'
 
@@ -205,9 +206,7 @@ export const JWTSecretKeysTable = () => {
         : 'enabled'
 
   const sortedKeys = useMemo(() => {
-    if (!signingKeys || !Array.isArray(signingKeys.keys)) return []
-
-    return signingKeys.keys.sort((a: JWTSigningKey, b: JWTSigningKey) => {
+    return [...arrayOrEmpty(signingKeys?.keys)].sort((a, b) => {
       const order: Record<JWTSigningKey['status'], number> = {
         standby: 0,
         in_use: 1,

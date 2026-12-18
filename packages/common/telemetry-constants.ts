@@ -2197,7 +2197,7 @@ export interface OpenSourceRepoCardClickedEvent {
  * User clicked the green "Start Project" button in various locations described in properties.
  *
  * @group Events
- * @source www
+ * @source www, docs
  */
 export interface StartProjectButtonClickedEvent {
   action: 'start_project_button_clicked'
@@ -6365,9 +6365,35 @@ export interface LegacyApiKeysUpdatedEvent {
 }
 
 /**
+ * User clicked the Table Hit Rate card in the Observability overview.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/observability
+ */
+export interface ObservabilityTableHitRateCardClickedEvent {
+  action: 'observability_table_hit_rate_card_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the Index Hit Rate card in the Observability overview.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/observability
+ */
+export interface ObservabilityIndexHitRateCardClickedEvent {
+  action: 'observability_index_hit_rate_card_clicked'
+  groups: TelemetryGroups
+}
+
+/**
  * @hidden
  */
 export type TelemetryEvent =
+  | ObservabilityTableHitRateCardClickedEvent
+  | ObservabilityIndexHitRateCardClickedEvent
   | HelpOptionClickedEvent
   | AssistantChatActionClickedEvent
   | AssistantSuggestionClickedEvent

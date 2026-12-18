@@ -52,6 +52,7 @@ import { lazy, Suspense, useCallback, useEffect, type ComponentProps, type React
 import { ErrorBoundary } from 'react-error-boundary'
 import { TooltipProvider } from 'ui'
 import { TimestampInfoProvider } from 'ui-patterns/TimestampInfo'
+import { z } from 'zod'
 
 import { RecoveryReminderController } from '@/components/interfaces/Account/RecoveryReminderController'
 import { AppearanceSettingsProvider } from '@/components/interfaces/App/AppearanceSettingsProvider'
@@ -69,6 +70,7 @@ import { ShellFallback } from '@/components/interfaces/App/ShellFallback'
 import { StudioFrameworkProvider } from '@/components/interfaces/App/StudioFrameworkProvider'
 import { StudioHotkeysProvider } from '@/components/interfaces/App/StudioHotkeysProvider'
 import { MainScrollContainerProvider } from '@/components/layouts/MainScrollContainerContext'
+import { SIDEBAR_KEY_VALUES } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { BannerStackProvider } from '@/components/ui/BannerStack/BannerStackProvider'
 import {
   errorBoundaryHandler,
@@ -79,6 +81,7 @@ import { useChunkLoadReload } from '@/components/ui/ErrorBoundary/useChunkLoadRe
 import { GlobalShortcuts } from '@/components/ui/GlobalShortcuts/GlobalShortcuts'
 import { ShortcutCommands } from '@/components/ui/GlobalShortcuts/ShortcutCommands'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { usePageviewMetric } from '@/hooks/misc/usePageviewMetric'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedOrganizationCreatedAtQuery } from '@/hooks/misc/useSelectedOrganizationCreatedAt'
@@ -95,6 +98,7 @@ import { splitInternalUrl } from '@/lib/internal-url'
 import { NuqsAdapter } from '@/lib/nuqs-tanstack-adapter'
 import { isPrerenderedRoute } from '@/lib/prerendered-routes'
 import { ProfileProvider } from '@/lib/profile'
+import { searchBoolean, searchEnum, searchString } from '@/lib/search-params'
 import { Telemetry } from '@/lib/telemetry'
 import { MutationTelemetry } from '@/lib/telemetry/mutation-telemetry'
 import { ToastErrorTracker } from '@/lib/toast-errors'
@@ -118,6 +122,7 @@ const FeatureFlagProviderWithOrgContext = ({
 }: ComponentProps<typeof FeatureFlagProvider>) => {
   const { data: selectedOrganization } = useSelectedOrganizationQuery({ enabled: IS_PLATFORM })
   const { data: organizationCreatedAt } = useSelectedOrganizationCreatedAtQuery()
+  const projectRef = useOptionalProjectRef()
   const cloudProvider = useDefaultProvider()
 
   const getConfigCatFlags = useCallback(
@@ -143,6 +148,7 @@ const FeatureFlagProviderWithOrgContext = ({
       {...props}
       getConfigCatFlags={getConfigCatFlags}
       organizationSlug={selectedOrganization?.slug ?? undefined}
+      projectRef={projectRef}
     >
       {children}
     </FeatureFlagProvider>
@@ -299,7 +305,29 @@ function ErrorBoundaryRoute({ error }: ErrorComponentProps) {
   return <ServerErrorPage />
 }
 
+const rootSearchSchema = z.object({
+  sidebar: searchEnum(SIDEBAR_KEY_VALUES),
+  featurePreviewModal: searchString(),
+  submit_indirect_tax_declaration: searchBoolean(),
+  orgSlug: searchString(),
+  organizationSlug: searchString(),
+  source: searchString(),
+})
+
+type RootSearchOutput = z.output<typeof rootSearchSchema>
+type RootSearchInput = z.input<typeof rootSearchSchema>
+
+// TODO(FE-3191): Replace with `rootSearchSchema` in PR 11 once all routes declare `validateSearch`.
+// Widens only `_input` (not `_output`) so unmigrated PR 4–10 `<Link search>` targets compile
+// while `useSearch({ strict: false })` preserves narrowed output types.
+const rootSearchValidator = rootSearchSchema as unknown as z.ZodType<
+  RootSearchOutput,
+  z.ZodTypeDef,
+  RootSearchInput & Record<string, unknown>
+>
+
 export const Route = createRootRouteWithContext<RouterContext>()({
+  validateSearch: rootSearchValidator,
   // Mirrors the redirect rules in `vercel.ts`. Vercel's
   // edge layer already handles these for the platform deploy; this is the
   // self-hosted (Node-server) fallback and the client-side safety net.

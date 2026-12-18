@@ -1,6 +1,5 @@
 import { useAppHotkeys } from '@tanstack/react-hotkeys'
 import { Link, useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ChevronLeftIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -29,6 +28,7 @@ import { DynamicLink } from '@/components/ui/DynamicLink'
 import { HelpButton } from '@/components/ui/HelpPanel/HelpButton'
 import { getResourcesExceededLimitsOrg } from '@/components/ui/OveragesBanner/OveragesBanner.utils'
 import { useOrgUsageQuery } from '@/data/usage/org-usage-query'
+import { useOptionalOrganizationSlug, useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -48,7 +48,8 @@ export const LayoutHeader = ({
   backToDashboardURL,
 }: LayoutHeaderProps) => {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { ref: projectRef, slug } = useParams()
+  const projectRef = useOptionalProjectRef()
+  const slug = useOptionalOrganizationSlug()
   const { data: selectedProject } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const track = useTrack()
@@ -272,7 +273,7 @@ export const LayoutHeader = ({
         </div>
       </header>
 
-      <ConnectSheet />
+      {projectRef && <ConnectSheet />}
     </>
   )
 }

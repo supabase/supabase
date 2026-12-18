@@ -1,32 +1,33 @@
 // @vitest-environment jsdom
 import { HotkeyManager } from '@tanstack/react-hotkeys'
-import { renderHook } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { useConnectSheetShortcut } from '../useConnectSheetShortcut'
 import { PROJECT_STATUS } from '@/lib/constants'
+import { searchBoolean } from '@/lib/search-params'
+import { customRenderHook } from '@/tests/lib/custom-render'
 import { getAppHotkeyRegistration } from '@/tests/lib/hotkeys'
 
-const {
-  mockSetCommandMenuOpen,
-  mockSetConnectSheetSource,
-  mockSetShowConnect,
-  mockUseSelectedProjectQuery,
-} = vi.hoisted(() => ({
-  mockSetCommandMenuOpen: vi.fn(),
-  mockSetConnectSheetSource: vi.fn(),
-  mockSetShowConnect: vi.fn(),
-  mockUseSelectedProjectQuery: vi.fn(),
-}))
+const showConnectSchema = z.object({
+  showConnect: searchBoolean(),
+})
 
-vi.mock('ui-patterns/CommandMenu', () => ({
-  useSetCommandMenuOpen: () => mockSetCommandMenuOpen,
-}))
+const { mockSetCommandMenuOpen, mockSetConnectSheetSource, mockUseSelectedProjectQuery } =
+  vi.hoisted(() => ({
+    mockSetCommandMenuOpen: vi.fn(),
+    mockSetConnectSheetSource: vi.fn(),
+    mockUseSelectedProjectQuery: vi.fn(),
+  }))
 
-vi.mock('nuqs', () => ({
-  parseAsBoolean: { withDefault: vi.fn(() => 'showConnectParser') },
-  useQueryState: () => [false, mockSetShowConnect],
-}))
+vi.mock('ui-patterns/CommandMenu', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('ui-patterns/CommandMenu')>()
+  return {
+    ...actual,
+    useSetCommandMenuOpen: () => mockSetCommandMenuOpen,
+  }
+})
 
 vi.mock('@/hooks/misc/useSelectedProject', () => ({
   useSelectedProjectQuery: mockUseSelectedProjectQuery,
@@ -42,25 +43,37 @@ afterEach(() => {
 
 describe('useConnectSheetShortcut', () => {
   beforeEach(() => {
+    mockSetCommandMenuOpen.mockReset()
+    mockSetConnectSheetSource.mockReset()
     mockUseSelectedProjectQuery.mockReturnValue({
       data: { status: PROJECT_STATUS.ACTIVE_HEALTHY },
     })
   })
 
   it('registers the Connect sheet shortcut when the selected project can connect', () => {
-    renderHook(() => useConnectSheetShortcut())
+    customRenderHook(() => useConnectSheetShortcut(), {
+      initialUrl: '/project/default',
+      searchValidator: showConnectSchema,
+    })
 
     expect(getAppHotkeyRegistration('connect.open-sheet')?.status).toBe('active')
   })
 
-  it('opens the Connect sheet from the keyboard shortcut', () => {
-    renderHook(() => useConnectSheetShortcut())
+  it('opens the Connect sheet from the keyboard shortcut', async () => {
+    const { router } = customRenderHook(() => useConnectSheetShortcut(), {
+      initialUrl: '/project/default',
+      searchValidator: showConnectSchema,
+    })
 
-    getAppHotkeyRegistration('connect.open-sheet')?.trigger()
+    act(() => {
+      getAppHotkeyRegistration('connect.open-sheet')?.trigger()
+    })
 
     expect(mockSetConnectSheetSource).toHaveBeenCalledWith('keyboard_shortcut')
     expect(mockSetCommandMenuOpen).toHaveBeenCalledWith(false)
-    expect(mockSetShowConnect).toHaveBeenCalledWith(true)
+    await waitFor(() => {
+      expect(router.state.location.href).toBe('/project/default?showConnect=true')
+    })
   })
 
   it('disables the shortcut when the selected project cannot connect', () => {
@@ -68,7 +81,10 @@ describe('useConnectSheetShortcut', () => {
       data: { status: PROJECT_STATUS.INACTIVE },
     })
 
-    renderHook(() => useConnectSheetShortcut())
+    customRenderHook(() => useConnectSheetShortcut(), {
+      initialUrl: '/project/default',
+      searchValidator: showConnectSchema,
+    })
 
     expect(getAppHotkeyRegistration('connect.open-sheet')?.status).toBe('disabled')
   })

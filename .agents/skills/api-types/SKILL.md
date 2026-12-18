@@ -5,7 +5,7 @@ description: Maintain Supabase API types. Use when changing generated API type d
 
 # API types
 
-The generated API contract has three specs: API v1, API v2, and Platform. Their committed outputs are `packages/api-types/types/api-v1.d.ts`, `packages/api-types/types/api-v2.d.ts`, and `packages/api-types/types/platform.d.ts`.
+The generated API contract has three specs: API v1, API v2, and Platform. Their committed outputs are `packages/api-types/types/api-v1.d.ts`, `packages/api-types/types/api-v2.d.ts`, and `packages/api-types/types/platform.d.ts`. Generated declarations are deeply `readonly` (`readonly` properties and `ReadonlyArray<T>`) — accept `readonly` types in consumers and copy before mutating rather than casting away `readonly`.
 
 ## Update types
 

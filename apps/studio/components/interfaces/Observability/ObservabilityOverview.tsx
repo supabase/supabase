@@ -70,6 +70,7 @@ export const ObservabilityOverview = () => {
     queryClient.invalidateQueries({ queryKey: ['project-metrics'] })
     queryClient.invalidateQueries({ queryKey: ['infra-monitoring'] })
     queryClient.invalidateQueries({ queryKey: databaseKeys.maxConnections(projectRef) })
+    queryClient.invalidateQueries({ queryKey: ['projects', projectRef, 'db'] })
   }, [queryClient, projectRef])
 
   useHotkey(appHotkeys['observability.refresh'], handleRefresh)

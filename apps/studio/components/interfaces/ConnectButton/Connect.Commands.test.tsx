@@ -1,69 +1,78 @@
-import { renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {
+  CommandMenuList,
+  CommandWrapper,
+  useCommandMenuOpen,
+  useSetCommandMenuOpen,
+} from 'ui-patterns/CommandMenu'
+import { describe, expect, it } from 'vitest'
 
 import { useConnectCommands } from './Connect.Commands'
-import { PROJECT_STATUS } from '@/lib/constants'
+import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+import { Route as ProjectRoute } from '@/routes/project/$ref'
+import { customRender } from '@/tests/lib/custom-render'
+import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
-const {
-  mockSetCommandMenuOpen,
-  mockSetConnectTab,
-  mockSetShowConnect,
-  mockUseRegisterCommands,
-  mockUseSelectedProjectQuery,
-} = vi.hoisted(() => ({
-  mockSetCommandMenuOpen: vi.fn(),
-  mockSetConnectTab: vi.fn(),
-  mockSetShowConnect: vi.fn(),
-  mockUseRegisterCommands: vi.fn(),
-  mockUseSelectedProjectQuery: vi.fn(),
-}))
+function ConnectMenu() {
+  useConnectCommands()
+  const { data: project } = useSelectedProjectQuery()
+  const open = useCommandMenuOpen()
+  const setOpen = useSetCommandMenuOpen()
 
-vi.mock('ui-patterns/CommandMenu', () => ({
-  useRegisterCommands: mockUseRegisterCommands,
-  useSetCommandMenuOpen: () => mockSetCommandMenuOpen,
-}))
+  if (!project) return null
+  if (!open)
+    return (
+      <button tabIndex={0} onClick={() => setOpen(true)}>
+        Open menu
+      </button>
+    )
+  return (
+    <CommandWrapper>
+      <CommandMenuList />
+    </CommandWrapper>
+  )
+}
 
-vi.mock('nuqs', () => ({
-  parseAsBoolean: { withDefault: vi.fn(() => 'showConnectParser') },
-  parseAsString: 'stringParser',
-  useQueryState: (key: string) => {
-    if (key === 'showConnect') return [false, mockSetShowConnect]
-    if (key === 'connectTab') return [null, mockSetConnectTab]
-    return [null, vi.fn()]
-  },
-}))
-
-vi.mock('@/hooks/misc/useSelectedProject', () => ({
-  useSelectedProjectQuery: mockUseSelectedProjectQuery,
-}))
+async function openMenu(status: 'ACTIVE_HEALTHY' | 'INACTIVE') {
+  mockProjectGrantContext({ ref: 'default', status })
+  const user = userEvent.setup()
+  const { router } = customRender(<ConnectMenu />, {
+    initialUrl: '/project/default',
+    routeId: '/project/$ref',
+    searchValidator: ProjectRoute.options.validateSearch,
+  })
+  await user.click(await screen.findByRole('button', { name: 'Open menu' }))
+  return { user, router }
+}
 
 describe('useConnectCommands', () => {
-  beforeEach(() => {
-    mockUseSelectedProjectQuery.mockReturnValue({
-      data: { status: PROJECT_STATUS.ACTIVE_HEALTHY },
-    })
+  it('shows the shortcut and opens the Connect sheet', async () => {
+    const { user, router } = await openMenu('ACTIVE_HEALTHY')
+    const command = await screen.findByRole('option', { name: /Connect to your project/ })
+    expect(command).toHaveTextContent(/O\s*then\s*C/i)
+
+    await user.click(command)
+    await waitFor(() => expect(router.state.location.searchStr).toBe('?showConnect=true'))
+    expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument()
   })
 
-  it('shows the shortcut badge on the Connect command', () => {
-    renderHook(() => useConnectCommands())
-
-    const [, commands, options] = mockUseRegisterCommands.mock.calls[0]
-
-    expect(options.enabled).toBe(true)
-    expect(commands[0]).toMatchObject({
-      id: 'connect-to-project',
-      name: 'Connect to your project',
+  it('opens the MCP tab in a single search update', async () => {
+    const { user, router } = await openMenu('ACTIVE_HEALTHY')
+    const updates: string[] = []
+    const unsubscribe = router.history.subscribe(() => updates.push(router.history.location.search))
+    await user.click(await screen.findByRole('option', { name: /Connect via MCP/ }))
+    await waitFor(() => {
+      expect(router.state.location.searchStr).toBe('?showConnect=true&connectTab=mcp')
     })
-    expect(commands[0].badge).toBeTypeOf('function')
+    unsubscribe()
+    expect(updates).toEqual(['?showConnect=true&connectTab=mcp'])
+    expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument()
   })
 
-  it('disables the commands when the selected project cannot connect', () => {
-    mockUseSelectedProjectQuery.mockReturnValue({
-      data: { status: PROJECT_STATUS.INACTIVE },
-    })
-
-    renderHook(() => useConnectCommands())
-
-    expect(mockUseRegisterCommands.mock.calls[0][2].enabled).toBe(false)
+  it('omits both commands for an inactive project', async () => {
+    await openMenu('INACTIVE')
+    expect(await screen.findByRole('listbox')).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Connect/ })).not.toBeInTheDocument()
   })
 })
