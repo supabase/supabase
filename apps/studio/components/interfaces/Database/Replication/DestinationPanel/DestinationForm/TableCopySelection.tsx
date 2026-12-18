@@ -96,39 +96,48 @@ export const TableCopySelection = ({
           <FormItemLayout
             layout="horizontal"
             label={INITIAL_SYNC_FIELD_COPY.label}
-            description={INITIAL_SYNC_FIELD_COPY.description}
+            description={
+              <>
+                {INITIAL_SYNC_FIELD_COPY.description}
+                {isEditing && (
+                  <span className="mt-1 block">
+                    Changes apply to tables that haven’t finished initial sync. To copy existing
+                    rows again, include the table, save your changes, then use Reset table in
+                    Replicated tables.
+                  </span>
+                )}
+              </>
+            }
           >
-            <FormControl>
-              <Select value={field.value} onValueChange={field.onChange}>
+            <Select value={field.value} onValueChange={field.onChange}>
+              <FormControl>
                 <SelectTrigger>{INITIAL_SYNC_LABELS[field.value]}</SelectTrigger>
-                <SelectContent side="bottom" collisionPadding={16}>
-                  <SelectItem value="include_all_tables" className="[&>span]:top-2.5">
-                    <p>{INITIAL_SYNC_LABELS.include_all_tables}</p>
-                    <p className="text-foreground-lighter">
-                      Run initial sync for every publication table.
-                    </p>
-                  </SelectItem>
-                  <SelectItem value="skip_tables" className="[&>span]:top-2.5">
-                    <p>{INITIAL_SYNC_LABELS.skip_tables}</p>
-                    <p className="text-foreground-lighter">
-                      Skip initial sync for selected tables.
-                    </p>
-                  </SelectItem>
-                  <SelectItem value="include_tables" className="[&>span]:top-2.5">
-                    <p>{INITIAL_SYNC_LABELS.include_tables}</p>
-                    <p className="text-foreground-lighter">
-                      Run initial sync only for selected tables.
-                    </p>
-                  </SelectItem>
-                  <SelectItem value="skip_all_tables" className="[&>span]:top-2.5">
-                    <p>{INITIAL_SYNC_LABELS.skip_all_tables}</p>
-                    <p className="text-foreground-lighter">
-                      Skip initial sync and replicate new changes only.
-                    </p>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </FormControl>
+              </FormControl>
+              <SelectContent side="bottom" collisionPadding={16}>
+                <SelectItem value="include_all_tables" className="[&>span]:top-2.5">
+                  <p>{INITIAL_SYNC_LABELS.include_all_tables}</p>
+                  <p className="text-foreground-lighter">
+                    Run initial sync for every publication table.
+                  </p>
+                </SelectItem>
+                <SelectItem value="skip_tables" className="[&>span]:top-2.5">
+                  <p>{INITIAL_SYNC_LABELS.skip_tables}</p>
+                  <p className="text-foreground-lighter">Skip initial sync for selected tables.</p>
+                </SelectItem>
+                <SelectItem value="include_tables" className="[&>span]:top-2.5">
+                  <p>{INITIAL_SYNC_LABELS.include_tables}</p>
+                  <p className="text-foreground-lighter">
+                    Run initial sync only for selected tables.
+                  </p>
+                </SelectItem>
+                <SelectItem value="skip_all_tables" className="[&>span]:top-2.5">
+                  <p>{INITIAL_SYNC_LABELS.skip_all_tables}</p>
+                  <p className="text-foreground-lighter">
+                    Skip initial sync and replicate new changes only.
+                  </p>
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </FormItemLayout>
         )}
       />
@@ -148,9 +157,9 @@ export const TableCopySelection = ({
           render={({ field }) => (
             <FormItemLayout
               layout="horizontal"
-              label={`${tableSyncCopyMode === 'skip_tables' ? 'Tables to exclude' : 'Tables to include'}${
-                isEditing ? '*' : ''
-              }`}
+              label={
+                tableSyncCopyMode === 'skip_tables' ? 'Tables to exclude' : 'Tables to include'
+              }
               description={getTableSyncSelectionDescription({
                 mode: tableSyncCopyMode === 'skip_tables' ? 'skip_tables' : 'include_tables',
                 selectedCount: selectedPublicationCount,
@@ -212,13 +221,6 @@ export const TableCopySelection = ({
             </FormItemLayout>
           )}
         />
-      )}
-
-      {isEditing && isSelectiveMode(tableSyncCopyMode) && (
-        <p className="text-sm text-foreground-lighter leading-normal">
-          * Changes only affect tables whose initial sync has not completed. Use Reset table to sync
-          existing rows again.
-        </p>
       )}
     </div>
   )

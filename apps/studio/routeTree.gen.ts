@@ -287,6 +287,8 @@ import { Route as ApiV1ProjectsRefApiKeysIdRouteImport } from './routes/api/v1/p
 import { Route as ApiV1ProjectsRefDatabaseMigrationsRouteImport } from './routes/api/v1/projects/$ref/database/migrations'
 import { Route as ApiV1ProjectsRefFunctionsIndexRouteImport } from './routes/api/v1/projects/$ref/functions/index'
 import { Route as ApiV1ProjectsRefTypesTypescriptRouteImport } from './routes/api/v1/projects/$ref/types/typescript'
+import { Route as ProjectRefDatabasePipelinesPipelineIdIndexRouteImport } from './routes/project/$ref/database/pipelines/$pipelineId/index'
+import { Route as ProjectRefDatabasePipelinesPipelineIdSettingsRouteImport } from './routes/project/$ref/database/pipelines/$pipelineId/settings'
 import { Route as ProjectRefIntegrationsIdPageIdIndexRouteImport } from './routes/project/$ref/integrations/$id/$pageId/index'
 import { Route as ProjectRefSettingsInfrastructureReplicaReplicaIdRouteImport } from './routes/project/$ref/settings/infrastructure/replica/$replicaId'
 import { Route as ProjectRefStorageAnalyticsBucketsBucketIdRouteImport } from './routes/project/$ref/storage/analytics/buckets/$bucketId'
@@ -1853,6 +1855,18 @@ const ApiV1ProjectsRefTypesTypescriptRoute =
     path: '/api/v1/projects/$ref/types/typescript',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ProjectRefDatabasePipelinesPipelineIdIndexRoute =
+  ProjectRefDatabasePipelinesPipelineIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => ProjectRefDatabasePipelinesPipelineIdRoute,
+  } as any)
+const ProjectRefDatabasePipelinesPipelineIdSettingsRoute =
+  ProjectRefDatabasePipelinesPipelineIdSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => ProjectRefDatabasePipelinesPipelineIdRoute,
+  } as any)
 const ProjectRefIntegrationsIdPageIdIndexRoute =
   ProjectRefIntegrationsIdPageIdIndexRouteImport.update({
     id: '/$id/$pageId/',
@@ -2257,7 +2271,7 @@ export interface FileRoutesByFullPath {
   '/project/$ref/database/backups/pitr': typeof ProjectRefDatabaseBackupsPitrRoute
   '/project/$ref/database/backups/restore-to-new-project': typeof ProjectRefDatabaseBackupsRestoreToNewProjectRoute
   '/project/$ref/database/backups/scheduled': typeof ProjectRefDatabaseBackupsScheduledRoute
-  '/project/$ref/database/pipelines/$pipelineId': typeof ProjectRefDatabasePipelinesPipelineIdRoute
+  '/project/$ref/database/pipelines/$pipelineId': typeof ProjectRefDatabasePipelinesPipelineIdRouteWithChildren
   '/project/$ref/database/pipelines/new': typeof ProjectRefDatabasePipelinesNewRoute
   '/project/$ref/database/publications/$id': typeof ProjectRefDatabasePublicationsIdRoute
   '/project/$ref/database/tables/$id': typeof ProjectRefDatabaseTablesIdRoute
@@ -2305,6 +2319,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/projects/$ref/api-keys/$id': typeof ApiV1ProjectsRefApiKeysIdRoute
   '/api/v1/projects/$ref/database/migrations': typeof ApiV1ProjectsRefDatabaseMigrationsRoute
   '/api/v1/projects/$ref/types/typescript': typeof ApiV1ProjectsRefTypesTypescriptRoute
+  '/project/$ref/database/pipelines/$pipelineId/settings': typeof ProjectRefDatabasePipelinesPipelineIdSettingsRoute
   '/project/$ref/settings/infrastructure/replica/$replicaId': typeof ProjectRefSettingsInfrastructureReplicaReplicaIdRoute
   '/project/$ref/storage/analytics/buckets/$bucketId': typeof ProjectRefStorageAnalyticsBucketsBucketIdRoute
   '/project/$ref/storage/files/buckets/$bucketId': typeof ProjectRefStorageFilesBucketsBucketIdRoute
@@ -2315,6 +2330,7 @@ export interface FileRoutesByFullPath {
   '/api/platform/storage/$ref/buckets/': typeof ApiPlatformStorageRefBucketsIndexRoute
   '/api/platform/storage/$ref/vector-buckets/': typeof ApiPlatformStorageRefVectorBucketsIndexRoute
   '/api/v1/projects/$ref/functions/': typeof ApiV1ProjectsRefFunctionsIndexRoute
+  '/project/$ref/database/pipelines/$pipelineId/': typeof ProjectRefDatabasePipelinesPipelineIdIndexRoute
   '/project/$ref/integrations/$id/$pageId/': typeof ProjectRefIntegrationsIdPageIdIndexRoute
   '/api/platform/auth/$ref/users/$id/factors': typeof ApiPlatformAuthRefUsersIdFactorsRoute
   '/api/platform/projects/$ref/analytics/endpoints/$name': typeof ApiPlatformProjectsRefAnalyticsEndpointsNameRoute
@@ -2548,7 +2564,6 @@ export interface FileRoutesByTo {
   '/project/$ref/database/backups/pitr': typeof ProjectRefDatabaseBackupsPitrRoute
   '/project/$ref/database/backups/restore-to-new-project': typeof ProjectRefDatabaseBackupsRestoreToNewProjectRoute
   '/project/$ref/database/backups/scheduled': typeof ProjectRefDatabaseBackupsScheduledRoute
-  '/project/$ref/database/pipelines/$pipelineId': typeof ProjectRefDatabasePipelinesPipelineIdRoute
   '/project/$ref/database/pipelines/new': typeof ProjectRefDatabasePipelinesNewRoute
   '/project/$ref/database/publications/$id': typeof ProjectRefDatabasePublicationsIdRoute
   '/project/$ref/database/tables/$id': typeof ProjectRefDatabaseTablesIdRoute
@@ -2596,6 +2611,7 @@ export interface FileRoutesByTo {
   '/api/v1/projects/$ref/api-keys/$id': typeof ApiV1ProjectsRefApiKeysIdRoute
   '/api/v1/projects/$ref/database/migrations': typeof ApiV1ProjectsRefDatabaseMigrationsRoute
   '/api/v1/projects/$ref/types/typescript': typeof ApiV1ProjectsRefTypesTypescriptRoute
+  '/project/$ref/database/pipelines/$pipelineId/settings': typeof ProjectRefDatabasePipelinesPipelineIdSettingsRoute
   '/project/$ref/settings/infrastructure/replica/$replicaId': typeof ProjectRefSettingsInfrastructureReplicaReplicaIdRoute
   '/project/$ref/storage/analytics/buckets/$bucketId': typeof ProjectRefStorageAnalyticsBucketsBucketIdRoute
   '/project/$ref/storage/files/buckets/$bucketId': typeof ProjectRefStorageFilesBucketsBucketIdRoute
@@ -2606,6 +2622,7 @@ export interface FileRoutesByTo {
   '/api/platform/storage/$ref/buckets': typeof ApiPlatformStorageRefBucketsIndexRoute
   '/api/platform/storage/$ref/vector-buckets': typeof ApiPlatformStorageRefVectorBucketsIndexRoute
   '/api/v1/projects/$ref/functions': typeof ApiV1ProjectsRefFunctionsIndexRoute
+  '/project/$ref/database/pipelines/$pipelineId': typeof ProjectRefDatabasePipelinesPipelineIdIndexRoute
   '/project/$ref/integrations/$id/$pageId': typeof ProjectRefIntegrationsIdPageIdIndexRoute
   '/api/platform/auth/$ref/users/$id/factors': typeof ApiPlatformAuthRefUsersIdFactorsRoute
   '/api/platform/projects/$ref/analytics/endpoints/$name': typeof ApiPlatformProjectsRefAnalyticsEndpointsNameRoute
@@ -2859,7 +2876,7 @@ export interface FileRoutesById {
   '/project/$ref/database/backups/pitr': typeof ProjectRefDatabaseBackupsPitrRoute
   '/project/$ref/database/backups/restore-to-new-project': typeof ProjectRefDatabaseBackupsRestoreToNewProjectRoute
   '/project/$ref/database/backups/scheduled': typeof ProjectRefDatabaseBackupsScheduledRoute
-  '/project/$ref/database/pipelines/$pipelineId': typeof ProjectRefDatabasePipelinesPipelineIdRoute
+  '/project/$ref/database/pipelines/$pipelineId': typeof ProjectRefDatabasePipelinesPipelineIdRouteWithChildren
   '/project/$ref/database/pipelines/new': typeof ProjectRefDatabasePipelinesNewRoute
   '/project/$ref/database/publications/$id': typeof ProjectRefDatabasePublicationsIdRoute
   '/project/$ref/database/tables/$id': typeof ProjectRefDatabaseTablesIdRoute
@@ -2907,6 +2924,7 @@ export interface FileRoutesById {
   '/api/v1/projects/$ref/api-keys/$id': typeof ApiV1ProjectsRefApiKeysIdRoute
   '/api/v1/projects/$ref/database/migrations': typeof ApiV1ProjectsRefDatabaseMigrationsRoute
   '/api/v1/projects/$ref/types/typescript': typeof ApiV1ProjectsRefTypesTypescriptRoute
+  '/project/$ref/database/pipelines/$pipelineId/settings': typeof ProjectRefDatabasePipelinesPipelineIdSettingsRoute
   '/project/$ref/settings/infrastructure/replica/$replicaId': typeof ProjectRefSettingsInfrastructureReplicaReplicaIdRoute
   '/project/$ref/storage/analytics/buckets/$bucketId': typeof ProjectRefStorageAnalyticsBucketsBucketIdRoute
   '/project/$ref/storage/files/buckets/$bucketId': typeof ProjectRefStorageFilesBucketsBucketIdRoute
@@ -2917,6 +2935,7 @@ export interface FileRoutesById {
   '/api/platform/storage/$ref/buckets/': typeof ApiPlatformStorageRefBucketsIndexRoute
   '/api/platform/storage/$ref/vector-buckets/': typeof ApiPlatformStorageRefVectorBucketsIndexRoute
   '/api/v1/projects/$ref/functions/': typeof ApiV1ProjectsRefFunctionsIndexRoute
+  '/project/$ref/database/pipelines/$pipelineId/': typeof ProjectRefDatabasePipelinesPipelineIdIndexRoute
   '/project/$ref/integrations/$id/$pageId/': typeof ProjectRefIntegrationsIdPageIdIndexRoute
   '/api/platform/auth/$ref/users/$id/factors': typeof ApiPlatformAuthRefUsersIdFactorsRoute
   '/api/platform/projects/$ref/analytics/endpoints/$name': typeof ApiPlatformProjectsRefAnalyticsEndpointsNameRoute
@@ -3217,6 +3236,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$ref/api-keys/$id'
     | '/api/v1/projects/$ref/database/migrations'
     | '/api/v1/projects/$ref/types/typescript'
+    | '/project/$ref/database/pipelines/$pipelineId/settings'
     | '/project/$ref/settings/infrastructure/replica/$replicaId'
     | '/project/$ref/storage/analytics/buckets/$bucketId'
     | '/project/$ref/storage/files/buckets/$bucketId'
@@ -3227,6 +3247,7 @@ export interface FileRouteTypes {
     | '/api/platform/storage/$ref/buckets/'
     | '/api/platform/storage/$ref/vector-buckets/'
     | '/api/v1/projects/$ref/functions/'
+    | '/project/$ref/database/pipelines/$pipelineId/'
     | '/project/$ref/integrations/$id/$pageId/'
     | '/api/platform/auth/$ref/users/$id/factors'
     | '/api/platform/projects/$ref/analytics/endpoints/$name'
@@ -3460,7 +3481,6 @@ export interface FileRouteTypes {
     | '/project/$ref/database/backups/pitr'
     | '/project/$ref/database/backups/restore-to-new-project'
     | '/project/$ref/database/backups/scheduled'
-    | '/project/$ref/database/pipelines/$pipelineId'
     | '/project/$ref/database/pipelines/new'
     | '/project/$ref/database/publications/$id'
     | '/project/$ref/database/tables/$id'
@@ -3508,6 +3528,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$ref/api-keys/$id'
     | '/api/v1/projects/$ref/database/migrations'
     | '/api/v1/projects/$ref/types/typescript'
+    | '/project/$ref/database/pipelines/$pipelineId/settings'
     | '/project/$ref/settings/infrastructure/replica/$replicaId'
     | '/project/$ref/storage/analytics/buckets/$bucketId'
     | '/project/$ref/storage/files/buckets/$bucketId'
@@ -3518,6 +3539,7 @@ export interface FileRouteTypes {
     | '/api/platform/storage/$ref/buckets'
     | '/api/platform/storage/$ref/vector-buckets'
     | '/api/v1/projects/$ref/functions'
+    | '/project/$ref/database/pipelines/$pipelineId'
     | '/project/$ref/integrations/$id/$pageId'
     | '/api/platform/auth/$ref/users/$id/factors'
     | '/api/platform/projects/$ref/analytics/endpoints/$name'
@@ -3818,6 +3840,7 @@ export interface FileRouteTypes {
     | '/api/v1/projects/$ref/api-keys/$id'
     | '/api/v1/projects/$ref/database/migrations'
     | '/api/v1/projects/$ref/types/typescript'
+    | '/project/$ref/database/pipelines/$pipelineId/settings'
     | '/project/$ref/settings/infrastructure/replica/$replicaId'
     | '/project/$ref/storage/analytics/buckets/$bucketId'
     | '/project/$ref/storage/files/buckets/$bucketId'
@@ -3828,6 +3851,7 @@ export interface FileRouteTypes {
     | '/api/platform/storage/$ref/buckets/'
     | '/api/platform/storage/$ref/vector-buckets/'
     | '/api/v1/projects/$ref/functions/'
+    | '/project/$ref/database/pipelines/$pipelineId/'
     | '/project/$ref/integrations/$id/$pageId/'
     | '/api/platform/auth/$ref/users/$id/factors'
     | '/api/platform/projects/$ref/analytics/endpoints/$name'
@@ -5909,6 +5933,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ProjectsRefTypesTypescriptRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/project/$ref/database/pipelines/$pipelineId/': {
+      id: '/project/$ref/database/pipelines/$pipelineId/'
+      path: '/'
+      fullPath: '/project/$ref/database/pipelines/$pipelineId/'
+      preLoaderRoute: typeof ProjectRefDatabasePipelinesPipelineIdIndexRouteImport
+      parentRoute: typeof ProjectRefDatabasePipelinesPipelineIdRoute
+    }
+    '/project/$ref/database/pipelines/$pipelineId/settings': {
+      id: '/project/$ref/database/pipelines/$pipelineId/settings'
+      path: '/settings'
+      fullPath: '/project/$ref/database/pipelines/$pipelineId/settings'
+      preLoaderRoute: typeof ProjectRefDatabasePipelinesPipelineIdSettingsRouteImport
+      parentRoute: typeof ProjectRefDatabasePipelinesPipelineIdRoute
+    }
     '/project/$ref/integrations/$id/$pageId/': {
       id: '/project/$ref/integrations/$id/$pageId/'
       path: '/$id/$pageId'
@@ -6384,8 +6422,26 @@ const ProjectRefComputeRouteChildren: ProjectRefComputeRouteChildren = {
 const ProjectRefComputeRouteWithChildren =
   ProjectRefComputeRoute._addFileChildren(ProjectRefComputeRouteChildren)
 
+interface ProjectRefDatabasePipelinesPipelineIdRouteChildren {
+  ProjectRefDatabasePipelinesPipelineIdSettingsRoute: typeof ProjectRefDatabasePipelinesPipelineIdSettingsRoute
+  ProjectRefDatabasePipelinesPipelineIdIndexRoute: typeof ProjectRefDatabasePipelinesPipelineIdIndexRoute
+}
+
+const ProjectRefDatabasePipelinesPipelineIdRouteChildren: ProjectRefDatabasePipelinesPipelineIdRouteChildren =
+  {
+    ProjectRefDatabasePipelinesPipelineIdSettingsRoute:
+      ProjectRefDatabasePipelinesPipelineIdSettingsRoute,
+    ProjectRefDatabasePipelinesPipelineIdIndexRoute:
+      ProjectRefDatabasePipelinesPipelineIdIndexRoute,
+  }
+
+const ProjectRefDatabasePipelinesPipelineIdRouteWithChildren =
+  ProjectRefDatabasePipelinesPipelineIdRoute._addFileChildren(
+    ProjectRefDatabasePipelinesPipelineIdRouteChildren,
+  )
+
 interface ProjectRefDatabasePipelinesRouteChildren {
-  ProjectRefDatabasePipelinesPipelineIdRoute: typeof ProjectRefDatabasePipelinesPipelineIdRoute
+  ProjectRefDatabasePipelinesPipelineIdRoute: typeof ProjectRefDatabasePipelinesPipelineIdRouteWithChildren
   ProjectRefDatabasePipelinesNewRoute: typeof ProjectRefDatabasePipelinesNewRoute
   ProjectRefDatabasePipelinesIndexRoute: typeof ProjectRefDatabasePipelinesIndexRoute
 }
@@ -6393,7 +6449,7 @@ interface ProjectRefDatabasePipelinesRouteChildren {
 const ProjectRefDatabasePipelinesRouteChildren: ProjectRefDatabasePipelinesRouteChildren =
   {
     ProjectRefDatabasePipelinesPipelineIdRoute:
-      ProjectRefDatabasePipelinesPipelineIdRoute,
+      ProjectRefDatabasePipelinesPipelineIdRouteWithChildren,
     ProjectRefDatabasePipelinesNewRoute: ProjectRefDatabasePipelinesNewRoute,
     ProjectRefDatabasePipelinesIndexRoute:
       ProjectRefDatabasePipelinesIndexRoute,
@@ -7028,13 +7084,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

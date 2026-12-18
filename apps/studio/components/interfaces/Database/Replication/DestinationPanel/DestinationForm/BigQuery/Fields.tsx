@@ -15,9 +15,13 @@ import { MAX_SERVICE_ACCOUNT_KEY_LENGTH, readServiceAccountFile } from './BigQue
 export const BigQueryFields = ({
   form,
   editMode,
+  className,
+  showHeading = true,
 }: {
   form: UseFormReturn<DestinationPanelSchemaType>
   editMode: boolean
+  className?: string
+  showHeading?: boolean
 }) => {
   const serviceAccountFileInputRef = useRef<HTMLInputElement>(null)
   const fileReadRequestIdRef = useRef(0)
@@ -55,8 +59,8 @@ export const BigQueryFields = ({
   }
 
   return (
-    <div className="flex flex-col gap-y-6 p-5">
-      <p className="text-sm font-medium text-foreground">BigQuery settings</p>
+    <div className={cn('flex flex-col gap-y-6 p-5', className)}>
+      {showHeading && <p className="text-sm font-medium text-foreground">BigQuery settings</p>}
       <div className="flex flex-col gap-y-4">
         <FormField
           control={form.control}

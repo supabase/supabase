@@ -86,7 +86,11 @@ const LIFECYCLE_BY_STATUS: Partial<
   [PipelineStatusName.FAILED]: { label: 'Restart', action: 'restart', icon: <RotateCcwIcon /> },
 }
 
-export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
+export const ReplicationPipelineLayout = ({
+  children,
+  isSettings = false,
+  navigation,
+}: PropsWithChildren<{ isSettings?: boolean; navigation?: ReactNode }>) => {
   const navigate = useNavigate()
   const { ref: projectRef, pipelineId } = useParams()
   const clusterId = useUrlReplicationClusterId()
@@ -249,42 +253,42 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
 
   return (
     <div className="flex min-h-full w-full flex-col items-stretch">
-      <div className="bg-surface-75">
-        <PageBreadcrumbs
-          slotClassName="sticky top-0 z-20 bg-sidebar"
-          actions={
-            <PageBreadcrumbsActions>
-              <DocsButton href={`${DOCS_URL}/guides/database/replication/pipelines`} />
-              <Button asChild variant="default">
-                <DynamicLink href={logsUrl}>View logs</DynamicLink>
-              </Button>
-            </PageBreadcrumbsActions>
-          }
-        >
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>
-                <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
-                  Pipelines
-                </Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>
-                {isPipelineLoading ? (
-                  <span className="inline-flex items-center">
-                    <span className="sr-only">Loading pipeline</span>
-                    <ShimmeringLoader className="h-5 w-24 py-0" />
-                  </span>
-                ) : (
-                  (pipeline?.destination_name ?? 'Pipeline')
-                )}
-              </BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </PageBreadcrumbs>
+      <PageBreadcrumbs
+        slotClassName="sticky top-0 z-20 bg-sidebar"
+        actions={
+          <PageBreadcrumbsActions>
+            <DocsButton href={`${DOCS_URL}/guides/database/replication/pipelines`} />
+            <Button asChild variant="default">
+              <DynamicLink href={logsUrl}>View logs</DynamicLink>
+            </Button>
+          </PageBreadcrumbsActions>
+        }
+      >
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link to="/project/$ref/database/pipelines" params={{ ref: projectRef ?? '_' }}>
+                Pipelines
+              </Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>
+              {isPipelineLoading ? (
+                <span className="inline-flex items-center">
+                  <span className="sr-only">Loading pipeline</span>
+                  <ShimmeringLoader className="h-5 w-24 py-0" />
+                </span>
+              ) : (
+                (pipeline?.destination_name ?? 'Pipeline')
+              )}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </PageBreadcrumbs>
 
+      <div className="bg-surface-75">
         <PageHeader size="full" className="border-b py-4 [&>div]:px-4 [&>div]:xl:px-4">
           <PageHeaderMeta>
             <PageHeaderIcon>
@@ -431,7 +435,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
                       </DropdownMenuItem>
                     )}
                     {(canRestart || canStop) && <DropdownMenuSeparator />}
-                    {canModify && (
+                    {canModify && !isSettings && (
                       <DropdownMenuItem
                         className="gap-x-2"
                         disabled={pipeline === undefined}
@@ -459,6 +463,10 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
         </PageHeader>
       </div>
 
+      {navigation && (
+        <div className="sticky top-(--header-height) z-10 bg-sidebar">{navigation}</div>
+      )}
+
       {isPipelineIdentityLoading && !pipelineError && (
         <PageContainer size="large">
           <GenericSkeletonLoader />
@@ -483,7 +491,7 @@ export const ReplicationPipelineLayout = ({ children }: PropsWithChildren) => {
 
       {!isUnknownDestination && (canModify || pipelineError) && children}
 
-      <DestinationPanel clusterId={clusterId} />
+      {!isSettings && <DestinationPanel clusterId={clusterId} />}
 
       <DeleteDestination
         visible={showDeleteDestination}

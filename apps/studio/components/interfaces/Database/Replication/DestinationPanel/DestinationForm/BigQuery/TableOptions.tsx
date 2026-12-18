@@ -60,8 +60,8 @@ const tableOptionSummary = (
 }
 
 // Mirrors the row list so the list does not resize when the publication resolves.
-const TableOptionsSkeleton = () => (
-  <div className="overflow-hidden rounded-md border" aria-hidden="true">
+const TableOptionsSkeleton = ({ inCard }: { inCard: boolean }) => (
+  <div className={cn('overflow-hidden', !inCard && 'rounded-md border')} aria-hidden="true">
     {['w-2/3', 'w-1/2', 'w-3/4'].map((width, index) => (
       <div key={width} className="flex flex-col gap-1.5 px-3.5 py-3.5 border-t first:border-t-0">
         <ShimmeringLoader className={cn('h-3 py-0', width)} delayIndex={index} />
@@ -75,9 +75,15 @@ interface TableOptionsProps {
   control: Control<DestinationPanelSchemaType>
   clusterId?: string
   showLoadError?: boolean
+  inCard?: boolean
 }
 
-export const TableOptions = ({ control, clusterId, showLoadError = true }: TableOptionsProps) => {
+export const TableOptions = ({
+  control,
+  clusterId,
+  showLoadError = true,
+  inCard = false,
+}: TableOptionsProps) => {
   const { ref: projectRef } = useParams()
   const sourceId = useReplicationSourceId({ projectRef, clusterId })
   const publicationName = useWatch({ control, name: 'publicationName' })
@@ -149,6 +155,7 @@ export const TableOptions = ({ control, clusterId, showLoadError = true }: Table
   if (!publicationName) {
     return (
       <Admonition
+        className={inCard ? 'm-4' : undefined}
         type="note"
         title="Select a publication"
         description="Choose the publication whose destination tables you want to partition or cluster."
@@ -157,7 +164,7 @@ export const TableOptions = ({ control, clusterId, showLoadError = true }: Table
   }
 
   if (isLoadingPublicationTables) {
-    return <TableOptionsSkeleton />
+    return <TableOptionsSkeleton inCard={inCard} />
   }
 
   if (isPublicationError) {
@@ -165,6 +172,7 @@ export const TableOptions = ({ control, clusterId, showLoadError = true }: Table
 
     return (
       <Admonition
+        className={inCard ? 'm-4' : undefined}
         type="warning"
         title="Table settings could not be loaded"
         description="Refresh the page before changing or saving the table layout."
@@ -173,12 +181,16 @@ export const TableOptions = ({ control, clusterId, showLoadError = true }: Table
   }
 
   if (publicationTables.length === 0 && unavailableTableOptions.length === 0) {
-    return <p className="text-sm text-foreground-lighter">This publication has no tables.</p>
+    return (
+      <p className={cn('text-sm text-foreground-lighter', inCard && 'p-4')}>
+        This publication has no tables.
+      </p>
+    )
   }
 
   return (
     <div className="flex flex-col gap-y-3">
-      <div className="overflow-hidden rounded-md border">
+      <div className={cn('overflow-hidden', !inCard && 'rounded-md border')}>
         <Accordion
           type="single"
           collapsible
@@ -304,6 +316,7 @@ export const TableOptions = ({ control, clusterId, showLoadError = true }: Table
 
       {unavailableTableOptions.length > 0 && (
         <Admonition
+          className={inCard ? 'mx-4 mb-4' : undefined}
           type="destructive"
           title="Some tables are no longer in the publication"
           description="Remove their configuration before saving."
