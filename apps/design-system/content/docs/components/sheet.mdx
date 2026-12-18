@@ -30,25 +30,25 @@ source:
 
 ```tsx
 import {
+  Button,
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from '@/components/ui/sheet'
+} from 'ui'
 ```
 
 ```tsx
 <Sheet>
-  <SheetTrigger>Open</SheetTrigger>
+  <SheetTrigger asChild>
+    <Button>View file details</Button>
+  </SheetTrigger>
   <SheetContent>
     <SheetHeader>
-      <SheetTitle>Are you absolutely sure?</SheetTitle>
-      <SheetDescription>
-        This action cannot be undone. This will permanently delete your account and remove your data
-        from our servers.
-      </SheetDescription>
+      <SheetTitle>File details</SheetTitle>
+      <SheetDescription>report.csv, 12 KB</SheetDescription>
     </SheetHeader>
   </SheetContent>
 </Sheet>
@@ -74,18 +74,17 @@ See [`LayoutSidebarProvider`](https://github.com/supabase/supabase/blob/master/a
 
 ### Size
 
-You can adjust the size of the sheet using CSS classes:
+Use the `size` prop on `SheetContent` to adjust the width of a side panel. For example, `size="lg"` takes up half the screen on large displays.
 
-```tsx {3}
+```tsx {5}
 <Sheet>
-  <SheetTrigger>Open</SheetTrigger>
-  <SheetContent className="w-[400px] sm:w-[540px]">
+  <SheetTrigger asChild>
+    <Button>View file details</Button>
+  </SheetTrigger>
+  <SheetContent size="lg">
     <SheetHeader>
-      <SheetTitle>Are you absolutely sure?</SheetTitle>
-      <SheetDescription>
-        This action cannot be undone. This will permanently delete your account and remove your data
-        from our servers.
-      </SheetDescription>
+      <SheetTitle>File details</SheetTitle>
+      <SheetDescription>report.csv, 12 KB</SheetDescription>
     </SheetHeader>
   </SheetContent>
 </Sheet>
