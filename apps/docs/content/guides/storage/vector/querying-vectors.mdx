@@ -223,7 +223,7 @@ import os
 supabase = create_client(...)
 openai = OpenAI(api_key=os.environ.get('OPENAI_API_KEY'))
 
-async def semantic_search(query, top_k=5):
+def semantic_search(query, top_k=5):
     # Embed the query
     query_embedding = openai.embeddings.create(
         model='text-embedding-3-small',
@@ -587,8 +587,8 @@ def hybrid_search(query_vector, filters):
     # Merge results
     return [
         {
-            **vector.__dict__ if hasattr(vector, '__dict__') else {},
-            **next((d for d in details if d['id'] == vector.metadata.get('doc_id')), {})
+            **vector.model_dump(),
+            **next((d for d in details if d['id'] == (vector.metadata or {}).get('doc_id')), {})
         }
         for vector in vector_results.vectors
     ]
@@ -690,7 +690,7 @@ async function retrieveContextForLLM(userQuery) {
 from openai import OpenAI
 from supabase import create_client
 
-async def retrieve_context_for_llm(user_query):
+def retrieve_context_for_llm(user_query):
     supabase = create_client(...)
     openai = OpenAI()
 
@@ -837,7 +837,7 @@ const { data } = await index.queryVectors({
 ```python
 # Use metadata filters to reduce search scope
 results = index.query(
-    query_vector=query_vector,
+    query_vector={'float32': query_vector},
     topK=100,
     filter={'category': 'electronics'}  # Pre-filter by category
 )
