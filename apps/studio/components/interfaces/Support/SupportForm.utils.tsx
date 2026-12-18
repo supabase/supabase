@@ -82,6 +82,15 @@ const parseAsCategoryOption = createParser({
   },
 })
 
+const parseAsErrorCode = createParser({
+  parse(queryValue) {
+    return /^[a-z0-9_]{1,64}$/.test(queryValue) ? queryValue : null
+  },
+  serialize(value) {
+    return value
+  },
+})
+
 const supportFormUrlState = {
   projectRef: parseAsString.withDefault(''),
   orgSlug: parseAsString.withDefault(''),
@@ -90,6 +99,7 @@ const supportFormUrlState = {
   message: parseAsString.withDefault(''),
   // Not `error`: auth-js treats `?error=` in any URL as a failed auth redirect
   errorMessage: parseAsString,
+  errorCode: parseAsErrorCode,
   /** Sentry event ID */
   sid: parseAsString,
 } satisfies UseQueryStatesKeysMap

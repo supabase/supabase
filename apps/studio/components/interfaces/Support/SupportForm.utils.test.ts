@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createSupportFormUrl, selectInitialOrgAndProject } from './SupportForm.utils'
+import {
+  createSupportFormUrl,
+  loadSupportFormInitialParams,
+  selectInitialOrgAndProject,
+} from './SupportForm.utils'
 import { createMockOrganization } from '@/tests/helpers'
 
 vi.mock('@/data/projects/project-detail-query', () => ({
@@ -17,6 +21,24 @@ describe('createSupportFormUrl', () => {
     expect(url).toContain('projectRef=my-project')
     expect(url).toContain('subject=help')
   })
+})
+
+describe('loadSupportFormInitialParams errorCode', () => {
+  it('keeps a well-formed error code from the support URL', () => {
+    const url = createSupportFormUrl({ errorCode: 'bad_oauth_state' })
+    expect(loadSupportFormInitialParams(url.slice(url.indexOf('?'))).errorCode).toBe(
+      'bad_oauth_state'
+    )
+  })
+
+  it.each(['Bad OAuth state', 'user@example.com', 'a'.repeat(65), ''])(
+    'drops a malformed error code: %j',
+    (errorCode) => {
+      expect(loadSupportFormInitialParams(`?errorCode=${encodeURIComponent(errorCode)}`)).toEqual(
+        expect.objectContaining({ errorCode: null })
+      )
+    }
+  )
 })
 
 describe('selectInitialOrgAndProject', () => {
