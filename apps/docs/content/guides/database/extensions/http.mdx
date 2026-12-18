@@ -91,28 +91,31 @@ The following sections change the timeout for a database session and restore the
 
 #### Change the timeout
 
-Set the timeout with `http_set_curlopt`, then make the request in the same database session, such as in the same function or cron job command. The setting lasts until the session ends. Pass `CURLOPT_TIMEOUT_MS` and the timeout in milliseconds, or `CURLOPT_TIMEOUT` and the timeout in seconds. Pass the value as a string.
+The timeout setting lasts until the database session ends. To change the timeout:
 
-Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
+1. Check that the `statement_timeout` of the role or session that makes the request is longer than the timeout you plan to set. If `statement_timeout` fires first, it cancels the request. To see the value, run `show statement_timeout;` in the session that makes the request. Dashboard queries also have a maximum timeout of their own. To raise `statement_timeout`, or to see the Dashboard maximum, see [Timeouts](/docs/guides/database/postgres/timeouts).
+2. Set the timeout with `http_set_curlopt`, then make the request in the same session, such as in the same function or cron job command. Pass `CURLOPT_TIMEOUT_MS` and the timeout in milliseconds, or `CURLOPT_TIMEOUT` and the timeout in seconds. Pass the value as a string. For a request that takes longer than the Dashboard maximum, run the SQL with `psql` over a direct connection.
 
-```sql
-select extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '20000');
+   Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
-select
-  "status", "content"::jsonb
-from
-  extensions.http_get('https://jsonplaceholder.typicode.com/todos/1');
-```
+   ```sql
+   select extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '20000');
 
-The role's or session's `statement_timeout` still applies. If `statement_timeout` fires first, it cancels the request. To raise `statement_timeout`, see [Timeouts](/docs/guides/database/postgres/timeouts).
+   select
+     "status", "content"::jsonb
+   from
+     extensions.http_get('https://jsonplaceholder.typicode.com/todos/1');
+   ```
 
 #### Restore the default options
 
-To restore the defaults, call `http_reset_curlopt` in the same session. It resets every option that you set in the session, not only the timeout. Until you call it, later queries on the same database connection keep your timeout, also after a request that fails.
+To restore the defaults, call `http_reset_curlopt` after the request, in the same SQL run or function. It resets every option that you set in the session, not only the timeout.
 
 ```sql
 select extensions.http_reset_curlopt();
 ```
+
+If the request fails, the error stops the SQL run or function before the reset runs. Later requests on the same database connection then keep your timeout. To start each request from the defaults, also call `http_reset_curlopt` before you set the timeout.
 
 ## Examples
 
