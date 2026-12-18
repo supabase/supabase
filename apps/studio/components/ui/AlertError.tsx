@@ -16,6 +16,7 @@ export interface AlertErrorProps {
   subject?: string
   description?: string
   error?: { message: string } | null
+  errorCode?: string
   layout?: 'vertical' | 'horizontal' | 'responsive'
   className?: string
   showIcon?: boolean
@@ -56,6 +57,7 @@ export const AlertError = ({
   hideContactSupport: hideContactSupportProp,
   description: descriptionProp,
   error,
+  errorCode,
   className,
   showIcon = true,
   layout,
@@ -116,6 +118,7 @@ export const AlertError = ({
         orgSlug,
         subject,
         errorMessage: error?.message,
+        errorCode,
       }}
     >
       {text}
