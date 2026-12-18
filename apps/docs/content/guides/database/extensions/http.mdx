@@ -85,26 +85,34 @@ A successful call to a web URL from the `http` extension returns a record with t
 
 Each request times out after 5 seconds by default. A slower request fails with an `Operation timed out after ... milliseconds` error.
 
-To change the timeout, call `http_set_curlopt` with `CURLOPT_TIMEOUT_MS` and the timeout in milliseconds, passed as a string. `CURLOPT_TIMEOUT` takes the timeout in seconds instead. The setting lasts until the database session ends. Set it in the same session as the request, such as in the same function or cron job command.
+For requests that must not block the query, such as requests from triggers or long-running jobs, use the [`pg_net`](/docs/guides/database/extensions/pg_net) extension, which is asynchronous. For slow endpoints, raise the `timeout_milliseconds` of each `pg_net` request.
 
-To restore the defaults, call `http_reset_curlopt`. It resets every option that you set in the session.
+The following sections change the timeout for a database session and restore the defaults.
+
+#### Change the timeout
+
+Set the timeout with `http_set_curlopt`, then make the request in the same database session, such as in the same function or cron job command. The setting lasts until the session ends. Pass `CURLOPT_TIMEOUT_MS` and the timeout in milliseconds, or `CURLOPT_TIMEOUT` and the timeout in seconds. Pass the value as a string.
+
+Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
 
 ```sql
--- Raise the timeout to 20 seconds for this session
 select extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '20000');
 
 select
   "status", "content"::jsonb
 from
   extensions.http_get('https://jsonplaceholder.typicode.com/todos/1');
-
--- Restore the default options
-select extensions.http_reset_curlopt();
 ```
 
-The `http` extension is synchronous, so the query waits for the response. The role's or session's `statement_timeout` still applies. `statement_timeout` cancels the request when it fires, even when the request timeout is longer. To change `statement_timeout`, see [Timeouts](/docs/guides/database/postgres/timeouts).
+The role's or session's `statement_timeout` still applies. If `statement_timeout` fires first, it cancels the request. To raise `statement_timeout`, see [Timeouts](/docs/guides/database/postgres/timeouts).
 
-For requests that must not block the query, such as requests from triggers or long-running jobs, use the [`pg_net`](/docs/guides/database/extensions/pg_net) extension, which is asynchronous. For slow endpoints, raise the `timeout_milliseconds` of each `pg_net` request.
+#### Restore the default options
+
+To restore the defaults, call `http_reset_curlopt` in the same session. It resets every option that you set in the session, not only the timeout. Until you call it, later queries on the same database connection keep your timeout, also after a request that fails.
+
+```sql
+select extensions.http_reset_curlopt();
+```
 
 ## Examples
 
