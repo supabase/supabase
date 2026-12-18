@@ -12,6 +12,7 @@ export const localDevelopment: NavMenuConstant = {
   url: '/guides/local-development',
   items: [
     { name: 'Install and run the CLI', url: '/guides/local-development/cli/getting-started' },
+    { name: 'Deploy a hosted starter', url: '/guides/local-development/cli/hosted-starters' },
     { name: 'Local development workflow', url: '/guides/local-development/cli-workflows' },
     {
       name: 'Schemas and migrations',

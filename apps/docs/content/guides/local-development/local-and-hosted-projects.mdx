@@ -160,10 +160,12 @@ An invalid value in your config file or in a `SUPABASE_*` variable, such as `SUP
 Every command that changes a hosted project asks for confirmation before its first change. It asks once, and the question lists everything the command will do. `db push`, for example, covers custom roles, migrations, vault secrets, and seed files in one question.
 
 - The default answer is **No**, so pressing Enter declines.
-- Create-only commands default to **Yes**: `projects create`, `orgs create`, `branches create`, `domains create`, and `bootstrap`.
+- Create-only commands default to **Yes**: `projects create`, `orgs create`, `branches create`, `domains create`, and local starter `bootstrap`.
 - A local target never asks for this confirmation. This includes a database URL on a loopback host at the local database port.
 - Read-only commands never ask for it, such as `db dump`, `gen types`, `migration list`, `inspect db`, and `config diff`.
 - Connecting to a hosted database can remove a network ban that blocks the connection. That needs `--yes` or a shell `SUPABASE_YES`, even for read-only commands such as `db dump --remote`. Without one, the command fails with `LinkedDbNetworkBannedError` and points you to `supabase network-bans remove`.
+
+For [hosted starter templates](/docs/guides/local-development/cli/hosted-starters), `bootstrap` defaults to **No** when targeting an existing project or requesting buckets, migrations, or missing secrets. A new project without those requests keeps the **Yes** default.
 
 A declined prompt fails with `HostedMutationDeclinedError` (`context canceled`) and exit code 1, and nothing changes.
 
