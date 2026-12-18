@@ -274,6 +274,7 @@ const TreeViewItem = forwardRef<
         <form onSubmit={handleSubmit} className={cn(!isEditing && 'hidden')}>
           <Input
             autoFocus
+            aria-label="Folder name"
             ref={inputRef}
             onChange={(e) => {
               setLocalValueState(e.target.value)
