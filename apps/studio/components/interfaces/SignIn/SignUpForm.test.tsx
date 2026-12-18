@@ -41,7 +41,6 @@ function mockSignUp({ status = 200 }: { status?: number } = {}) {
   })
 }
 
-// SignUpForm keeps hCaptcha's rejection unhandled, as before this tracking was added.
 function ignoreUnhandledRejections() {
   const ignore = () => {}
   process.on('unhandledRejection', ignore)
