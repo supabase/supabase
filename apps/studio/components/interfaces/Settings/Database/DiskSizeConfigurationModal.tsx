@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ExternalLinkIcon, InfoIcon } from 'lucide-react'
 import { SetStateAction, useEffect, useMemo } from 'react'
@@ -37,6 +36,7 @@ import { SupportLink } from '@/components/interfaces/Support/SupportLink'
 import { COOLDOWN_DURATION } from '@/data/config/disk-attributes-update-mutation'
 import { useProjectDiskResizeMutation } from '@/data/config/project-disk-resize-mutation'
 import { useOrgSubscriptionQuery } from '@/data/subscriptions/org-subscription-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -56,7 +56,7 @@ const DiskSizeConfigurationModal = ({
   loading,
   hideModal,
 }: DiskSizeConfigurationProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: organization } = useSelectedOrganizationQuery()
   const { data: project, isPending: isLoadingProject } = useSelectedProjectQuery()
   const { lastDatabaseResizeAt } = project ?? {}
@@ -121,7 +121,6 @@ const DiskSizeConfigurationModal = ({
   )
 
   const handleSubmit: SubmitHandler<z.infer<typeof diskSizeValidationSchema>> = async (values) => {
-    if (!projectRef) return console.error('Project ref is required')
     const volumeSize = values['new-disk-size']
     updateProjectUsage({ projectRef, volumeSize })
   }

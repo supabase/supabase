@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { EyeIcon, EyeOffIcon, TrashIcon } from 'lucide-react'
 import { useState } from 'react'
 import { SubmitHandler, useFieldArray, useForm } from 'react-hook-form'
@@ -27,6 +26,7 @@ import z from 'zod'
 import { DuplicateSecretWarningModal } from './DuplicateSecretWarningModal'
 import { useSecretsCreateMutation } from '@/data/secrets/secrets-create-mutation'
 import { useSecretsQuery } from '@/data/secrets/secrets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 type SecretPair = {
   name: string
@@ -59,7 +59,7 @@ const removeWrappingQuotes = (str: string): string => {
 }
 
 export const AddNewSecretForm = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const [visibleSecrets, setVisibleSecrets] = useState<Set<string>>(new Set())
   const [duplicateSecretName, setDuplicateSecretName] = useState<string>('')
   const [pendingSecrets, setPendingSecrets] = useState<z.infer<typeof FormSchema> | null>(null)

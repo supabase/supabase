@@ -1,6 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
 import { IS_PLATFORM, useFlag } from 'common'
-import { useParams } from 'common/hooks'
 import dayjs from 'dayjs'
 import { CheckIcon, CopyIcon } from 'lucide-react'
 import { useMemo, useState, type MouseEvent } from 'react'
@@ -16,6 +15,7 @@ import {
   type EdgeFunctionsResponse,
 } from '@/data/edge-functions/edge-functions-query'
 import { normalizeFunctionIds } from '@/data/edge-functions/keys'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { createNavigationHandler } from '@/lib/navigation'
 
 interface EdgeFunctionsListItemProps {
@@ -24,7 +24,7 @@ interface EdgeFunctionsListItemProps {
 
 export const EdgeFunctionsListItem = ({ function: item }: EdgeFunctionsListItemProps) => {
   const navigate = useNavigate()
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const [isCopied, setIsCopied] = useState(false)
 
   const showLastHourStats = useFlag('edgeFunctionsRequestMetrics')

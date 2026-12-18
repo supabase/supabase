@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { AlertTriangleIcon, ExternalLinkIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
@@ -7,11 +6,12 @@ import { Alert, AlertDescription, AlertTitle, Button } from 'ui'
 import ConfirmDisableReadOnlyModeModal from './DatabaseSettings/ConfirmDisableReadOnlyModal'
 import { InlineLinkClassName } from '@/components/ui/InlineLink'
 import { useResourceWarningsQuery } from '@/data/usage/resource-warnings-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { DOCS_URL } from '@/lib/constants'
 
 export const DatabaseReadOnlyAlert = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: organization } = useSelectedOrganizationQuery()
   const [showConfirmationModal, setShowConfirmationModal] = useState(false)
 

@@ -6,17 +6,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { LogDrainDestinationSheetForm } from './LogDrainDestinationSheetForm'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { render } from '@/tests/helpers'
+import { customRender as render } from '@/tests/lib/custom-render'
 
-const { mockShortcut, trackMock, useFlagMock, useLogDrainsQueryMock, useParamsMock, useTrackMock } =
-  vi.hoisted(() => ({
+const { mockShortcut, trackMock, useFlagMock, useLogDrainsQueryMock, useTrackMock } = vi.hoisted(
+  () => ({
     mockShortcut: vi.fn(({ children }: any) => <div data-testid="shortcut">{children}</div>),
     trackMock: vi.fn(),
     useFlagMock: vi.fn(),
     useLogDrainsQueryMock: vi.fn(),
-    useParamsMock: vi.fn(),
     useTrackMock: vi.fn(),
-  }))
+  })
+)
 
 vi.mock(import('common'), async (importOriginal) => {
   const actual = await importOriginal()
@@ -25,7 +25,6 @@ vi.mock(import('common'), async (importOriginal) => {
     ...actual,
     IS_PLATFORM: false,
     useFlag: useFlagMock,
-    useParams: useParamsMock,
   }
 })
 
@@ -66,7 +65,8 @@ const renderForm = (props?: Partial<ComponentProps<typeof LogDrainDestinationShe
       onSubmit={onSubmit}
       defaultValues={{ type: 'webhook' }}
       {...props}
-    />
+    />,
+    { initialUrl: '/project/project-ref', routeId: '/project/$ref/' }
   )
 
   return { onOpenChange, onSubmit }
@@ -94,7 +94,6 @@ const submitForm = () =>
 describe('LogDrainDestinationSheetForm', () => {
   beforeEach(() => {
     useFlagMock.mockReturnValue(true)
-    useParamsMock.mockReturnValue({ ref: 'project-ref' })
     useLogDrainsQueryMock.mockReturnValue({ data: [] })
     useTrackMock.mockReturnValue(trackMock)
   })

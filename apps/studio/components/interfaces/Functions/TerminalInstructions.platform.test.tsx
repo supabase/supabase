@@ -14,7 +14,7 @@ import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 const withoutKeysRead = (): PermissionsV2Response => ({
@@ -110,7 +110,12 @@ const mockEndpointDeps = () => {
   })
 }
 
-const renderInstructions = () => customRender(<TerminalInstructions />, { profileContext })
+const renderInstructions = () =>
+  customRender(<TerminalInstructions />, {
+    profileContext,
+    initialUrl: '/project/default/functions',
+    routeId: '/project/$ref/functions/',
+  })
 
 describe('TerminalInstructions', () => {
   it('requests the keys without a note when api-keys are readable', async () => {

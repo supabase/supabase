@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { GlobeIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -21,6 +20,7 @@ import { HighAvailabilityDisabledSectionNotice } from '@/components/ui/HighAvail
 import { useBannedIPsDeleteMutation } from '@/data/banned-ips/banned-ips-delete-mutations'
 import { useBannedIPsQuery } from '@/data/banned-ips/banned-ips-query'
 import { useUserIPAddressQuery } from '@/data/misc/user-ip-address-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useHighAvailability } from '@/hooks/misc/useHighAvailability'
 import { useIsAwsK8sCloudProvider, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
@@ -32,7 +32,7 @@ const HA_DISABLED_DESCRIPTION =
 const V3_DISABLED_TITLE = 'Network bans unavailable on v3 projects'
 
 export const BannedIPs = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project, error: projectError } = useSelectedProjectQuery()
   const { isHighAvailability } = useHighAvailability()
   const isAwsK8s = useIsAwsK8sCloudProvider()
@@ -78,7 +78,7 @@ export const BannedIPs = () => {
   })
 
   const onConfirmUnbanIP = () => {
-    if (selectedIPToUnban === null || !ref || isSectionDisabled) return
+    if (selectedIPToUnban === null || isSectionDisabled) return
     unbanIPs({
       projectRef: ref,
       ips: [selectedIPToUnban], // Pass the IP as an array

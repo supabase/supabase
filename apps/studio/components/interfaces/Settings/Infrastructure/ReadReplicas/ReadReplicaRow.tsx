@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { Database as DatabaseIcon } from 'icons'
 import {
   CopyIcon,
@@ -37,6 +36,7 @@ import { getReadReplicaPath } from '@/components/interfaces/Settings/Infrastruct
 import { useReplicationLagQuery } from '@/data/read-replicas/replica-lag-query'
 import { type Database } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface ReadReplicaRow {
   replica: Database
@@ -44,7 +44,7 @@ interface ReadReplicaRow {
 }
 
 export const ReadReplicaRow = ({ replica, onUpdateReplica }: ReadReplicaRow) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { identifier, region, status } = replica
   const formattedId = formatDatabaseID(identifier ?? '')
 

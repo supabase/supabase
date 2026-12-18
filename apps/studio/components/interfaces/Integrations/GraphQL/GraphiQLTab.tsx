@@ -3,7 +3,6 @@ import './graphiql-styles.css'
 
 import { useMonaco, type GraphiQLPlugin } from '@graphiql/react'
 import { createGraphiQLFetcher, Fetcher } from '@graphiql/toolkit'
-import { useParams } from 'common'
 import { GraphiQL, HISTORY_PLUGIN } from 'graphiql'
 import { UserIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
@@ -21,6 +20,7 @@ import { RoleImpersonationSelector } from '@/components/interfaces/RoleImpersona
 import { BASE_MONACO_EDITOR_OPTIONS } from '@/components/ui/CodeEditor/CodeEditor.utils'
 import { useSessionAccessTokenQuery } from '@/data/auth/session-access-token-query'
 import { useProjectPostgrestConfigQuery } from '@/data/config/project-postgrest-config-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { API_URL, IS_PLATFORM } from '@/lib/constants'
@@ -68,7 +68,7 @@ const GraphiQLEditorSettings = ({ theme }: { theme: 'dark' | 'light' }) => {
 }
 
 export const GraphiQLTab = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const { resolvedTheme } = useTheme()
   const currentTheme = resolvedTheme?.includes('dark') ? 'dark' : 'light'
@@ -111,12 +111,7 @@ export const GraphiQLTab = () => {
       let userAuthorization: string | undefined
 
       const role = getImpersonatedRoleState().role
-      if (
-        projectRef !== undefined &&
-        jwtSecret !== undefined &&
-        role !== undefined &&
-        role.type === 'postgrest'
-      ) {
+      if (jwtSecret !== undefined && role !== undefined && role.type === 'postgrest') {
         try {
           const token = await getRoleImpersonationJWT(projectRef, jwtSecret, role)
           userAuthorization = 'Bearer ' + token

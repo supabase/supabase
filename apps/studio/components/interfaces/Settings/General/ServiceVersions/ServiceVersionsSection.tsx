@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import {
   Badge,
   Card,
@@ -34,6 +33,7 @@ import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectUpgradeEligibilityQuery } from '@/data/config/project-upgrade-eligibility-query'
 import { useProjectServiceVersionsQuery } from '@/data/projects/project-service-versions'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import {
   useIsAwsK8sCloudProvider,
@@ -43,7 +43,7 @@ import {
 import { DOCS_URL } from '@/lib/constants'
 
 export const ServiceVersionsSection = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const isAwsK8s = useIsAwsK8sCloudProvider()
 

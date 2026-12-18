@@ -26,11 +26,6 @@ const {
   mockUseSelectedProjectQuery: vi.fn(),
 }))
 
-vi.mock('common', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('common')>()),
-  useParams: () => ({ ref: 'ha-project' }),
-}))
-
 vi.mock('@/hooks/misc/useCheckPermissionsV2', () => ({
   useAsyncCheckPermissionsV2: mockUseAsyncCheckPermissions,
   FGA_PERMISSIONS: { PROJECT: { DATABASE_POOLING_CONFIG_WRITE: 'database_pooling_config_write' } },
@@ -112,7 +107,10 @@ describe('ConnectionPooling', () => {
   })
 
   it('renders High Availability pooling settings as read-only', () => {
-    customRender(<ConnectionPooling />)
+    customRender(<ConnectionPooling />, {
+      initialUrl: '/project/ha-project',
+      routeId: '/project/$ref/',
+    })
 
     expect(
       screen.getAllByText(
@@ -138,7 +136,10 @@ describe('ConnectionPooling', () => {
   it('does not fetch pooling config while the high availability state is pending', () => {
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: true })
 
-    customRender(<ConnectionPooling />)
+    customRender(<ConnectionPooling />, {
+      initialUrl: '/project/ha-project',
+      routeId: '/project/$ref/',
+    })
 
     expectEveryQueryCall(mockUsePgbouncerConfigQuery, false)
     expectEveryQueryCall(mockUseMaxConnectionsQuery, false)
@@ -147,7 +148,10 @@ describe('ConnectionPooling', () => {
   it('fetches pooling config for non high availability projects', () => {
     mockUseHighAvailability.mockReturnValue({ isHighAvailability: false, isPending: false })
 
-    customRender(<ConnectionPooling />)
+    customRender(<ConnectionPooling />, {
+      initialUrl: '/project/ha-project',
+      routeId: '/project/$ref/',
+    })
 
     expectEveryQueryCall(mockUsePgbouncerConfigQuery, true)
     expectEveryQueryCall(mockUseMaxConnectionsQuery, true)

@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useState, type ReactNode } from 'react'
 import { AWS_REGIONS, AWS_REGIONS_KEYS } from 'shared-data'
 import { toast } from 'sonner'
@@ -22,6 +21,7 @@ import { AVAILABLE_REPLICA_REGIONS } from '@/components/interfaces/Settings/Infr
 import type { RecommendedComputeForReadReplicas } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/recommendCompute'
 import { RegionFlag } from '@/components/ui/RegionFlag'
 import { Region, useReadReplicaSetUpMutation } from '@/data/read-replicas/replica-setup-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { AWS_REGIONS_DEFAULT } from '@/lib/constants'
 
 interface ReadReplicaFormProps {
@@ -37,7 +37,7 @@ export const ReadReplicaForm = ({
   onClose,
   onRecommendCompute,
 }: ReadReplicaFormProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const eligibility = useCheckEligibilityDeployReplica()
   const replicaCost = useGetReplicaCost()
 
@@ -66,8 +66,6 @@ export const ReadReplicaForm = ({
   const selectedRegionDetails = availableRegions.find((region) => region.key === selectedRegion)
 
   const onSubmit = async () => {
-    if (!projectRef) return console.error('Project is required')
-
     const regionKey = AWS_REGIONS[selectedRegion as AWS_REGIONS_KEYS]?.code
     if (!regionKey) return toast.error('Unable to deploy replica: Unsupported region selected')
 

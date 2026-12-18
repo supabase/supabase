@@ -1,4 +1,4 @@
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { ChevronDownIcon } from 'lucide-react'
 import { cloneElement, useState } from 'react'
 import { toast } from 'sonner'
@@ -29,13 +29,14 @@ import { useDeleteAuditLogDrainMutation } from '@/data/log-drains/delete-audit-l
 import { LogDrainData } from '@/data/log-drains/log-drains-query'
 import { useTestAuditLogDrainMutation } from '@/data/log-drains/test-audit-log-drain-mutation'
 import { useUpdateAuditLogDrainMutation } from '@/data/log-drains/update-audit-log-drain-mutation'
+import { useOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useTrack } from '@/lib/telemetry/track'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export function OrgAuditLogDrains() {
-  const { slug } = useParams() as { slug: string }
+  const slug = useOrganizationSlug()
   const track = useTrack()
 
   const { can: canManageLogDrains, isLoading: isLoadingPermissions } = useAsyncCheckPermissionsV2(

@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import type { InputHTMLAttributes, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ServiceVersionsSection } from './ServiceVersionsSection'
+import { customRender } from '@/tests/lib/custom-render'
 
 const {
   mockUseFeatures,
@@ -22,11 +23,8 @@ const {
   mockIsAwsK8sCloudProvider: vi.fn(),
 }))
 
-vi.mock('common', () => ({
-  useParams: () => ({ ref: 'project-ref' }),
-}))
-
-vi.mock('ui', () => ({
+vi.mock('ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('ui')>()),
   Badge: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Card: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   CardContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -154,6 +152,12 @@ const latestVersionEligibility = {
   isSuccess: true,
 }
 
+const renderSection = () =>
+  customRender(<ServiceVersionsSection />, {
+    initialUrl: '/project/project-ref',
+    routeId: '/project/$ref/',
+  })
+
 describe('ServiceVersionsSection', () => {
   beforeEach(() => {
     mockUseFeatures.mockReturnValue({
@@ -194,7 +198,7 @@ describe('ServiceVersionsSection', () => {
   it('preserves the paused-project state without showing stale version values', () => {
     mockUseProject.mockReturnValue({ data: { status: 'INACTIVE' } })
 
-    const { container } = render(<ServiceVersionsSection />)
+    const { container } = renderSection()
 
     expect(
       screen.getByText('Service versions cannot be retrieved while project is paused')
@@ -220,7 +224,7 @@ describe('ServiceVersionsSection', () => {
       isSuccess: true,
     })
 
-    render(<ServiceVersionsSection />)
+    renderSection()
 
     expect(screen.getByDisplayValue('2.180.0')).toBeInTheDocument()
     expect(screen.getByDisplayValue('12.2.8')).toBeInTheDocument()
@@ -236,7 +240,7 @@ describe('ServiceVersionsSection', () => {
       data: [{ identifier: 'project-ref' }, { identifier: 'replica-1' }],
     })
 
-    render(<ServiceVersionsSection />)
+    renderSection()
 
     expect(screen.getByText('Read replicas block upgrade to 17.4.1.060')).toBeInTheDocument()
     expect(screen.queryByText('Project upgrade available')).not.toBeInTheDocument()
@@ -258,7 +262,7 @@ describe('ServiceVersionsSection', () => {
       isSuccess: true,
     })
 
-    render(<ServiceVersionsSection />)
+    renderSection()
 
     expect(screen.getByText('Validation errors: Remove read replicas')).toBeInTheDocument()
     expect(
@@ -285,7 +289,7 @@ describe('ServiceVersionsSection', () => {
         isSuccess: false,
       })
 
-    const { rerender } = render(<ServiceVersionsSection />)
+    const { rerender } = renderSection()
     expect(screen.getByText('Loading service versions')).toBeInTheDocument()
 
     rerender(<ServiceVersionsSection />)
@@ -317,7 +321,7 @@ describe('ServiceVersionsSection', () => {
   it('shows the latest-version description with a docs link when on the latest version', () => {
     mockUseUpgradeEligibility.mockReturnValue(latestVersionEligibility)
 
-    render(<ServiceVersionsSection />)
+    renderSection()
 
     expect(screen.getByText(LATEST_VERSION_HINT, { exact: false })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute(
@@ -333,7 +337,7 @@ describe('ServiceVersionsSection', () => {
     })
     mockUseUpgradeEligibility.mockReturnValue(latestVersionEligibility)
 
-    render(<ServiceVersionsSection />)
+    renderSection()
 
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()
   })
@@ -348,7 +352,7 @@ describe('ServiceVersionsSection', () => {
       data: { ...latestVersionEligibility.data, ...overrides },
     })
 
-    render(<ServiceVersionsSection />)
+    renderSection()
 
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()
   })
@@ -357,7 +361,7 @@ describe('ServiceVersionsSection', () => {
     mockIsAwsK8sCloudProvider.mockReturnValue(true)
     mockUseUpgradeEligibility.mockReturnValue(latestVersionEligibility)
 
-    render(<ServiceVersionsSection />)
+    renderSection()
 
     expect(screen.queryByText('Project upgrade available')).not.toBeInTheDocument()
     expect(screen.queryByText(LATEST_VERSION_HINT, { exact: false })).not.toBeInTheDocument()
