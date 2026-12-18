@@ -360,7 +360,7 @@ response = supabase.storage.from_('bucket_name').create_signed_upload_url(
 )
 
 # Use the signed URL token in resumable upload headers
-# Include response.token in the x-signature header
+# Include response["token"] in the x-signature header
 ```
 
 </TabPanel>
