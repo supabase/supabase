@@ -127,6 +127,25 @@ describe('next.config.mjs', () => {
     )
   })
 
+  it('proxies Supacast with its basePath prefix intact', async () => {
+    const { default: config } = (await import('./next.config.mjs')) as { default: NextConfig }
+    const rewrites = await config.rewrites?.()
+    const afterFiles = (rewrites && 'afterFiles' in rewrites && rewrites.afterFiles) || []
+
+    expect(afterFiles).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          source: '/supacast',
+          destination: 'https://supacast-alpha.vercel.app/supacast',
+        }),
+        expect.objectContaining({
+          source: '/supacast/:path*',
+          destination: 'https://supacast-alpha.vercel.app/supacast/:path*',
+        }),
+      ])
+    )
+  })
+
   it('forwards zone prefetches as the page path, so each zone adds the rsc suffix once', async () => {
     // later tests must not get the production rewrites from the module cache
     onTestFinished(() => {

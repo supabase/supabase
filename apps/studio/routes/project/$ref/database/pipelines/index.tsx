@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { Admonition } from 'ui-patterns/Admonition'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import {
@@ -14,8 +13,6 @@ import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
 import { GenericTableLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { Destinations } from '@/components/interfaces/Database/Replication/Destinations'
-import { ReplicationDiagram } from '@/components/interfaces/Database/Replication/ReplicationDiagram'
-import { useReplicationClusters } from '@/components/interfaces/Database/Replication/useReplicationClusters'
 import { InstanceConfiguration } from '@/components/interfaces/Settings/Infrastructure/InfrastructureConfiguration/InstanceConfiguration'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { UnknownInterface } from '@/components/ui/UnknownInterface'
@@ -28,8 +25,7 @@ export const Route = createFileRoute('/project/$ref/database/pipelines/')({
 })
 
 function DatabasePipelinesPage() {
-  const { ref: projectRef } = useParams()
-  const { hasMultipleRegions } = useReplicationClusters()
+  const { ref: projectRef } = Route.useParams()
   const { isHighAvailability, isPending } = useHighAvailability()
   const showPipelines = useIsFeatureEnabled('database:replication')
 
@@ -83,43 +79,25 @@ function DatabasePipelinesPage() {
 
       <PageContainer size="large">
         <PageSection>
-          <PageSectionContent className="flex flex-col gap-12">
+          <PageSectionContent>
             {isPending ? (
               <>
                 <p className="sr-only" role="status">
                   Loading pipelines
                 </p>
-                <div
-                  className="flex h-[350px] items-center justify-center gap-8 rounded-md border border-muted"
-                  aria-hidden="true"
-                >
-                  <ShimmeringLoader className="h-14 w-36 py-0" />
-                  <ShimmeringLoader className="h-14 w-36 py-0" />
-                </div>
                 <div className="w-full space-y-4" aria-hidden="true">
                   <div className="flex items-center justify-between">
-                    <ShimmeringLoader className="h-8 w-52 py-0" />
+                    <ShimmeringLoader className="h-[26px] w-full lg:w-52 py-0" />
                     <div className="flex items-center gap-x-2">
-                      <ShimmeringLoader className="h-8 w-8 py-0" />
-                      <ShimmeringLoader className="h-8 w-32 py-0" />
+                      <ShimmeringLoader className="h-[26px] w-[26px] py-0" />
+                      <ShimmeringLoader className="h-[26px] w-28 py-0" />
                     </div>
                   </div>
                   <GenericTableLoader headers={[null, 'Name', 'Status', 'Region', 'Lag', null]} />
                 </div>
               </>
             ) : (
-              <>
-                <div className="space-y-2">
-                  {hasMultipleRegions && (
-                    <p className="text-xs text-foreground-light">
-                      The diagram shows pipelines in the default region. The list includes all
-                      regions.
-                    </p>
-                  )}
-                  <ReplicationDiagram />
-                </div>
-                <Destinations />
-              </>
+              <Destinations />
             )}
           </PageSectionContent>
         </PageSection>
