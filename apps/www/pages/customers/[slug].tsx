@@ -15,8 +15,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Button } from 'ui'
 
-import { AiTools } from '@/components/AiTools'
 import SectionContainer from '@/components/Layouts/SectionContainer'
+import { MarkdownActions } from '@/components/MarkdownActions'
+
+// table of contents extractor
+const toc = require('markdown-toc')
 
 export async function getStaticPaths() {
   const paths = getAllPostSlugs('_customers')
@@ -57,6 +60,7 @@ export async function getStaticProps({ params }: any) {
         content: mdxSource,
         source: content,
         ...data,
+        toc: toc(content, { maxdepth: data.toc_depth ? data.toc_depth : 2 }),
       },
     },
   }
@@ -76,6 +80,7 @@ function CaseStudyPage(props: any) {
     misc,
     name,
     slug,
+    stats,
     title,
   } = props.blog
 
@@ -89,6 +94,11 @@ function CaseStudyPage(props: any) {
     image: ogImageUrl ?? `${SITE_ORIGIN}/images/customers/og/customer-stories.jpg`,
     url: `${SITE_ORIGIN}/customers/${slug}`,
   }
+
+  // Skip the "00,000 / Example stat" placeholders some stories still carry
+  const keyResults: { stat: string; label: string }[] = (stats ?? []).filter(
+    (x: any) => x?.stat && x?.label && x.stat !== '00,000'
+  )
 
   const breadcrumbItems = [
     ...breadcrumbs.customersIndex,
@@ -146,7 +156,7 @@ function CaseStudyPage(props: any) {
                   <div className="flex flex-col gap-4 sm:gap-8 max-w-xxl">
                     <Link
                       href="/customers"
-                      className="text-primary hover:text-brand-600 sm:mb-2 mt-0"
+                      className="text-brand hover:text-brand-600 sm:mb-2 mt-0"
                     >
                       Customer Stories
                     </Link>
@@ -206,10 +216,9 @@ function CaseStudyPage(props: any) {
                           )
                         })}
 
-                        <AiTools
+                        <MarkdownActions
                           pagePath={`/customers/${slug}`}
                           pageType="customers"
-                          titleClassName="sr-only"
                           className="not-prose"
                         />
 
@@ -218,7 +227,7 @@ function CaseStudyPage(props: any) {
                           <div>
                             <Button asChild iconRight={<ChevronRight />}>
                               <Link
-                                href="https://forms.supabase.com/enterprise"
+                                href="https://supabase.com/contact/enterprise"
                                 className="no-underline"
                               >
                                 Contact sales
@@ -229,6 +238,16 @@ function CaseStudyPage(props: any) {
                       </div>
                     </div>
                     <div className="xm:col-span-7 col-span-12 lg:col-span-8 xl:col-span-8 ">
+                      {keyResults.length > 0 && (
+                        <div className="not-prose mb-10 grid grid-cols-1 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2">
+                          {keyResults.map((x) => (
+                            <div key={x.stat} className="flex flex-col gap-1 bg-surface-100 p-5">
+                              <span className="text-foreground text-2xl font-medium">{x.stat}</span>
+                              <span className="text-foreground-light text-sm">{x.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                       <MDXClient {...content} components={mdxComponents()} />
                     </div>
                   </div>
