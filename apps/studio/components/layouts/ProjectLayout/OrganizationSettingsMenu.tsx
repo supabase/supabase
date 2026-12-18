@@ -1,4 +1,4 @@
-import { useLocation } from '@tanstack/react-router'
+import { getRouteApi, useLocation } from '@tanstack/react-router'
 import { useFlag, useParams } from 'common'
 
 import {
@@ -13,9 +13,12 @@ export interface OrganizationSettingsMenuProps {
   onCloseSheet?: () => void
 }
 
+const rootRouteApi = getRouteApi('__root__')
+
 export function OrganizationSettingsMenu({ onCloseSheet }: OrganizationSettingsMenuProps) {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { slug, orgSlug } = useParams()
+  const { slug } = useParams()
+  const orgSlug = rootRouteApi.useSearch({ select: (s) => s.orgSlug })
   const organizationSlug = slug ?? orgSlug ?? ''
 
   const currentPath = normalizeOrganizationSettingsPath(pathname)

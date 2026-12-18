@@ -37,9 +37,9 @@ export const LOCAL_STORAGE_KEYS = {
   UI_PREVIEW_PIPELINE_CREATION: 'supabase-ui-pipeline-creation',
   UI_PREVIEW_STORAGE_VERSIONING: 'supabase-ui-storage-versioning',
   UI_PREVIEW_TRACES: 'supabase-ui-traces',
+  UI_PREVIEW_LOG_VOLUME_CONTROL: 'supabase-ui-log-volume-control',
 
   AI_ASSISTANT_MCP_OPT_IN: 'ai-assistant-mcp-opt-in',
-  SIGN_IN_CLAUDE_ENABLED: 'siwclaude-enabled',
 
   DASHBOARD_HISTORY: (ref: string) => `dashboard-history-${ref}`,
   STORAGE_PREFERENCE: (ref: string) => `storage-explorer-${ref}`,
@@ -187,7 +187,6 @@ const LOCAL_STORAGE_KEYS_ALLOWLIST = [
   LOCAL_STORAGE_KEYS.DOCS_PAGE_ACTION,
   LOCAL_STORAGE_KEYS.DOCS_LAYOUT_CHOICE,
   LOCAL_STORAGE_KEYS.AI_ASSISTANT_MCP_OPT_IN,
-  LOCAL_STORAGE_KEYS.SIGN_IN_CLAUDE_ENABLED,
   LOCAL_STORAGE_KEYS.LINTER_SHOW_FOOTER,
   LOCAL_STORAGE_KEYS.SIDEBAR_BEHAVIOR,
   LOCAL_STORAGE_KEYS.EXPLORER_PREFERENCES,

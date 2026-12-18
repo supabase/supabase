@@ -583,10 +583,10 @@ describe('regions', () => {
     renderRegions()
 
     expect(await screen.findByText('Singapore sync')).toBeInTheDocument()
-    expect(screen.getByText('Loading pipelines from remaining regions')).toBeInTheDocument()
+    expect(screen.getByText('Loading pipelines')).toBeInTheDocument()
     finishFrankfurt()
     expect(await screen.findByText('Frankfurt sync')).toBeInTheDocument()
-    expect(screen.queryByText('Loading pipelines from remaining regions')).not.toBeInTheDocument()
+    expect(screen.queryByText('Loading pipelines')).not.toBeInTheDocument()
   })
 
   test('keeps loading when an empty region finishes before another region', async () => {
@@ -627,7 +627,7 @@ describe('regions', () => {
     expect(screen.queryByText('Could not load results from Frankfurt')).not.toBeInTheDocument()
   })
 
-  test('uses one loading row and one warning for several unavailable regions', async () => {
+  test('announces loading once and shows one warning for several unavailable regions', async () => {
     mockRegions([
       SINGAPORE,
       FRANKFURT,
@@ -667,14 +667,14 @@ describe('regions', () => {
     renderRegions()
     try {
       await screen.findByText('Singapore sync')
-      expect(screen.getAllByText('Loading pipelines from remaining regions')).toHaveLength(1)
+      expect(screen.getAllByText('Loading pipelines')).toHaveLength(1)
     } finally {
       pending.resolve()
     }
     await screen.findByText('Could not load results from some regions')
     expect(screen.queryByText('Error: Unavailable')).not.toBeInTheDocument()
     expect(screen.getAllByText(': Unavailable')).toHaveLength(3)
-    expect(screen.queryByText('Loading pipelines from remaining regions')).not.toBeInTheDocument()
+    expect(screen.queryByText('Loading pipelines')).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(1)
     const defaultRequests = requests.filter((cluster) => cluster === 'omitted').length
     unavailable = false

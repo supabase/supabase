@@ -4496,6 +4496,25 @@ export interface TableEditorRowUpdatedEvent {
 }
 
 /**
+ * User chose an export format for selected rows in the Table Editor. Fires before
+ * any confirmation or download, including when opening the CLI instructions.
+ *
+ * @group Events
+ * @source Export menu in the Table Editor grid's selected rows toolbar (RowHeader)
+ * @page /project/{ref}/editor/{id}
+ */
+export interface TableEditorRowsExportClickedEvent {
+  action: 'table_editor_rows_export_clicked'
+  properties: {
+    /** Export format selected from the Export menu. */
+    format: 'csv' | 'sql' | 'json' | 'cli'
+    /** Whether the user selected all rows across pages. */
+    allRowsSelected: boolean
+  }
+  groups: TelemetryGroups
+}
+
+/**
  * User opened the expanded JSON or text editor for a cell, either from a grid cell's editor
  * popover or from a field in the row side panel.
  *
@@ -5656,6 +5675,45 @@ export interface AccessTokenCopiedEvent {
 }
 
 /**
+ * Triggered once per CLI sign-in session, when opening the `supabase login` link authorizes the
+ * session and the dashboard issues the verification code. Not sent when the request fails.
+ *
+ * @group Events
+ * @source studio
+ * @page /cli/login
+ */
+export interface CliLoginSessionCreatedEvent {
+  action: 'cli_login_session_created'
+  properties: {
+    /** The account was created in the last hour, so the person most likely signed up on the way. Omitted when the account's creation time is unknown. */
+    isNewAccount?: boolean
+    /** The CLI login session ID from the `session_id` query param, the same value the CLI sends as `login_session_id`. Omitted when it is not a UUID. */
+    loginSessionId?: string
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
+ * Triggered when the CLI verification code is copied, from the Copy button or by selecting the
+ * code and copying it.
+ *
+ * @group Events
+ * @source studio
+ * @page /cli/login
+ */
+export interface CliLoginCodeCopiedEvent {
+  action: 'cli_login_code_copied'
+  properties: {
+    copyMethod: 'button' | 'selection'
+    /** The account was created in the last hour, so the person most likely signed up on the way. Omitted when the account's creation time is unknown. */
+    isNewAccount?: boolean
+    /** The CLI login session ID this page created the code for, the same value the CLI sends as `login_session_id`. Omitted when it is not a UUID, or when the code page was opened or reloaded directly. */
+    loginSessionId?: string
+  }
+  groups: Omit<TelemetryGroups, 'project'>
+}
+
+/**
  * Triggered when the "I have copied the key and stored it securely" checkbox is toggled on the
  * token created step. `isChecked` is the resulting state, so unticking is tracked too.
  *
@@ -6307,9 +6365,35 @@ export interface LegacyApiKeysUpdatedEvent {
 }
 
 /**
+ * User clicked the Table Hit Rate card in the Observability overview.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/observability
+ */
+export interface ObservabilityTableHitRateCardClickedEvent {
+  action: 'observability_table_hit_rate_card_clicked'
+  groups: TelemetryGroups
+}
+
+/**
+ * User clicked the Index Hit Rate card in the Observability overview.
+ *
+ * @group Events
+ * @source studio
+ * @page /dashboard/project/{ref}/observability
+ */
+export interface ObservabilityIndexHitRateCardClickedEvent {
+  action: 'observability_index_hit_rate_card_clicked'
+  groups: TelemetryGroups
+}
+
+/**
  * @hidden
  */
 export type TelemetryEvent =
+  | ObservabilityTableHitRateCardClickedEvent
+  | ObservabilityIndexHitRateCardClickedEvent
   | HelpOptionClickedEvent
   | AssistantChatActionClickedEvent
   | AssistantSuggestionClickedEvent
@@ -6575,6 +6659,7 @@ export type TelemetryEvent =
   | TableColumnUpdatedEvent
   | TableUpdatedEvent
   | TableEditorRowUpdatedEvent
+  | TableEditorRowsExportClickedEvent
   | TableEditorCellEditorOpenedEvent
   | AuthUsersSearchSubmittedEvent
   | AuthUserCreatedEvent
@@ -6620,6 +6705,8 @@ export type TelemetryEvent =
   | AccessTokenCreationSheetDismissedEvent
   | AccessTokenRemovedEvent
   | AccessTokenCopiedEvent
+  | CliLoginSessionCreatedEvent
+  | CliLoginCodeCopiedEvent
   | AccessTokenStoredCheckboxClickedEvent
   | AccessTokenDoneButtonClickedEvent
   | ResourceExhaustionBannerUpgradeClickedEvent
