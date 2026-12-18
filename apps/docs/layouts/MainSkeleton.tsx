@@ -159,7 +159,7 @@ interface SkeletonSideNavProps extends PropsWithChildren {
   className?: string
 }
 
-interface SkeletonRightRailProps {
+interface SkeletonRightRailProps extends PropsWithChildren {
   hasRightRail: boolean
   onTargetChange: (target: HTMLElement | null) => void
 }
@@ -169,6 +169,7 @@ interface SkeletonProps extends PropsWithChildren {
   hideSideNav?: boolean
   hasRightRail?: boolean
   NavigationMenu?: ReactNode
+  rightRail?: ReactNode
   hideFooter?: boolean
   className?: string
   additionalNavItems?: Record<string, Partial<NavMenuSection>[]>
@@ -188,7 +189,7 @@ const SkeletonSideNav = ({
   </DocsSidebarNavProvider>
 )
 
-const SkeletonRightRail = ({ hasRightRail, onTargetChange }: SkeletonRightRailProps) => {
+const SkeletonRightRail = ({ hasRightRail, onTargetChange, children }: SkeletonRightRailProps) => {
   if (!hasRightRail) return null
 
   return (
@@ -199,7 +200,9 @@ const SkeletonRightRail = ({ hasRightRail, onTargetChange }: SkeletonRightRailPr
       <div
         ref={onTargetChange}
         className="sticky top-(--header-height) flex h-[calc(100vh-var(--header-height))] flex-col"
-      />
+      >
+        {children}
+      </div>
     </aside>
   )
 }
@@ -229,7 +232,8 @@ function SidebarSkeleton({
   hideFooter = !footerEnabled,
   className,
   hideSideNav,
-  hasRightRail = false,
+  rightRail,
+  hasRightRail = rightRail !== undefined,
   additionalNavItems,
 }: SkeletonProps) {
   const pathname = usePathname()
@@ -312,7 +316,9 @@ function SidebarSkeleton({
             {hideFooter ? null : <Footer className="mt-16" />}
           </div>
         </Container>
-        <SkeletonRightRail hasRightRail={hasRightRail} onTargetChange={setRightRailTarget} />
+        <SkeletonRightRail hasRightRail={hasRightRail} onTargetChange={setRightRailTarget}>
+          {rightRail}
+        </SkeletonRightRail>
       </div>
     </RightRailProvider>
   )

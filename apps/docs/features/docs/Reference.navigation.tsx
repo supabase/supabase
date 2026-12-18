@@ -23,7 +23,13 @@ export interface ReferenceNavigationProps {
   // instead of scrolling within one giant page. SDK/CLI/self-hosting callers
   // never pass this, so their behavior is unchanged.
   realNavigation?: boolean
+  className?: string
 }
+
+type ReferenceHeadingCrumbProps = Pick<
+  ReferenceNavigationProps,
+  'libraryId' | 'libPath' | 'version' | 'isLatestVersion'
+>
 
 interface RefCategoryProps {
   basePath: string
@@ -42,32 +48,26 @@ const getCrumbHeadings = (basePath: string, sections: AbbrevApiReferenceSection[
     return headings
   }, [])
 
-export async function ReferenceNavigation({
-  libraryId,
-  name,
-  menuData,
-  libPath,
-  version,
-  isLatestVersion,
-  realNavigation,
-}: ReferenceNavigationProps) {
-  const navSections = await getReferenceSections(libraryId, version)
-  const filteredNavSections = navSections?.filter((section) => section.title !== 'Auth')
-  const displayedNavSections = isFeatureEnabled('sdk:auth') ? navSections : filteredNavSections
+const getBasePath = ({ libPath, version, isLatestVersion }: ReferenceHeadingCrumbProps) =>
+  `/reference/${libPath}${isLatestVersion ? '' : `/${version}`}`
 
-  const basePath = `/reference/${libPath}${isLatestVersion ? '' : `/${version}`}`
+const getDisplayedSections = async ({ libraryId, version }: ReferenceHeadingCrumbProps) => {
+  const navSections = await getReferenceSections(libraryId, version)
+  return isFeatureEnabled('sdk:auth')
+    ? navSections
+    : navSections?.filter((section) => section.title !== 'Auth')
+}
+
+export async function ReferenceNavigation(props: ReferenceNavigationProps) {
+  const { name, menuData, libPath, version, realNavigation, className } = props
+  const displayedNavSections = await getDisplayedSections(props)
+  const basePath = getBasePath(props)
 
   return (
     <ReferenceNavigationScrollHandler
       aria-label={`${name} reference`}
-      className="w-full flex flex-col gap-4"
+      className={cn('w-full flex flex-col gap-4', className)}
     >
-      {displayedNavSections ? (
-        <ReferenceActiveCrumb
-          basePath={basePath}
-          headings={getCrumbHeadings(basePath, displayedNavSections)}
-        />
-      ) : null}
       <div className="flex items-center gap-3 lg:hidden">
         {'icon' in menuData ? (
           <MenuIconPicker icon={menuData.icon || ''} width={21} height={21} className="size-4" />
@@ -89,6 +89,17 @@ export async function ReferenceNavigation({
         )}
       </ul>
     </ReferenceNavigationScrollHandler>
+  )
+}
+
+export async function ReferenceHeadingCrumb(props: ReferenceHeadingCrumbProps) {
+  const sections = await getDisplayedSections(props)
+  if (!sections) return null
+
+  const basePath = getBasePath(props)
+
+  return (
+    <ReferenceActiveCrumb basePath={basePath} headings={getCrumbHeadings(basePath, sections)} />
   )
 }
 

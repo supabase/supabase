@@ -3,7 +3,7 @@ import { reference_api } from '~/components/Navigation/NavigationMenu/Navigation
 import { GuideTocMenu, TocAnchorsProvider } from '~/features/docs/GuidesMdx.client'
 import { getSectionsBySlug } from '~/features/docs/Reference.generated.singleton'
 import { getRefFrontmatter } from '~/features/docs/Reference.mdx'
-import { ReferenceNavigation } from '~/features/docs/Reference.navigation'
+import { ReferenceHeadingCrumb, ReferenceNavigation } from '~/features/docs/Reference.navigation'
 import { ReferenceContentScrollHandler } from '~/features/docs/Reference.navigation.client'
 import { SectionSwitch } from '~/features/docs/Reference.sections'
 import {
@@ -71,6 +71,7 @@ async function ApiOperationPage({ operationSlug }: { operationSlug: string }) {
         NavigationMenu={<ReferenceNavigation {...navigationProps} />}
       >
         <LayoutMainContent className="mx-0 pt-6">
+          <ReferenceHeadingCrumb {...navigationProps} />
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: techArticleJsonLd }}

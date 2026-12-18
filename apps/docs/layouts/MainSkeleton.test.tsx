@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { SidebarSkeleton } from './MainSkeleton'
@@ -59,5 +60,14 @@ describe('SidebarSkeleton', () => {
     const { container } = render(<SidebarSkeleton hasRightRail>{railContent}</SidebarSkeleton>)
 
     expect(container.querySelector('[data-docs-right-rail]')?.textContent).toBe('page toc')
+  })
+
+  it('renders the rail slot in the server html', () => {
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(
+      <SidebarSkeleton rightRail="reference toc">page</SidebarSkeleton>
+    )
+
+    expect(container.querySelector('[data-docs-right-rail]')?.textContent).toBe('reference toc')
   })
 })
