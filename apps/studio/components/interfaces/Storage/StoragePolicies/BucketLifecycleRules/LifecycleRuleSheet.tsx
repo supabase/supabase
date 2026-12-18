@@ -89,7 +89,7 @@ const toFormValues = (rule?: BucketLifecycleRule): RuleFormValues => {
 interface LifecycleRuleSheetProps {
   projectRef: string
   bucket: Bucket
-  rules: BucketLifecycleRule[]
+  rules: readonly BucketLifecycleRule[]
   /** `null` adds a new rule, otherwise the position of the rule being edited. */
   index: number | null
   onClose: () => void

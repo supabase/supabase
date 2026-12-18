@@ -297,7 +297,7 @@ export const useSharedAPIReport = ({
       acc[key] = queries[i].data?.result || []
       return acc
     },
-    {} as { [K in keyof typeof SHARED_API_REPORT_SQL]: unknown[] }
+    {} as { [K in keyof typeof SHARED_API_REPORT_SQL]: readonly unknown[] }
   )
 
   const error = keys.reduce(
