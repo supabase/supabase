@@ -66,14 +66,18 @@ A catalog mismatch stops before downloading source or requesting project resourc
 
 ## Check an existing app
 
-From any directory or a new machine, run `supabase bootstrap YOUR_HOSTED_TEMPLATE --remote=YOUR_PROJECT_REF` to read the current Compute state. Authenticate first and use the existing project reference. Bootstrap keeps no local install receipt. Repeating `--new-project` creates another project. If an app with the template's Compute name already exists, bootstrap reports that app without reinstalling, requesting secrets, applying migrations, or changing buckets. If that Compute name is absent, bootstrap starts an install. For a read-only check, use the status command. A matching name does not prove which template created the app.
-
-An active, public app with a positive instance count that is not being deleted gets a Compute base URL. This URL does not include the template's launch path. Bootstrap reports building, failed, private, stopped, and deleting apps too. The repeat run does not perform an HTTP readiness check, redeploy, or open a browser. For details, replace `YOUR_COMPUTE_NAME` with the app name reported by bootstrap. Keep the environment prefix so this command works from an empty directory.
+For a read-only check, authenticate and run the status command with the existing project reference and Compute name reported by bootstrap. Keep the environment prefix so it works from an empty directory or a new machine.
 
 ```bash
 SUPABASE_EXPERIMENTAL_COMPUTE_ENABLED=true \
   supabase compute status YOUR_COMPUTE_NAME --remote=YOUR_PROJECT_REF
 ```
+
+You can also repeat `supabase bootstrap YOUR_HOSTED_TEMPLATE --remote=YOUR_PROJECT_REF` from any directory. Bootstrap keeps no local install receipt. Use the existing project reference. Repeating `--new-project` creates another project.
+
+If the template's Compute name already exists, bootstrap reports that app without reinstalling, requesting secrets, applying migrations, or changing buckets. If the name is absent, bootstrap starts an install. A matching name does not prove which template created the app.
+
+For an existing active, public app with a positive instance count that is not being deleted, bootstrap prints the Compute base URL without the template's launch path. It also reports building, failed, private, stopped, and deleting apps. This existing-app check does not perform an HTTP readiness check, redeploy, or open a browser.
 
 ## After a failed install
 
