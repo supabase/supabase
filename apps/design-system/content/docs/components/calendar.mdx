@@ -14,7 +14,37 @@ source:
 
 The `Calendar` component is built on top of [React DayPicker](https://react-day-picker.js.org).
 
-## Installation
+## Usage
+
+```tsx
+import { Calendar } from '@/components/ui/calendar'
+```
+
+```tsx
+const [date, setDate] = React.useState<Date | undefined>(new Date())
+
+return <Calendar mode="single" selected={date} onSelect={setDate} className="rounded-md border" />
+```
+
+See the [React DayPicker](https://react-day-picker.js.org) documentation for more information.
+
+## Date Picker
+
+You can use the `<Calendar>` component to build a date picker. See the [Date Picker](/docs/components/date-picker) page for more information.
+
+## Examples
+
+### Form
+
+<ComponentPreview name="calendar-form" />
+
+### Calendar with disabled days
+
+Shows a calendar with disabled days for selection. The current month starts mid week.
+
+<ComponentPreview name="calendar-disabled-days-demo" />
+
+## Standalone installation
 
 <Tabs defaultValue="cli">
 
@@ -55,33 +85,3 @@ The `Calendar` component uses the `Button` component. Make sure you have it inst
 </TabsContent>
 
 </Tabs>
-
-## Usage
-
-```tsx
-import { Calendar } from '@/components/ui/calendar'
-```
-
-```tsx
-const [date, setDate] = React.useState<Date | undefined>(new Date())
-
-return <Calendar mode="single" selected={date} onSelect={setDate} className="rounded-md border" />
-```
-
-See the [React DayPicker](https://react-day-picker.js.org) documentation for more information.
-
-## Date Picker
-
-You can use the `<Calendar>` component to build a date picker. See the [Date Picker](/docs/components/date-picker) page for more information.
-
-## Examples
-
-### Form
-
-<ComponentPreview name="calendar-form" />
-
-### Calendar with disabled days
-
-Shows a calendar with disabled days for selection. The current month starts mid week.
-
-<ComponentPreview name="calendar-disabled-days-demo" />

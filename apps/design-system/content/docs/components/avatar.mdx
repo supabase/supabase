@@ -12,7 +12,20 @@ source:
 
 <ComponentPreview name="avatar-demo" peekCode wide />
 
-## Installation
+## Usage
+
+```tsx
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+```
+
+```tsx
+<Avatar>
+  <AvatarImage src="https://github.com/mildtomato.png" />
+  <AvatarFallback>CN</AvatarFallback>
+</Avatar>
+```
+
+## Standalone installation
 
 <Tabs defaultValue="cli">
 
@@ -49,16 +62,3 @@ npm install @radix-ui/react-avatar
 </TabsContent>
 
 </Tabs>
-
-## Usage
-
-```tsx
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-```
-
-```tsx
-<Avatar>
-  <AvatarImage src="https://github.com/mildtomato.png" />
-  <AvatarFallback>CN</AvatarFallback>
-</Avatar>
-```
