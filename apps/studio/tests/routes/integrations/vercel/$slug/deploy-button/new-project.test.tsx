@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import { API_URL } from '@/lib/constants'
 import { Route } from '@/routes/integrations/vercel/$slug/deploy-button/new-project'
@@ -33,6 +33,14 @@ vi.mock('@/components/interfaces/ProjectCreation/ProjectCreationForm', async () 
       )
     },
   }
+})
+
+// Held on a fake timer so the test decides when the integrations refetch resolves. Far longer than
+// the test runs, so `shouldAdvanceTime` never releases it on its own
+const INTEGRATIONS_REFETCH_DELAY_MS = 60_000
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 const ROUTE_ID = '/integrations/vercel/$slug/deploy-button/new-project'
@@ -216,7 +224,8 @@ test('shows a recoverable error when the Vercel integration disappears after pro
 })
 
 test('clears a previous connection error when retrying after the Vercel integration disappears', async () => {
-  const user = userEvent.setup()
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
   let integrationsRequests = 0
   let connectionRequests = 0
 
@@ -224,8 +233,7 @@ test('clears a previous connection error when retrying after the Vercel integrat
     http.get(`${API_URL}/platform/integrations`, async () => {
       integrationsRequests += 1
       if (integrationsRequests === 2) {
-        // Resolve the refetch only after the first connection attempt has failed
-        await delay(200)
+        await delay(INTEGRATIONS_REFETCH_DELAY_MS)
         return HttpResponse.json([GITHUB_INTEGRATION])
       }
       return HttpResponse.json([VERCEL_INTEGRATION])
@@ -254,6 +262,10 @@ test('clears a previous connection error when retrying after the Vercel integrat
   )
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Connection request failed')
+
+  // Release the integrations refetch only once the connection failure is on screen
+  await vi.advanceTimersByTimeAsync(INTEGRATIONS_REFETCH_DELAY_MS)
+
   expect(
     await screen.findByText('Vercel integration not found for this organization.', {
       exact: false,
