@@ -6,8 +6,10 @@ import { withSupabase } from 'npm:@supabase/server@^1'
 
 console.log(`Function "cloudflare-turnstile" up and running!`)
 
-function ips(req: Request) {
-  return req.headers.get('x-forwarded-for')?.split(/\s*,\s*/)
+// On hosted Edge Functions, `cf-connecting-ip` holds the client IP.
+// It can be missing locally, for example with `supabase functions serve`.
+function clientIp(req: Request) {
+  return req.headers.get('cf-connecting-ip') ?? ''
 }
 
 // Public endpoint, so deploy with verify_jwt = false.
@@ -18,14 +20,12 @@ export default {
       const { token } = await req.json()
       if (!token) throw new Error('Missing token!')
 
-      const clientIps = ips(req) || ['']
-
       // Validate the token by calling the
       // "/siteverify" API endpoint.
       const formData = new FormData()
       formData.append('secret', Deno.env.get('CLOUDFLARE_TURNSTILE_SECRET_KEY') ?? '')
       formData.append('response', token)
-      formData.append('remoteip', clientIps[0])
+      formData.append('remoteip', clientIp(req))
 
       const url = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
       const result = await fetch(url, {
