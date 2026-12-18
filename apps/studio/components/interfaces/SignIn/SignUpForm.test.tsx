@@ -28,25 +28,28 @@ beforeEach(() => {
   signUpRequests.mockReset()
 })
 
-function mockSignUp({ status = 200 }: { status?: number } = {}) {
+function mockSignUp({
+  status = 200,
+  message = 'captcha protection: request disallowed',
+}: { status?: number; message?: string } = {}) {
   addAPIMock({
     method: 'post',
     path: '/platform/signup',
     response: () => {
       signUpRequests()
-      return status === 200
-        ? HttpResponse.json({})
-        : HttpResponse.json({ message: 'captcha protection: request disallowed' }, { status })
+      return status === 200 ? HttpResponse.json({}) : HttpResponse.json({ message }, { status })
     },
   })
 }
 
-function ignoreUnhandledRejections() {
-  const ignore = () => {}
-  process.on('unhandledRejection', ignore)
+function recordUnhandledRejections() {
+  const reasons: unknown[] = []
+  const record = (reason: unknown) => reasons.push(reason)
+  process.on('unhandledRejection', record)
   onTestFinished(() => {
-    process.off('unhandledRejection', ignore)
+    process.off('unhandledRejection', record)
   })
+  return reasons
 }
 
 async function submitSignUp() {
@@ -107,7 +110,7 @@ test.each([
 ])(
   'tracks a rejected challenge ($rejection) and skips sign-up',
   async ({ rejection, expected }) => {
-    ignoreUnhandledRejections()
+    const rejections = recordUnhandledRejections()
     const events = recordTelemetry()
     mockSignUp()
     captcha.execute.mockRejectedValue(rejection)
@@ -117,21 +120,53 @@ test.each([
 
     await waitFor(() => expect(captchaEvents(events)).toHaveLength(1))
     expect(captchaEvents(events)[0]).toMatchObject(expected)
+    await waitFor(() => expect(rejections).toEqual([rejection]))
     expect(signUpRequests).not.toHaveBeenCalled()
   }
 )
 
-test('sends failed with stage server when the sign-up API rejects the captcha', async () => {
+test.each([
+  { status: 400, message: 'captcha protection: request disallowed' },
+  { status: 500, message: 'Invalid captcha response' },
+])(
+  'sends failed with stage server when the sign-up API rejects the captcha ($status)',
+  async ({ status, message }) => {
+    const events = recordTelemetry()
+    mockSignUp({ status, message })
+    captcha.execute.mockResolvedValue({ response: 'token', key: 'key' })
+    customRender(<SignUpForm />)
+
+    await submitSignUp()
+
+    await waitFor(() => expect(captchaEvents(events)).toHaveLength(2))
+    expect(captchaEvents(events)[1]).toMatchObject({
+      action: 'sign_up_captcha_failed',
+      custom_properties: { stage: 'server', reason: 'captcha_failed' },
+    })
+  }
+)
+
+test('reports challengeShown per run, not per page load', async () => {
   const events = recordTelemetry()
   mockSignUp({ status: 400 })
+  captcha.execute.mockImplementationOnce(async () => {
+    captcha.onOpen?.()
+    return { response: 'token', key: 'key' }
+  })
   captcha.execute.mockResolvedValue({ response: 'token', key: 'key' })
   customRender(<SignUpForm />)
 
   await submitSignUp()
+  await waitFor(() => expect(signUpRequests).toHaveBeenCalledTimes(1))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Sign up' })).toBeEnabled())
+  fireEvent.click(screen.getByRole('button', { name: 'Sign up' }))
+  await waitFor(() => expect(signUpRequests).toHaveBeenCalledTimes(2))
 
-  await waitFor(() => expect(captchaEvents(events)).toHaveLength(2))
-  expect(captchaEvents(events)[1]).toMatchObject({
-    action: 'sign_up_captcha_failed',
-    custom_properties: { stage: 'server', reason: 'captcha_failed' },
-  })
+  const completed = captchaEvents(events).filter(
+    (event) => event.action === 'sign_up_captcha_completed'
+  )
+  expect(completed.map((event) => event.custom_properties)).toMatchObject([
+    { challengeShown: true },
+    { challengeShown: false },
+  ])
 })

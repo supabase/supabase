@@ -88,11 +88,10 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
       setCaptchaToken(null)
       captchaRef.current?.resetCaptcha()
       const toastId = toast.error(`Failed to sign up: ${error.message}`)
-      const classification = classifyApiError('signup', error)
-      if (classification.errorReason === 'captcha_failed') {
+      if (/captcha/i.test(error.message)) {
         track('sign_up_captcha_failed', { stage: 'server', reason: 'captcha_failed' })
       }
-      trackFunnelError('signup', classification, 'toast', toastId)
+      trackFunnelError('signup', classifyApiError('signup', error), 'toast', toastId)
     },
   })
 
