@@ -1,7 +1,7 @@
 'use client'
 
 import { Check, Database } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Badge, Button, Card, CardContent, cn, copyToClipboard } from 'ui'
 
@@ -15,13 +15,8 @@ export default function StudioSurfaces() {
   const [hovered, setHovered] = useState<Surface>()
   const [focused, setFocused] = useState<Surface>()
   const [copied, setCopied] = useState<Surface>()
+  const copiedTimeout = useRef<number>(undefined)
   const selected = copied ?? hovered ?? focused
-
-  useEffect(() => {
-    if (!copied) return
-    const timeout = window.setTimeout(() => setCopied(undefined), 1500)
-    return () => window.clearTimeout(timeout)
-  }, [copied])
 
   function copyButton(surface: Surface, label: string) {
     return (
@@ -54,7 +49,10 @@ export default function StudioSurfaces() {
         onClick={({ currentTarget, nativeEvent }) => {
           const touch = nativeEvent instanceof PointerEvent && nativeEvent.pointerType === 'touch'
           copyToClipboard(surface, () => {
-            if (touch || currentTarget.matches(':hover, :focus-visible')) setCopied(surface)
+            if (!touch && !currentTarget.matches(':hover, :focus-visible')) return
+            setCopied(surface)
+            window.clearTimeout(copiedTimeout.current)
+            copiedTimeout.current = window.setTimeout(() => setCopied(undefined), 1500)
           })
         }}
       >
