@@ -18,7 +18,7 @@ import { DynamicLink } from '@/components/ui/DynamicLink'
 import { BASE_PATH } from '@/lib/constants'
 
 const LINK_CLASSNAME = cn(
-  'm-0! text-foreground cursor-pointer transition',
+  'm-0! text-foreground cursor-pointer transition-colors',
   'underline underline-offset-2 decoration-foreground-muted hover:decoration-foreground-lighter'
 )
 
@@ -70,7 +70,13 @@ export const Hyperlink = memo(({ href, children }: { href?: string; children?: R
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <span className={LINK_CLASSNAME}>{children}</span>
+        <button
+          type="button"
+          tabIndex={0}
+          className={cn(LINK_CLASSNAME, 'inline text-left focus-ring')}
+        >
+          {children}
+        </button>
       </DialogTrigger>
       <DialogContent size="small">
         <DialogHeader className="border-b">

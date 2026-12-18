@@ -1,51 +1,23 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { SupportAssistantSuccessCardContent } from './SupportAssistantSuccessCardContent'
 import type { SubmittedSupportRequest } from '@/components/interfaces/Support/SupportForm.state'
+import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
+import { AiAssistantStateContext, createAiAssistantState } from '@/state/ai-assistant-state'
+import { sidebarManagerState } from '@/state/sidebar-manager-state'
 import { customRender } from '@/tests/lib/custom-render'
+import { addAPIMock, mswServer } from '@/tests/lib/msw'
 
-const { chatInstances, mockNewChat, mockOpenSidebar } = vi.hoisted(() => ({
-  chatInstances: {} as Record<string, unknown>,
-  mockNewChat: vi.fn(),
-  mockOpenSidebar: vi.fn(),
-}))
-
-const { mockMermaidInitialize, mockMermaidRender } = vi.hoisted(() => ({
-  mockMermaidInitialize: vi.fn(),
-  mockMermaidRender: vi.fn(async () => ({ svg: '<svg data-testid="mermaid-svg"></svg>' })),
-}))
-
-vi.mock('mermaid', () => ({
-  default: { initialize: mockMermaidInitialize, render: mockMermaidRender },
-}))
-
-vi.mock('@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider', () => ({
-  SIDEBAR_KEYS: { AI_ASSISTANT: 'ai-assistant' },
-}))
-
-vi.mock('@/state/ai-assistant-state', () => ({
-  useAiAssistantStateSnapshot: () => ({ chatInstances, newChat: mockNewChat }),
-  useAiAssistantState: () => ({ chats: {}, selectChat: vi.fn() }),
-}))
-
-vi.mock('@/state/sidebar-manager-state', () => ({
-  useSidebarManagerSnapshot: () => ({ openSidebar: mockOpenSidebar }),
-}))
-
-vi.mock('@/lib/telemetry/track', () => ({
-  useTrack: () => vi.fn(),
-}))
-
-vi.mock('@/hooks/misc/useSelectedProject', () => ({
-  useSelectedProjectQuery: () => ({ data: { ref: 'project-1' } }),
-}))
+// Matches the `ref` that `useParams` returns in tests, so the ticket's project is the current one.
+const PROJECT_REF = 'default'
 
 const supportRequest: SubmittedSupportRequest = {
   organizationSlug: 'org-1',
-  projectRef: 'project-1',
+  projectRef: PROJECT_REF,
   category: SupportCategories.PROBLEM,
   severity: 'Normal',
   subject: 'API requests fail',
@@ -65,27 +37,72 @@ const assistantReply = [
 ].join('\n')
 
 function mockAssistantReply(text: string) {
-  mockNewChat.mockImplementation(() => {
-    chatInstances['chat-1'] = {
-      messages: [{ id: 'assistant-1', role: 'assistant', parts: [{ type: 'text', text }] }],
-      '~registerMessagesCallback': () => () => {},
-    }
-    return 'chat-1'
+  const events = [
+    { type: 'start' },
+    { type: 'text-start', id: 'text-1' },
+    { type: 'text-delta', id: 'text-1', delta: text },
+    { type: 'text-end', id: 'text-1' },
+    { type: 'finish' },
+  ]
+  const body = [...events.map((event) => JSON.stringify(event)), '[DONE]']
+    .map((data) => `data: ${data}\n\n`)
+    .join('')
+
+  mswServer.use(
+    http.post(
+      '/api/ai/sql/generate-v4',
+      () =>
+        new HttpResponse(body, {
+          headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' },
+        })
+    )
+  )
+}
+
+function renderCard() {
+  addAPIMock({
+    method: 'get',
+    path: '/platform/projects/:ref',
+    response: {
+      id: 1,
+      ref: PROJECT_REF,
+      organization_id: 1,
+      name: 'Test project',
+      status: 'ACTIVE_HEALTHY',
+      cloud_provider: 'AWS',
+      region: 'us-east-1',
+      db_host: `db.${PROJECT_REF}.supabase.co`,
+      restUrl: `https://${PROJECT_REF}.supabase.co`,
+      inserted_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      integration_source: null,
+      is_branch_enabled: false,
+      is_physical_backups_enabled: false,
+      high_availability: false,
+      subscription_id: 'subscription-1',
+      connectionString: 'postgresql://postgres:password@localhost:5432/postgres',
+    },
   })
+
+  return customRender(
+    <AiAssistantStateContext.Provider value={createAiAssistantState()}>
+      <SupportAssistantSuccessCardContent request={supportRequest} />
+    </AiAssistantStateContext.Provider>
+  )
 }
 
 describe('SupportAssistantSuccessCardContent preview', () => {
   beforeEach(() => {
-    Object.keys(chatInstances).forEach((key) => delete chatInstances[key])
-    mockOpenSidebar.mockReset()
-    mockNewChat.mockReset()
-    mockMermaidInitialize.mockClear()
-    mockMermaidRender.mockClear()
+    sidebarManagerState.registerSidebar(SIDEBAR_KEYS.AI_ASSISTANT, () => null)
     mockAssistantReply(assistantReply)
   })
 
+  afterEach(() => {
+    sidebarManagerState.unregisterSidebar(SIDEBAR_KEYS.AI_ASSISTANT)
+  })
+
   it('renders images as text instead of loading them', async () => {
-    customRender(<SupportAssistantSuccessCardContent request={supportRequest} />)
+    renderCard()
 
     // Streamdown is lazy-loaded behind Suspense with a null fallback
     expect(await screen.findByText('the status page')).toBeInTheDocument()
@@ -94,7 +111,7 @@ describe('SupportAssistantSuccessCardContent preview', () => {
   })
 
   it('requires confirmation before following links without opening the Assistant', async () => {
-    customRender(<SupportAssistantSuccessCardContent request={supportRequest} />)
+    renderCard()
 
     const linkText = await screen.findByText('the status page')
     expect(document.querySelector('a[href*="evil.example"]')).toBeNull()
@@ -109,12 +126,12 @@ describe('SupportAssistantSuccessCardContent preview', () => {
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(mockOpenSidebar).not.toHaveBeenCalled()
+    expect(sidebarManagerState.activeSidebar).toBeUndefined()
   })
 
   it('opens Supabase links directly without confirmation or opening the Assistant', async () => {
     mockAssistantReply('Read [the guide](https://supabase.com/docs/guides/auth) first.')
-    customRender(<SupportAssistantSuccessCardContent request={supportRequest} />)
+    renderCard()
 
     const link = await screen.findByRole('link', { name: 'the guide' })
     expect(link).toHaveAttribute('href', 'https://supabase.com/docs/guides/auth')
@@ -123,20 +140,20 @@ describe('SupportAssistantSuccessCardContent preview', () => {
 
     await userEvent.click(link)
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(mockOpenSidebar).not.toHaveBeenCalled()
+    expect(sidebarManagerState.activeSidebar).toBeUndefined()
   })
 
   it('opens relative Studio links in-app without opening the Assistant', async () => {
-    mockAssistantReply('Open [the editor](/project/project-1/editor) first.')
-    customRender(<SupportAssistantSuccessCardContent request={supportRequest} />)
+    mockAssistantReply('Open [the editor](/project/default/editor) first.')
+    renderCard()
 
     const link = await screen.findByRole('link', { name: 'the editor' })
-    expect(link).toHaveAttribute('href', '/project/project-1/editor')
+    expect(link).toHaveAttribute('href', '/project/default/editor')
     expect(link).not.toHaveAttribute('target')
 
     await userEvent.click(link)
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(mockOpenSidebar).not.toHaveBeenCalled()
+    expect(sidebarManagerState.activeSidebar).toBeUndefined()
   })
 
   it('renders fenced code as highlighted text without diagrams or controls', async () => {
@@ -154,9 +171,7 @@ describe('SupportAssistantSuccessCardContent preview', () => {
       ].join('\n')
     )
 
-    const { container } = customRender(
-      <SupportAssistantSuccessCardContent request={supportRequest} />
-    )
+    const { container } = renderCard()
 
     // Highlighting splits the source into spans, so match on each code block's text
     const getCodeBlockTexts = () =>
@@ -170,7 +185,5 @@ describe('SupportAssistantSuccessCardContent preview', () => {
     expect(container.querySelector('[data-streamdown="code-block"]')).toBeNull()
     expect(container.querySelector('.prose svg')).toBeNull()
     expect(screen.queryByRole('button', { name: /copy|download/i })).toBeNull()
-    expect(mockMermaidInitialize).not.toHaveBeenCalled()
-    expect(mockMermaidRender).not.toHaveBeenCalled()
   })
 })

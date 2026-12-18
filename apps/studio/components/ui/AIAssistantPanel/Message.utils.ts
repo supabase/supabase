@@ -96,6 +96,14 @@ function stripBasePath(pathname: string, basePath: string): string | null {
   return null
 }
 
+// In-app navigation removes the origin and base path, so a route path beginning with `//` would
+// become a protocol-relative URL pointing at another host. Parsing has already turned
+// backslashes into slashes and resolved dot segments, so `/.//host` and `/\host` arrive here as
+// `//host`.
+function isProtocolRelativePath(path: string): boolean {
+  return path.startsWith('//')
+}
+
 /**
  * Classifies a model-authored link by where it leads relative to this Studio.
  * Every decision is made on the parsed URL, never on the raw string.
@@ -120,6 +128,7 @@ export function classifyAssistantLink(href: string, studio: StudioLocation): Ass
     // Studio code treats a path as router-relative but tolerates a leading base path, as
     // `splitInternalUrl` does, so `/project/x` and `${basePath}/project/x` are the same route.
     const studioPath = stripBasePath(parsed.pathname, studio.basePath) ?? parsed.pathname
+    if (isProtocolRelativePath(studioPath)) return EXTERNAL_LINK
     return {
       kind: 'in-app',
       href: `${studio.origin}${studio.basePath}${studioPath}${parsed.search}${parsed.hash}`,
@@ -128,10 +137,9 @@ export function classifyAssistantLink(href: string, studio: StudioLocation): Ass
 
   if (!isHttpUrlWithoutCredentials(absolute)) return EXTERNAL_LINK
 
-  if (
-    absolute.origin === studio.origin &&
-    stripBasePath(absolute.pathname, studio.basePath) !== null
-  ) {
+  const absolutePath = stripBasePath(absolute.pathname, studio.basePath)
+  if (absolute.origin === studio.origin && absolutePath !== null) {
+    if (isProtocolRelativePath(absolutePath)) return EXTERNAL_LINK
     return { kind: 'in-app', href: absolute.href }
   }
 

@@ -137,6 +137,20 @@ describe.each(ENVIRONMENTS)('classifyAssistantLink in every environment (%s)', (
     expect(classifyAssistantLink(href, studio)).toEqual({ kind: 'external' })
   })
 
+  // In-app navigation drops the origin and base path, which would leave a protocol-relative URL.
+  test.each([
+    `${studio.origin}${studio.basePath}//evil.example/x`,
+    `${studio.origin}${studio.basePath}/\\evil.example/x`,
+    `${studio.origin}${studio.basePath}/.//evil.example/x`,
+    `${studio.basePath}//evil.example/x`,
+    `${studio.basePath}/\\evil.example/x`,
+    '/.//evil.example/x',
+    '/./\\evil.example/x',
+    '/project/..//evil.example/x',
+  ])('requires confirmation for %j, whose route path starts with //', (href) => {
+    expect(classifyAssistantLink(href, studio)).toEqual({ kind: 'external' })
+  })
+
   test('treats a mixed-case Supabase host as trusted with the normalized URL', () => {
     expect(classifyAssistantLink('https://SUPABASE.com/docs', studio)).toEqual({
       kind: 'trusted',

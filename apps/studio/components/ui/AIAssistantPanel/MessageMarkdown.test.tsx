@@ -104,11 +104,15 @@ describe('MessageMarkdown links and images', () => {
     expect(screen.getByText('[Image: https://example.com/a.png]')).toBeInTheDocument()
   })
 
-  test('requires confirmation before following links', async () => {
+  test.each([
+    ['Enter', '{Enter}'],
+    ['Space', ' '],
+  ])('requires confirmation before following links, opened with %s', async (_, key) => {
     await renderMessage('[docs](https://example.com/docs?q=1)')
     expect(document.querySelector('a[href*="example.com"]')).toBeNull()
 
-    await userEvent.click(screen.getByText('docs'))
+    screen.getByRole('button', { name: 'docs' }).focus()
+    await userEvent.keyboard(key)
 
     const dialog = await screen.findByRole('dialog', { name: 'Verify the link before navigating' })
     expect(within(dialog).getByText('https://example.com/docs?q=1')).toBeInTheDocument()
@@ -180,6 +184,19 @@ describe('MessageMarkdown links and images', () => {
     expect(document.querySelector('a[href*="evil.example"]')).toBeNull()
     const link = screen.getByRole('link', { name: 'path' })
     expect(link).toHaveAttribute('href', '/x')
+  })
+
+  test('requires confirmation for a Studio URL whose path would become protocol-relative', async () => {
+    await renderMessage(`[path](${window.location.origin}//evil.example/x)`)
+    expect(document.querySelector('a[href*="evil.example"]')).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'path' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Verify the link before navigating' })
+    expect(within(dialog).getByRole('link', { name: 'Head to link' })).toHaveAttribute(
+      'href',
+      `${window.location.origin}//evil.example/x`
+    )
   })
 
   test('requires confirmation for look-alike Supabase hosts', async () => {
