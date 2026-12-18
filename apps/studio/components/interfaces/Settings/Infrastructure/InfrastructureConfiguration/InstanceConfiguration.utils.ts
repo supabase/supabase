@@ -24,7 +24,7 @@ export const generateNodes = ({
   computeSize,
 }: {
   primary: Database
-  replicas: Database[]
+  replicas: readonly Database[]
   loadBalancers: readonly LoadBalancer[]
   /** Abstract size label (e.g. "Small") — replicas always match the primary's compute size */
   computeSize?: string
@@ -88,7 +88,7 @@ export const generateNodes = ({
     },
   }
 
-  const replicaNodes: Node[] = replicas
+  const replicaNodes: Node[] = [...replicas]
     .sort((a, b) => (a.region > b.region ? 1 : -1))
     .map((database) => {
       const region = AVAILABLE_REPLICA_REGIONS.find((region) =>

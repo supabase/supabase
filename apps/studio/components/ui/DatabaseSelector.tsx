@@ -70,7 +70,7 @@ export const DatabaseSelector = ({
 
   const { data, isPending: isLoading, isSuccess } = useReadReplicasQuery({ projectRef })
   const databases = data ?? []
-  const sortedDatabases = databases
+  const sortedDatabases = [...databases]
     .sort((a, b) => (a.inserted_at > b.inserted_at ? 1 : 0))
     .sort((database) => (database.identifier === projectRef ? -1 : 0))
 
