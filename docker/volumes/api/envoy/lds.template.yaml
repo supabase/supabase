@@ -1131,11 +1131,11 @@ resources:
                           return false
                         end
 
-                        if string.sub(auth_header, 1, 7) ~= "Bearer " then
+                        if string.lower(string.sub(auth_header, 1, 7)) ~= "bearer " then
                           return false
                         end
 
-                        return string.sub(auth_header, 1, 10) ~= "Bearer sb_"
+                        return string.sub(auth_header, 8, 10) ~= "sb_"
                       end
 
                       local function format_authorization(value)
