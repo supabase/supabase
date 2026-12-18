@@ -6,6 +6,7 @@ import { RowField } from '@/components/interfaces/TableGridEditor/SidePanelEdito
 import {
   convertByteaToHex,
   generateReusedRowFields,
+  generateRowFields,
   generateRowObjectFromFields,
   generateUpdateRowPayload,
   getPrimaryKeyMatch,
@@ -15,6 +16,56 @@ import {
   parseValue,
   validateFields,
 } from '@/components/interfaces/TableGridEditor/SidePanelEditor/RowEditor/RowEditor.utils'
+
+describe('generateRowFields - boolean defaults on insert', () => {
+  const getFields = (defaultValue: string | null) =>
+    generateRowFields(
+      undefined,
+      {
+        primary_keys: [],
+        columns: [
+          {
+            id: '1',
+            name: 'active',
+            format: 'bool',
+            default_value: defaultValue,
+            enums: [],
+            comment: null,
+            is_nullable: true,
+            is_identity: false,
+            is_generated: false,
+          },
+        ],
+      } as unknown as PGTable,
+      []
+    )
+
+  it.each(['random() < 0.5', '(1 = 1)', 'NULL::boolean'])(
+    'leaves SQL default expressions for the database to evaluate: %s',
+    (defaultValue) => {
+      const fields = getFields(defaultValue)
+      expect(fields[0].value).toBeUndefined()
+      expect(generateRowObjectFromFields({ fields, useDefaultForEmptyValues: true })).toEqual({})
+    }
+  )
+
+  it.each([
+    ['true', true],
+    ['false', false],
+  ])('keeps literal boolean defaults: %s', (defaultValue, expected) => {
+    const fields = getFields(defaultValue)
+    expect(generateRowObjectFromFields({ fields, useDefaultForEmptyValues: true })).toEqual({
+      active: expected,
+    })
+  })
+
+  it('keeps explicit null for nullable columns without a default', () => {
+    const fields = getFields(null)
+    expect(generateRowObjectFromFields({ fields, useDefaultForEmptyValues: true })).toEqual({
+      active: null,
+    })
+  })
+})
 
 describe('parseValue', () => {
   it('should return null when originalValue is null', () => {
