@@ -3555,6 +3555,18 @@ export interface StorageUrlSigningKeyUpdatedEvent {
 }
 
 /**
+ * Triggered when a revoked URL signing key is permanently deleted.
+ *
+ * @group Events
+ * @source studio
+ * @page /project/{ref}/storage/signing-keys
+ */
+export interface StorageUrlSigningKeyRemovedEvent {
+  action: 'storage_url_signing_key_removed'
+  groups: TelemetryGroups
+}
+
+/**
  * Triggered when a lifecycle rule is added to a bucket from its card on the Storage policies page.
  *
  * @group Events
@@ -6610,6 +6622,7 @@ export type TelemetryEvent =
   | StorageBucketVersioningEnabledEvent
   | StorageUrlSigningKeyCreatedEvent
   | StorageUrlSigningKeyUpdatedEvent
+  | StorageUrlSigningKeyRemovedEvent
   | StorageBucketLifecycleRuleCreatedEvent
   | StorageBucketLifecycleRuleUpdatedEvent
   | StorageBucketLifecycleRuleRemovedEvent
