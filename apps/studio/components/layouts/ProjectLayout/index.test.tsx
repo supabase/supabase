@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRootRoute, createRoute, RouterContextProvider } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { LOCAL_STORAGE_KEYS } from 'common'
@@ -62,6 +63,8 @@ vi.mock('common', () => ({
       `free-micro-upgrade-banner-dismissed-at-${ref}`,
     PROJECT_INTEGRATION_BANNER_DISMISSED: (ref: string, integrationSource: string) =>
       `project-integration-banner-dismissed-${ref}-${integrationSource}`,
+    LOG_VOLUME_CONTROL_BANNER_DISMISSED: (ref: string) =>
+      `log-volume-control-banner-dismissed-${ref}`,
   },
   isFeatureEnabled: () => false,
   useFlag: () => false,
@@ -285,7 +288,14 @@ const createProjectRouter = async () => {
 
 const renderWithRouter = async (ui: ReactNode) => {
   const router = await createProjectRouter()
-  return render(<RouterContextProvider router={router}>{ui}</RouterContextProvider>)
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <RouterContextProvider router={router}>{ui}</RouterContextProvider>
+    </QueryClientProvider>
+  )
 }
 
 const renderLayout = () =>

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, mergeRefs, useFlag, useParams } from 'common'
 import { XIcon } from 'lucide-react'
@@ -47,10 +48,13 @@ import { isEligibleForFreeMicroUpgrade } from '@/components/interfaces/Support/F
 import { BannerExplorer } from '@/components/ui/BannerStack/Banners/BannerExplorer'
 import { BannerFreeMicroUpgrade } from '@/components/ui/BannerStack/Banners/BannerFreeMicroUpgrade'
 import { isFreeMicroUpgradeBannerSnoozed } from '@/components/ui/BannerStack/Banners/BannerFreeMicroUpgrade.utils'
+import { BannerLogVolumeControl } from '@/components/ui/BannerStack/Banners/BannerLogVolumeControl'
+import { shouldShowLogVolumeControlBanner } from '@/components/ui/BannerStack/Banners/BannerLogVolumeControl.utils'
 import { BANNER_ID, useBannerStack } from '@/components/ui/BannerStack/BannerStackProvider'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import PartnerIcon from '@/components/ui/PartnerIcon'
 import { ResourceExhaustionWarningBanner } from '@/components/ui/ResourceExhaustionWarningBanner/ResourceExhaustionWarningBanner'
+import { logSettingsQueryOptions } from '@/data/log-settings/log-settings-query'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
@@ -179,6 +183,13 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
       LOCAL_STORAGE_KEYS.EXPLORER_BANNER_DISMISSED,
       false
     )
+    const [isLogVolumeControlBannerDismissed] = useLocalStorageQuery(
+      LOCAL_STORAGE_KEYS.LOG_VOLUME_CONTROL_BANNER_DISMISSED(selectedProject?.ref ?? ''),
+      false
+    )
+    const { data: logSettings, isSuccess: isLogSettingsLoaded } = useQuery(
+      logSettingsQueryOptions({ projectRef: selectedProject?.ref })
+    )
 
     const { showSidebar } = useAppStateSnapshot()
     const {
@@ -255,6 +266,27 @@ export const ProjectLayout = forwardRef<HTMLDivElement, PropsWithChildren<Projec
       addBanner,
       dismissBanner,
     ])
+
+    const showLogVolumeControlBanner = shouldShowLogVolumeControlBanner({
+      routePattern,
+      isProjectActive: selectedProject?.status === 'ACTIVE_HEALTHY',
+      isLogSettingsLoaded,
+      debugMode: logSettings?.debug_mode,
+      isDismissed: isLogVolumeControlBannerDismissed,
+    })
+
+    useEffect(() => {
+      if (showLogVolumeControlBanner) {
+        addBanner({
+          id: BANNER_ID.LOG_VOLUME_CONTROL,
+          isDismissed: false,
+          content: <BannerLogVolumeControl />,
+          priority: 1,
+        })
+      } else {
+        dismissBanner(BANNER_ID.LOG_VOLUME_CONTROL)
+      }
+    }, [showLogVolumeControlBanner, addBanner, dismissBanner])
 
     useEffect(() => {
       if (!isExplorerEnabled || !isLocalStorageReady || isExplorerBannerDismissed) return
