@@ -11,6 +11,7 @@ import {
 } from '~/features/docs/Reference.navigation.client'
 import { type AbbrevApiReferenceSection } from '~/features/docs/Reference.utils'
 import { type CrumbHeading } from '~/layouts/HeadingSlot'
+import { BASE_PATH } from '~/lib/constants'
 
 export interface ReferenceNavigationProps {
   libraryId: string
@@ -37,6 +38,11 @@ interface RefCategoryProps {
   realNavigation?: boolean
 }
 
+interface HeadingCrumbMark {
+  prefix: string
+  titles: Record<string, string>
+}
+
 const flattenSections = (sections: AbbrevApiReferenceSection[]): AbbrevApiReferenceSection[] =>
   sections.flatMap((section) => [section, ...flattenSections(section.items ?? [])])
 
@@ -56,6 +62,17 @@ const getDisplayedSections = async ({ libraryId, version }: ReferenceHeadingCrum
   return isFeatureEnabled('sdk:auth')
     ? navSections
     : navSections?.filter((section) => section.title !== 'Auth')
+}
+
+// the page inlines this function's source, so it must not use anything outside its own body
+const markHeadingCrumb = ({ prefix, titles }: HeadingCrumbMark) => {
+  try {
+    const title = titles[location.pathname.slice(prefix.length + 1)]
+    if (!title) return
+    const root = document.documentElement
+    root.setAttribute('data-heading-crumb', '')
+    root.style.setProperty('--heading-crumb', JSON.stringify(title))
+  } catch {}
 }
 
 export async function ReferenceNavigation(props: ReferenceNavigationProps) {
@@ -97,9 +114,25 @@ export async function ReferenceHeadingCrumb(props: ReferenceHeadingCrumbProps) {
   if (!sections) return null
 
   const basePath = getBasePath(props)
+  // every section url gets the same html, so only the browser knows the section before hydration
+  const titles = flattenSections(sections).reduce<Record<string, string>>((titles, section) => {
+    if (section.slug && section.title) titles[section.slug] = section.title
+    return titles
+  }, {})
+  // the base path shows the introduction
+  titles[''] = titles.introduction
+  // a title can hold "</script", which ends the inline script early
+  const mark = JSON.stringify({ prefix: `${BASE_PATH}${basePath}`, titles }).replaceAll(
+    '<',
+    '\\u003c'
+  )
 
   return (
-    <ReferenceActiveCrumb basePath={basePath} headings={getCrumbHeadings(basePath, sections)} />
+    <ReferenceActiveCrumb
+      basePath={basePath}
+      headings={getCrumbHeadings(basePath, sections)}
+      crumbScript={`(${markHeadingCrumb.toString()})(${mark})`}
+    />
   )
 }
 

@@ -5,6 +5,7 @@ import {
   NavSectionContent,
   NavSectionList,
 } from '~/components/Navigation/NavSection'
+import { useIsHydrated } from '~/hooks/useIsHydrated'
 import type { AbbrevApiReferenceSection } from '~/features/docs/Reference.utils'
 import { isElementInViewport } from '~/features/ui/helpers.dom'
 import { HeadingSlotCrumb, type CrumbHeading } from '~/layouts/HeadingSlot'
@@ -29,6 +30,7 @@ import { cn } from 'ui'
 interface ReferenceActiveCrumbProps {
   basePath: string
   headings: CrumbHeading[]
+  crumbScript: string
 }
 
 export const ReferenceContentInitiallyScrolledContext = createContext<boolean>(false)
@@ -178,12 +180,23 @@ function deriveHref(basePath: string, section: AbbrevApiReferenceSection) {
   return 'slug' in section ? `${basePath}/${section.slug}` : ''
 }
 
-export function ReferenceActiveCrumb({ basePath, headings }: ReferenceActiveCrumbProps) {
+export function ReferenceActiveCrumb({
+  basePath,
+  headings,
+  crumbScript,
+}: ReferenceActiveCrumbProps) {
   const pathname = useCurrentPathname()
+  const isHydrated = useIsHydrated()
   const activePath = getActiveRefPath(basePath, pathname)
   const index = headings.findIndex((heading) => heading.url === activePath)
 
-  return <HeadingSlotCrumb heading={headings[index]} index={index} />
+  return (
+    <>
+      {/* react does not run a script that it renders on the client, so only the server html has it */}
+      {isHydrated ? null : <script dangerouslySetInnerHTML={{ __html: crumbScript }} />}
+      <HeadingSlotCrumb heading={headings[index]} index={index} />
+    </>
+  )
 }
 
 function getLinkStyles(className?: string) {
