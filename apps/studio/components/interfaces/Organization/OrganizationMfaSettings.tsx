@@ -79,6 +79,7 @@ export const OrganizationMfaSettings = () => {
       enforceMfa: false,
     },
   })
+  const { isDirty } = form.formState
 
   useEffect(() => {
     if (mfaConfig !== undefined) {
@@ -98,8 +99,7 @@ export const OrganizationMfaSettings = () => {
     isSuccessMfa && hasAccessToEnforceMfa && isSuccessMembers && !requiresPersonalMfa
   const isMfaEnforcementSwitchDisabled =
     !hasAccessToEnforceMfa || !canUpdateMfaConfig || isUpdatingMfa
-  const isSaveMfaEnforcementDisabled =
-    isMfaEnforcementSwitchDisabled || isLoadingMfa || !form.formState.isDirty
+  const isSaveMfaEnforcementDisabled = isMfaEnforcementSwitchDisabled || isLoadingMfa || !isDirty
 
   const onSubmit = (values: { enforceMfa: boolean }) => {
     if (!slug || !hasAccessToEnforceMfa) return
@@ -182,7 +182,7 @@ export const OrganizationMfaSettings = () => {
                       />
                     </CardContent>
                     <CardFooter className="justify-end space-x-2">
-                      {form.formState.isDirty && (
+                      {isDirty && (
                         <Button
                           disabled={isLoadingMfa || isUpdatingMfa}
                           onClick={() =>

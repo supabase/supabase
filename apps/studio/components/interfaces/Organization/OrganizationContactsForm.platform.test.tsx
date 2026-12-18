@@ -2,36 +2,25 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { platformComponents } from 'api-types'
 import { HttpResponse } from 'msw'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { OrganizationContactsForm } from './OrganizationContactsForm'
 import { createMockOrganizationResponse } from '@/tests/helpers'
+import { createMockAuthContext } from '@/tests/lib/auth-helpers'
 import { customRender } from '@/tests/lib/custom-render'
-import { addAPIMock } from '@/tests/lib/msw'
+import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 import { mockPermissions } from '@/tests/lib/msw-permissions'
 import { allPermissionsFor } from '@/tests/lib/permissions-fixtures'
 import { createMockProfileContext } from '@/tests/lib/profile-helpers'
 
-type OrganizationResponse = platformComponents['schemas']['OrganizationResponse_Output']
 type OrganizationSlugResponse = platformComponents['schemas']['OrganizationSlugResponse_Output']
 type UpdateOrganizationResponse = platformComponents['schemas']['UpdateOrganizationResponse_Output']
 
 const SLUG = 'my-org'
 
-// The permission check reads the organization slug through the shared `useParams`
-vi.mock('common', async () => {
-  const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ slug: SLUG }) }
-})
-
 const organization = createMockOrganizationResponse({ slug: SLUG })
 
 function mockOrganization(contacts: OrganizationSlugResponse['organization_contacts']) {
-  addAPIMock({
-    method: 'get',
-    path: '/platform/organizations',
-    response: () => HttpResponse.json<OrganizationResponse[]>([organization]),
-  })
   addAPIMock({
     method: 'get',
     path: '/platform/organizations/:slug',
@@ -72,6 +61,7 @@ function mockUpdate() {
 async function renderForm() {
   customRender(<OrganizationContactsForm />, {
     initialUrl: `/org/${SLUG}/security`,
+    authContext: createMockAuthContext(),
     profileContext: createMockProfileContext(),
   })
   const security = await screen.findByLabelText('Security contact')
@@ -82,6 +72,13 @@ async function renderForm() {
 describe('OrganizationContactsForm', () => {
   beforeEach(() => {
     mockPermissions(allPermissionsFor([SLUG]))
+    // Telemetry looks up the project from the global `{ ref: 'default' }` params mock once signed in
+    addAPIMock({
+      method: 'get',
+      path: '/platform/projects/:ref',
+      response: () =>
+        HttpResponse.json<APIErrorBody>({ message: 'Project not found' }, { status: 404 }),
+    })
   })
 
   it.each([

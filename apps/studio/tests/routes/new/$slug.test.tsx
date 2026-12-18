@@ -256,7 +256,6 @@ function mockWizardEndpoints(
       has_oriole_project: false,
       organization_contacts: { security: null, abuse: null },
       is_trusted_partner: false,
-      organization_contacts: { security: null, abuse: null },
     },
   })
   mockPermissions(overrides.permissions ?? ADMIN_PERMISSIONS)

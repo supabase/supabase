@@ -50,7 +50,8 @@ export const OrganizationContactsForm = () => {
 
   const { data: organization, error, isPending, isError } = useOrganizationQuery({ slug })
   const { can: canUpdateContacts } = useAsyncCheckPermissionsV2(
-    FGA_PERMISSIONS.ORGANIZATION.ADMIN_WRITE
+    FGA_PERMISSIONS.ORGANIZATION.ADMIN_WRITE,
+    { organizationSlug: slug, projectRef: null }
   )
 
   const form = useForm<FormValues>({
@@ -94,7 +95,11 @@ export const OrganizationContactsForm = () => {
           <PageSectionTitle>Contacts</PageSectionTitle>
         </PageSectionSummary>
       </PageSectionMeta>
-      <PageSectionContent className="flex flex-col gap-y-4">
+      <PageSectionContent className="relative flex flex-col gap-y-4">
+        <div role="status" className="sr-only">
+          {organization ? 'Organization contacts loaded' : ''}
+        </div>
+
         {hasUnsetContact && (
           <Admonition
             type="note"
