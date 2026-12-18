@@ -311,12 +311,12 @@ export const examples: Registry = [
     registryDependencies: ['button', 'form', 'input'],
     files: ['example/single-value-field-array-demo.tsx'],
   },
-  // {
-  //   name: 'card-demo',
-  //   type: 'components:example',
-  //   registryDependencies: ['card', 'button', 'switch'],
-  //   files: ['example/card-demo.tsx'],
-  // },
+  {
+    name: 'card-demo',
+    type: 'components:example',
+    registryDependencies: ['card'],
+    files: ['example/card-demo.tsx'],
+  },
   // {
   //   name: 'card-with-form',
   //   type: 'components:example',
