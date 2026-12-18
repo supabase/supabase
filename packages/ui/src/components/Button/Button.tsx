@@ -180,8 +180,6 @@ const loadingVariants = cva('', {
 })
 
 export interface ButtonProps
-  // omit `type` as we use it to change type of button
-  // replaced with `htmlType`
   extends
     React.ButtonHTMLAttributes<HTMLButtonElement>,
     // omit 'disabled' as it is included in HTMLButtonElement

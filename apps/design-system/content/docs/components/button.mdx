@@ -10,31 +10,37 @@ component: true
 ## Usage
 
 ```tsx
-import { Button } from '@/components/ui/button'
+import { Button } from 'ui'
 ```
 
 ```tsx
-<Button variant="outline">Button</Button>
+<Button type="submit" variant="primary">
+  Save changes
+</Button>
 ```
+
+The default `type` is `"button"`. Set `type="submit"` to submit a form. Use `variant` to change the appearance.
 
 ## Link
 
-You can use the `buttonVariants` helper to create a link that looks like a button.
-
-```tsx
-import { buttonVariants } from '@/components/ui/button'
-```
-
-```tsx
-<Link className={buttonVariants({ variant: 'outline' })}>Click here</Link>
-```
-
-Alternatively, you can set the `asChild` parameter and nest the link component.
+Use `asChild` with a single link for navigation.
 
 ```tsx
 <Button asChild>
-  <Link href="/login">Login</Link>
+  <a href="/login">Sign in</a>
 </Button>
+```
+
+To apply button styles directly to a link, use `buttonVariants`.
+
+```tsx
+import { buttonVariants } from 'ui'
+```
+
+```tsx
+<a href="/login" className={buttonVariants({ variant: 'outline' })}>
+  Sign in
+</a>
 ```
 
 ## Examples
@@ -61,22 +67,21 @@ Use sparingly for data insertion, confirming purchases, and other strong positiv
 
 #### Secondary
 
-Can be used for signaling a data or config change, but not as serious as a primary button.
-For destructive or side effect actions, use the `destructive` or `warning` variant.
+Use `variant="secondary"` for less prominent changes to data or settings.
 
 <ComponentPreview name="button-secondary" />
 
 #### Warning
 
-Used for actions that might have a side effect, but not as serious as a destructive action.
+Use `variant="warning"` for actions with non-destructive side effects.
 
 <ComponentPreview name="button-warning" />
 
-#### Destructive (currently `danger`)
+<span id="destructive-currently-danger" className="scroll-m-20" />
 
-Used for actions that will have a serious destructive side effect, like deleting data.
+#### Destructive actions
 
-prop `variant` will probably be changed to `destructive` in the future.
+Use `variant="danger"` for destructive actions such as deleting data.
 
 <ComponentPreview name="button-destructive" />
 
@@ -86,31 +91,29 @@ Used for secondary actions, or actions that are not as important as the primary 
 
 <ComponentPreview name="button-outline" />
 
-#### Ghost (currently `text`)
+<span id="ghost-currently-text" className="scroll-m-20" />
 
-Used for actions that are not as important as the primary action, or for actions that are not as important as the primary action.
+#### Text
 
-prop `variant` will probably be changed to `ghost` in the future.
+Use `variant="text"` for a low-emphasis action without a visible border.
 
 <ComponentPreview name="button-ghost" />
 
 #### Link
 
-Used for actions that are not as important as the primary action, or for actions that are not as important as the primary action.
+Use `variant="link"` for an action that looks like a link. For navigation, [use an anchor element](#link).
 
 <ComponentPreview name="button-link" />
 
 ### Icon-only
 
-Render an [icon](./icons) in a button without accompanying text. Ensure the button is accessible by:
+Render an [icon](../icons) in a button without accompanying text. Ensure the button is accessible by:
 
 - Wrapping it in a [Tooltip](./tooltip) for sighted users.
 - Adding an `aria-label` prop for screen readers.
 - Setting its `aria-describedby` prop to `undefined` when the tooltip content repeats the label. Otherwise screen readers read the label twice.
 
-Consider also squaring off the button container as shown in the example below. For the default `tiny` size (`h-[26px]`), use `w-6.5` so the button is square.
-
-Compact icon-only buttons may also benefit from the `hit-area` utility. This increases their tap target slightly each side without changing the visual layout. See the [Table](./table#actions) component for more information.
+When you pass an `icon` without children, Button applies `w-6.5` and `hit-area-1` automatically. Leave room for the expanded [tap targets](./table#actions) between adjacent buttons.
 
 <ComponentPreview name="button-icon" />
 
