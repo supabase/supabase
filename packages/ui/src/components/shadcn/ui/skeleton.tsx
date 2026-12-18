@@ -1,7 +1,9 @@
-import { cn } from '../../../lib/utils/cn'
+import { VariantSkeleton } from '../../SkeletonVariant/VariantSkeleton'
 
-function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('animate-pulse rounded-md bg-muted', className)} {...props} />
+// Experimental: renders the skeleton variant selected in the dev toolbar. Defaults to the
+// GIF-masked dithered skeleton with its compositor-driven shine.
+function Skeleton(props: React.HTMLAttributes<HTMLDivElement>) {
+  return <VariantSkeleton data-slot="skeleton" original="pulse" {...props} />
 }
 
 export { Skeleton }

@@ -1,24 +1,35 @@
 import { forwardRef, type CSSProperties } from 'react'
-import { Card, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui'
+import {
+  Card,
+  cn,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  VariantSkeleton,
+} from 'ui'
 
 export interface ShimmeringLoader {
   className?: string
   style?: CSSProperties
+  /** Has no effect: every loader shares one GIF-driven animation, so there's nothing to stagger. */
   delayIndex?: number
+  /** Has no effect: every loader shares one GIF-driven animation, so there's nothing to stagger. */
   animationDelay?: number
 }
 
 export const ShimmeringLoader = forwardRef<HTMLDivElement, ShimmeringLoader>(
-  ({ className, style, delayIndex = 0, animationDelay = 150 }, ref) => {
+  ({ className, style }, ref) => {
     return (
-      <div
+      // Experimental: renders the skeleton variant selected in the dev toolbar. The
+      // `shimmering-loader` class stays as a stable hook for existing selectors and tests.
+      <VariantSkeleton
         ref={ref}
+        original="shimmer"
         className={cn('shimmering-loader rounded-sm py-3', className)}
-        style={{
-          ...style,
-          animationFillMode: 'backwards',
-          animationDelay: `${delayIndex * animationDelay}ms`,
-        }}
+        style={style}
       />
     )
   }
