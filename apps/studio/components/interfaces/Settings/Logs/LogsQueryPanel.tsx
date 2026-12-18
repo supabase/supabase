@@ -1,4 +1,4 @@
-import { useFlag, useParams } from 'common'
+import { IS_PLATFORM, useFlag, useParams } from 'common'
 import {
   BookOpenIcon,
   CheckIcon,
@@ -50,6 +50,7 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import {
   EXPLORER_DATEPICKER_HELPERS,
   LOGS_SOURCE_DESCRIPTION,
+  LOGS_SOURCES_UNAVAILABLE_ON_SELF_HOSTED,
   LogsTableName,
 } from './Logs.constants'
 import { DatePickerValue, LogsDatePicker } from './Logs.DatePickers'
@@ -102,12 +103,14 @@ export const LogsQueryPanel = ({
     projectEdgeFunctionAll: edgeFunctionsEnabled,
   } = useIsFeatureEnabled(['project_auth:all', 'project_storage:all', 'project_edge_function:all'])
 
+  const useOtel = useFlag('otelLegacyLogs')
   const logsTableNames = Object.entries(LogsTableName)
-    .filter(([key]) => {
+    .filter(([key, value]) => {
       if (key === 'AUTH') return authEnabled
       if (key === 'STORAGE') return storageEnabled
       if (key === 'FN_EDGE') return edgeFunctionsEnabled
       if (key === 'PG_CRON') return false
+      if (!IS_PLATFORM && !useOtel) return !LOGS_SOURCES_UNAVAILABLE_ON_SELF_HOSTED.has(value)
       return true
     })
     .map(([, value]) => value)
@@ -121,7 +124,6 @@ export const LogsQueryPanel = ({
   const [open, setOpen] = useState(false)
 
   const showMultigresLogs = useShowMultigresLogs()
-  const useOtel = useFlag('otelLegacyLogs')
   const baseSchemas = logConstants.schemas.filter(
     (schema) => schema.reference !== 'multigres_logs' || showMultigresLogs
   )
