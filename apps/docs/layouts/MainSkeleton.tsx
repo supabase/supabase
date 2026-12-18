@@ -195,7 +195,7 @@ const SkeletonRightRail = ({ hasRightRail, onTargetChange, children }: SkeletonR
   return (
     <aside
       data-docs-right-rail
-      className="hidden lg:block w-(--docs-side-column-width) shrink-0 border-l"
+      className="order-last hidden lg:block w-(--docs-side-column-width) shrink-0 border-l"
     >
       <div
         ref={onTargetChange}
@@ -299,6 +299,10 @@ function SidebarSkeleton({
         >
           {navigationMenu}
         </SkeletonSideNav>
+        {/* the rail comes before the long page content in the html, so a slow parse paints it with the first content */}
+        <SkeletonRightRail hasRightRail={hasRightRail} onTargetChange={setRightRailTarget}>
+          {rightRail}
+        </SkeletonRightRail>
         <Container>
           <div className="sticky top-0 z-20 lg:hidden">
             <MobileTopNavBar
@@ -316,9 +320,6 @@ function SidebarSkeleton({
             {hideFooter ? null : <Footer className="mt-16" />}
           </div>
         </Container>
-        <SkeletonRightRail hasRightRail={hasRightRail} onTargetChange={setRightRailTarget}>
-          {rightRail}
-        </SkeletonRightRail>
       </div>
     </RightRailProvider>
   )
