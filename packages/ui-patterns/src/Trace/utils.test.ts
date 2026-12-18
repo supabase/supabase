@@ -112,11 +112,17 @@ describe('ticks', () => {
   it('formats labels with enough precision for the step', () => {
     expect(formatMs(0, 100)).toBe('0ms')
     expect(formatMs(0.5, 0.5)).toBe('500µs')
+    expect(formatMs(0.9999, 0.5)).toBe('1ms')
     expect(formatMs(250, 50)).toBe('250ms')
+    expect(formatMs(999.6, 1)).toBe('1s')
     expect(formatMs(1200, 200)).toBe('1.2s')
     expect(formatMs(2000, 1000)).toBe('2s')
+    expect(formatMs(59_600, 1000)).toBe('1m')
     expect(formatMs(90_000, 30_000)).toBe('1m 30s')
+    expect(formatMs(119_600, 1000)).toBe('2m')
+    expect(formatMs(3_599_600, 1000)).toBe('1h')
     expect(formatMs(5_400_000, 1_800_000)).toBe('1h 30m')
+    expect(formatMs(7_170_000, 1000)).toBe('2h')
   })
 
   it('places ticks as fractions of the window', () => {
@@ -207,10 +213,14 @@ describe('flattenTree', () => {
 describe('formatDuration', () => {
   it('keeps three significant digits', () => {
     expect(formatDuration(0)).toBe('0ms')
+    expect(formatDuration(0.9999)).toBe('1ms')
     expect(formatDuration(45.678)).toBe('45.7ms')
     expect(formatDuration(480)).toBe('480ms')
+    expect(formatDuration(999.6)).toBe('1s')
     expect(formatDuration(1234)).toBe('1.23s')
+    expect(formatDuration(59_960)).toBe('1m')
     expect(formatDuration(90_000)).toBe('1m 30s')
+    expect(formatDuration(119_600)).toBe('2m')
   })
 })
 
