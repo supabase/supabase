@@ -4,7 +4,18 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { useInView } from 'react-intersection-observer'
 import { toast } from 'sonner'
-import { ExpandingTextArea, Form, FormControl, FormField, FormMessage, Input } from 'ui'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  ExpandingTextArea,
+  Form,
+  FormControl,
+  FormField,
+  FormMessage,
+  Input,
+} from 'ui'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { InfoTooltip } from 'ui-patterns/info-tooltip'
 import {
@@ -15,12 +26,10 @@ import {
   PageSectionSummary,
   PageSectionTitle,
 } from 'ui-patterns/PageSection'
+import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import { z } from 'zod'
 
 import { emailSchema, parseEmails } from './BillingEmail.utils'
-import { FormActions } from '@/components/ui/Forms/FormActions'
-import { FormPanel } from '@/components/ui/Forms/FormPanel'
-import { FormSection, FormSectionContent } from '@/components/ui/Forms/FormSection'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useOrganizationCustomerProfileQuery } from '@/data/organizations/organization-customer-profile-query'
 import { useOrganizationCustomerProfileUpdateMutation } from '@/data/organizations/organization-customer-profile-update-mutation'
@@ -112,81 +121,94 @@ const BillingEmail = () => {
         ) : (
           <Form {...form}>
             <form id={FORM_ID} onSubmit={form.handleSubmit(onUpdateOrganizationEmail)}>
-              <FormPanel
-                footer={
-                  <div className="flex py-4 px-8">
-                    <FormActions
-                      form={FORM_ID}
-                      isSubmitting={isUpdating}
-                      hasChanges={isDirty}
-                      handleReset={form.reset}
-                      disabled={!canUpdateBillingData}
-                      helper={
-                        !canUpdateBillingData
-                          ? 'You need additional permissions to update billing emails'
-                          : undefined
-                      }
-                    />
-                  </div>
-                }
-              >
-                <FormSection className="px-8!">
-                  <FormSectionContent fullWidth loading={loadingBillingCustomer}>
-                    <FormField
-                      control={form.control}
-                      name="billingEmail"
-                      render={({ field }) => (
-                        <FormItemLayout label="Email address">
-                          <FormControl>
-                            <Input
-                              type="email"
-                              {...field}
-                              placeholder="Email"
-                              disabled={!canUpdateBillingData}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItemLayout>
-                      )}
-                    />
+              <Card>
+                <CardContent className="flex flex-col gap-y-4">
+                  {loadingBillingCustomer ? (
+                    <div className="flex flex-col gap-y-2">
+                      <ShimmeringLoader />
+                      <ShimmeringLoader className="w-3/4" />
+                    </div>
+                  ) : (
+                    <>
+                      <FormField
+                        control={form.control}
+                        name="billingEmail"
+                        render={({ field }) => (
+                          <FormItemLayout label="Email address">
+                            <FormControl>
+                              <Input
+                                type="email"
+                                {...field}
+                                placeholder="Email"
+                                disabled={!canUpdateBillingData}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItemLayout>
+                        )}
+                      />
 
-                    <FormField
-                      control={form.control}
-                      name="additionalBillingEmails"
-                      render={({ field }) => (
-                        <FormItemLayout
-                          hideMessage
-                          label={
-                            <div className="flex items-center gap-x-1">
-                              <span>Additional emails</span>
-                              <InfoTooltip side="bottom">
-                                These email addresses will be CC'd in automated invoice or payment
-                                failure emails. Payment receipts will still only go to the primary
-                                billing address.
-                              </InfoTooltip>
-                            </div>
-                          }
-                        >
-                          <FormControl>
-                            <ExpandingTextArea
-                              {...field}
-                              disabled={!canUpdateBillingData}
-                              autoComplete="off"
-                              placeholder="name@example.com, name2@example.com, ..."
-                              className="max-h-48"
-                              data-1p-ignore
-                              data-lpignore="true"
-                              data-form-type="other"
-                              data-bwignore
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItemLayout>
-                      )}
-                    />
-                  </FormSectionContent>
-                </FormSection>
-              </FormPanel>
+                      <FormField
+                        control={form.control}
+                        name="additionalBillingEmails"
+                        render={({ field }) => (
+                          <FormItemLayout
+                            hideMessage
+                            label={
+                              <div className="flex items-center gap-x-1">
+                                <span>Additional emails</span>
+                                <InfoTooltip side="bottom">
+                                  These email addresses will be CC'd in automated invoice or payment
+                                  failure emails. Payment receipts will still only go to the primary
+                                  billing address.
+                                </InfoTooltip>
+                              </div>
+                            }
+                          >
+                            <FormControl>
+                              <ExpandingTextArea
+                                {...field}
+                                disabled={!canUpdateBillingData}
+                                autoComplete="off"
+                                placeholder="name@example.com, name2@example.com, ..."
+                                className="max-h-48"
+                                data-1p-ignore
+                                data-lpignore="true"
+                                data-form-type="other"
+                                data-bwignore
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItemLayout>
+                        )}
+                      />
+                    </>
+                  )}
+                </CardContent>
+                <CardFooter className="justify-end gap-x-2">
+                  {!canUpdateBillingData && (
+                    <p className="mr-auto text-sm text-foreground-lighter">
+                      You need additional permissions to update billing emails
+                    </p>
+                  )}
+                  <Button
+                    type="reset"
+                    disabled={!isDirty || isUpdating || !canUpdateBillingData}
+                    onClick={() => form.reset()}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    type="submit"
+                    form={FORM_ID}
+                    loading={isUpdating}
+                    disabled={!isDirty || isUpdating || !canUpdateBillingData}
+                  >
+                    Save
+                  </Button>
+                </CardFooter>
+              </Card>
             </form>
           </Form>
         )}

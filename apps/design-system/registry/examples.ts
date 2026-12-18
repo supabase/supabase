@@ -1557,6 +1557,11 @@ export const examples: Registry = [
     files: ['example/page-section-with-aside.tsx'],
   },
   {
+    name: 'prediction-cone-demo',
+    type: 'components:example',
+    files: ['example/prediction-cone-demo.tsx'],
+  },
+  {
     name: 'inner-side-menu-demo',
     type: 'components:example',
     files: ['example/inner-side-menu-demo.tsx'],

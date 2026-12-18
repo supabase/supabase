@@ -37,7 +37,7 @@ function SetupPrompt({ cliCode }: { cliCode: ReactNode }) {
   )
 }
 
-const HomePageCover = ({ title, cliCode }: { title: string; cliCode: ReactNode }) => {
+export const HomePageCover = ({ title, cliCode }: { title: string; cliCode: ReactNode }) => {
   const { homepageHeading } = getCustomContent(['homepage:heading'])
 
   return (
@@ -54,7 +54,7 @@ const HomePageCover = ({ title, cliCode }: { title: string; cliCode: ReactNode }
           <div
             className={cn(
               'flex w-full min-w-0 flex-1 items-center gap-4 sm:gap-8 mt-10',
-              'layout-v2:@4xl:col-span-4 layout-v2:@4xl:only:col-span-full'
+              'layout-v2:@4xl:col-span-6 layout-v2:@4xl:only:col-span-full'
             )}
           >
             <DocsCoverLogo aria-hidden="true" className="w-12 shrink-0 sm:w-[60px] md:w-[100px]" />
@@ -62,7 +62,12 @@ const HomePageCover = ({ title, cliCode }: { title: string; cliCode: ReactNode }
               <h1 className="m-0 text-3xl text-foreground sm:text-4xl">
                 {homepageHeading || title}
               </h1>
-              <p className="m-0 mt-2 text-base leading-7 text-foreground-light sm:mt-3 sm:text-xl">
+              <p
+                className={cn(
+                  'm-0 mt-2 text-base leading-7 text-foreground-light sm:mt-3 sm:text-xl',
+                  'layout-v2:sm:text-lg'
+                )}
+              >
                 Learn how to get up and running with Supabase through tutorials, APIs and platform
                 resources.
               </p>
@@ -72,9 +77,7 @@ const HomePageCover = ({ title, cliCode }: { title: string; cliCode: ReactNode }
             <div
               className={cn(
                 'w-full lg:max-w-[478px] lg:shrink-0',
-                'layout-v2:lg:max-w-none layout-v2:lg:shrink layout-v2:@4xl:col-span-8',
-                'layout-v2:@4xl:grid layout-v2:@4xl:grid-cols-12 layout-v2:@4xl:gap-x-6',
-                'layout-v2:@4xl:*:col-span-8 layout-v2:@4xl:*:col-start-5'
+                'layout-v2:lg:max-w-none layout-v2:lg:shrink layout-v2:@4xl:col-span-6'
               )}
             >
               <SetupPrompt cliCode={cliCode} />
@@ -85,5 +88,3 @@ const HomePageCover = ({ title, cliCode }: { title: string; cliCode: ReactNode }
     </div>
   )
 }
-
-export default HomePageCover

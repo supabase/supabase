@@ -1,3 +1,4 @@
+import { cn } from '@graphiql/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, linkOptions, useNavigate } from '@tanstack/react-router'
 import { useFeatureFlags, useParams } from 'common'
@@ -13,6 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  LoadingLine,
   Table,
   TableBody,
   TableCell,
@@ -23,7 +25,7 @@ import {
 } from 'ui'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
-import { GenericTableLoader, ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+import { GenericTableLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { DestinationPanel } from './DestinationPanel/DestinationPanel'
 import { DestinationType } from './DestinationPanel/DestinationPanel.types'
@@ -466,6 +468,18 @@ export const Destinations = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  <TableRow
+                    aria-hidden
+                    className={cn(
+                      'border-0',
+                      pendingRegions.length > 0 ? 'opacity-100' : 'opacity-0'
+                    )}
+                  >
+                    <TableCell colSpan={6} className="p-0">
+                      <LoadingLine loading={pendingRegions.length > 0} />
+                    </TableCell>
+                  </TableRow>
+
                   {sortedDestinations.map(({ cluster, destination, lifecycleState }) => (
                     <DestinationRow
                       key={`${cluster.clusterId ?? 'default'}:${destination.id}`}
@@ -476,14 +490,6 @@ export const Destinations = () => {
                       lifecycleState={lifecycleState}
                     />
                   ))}
-                  {pendingRegions.length > 0 && (
-                    <TableRow>
-                      <TableCell colSpan={tableColumnCount}>
-                        <span className="sr-only">Loading pipelines from remaining regions</span>
-                        <ShimmeringLoader />
-                      </TableCell>
-                    </TableRow>
-                  )}
 
                   {!isDestinationsLoading &&
                     !hasClusterErrors &&

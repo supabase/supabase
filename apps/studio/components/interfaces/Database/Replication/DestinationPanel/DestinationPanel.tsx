@@ -22,7 +22,7 @@ import { usePipelineCreationSourceAvailability } from '../CreatePipeline/usePipe
 import { EnablePipelinesCallout } from '../EnablePipelinesCallout'
 import { getPipelineLifecycleActions } from '../Pipeline.utils'
 import { PipelineStatusName } from '../Replication.constants'
-import { canModifyDestination } from '../ReplicationDiagram/Nodes.utils'
+import { canModifyDestination } from '../Replication.utils'
 import { UnknownDestinationNotice } from '../UnknownDestinationNotice'
 import { useDestinationInformation } from '../useDestinationInformation'
 import { useIsPipelinesEnabled } from '../useIsPipelinesEnabled'
