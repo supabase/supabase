@@ -365,6 +365,50 @@ resources:
                                     principals:
                                       - any: true
 
+                      - name: functions-v1-metrics-blocked
+                        match:
+                          path: /functions/v1/_internal/metrics
+                        direct_response:
+                          status: 404
+                          body:
+                            inline_string: '{"code":"NOT_FOUND","message":"Requested function was not found"}'
+                        response_headers_to_add:
+                          - header:
+                              key: Content-Type
+                              value: application/json
+                            append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                          - header:
+                              key: sb-error-code
+                              value: NOT_FOUND
+                          - header:
+                              key: Access-Control-Allow-Origin
+                              value: '*'
+                          - header:
+                              key: Access-Control-Allow-Headers
+                              value: authorization, x-client-info, apikey
+                          - header:
+                              key: Access-Control-Expose-Headers
+                              value: sb-error-code
+                          - header:
+                              key: Content-Security-Policy
+                              value: "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'; sandbox"
+                        typed_per_filter_config:
+                          envoy.filters.http.cors:
+                            '@type': >-
+                              type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
+                          envoy.filters.http.basic_auth:
+                            '@type': >-
+                              type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
+                          envoy.filters.http.lua:
+                            '@type': >-
+                              type.googleapis.com/envoy.extensions.filters.http.lua.v3.LuaPerRoute
+                            disabled: true
+                          envoy.filters.http.rbac:
+                            '@type': >-
+                              type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
+
                       - name: functions-v1-all
                         match:
                           prefix: /functions/v1/
