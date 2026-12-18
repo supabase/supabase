@@ -1,3 +1,4 @@
+import { escapeIlikeLiteral } from '../../../helpers'
 import { ident, joinSqlFragments, literal, safeSql, type SafeSqlFragment } from '../../../pg-format'
 
 /**
@@ -51,7 +52,7 @@ function getTableGrantsCTEs({
         on pr.oid = acl.grantee
       where c.relkind in ('r', 'p', 'v', 'm', 'f')
         ${IGNORED_SCHEMAS_LIST ? safeSql`and n.nspname not in (${IGNORED_SCHEMAS_LIST})` : safeSql``}
-        ${search ? safeSql`and (n.nspname || '.' || c.relname) ilike ${literal(`%${search}%`)}` : safeSql``}
+        ${search ? safeSql`and (n.nspname || '.' || c.relname) ilike ${literal(`%${escapeIlikeLiteral(search)}%`)}` : safeSql``}
       group by c.oid, n.nspname, c.relname, c.relkind
     ),
     table_grants as (
@@ -181,7 +182,7 @@ function getFunctionGrantsCTEs({
         on pr.oid = acl.grantee
       where p.prokind in ('f', 'w')
         ${IGNORED_SCHEMAS_LIST ? safeSql`and n.nspname not in (${IGNORED_SCHEMAS_LIST})` : safeSql``}
-        ${search ? safeSql`and (n.nspname || '.' || p.proname) ilike ${literal(`%${search}%`)}` : safeSql``}
+        ${search ? safeSql`and (n.nspname || '.' || p.proname) ilike ${literal(`%${escapeIlikeLiteral(search)}%`)}` : safeSql``}
       group by n.nspname, p.proname
     ),
     function_grants as (
