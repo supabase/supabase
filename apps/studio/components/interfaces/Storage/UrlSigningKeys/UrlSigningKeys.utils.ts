@@ -14,7 +14,7 @@ import type { UrlSigningKey } from '@/data/storage/url-signing-keys-query'
  *
  * Note that the API's `active` flag means "not revoked", so standby keys are `active: true` too.
  */
-export const groupUrlSigningKeys = (keys: UrlSigningKey[]) => {
+export const groupUrlSigningKeys = (keys: readonly UrlSigningKey[]) => {
   const urlSigningKeys = keys.filter(
     (key) => key.kind === URL_SIGNING_KEY_KIND.SIGNING || key.kind === URL_SIGNING_KEY_KIND.STANDBY
   )

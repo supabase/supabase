@@ -10,6 +10,7 @@ import { MenuItem } from './GlobalNavigationMenu'
 import NavigationMenu, { MenuId } from './NavigationMenu'
 import { GLOBAL_MENU_ITEMS } from './NavigationMenu.constants'
 import { isMenuLevel } from './NavigationMenu.utils'
+import { useSendTelemetryEvent } from '@/lib/telemetry'
 
 const SectionMenuItems = ({
   section,
@@ -97,10 +98,22 @@ export const GlobalMenuDrawerSection = ({
 export const GlobalMenuDrawerFooter = ({ className }: { className?: string }) => {
   const isLoggedIn = useIsLoggedIn()
   const isUserLoading = useIsUserLoading()
+  const sendTelemetryEvent = useSendTelemetryEvent()
+
+  function handleSignUpClick() {
+    sendTelemetryEvent({
+      action: 'start_project_button_clicked',
+      properties: { buttonLocation: 'Docs Mobile Nav' },
+    })
+  }
 
   return isUserLoading ? (
     <div className={className} />
   ) : (
-    <MobileNavAccountActions isLoggedIn={isLoggedIn} className={className} />
+    <MobileNavAccountActions
+      isLoggedIn={isLoggedIn}
+      onSignUpClick={handleSignUpClick}
+      className={className}
+    />
   )
 }
