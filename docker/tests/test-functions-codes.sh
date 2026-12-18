@@ -101,7 +101,10 @@ throw new Error('functions-codes: intentional worker failure')
 Deno.serve(() => new Response('unexpected'))
 EOF
 
+# Wait before failing. When the module fails right away, the runtime
+# sometimes drops the RangeError message and main returns WORKER_ERROR.
 cat > "$fn_dir-invalid-status/index.ts" <<'EOF'
+await new Promise((resolve) => setTimeout(resolve, 100))
 new Response(null, { status: 700 })
 Deno.serve(() => new Response('unexpected'))
 EOF
