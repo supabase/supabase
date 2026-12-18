@@ -1,6 +1,7 @@
 import { debounce, isEqual, memoize } from 'lodash'
 
 import {
+  isSaving,
   statusOnEdit,
   statusOnPersisted,
   statusOnSaveError,
@@ -103,7 +104,9 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
   // successful persist (content or favorite) ends the streak.
   const snippetsWithFailureNotified = new Set<string>()
 
-  type PersistResult = { status: 'skipped' | 'success' } | { status: 'error'; error: unknown }
+  type PersistResult =
+    | { status: 'skipped' | 'success' }
+    | { status: 'error'; error: unknown; isCurrent: boolean }
 
   // The most recent save started for each snippet. Only it may settle the snippet's status, so an
   // older request that finishes late can't overwrite a newer request's outcome. An older request
@@ -150,8 +153,12 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
       snippetsWithFailureNotified.delete(id)
       return { status: 'success' }
     } catch (error) {
-      if (isLatest()) settle((live) => statusOnSaveError(live.status))
-      return { status: 'error', error }
+      const live = state.snippets[id]?.snippet
+      // Discard ends the save even if the tab reopens and reloads content before rejection.
+      const isCurrent =
+        isLatest() && live !== undefined && isLoadedSnippet(live) && isSaving(live.status)
+      if (isCurrent) live.status = statusOnSaveError(live.status)
+      return { status: 'error', error, isCurrent }
     } finally {
       if (isLatest()) latestSaves.delete(id)
     }
@@ -161,7 +168,11 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     const result = await persistSnippet(id, projectRef)
     if (result.status === 'success') {
       if (shouldInvalidate) await invalidate(projectRef)
-    } else if (result.status === 'error' && !snippetsWithFailureNotified.has(id)) {
+    } else if (
+      result.status === 'error' &&
+      result.isCurrent &&
+      !snippetsWithFailureNotified.has(id)
+    ) {
       snippetsWithFailureNotified.add(id)
       notify.error(getSnippetSaveErrorMessage(result.error))
     }
@@ -200,14 +211,14 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     const result = await persistSnippet(id, projectRef)
     if (result.status === 'success') {
       await invalidate(projectRef)
-    } else if (result.status === 'error') {
+    } else if (result.status === 'error' && result.isCurrent) {
+      const storeSnippet = state.snippets[id]
+      if (!storeSnippet || !isLoadedSnippet(storeSnippet.snippet)) return
+
+      storeSnippet.snippet = { ...storeSnippet.snippet, favorite: previousFavorite }
       notify.error(
         `Failed to update favorite: ${getErrorMessage(result.error) ?? GENERIC_ERROR_MESSAGE}`
       )
-      const storeSnippet = state.snippets[id]
-      if (storeSnippet) {
-        storeSnippet.snippet = { ...storeSnippet.snippet, favorite: previousFavorite }
-      }
     }
   }
 

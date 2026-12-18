@@ -400,6 +400,8 @@ describe('save mechanism — updateFolder', () => {
 })
 
 describe('save mechanism — overlapping saves', () => {
+  afterEach(() => vi.useRealTimers())
+
   function deferredUpserts(t: ReturnType<typeof setup>) {
     const pending: { resolve: () => void; reject: (error: Error) => void }[] = []
     t.upsertContent.mockImplementation(
@@ -434,8 +436,10 @@ describe('save mechanism — overlapping saves', () => {
     }
   )
 
-  it('keeps a newer save outcome when an older request finishes last', async () => {
-    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+  it('keeps the favorite persisted by a newer content save when the favorite request fails', async () => {
+    vi.useFakeTimers()
+    const storeSnippet = makeStateSnippet({ status: 'saved', favorite: true })
+    const t = setup({ snippets: { 'snippet-1': storeSnippet } })
     const pending = deferredUpserts(t)
 
     const first = t.mechanism.saveFavorite({
@@ -443,18 +447,63 @@ describe('save mechanism — overlapping saves', () => {
       projectRef: 'ref',
       previousFavorite: false,
     })
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.runAllTimersAsync()
+    pending[1].resolve()
+    await vi.runAllTimersAsync()
+    pending[0].reject(new Error('boom'))
+    await first
+
+    expect(storeSnippet.snippet).toMatchObject({ status: 'saved', favorite: true })
+    expect(t.notify.error).not.toHaveBeenCalled()
+  })
+
+  it('does not report a stale content save failure after a favorite save succeeds', async () => {
+    vi.useFakeTimers()
+    const storeSnippet = makeStateSnippet({ status: 'saved' })
+    const t = setup({ snippets: { 'snippet-1': storeSnippet } })
+    const pending = deferredUpserts(t)
+
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.runAllTimersAsync()
+    storeSnippet.snippet = { ...storeSnippet.snippet, favorite: true }
     const second = t.mechanism.saveFavorite({
       id: 'snippet-1',
       projectRef: 'ref',
-      previousFavorite: true,
+      previousFavorite: false,
     })
     pending[1].resolve()
     await second
     pending[0].reject(new Error('boom'))
-    await first
+    await vi.runAllTimersAsync()
 
     expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
+    expect(t.notify.error).not.toHaveBeenCalled()
   })
+
+  it.each(['closed', 'reopened'])(
+    'ignores a failed save after discard with the tab %s',
+    async (tab) => {
+      const storeSnippet = makeStateSnippet({ status: 'saved', favorite: true })
+      const t = setup({ snippets: { 'snippet-1': storeSnippet } })
+      const pending = deferredUpserts(t)
+
+      const saving = t.mechanism.saveFavorite({
+        id: 'snippet-1',
+        projectRef: 'ref',
+        previousFavorite: false,
+      })
+      storeSnippet.snippet = { ...storeSnippet.snippet, name: 'Generated title' }
+      storeSnippet.snippet.content = undefined
+      storeSnippet.snippet.status = 'saved'
+      if (tab === 'reopened') storeSnippet.snippet.content = makeStateSnippet().snippet.content
+      pending[0].reject(new Error('boom'))
+      await saving
+
+      expect(storeSnippet.snippet).toMatchObject({ status: 'saved', favorite: true })
+      expect(t.notify.error).not.toHaveBeenCalled()
+    }
+  )
 
   it('records that an older save persisted a new snippet when a newer save fails', async () => {
     const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'new' }) } })
