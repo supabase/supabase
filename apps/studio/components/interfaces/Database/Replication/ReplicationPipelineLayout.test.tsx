@@ -232,7 +232,7 @@ describe('ReplicationPipelineLayout', () => {
           cluster_id: 'eu-west-1',
           region_code: 'eu-west-1',
           region_name: 'Ireland',
-          accepts_new_pipelines: true,
+          accepts_new_pipelines: false,
         },
       ],
     })

@@ -44,6 +44,7 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
   const isExplorerEnabled = useFlag('explorer')
   const isStorageVersioningEnabled = useFlag('storageVersioningPrivateAlpha')
   const isTracesEnabled = useFlag('enableTracesWaterfall')
+  const isLogVolumeControlsEnabled = useFlag('enableLogVolumeControls')
 
   const isSqlEditorManualSaveForced = useFlag('sqlEditorManualSaveForced')
 
@@ -168,6 +169,17 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
         enabled: isTracesEnabled,
         getRoute: (ref?: string) => `/project/${ref}/logs`,
       },
+      {
+        key: LOCAL_STORAGE_KEYS.UI_PREVIEW_LOG_VOLUME_CONTROL,
+        name: 'Log volume control',
+        category: 'observability',
+        discussionsUrl: undefined,
+        isNew: true,
+        isPlatformOnly: true,
+        isDefaultOptIn: false,
+        enabled: isLogVolumeControlsEnabled,
+        getRoute: (ref?: string) => `/project/${ref}/settings/general`,
+      },
     ]
 
     return previews.sort((a, b) => Number(b.isNew) - Number(a.isNew))
@@ -179,6 +191,7 @@ export const useFeaturePreviews = (): FeaturePreview[] => {
     isExplorerEnabled,
     isStorageVersioningEnabled,
     isTracesEnabled,
+    isLogVolumeControlsEnabled,
   ])
 }
 

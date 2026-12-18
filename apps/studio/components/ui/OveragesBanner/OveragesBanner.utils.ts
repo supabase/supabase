@@ -1,6 +1,8 @@
 import type { OrgMetricsUsage } from '@/data/usage/org-usage-query'
 
-export const getResourcesExceededLimitsOrg = (usageMetrics: OrgMetricsUsage[]): string[] => {
+export const getResourcesExceededLimitsOrg = (
+  usageMetrics: readonly OrgMetricsUsage[]
+): string[] => {
   if (!usageMetrics.length) return []
 
   return usageMetrics

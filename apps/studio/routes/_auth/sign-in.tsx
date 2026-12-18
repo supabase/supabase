@@ -13,7 +13,6 @@ import { useEnabledIdentityProviders } from '@/hooks/misc/useEnabledIdentityProv
 import { useHydratedQuery } from '@/hooks/misc/useHydratedQuery'
 import { useInboundBranding } from '@/hooks/misc/useInboundBranding'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { useSiwclaudeQueryParamOptIn } from '@/hooks/misc/useSiwclaudeQueryParamOptIn'
 import { IS_PLATFORM } from '@/lib/constants'
 import { getSignUpReturnTo } from '@/lib/gotrue'
 import { buildStudioPageTitle } from '@/lib/page-title'
@@ -46,8 +45,6 @@ function SignIn() {
 }
 
 function SignInPage() {
-  useSiwclaudeQueryParamOptIn()
-
   const navigate = useNavigate()
   const query = useHydratedQuery()
   const [showOtherOptions, setShowOtherOptions] = useState(false)
