@@ -171,7 +171,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "UPDATE",
   schema="public",
   table="messages",
@@ -333,7 +333,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "INSERT",
   schema="public",
   table="messages",
@@ -495,7 +495,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "INSERT",
   schema="public",
   table="profiles",
@@ -657,7 +657,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "UPDATE",
   schema="public",
   table="profiles",
@@ -819,7 +819,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "UPDATE",
   schema="public",
   table="products",
@@ -981,7 +981,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "UPDATE",
   schema="public",
   table="products",
@@ -1143,7 +1143,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "UPDATE",
   schema="public",
   table="products",
@@ -1306,7 +1306,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "INSERT",
   schema="public",
   table="articles",
@@ -1469,7 +1469,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "INSERT",
   schema="public",
   table="posts",
@@ -1632,7 +1632,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "UPDATE",
   schema="public",
   table="todos",
@@ -1795,7 +1795,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "UPDATE",
   schema="public",
   table="orders",
@@ -1957,7 +1957,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "*",
   schema="public",
   table="posts",
@@ -2130,7 +2130,7 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
-changes = supabase.channel('db-changes').on_postgres_changes(
+changes = await supabase.channel('db-changes').on_postgres_changes(
   "INSERT",
   schema="public",
   table="orders",
