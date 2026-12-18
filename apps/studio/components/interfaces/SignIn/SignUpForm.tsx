@@ -44,8 +44,21 @@ const schema = z.object({
 
 const formId = 'sign-up-form'
 
+const CLIENT_CAPTCHA_FAILURE_REASONS = [
+  'challenge-expired',
+  'challenge-error',
+  'network-error',
+  'rate-limited',
+  'invalid-data',
+  'internal-error',
+] as const
+
+const getClientCaptchaFailureReason = (error: unknown) =>
+  CLIENT_CAPTCHA_FAILURE_REASONS.find((reason) => reason === error) ?? 'unknown'
+
 export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
   const captchaRef = useRef<HCaptcha>(null)
+  const isCaptchaChallengeShownRef = useRef(false)
   const [showConditions, setShowConditions] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [passwordHidden, setPasswordHidden] = useState(true)
@@ -75,6 +88,9 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
       setCaptchaToken(null)
       captchaRef.current?.resetCaptcha()
       const toastId = toast.error(`Failed to sign up: ${error.message}`)
+      if (/captcha/i.test(error.message)) {
+        track('sign_up_captcha_failed', { stage: 'server', reason: 'captcha_failed' })
+      }
       trackFunnelError('signup', classifyApiError('signup', error), 'toast', toastId)
     },
   })
@@ -83,7 +99,26 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
     // [Joshen] Separate submitting state as there's 2 async processes here
     let token = captchaToken
     if (!token) {
-      const captchaResponse = await captchaRef.current?.execute({ async: true })
+      isCaptchaChallengeShownRef.current = false
+      let captchaResponse
+      try {
+        captchaResponse = await captchaRef.current?.execute({ async: true })
+      } catch (error) {
+        if (error === 'challenge-closed') {
+          track('sign_up_captcha_closed')
+        } else {
+          track('sign_up_captcha_failed', {
+            stage: 'client',
+            reason: getClientCaptchaFailureReason(error),
+          })
+        }
+        throw error
+      }
+      if (captchaResponse) {
+        track('sign_up_captcha_completed', {
+          challengeShown: isCaptchaChallengeShownRef.current,
+        })
+      }
       token = captchaResponse?.response ?? null
     }
 
@@ -222,6 +257,10 @@ export const SignUpForm = ({ onSuccess }: { onSuccess?: () => void }) => {
                 ref={captchaRef}
                 sitekey={process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY!}
                 size="invisible"
+                onOpen={() => {
+                  isCaptchaChallengeShownRef.current = true
+                  track('sign_up_captcha_opened')
+                }}
                 onVerify={(token) => setCaptchaToken(token)}
                 onExpire={() => setCaptchaToken(null)}
               />
