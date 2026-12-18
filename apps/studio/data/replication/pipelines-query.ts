@@ -1,6 +1,6 @@
-import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
+import { queryOptions, useQuery, type Query } from '@tanstack/react-query'
+import { z } from 'zod'
 
-import type { ReplicationClustersData } from './clusters-query'
 import { replicationKeys } from './keys'
 import { pipelineIdSchema } from './pipeline-id'
 import { replicationPollingOptions } from './polling'
@@ -16,8 +16,7 @@ export const CHANGING_LIFECYCLE_STATES: readonly string[] = ['creating', 'deleti
 
 async function fetchReplicationPipelines(
   { projectRef, clusterId }: ReplicationPipelinesParams,
-  signal?: AbortSignal,
-  queryClient?: QueryClient
+  signal?: AbortSignal
 ) {
   if (!projectRef) throw new Error('projectRef is required')
 
@@ -27,53 +26,6 @@ async function fetchReplicationPipelines(
   })
 
   if (error) handleError(error)
-  const previous = queryClient?.getQueryData<ReplicationPipelinesData>(
-    replicationKeys.pipelines(projectRef, clusterId)
-  )
-  const moveChanged =
-    data.pipelines.some(({ id, lifecycle_state }) => {
-      const prior = previous?.pipelines.find((pipeline) => pipeline.id === String(id))
-      return (
-        (lifecycle_state === 'moving' && prior?.lifecycle_state !== 'moving') ||
-        (lifecycle_state === 'moved' && prior?.lifecycle_state !== 'moved')
-      )
-    }) ||
-    previous?.pipelines.some(
-      ({ id, lifecycle_state }) =>
-        lifecycle_state === 'moving' &&
-        !data.pipelines.some(
-          (pipeline) => String(pipeline.id) === id && pipeline.lifecycle_state === 'moving'
-        )
-    )
-  if (queryClient && moveChanged) {
-    const discovery = queryClient.getQueryData<ReplicationClustersData>(replicationKeys.clusters())
-    const clusterIds = new Set<string | undefined>([
-      clusterId,
-      ...(discovery?.regions.map((region) =>
-        region.cluster_id === discovery.default_cluster_id ? undefined : region.cluster_id
-      ) ?? []),
-    ])
-    // Load the target destination before removing the moved source from the visible list.
-    await Promise.all(
-      [...clusterIds].map((id) =>
-        queryClient.invalidateQueries({
-          queryKey: replicationKeys.destinations(projectRef, id),
-          refetchType: 'all',
-        })
-      )
-    )
-    for (const id of clusterIds) {
-      if (id === clusterId) continue
-      // The other cluster may be responding to the same move. Do not await or cancel that fetch.
-      void queryClient.invalidateQueries(
-        {
-          queryKey: replicationKeys.pipelines(projectRef, id),
-          refetchType: 'all',
-        },
-        { cancelRefetch: false }
-      )
-    }
-  }
   return {
     ...data,
     pipelines: data.pipelines.map((pipeline) => ({
@@ -86,14 +38,23 @@ async function fetchReplicationPipelines(
 export type ReplicationPipelinesData = Awaited<ReturnType<typeof fetchReplicationPipelines>>
 export type Pipeline = ReplicationPipelinesData['pipelines'][0]
 
+const PIPELINE_LIST_META_KEY = 'replicationPipelineList'
+const pipelineListMetaSchema = z.object({ projectRef: z.string(), clusterId: z.string().optional() })
+
+/** Identifies a pipelines-list query (and its scope) from a cache event; undefined for others. */
+export const getPipelineListMeta = (query: Pick<Query, 'meta'>) => {
+  const result = pipelineListMetaSchema.safeParse(query.meta?.[PIPELINE_LIST_META_KEY])
+  return result.success ? result.data : undefined
+}
+
 export const replicationPipelinesQueryOptions = ({
   projectRef,
   clusterId,
 }: ReplicationPipelinesParams) =>
   queryOptions<ReplicationPipelinesData, StudioError>({
     queryKey: replicationKeys.pipelines(projectRef, clusterId),
-    queryFn: ({ signal, client }) =>
-      fetchReplicationPipelines({ projectRef, clusterId }, signal, client),
+    queryFn: ({ signal }) => fetchReplicationPipelines({ projectRef, clusterId }, signal),
+    meta: { [PIPELINE_LIST_META_KEY]: { projectRef, clusterId } },
     select: (data) => ({
       ...data,
       pipelines: data.pipelines.filter(({ lifecycle_state }) => lifecycle_state !== 'moved'),

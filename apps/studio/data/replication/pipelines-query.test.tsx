@@ -8,6 +8,7 @@ import type { PipelineWireResponse, DestinationWireResponse } from './api-types'
 import type { ReplicationClustersData } from './clusters-query'
 import { replicationDestinationsQueryOptions } from './destinations-query'
 import { replicationKeys } from './keys'
+import { subscribeToPipelineMoves } from './pipeline-move-sync'
 import { replicationPipelinesQueryOptions } from './pipelines-query'
 import { addAPIMock } from '@/tests/lib/msw'
 
@@ -29,6 +30,7 @@ const pipeline = {
 
 test('refreshes both move participants and the target destination when a move finishes', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  subscribeToPipelineMoves(client)
   client.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
     default_cluster_id: 'source',
     regions: [
