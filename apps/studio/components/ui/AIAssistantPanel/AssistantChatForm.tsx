@@ -2,7 +2,7 @@ import { useBreakpoint } from 'common'
 import { ArrowUpIcon, Loader2Icon, SquareIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ChangeEvent, FormEvent, forwardRef, KeyboardEvent, memo, ReactNode, useRef } from 'react'
-import { Button, cn, ExpandingTextArea } from 'ui'
+import { Button, cn, ExpandingTextArea, isImeComposing } from 'ui'
 
 import { ButtonTooltip } from '../ButtonTooltip'
 import { formatAttachedSnippets } from './AIAssistant.utils'
@@ -98,6 +98,7 @@ const AssistantChatFormComponent = forwardRef<HTMLFormElement, FormProps>(
     }
 
     const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (isImeComposing(event)) return
       if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault()
         handleSubmit()

@@ -11,6 +11,7 @@ import {
   DialogSectionSeparator,
   DialogTitle,
   Input,
+  isImeComposing,
   Label,
 } from 'ui'
 
@@ -70,7 +71,7 @@ export const SaveSnippetDialog = ({ open, sql, onOpenChange, onSave }: SaveSnipp
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') handleSave()
+                if (e.key === 'Enter' && !isImeComposing(e)) handleSave()
               }}
             />
           </div>

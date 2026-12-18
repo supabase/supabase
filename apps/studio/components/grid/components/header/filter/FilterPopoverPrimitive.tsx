@@ -1,7 +1,14 @@
 import { isEqual } from 'lodash'
 import { FilterIcon, PlusIcon } from 'lucide-react'
 import { KeyboardEvent, useCallback, useMemo, useState } from 'react'
-import { Button, Popover, PopoverContent, PopoverSeparator, PopoverTrigger } from 'ui'
+import {
+  Button,
+  isImeComposing,
+  Popover,
+  PopoverContent,
+  PopoverSeparator,
+  PopoverTrigger,
+} from 'ui'
 
 import FilterRow from './FilterRow'
 import type { Filter } from '@/components/grid/types'
@@ -76,7 +83,7 @@ export const FilterPopoverPrimitive = ({
   }
 
   function handleEnterKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Enter') onSelectApplyFilters()
+    if (event.key === 'Enter' && !isImeComposing(event)) onSelectApplyFilters()
   }
 
   return (

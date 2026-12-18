@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
+  isImeComposing,
 } from 'ui'
 
 import { ButtonTooltip } from '../ButtonTooltip'
@@ -103,6 +104,11 @@ export const AIAssistantHeader = ({
   }
 
   const handleKeyDownInput = (e: KeyboardEvent<HTMLInputElement>) => {
+    // the IME's Enter and Escape stay out of the SQL editor's window shortcuts
+    if (isImeComposing(e)) {
+      e.stopPropagation()
+      return
+    }
     if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()

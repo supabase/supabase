@@ -28,6 +28,7 @@ import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
+  isImeComposing,
   KeyboardShortcut,
   Popover,
   PopoverContent,
@@ -338,6 +339,7 @@ export const EditorPanel = () => {
             onChange={(e) => setTitleInput(e.target.value)}
             onBlur={commitRename}
             onKeyDown={(e) => {
+              if (isImeComposing(e)) return
               if (e.key === 'Enter') commitRename()
               if (e.key === 'Escape') setIsEditingTitle(false)
             }}
