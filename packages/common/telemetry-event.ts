@@ -34,7 +34,8 @@ export function setTelemetryFeatureFlags(flags: Record<string, unknown>) {
 function withoutUnknownGroups(groups: NonNullable<EventBody['groups']>): Pick<EventBody, 'groups'> {
   if (groups.project !== 'Unknown') return { groups }
   if (groups.organization === 'Unknown') return {}
-  return { groups: { organization: groups.organization } }
+  const { project: _, ...rest } = groups
+  return { groups: rest }
 }
 
 // no auth imports here: apps without a dashboard session (kb) send events through this
