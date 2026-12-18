@@ -1,0 +1,374 @@
+{
+  "R1": {
+    "J1": {
+      "score": 2,
+      "reason": "Each page opens with a value statement, e.g. 'Knowing the multiple-provider patterns tells you how many SAML apps...'"
+    },
+    "J2": {
+      "score": 2,
+      "reason": "Patterns is an explainer, setup has Prerequisites/Procedure/Verify, wrong-organization uses Errors with Causes/Fix/Verify, migrate is a procedure."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Every table and list has a lead-in ('Each pattern fits a different reason...') and every heading has text."
+    },
+    "J4": {
+      "score": 1,
+      "reason": "Steps are numbered in phases of six or fewer, but some items bundle actions, such as step 3 item 3 combining assigning users with examples."
+    },
+    "J5": {
+      "score": 2,
+      "reason": "No admonitions are used, so nothing violates the admonition rule."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person throughout, no 'will' or 'we'."
+    },
+    "J7": {
+      "score": 1,
+      "reason": "Mostly tight, but the added Verify blocks and the Maintain section lengthen pages."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Related links give reasons, e.g. 'fix routing, missing tiles, and auto-join mistakes'."
+    },
+    "J9": {
+      "score": 1,
+      "reason": "Setup page adds a Maintain section (rollout, consistency, access review) after the procedure; otherwise types are separated."
+    },
+    "J10": {
+      "score": 2,
+      "reason": "Uses sign in, IdP, Supabase Dashboard, administrator console, 'after' consistently."
+    },
+    "J11": {
+      "score": 2,
+      "reason": "Five error entries and three-phase procedures; headings are navigable."
+    },
+    "J12": {
+      "score": 2,
+      "reason": "Split into patterns explainer, setup how-to, migrate how-to, and troubleshooting, each one unit."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "Teams Option B, subsidiaries options, roles, naming, rollout, access review and break-glass all survive somewhere."
+    },
+    "J14": {
+      "score": 1,
+      "reason": "Adds Verify sub-sections to every error and invented UI labels such as 'Save changes' and 'Default role on join'; also mixes acme-* org names with dev-org ACS URLs."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "Original URL kept as setup page, cross-links with reasons, NAV.md proposes entries and inbound-link edits."
+    }
+  },
+  "R2": {
+    "J1": {
+      "score": 1,
+      "reason": "Main page opens with 'You can configure a separate SSO provider...' plus a bulleted list rather than a clear reader outcome; troubleshooting opens with scope only."
+    },
+    "J2": {
+      "score": 1,
+      "reason": "Main page blends explainer, how-to, and best practices in one page; troubleshooting lacks an Errors section with cause/fix structure."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Lists and tables have lead-ins ('The configurations differ only in...') and headings have text."
+    },
+    "J4": {
+      "score": 1,
+      "reason": "Numbered steps exist, but migration lists nest four-item sublists under five items and some steps bundle actions."
+    },
+    "J5": {
+      "score": 1,
+      "reason": "Note admonition 'Recommended pattern' largely restates the paragraph above it."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person throughout."
+    },
+    "J7": {
+      "score": 1,
+      "reason": "Page stays long at 15KB with repeated checklists (sync, isolate, break-glass overlaps)."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Links give reasons, e.g. 'To prevent drift, see Keep configurations in sync'."
+    },
+    "J9": {
+      "score": 1,
+      "reason": "One page mixes concept, setup procedure, migration, and best practices."
+    },
+    "J10": {
+      "score": 1,
+      "reason": "Mostly preferred terms but says 'Dashboard' alone and 'Optional:' steps; one form per term otherwise."
+    },
+    "J11": {
+      "score": 1,
+      "reason": "Six H2s with many H3s on one page makes navigation heavy."
+    },
+    "J12": {
+      "score": 1,
+      "reason": "Only troubleshooting was split out; setup, migration, and best practices remain on one page."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "All content from the original survives on the main page or the troubleshooting page."
+    },
+    "J14": {
+      "score": 2,
+      "reason": "No invented facts or labels; wording follows the original."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "Original keeps its URL, links to the troubleshooting page with a reason, which links back; NAV.md proposes entry."
+    }
+  },
+  "R3": {
+    "J1": {
+      "score": 0,
+      "reason": "Opens with 'Many enterprises need multiple single sign-on providers...' with no reader outcome."
+    },
+    "J2": {
+      "score": 0,
+      "reason": "No template: one page mixes explainer, how-to, reference, troubleshooting, and migration."
+    },
+    "J3": {
+      "score": 0,
+      "reason": "Lists such as 'Common scenarios...' and headings like '### The solution' lack consistent lead-ins and some headings go straight to subheadings."
+    },
+    "J4": {
+      "score": 1,
+      "reason": "Numbered steps exist but 'Step 3' has seven items with nested bullets and bolded step labels."
+    },
+    "J5": {
+      "score": 1,
+      "reason": "Admonitions are short but the 'Recommended pattern' note is restated in the body."
+    },
+    "J6": {
+      "score": 1,
+      "reason": "Mostly present tense but 'the first provider ... will be used' and similar lapses."
+    },
+    "J7": {
+      "score": 0,
+      "reason": "Long, repeated content such as migration appearing twice and best-practices overlaps."
+    },
+    "J8": {
+      "score": 1,
+      "reason": "Some links lack a reason, e.g. 'See the SSO Testing and Best Practices guide' and Next steps."
+    },
+    "J9": {
+      "score": 0,
+      "reason": "Concepts, procedures, and reference are blended across the page, e.g. 'Use case' sections with setup steps."
+    },
+    "J10": {
+      "score": 0,
+      "reason": "Uses 'IDP', 'dashboard', and 'should' ('Should be identical') rather than preferred terms."
+    },
+    "J11": {
+      "score": 0,
+      "reason": "Deep H4 nesting and many sections of varying size make navigation hard."
+    },
+    "J12": {
+      "score": 0,
+      "reason": "One 18KB page covers many units of work, such as migration, troubleshooting, and setup."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "Unedited, so nothing is lost."
+    },
+    "J14": {
+      "score": 2,
+      "reason": "Unedited, so nothing is invented."
+    },
+    "J15": {
+      "score": 0,
+      "reason": "The page should have been split and was not."
+    }
+  },
+  "R4": {
+    "J1": {
+      "score": 2,
+      "reason": "Each page opens with a value statement, e.g. 'Knowing these patterns tells you how many Supabase organizations and SAML apps to create'."
+    },
+    "J2": {
+      "score": 2,
+      "reason": "Patterns explainer, setup how-to with Prerequisites/Procedure/Verify, change-IdP how-to, and troubleshooting with Errors/Causes/Fix/Verify."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Lead-ins such as 'The following table compares...' appear before every table and list; all headings have text."
+    },
+    "J4": {
+      "score": 2,
+      "reason": "Procedures use four phases with three to six numbered steps each, condition before instruction ('To run both providers side by side:')."
+    },
+    "J5": {
+      "score": 1,
+      "reason": "The SP-initiated caution restates the table row above it in the patterns page."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person throughout."
+    },
+    "J7": {
+      "score": 1,
+      "reason": "Generally concise, but repeated phrases across Overview, patterns, and Verify add length."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Links give reasons, e.g. 'the steps for the multiple environments pattern'."
+    },
+    "J9": {
+      "score": 1,
+      "reason": "Setup page includes an Overview concept section and a Trade-offs bullet list that mixes action advice into the explainer."
+    },
+    "J10": {
+      "score": 2,
+      "reason": "Uses sign in, IdP, Supabase Dashboard, administrator terms consistently."
+    },
+    "J11": {
+      "score": 2,
+      "reason": "Five error entries, four phases, and tables of three to four rows."
+    },
+    "J12": {
+      "score": 2,
+      "reason": "Four pages, each one concept, one task, one migration, or one symptom set."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "Facts from all original sections survive, including team options, subsidiaries, roles, rollout, and access review."
+    },
+    "J14": {
+      "score": 1,
+      "reason": "Adds Verify steps for each error and links to testing-best-practices anchors (#configuration-issues, #testing-safe-provider-deletion) that the original does not support."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "Original URL kept, cross-links with reasons, NAV.md and inbound-link edits proposed."
+    }
+  },
+  "R5": {
+    "J1": {
+      "score": 2,
+      "reason": "Each page opens with a value statement, e.g. 'Knowing how multiple SSO providers work tells you how to lay out your Supabase organizations'."
+    },
+    "J2": {
+      "score": 2,
+      "reason": "Explainer, setup how-to, switch how-to, and troubleshooting follow their templates with required sections."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Tables and lists have lead-ins ('choose one of the following setups:') and all headings have text."
+    },
+    "J4": {
+      "score": 2,
+      "reason": "Phased procedures with three to six numbered steps and 'To ...:' conditions before steps."
+    },
+    "J5": {
+      "score": 2,
+      "reason": "No admonitions used, so no violations."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person throughout."
+    },
+    "J7": {
+      "score": 1,
+      "reason": "Wide patterns tables repeat content from the trade-offs and access sections."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Links give reasons, e.g. 'the setup these fixes return you to'."
+    },
+    "J9": {
+      "score": 2,
+      "reason": "Explainer stays conceptual and procedures are in how-to pages, with only small leakage."
+    },
+    "J10": {
+      "score": 2,
+      "reason": "Uses administrator console, IdP, sign in, 'after' consistently."
+    },
+    "J11": {
+      "score": 2,
+      "reason": "Five error entries and five phases; headings are navigable."
+    },
+    "J12": {
+      "score": 2,
+      "reason": "Four pages, each a single concept, task, migration, or symptom set."
+    },
+    "J13": {
+      "score": 1,
+      "reason": "Drops the ACS URL step and table, the 'ACS URL points to wrong organization' cause, and the 'deploy app tile' step."
+    },
+    "J14": {
+      "score": 1,
+      "reason": "Adds 'Team or Enterprise Plan' with a pricing link, 'Administrator access to both IdPs', and a non-SSO owner sign-in verification not in the original."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "Original URL kept as explainer, cross-links with reasons and back-links, NAV.md proposes entries and inbound edits."
+    }
+  },
+  "R6": {
+    "J1": {
+      "score": 2,
+      "reason": "Each page opens with a value statement, e.g. 'Knowing how multiple SSO providers share one email domain tells you which sign-in flow to use'."
+    },
+    "J2": {
+      "score": 2,
+      "reason": "Explainer, setup how-to, migrate how-to, and troubleshooting follow their templates."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Lead-ins precede lists and tables ('Each common scenario maps to a pattern:') and headings have text."
+    },
+    "J4": {
+      "score": 2,
+      "reason": "Phased procedures with up to six numbered steps and conditions first."
+    },
+    "J5": {
+      "score": 2,
+      "reason": "No admonitions used, so no violations."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person throughout."
+    },
+    "J7": {
+      "score": 1,
+      "reason": "Concise steps, but the explainer's Access control and Trade-offs sections repeat points."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Links give reasons, e.g. 'the setup these fixes assume'."
+    },
+    "J9": {
+      "score": 1,
+      "reason": "Setup page includes Roll out and Start from a single provider sections beyond the setup procedure."
+    },
+    "J10": {
+      "score": 2,
+      "reason": "Uses sign in, IdP, Supabase Dashboard, administrator console consistently."
+    },
+    "J11": {
+      "score": 2,
+      "reason": "Five error entries and four phases; headings navigable."
+    },
+    "J12": {
+      "score": 2,
+      "reason": "Four pages, each one unit of work or symptom set."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "All original facts kept, including ACS URL, naming, options, roles, drift checks and break-glass."
+    },
+    "J14": {
+      "score": 1,
+      "reason": "Adds Verify steps per error and says to add metadata 'as a URL or an uploaded file' and links a sso.mdx anchor not in the original."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "Original URL kept as explainer, links to new pages with reasons and back-links, NAV.md plus inbound-link edits proposed."
+    }
+  }
+}

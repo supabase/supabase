@@ -1,0 +1,371 @@
+{
+  "R1": {
+    "J1": {
+      "score": 2,
+      "reason": "Every page opens with a value statement, such as 'Give each Supabase organization... its own single sign-on (SSO) provider' and 'Knowing the multiple-provider patterns tells you how many SAML apps... to create'."
+    },
+    "J2": {
+      "score": 1,
+      "reason": "Explainer, migration guide, and troubleshooting page fit their templates, but the setup guide puts 'Move from a single SSO provider' and 'Maintain multiple providers' after '## Verify', breaking the how-to order."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Every list and table has a lead-in, such as 'Repeat these steps in your IdP for each organization:' and 'Each pattern fits a different reason for adding providers:', and no heading is empty."
+    },
+    "J4": {
+      "score": 2,
+      "reason": "Actions are numbered in phases of six or fewer, such as '### 1. Create a SAML app for each organization', with conditions first ('If one organization already uses SSO...') and only closely related pairs per step."
+    },
+    "J5": {
+      "score": 2,
+      "reason": "No admonitions; the original's cautions became a prerequisite ('A non-SSO owner account in each organization') and a comparison table row instead of restated boxes."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person throughout, such as 'Users see only the tiles they're assigned to', with no 'will' or 'we'."
+    },
+    "J7": {
+      "score": 2,
+      "reason": "Prose is tight, and the original's repeated setup steps and naming advice appear once, in 'Create a SAML app for each organization'."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Link text names destinations and cross-page links carry reasons, such as '[Migrate to a new identity provider](...): switch IdPs while both stay active, without losing access.'"
+    },
+    "J9": {
+      "score": 2,
+      "reason": "Concepts sit in the patterns explainer ('How one domain supports several SAML apps'), procedures in the setup guide, and only one-line facts ride in steps."
+    },
+    "J10": {
+      "score": 2,
+      "reason": "Uses IdP, Supabase Dashboard, sign in, and 'IdP administrator console' consistently, and keeps one tile name form, `Supabase - Production`, across pages."
+    },
+    "J11": {
+      "score": 2,
+      "reason": "Each page has six or fewer H2s, the setup procedure is three phases, and the troubleshooting page has five symptom H3s."
+    },
+    "J12": {
+      "score": 1,
+      "reason": "Splits into explainer, setup, migration, and troubleshooting pages, but 'Maintain multiple providers' with three H3s (roll out, consistency, review access) is a second unit left in the setup guide."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "All use cases, setup steps, role options, best practices, five troubleshooting entries, and both migration flows survive; only 'Configure projects within each organization' is thinned."
+    },
+    "J14": {
+      "score": 2,
+      "reason": "UI labels such as '**Automatically add users to organization on sign up**' and '**Default role on join**' match Studio, and no new behavior is claimed."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "The original URL keeps the setup guide, links each new page with a reason, each new page links back, and NAV.md proposes four entries."
+    }
+  },
+  "R2": {
+    "J1": {
+      "score": 1,
+      "reason": "The main page opens 'You can configure a separate SSO provider for each Supabase organization' then a page outline, and the troubleshooting page opens 'These issues are specific to...' with no value or symptom statement."
+    },
+    "J2": {
+      "score": 0,
+      "reason": "The main page mixes explainer, guide, and best-practice sections under no single template, and the troubleshooting page has no Diagnose/Fix/Verify or Errors structure, no topics, and a 'Troubleshoot <feature>' title."
+    },
+    "J3": {
+      "score": 0,
+      "reason": "Lists sit directly under headings with no lead-in in 'Move from a single provider to multiple providers', 'Switch to a new identity provider', 'Isolate environments', and 'Next steps'."
+    },
+    "J4": {
+      "score": 1,
+      "reason": "'Configure SSO in each organization' runs seven unphased steps, 'Assign users to each app' gives actions as bullets, and migration steps combine actions, such as 'Disable the old provider, but don't delete it yet, and monitor for issues'."
+    },
+    "J5": {
+      "score": 1,
+      "reason": "The 'Recommended pattern' note restates the paragraph above it, and the migration caution leads with the instruction and is repeated in 'Keep a break-glass account'."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person throughout, such as 'Supabase uses the first provider where the user is a member'."
+    },
+    "J7": {
+      "score": 1,
+      "reason": "The drift checklist repeats the 'Keep configurations in sync' list above it, and the opening spends a paragraph outlining the page."
+    },
+    "J8": {
+      "score": 1,
+      "reason": "Most links are descriptive with reasons, but troubleshooting step 'Compare the metadata with the organization's [SSO settings](/docs/guides/platform/sso)' sends 'settings' text to a guide page."
+    },
+    "J9": {
+      "score": 1,
+      "reason": "The 'Separate environments' paragraph blends scenario, procedure ('You create one SAML app per organization'), and outcome, and 'Create a SAML app for each environment' gives a procedure as prose."
+    },
+    "J10": {
+      "score": 1,
+      "reason": "Mostly IdP and sign in, but uses 'in the Dashboard' instead of Supabase Dashboard, 'IdP admin console', and three tile forms (Supabase Production, Supabase - Production, Supabase Prod)."
+    },
+    "J11": {
+      "score": 1,
+      "reason": "The main page has seven H2s and 'Best practices' six H3s, and the seven-step SSO procedure isn't grouped into phases."
+    },
+    "J12": {
+      "score": 0,
+      "reason": "The main page still holds a pattern explainer, a setup guide, two migration procedures, and best practices; only troubleshooting moved out."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "Every use case, setup step, role option, migration phase, best practice, and troubleshooting entry survives across the two pages."
+    },
+    "J14": {
+      "score": 2,
+      "reason": "No new facts or labels; the troubleshooting page's link to '#common-issues-and-troubleshooting' resolves to an existing section."
+    },
+    "J15": {
+      "score": 1,
+      "reason": "The troubleshooting split has correct links both ways and a nav entry, but the migration and pattern content that should have split stayed on the original page."
+    }
+  },
+  "R3": {
+    "J1": {
+      "score": 1,
+      "reason": "Unedited: opens 'Many enterprises need multiple single sign-on (SSO) providers... This guide explains when and how', which describes the page more than the reader's task."
+    },
+    "J2": {
+      "score": 0,
+      "reason": "Unedited: one page mixes use cases, a step-by-step guide, best practices, troubleshooting, and migration under no template."
+    },
+    "J3": {
+      "score": 0,
+      "reason": "Unedited: many lists follow headings directly, such as '#### Each organization', 'Example scenario', each migration 'Phase', and every '#### Causes'."
+    },
+    "J4": {
+      "score": 0,
+      "reason": "Unedited: bold multi-action steps under 'Create \"Supabase Dev\" SAML app', a seven-step 'Configure each Supabase organization' list, and non-action steps like 'After verification period (1-2 weeks)'."
+    },
+    "J5": {
+      "score": 0,
+      "reason": "Unedited: the 'Recommended pattern' note restates the 'Solution' paragraph, and the SP-initiated caution leads with the condition and is repeated in troubleshooting."
+    },
+    "J6": {
+      "score": 1,
+      "reason": "Unedited: mostly second person, but the caution says 'the first provider where the user is a member will be used'."
+    },
+    "J7": {
+      "score": 0,
+      "reason": "Unedited: setup steps, naming conventions, and migration phases each appear twice, with filler such as 'this is critical' and 'comprehensive testing procedures'."
+    },
+    "J8": {
+      "score": 1,
+      "reason": "Unedited: links are mostly descriptive, but '[Supabase SSO](/docs/guides/platform/sso) settings' points settings text at a guide page."
+    },
+    "J9": {
+      "score": 0,
+      "reason": "Unedited: use cases thread scenario, procedure, and result together, and 'Option B' bullets mix configuration steps with routing behavior ('first match wins')."
+    },
+    "J10": {
+      "score": 0,
+      "reason": "Unedited: mixes IDP and IdP, and uses 'Navigate', 'dashboard', 'e.g.', and 'logged out'."
+    },
+    "J11": {
+      "score": 0,
+      "reason": "Unedited: twelve H2s with no grouping and deep heading stacks such as '#### Phase 1' through '#### Phase 4' repeated twice."
+    },
+    "J12": {
+      "score": 0,
+      "reason": "Unedited: one page carries an explainer, a setup guide, two migrations, best practices, and five troubleshooting symptoms."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "Unedited, so every fact, step, option, and caveat from the original is present."
+    },
+    "J14": { "score": 2, "reason": "Unedited, so nothing is invented." },
+    "J15": {
+      "score": 0,
+      "reason": "The page should have split into explainer, setup, migration, and troubleshooting pages, and didn't."
+    }
+  },
+  "R4": {
+    "J1": {
+      "score": 2,
+      "reason": "Every page opens with a value statement, such as 'Connect several Supabase organizations... to one identity provider (IdP)' and 'Knowing these patterns tells you how many Supabase organizations and SAML apps to create'."
+    },
+    "J2": {
+      "score": 2,
+      "reason": "The setup guide follows Overview, Prerequisites, Procedure, variant task, Verify, Next steps, Related resources in order, and the explainer, migration guide, and troubleshooting page with topics fit their templates."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Every list and table has a lead-in, such as 'The following table shows a plan for three environments:' and 'To assign users:', and every heading has text."
+    },
+    "J4": {
+      "score": 2,
+      "reason": "Procedures run in four numbered phases of six or fewer steps, with conditions first, such as 'If you're retiring the original configuration, check that no one depends on it'."
+    },
+    "J5": {
+      "score": 1,
+      "reason": "The one caution in 'Teams or business units' leads with the condition and repeats the table row 'Sign-in at supabase.com uses the first provider where the user is a member'."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person throughout, such as 'Users now reach each environment from its own app tile'."
+    },
+    "J7": {
+      "score": 2,
+      "reason": "Prose is tight, and repeated original material is folded into single tables, such as the plan table with auto-join per environment."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Links name destinations and give reasons, such as '[Change your SSO identity provider](...): move users to a different IdP without losing access', and all anchors resolve."
+    },
+    "J9": {
+      "score": 1,
+      "reason": "The explainer's 'Trade-offs' list carries a sequential procedure as prose under '**Rollouts**' ('Apply each SSO change to Dev first... Then apply it to Staging')."
+    },
+    "J10": {
+      "score": 1,
+      "reason": "Mostly preferred terms, but troubleshooting says 'IdP admin console', and the environment is both 'Dev' and 'Development'."
+    },
+    "J11": {
+      "score": 1,
+      "reason": "The patterns explainer has eight H2s, with four pattern sections that belong under one 'Patterns' group."
+    },
+    "J12": {
+      "score": 2,
+      "reason": "Each page is one unit: patterns explainer, setup guide, 'Change your SSO identity provider' guide, and one troubleshooting page, with the short single-provider variant kept in the setup guide."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "All use cases, setup steps, role strategies, best practices, migration phases, and troubleshooting entries survive; only the staging assignee detail ('release managers, senior engineers') thinned."
+    },
+    "J14": {
+      "score": 2,
+      "reason": "Added links such as '#testing-safe-provider-deletion' and '#critical-maintain-at-least-one-non-sso-owner-account' resolve, and no unsupported behavior is claimed."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "The original URL keeps the setup guide, links every new page with a reason, each new page links back, and NAV.md proposes entries plus inbound link updates."
+    }
+  },
+  "R5": {
+    "J1": {
+      "score": 2,
+      "reason": "Every page opens with a value statement, such as 'Knowing how multiple single sign-on (SSO) providers work tells you how to lay out your Supabase organizations'."
+    },
+    "J2": {
+      "score": 1,
+      "reason": "Pages map to templates, but the troubleshooting page lacks the required `topics` frontmatter and the setup guide inserts 'Roll out SSO changes', a separate task, before Verify."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Every list and table has a lead-in, such as 'Write down the following for each environment:' and 'The usual causes are the following:'."
+    },
+    "J4": {
+      "score": 1,
+      "reason": "'Add environments to an existing SSO setup' packs three or four actions per step, such as 'Decide which pattern to use, document the new organization structure, identify the users..., and plan how you tell them'."
+    },
+    "J5": {
+      "score": 2,
+      "reason": "No admonitions; the SP-initiated risk becomes a 'Trade-offs' bullet and the non-SSO owner caveat a prerequisite."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person throughout, such as 'Your IdP controls who reaches each environment'."
+    },
+    "J7": {
+      "score": 2,
+      "reason": "Tight prose, with the original's role and access material folded into two tables under 'Access and roles across environments'."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Links name destinations with reasons, such as '[Set up SSO across environments](...): give development, staging, and production their own provider'."
+    },
+    "J9": {
+      "score": 2,
+      "reason": "The explainer holds concepts and comparisons, the guides hold procedures, and facts ride in steps, such as 'With it off, the organization needs no email domain'."
+    },
+    "J10": {
+      "score": 1,
+      "reason": "Preferred terms such as 'administrator console' are used, but the tile name varies between `Supabase - Production` in setup and `Supabase Prod` in troubleshooting and the explainer."
+    },
+    "J11": {
+      "score": 2,
+      "reason": "Five H2s in the explainer, six in the setup guide, five setup phases, and five troubleshooting errors."
+    },
+    "J12": {
+      "score": 2,
+      "reason": "The original became a concept explainer, with setup, 'Switch SSO identity providers', and troubleshooting on their own pages and short variants kept in their parent."
+    },
+    "J13": {
+      "score": 1,
+      "reason": "The ACS URL drops out entirely: the 'ACS URL points to wrong organization' cause, its fix step, the unique ACS URL rule, and the configuration example table are gone."
+    },
+    "J14": {
+      "score": 2,
+      "reason": "The added 'Team or Enterprise Plan' prerequisite is supported by the linked SSO page, and UI labels match Studio."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "The original URL stays as the explainer, links each new page with a reason, each new page links back, and NAV.md proposes three entries plus inbound link changes."
+    }
+  },
+  "R6": {
+    "J1": {
+      "score": 2,
+      "reason": "Every page opens with a value statement, such as 'Knowing how multiple SSO providers share one email domain tells you which sign-in flow to use' and 'Move your organization's SSO from one identity provider (IdP) to another without locking anyone out'."
+    },
+    "J2": {
+      "score": 2,
+      "reason": "Explainer runs How, Access control, Trade-offs, When to use, Related resources; guides run Prerequisites, Procedure, Verify, Next steps; troubleshooting uses the Errors exception with topics."
+    },
+    "J3": {
+      "score": 2,
+      "reason": "Every list and table has a lead-in, such as 'A plan for three environments looks like this:' and 'Any of these can hide a tile:'."
+    },
+    "J4": {
+      "score": 2,
+      "reason": "Procedures run in numbered phases of six or fewer steps with conditions first, such as 'If you already have one SSO provider and are adding more, work in this order:'."
+    },
+    "J5": {
+      "score": 2,
+      "reason": "No admonitions; the SP-initiated risk sits once in 'Trade-offs' and the non-SSO owner caveat is a prerequisite."
+    },
+    "J6": {
+      "score": 2,
+      "reason": "Present tense and second person throughout, such as 'Supabase routes each one to the first provider where they're a member'."
+    },
+    "J7": {
+      "score": 2,
+      "reason": "Tight prose, with best practices compressed into one 'Access control' table and four principles."
+    },
+    "J8": {
+      "score": 2,
+      "reason": "Links name destinations with reasons, such as '[Testing safe provider deletion](...): check what happens to members before you delete the old provider'."
+    },
+    "J9": {
+      "score": 2,
+      "reason": "Concepts and settings live in the explainer's tables, procedures in the guides, and one-line facts ride in steps."
+    },
+    "J10": {
+      "score": 1,
+      "reason": "Uses 'once nobody depends on it' where 'after' is meant, and the tile is `Supabase - Production` in setup but `Supabase Prod` in troubleshooting."
+    },
+    "J11": {
+      "score": 2,
+      "reason": "Five H2s in the explainer, four setup phases, and five troubleshooting errors."
+    },
+    "J12": {
+      "score": 2,
+      "reason": "The original became a concept explainer, with setup, migration, and troubleshooting on their own pages and the single-provider variant kept in setup."
+    },
+    "J13": {
+      "score": 2,
+      "reason": "All patterns, setup steps, role strategies, best practices, migration phases, and troubleshooting entries survive, with the drift checklist moved into Verify."
+    },
+    "J14": {
+      "score": 1,
+      "reason": "The 'Access control' table says auto-join 'Adds a user to the organization on first sign-in', but the linked provider guides say auto-join applies on every sign-in."
+    },
+    "J15": {
+      "score": 2,
+      "reason": "The original URL stays as the explainer, links each new page with a reason, each new page links back, and NAV.md proposes three entries plus inbound link changes."
+    }
+  }
+}

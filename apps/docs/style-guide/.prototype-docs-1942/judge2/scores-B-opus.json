@@ -1,0 +1,318 @@
+{
+  "page-1": {
+    "J1": {
+      "score": 2,
+      "why": "Opens: \"This tutorial teaches you how to build a Telegram bot that transcribes speech\"."
+    },
+    "J2": {
+      "score": 1,
+      "why": "Opening, phases, and IDs follow the template; no timeEstimate, ## Result, or ## Next steps."
+    },
+    "J3": {
+      "score": 1,
+      "why": "BotFather steps follow \"Telegram issues bot tokens through BotFather\", which doesn't say what the list holds."
+    },
+    "J4": {
+      "score": 1,
+      "why": "Multi-action prose outside steps: \"create one at database.new. Then link\"; \"open the following URL. Replace\"."
+    },
+    "J5": { "score": 2, "why": "No admonitions; nothing that needed one is buried." },
+    "J6": { "score": 2, "why": "Present tense and \"you\" throughout." },
+    "J7": {
+      "score": 1,
+      "why": "Background reply explained twice: line 264 and \"The acknowledgment arrives first because...\"."
+    },
+    "J8": {
+      "score": 1,
+      "why": "Vague link text: \"[imports them](https://docs.deno.com/examples/npm/)\"."
+    },
+    "J9": { "score": 2, "why": "Explanation sits after the code and results, not inside steps." },
+    "J10": { "score": 2, "why": "No prose parentheticals or dash asides." },
+    "J11": { "score": 2, "why": "All placeholders use YOUR_ uppercase form." },
+    "J12": { "score": 2, "why": "Alt text describes each image; results also stated in text." }
+  },
+  "page-2": {
+    "J1": {
+      "score": 2,
+      "why": "\"In this tutorial, you build a Telegram bot that transcribes audio and video messages\"."
+    },
+    "J2": {
+      "score": 0,
+      "why": "No Tutorial: title, Learn how to, numbered phases with IDs, Result, or Next steps."
+    },
+    "J3": {
+      "score": 0,
+      "why": "Prerequisites, Register a Telegram bot, Apply migrations, Test lists follow headings directly."
+    },
+    "J4": {
+      "score": 1,
+      "why": "Webhook actions in prose: \"Send a GET request... Replace each <...> placeholder\"."
+    },
+    "J5": {
+      "score": 1,
+      "why": "Note holds only a link, no so-what: \"Find the example project on GitHub.\""
+    },
+    "J6": { "score": 2, "why": "Present tense and \"you\" throughout." },
+    "J7": {
+      "score": 1,
+      "why": "Filler \"new\" repeated: \"Create a new local\", \"Create a new migration\", \"Create a new Edge Function\"."
+    },
+    "J8": {
+      "score": 1,
+      "why": "\"[Supabase](https://supabase.com)\" includes origin; vague \"[import them]\"."
+    },
+    "J9": { "score": 2, "why": "Dependencies context is its own section, outside steps." },
+    "J10": { "score": 2, "why": "No prose parentheticals or dash asides." },
+    "J11": {
+      "score": 0,
+      "why": "\"your_api_key\", \"random_secret\", \"<timestamp>\", \"<project-ref>\", \"<TELEGRAM_BOT_TOKEN>\"."
+    },
+    "J12": { "score": 2, "why": "Alt text describes each image; webhook response also in text." }
+  },
+  "page-3": {
+    "J1": {
+      "score": 2,
+      "why": "Opens with what the reader builds: a bot that transcribes in 99 languages."
+    },
+    "J2": {
+      "score": 2,
+      "why": "Full template: frontmatter, Learn how to, six ID'd phases, Result, Next steps."
+    },
+    "J3": {
+      "score": 1,
+      "why": "\"Telegram bots are created and managed through the BotFather bot.\" doesn't say what steps hold."
+    },
+    "J4": {
+      "score": 1,
+      "why": "Actions outside steps: \"Keep the token somewhere safe\"; \"Copy the URL, because you use it\"."
+    },
+    "J5": { "score": 2, "why": "No admonitions; nothing that needed one is buried." },
+    "J6": { "score": 2, "why": "Present tense and \"you\" throughout." },
+    "J7": { "score": 2, "why": "Tight; each point made once." },
+    "J8": { "score": 2, "why": "Link text names destinations; next steps give reasons." },
+    "J9": {
+      "score": 2,
+      "why": "Context rides along in single sentences; explanation follows the code."
+    },
+    "J10": { "score": 2, "why": "No prose parentheticals or dash asides." },
+    "J11": { "score": 2, "why": "All placeholders use YOUR_ uppercase form." },
+    "J12": { "score": 2, "why": "Alt text describes each image; results also stated in text." }
+  },
+  "page-4": {
+    "J1": { "score": 2, "why": "Opens with what the reader builds." },
+    "J2": {
+      "score": 2,
+      "why": "Full template structure with ID'd phases, Result, and Next steps."
+    },
+    "J3": { "score": 2, "why": "Every list and procedure has a lead-in sentence." },
+    "J4": {
+      "score": 1,
+      "why": "Step 1 packs open, run, follow, store; step 3 adds \"Open it and add the following SQL\"."
+    },
+    "J5": { "score": 2, "why": "No admonitions; nothing that needed one is buried." },
+    "J6": { "score": 2, "why": "Present tense and \"you\" throughout." },
+    "J7": { "score": 2, "why": "Tight; each point made once." },
+    "J8": {
+      "score": 1,
+      "why": "Link text leads with vague words: \"[import them with the `npm:` prefix]\"."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Explanation follows the code; steps carry only one-clause reasons."
+    },
+    "J10": { "score": 2, "why": "No prose parentheticals or dash asides." },
+    "J11": { "score": 2, "why": "All placeholders use YOUR_ uppercase form." },
+    "J12": { "score": 2, "why": "Alt text describes each image; results also stated in text." }
+  },
+  "page-5": {
+    "J1": {
+      "score": 1,
+      "why": "Value statement sits under \"## Introduction\" and uses \"you will learn\"."
+    },
+    "J2": {
+      "score": 0,
+      "why": "Original structure: Introduction, Requirements, Setup; no tutorial template elements."
+    },
+    "J3": { "score": 1, "why": "Requirements list follows the heading directly, with no lead-in." },
+    "J4": {
+      "score": 0,
+      "why": "No numbered steps; \"Run the /newbot command and follow the instructions... Note it down\"."
+    },
+    "J5": {
+      "score": 1,
+      "why": "Note holds only a link, no so-what: \"Find the example project on GitHub.\""
+    },
+    "J6": {
+      "score": 0,
+      "why": "\"you will learn\", \"you will receive\", \"This will create\", \"will look like\"."
+    },
+    "J7": {
+      "score": 0,
+      "why": "\"you can test out\", \"Now that you have all your secrets set locally, you can\", \"a couple of\"."
+    },
+    "J8": {
+      "score": 0,
+      "why": "Bare URL text \"[t.me/ElevenLabsScribeBot]\"; \"[import]\"; supabase.com origin."
+    },
+    "J9": {
+      "score": 1,
+      "why": "Webhook section threads asides through actions: \"In order to do that... Note that\"."
+    },
+    "J10": {
+      "score": 1,
+      "why": "\"(Replacing `<...>` with respective values)\" and \"(you can sign up for a free account...)\"."
+    },
+    "J11": {
+      "score": 0,
+      "why": "\"your_api_key\", \"<project-ref>\", \"<PROJECT_REFERENCE>\", \"<TELEGRAM_BOT_TOKEN>\"."
+    },
+    "J12": {
+      "score": 0,
+      "why": "Topic-name alts: \"BotFather\", \"Empty table\", \"Set webhook\", \"Test the bot\"."
+    }
+  },
+  "page-6": {
+    "J1": { "score": 2, "why": "Opens with what the reader builds." },
+    "J2": {
+      "score": 2,
+      "why": "Full template, including own-pace welcome, Result, and Next steps."
+    },
+    "J3": { "score": 2, "why": "Every list and procedure has a lead-in sentence." },
+    "J4": {
+      "score": 1,
+      "why": "\"Store the token securely\" sits outside steps; step 2 also adds \"Open the Table Editor\"."
+    },
+    "J5": { "score": 2, "why": "No admonitions; nothing that needed one is buried." },
+    "J6": { "score": 2, "why": "Present tense and \"you\" throughout." },
+    "J7": { "score": 2, "why": "Tight; each point made once." },
+    "J8": { "score": 2, "why": "Link text names destinations; next steps give reasons." },
+    "J9": {
+      "score": 2,
+      "why": "One-sentence facts ride along in steps; explanation follows code."
+    },
+    "J10": { "score": 2, "why": "No prose parentheticals or dash asides." },
+    "J11": { "score": 2, "why": "All placeholders use YOUR_ uppercase form." },
+    "J12": { "score": 2, "why": "Alt text describes each image; results also stated in text." }
+  },
+  "page-7": {
+    "J1": {
+      "score": 2,
+      "why": "Opens: \"build a Telegram bot that transcribes speech with ElevenLabs\"."
+    },
+    "J2": {
+      "score": 2,
+      "why": "Full template, including own-pace welcome, Result, and Next steps."
+    },
+    "J3": { "score": 2, "why": "Every list and procedure has a lead-in sentence." },
+    "J4": {
+      "score": 1,
+      "why": "Action outside steps: \"Scroll right in the table to see the transcript\"."
+    },
+    "J5": { "score": 2, "why": "No admonitions; nothing that needed one is buried." },
+    "J6": { "score": 2, "why": "Present tense and \"you\" throughout." },
+    "J7": { "score": 1, "why": "Needless sentence: \"You see the code run when you deploy it.\"" },
+    "J8": {
+      "score": 2,
+      "why": "Links named and introduced, e.g. \"see [Installation] in the Deno documentation\"."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Context and troubleshooting sit after procedures, not inside steps."
+    },
+    "J10": { "score": 2, "why": "No prose parentheticals or dash asides." },
+    "J11": { "score": 2, "why": "All placeholders use YOUR_ uppercase form." },
+    "J12": { "score": 2, "why": "Alt text describes each image; results also stated in text." }
+  },
+  "page-8": {
+    "J1": { "score": 2, "why": "Opens with what the reader builds." },
+    "J2": { "score": 2, "why": "Full template with ID'd phases, Result, and Next steps." },
+    "J3": { "score": 2, "why": "Every list and procedure has a lead-in sentence." },
+    "J4": { "score": 2, "why": "Numbered steps, one action each, conditions first." },
+    "J5": { "score": 2, "why": "No admonitions; nothing that needed one is buried." },
+    "J6": { "score": 2, "why": "Present tense and \"you\" throughout." },
+    "J7": { "score": 2, "why": "Tight; each point made once." },
+    "J8": {
+      "score": 1,
+      "why": "Vague link text: \"You [import them](https://docs.deno.com/examples/npm/)\"."
+    },
+    "J9": { "score": 2, "why": "Explanation follows code; steps carry only one-sentence facts." },
+    "J10": { "score": 2, "why": "No prose parentheticals or dash asides." },
+    "J11": {
+      "score": 1,
+      "why": ".env uses \"your_api_key\", \"your_bot_token\", \"random_secret\"."
+    },
+    "J12": { "score": 2, "why": "Alt text describes each image; results also stated in text." }
+  },
+  "page-9": {
+    "J1": { "score": 2, "why": "Opens with what the reader builds." },
+    "J2": {
+      "score": 1,
+      "why": "Opening and ID'd phases fit; no timeEstimate, ## Result, or ## Next steps."
+    },
+    "J3": { "score": 2, "why": "Every list and procedure has a lead-in sentence." },
+    "J4": {
+      "score": 1,
+      "why": "Webhook actions in prose: \"To do that, open the following URL... Replace\"."
+    },
+    "J5": { "score": 2, "why": "No admonitions; nothing that needed one is buried." },
+    "J6": { "score": 2, "why": "Present tense and \"you\" throughout." },
+    "J7": { "score": 2, "why": "Tight; each point made once." },
+    "J8": {
+      "score": 1,
+      "why": "Vague link text: \"The code [imports them](https://docs.deno.com/examples/npm/)\"."
+    },
+    "J9": {
+      "score": 2,
+      "why": "One-sentence facts ride along; no context threaded through steps."
+    },
+    "J10": { "score": 2, "why": "No prose parentheticals or dash asides." },
+    "J11": { "score": 2, "why": "All placeholders use YOUR_ uppercase form." },
+    "J12": { "score": 2, "why": "Alt text describes each image; results also stated in text." }
+  },
+  "page-10": {
+    "J1": { "score": 2, "why": "Opens with what the reader builds." },
+    "J2": {
+      "score": 1,
+      "why": "Opening and ID'd phases fit; no timeEstimate, ## Result, or ## Next steps."
+    },
+    "J3": { "score": 2, "why": "Every list and procedure has a lead-in sentence." },
+    "J4": {
+      "score": 1,
+      "why": "Phase 3 actions in prose: \"create one at database.new. Then link\"; \"open... Replace\"."
+    },
+    "J5": { "score": 2, "why": "No admonitions; nothing that needed one is buried." },
+    "J6": { "score": 2, "why": "Present tense and \"you\" throughout." },
+    "J7": { "score": 2, "why": "Tight; each point made once." },
+    "J8": {
+      "score": 1,
+      "why": "Vague link text: \"you [import them](https://docs.deno.com/examples/npm/)\"."
+    },
+    "J9": {
+      "score": 2,
+      "why": "Context sits beside actions in single sentences, not threaded through."
+    },
+    "J10": { "score": 2, "why": "No prose parentheticals or dash asides." },
+    "J11": { "score": 2, "why": "All placeholders use YOUR_ uppercase form." },
+    "J12": { "score": 2, "why": "Alt text describes each image; results also stated in text." }
+  },
+  "page-11": {
+    "J1": { "score": 2, "why": "Opens with what the reader builds." },
+    "J2": {
+      "score": 2,
+      "why": "Full template, including own-pace welcome, Result, and Next steps."
+    },
+    "J3": { "score": 2, "why": "Every list and procedure has a lead-in sentence." },
+    "J4": { "score": 2, "why": "Numbered steps, one action each, conditions first." },
+    "J5": { "score": 2, "why": "No admonitions; troubleshooting tip sits inline in its step." },
+    "J6": { "score": 2, "why": "Present tense and \"you\" throughout." },
+    "J7": { "score": 2, "why": "Tight; each point made once." },
+    "J8": {
+      "score": 1,
+      "why": "\"[import them]\" is vague; \"[`@supabase/server`]\" links to the auth guide."
+    },
+    "J9": { "score": 2, "why": "Explanation follows code; steps carry only one-sentence facts." },
+    "J10": { "score": 2, "why": "No prose parentheticals or dash asides." },
+    "J11": { "score": 2, "why": "All placeholders use YOUR_ uppercase form." },
+    "J12": { "score": 2, "why": "Alt text describes each image; results also stated in text." }
+  }
+}
