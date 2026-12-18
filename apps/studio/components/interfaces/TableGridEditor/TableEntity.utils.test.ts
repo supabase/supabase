@@ -224,6 +224,24 @@ describe('TableEntity.utils: formatTableRowsToSQL', () => {
     expect(result).toBe(expected)
   })
 
+  it('should write bytea hex values as escape strings', () => {
+    const table: SupaTable = {
+      id: 1,
+      type: ENTITY_TYPE.TABLE,
+      columns: [{ name: 'content', dataType: 'bytea', format: 'bytea', position: 0 }],
+      name: 'files',
+      schema: 'public',
+      comment: undefined,
+      estimateRowCount: 1,
+    }
+    // A plain '\x4142' reads as 'A42' with `standard_conforming_strings = off`
+    const rows = [{ content: '\\x4142' }, { content: '\\x0102ff' }, { content: '\\x' }]
+
+    expect(formatTableRowsToSQL(table, rows)).toBe(
+      String.raw`INSERT INTO public.files (content) VALUES (E'\\x4142'), (E'\\x0102ff'), (E'\\x');`
+    )
+  })
+
   it('should keep values aligned with columns when column names are integer-like', () => {
     const table: SupaTable = {
       id: 1,
