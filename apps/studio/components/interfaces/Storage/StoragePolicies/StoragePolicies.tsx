@@ -1,6 +1,4 @@
-import { useParams } from 'common'
 import { isEmpty } from 'lodash'
-import { parseAsString, useQueryState } from 'nuqs'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
@@ -30,11 +28,15 @@ import { useDatabasePolicyCreateMutation } from '@/data/database-policies/databa
 import { useDatabasePolicyDeleteMutation } from '@/data/database-policies/database-policy-delete-mutation'
 import { useDatabasePolicyUpdateMutation } from '@/data/database-policies/database-policy-update-mutation'
 import { usePaginatedBucketsQuery } from '@/data/storage/buckets-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useDebouncedValue } from '@/hooks/misc/useDebouncedValue'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
+const { useQueryState } = createQueryHooks('/project/$ref/storage/files/policies')
+
 export const StoragePolicies = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const [selectedPolicyToEdit, setSelectedPolicyToEdit] = useState<Policy>()
@@ -43,10 +45,7 @@ export const StoragePolicies = () => {
     bucket: string
     table: string
   }>()
-  const [searchString, setSearchString] = useQueryState(
-    'search',
-    parseAsString.withDefault('').withOptions({ history: 'replace', clearOnDefault: true })
-  )
+  const [searchString = '', setSearchString] = useQueryState('search')
   const debouncedSearchString = useDebouncedValue(searchString, 250)
 
   const {
@@ -254,7 +253,7 @@ export const StoragePolicies = () => {
               buckets={bucketsWithPolicies}
               search={searchString}
               debouncedSearch={debouncedSearchString}
-              setSearch={setSearchString}
+              setSearch={(nextSearch) => void setSearchString(nextSearch || undefined)}
               actions={{
                 addPolicy: onSelectPolicyAdd,
                 editPolicy: onSelectPolicyEdit,
