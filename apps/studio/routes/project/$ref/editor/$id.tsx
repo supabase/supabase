@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect } from 'react'
 
 import { TableGridEditor } from '@/components/interfaces/TableGridEditor/TableGridEditor'
@@ -12,8 +11,8 @@ export const Route = createFileRoute('/project/$ref/editor/$id')({
 })
 
 function TableEditorPage() {
-  const { id: _id, ref: projectRef } = useParams()
-  const id = _id ? Number(_id) : undefined
+  const { id: _id } = Route.useParams()
+  const id = Number(_id)
   const store = useTabsStateSnapshot()
 
   const { data: project } = useSelectedProjectQuery()
@@ -31,7 +30,7 @@ function TableEditorPage() {
    */
 
   useEffect(() => {
-    if (selectedTable && projectRef) {
+    if (selectedTable) {
       const tabId = createTabId(selectedTable.entity_type, { id: selectedTable.id })
       if (!store.tabsMap[tabId]) {
         store.addTab({
@@ -49,7 +48,7 @@ function TableEditorPage() {
         store.makeTabActive(tabId)
       }
     }
-  }, [selectedTable, id, projectRef])
+  }, [selectedTable, id])
 
   return <TableGridEditor isLoadingSelectedTable={isLoading} selectedTable={selectedTable} />
 }

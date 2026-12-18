@@ -25,16 +25,6 @@ export function isArrayOfDates(arr: any): arr is Date[] {
   return arr.every((item) => item instanceof Date)
 }
 
-export function isArrayOfStrings(arr: any): arr is string[] {
-  if (!Array.isArray(arr)) return false
-  return arr.every((item) => typeof item === 'string')
-}
-
-export function isArrayOfBooleans(arr: any): arr is boolean[] {
-  if (!Array.isArray(arr)) return false
-  return arr.every((item) => typeof item === 'boolean')
-}
-
 export const inDateRange: FilterFn<any> = (row, columnId, value) => {
   const date = new Date(row.getValue(columnId))
   const [start, end] = value as Date[]

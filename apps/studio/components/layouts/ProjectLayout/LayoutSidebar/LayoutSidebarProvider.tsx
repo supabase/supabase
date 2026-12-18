@@ -1,8 +1,9 @@
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, type PropsWithChildren } from 'react'
 
 import { getSupportLinkQueryParams } from '@/components/ui/HelpPanel/HelpPanel.utils'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useLatest } from '@/hooks/misc/useLatest'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -38,14 +39,24 @@ export const SIDEBAR_KEYS = {
 
 export type TYPEOF_SIDEBAR_KEYS = (typeof SIDEBAR_KEYS)[keyof typeof SIDEBAR_KEYS]
 
+export const SIDEBAR_KEY_VALUES = [
+  SIDEBAR_KEYS.AI_ASSISTANT,
+  SIDEBAR_KEYS.EDITOR_PANEL,
+  SIDEBAR_KEYS.ADVISOR_PANEL,
+  SIDEBAR_KEYS.HELP_PANEL,
+] as const
+
+const { useQueryState } = createQueryHooks('__root__')
+
 export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
   const track = useTrack()
   const { openSidebar, closeSidebar, activeSidebar } = useSidebarManagerSnapshot()
 
-  const [sidebarURLParam, setSidebarUrlParam] = useQueryState('sidebar', parseAsString)
+  const [sidebarURLParam, setSidebarParam] = useQueryState('sidebar')
+  const sidebarURLParamRef = useLatest(sidebarURLParam)
   const [sidebarLocalStorage, setSidebarLocalStorage, { isSuccess: isLoadedLocalStorage }] =
     useLocalStorageQuery(LOCAL_STORAGE_KEYS.LAST_OPENED_SIDE_BAR(project?.ref ?? ''), '')
 
@@ -122,8 +133,8 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
       !activeSidebar &&
       previousSidebarId !== undefined &&
       previousSidebarId in sidebarManagerState.sidebars
-    if (isClosedByUser) {
-      setSidebarUrlParam(null)
+    if (isClosedByUser && sidebarURLParamRef.current !== undefined) {
+      void setSidebarParam(null)
     }
 
     if (!project) {
@@ -143,18 +154,11 @@ export const LayoutSidebarProvider = ({ children }: PropsWithChildren) => {
   // Prioritize URL params first, then local storage
   useEffect(() => {
     if (isLoadedLocalStorage) {
-      if (
-        typeof sidebarURLParam === 'string' &&
-        Object.values(SIDEBAR_KEYS).includes(
-          sidebarURLParam as (typeof SIDEBAR_KEYS)[keyof typeof SIDEBAR_KEYS]
-        )
-      ) {
+      if (sidebarURLParam && SIDEBAR_KEY_VALUES.includes(sidebarURLParam)) {
         openSidebar(sidebarURLParam)
       } else if (
         !!sidebarLocalStorageRef.current &&
-        Object.values(SIDEBAR_KEYS).includes(
-          sidebarLocalStorageRef.current as (typeof SIDEBAR_KEYS)[keyof typeof SIDEBAR_KEYS]
-        )
+        SIDEBAR_KEY_VALUES.includes(sidebarLocalStorageRef.current as TYPEOF_SIDEBAR_KEYS)
       ) {
         openSidebar(sidebarLocalStorageRef.current)
       }

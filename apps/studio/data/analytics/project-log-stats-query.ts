@@ -1,4 +1,4 @@
-import { QueryClient, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { operations } from 'api-types'
 
 import { analyticsKeys } from './keys'
@@ -69,13 +69,3 @@ export const useProjectLogStatsQuery = <TData = ProjectLogStatsData>(
     enabled: enabled && typeof projectRef !== 'undefined' && typeof interval !== 'undefined',
     ...options,
   })
-
-export function prefetchProjectLogStats(
-  client: QueryClient,
-  { projectRef, interval }: ProjectLogStatsVariables
-) {
-  return client.fetchQuery({
-    queryKey: analyticsKeys.usageApiCounts(projectRef, interval),
-    queryFn: ({ signal }) => getProjectLogStats({ projectRef, interval }, signal),
-  })
-}

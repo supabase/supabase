@@ -22,6 +22,8 @@ export default defineConfig({
     globals: true,
     // Retry flaky tests in CI only; failures locally should surface immediately.
     retry: IS_CI ? 2 : 0,
+    // Streamdown imports KaTeX's CSS from its dist, which Node cannot load when externalized.
+    server: { deps: { inline: ['streamdown'] } },
     // The DOM setup file (`dom.ts`) no-ops when there's no jsdom environment.
     setupFiles: [
       resolve(dirname, './tests/setup/dom.ts'),

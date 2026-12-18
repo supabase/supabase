@@ -47,7 +47,10 @@ export function readVisitorCountry(cookie: string): string | undefined {
 export const US_PRIVACY_LINK_LABEL = 'Do Not Sell or Share My Personal Information'
 export const DEFAULT_PRIVACY_LINK_LABEL = 'Privacy Settings'
 
-// A failed country lookup must still show the opt-out label.
+export function isUSCountry(country: string | undefined): boolean {
+  return country === 'US'
+}
+
 export function getPrivacyLinkLabel(country: string | undefined): string {
-  return country && country !== 'US' ? DEFAULT_PRIVACY_LINK_LABEL : US_PRIVACY_LINK_LABEL
+  return isUSCountry(country) ? US_PRIVACY_LINK_LABEL : DEFAULT_PRIVACY_LINK_LABEL
 }

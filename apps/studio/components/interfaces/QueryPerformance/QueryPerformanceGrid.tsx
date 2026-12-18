@@ -44,9 +44,11 @@ import {
 } from './QueryPerformance.constants'
 import { QueryPerformanceRow } from './QueryPerformance.types'
 import { formatDuration } from './QueryPerformance.utils'
+import { useIndexAdvisorStatus } from '@/components/interfaces/QueryPerformance/hooks/useIsIndexAdvisorStatus'
 import { NumericFilter } from '@/components/interfaces/Reports/v2/ReportsNumericFilter'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useInfiniteScroll } from '@/hooks/misc/useInfiniteScroll'
+import { useTrack } from '@/lib/telemetry/track'
 
 interface QueryPerformanceGridProps {
   aggregatedData: QueryPerformanceRow[]
@@ -107,6 +109,9 @@ export const QueryPerformanceGrid = ({
     totalTimeFilter: parseAsJson<NumericFilter | null>((value) => value as NumericFilter | null),
   })
   const dataGridContainerRef = useRef<HTMLDivElement>(null)
+
+  const track = useTrack()
+  const { isIndexAdvisorEnabled } = useIndexAdvisorStatus()
 
   const [view, setView] = useState<'details' | 'suggestion'>('details')
   const [selectedRow, setSelectedRow] = useState<number>()
@@ -487,6 +492,19 @@ export const QueryPerformanceGrid = ({
     )
   }
 
+  const onChangeView = (value: 'details' | 'suggestion') => {
+    if (value === 'suggestion' && selectedRow !== undefined) {
+      track('index_advisor_tab_clicked', {
+        hasRecommendations: hasIndexRecommendations(
+          reportData[selectedRow]?.index_advisor_result,
+          true
+        ),
+        isIndexAdvisorEnabled,
+      })
+    }
+    setView(value)
+  }
+
   const selectedQuery = selectedRow !== undefined ? reportData[selectedRow]?.query : undefined
   const isProtectedSchemaQuery = queryInvolvesProtectedSchemas(selectedQuery)
   const canShowIndexesTab = isSelectQuery(selectedQuery) && !isProtectedSchemaQuery
@@ -595,7 +613,7 @@ export const QueryPerformanceGrid = ({
           <Tabs
             value={view}
             className="flex flex-col h-full"
-            onValueChange={(value: any) => setView(value)}
+            onValueChange={(value) => onChangeView(value as 'details' | 'suggestion')}
           >
             <div className="px-5 border-b">
               <TabsList className="px-0 flex gap-x-4 min-h-[46px] border-b-0 [&>button]:h-[47px]">

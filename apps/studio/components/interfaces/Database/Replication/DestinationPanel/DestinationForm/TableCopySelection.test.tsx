@@ -83,11 +83,11 @@ const mockTables = (tables: ReadTablesResponse['tables']) => {
 }
 
 const TableCopySelectionHarness = ({
-  editMode,
+  isEditing,
   mode = 'include_all_tables',
   selectedTableIds = [],
 }: {
-  editMode: boolean
+  isEditing: boolean
   mode?: DestinationPanelSchemaType['tableSyncCopyMode']
   selectedTableIds?: string[]
 }) => {
@@ -102,7 +102,7 @@ const TableCopySelectionHarness = ({
 
   return (
     <Form {...form}>
-      <TableCopySelection form={form} editMode={editMode} />
+      <TableCopySelection form={form} isEditing={isEditing} />
     </Form>
   )
 }
@@ -113,7 +113,7 @@ describe('TableCopySelection', () => {
     mockPublicationsSuccess()
 
     customRender(
-      <TableCopySelectionHarness editMode mode="include_tables" selectedTableIds={['101']} />
+      <TableCopySelectionHarness isEditing mode="include_tables" selectedTableIds={['101']} />
     )
 
     expect(
@@ -126,7 +126,7 @@ describe('TableCopySelection', () => {
     mockSourcesEndpoint()
     mockPublicationsSuccess()
 
-    customRender(<TableCopySelectionHarness editMode={false} />)
+    customRender(<TableCopySelectionHarness isEditing={false} />)
 
     await screen.findByText('All tables')
     expect(
@@ -140,7 +140,7 @@ describe('TableCopySelection', () => {
 
     customRender(
       <TableCopySelectionHarness
-        editMode={false}
+        isEditing={false}
         mode="include_tables"
         selectedTableIds={['101']}
       />
@@ -173,7 +173,11 @@ describe('TableCopySelection', () => {
     ])
 
     customRender(
-      <TableCopySelectionHarness editMode mode="include_tables" selectedTableIds={['101', '999']} />
+      <TableCopySelectionHarness
+        isEditing
+        mode="include_tables"
+        selectedTableIds={['101', '999']}
+      />
     )
 
     expect(await screen.findByText('Legacy.ArchivedOrders')).toBeInTheDocument()
@@ -188,7 +192,7 @@ describe('TableCopySelection', () => {
     mockPublicationsError()
 
     customRender(
-      <TableCopySelectionHarness editMode mode="include_tables" selectedTableIds={['101']} />
+      <TableCopySelectionHarness isEditing mode="include_tables" selectedTableIds={['101']} />
     )
 
     expect(await screen.findByText(/Publication tables could not be loaded/)).toBeInTheDocument()
@@ -200,7 +204,11 @@ describe('TableCopySelection', () => {
     mockPublicationsPending()
 
     customRender(
-      <TableCopySelectionHarness editMode mode="include_tables" selectedTableIds={['101', '999']} />
+      <TableCopySelectionHarness
+        isEditing
+        mode="include_tables"
+        selectedTableIds={['101', '999']}
+      />
     )
 
     const trigger = screen.getByRole('combobox', { name: 'Select initial sync tables' })

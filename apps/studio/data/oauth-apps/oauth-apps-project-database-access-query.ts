@@ -7,7 +7,6 @@ import { getOAuthDatabaseTokenAccess } from './types'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
 export type OAuthProjectDatabaseAccessVariables = { slug?: string; projectRef?: string }
-export type OAuthProjectDatabaseAccessError = StudioError
 
 function getNextCursor(next: string | null | undefined) {
   if (!next) return undefined

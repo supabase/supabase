@@ -511,7 +511,7 @@ Broadcast payloads can be binary (`ArrayBuffer` or `ArrayBufferView`, e.g. `Uint
 
 <Admonition type="note">
 
-All the messages sent using Broadcast from the Database are stored in `realtime.messages` table and will be deleted after 3 days.
+All the messages sent using Broadcast from the Database are stored in the `realtime.messages` table. For how long, see [How long messages are kept](#how-long-messages-are-kept).
 
 </Admonition>
 
@@ -1035,7 +1035,7 @@ You can also send a Broadcast message by making an HTTP request to Realtime serv
 
 Broadcast Changes allows you to trigger messages from your database. To achieve it, Realtime directly reads your Write-Ahead Log (WAL) file using a publication against the `realtime.messages` table. Whenever a new insert occurs, a message is sent to connected users.
 
-It uses partitioned tables per day, which allows performant deletion of your previous messages by dropping the physical tables of this partitioned table. Tables older than 3 days are deleted.
+It uses partitioned tables per day, which allows performant deletion of your previous messages by dropping the physical tables of this partitioned table. See [How long messages are kept](#how-long-messages-are-kept).
 
 A client connecting over WebSocket creates those daily partitions. `realtime.send` does not. With no partition for today, the insert fails and Postgres logs a `WarnSendingBroadcastMessage` warning, so connect a client before you broadcast from the database. See [Realtime: `WarnSendingBroadcastMessage`](/kb/troubleshooting/realtime-warn-sending-broadcast-message) if you hit that warning.
 
@@ -1141,20 +1141,169 @@ const changes = supabase
   .subscribe()
 ```
 
-## Broadcast replay
+## Replay
 
-### How it works [#broadcast-replay-how-it-works]
+Realtime delivers a Broadcast message to connected clients and then drops it. Replay lets a client that joins a private channel later get messages sent earlier. It has two parts:
 
-Broadcast Replay enables **private** channels to access messages that were sent earlier. Only messages published via [Broadcast From the Database](#broadcast-from-the-database) are available for replay.
+- Realtime stores the message in `realtime.messages`. It always stores messages from [Broadcast from the Database](#broadcast-from-the-database). It stores messages sent from a client or over REST when the sender sets `persist`.
+- A client that joins the channel gets the stored messages with the `replay` option.
+
+Replay works only on private channels. With [anonymous sign-ins](/docs/guides/auth/auth-anonymous), users can join private channels without signing up.
+
+Copy the following prompt to add Replay to your app with a coding agent:
+
+<AiPrompt id="realtime-replay" includeInMarkdown />
+
+### Store messages
+
+From JavaScript, `persist` needs the Supabase JavaScript client 2.119.0 or later, which uses [protocol version 2.0.0](/docs/guides/realtime/protocol#200) over WebSocket by default. For other client libraries, see the [SDK Capability Matrix](https://supabase.github.io/sdk/#area-realtime) on GitHub.
+
+#### Allow users to store messages
+
+A sender needs `insert` access on `realtime.messages` for two extensions:
+
+- `broadcast` lets a user send messages to the private channel. See [Authorization](/docs/guides/realtime/authorization).
+- `persistence` lets Realtime store those messages.
+
+The policy checks `realtime.messages.extension` to tell them apart. One policy can cover both. Run the following SQL using the [SQL Editor](/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](/docs/guides/database/connecting-to-postgres#direct-connection).
+
+```sql
+create policy "authenticated can send and store broadcast on topic"
+on "realtime"."messages"
+for insert
+to authenticated
+with check (
+  (select realtime.topic()) = 'room:1'
+  and realtime.messages.extension in ('broadcast', 'persistence')
+);
+```
+
+Realtime stores a message only when a policy allows the `persistence` extension. When the policies allow only `broadcast`, Realtime delivers the message without storing it.
+
+This policy applies to the `authenticated` role. Users who signed in anonymously also have this role. To keep them out, check the `is_anonymous` claim. See [Restrict anonymous user access](/docs/guides/auth/auth-anonymous/access-control). A policy `to anon` allows clients that use only the `anon` API key, without signing in. To send over WebSocket, the sender also joins the channel, and joining a private channel needs a `select` policy on `realtime.messages`. See [Authorization](/docs/guides/realtime/authorization). Sending over REST doesn't join the channel, so it needs only the `insert` policy.
+
+#### Store a message over WebSocket
+
+Pass `persist` to `send()`:
+
+- `persist: true` keeps the message available for replay for the maximum `ttl`.
+- `persist: { ttl }` keeps the message available for replay for `ttl` seconds, from 1 to 259200 (72 hours).
+
+When the channel sets `broadcast: { ack: true }`, `send()` waits until Realtime writes the message and resolves to `'ok'` or to an error code. When `ack` is `false`, `send()` resolves to `'ok'` sooner, without waiting for the write, and Realtime stores the message in the background. Messages that hit a limit or fail to write show in the [project logs](/docs/guides/observability/logs) as `PersistenceLimitReached` or `UnableToPersistMessage`. See [Acknowledge messages](#acknowledge-messages).
+
+{/* prettier-ignore */}
+```js
+import { createClient } from '@supabase/supabase-js'
+const supabase = createClient('your_project_url', 'your_supabase_api_key')
+
+// ---cut---
+const channel = supabase.channel('room:1', {
+  config: {
+    private: true,
+    broadcast: { ack: true },
+  },
+})
+
+channel.subscribe(async (status) => {
+  if (status !== 'SUBSCRIBED') return
+
+  // Store for the maximum retention
+  const result = await channel.send({
+    type: 'broadcast',
+    event: 'message',
+    payload: { text: 'Hello' },
+    persist: true,
+  })
+  console.log(result) // 'ok', or an error code
+
+  // Keep available for replay for one hour
+  await channel.send({
+    type: 'broadcast',
+    event: 'message',
+    payload: { text: 'Hello again' },
+    persist: { ttl: 3600 },
+  })
+})
+```
+
+Realtime delivers the message before it stores it, so failing to store it doesn't undo the delivery. The exception is `persistence_invalid_ttl`: Realtime rejects the message and delivers nothing. The codes you're most likely to get are:
+
+- `persistence_unauthorized`: no policy allows the `persistence` extension for the sender.
+- `persistence_rate_limit`: the connection stored more messages per second than Realtime allows.
+- `persistence_timeout`: Realtime didn't confirm the write in time. It can still store the message, so sending it again can store it twice.
+
+For every code, see [Broadcast errors](/docs/guides/realtime/protocol#broadcast-errors).
+
+`send()` also resolves to `'error'` and sends nothing when the channel is public, when the client uses protocol 1.0.0, or before the channel is subscribed.
+
+#### Store a message over REST
+
+Send to the [single message endpoint](#broadcast-using-the-rest-api) with `private=true`. Add `persist=true`, or `persist[ttl]` with a number of seconds. The values mean the same as over WebSocket.
+
+<Tabs
+  scrollable
+  size="small"
+  type="underlined"
+  defaultActiveId="js"
+  queryGroup="language"
+>
+  <TabPanel id="js" label="JavaScript">
+
+    Pass `persist` to `httpSend()`. You don't need to subscribe to the channel.
+
+    ```js
+    const channel = supabase.channel('room:1', { config: { private: true } })
+
+    const result = await channel.httpSend(
+      'message',
+      { text: 'Hello' },
+      { persist: { ttl: 3600 } }
+    )
+    console.log(result) // { success: true } when Realtime accepts it
+    ```
+
+  </TabPanel>
+  <TabPanel id="curl" label="cURL">
+
+    Replace `YOUR_PROJECT_REF` with your project reference, `YOUR_API_KEY` with your project's publishable key, and `YOUR_USER_JWT` with the sender's access token.
+
+    {/* prettier-ignore */}
+    ```bash
+    curl -v --globoff \
+    -H 'apikey: YOUR_API_KEY' \
+    -H 'Authorization: Bearer YOUR_USER_JWT' \
+    -H 'Content-Type: application/json' \
+    --data-raw '{ "text": "Hello" }' \
+    'https://YOUR_PROJECT_REF.supabase.co/realtime/v1/api/broadcast/room:1/events/message?private=true&persist[ttl]=3600'
+    ```
+
+  </TabPanel>
+</Tabs>
+
+Realtime stores a message sent over REST in the background. The response doesn't say whether Realtime stored it. To find out, send over WebSocket with `ack: true`.
+
+The endpoint returns `422` when you set `persist` on a public channel, or when `ttl` isn't an integer from 1 to 259200. The batch endpoint `POST /realtime/v1/api/broadcast` ignores `persist`.
+
+### How long messages are kept
+
+Realtime keeps messages for 72 hours. It stores them in daily partitions and drops a whole partition at once, so a row can stay a little longer before Realtime deletes it. This applies to every row in `realtime.messages`, including messages from [Broadcast from the Database](#broadcast-from-the-database).
+
+`ttl` sets how long replay returns a message, not how long Realtime keeps it. The `expires_at` column holds the UTC time when replay stops returning the message. After that, the row stays until Realtime drops its partition, and a direct `select` on the table still returns it.
+
+Broadcast from the Database doesn't support `ttl`, so its messages have no `expires_at`. Replay returns them until Realtime drops their partition.
+
+### Get earlier messages
+
+Pass the `replay` option when the client joins the channel. Replay returns messages from Broadcast from the Database and messages sent with `persist`.
 
 You can configure replay with the following options:
 
 - **`since`** (Required): The epoch timestamp in milliseconds (for example, `1697472000000`), specifying the earliest point from which messages should be retrieved.
-- **`limit`** (Optional): The number of messages to return. This must be a positive integer, with a maximum value of 25.
+- **`limit`** (Optional): The number of messages to return, from 1 to 100. Defaults to 25. Replay returns the most recent messages, oldest first. On self-hosted Realtime, `BROADCAST_REPLAY_MAX_MESSAGES` sets the maximum.
 
 <Admonition type="note">
 
-Messages are stored in daily partitions, and partitions older than 72 hours are dropped. Because whole days are removed at once, a message stays available for at least 72 hours and at most 4 days, depending on the time of day it was sent. Setting `since` further back than the retained window does not recover deleted messages. See [Realtime Limits](/docs/guides/realtime/limits) for details.
+Replay returns only messages that Realtime still stores and whose `ttl` hasn't passed. Setting `since` further back doesn't recover them. See [How long messages are kept](#how-long-messages-are-kept) and [Realtime Limits](/docs/guides/realtime/limits).
 
 </Admonition>
 
@@ -1182,10 +1331,10 @@ Messages are stored in daily partitions, and partitions older than 72 hours are 
         }
       }
     }
-    const channel = supabase.channel('main:room', { config })
+    const channel = supabase.channel('room:1', { config })
 
     // Broadcast callback receives meta field
-    channel.on('broadcast', { event: 'position' }, (payload) => {
+    channel.on('broadcast', { event: 'message' }, (payload) => {
       if (payload?.meta?.replayed) {
         console.log('Replayed message: ', payload)
       } else {
@@ -1209,7 +1358,7 @@ Messages are stored in daily partitions, and partitions older than 72 hours are 
     ```dart
     // Configure broadcast with replay
     final channel = supabase.channel(
-      'my-channel',
+      'room:1',
       RealtimeChannelConfig(
         self: true,
         ack: true,
@@ -1223,7 +1372,7 @@ Messages are stored in daily partitions, and partitions older than 72 hours are 
 
     // Broadcast callback receives meta field
     channel.onBroadcast(
-      event: 'position',
+      event: 'message',
       callback: (payload) {
         final meta = payload['meta'] as Map<String, dynamic>?;
         if (meta?['replayed'] == true) {
@@ -1246,7 +1395,7 @@ Messages are stored in daily partitions, and partitions older than 72 hours are 
     </Admonition>
     ```swift
     // Configure broadcast with replay
-    let channel = supabase.realtimeV2.channel("my-channel") {
+    let channel = supabase.realtimeV2.channel("room:1") {
       $0.isPrivate = true
       $0.broadcast.acknowledgeBroadcasts = true
       $0.broadcast.receiveOwnBroadcasts = true
@@ -1259,7 +1408,7 @@ Messages are stored in daily partitions, and partitions older than 72 hours are 
     var subscriptions = Set<RealtimeSubscription>()
 
     // Broadcast callback receives meta field
-    channel.onBroadcast(event: "position") { message in
+    channel.onBroadcast(event: "message") { message in
       if let meta = message["payload"]?.objectValue?["meta"]?.objectValue,
          let replayed = meta["replayed"]?.boolValue,
          replayed {
@@ -1296,7 +1445,7 @@ Messages are stored in daily partitions, and partitions older than 72 hours are 
     </Admonition>
     ```python
     # Configure broadcast with replay
-    channel = client.channel('my-channel', {
+    channel = client.channel('room:1', {
         'config': {
             "private": True,
             'broadcast': {
@@ -1315,7 +1464,7 @@ Messages are stored in daily partitions, and partitions older than 72 hours are 
         if payload.get('meta', {}).get('replayed'):
             print(f"Replayed message: {payload['meta']['id']}")
 
-    await channel.on_broadcast('position', on_broadcast)
+    await channel.on_broadcast('message', on_broadcast)
     await channel.subscribe()
     ```
 
@@ -1323,14 +1472,16 @@ Messages are stored in daily partitions, and partitions older than 72 hours are 
   </$Show>
 </Tabs>
 
-#### When to use Broadcast replay
+### When to use Replay
 
-A few common use cases for Broadcast Replay include:
+Use Replay to:
 
-- Displaying the most recent messages from a chat room
-- Loading the last events that happened during a sports event
-- Ensuring users always see the latest events after a page reload or network interruption
-- Highlighting the most recent sections that changed in a web page
+- Catch up after a disconnect. A phone goes offline, a browser tab sleeps, or a network drops. When the client joins again, it replays what it missed. The JavaScript client sends the same `since` when it rejoins, so it also gets messages it already has. To skip them, put your own ID in each message payload and skip IDs the client already has. Replay sends at most `limit` messages, the most recent ones. If the client missed more than that, it doesn't get the older ones.
+- Give late joiners context. A user who joins a chat room, a live event feed, or a dashboard gets the most recent messages.
+- Show what is new right now. Store news items, scores, or status updates with a short `ttl`. Replay stops returning each one after its `ttl` passes.
+- Replay a session. Store each step of a chat, a game, or an AI agent run. A new viewer replays the most recent steps, in the order each sender sent them. A step that Realtime fails to store leaves a gap, so send with `ack: true` to find out.
+- Moderate messages after you send them. Delete a row in `realtime.messages` to remove a message, or update the `payload` of a JSON message to edit it. Clients that join later replay the corrected history.
+- Analyze recent traffic with SQL. Join `realtime.messages` on `topic` against your own tables, for example to count messages per room in the last hour. The table also holds messages whose `ttl` passed, until Realtime drops their partition.
 
 ## Related resources
 

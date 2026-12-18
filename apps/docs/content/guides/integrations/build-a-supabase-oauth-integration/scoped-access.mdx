@@ -11,20 +11,14 @@ Without either setting, an Owner or Administrator authorizes your app for the wh
 - **Project selection** reduces the blast radius of a grant. People hesitate less to install your app when they can limit it to the projects it needs.
 - **Member permissions** means an Owner doesn't have to perform every install. Team members can connect your app themselves, and the token can't exceed their own role, so the organization gives them that autonomy safely.
 
-<Admonition type="note">
-
-Scoped access is in private beta. If the settings don't appear on your app, [open a support ticket](/dashboard/support/new) and include your app's client ID to request access.
-
-</Admonition>
-
 ## Settings
 
 The following table lists the two settings and what each one changes.
 
-| Setting                                            | What it changes                                                                                                         |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Use the permissions of the person who connects** | Any organization member can authorize the app. The token acts as that member and has only the access their role allows. |
-| **Ask for specific projects**                      | The person who authorizes the app chooses all current and future projects, or selects up to 10 specific projects.       |
+| Setting                                                         | What it changes                                                                                                         |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Who approves access?** set to **Each member, for themselves** | Any organization member can authorize the app. The token acts as that member and has only the access their role allows. |
+| **Which projects can it reach?** set to **Let them choose**     | The person who authorizes the app chooses all current and future projects or selects up to 10 specific projects.        |
 
 You can turn on one setting or both.
 
@@ -36,7 +30,7 @@ You can't turn off a setting after you save it. Test each setting on a separate 
 
 ## Member permissions
 
-With **Use the permissions of the person who connects** turned on, any organization member can authorize your app. Each member who authorizes it gets their own grant, so one organization can hold several grants for your app.
+With **Who approves access?** set to **Each member, for themselves**, any organization member can authorize your app. Because each member who authorizes it gets their own grant, one organization can hold several grants for your app.
 
 The token acts as the member who authorized it:
 
@@ -57,7 +51,7 @@ Partial grants apply only to apps that use member permissions. Turn them on only
 
 ## Project selection
 
-With **Ask for specific projects** turned on, the consent screen asks the person how much project access to give your app. They choose one of two options:
+With **Which projects can it reach?** set to **Let them choose**, the consent screen asks the person how much project access to give your app. They choose one of two options:
 
 | Option                              | What the grant covers                                                                                                          |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

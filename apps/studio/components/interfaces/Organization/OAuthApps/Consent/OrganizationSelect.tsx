@@ -16,8 +16,7 @@ import {
   PopoverTrigger,
 } from 'ui'
 
-import { useOrganizationsQuery } from '@/data/organizations/organizations-query'
-import { Organization } from '@/types'
+import { useOrganizationsQuery, type Organization } from '@/data/organizations/organizations-query'
 
 export const OrganizationSelect = ({
   organization: selectedOrganization,

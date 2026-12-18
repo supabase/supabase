@@ -6,7 +6,6 @@ import type { ObjectVersionAction } from './object-versions-query'
 import { compareNewestVersionFirst } from './version-order'
 import { handleError, post } from '@/data/fetchers'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { StudioError } from '@/lib/errors/studio-errors'
 
 type StorageObjectV2 = components['schemas']['StorageListResponseV2_Output']['objects'][number]
 
@@ -40,8 +39,6 @@ export type ArchivedObjectsVariables = {
   projectRef?: string
   bucketId?: string
 }
-
-export type ArchivedObjectsError = StudioError
 
 const PAGE_SIZE = 1000
 // Bounded so a pathological bucket can't page forever.
@@ -141,8 +138,6 @@ async function getArchivedObjects(
 
   return { objects: toArchivedObjects(objects), isTruncated }
 }
-
-export type ArchivedObjectsData = Awaited<ReturnType<typeof getArchivedObjects>>
 
 export const archivedObjectsQueryOptions = ({ projectRef, bucketId }: ArchivedObjectsVariables) =>
   queryOptions({
