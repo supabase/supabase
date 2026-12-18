@@ -104,7 +104,7 @@ vi.mock('@/components/layouts/DefaultLayout', () => ({
 // keep the wizard column markup but skip the auth guard
 vi.mock(import('@/components/layouts/WizardLayout'), async (importOriginal) => {
   const actual = await importOriginal()
-  return { ...actual, default: actual.WizardLayoutWithoutAuth }
+  return { ...actual, default: actual.WizardLayout }
 })
 
 const ORG_SLUG = 'default-org'

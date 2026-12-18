@@ -9,7 +9,6 @@ import {
   Link2Icon,
   TerminalIcon,
 } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Button,
@@ -26,6 +25,7 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { getConnectionStrings } from '@/components/interfaces/Connect/DatabaseSettings.utils'
 import { appendHighAvailabilitySslParams } from '@/components/interfaces/ConnectSheet/DatabaseSettings.utils'
+import { useOpenConnectSheet } from '@/components/interfaces/ConnectSheet/useOpenConnectSheet'
 import { apiKeysQueryOptions, getKeys } from '@/data/api-keys/api-keys-query'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
@@ -68,7 +68,7 @@ interface ProjectConnectionPopoverProps {
 export const ProjectConnectionPopover = ({ projectRef }: ProjectConnectionPopoverProps) => {
   const [open, setOpen] = useState(false)
   const [copiedItem, setCopiedItem] = useState<string | null>(null)
-  const [, setShowConnect] = useQueryState('showConnect', parseAsBoolean.withDefault(false))
+  const openConnectSheet = useOpenConnectSheet()
   const { setConnectSheetSource } = useAppStateSnapshot()
   const track = useTrack()
 
@@ -291,7 +291,7 @@ export const ProjectConnectionPopover = ({ projectRef }: ProjectConnectionPopove
                 onSelect={() => {
                   setOpen(false)
                   setConnectSheetSource('home_popover')
-                  setShowConnect(true)
+                  openConnectSheet()
                 }}
               >
                 Get Connected

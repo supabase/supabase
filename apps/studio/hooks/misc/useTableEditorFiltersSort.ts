@@ -31,17 +31,17 @@ export const useTableEditorFiltersSort = () => {
     return () => window.removeEventListener('popstate', clearInFlightPush)
   }, [])
 
-  const urlParams = useMemo(() => {
-    return new URLSearchParams(location.searchStr)
+  const parsedSearch = useMemo(() => {
+    return parseSearch(location.searchStr)
   }, [location.searchStr])
 
   const filters = useMemo(() => {
-    return urlParams.getAll('filter')
-  }, [urlParams])
+    return toParamArray(parsedSearch.filter)
+  }, [parsedSearch])
 
   const sorts = useMemo(() => {
-    return urlParams.getAll('sort')
-  }, [urlParams])
+    return toParamArray(parsedSearch.sort)
+  }, [parsedSearch])
 
   type SetParamsArgs = {
     filter?: string[]

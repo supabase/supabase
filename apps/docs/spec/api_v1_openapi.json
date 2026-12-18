@@ -6369,7 +6369,7 @@
         "x-oauth-scope": "edge_functions:write"
       },
       "put": {
-        "description": "Bulk update functions. It will create a new function or replace existing. The operation is idempotent. NOTE: You will need to manually bump the version.",
+        "description": "Bulk update functions. It will create a new function or replace existing. The operation is idempotent. NOTE: You will need to manually bump the version. If you set a version that wasn't deployed, your function can fail with a `NOT_FOUND_FUNCTION_BLOB` error. See the [error codes](https://supabase.com/docs/guides/functions/error-codes#notfoundfunctionblob) for details.",
         "operationId": "v1-bulk-update-functions",
         "parameters": [
           {
@@ -6455,6 +6455,7 @@
             "name": "bundleOnly",
             "required": false,
             "in": "query",
+            "description": "When set to true, a new deployment is prepared but not made live. To make it live, call Bulk update functions with the returned version.",
             "schema": { "example": false, "type": "string" }
           }
         ],
@@ -12935,6 +12936,7 @@
             "status": { "type": "string", "enum": ["ACTIVE", "REMOVED", "THROTTLED"] },
             "version": {
               "type": "integer",
+              "description": "The version to set for the function. It must match a version that has been deployed.",
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             },

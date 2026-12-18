@@ -20,9 +20,6 @@ export async function getGitHubAuthorization(signal?: AbortSignal) {
 }
 
 export type GitHubAuthorizationData = Awaited<ReturnType<typeof getGitHubAuthorization>>
-export type ProjectGitHubRepositoryConnectionsData = Awaited<
-  ReturnType<typeof getGitHubAuthorization>
->
 export type GitHubAuthorizationError = StudioError
 
 export const useGitHubAuthorizationQuery = <TData = GitHubAuthorizationData>({

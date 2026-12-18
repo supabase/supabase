@@ -78,14 +78,6 @@ export function doPermissionsCheck(
   return doPermissionConditionCheck(orgPermissions, { resource_name: resource, ...data })
 }
 
-export function useGetPermissions(
-  permissionsOverride?: Permission[],
-  organizationSlugOverride?: string,
-  enabled = true
-) {
-  return useGetProjectPermissions(permissionsOverride, organizationSlugOverride, undefined, enabled)
-}
-
 function useGetProjectPermissions(
   permissionsOverride?: Permission[],
   organizationSlugOverride?: string,

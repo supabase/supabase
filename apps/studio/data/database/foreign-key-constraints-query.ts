@@ -1,5 +1,5 @@
 import { getForeignKeyConstraintsSql } from '@supabase/pg-meta'
-import { QueryClient, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { IS_PLATFORM } from 'common'
 
 import { databaseKeys } from './keys'
@@ -106,16 +106,5 @@ export const useForeignKeyConstraintsQuery = <TData = ForeignKeyConstraintsData>
       (!IS_PLATFORM || typeof connectionString !== 'undefined') &&
       schema.length > 0,
     ...options,
-  })
-}
-
-export function prefetchForeignKeyConstraints(
-  client: QueryClient,
-  { projectRef, connectionString, schema }: ForeignKeyConstraintsVariables
-) {
-  return client.fetchQuery({
-    queryKey: databaseKeys.foreignKeyConstraints(projectRef, schema),
-    queryFn: ({ signal }) =>
-      getForeignKeyConstraints({ projectRef, connectionString, schema }, signal),
   })
 }

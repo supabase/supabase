@@ -122,7 +122,7 @@ sh run.sh recreate
 
 A conflict means you edited a [self-hosted Supabase configuration](https://github.com/supabase/supabase/tree/master/docker) file and the release changed the same lines.
 
-While conflicts remain, `update.sh` does not advance `.supabase-version` - it records the new release only on a clean run. After you resolve the markers, re-run `sh update.sh` to finalize the version stamp.
+While conflicts remain, `update.sh` does not advance `.supabase-version` - it records the new release only on a clean run. After you resolve the markers, run the command that `update.sh` printed with the conflicts, for example `sh update.sh --from self-hosted/v0.7.0 --to self-hosted/v0.7.0`. It records the new release without merging your files again.
 
 ## Update to a specific release
 

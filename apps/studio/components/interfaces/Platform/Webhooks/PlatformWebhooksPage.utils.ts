@@ -72,6 +72,7 @@ export const clearPendingSigningSecretReveal = (scope: WebhookScope) => {
   delete pendingSigningSecretRevealByScope[scope]
 }
 
+/** @internal */
 export const resetPendingSigningSecretRevealForTests = () => {
   for (const key of Object.keys(pendingSigningSecretRevealByScope) as WebhookScope[]) {
     delete pendingSigningSecretRevealByScope[key]
