@@ -358,6 +358,11 @@ myChannel.subscribe()
 <TabPanel id="python" label="Python">
 
 ```python
+from supabase import acreate_client
+
+# Realtime needs the async client. Run this inside an async function.
+supabase = await acreate_client('https://<project>.supabase.co', '<sb_publishable_... key>')
+
 changes = await supabase.channel('schema-db-changes').on_postgres_changes(
   "*",
   schema="public",

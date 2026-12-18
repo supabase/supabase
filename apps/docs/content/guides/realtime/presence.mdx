@@ -118,12 +118,15 @@ val supabase = createSupabaseClient(supabaseUrl, supabaseKey) {
 <TabPanel id="python" label="Python">
 
 ```python
-from supabase import create_client
+import asyncio
+from supabase import acreate_client
 
 SUPABASE_URL = 'https://<project>.supabase.co'
 SUPABASE_KEY = '<sb_publishable_... key>'
 
-supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+# Realtime needs the async client. Run the examples below inside this function.
+async def main():
+    supabase = await acreate_client(SUPABASE_URL, SUPABASE_KEY)
 ```
 
 </TabPanel>

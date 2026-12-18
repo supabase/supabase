@@ -148,11 +148,14 @@ let supabase = SupabaseClient(
 <TabPanel id="python" label="Python">
 
 ```python
-from supabase import create_client, Client
+from supabase import acreate_client, AsyncClient
 
 url: str = "https://<project>.supabase.co"
 key: str = "<sb_publishable_key>"
-supabase: Client = create_client(url, key)
+
+# Realtime needs the async client. Run the examples below inside this function.
+async def main():
+    supabase: AsyncClient = await acreate_client(url, key)
 ```
 
 </TabPanel>
