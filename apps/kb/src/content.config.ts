@@ -59,6 +59,7 @@ const troubleshooting = defineCollection({
     // the source repo's, not kb's, so entries won't all match a kb Topic
     // (ArticleLayout and the topic pages degrade gracefully for those).
     topics: z.array(z.string()).default([]),
+    errors: z.array(z.string()).default([]),
   }),
 })
 
