@@ -3189,7 +3189,10 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Test a log drain connection */
+    /**
+     * Test a log drain connection
+     * @description Tests the saved log drain. A `config` with only the edited fields is merged over the saved config for the test, and is not saved.
+     */
     post: operations['LogDrainController_testLogDrain']
     delete?: never
     options?: never
@@ -14182,6 +14185,12 @@ export interface components {
           }
       /** @enum {string} */
       type: 'axiom' | 'datadog' | 'last9' | 'loki' | 'otlp' | 's3' | 'sentry' | 'syslog' | 'webhook'
+    }
+    TestLogDrainParamsOpenapi: {
+      /** @description Only the edited config fields, checked against the type of the saved log drain */
+      config?: {
+        [key: string]: unknown
+      }
     }
     ToggleJwkBody: {
       active: boolean
@@ -29420,7 +29429,11 @@ export interface operations {
       }
       cookie?: never
     }
-    requestBody?: never
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['TestLogDrainParamsOpenapi']
+      }
+    }
     responses: {
       201: {
         headers: {

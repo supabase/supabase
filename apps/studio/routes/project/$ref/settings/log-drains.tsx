@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import type { components } from 'api-types'
 import { IS_PLATFORM } from 'common'
 import { ChevronDownIcon } from 'lucide-react'
 import { cloneElement, useState } from 'react'
@@ -27,6 +28,7 @@ import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { LogDrainDestinationSheetForm } from '@/components/interfaces/LogDrains/LogDrainDestinationSheetForm'
 import { LogDrains } from '@/components/interfaces/LogDrains/LogDrains'
 import { LogDrainType } from '@/components/interfaces/LogDrains/LogDrains.constants'
+import { pickEditedConfig } from '@/components/interfaces/LogDrains/LogDrains.utils'
 import { useEnabledLogDrainTypes } from '@/components/interfaces/LogDrains/useEnabledLogDrainTypes'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { Shortcut } from '@/components/ui/Shortcut'
@@ -35,6 +37,7 @@ import {
   useCreateLogDrainMutation,
 } from '@/data/log-drains/create-log-drain-mutation'
 import { LogDrainData, useLogDrainsQuery } from '@/data/log-drains/log-drains-query'
+import { useTestLogDrainMutation } from '@/data/log-drains/test-log-drain-mutation'
 import { useTestUnsavedLogDrainMutation } from '@/data/log-drains/test-unsaved-log-drain-mutation'
 import { useUpdateLogDrainMutation } from '@/data/log-drains/update-log-drain-mutation'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
@@ -96,17 +99,23 @@ function LogDrainsSettings() {
     },
   })
 
-  const { mutate: testUnsavedLogDrain, isPending: isTestingLogDrain } =
-    useTestUnsavedLogDrainMutation({
-      onSuccess: (result) => {
-        if (result['connected?']) {
-          toast.success('Log drain connection test succeeded')
-          return
-        }
-        const reason = result.reason ? `: ${result.reason}` : ''
-        toast.error(`Log drain connection test failed${reason}`)
-      },
-    })
+  function handleConnectionTestResult(
+    result: components['schemas']['BackendConnectionTest_Output']
+  ) {
+    if (result['connected?']) {
+      toast.success('Log drain connection test succeeded')
+      return
+    }
+    const reason = result.reason ? `: ${result.reason}` : ''
+    toast.error(`Log drain connection test failed${reason}`)
+  }
+
+  const { mutate: testUnsavedLogDrain, isPending: isTestingUnsavedLogDrain } =
+    useTestUnsavedLogDrainMutation({ onSuccess: handleConnectionTestResult })
+
+  const { mutate: testLogDrain, isPending: isTestingSavedLogDrain } = useTestLogDrainMutation({
+    onSuccess: handleConnectionTestResult,
+  })
 
   const isLoading = createLoading || updateLoading
 
@@ -150,15 +159,27 @@ function LogDrainsSettings() {
             track('log_drain_save_button_clicked', { destination: type })
           }}
           onTestConnection={({ name: _name, description: _description, type, ...config }) => {
+            // Saved secrets are redacted in the form, so an edit is tested over the saved drain
+            // with only the changed fields.
+            if (mode === 'update' && selectedLogDrain?.token) {
+              testLogDrain({
+                projectRef: ref,
+                token: selectedLogDrain.token,
+                config: pickEditedConfig(config, selectedLogDrain.config),
+              })
+              return
+            }
             testUnsavedLogDrain({ projectRef: ref, type, config })
           }}
-          isTesting={isTestingLogDrain}
+          isTesting={isTestingUnsavedLogDrain || isTestingSavedLogDrain}
           onSubmit={({ name, description, type, ...values }) => {
+            const config =
+              mode === 'update' ? pickEditedConfig(values, selectedLogDrain?.config) : values
             const logDrainValues = {
               name,
               description: description || '',
               type,
-              config: values as any, // TODO: fix generated API types from backend
+              config: config as any, // TODO: fix generated API types from backend
               id: selectedLogDrain?.id,
               projectRef: ref,
               token: selectedLogDrain?.token,

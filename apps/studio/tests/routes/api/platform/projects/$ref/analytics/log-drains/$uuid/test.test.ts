@@ -31,6 +31,28 @@ describe('/api/platform/projects/$ref/analytics/log-drains/$uuid/test', () => {
     expect(await response.json()).toEqual({ 'connected?': false, reason: 'econnrefused' })
   })
 
+  it('tests an edited config over the saved drain', async () => {
+    let upstreamBody: unknown
+    mswServer.use(
+      http.post('http://logflare:4000/api/backends/1/test', async ({ request }) => {
+        upstreamBody = await request.json()
+        return HttpResponse.json({ 'connected?': true })
+      })
+    )
+
+    const response = await callRoute(
+      Route,
+      new Request(TEST_URL, {
+        method: 'POST',
+        body: JSON.stringify({ config: { url: 'https://example.org/logs' } }),
+      }),
+      params
+    )
+
+    expect(upstreamBody).toEqual({ config: { url: 'https://example.org/logs' } })
+    expect(await response.json()).toEqual({ 'connected?': true })
+  })
+
   it('returns 500 when Logflare rejects the request', async () => {
     mswServer.use(
       http.post(
