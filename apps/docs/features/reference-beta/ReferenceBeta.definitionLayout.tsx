@@ -11,13 +11,14 @@ import {
   Heading,
 } from 'ui'
 
+import { FieldList, TypeText, type HiddenLabels, type TypeLinks } from './ReferenceBeta.fieldList'
 import { ReferenceBetaMarkdown } from './ReferenceBeta.markdown'
 import { ReferenceBetaPageTemplate } from './ReferenceBeta.pageTemplate'
-import type { Field, Method } from './ReferenceBeta.schema'
+import type { Method } from './ReferenceBeta.schema'
+import type { TypeInfo } from './ReferenceBeta.typeCard'
 import {
   definitionLabels,
-  parameterLabels,
-  passingLabel,
+  getDefinitions,
   referenceBetaHref,
   type Definition,
 } from './ReferenceBeta.utils'
@@ -67,74 +68,6 @@ function groupParameters({ kind, parameters }: Body) {
   ].filter((group) => group.parameters.length > 0)
 }
 
-const formatValue = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value))
-
-type HiddenLabels = ReadonlySet<string>
-
-/** Parameters, properties and enum cases are listed the same way. */
-function FieldList({ fields, hidden }: { fields: Field[]; hidden: HiddenLabels }) {
-  return (
-    <ul>
-      {fields.map((f) => {
-        const labels = [...parameterLabels(f, hidden), passingLabel(f)].filter(Boolean).join(', ')
-        return (
-          <li key={f.name}>
-            <code>
-              {f.short ? `${f.short}, ` : ''}
-              {f.name}
-              {f.variadic ? ' …' : ''}
-            </code>
-            {f.type && <> {f.type}</>}
-            {f.value !== undefined && (
-              <>
-                {' = '}
-                <code>{formatValue(f.value)}</code>
-              </>
-            )}
-            {labels && ` — ${labels}`}
-            {f.description && <ReferenceBetaMarkdown>{f.description}</ReferenceBetaMarkdown>}
-            {f.default !== undefined && f.default !== null && (
-              <p>
-                Default: <code>{formatValue(f.default)}</code>
-              </p>
-            )}
-            {f.allowed_values && f.allowed_values.length > 0 && (
-              <p>
-                One of:{' '}
-                {f.allowed_values.map((value, i) => (
-                  <span key={String(value)}>
-                    {i > 0 && ', '}
-                    <code>{formatValue(value)}</code>
-                  </span>
-                ))}
-              </p>
-            )}
-            {f.label && (
-              <p>
-                Call-site label: <code>{f.label}</code>
-              </p>
-            )}
-            {f.env && (
-              <p>
-                Environment variable: <code>{f.env}</code>
-              </p>
-            )}
-            {f.platforms && f.platforms.length > 0 && <p>Platforms: {f.platforms.join(', ')}</p>}
-            {f.replaced_by && (
-              <p>
-                Use <code>{f.replaced_by}</code> instead.
-              </p>
-            )}
-            {f.children && f.children.length > 0 && (
-              <FieldList fields={f.children} hidden={hidden} />
-            )}
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
-
 const slugify = (label: string) => label.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
 
 /**
@@ -152,17 +85,20 @@ const PAGE_LEVEL: Level = { section: 'h2', sub: 'h3', prefix: '' }
 
 const Section = ({
   title,
+  anchor = title,
   level,
   children,
 }: {
   title: string
+  anchor?: string
   level: Level
   children: React.ReactNode
 }) => (
-  <section>
-    <Heading tag={level.section} customAnchor={level.prefix + slugify(title)}>
+  <section className="[&>h2]:mt-12 [&>h2]:text-xl!">
+    <Heading tag={level.section} customAnchor={level.prefix + slugify(anchor)}>
       {title}
     </Heading>
+    {level.section === 'h2' ? <div aria-hidden className="h-0.5 groove-page" /> : null}
     {children}
   </section>
 )
@@ -190,17 +126,20 @@ function DefinitionBody({
   body,
   library,
   hidden,
+  typeLinks,
   level,
   children,
 }: {
   body: Body
   library: Definition['library']
   hidden: HiddenLabels
+  typeLinks: TypeLinks
   level: Level
   children?: React.ReactNode
 }) {
   const properties = (body.properties ?? []).filter((member) => member.location !== 'case')
   const cases = (body.properties ?? []).filter((member) => member.location === 'case')
+  const isSingleExample = body.examples.length === 1
 
   return (
     <>
@@ -266,32 +205,34 @@ function DefinitionBody({
 
       {groupParameters(body).map(({ label, parameters }) => (
         <Section key={label} title={label} level={level}>
-          <FieldList fields={parameters} hidden={hidden} />
+          <FieldList fields={parameters} hidden={hidden} typeLinks={typeLinks} />
         </Section>
       ))}
 
       {properties.length > 0 && (
         <Section title="Properties" level={level}>
-          <FieldList fields={properties} hidden={hidden} />
+          <FieldList fields={properties} hidden={hidden} typeLinks={typeLinks} />
         </Section>
       )}
 
       {cases.length > 0 && (
         <Section title="Cases" level={level}>
-          <FieldList fields={cases} hidden={hidden} />
+          <FieldList fields={cases} hidden={hidden} typeLinks={typeLinks} />
         </Section>
       )}
 
       {body.returns && (
         <Section title="Returns" level={level}>
           <p>
-            <code>{body.returns.type}</code>
+            <TypeText type={body.returns.type} typeLinks={typeLinks} />
           </p>
           {body.returns.description && (
-            <ReferenceBetaMarkdown>{body.returns.description}</ReferenceBetaMarkdown>
+            <div className="reference-description">
+              <ReferenceBetaMarkdown>{body.returns.description}</ReferenceBetaMarkdown>
+            </div>
           )}
           {body.returns.children && body.returns.children.length > 0 && (
-            <FieldList fields={body.returns.children} hidden={hidden} />
+            <FieldList fields={body.returns.children} hidden={hidden} typeLinks={typeLinks} />
           )}
         </Section>
       )}
@@ -330,12 +271,18 @@ function DefinitionBody({
       {children}
 
       {body.examples.length > 0 && (
-        <Section title="Examples" level={level}>
+        <Section title={isSingleExample ? 'Example' : 'Examples'} anchor="Examples" level={level}>
           {body.examples.map((example) => (
-            <div key={example.id}>
-              <Heading tag={level.sub} customAnchor={`${level.prefix}example-${example.id}`}>
-                {example.title}
-              </Heading>
+            <div
+              key={example.id}
+              id={isSingleExample ? `${level.prefix}example-${example.id}` : undefined}
+              className="scroll-mt-24"
+            >
+              {isSingleExample ? null : (
+                <Heading tag={level.sub} customAnchor={`${level.prefix}example-${example.id}`}>
+                  {example.title}
+                </Heading>
+              )}
               {example.description && (
                 <ReferenceBetaMarkdown>{example.description}</ReferenceBetaMarkdown>
               )}
@@ -359,9 +306,17 @@ function DefinitionBody({
 }
 
 /** A single definition: signature, parameters, returns, methods, notes and examples. */
-export function ReferenceBetaDefinitionLayout({ definition }: { definition: Definition }) {
+export async function ReferenceBetaDefinitionLayout({ definition }: { definition: Definition }) {
   const { library, meta, content } = definition
   const hidden: HiddenLabels = new Set(library.meta.hidden_labels)
+  const definitions = await getDefinitions(library)
+  const typeLinks: TypeLinks = new Map([
+    ...Object.entries(library.meta.type_links ?? {}),
+    ...definitions.map((other): [string, TypeInfo] => [
+      other.meta.title,
+      { href: referenceBetaHref(library.slug, other.meta.id), summary: other.meta.summary },
+    ]),
+  ])
   const symbolLabel = meta.symbol && meta.symbol !== meta.title
   const labels = definitionLabels(meta, hidden)
   // Where the definition comes from. Each entry is shown only when it has a value.
@@ -441,7 +396,13 @@ export function ReferenceBetaDefinitionLayout({ definition }: { definition: Defi
         </header>
       }
     >
-      <DefinitionBody body={meta} library={library} hidden={hidden} level={PAGE_LEVEL}>
+      <DefinitionBody
+        body={meta}
+        library={library}
+        hidden={hidden}
+        typeLinks={typeLinks}
+        level={PAGE_LEVEL}
+      >
         {meta.methods.length > 0 && (
           <Section title="Methods" level={PAGE_LEVEL}>
             {meta.methods.map((method) => {
@@ -460,6 +421,7 @@ export function ReferenceBetaDefinitionLayout({ definition }: { definition: Defi
                     body={{ ...method, kind: 'method' }}
                     library={library}
                     hidden={hidden}
+                    typeLinks={typeLinks}
                     level={{ section: 'h4', sub: 'h5', prefix: `method-${id}-` }}
                   />
                 </div>
