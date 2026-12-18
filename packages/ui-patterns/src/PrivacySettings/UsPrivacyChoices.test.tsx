@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Dialog, DialogContent, DialogTitle } from 'ui'
 import { describe, expect, it, vi } from 'vitest'
@@ -12,9 +12,11 @@ const category = (isEssential: boolean, ...statuses: boolean[]) => ({
 
 const renderChoices = ({
   isAllowed = true,
+  isGpcDetected = false,
   categories = [category(true, true), category(false, isAllowed)],
 }: {
   isAllowed?: boolean
+  isGpcDetected?: boolean
   categories?: ReturnType<typeof category>[] | null
 } = {}) => {
   const onSave = vi.fn()
@@ -23,7 +25,12 @@ const renderChoices = ({
     <Dialog open>
       <DialogContent>
         <DialogTitle>Your privacy choices</DialogTitle>
-        <UsPrivacyChoices categories={nextCategories} onSave={onSave} onCancel={onCancel} />
+        <UsPrivacyChoices
+          categories={nextCategories}
+          isGpcDetected={isGpcDetected}
+          onSave={onSave}
+          onCancel={onCancel}
+        />
       </DialogContent>
     </Dialog>
   )
@@ -141,6 +148,61 @@ describe('UsPrivacyChoices', () => {
     rerender([category(true, true), category(false, false)])
 
     expect(screen.getByRole('status')).toHaveTextContent(/currently opted out/i)
+  })
+
+  it.each([
+    { isGpcDetected: true, isAllowed: false, isLineShown: true },
+    { isGpcDetected: true, isAllowed: true, isLineShown: false },
+    { isGpcDetected: false, isAllowed: false, isLineShown: false },
+    { isGpcDetected: false, isAllowed: true, isLineShown: false },
+  ])(
+    'GPC $isGpcDetected, saved opt-in $isAllowed: shows the applied-opt-out line $isLineShown',
+    ({ isGpcDetected, isAllowed, isLineShown }) => {
+      renderChoices({ isAllowed, isGpcDetected })
+
+      const line = screen.queryByText(/detected your Global Privacy Control signal/)
+      if (isLineShown) expect(line).toBeInTheDocument()
+      else expect(line).not.toBeInTheDocument()
+    }
+  )
+
+  it.each(['Keep my opt-out', 'Escape'])(
+    'keeps the GPC opt-out when dismissed with %s',
+    async (dismiss) => {
+      const { onSave, user } = renderChoices({ isAllowed: false, isGpcDetected: true })
+      expect(screen.getByText(/detected your Global Privacy Control signal/)).toBeInTheDocument()
+
+      const save = screen.getByRole('button', { name: 'Save' })
+      await user.click(toggle())
+      const confirmation = screen.getByRole('alertdialog', { name: /allow sale and sharing/i })
+      expect(save).toBeDisabled()
+      const keepOptOut = within(confirmation).getByRole('button', { name: 'Keep my opt-out' })
+      expect(keepOptOut).toHaveFocus()
+
+      if (dismiss === 'Escape') await user.keyboard('{Escape}')
+      else await user.click(keepOptOut)
+
+      expect(toggle()).not.toBeChecked()
+      expect(screen.getByText(/detected your Global Privacy Control signal/)).toBeInTheDocument()
+      await waitFor(() => expect(toggle()).toHaveFocus())
+      await user.click(save)
+      expect(onSave).toHaveBeenCalledExactlyOnceWith(false)
+    }
+  )
+
+  it('opts in over GPC after confirmation', async () => {
+    const { onSave, user } = renderChoices({ isAllowed: false, isGpcDetected: true })
+
+    await user.click(toggle())
+    await user.click(screen.getByRole('button', { name: 'Allow' }))
+    expect(toggle()).toBeChecked()
+    expect(
+      screen.queryByText(/detected your Global Privacy Control signal/)
+    ).not.toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(true)
   })
 
   it('offers the email opt-out and privacy policy when settings fail to load', async () => {
