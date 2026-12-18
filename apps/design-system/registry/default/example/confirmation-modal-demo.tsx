@@ -11,26 +11,29 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'ui'
-import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
+import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
+
+const defaultValues = { postgresVersion: '17.6.1.054' }
 
 export default function ConfirmationModalDemo() {
   const [visible, setVisible] = useState(false)
-  const form = useForm({
-    defaultValues: {
-      postgresVersion: '17.6.1.054',
-    },
-  })
+  const form = useForm({ defaultValues })
+
+  function closeModal() {
+    setVisible(false)
+    form.reset()
+  }
 
   return (
     <>
-      <Button onClick={() => setVisible(!visible)}>Show Confirmation Modal</Button>
+      <Button onClick={() => setVisible(true)}>Show Confirmation Modal</Button>
       <ConfirmationModal
         visible={visible}
         size="small"
         title="Resume this project"
-        onCancel={() => setVisible(false)}
-        onConfirm={() => {}}
+        onCancel={closeModal}
+        onConfirm={closeModal}
         loading={false}
         confirmLabel="Resume"
         confirmLabelLoading="Resuming"
@@ -50,17 +53,17 @@ export default function ConfirmationModalDemo() {
                 name="postgresVersion"
                 render={({ field }) => (
                   <FormItemLayout layout="vertical" label="Postgres version">
-                    <FormControl>
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger ref={field.ref} onBlur={field.onBlur}>
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="17.6.1.054">17.6.1.054</SelectItem>
-                          <SelectItem value="17.6.1.055">17.6.1.055</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </FormControl>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="17.6.1.054">17.6.1.054</SelectItem>
+                        <SelectItem value="17.6.1.055">17.6.1.055</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </FormItemLayout>
                 )}
               />

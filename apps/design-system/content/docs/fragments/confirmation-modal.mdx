@@ -26,11 +26,11 @@ For dirty-form dismissal in dialogs/sheets, use the dedicated discard-confirmati
 
 import { useState } from 'react'
 import { Button } from 'ui'
-import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
+import { ConfirmationModal } from 'ui-patterns/Dialogs/ConfirmationModal'
 ```
 
 ```tsx
-export default function ConfirmationModalDemo() {
+export function ConfirmationModalDemo() {
   const [visible, setVisible] = useState(false)
 
   return (
