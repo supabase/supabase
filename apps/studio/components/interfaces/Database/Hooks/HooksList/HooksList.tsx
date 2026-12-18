@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { includes, map as lodashMap, uniqBy } from 'lodash'
 import { SearchIcon } from 'lucide-react'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useRef, useState } from 'react'
 import { InputGroup, InputGroupAddon, InputGroupInput } from 'ui'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
@@ -14,6 +13,7 @@ import { DocsButton } from '@/components/ui/DocsButton'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { NoSearchResults } from '@/components/ui/NoSearchResults'
 import { databaseHooksQueryOptions } from '@/data/database-triggers/database-triggers-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
 import { getWriteGrantTooltip, useGrant } from '@/lib/grants'
@@ -21,10 +21,11 @@ import { onSearchInputEscape } from '@/lib/keyboard'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const { useSetQueryState } = createQueryHooks()
+
 export const HooksList = () => {
   const { data: project } = useSelectedProjectQuery()
-
-  const [, setShowCreateHookForm] = useQueryState('new', parseAsBoolean.withDefault(false))
+  const setCreateHook = useSetQueryState('new')
 
   const readGrant = useGrant(
     'POST /platform/pg-meta/{ref}/query',
@@ -71,7 +72,7 @@ export const HooksList = () => {
     { label: 'Search webhooks' }
   )
   useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => setFilterString(''))
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setShowCreateHookForm(true), {
+  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => void setCreateHook(true), {
     label: 'Create webhook',
     enabled: canCreateWebhooks,
   })
@@ -96,7 +97,7 @@ export const HooksList = () => {
           <DocsButton href={`${DOCS_URL}/guides/database/webhooks`} />
           <ButtonTooltip
             variant="primary"
-            onClick={() => setShowCreateHookForm(true)}
+            onClick={() => void setCreateHook(true)}
             disabled={!canCreateWebhooks}
             tooltip={{
               content: {

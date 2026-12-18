@@ -1,6 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
-import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useMemo } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -51,6 +49,8 @@ import { useJitDbAccessGrantMutation } from '@/data/jit-db-access/jit-db-access-
 import { useJitDbAccessMembersQuery } from '@/data/jit-db-access/jit-db-access-members-query'
 import { useJitDbAccessStatusQuery } from '@/data/jit-db-access/jit-db-access-status-query'
 import { useProjectMembersQuery } from '@/data/projects/project-members-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
@@ -124,22 +124,21 @@ interface JitDbAccessRuleSheetProps {
  * the available database roles - should decouple
  */
 
+const { useQueryState, useQueryStates } = createQueryHooks('/project/$ref/database/settings')
+
 export function JitDbAccessRuleSheet(props: JitDbAccessRuleSheetProps) {
-  const [isViewingOwnAccess, setIsViewingOwnAccess] = useQueryState(
-    'jit_view',
-    parseAsBoolean.withDefault(false)
-  )
+  const [isViewingOwnAccess, setViewingOwnAccess] = useQueryState('jit_view')
   const { can: canManage } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_JIT_WRITE)
 
   if (isViewingOwnAccess) {
-    return <JitDbAccessReadOnlySheet onClose={() => setIsViewingOwnAccess(false)} />
+    return <JitDbAccessReadOnlySheet onClose={() => void setViewingOwnAccess(null)} />
   }
   if (!canManage) return null
   return <JitDbAccessRuleFormSheet {...props} />
 }
 
 function JitDbAccessReadOnlySheet({ onClose }: { onClose: () => void }) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { profile } = useProfile()
   const { data, error, isPending } = useJitDbAccessStatusQuery({ projectRef })
 
@@ -203,12 +202,15 @@ function JitDbAccessRuleFormSheet({
   membersWithRules,
   availableMembersForAddCount,
 }: JitDbAccessRuleSheetProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { profile } = useProfile()
   const { data: project } = useSelectedProjectQuery()
 
-  const [isNewRule, setIsNewRule] = useQueryState('jit_new', parseAsBoolean.withDefault(false))
-  const [ruleIdToEdit, setRuleIdToEdit] = useQueryState('jit_edit', parseAsString)
+  const [{ jit_new: isNewRuleFlag, jit_edit: ruleIdToEdit = null }, setRuleQuery] = useQueryStates([
+    'jit_new',
+    'jit_edit',
+  ])
+  const isNewRule = isNewRuleFlag === true
 
   // [Joshen] API uses DATABASE_JIT_WRITE atm to check against read access as well
   // Opting to stay consistent, unless API changes to use DATABASE_JIT_READ
@@ -252,8 +254,7 @@ function JitDbAccessRuleFormSheet({
   const grants = useWatch({ control: form.control, name: 'grants' })
 
   const onCloseSheet = () => {
-    setIsNewRule(false)
-    setRuleIdToEdit(null)
+    void setRuleQuery(null)
   }
 
   const {
@@ -297,9 +298,9 @@ function JitDbAccessRuleFormSheet({
   useEffect(() => {
     if (!!ruleIdToEdit && isDataReady && !user) {
       toast('Member access rule could not be found')
-      setRuleIdToEdit(null)
+      void setRuleQuery({ jit_edit: undefined })
     }
-  }, [isDataReady, ruleIdToEdit, setRuleIdToEdit, user])
+  }, [isDataReady, ruleIdToEdit, setRuleQuery, user])
 
   useEffect(() => {
     if (open && isDataReady) form.reset(defaultValues)
