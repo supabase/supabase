@@ -5,8 +5,8 @@ import { background, color, typography } from 'storybook/theming/emotion'
 const darkTheme: ThemeVars = {
   base: 'dark',
   brandImage: 'https://supabase.com/brand-assets/supabase-logo-green-white-transparent.png',
-  colorPrimary: '#3ecf8e',
-  colorSecondary: '#3ecf8e',
+  colorPrimary: '#4acd8b',
+  colorSecondary: '#4acd8b',
 
   // UI
   appBg: '#131413',
@@ -26,32 +26,32 @@ const darkTheme: ThemeVars = {
   textMutedColor: '#ffffff',
 
   // Toolbar default and active colors
-  barTextColor: '#95999D',
-  barHoverColor: '#3ecf8e',
-  barSelectedColor: '#3ecf8e',
+  barTextColor: '#95999d',
+  barHoverColor: '#4acd8b',
+  barSelectedColor: '#4acd8b',
   barBg: '#222325',
 
   // Form colors
-  buttonBg: '#1B1C1D',
+  buttonBg: '#1b1c1d',
   buttonBorder: 'hsl(0 0% 100% / 0.1)',
-  booleanBg: '#1B1C1D',
-  booleanSelectedBg: '#292B2E',
-  inputBg: '#1B1C1D',
+  booleanBg: '#1b1c1d',
+  booleanSelectedBg: '#292b2e',
+  inputBg: '#1b1c1d',
   inputBorder: 'hsl(0 0% 100% / 0.1)',
-  inputTextColor: '#C9CCCF',
+  inputTextColor: '#c9cccf',
   inputBorderRadius: 4,
 }
 
 const lightTheme: ThemeVars = {
   base: 'light',
   brandImage: 'https://supabase.com/brand-assets/supabase-logo-green-black-transparent.png',
-  colorPrimary: '#3fcf8e',
-  colorSecondary: '#3fcf8e',
+  colorPrimary: '#0e7e4e',
+  colorSecondary: '#0e7e4e',
 
   // UI
   appBg: '#fdfdfd',
   appContentBg: '#fdfdfd',
-  appHoverBg: '#DBECFF',
+  appHoverBg: '#f4f4f4',
   appPreviewBg: '#fdfdfd',
   appBorderColor: color.border,
   appBorderRadius: 4,
@@ -67,8 +67,8 @@ const lightTheme: ThemeVars = {
 
   // Toolbar default and active colors
   barTextColor: color.dark,
-  barHoverColor: '#005CC7',
-  barSelectedColor: '#0063D6',
+  barHoverColor: '#0e7e4e',
+  barSelectedColor: '#0e7e4e',
   barBg: color.lightest,
 
   // Form colors
