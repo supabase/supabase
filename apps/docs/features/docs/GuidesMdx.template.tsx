@@ -180,11 +180,10 @@ const GuideTemplate = ({
               <MDXRemoteBase source={content} options={mdxOptions} customPreprocess={(x) => x} />
             )}
             {children}
-
-            <footer className="mt-16 not-prose lg:hidden">
-              <GuidePageLinks editHref={editHref} className="border-t py-2 pl-3" />
-            </footer>
           </article>
+          <footer className="mt-16 lg:hidden">
+            <GuidePageLinks editHref={editHref} className="border-t py-2 pl-3" />
+          </footer>
         </div>
         <GuidesSidebar
           video={meta?.tocVideo}
