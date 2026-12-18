@@ -278,6 +278,8 @@ supabase db reset
   </StepHikeCompact.Step>
 </StepHikeCompact>
 
+If the old and new app versions will run at the same time, exercise both against the migrated schema in staging before deploying. For a column rename or removal, add the replacement first and remove the old field after all callers have moved. See [Managing environments](/docs/guides/deployment/managing-environments).
+
 The last step is deploying these changes to a live Supabase project.
 
 ## Deploy your project
