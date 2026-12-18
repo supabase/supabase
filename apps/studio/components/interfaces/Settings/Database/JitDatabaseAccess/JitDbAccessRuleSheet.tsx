@@ -23,7 +23,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from 'ui'
-import { Admonition } from 'ui-patterns/Admonition'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { z } from 'zod'
 
@@ -38,11 +37,13 @@ import {
   draftFromRule,
   getAssignableJitRoleOptions,
   getInvalidIpRangeRows,
+  getJitRolesWithoutLogin,
   mapJitMembersToUserRules,
   serializeDraftRolesForGrantMutation,
 } from './JitDbAccess.utils'
 import { JitDbAccessInfo } from './JitDbAccessInfo'
 import { JitDbAccessRoleGrantFields } from './JitDbAccessRoleGrantFields'
+import { JitDbAccessRolePickerNote } from './JitDbAccessRolePickerNote'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
@@ -222,6 +223,10 @@ function JitDbAccessRuleFormSheet({
   })
   const roleOptions = useMemo(() => getAssignableJitRoleOptions(databaseRoles), [databaseRoles])
   const roleIds = useMemo(() => roleOptions.map((role) => role.id), [roleOptions])
+  const rolesWithoutLogin = useMemo(() => getJitRolesWithoutLogin(databaseRoles), [databaseRoles])
+  const hasCustomRoles = roleOptions.some(
+    (role) => role.id !== 'postgres' && role.id !== 'supabase_read_only_user'
+  )
 
   const { data: jitMembers, isSuccess: isSuccessJitMembers } = useJitDbAccessMembersQuery(
     { projectRef },
@@ -396,27 +401,28 @@ function JitDbAccessRuleFormSheet({
                         </>
                       }
                     >
-                      {grants.length === 0 ? (
-                        <Admonition
-                          type="note"
-                          description="No assignable roles found."
-                          className="bg-background"
+                      <div className="flex flex-col gap-y-3">
+                        {grants.length > 0 && (
+                          <div className="overflow-hidden rounded-md border">
+                            {grants.map((grant, index) => (
+                              <div key={grant.roleId} className={index > 0 ? 'border-t' : ''}>
+                                <JitDbAccessRoleGrantFields
+                                  control={form.control}
+                                  grantIndex={index}
+                                  role={{ id: grant.roleId, label: grant.roleId }}
+                                  grant={grant}
+                                  onChange={(next) => updateGrant(grant.roleId, () => next)}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        <JitDbAccessRolePickerNote
+                          projectRef={projectRef}
+                          rolesWithoutLogin={rolesWithoutLogin}
+                          hasCustomRoles={hasCustomRoles}
                         />
-                      ) : (
-                        <div className="overflow-hidden rounded-md border">
-                          {grants.map((grant, index) => (
-                            <div key={grant.roleId} className={index > 0 ? 'border-t' : ''}>
-                              <JitDbAccessRoleGrantFields
-                                control={form.control}
-                                grantIndex={index}
-                                role={{ id: grant.roleId, label: grant.roleId }}
-                                grant={grant}
-                                onChange={(next) => updateGrant(grant.roleId, () => next)}
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                      </div>
                     </FormItemLayout>
                   )}
                 />
