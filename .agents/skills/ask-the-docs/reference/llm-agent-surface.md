@@ -18,22 +18,22 @@ change independently.
 | **`apps/www`**  | Serves discovery indexes (`/llms.txt`, `/llms-full.txt`) and product-page `.md` negotiation                        |
 
 `llms.txt` is **not** a route in `apps/docs`. It is assembled at runtime
-by `apps/www/app/llms.txt/route.ts`, reading guide directory names from
-`apps/docs/content/guides/` and linking to docs + reference exports.
-There is no static `llms.txt` file in the repo — the www route handler
-builds it on each request.
+by `apps/www/app/llms.txt/route.ts`, which fetches the generated docs
+`sitemap.md` via `fetchDocsMarkdown('sitemap.md')` and combines it with
+product links and `AGENT_RESOURCES`. The route does not read the docs
+source directories.
 
 ### Key source files
 
-| What                  | Monorepo path                                    | Public URL (prod)                                 |
-| --------------------- | ------------------------------------------------ | ------------------------------------------------- |
-| `llms.txt` route      | `apps/www/app/llms.txt/route.ts`                 | `https://supabase.com/llms.txt`                   |
-| `llms-full.txt` route | `apps/www/app/llms-full.txt/route.ts`            | `https://supabase.com/llms-full.txt`              |
-| Guide proxy           | `apps/docs/proxy.ts`                             | Negotiates markdown, rewrites to guides-md        |
-| WWW proxy             | `apps/www/proxy.ts`                              | Product-page markdown negotiation                 |
-| Negotiation logic     | `packages/common/markdown-negotiation.ts`        | Shared by both proxy files                        |
-| Guides markdown API   | `apps/docs/app/api/guides-md/[...slug]/route.ts` | Reads `public/markdown/guides/` at runtime        |
-| Markdown manifest     | `apps/docs/public/markdown/manifest.json`        | Slugs eligible for `.md` negotiation              |
+| What                  | Monorepo path                                    | Public URL (prod)                          |
+| --------------------- | ------------------------------------------------ | ------------------------------------------ |
+| `llms.txt` route      | `apps/www/app/llms.txt/route.ts`                 | `https://supabase.com/llms.txt`            |
+| `llms-full.txt` route | `apps/www/app/llms-full.txt/route.ts`            | `https://supabase.com/llms-full.txt`       |
+| Guide proxy           | `apps/docs/proxy.ts`                             | Negotiates markdown, rewrites to guides-md |
+| WWW proxy             | `apps/www/proxy.ts`                              | Product-page markdown negotiation          |
+| Negotiation logic     | `packages/common/markdown-negotiation.ts`        | Shared by both proxy files                 |
+| Guides markdown API   | `apps/docs/app/api/guides-md/[...slug]/route.ts` | Reads `public/markdown/guides/` at runtime |
+| Markdown manifest     | `apps/docs/public/markdown/manifest.json`        | Slugs eligible for `.md` negotiation       |
 
 ## Build outputs → serving paths
 
@@ -80,9 +80,6 @@ flowchart TB
 | `/docs/api/graphql` (`searchDocs`)       | `apps/docs` | Vector search over embedded doc sections — see [`llm-agent-parity.md`](./llm-agent-parity.md) |
 | `/docs/reference/<sdk>/<section>` (bots) | `apps/docs` | `isbot()` → `app/api/crawlers/route.ts` (simplified HTML, not markdown)                       |
 
-Homepage alternate link points agents at the full dump:
-`https://supabase.com/llms-full.txt` (`apps/docs/app/page.tsx`).
-
 ## Audience routing (humans vs agents vs crawlers)
 
 Every guide exists in two forms from the same MDX source:
@@ -98,27 +95,26 @@ checks `public/markdown/manifest.json` before serving markdown.
 
 ```mermaid
 flowchart TD
-  req[Guide request] --> mdSuffix{URL ends in .md?}
-  mdSuffix -->|yes| markdown[Serve markdown]
-  mdSuffix -->|no| agentUA{Live-fetch agent UA?}
-  agentUA -->|yes| markdown
-  agentUA -->|no| accept{Accept prefers markdown?}
-  accept -->|yes| markdown
-  accept -->|no| html[Serve HTML page]
-  markdown --> rewrite["Rewrite to /api/guides-md/..."]
+  req[Guide request] --> variant{Manifest contains slug?}
+  variant -->|no| pass[Pass negotiation]
+  variant -->|yes| mdSuffix{URL ends in .md?}
+  mdSuffix -->|yes| rewrite["Rewrite to /api/guides-md/..."]
+  mdSuffix -->|no| accept{Accept decision}
+  accept -->|markdown| rewrite
+  accept -->|pass| html[Serve HTML page]
+  accept -->|not-acceptable| reject[406 Not Acceptable]
   rewrite --> file["Read public/markdown/guides/..."]
 ```
 
 ### Who gets what
 
-| Audience                                 | Typical request                                                                  | Format   | Notes                                                                                |
-| ---------------------------------------- | -------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ |
-| **Human (browser)**                      | `/docs/guides/.../nextjs`                                                        | HTML     | Default — no special headers                                                         |
-| **Live-fetch agent**                     | Same URL with `Claude-User`, `ChatGPT-User`, `PerplexityBot`, or `Claude-Web` UA | Markdown | Auto-negotiated even without `.md` suffix                                            |
-| **Live-fetch agent**                     | `/docs/guides/.../nextjs.md` or `Accept: text/markdown`                          | Markdown | Explicit request                                                                     |
-| **SEO bot** (Googlebot)                  | Guide URL                                                                        | HTML     | Same page humans see; `isbot()` markdown rewrite applies only to **reference** pages |
-| **Training crawler** (GPTBot, ClaudeBot) | Guide URL                                                                        | HTML     | Allowed by `robots.txt` but **not** given alternate markdown — avoids cloaking       |
-| **Bulk ingest**                          | `/llms-full.txt`, `/docs/docs.tar.gz`                                            | Markdown | Reads prebuilt `public/markdown/` files                                              |
+| Audience                                 | Typical request                                         | Format   | Notes                                                                           |
+| ---------------------------------------- | ------------------------------------------------------- | -------- | ------------------------------------------------------------------------------- |
+| **Human (browser)**                      | `/docs/guides/.../nextjs`                               | HTML     | Default — no special headers                                                    |
+| **Live-fetch agent**                     | `/docs/guides/.../nextjs.md` or `Accept: text/markdown` | Markdown | Explicit request; no User-Agent negotiation                                     |
+| **SEO bot** (Googlebot)                  | Guide URL                                               | HTML     | Default without an explicit markdown request; reference bot routing is separate |
+| **Training crawler** (GPTBot, ClaudeBot) | Guide URL                                               | HTML     | Default without an explicit markdown request; governed by `robots.txt`          |
+| **Bulk ingest**                          | `/llms-full.txt`, `/docs/docs.tar.gz`                   | Markdown | Reads prebuilt `public/markdown/` files                                         |
 
 Humans see interactive UI (copy buttons, styled panels). Agents and bulk
 tools read the pre-generated `.md` transcript — not the live HTML DOM.
@@ -131,23 +127,26 @@ Agents that don't know a specific URL can start from:
 - `/llms-full.txt` — concatenated guides + reference + product overviews
 - `rel="alternate" type="text/markdown"` on each guide page
   (`GuidesMdx.utils.tsx` → `${BASE_PATH}${pathname}.md`)
-- Docs homepage alternate → `https://supabase.com/llms-full.txt`
+- The docs root layout's HTML discovery directive (`LLMS_TXT_DIRECTIVE_HTML`)
+  links to `https://supabase.com/docs/llms.txt`.
 
 ## Content negotiation
 
 Shared logic lives in `packages/common/markdown-negotiation.ts`, used by
 both `apps/docs/proxy.ts` and `apps/www/proxy.ts`.
 
-Markdown is served when:
+For routes with a markdown variant, markdown is served when:
 
-- The URL ends in `.md`
-- `Accept: text/markdown` wins over HTML (q-value comparison)
-- The user-agent matches **live-fetch agents**: `Claude-User`,
-  `Claude-Web`, `ChatGPT-User`, `PerplexityBot`
+- The URL ends in `.md`.
+- The Accept header favors markdown over HTML, or ties with an explicit
+  markdown or `text/*` media range and nonzero quality.
 
-Training crawlers (`GPTBot`, `ClaudeBot`, etc.) are **not** given
-alternate markdown — they are governed by `robots.txt` to avoid
-cloaking penalties.
+No Accept header or a bare `*/*` defaults to HTML. An Accept header
+rejecting both representations returns 406. There is deliberately no
+User-Agent detection for markdown negotiation (#47770), because
+UA-dependent responses are unsafe on UA-blind CDN caches. Crawler
+access is governed separately by `robots.txt`, and reference-page bot
+routing is independent of markdown negotiation.
 
 On guides, negotiated requests rewrite to `/api/guides-md/<slug>`.
 Each guide page advertises its markdown alternate in metadata via
