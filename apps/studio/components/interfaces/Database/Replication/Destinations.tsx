@@ -480,13 +480,14 @@ export const Destinations = () => {
                     </TableCell>
                   </TableRow>
 
-                  {sortedDestinations.map(({ cluster, destination }) => (
+                  {sortedDestinations.map(({ cluster, destination, lifecycleState }) => (
                     <DestinationRow
                       key={`${cluster.clusterId ?? 'default'}:${destination.id}`}
                       destinationId={destination.id}
                       clusterId={cluster.clusterId}
                       pipelineRegion={cluster.regionName}
                       pipelineRegionCode={cluster.regionCode}
+                      lifecycleState={lifecycleState}
                     />
                   ))}
 
