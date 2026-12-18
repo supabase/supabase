@@ -8,13 +8,32 @@ import { Route } from '@/routes/integrations/vercel/$slug/deploy-button/new-proj
 import { mswServer } from '@/tests/lib/msw'
 import { renderRoute } from '@/tests/lib/route-render'
 
-vi.mock('@/components/interfaces/ProjectCreation/ProjectCreationForm', () => ({
-  ProjectCreationForm: ({ onCreateSuccess }: { onCreateSuccess: (ref: string) => void }) => (
-    <button tabIndex={0} onClick={() => onCreateSuccess('project-ref')}>
-      Create project
-    </button>
-  ),
-}))
+vi.mock('@/components/interfaces/ProjectCreation/ProjectCreationForm', async () => {
+  const { useQueryClient } = await import('@tanstack/react-query')
+  const { integrationKeys } = await import('@/data/integrations/keys')
+
+  return {
+    ProjectCreationForm: ({ onCreateSuccess }: { onCreateSuccess: (ref: string) => void }) => {
+      const queryClient = useQueryClient()
+      return (
+        <>
+          <button tabIndex={0} onClick={() => onCreateSuccess('project-ref')}>
+            Create project
+          </button>
+          <button
+            tabIndex={0}
+            onClick={() => {
+              void queryClient.invalidateQueries({ queryKey: integrationKeys.integrationsList() })
+              onCreateSuccess('project-ref')
+            }}
+          >
+            Create project and refetch integrations
+          </button>
+        </>
+      )
+    },
+  }
+})
 
 const ROUTE_ID = '/integrations/vercel/$slug/deploy-button/new-project'
 const VERCEL_INTEGRATION = {
@@ -140,4 +159,58 @@ test('shows an error instead of the project form when currentProjectId is missin
     await screen.findByText('Vercel project ID is missing from the request.', { exact: false })
   ).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Create project' })).not.toBeInTheDocument()
+})
+
+test('shows a recoverable error when the Vercel integration disappears after project creation', async () => {
+  const user = userEvent.setup()
+  let integrationsRequests = 0
+  let connectionRequests = 0
+
+  mswServer.use(
+    http.get(`${API_URL}/platform/integrations`, () => {
+      integrationsRequests += 1
+      // Drop the Vercel integration on the refetch triggered by project creation only
+      return HttpResponse.json(
+        integrationsRequests === 2 ? [GITHUB_INTEGRATION] : [VERCEL_INTEGRATION]
+      )
+    }),
+    http.get(`${API_URL}/platform/integrations/vercel/projects/:id`, () =>
+      HttpResponse.json({ projects: [] })
+    ),
+    http.get(`${API_URL}/platform/projects/:ref/settings`, () =>
+      HttpResponse.json({ service_api_keys: [] })
+    ),
+    http.post(`${API_URL}/platform/integrations/vercel/connections`, () => {
+      connectionRequests += 1
+      return HttpResponse.json({})
+    })
+  )
+
+  await renderRoute(Route, {
+    routeId: ROUTE_ID,
+    url: '/integrations/vercel/acme/deploy-button/new-project?currentProjectId=vercel-project-id',
+  })
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Create project and refetch integrations' })
+  )
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Unable to connect to Vercel')
+  expect(alert).toHaveTextContent('Vercel integration not found for this organization.')
+  expect(screen.getByRole('link', { name: 'Open project' })).toHaveAttribute(
+    'href',
+    '/project/project-ref'
+  )
+  expect(screen.queryByText('Waiting for your project to be ready')).not.toBeInTheDocument()
+
+  mswServer.use(
+    http.get(`${API_URL}/platform/projects/:ref/settings`, () =>
+      HttpResponse.json({ service_api_keys: [{ tags: 'anon' }] })
+    )
+  )
+  await user.click(screen.getByRole('button', { name: 'Retry connection' }))
+
+  expect(await screen.findByText('Project connected')).toBeInTheDocument()
+  expect(connectionRequests).toBe(1)
 })

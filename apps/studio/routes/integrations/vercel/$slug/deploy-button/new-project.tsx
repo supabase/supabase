@@ -49,6 +49,7 @@ function VercelIntegration() {
     isPending: isLoadingIntegrations,
     isError: isIntegrationsError,
     error: integrationsError,
+    refetch: refetchIntegrations,
   } = useIntegrationsQuery()
   const organizationIntegration = integrationData?.find(
     (x) => x.organization.slug === slug && x.integration.name === 'Vercel'
@@ -190,6 +191,18 @@ function VercelIntegration() {
           projectRef={newProjectRef}
           message={projectSettingsError?.message ?? 'Unable to check whether the project is ready.'}
           onRetry={() => void refetchProjectSettings()}
+        />
+      )
+    }
+
+    // An integrations refetch can drop the Vercel entry after the project was created, which would
+    // otherwise leave connectProject silently waiting forever
+    if (organizationIntegration === undefined && !isConnectionComplete) {
+      return (
+        <VercelConnectionError
+          projectRef={newProjectRef}
+          message="Vercel integration not found for this organization."
+          onRetry={() => void refetchIntegrations()}
         />
       )
     }
