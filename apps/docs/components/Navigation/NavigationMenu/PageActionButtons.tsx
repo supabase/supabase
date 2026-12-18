@@ -208,7 +208,7 @@ const MarkdownActions = ({ pageUrl, markdownPath, markdownUrl }: MarkdownActions
       id: 'copy-page',
       verb: 'Copy',
       icon: Copy,
-      title: 'Copy page',
+      title: 'Copy Markdown',
       onRun: handleCopyPage,
     },
     {
