@@ -5,6 +5,7 @@ Supabase is 100% remote.
 Aaron Brooks
 Aaron Byrne
 Aaron Johnson
+Adam FitzGerald
 Adam Howard
 Adam Mohammed
 Adam Mokan
@@ -87,6 +88,7 @@ Chris Martin
 Chris Opland
 Chris Stockton
 Christian Funkhouser
+Christian Gonzalez
 Christian Melchior
 Claudiu Dragalina-Paraipan
 Clayton Kast
@@ -94,6 +96,7 @@ Colin Goodheart-Smithe
 Colum Ferry
 Connor Davis
 Craig Cannon
+Daisy Chaffee
 Dane Harrigan
 Daniel Bergqvist
 Daniel Chapman
@@ -129,6 +132,7 @@ Eduardo Gurgel
 Eleftheria Trivyzaki
 Eliot Daigneault-Mestre
 Eliot Whalan
+Emily Chang
 Emmett Folger
 Erfi Anugrah
 Eric Kharitonashvili
@@ -377,6 +381,7 @@ Shane Adams
 Shardul Borhade
 Shaun Newman
 Shreekar Shetty
+Silas Sao
 Simon Tomlinson
 Sreyas Udayavarman
 Stephanie Jackson (stejacks)
@@ -410,6 +415,7 @@ Tom McAtee
 Tomás Pozo
 Tomás Torgal
 Tomohiro Mitani
+Topher Fox
 Tyler Fontaine
 Tyler Hillery
 Tyler Shukert
@@ -420,10 +426,12 @@ Warda Bibi
 Warwick Mitchell
 Wen Bo Xie
 Wendie Cheung
+Yann Bolliger
 Yann Braga
 Yara Lacerda
 Yorvi Arias
 Yuliya Marinova
+Yvan Sraka
 Zach Marinov
 Zoë Braddock
 Zsolt Pazmandy

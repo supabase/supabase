@@ -21,6 +21,7 @@ import { isBoolColumn } from './utils/types'
 import type { Filter, SavedState } from '@/components/grid/types'
 import { Entity, isTableLike } from '@/data/table-editor/table-editor-types'
 import { BASE_PATH } from '@/lib/constants'
+import { parseSearch } from '@/lib/router-search-params'
 import { eventMatchesAnyShortcut } from '@/state/shortcuts/matchEvent'
 import { tableEditorRegistry } from '@/state/shortcuts/registry/table-editor'
 
@@ -238,10 +239,13 @@ export function getTableIdFromPath(path: string) {
   return path.split(/[?#]/)[0].match(/\/editor\/(\d+)\/?$/)?.[1]
 }
 
+const toParamArray = (value: string | string[] | undefined) =>
+  value === undefined ? [] : Array.isArray(value) ? value : [value]
+
 function getLatestParams() {
-  const queryParams = new URLSearchParams(window.location.search)
-  const sort = queryParams.getAll('sort')
-  const filter = queryParams.getAll('filter')
+  const parsedSearch = parseSearch(window.location.search)
+  const sort = toParamArray(parsedSearch.sort)
+  const filter = toParamArray(parsedSearch.filter)
   const tableId = getTableIdFromPath(window.location.pathname)
   return { tableId, sort, filter }
 }

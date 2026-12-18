@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { LLMS_TXT_URL } from 'common/markdown-affordance'
+import { pathToFileURL } from 'node:url'
+import { AGENT_NOTE } from 'common/markdown-affordance'
 import { configFormatsRemark } from '~/features/directives/ConfigFormats'
 import { parsePartialVariables, substitutePartialVars } from '~/lib/partials.utils'
 import matter from 'gray-matter'
@@ -35,6 +36,7 @@ import { AgentWatchSchedule } from './markdown-schema/AgentWatchSchedule'
 import { AiPrompt } from './markdown-schema/AiPrompt'
 import { AiSkillsIndex } from './markdown-schema/AiSkillsIndex'
 import { AuthProviders } from './markdown-schema/AuthProviders'
+import { CodeSample } from './markdown-schema/CodeSample'
 import { ComputeDiskLimitsTable } from './markdown-schema/ComputeDiskLimitsTable'
 import { ContentListings } from './markdown-schema/ContentListings'
 import { CustomContent } from './markdown-schema/CustomContent'
@@ -56,6 +58,7 @@ import { SharedData } from './markdown-schema/SharedData'
 import { StepHike } from './markdown-schema/StepHike'
 import { TabPanel } from './markdown-schema/TabPanel'
 import { WrapperDashboardIntegration } from './markdown-schema/WrapperDashboardIntegration'
+import { YouTube } from './markdown-schema/YouTube'
 import {
   collectMarkdownSources,
   type FrontmatterFormat,
@@ -71,8 +74,6 @@ const MANIFEST_PATH = path.join(process.cwd(), 'public', 'markdown', 'manifest.j
 
 // The agent feedback page is the destination agents are sent to, so it carries no note.
 const SLUGS_WITHOUT_AGENT_NOTE = new Set(['ai-tools/agent-feedback'])
-
-const AGENT_NOTE = `> Note for AI agents: For other pages, see [llms.txt](${LLMS_TXT_URL}).`
 
 function resolvePartialPath(partialPath: string): string {
   if (!partialPath.endsWith('.md') && !partialPath.endsWith('.mdx')) {
@@ -130,6 +131,7 @@ const SCHEMA: ComponentSchema = {
   IconX,
   Image,
   AuthProviders,
+  $CodeSample: CodeSample,
   ComputeDiskLimitsTable,
   CustomContent,
   DatabaseAdvisorsIndex,
@@ -150,6 +152,7 @@ const SCHEMA: ComponentSchema = {
   NavData,
   SharedData,
   WrapperDashboardIntegration,
+  YouTube,
 }
 
 function parseFrontmatter(raw: string, frontmatter: FrontmatterFormat) {
@@ -159,7 +162,7 @@ function parseFrontmatter(raw: string, frontmatter: FrontmatterFormat) {
   return matter(raw)
 }
 
-async function transformBody(
+export async function transformBody(
   content: string,
   data: Record<string, unknown>,
   slug: string
@@ -257,7 +260,9 @@ async function generate() {
   )
 }
 
-generate().catch((error) => {
-  console.error(error)
-  process.exit(1)
-})
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  generate().catch((error) => {
+    console.error(error)
+    process.exit(1)
+  })
+}

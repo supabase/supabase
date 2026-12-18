@@ -13,7 +13,7 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { useNetworkRestrictionsReviewMutation } from '@/data/network-restrictions/network-restrictions-review-mutation'
 import { useGrant } from '@/lib/grants'
 
-type RestrictionLists = { ipv4: string[]; ipv6: string[] }
+type RestrictionLists = { ipv4: readonly string[]; ipv6: readonly string[] }
 
 interface NetworkRestrictionsReviewProps {
   projectRef: string
@@ -23,7 +23,7 @@ interface NetworkRestrictionsReviewProps {
   disabledReason?: string
 }
 
-const hasRestrictionIssue = (entries: string[]) =>
+const hasRestrictionIssue = (entries: readonly string[]) =>
   getRestrictionIssues(entries).some((issue) => issue !== undefined)
 
 export const NetworkRestrictionsReview = ({

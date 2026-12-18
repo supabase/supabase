@@ -34,16 +34,18 @@ export const SignInOptions = ({
 
   return (
     <>
-      {Array.isArray(customProviders) &&
-        customProviders.map((providerName: string) => (
-          <SignInWithCustom key={providerName} providerName={providerName} />
+      <div className="flex flex-col gap-y-3.5">
+        {Array.isArray(customProviders) &&
+          customProviders.map((providerName: string) => (
+            <SignInWithCustom key={providerName} providerName={providerName} />
+          ))}
+
+        {providers.map((provider) => (
+          <SignInWithExternalProvider key={provider.id} provider={provider} />
         ))}
 
-      {providers.map((provider) => (
-        <SignInWithExternalProvider key={provider.id} provider={provider} />
-      ))}
-
-      {signInWithSsoEnabled && <SignInWithSSOButton />}
+        {signInWithSsoEnabled && <SignInWithSSOButton />}
+      </div>
 
       {showOrDivider && (
         <div className="relative">
