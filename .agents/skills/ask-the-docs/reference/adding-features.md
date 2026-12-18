@@ -40,7 +40,7 @@ building parallel ones.
 | Reusable content blocks                     | `<$Partial path="..." />` and `content/_partials/`                                                          |
 | Headings / typography                       | `<Heading>` from `MdxBase.shared.tsx`; prose / `not-prose` classes                                          |
 | Visual primitives (cards, panels, callouts) | `ui-patterns/GlassPanel`, `ui-patterns/IconPanel`, `ui/Admonition`, etc.                                    |
-| Internal vs external link logic             | `withDocsBasePath` / `addBaseUrlPrefix` in `lib/internal-links.ts`                                          |
+| Internal vs external link logic             | `withDocsBasePath` / `addBaseUrlPrefix` in `internals/internal-links.ts`                                    |
 | Telemetry                                   | `useSendTelemetryEvent` + `packages/common/telemetry-constants.ts`                                          |
 | Validation / schemas                        | `zod` schemas under `apps/docs/lib/`                                                                        |
 | Code samples in MDX                         | `$CodeSample` directive                                                                                     |
