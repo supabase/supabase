@@ -146,6 +146,20 @@ test.each([
   }
 )
 
+test('sends no captcha failure when the sign-up API rejects for another reason', async () => {
+  const events = recordTelemetry()
+  mockSignUp({ status: 422, message: 'User already registered' })
+  captcha.execute.mockResolvedValue({ response: 'token', key: 'key' })
+  customRender(<SignUpForm />)
+
+  await submitSignUp()
+
+  await waitFor(() => expect(signUpRequests).toHaveBeenCalledOnce())
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Sign up' })).toBeEnabled())
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(captchaEvents(events).map((event) => event.action)).toEqual(['sign_up_captcha_completed'])
+})
+
 test('reports challengeShown per run, not per page load', async () => {
   const events = recordTelemetry()
   mockSignUp({ status: 400 })
