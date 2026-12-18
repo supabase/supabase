@@ -13,8 +13,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { createTestRouter, customRender, customRenderHook } from './custom-render'
-import { useUpdateSearch } from '@/hooks/misc/useUpdateSearch'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { searchString } from '@/lib/search-params'
+
+const { useSetQueryStates } = createQueryHooks()
 
 const DemoSearchSchema = z.object({
   next: searchString(),
@@ -27,17 +29,17 @@ const demoMiddlewares = [
 ]
 
 describe('customRender / customRenderHook router support', () => {
-  it('supports synchronous useSearch and useUpdateSearch with raw Zod Standard Schema and middlewares', async () => {
+  it('supports synchronous search reads and writes with raw Zod Standard Schema and middlewares', async () => {
     function SearchProbe() {
       const search = useSearch({ strict: false })
-      const updateSearch = useUpdateSearch()
+      const setAccount = useSetQueryStates(['access_app', 'buyer_id'])
       return (
         <>
           <output aria-label="search">{JSON.stringify(search)}</output>
           <button
             type="button"
             tabIndex={0}
-            onClick={() => void updateSearch({ access_app: 'app-3', buyer_id: 'buyer-1' })}
+            onClick={() => void setAccount({ access_app: 'app-3', buyer_id: 'buyer-1' })}
           >
             Update
           </button>
@@ -45,7 +47,7 @@ describe('customRender / customRenderHook router support', () => {
             type="button"
             tabIndex={0}
             onClick={() =>
-              void updateSearch({ access_app: 'default-app', buyer_id: 'default-buyer' })
+              void setAccount({ access_app: 'default-app', buyer_id: 'default-buyer' })
             }
           >
             Reset
@@ -146,14 +148,14 @@ describe('customRender / customRenderHook router support', () => {
     const { result, router } = customRenderHook(
       () => ({
         search: useSearch({ strict: false }),
-        updateSearch: useUpdateSearch(),
+        setAccount: useSetQueryStates(['access_app']),
       }),
       { initialUrl: '/project/abc/editor/99?next=public' }
     )
 
     expect(result.current.search).toEqual({ next: 'public' })
 
-    await act(() => result.current.updateSearch({ access_app: 'definition' }))
+    await act(() => result.current.setAccount({ access_app: 'definition' }))
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/project/abc/editor/99')

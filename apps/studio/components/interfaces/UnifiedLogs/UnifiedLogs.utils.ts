@@ -3,12 +3,16 @@ import { createSerializer } from 'nuqs'
 import { cn } from 'ui'
 
 import {
+  BIGQUERY_LOG_TYPES,
+  USER_ATTRIBUTABLE_LOG_TYPES,
+  DEFAULT_LOG_TYPES,
   LOG_TYPE_TO_SOURCE,
   LOG_TYPES,
   LOG_TYPES_LABELS,
   SEARCH_PARAMS_PARSER,
 } from './UnifiedLogs.constants'
 import {
+  isLogsFilterColumnValue,
   isLogsFilterGroupValue,
   type LogsFilter,
   logsFiltersToUrlParams,
@@ -38,6 +42,51 @@ export function getComputeLogsAvailability({
     preserveComputeFilter: isPlatform && (!flagsReady || computeEnabled),
     readyToSyncFilters: !isPlatform || flagsReady,
   }
+}
+
+/**
+ * Log types that the unified logs query reads for the current `log_type` column filter,
+ * limited to `availableLogTypes`. Mirrors the source selection in `buildBaseWhere`: with no
+ * `log_type` filter the query falls back to a pipeline, user, or default source set, so the
+ * Log Type checkboxes show those sources as checked instead of showing nothing checked.
+ */
+export function getLogTypeSelection({
+  filterValue,
+  availableLogTypes,
+  hasPipelineFilter = false,
+  hasUserFilter = false,
+  useOtel = true,
+  scoped = false,
+}: {
+  filterValue: unknown
+  availableLogTypes: string[]
+  hasPipelineFilter?: boolean
+  scoped?: boolean
+  useOtel?: boolean
+  hasUserFilter?: boolean
+}) {
+  const filter = isLogsFilterColumnValue(filterValue) ? filterValue : undefined
+  const eligible = availableLogTypes.filter(
+    (type) =>
+      (useOtel || BIGQUERY_LOG_TYPES.includes(type)) &&
+      (!hasPipelineFilter || type === 'pipelines') &&
+      (!useOtel || !hasUserFilter || USER_ATTRIBUTABLE_LOG_TYPES.some((source) => source === type))
+  )
+  const checked = eligible.filter((type) => {
+    if (!filter?.values.length) {
+      return (
+        scoped ||
+        hasPipelineFilter ||
+        (useOtel && hasUserFilter) ||
+        DEFAULT_LOG_TYPES.some((source) => source === type)
+      )
+    }
+    if (filter.operator === '<>') {
+      return !filter.values.includes(type) && (scoped || type !== 'edge function runtime')
+    }
+    return filter.values.includes(type)
+  })
+  return { eligible, checked }
 }
 
 export function getLogTypeVisibility(
@@ -81,7 +130,8 @@ export const serializeUnifiedLogsSearchParams = createSerializer(SEARCH_PARAMS_P
 
 export function toQuerySearchParams(
   search: Partial<SearchParamsType>,
-  scope?: UnifiedLogsScope
+  scope?: UnifiedLogsScope,
+  visibility?: Partial<Record<UnifiedLogType, boolean>>
 ): QuerySearchParamsType {
   const query: Partial<QuerySearchParamsType> = Object.fromEntries(
     Object.entries(search).filter(([, value]) => value !== null && value !== undefined)
@@ -90,6 +140,9 @@ export function toQuerySearchParams(
   const result = querySearchParamsSchema.safeParse(query)
   if (!result.success) {
     throw new Error('Invalid unified logs search parameters', { cause: result.error })
+  }
+  if (visibility && result.data.filter) {
+    result.data.filter = gateLogTypeFilters(result.data.filter, visibility) ?? undefined
   }
   return result.data
 }

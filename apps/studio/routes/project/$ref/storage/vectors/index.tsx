@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { VectorBucket as VectorBucketIcon } from 'icons'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -20,7 +20,7 @@ export const Route = createFileRoute('/project/$ref/storage/vectors/')({
 })
 
 function StorageVectorsPage() {
-  const { ref: projectRef } = useParams()
+  const { ref: projectRef } = Route.useParams()
   const isVectorBucketsEnabled = useIsVectorBucketsEnabled({ projectRef })
   const { isLoading: isLoadingStorageConfig } = useProjectStorageConfigQuery({ projectRef })
 

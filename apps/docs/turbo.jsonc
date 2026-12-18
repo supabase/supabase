@@ -71,6 +71,7 @@
       "dependsOn": ["build:federated-content", "codegen:examples"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/common/markdown-affordance.ts",
         { "mode": "jit", "globs": ["content/guides/**", "features/docs/generated/**"] },
       ],
       "env": [
