@@ -247,7 +247,7 @@ def semantic_search(query, top_k=5):
         {
             'id': result.key,
             'title': result.metadata.get('title') if result.metadata else None,
-            'similarity': 1 - result.distance if result.distance else 0,  # Convert distance to similarity (0-1)
+            'similarity': 1 - result.distance if result.distance is not None else 0,  # Convert distance to similarity (0-1)
             'metadata': result.metadata
         }
         for result in results.vectors
@@ -798,7 +798,7 @@ def recommend_products(user_embedding, top_k=5):
             'id': result.metadata.get('product_id') if result.metadata else None,
             'name': result.metadata.get('name') if result.metadata else None,
             'price': result.metadata.get('price') if result.metadata else None,
-            'similarity': 1 - result.distance if result.distance else 0
+            'similarity': 1 - result.distance if result.distance is not None else 0
         }
         for result in results.vectors
     ]
