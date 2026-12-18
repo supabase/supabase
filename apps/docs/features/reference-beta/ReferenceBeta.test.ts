@@ -11,6 +11,7 @@ import {
   getDefinitions,
   getLibrary,
   getLibrarySlugs,
+  getNeighborLinks,
   getReferenceBetaStaticParams,
   groupByCategory,
   parameterLabels,
@@ -338,5 +339,28 @@ describe('schema', () => {
         `${file} is stale: run \`pnpm run reference-beta:schema\` and \`pnpm format\``
       ).toEqual(JSON.parse(expected))
     }
+  })
+})
+
+describe('getNeighborLinks', () => {
+  const menu = {
+    title: 'Server',
+    url: '/server',
+    items: [
+      { name: 'Introduction', url: '/server' },
+      { name: 'Auth', items: [{ name: 'ident', url: '/server/ident' }] },
+      {
+        name: 'Middleware',
+        items: [{ name: 'Postgres', items: [{ name: 'PostgresApi', url: '/server/postgres' }] }],
+      },
+    ],
+  }
+
+  it('follows the sidebar order across categories, from the introduction to the last page', () => {
+    expect(getNeighborLinks({ menu, url: '/server/ident' })).toMatchObject({
+      previous: { url: '/server' },
+      next: { url: '/server/postgres' },
+    })
+    expect(getNeighborLinks({ menu, url: '/server/postgres' }).next).toBeUndefined()
   })
 })
