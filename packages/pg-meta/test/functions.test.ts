@@ -60,12 +60,17 @@ withTestDatabase('list functions', async ({ executeQuery }) => {
     AS $function$select $1 + $2;$function$
     ",
       "config_params": null,
+      "cost": 100,
       "definition": "select $1 + $2;",
+      "estimated_rows": 0,
       "id": Any<Number>,
       "identity_argument_types": "integer, integer",
+      "is_leakproof": false,
       "is_set_returning_function": false,
+      "is_strict": true,
       "language": "sql",
       "name": "add",
+      "parallel": "UNSAFE",
       "return_type": "integer",
       "return_type_id": 23,
       "return_type_relation_id": null,
@@ -173,12 +178,17 @@ withTestDatabase('retrieve, create, update, delete', async ({ executeQuery }) =>
           "role": "postgres",
           "search_path": "hooks, auth",
         },
+        "cost": 100,
         "definition": "select a + b",
+        "estimated_rows": 0,
         "id": Any<Number>,
         "identity_argument_types": "a smallint, b smallint",
+        "is_leakproof": false,
         "is_set_returning_function": false,
+        "is_strict": false,
         "language": "sql",
         "name": "test_func",
+        "parallel": "UNSAFE",
         "return_type": "integer",
         "return_type_id": 23,
         "return_type_relation_id": null,
@@ -236,12 +246,17 @@ withTestDatabase('retrieve, create, update, delete', async ({ executeQuery }) =>
           "role": "postgres",
           "search_path": "hooks, auth",
         },
+        "cost": 100,
         "definition": "select b - a",
+        "estimated_rows": 0,
         "id": Any<Number>,
         "identity_argument_types": "a smallint, b smallint",
+        "is_leakproof": false,
         "is_set_returning_function": false,
+        "is_strict": false,
         "language": "sql",
         "name": "test_func_renamed",
+        "parallel": "UNSAFE",
         "return_type": "integer",
         "return_type_id": 23,
         "return_type_relation_id": null,
@@ -262,6 +277,45 @@ withTestDatabase('retrieve, create, update, delete', async ({ executeQuery }) =>
   const result = await executeQuery(verifyRemoveSql)
   expect(result).toHaveLength(0)
 })
+
+withTestDatabase(
+  'update keeps strict, parallel, cost, leakproof and rows',
+  async ({ executeQuery }) => {
+    await executeQuery(`
+      create function public.f_attrs() returns setof integer
+      language sql strict parallel safe cost 5 rows 10
+      as $$ select 1 $$;
+    `)
+    const attrs = async () =>
+      (
+        await executeQuery(
+          `select proisstrict, proparallel, procost, proleakproof, prorows from pg_proc where proname = 'f_attrs';`
+        )
+      )[0]
+
+    const { sql: retrieveSql, zod: retrieveZod } = pgMeta.functions.retrieve({
+      name: 'f_attrs',
+      schema: 'public',
+      args: [],
+    })
+    const res = retrieveZod.parse((await executeQuery(retrieveSql))[0])!
+    expect(res.is_strict).toBe(true)
+    expect(res.parallel).toBe('SAFE')
+    expect(res.cost).toBe(5)
+    expect(res.estimated_rows).toBe(10)
+
+    const { sql: updateSql } = pgMeta.functions.update(asSavedFunction(res), {
+      definition: 'select 2',
+    })
+    await executeQuery(updateSql)
+
+    const a = await attrs()
+    expect(a.proisstrict).toBe(true)
+    expect(a.proparallel).toBe('s')
+    expect(a.procost).toBe(5)
+    expect(a.prorows).toBe(10)
+  }
+)
 
 withTestDatabase('retrieve set-returning function', async ({ executeQuery }) => {
   // Retrieve function
@@ -292,14 +346,19 @@ withTestDatabase('retrieve set-returning function', async ({ executeQuery }) => 
     $function$
     ",
       "config_params": null,
+      "cost": 100,
       "definition": "
       select * from public.users;
     ",
+      "estimated_rows": 1000,
       "id": Any<Number>,
       "identity_argument_types": "",
+      "is_leakproof": false,
       "is_set_returning_function": true,
+      "is_strict": false,
       "language": "sql",
       "name": "function_returning_set_of_rows",
+      "parallel": "UNSAFE",
       "return_type": "SETOF users",
       "return_type_id": Any<Number>,
       "return_type_relation_id": Any<Number>,
