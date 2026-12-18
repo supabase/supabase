@@ -78,6 +78,12 @@ Use `bg-card` for the panel and `bg-muted` for an inset. The inset is translucen
 
 <ComponentPreview name="color-usage-surface-studio" padded={false} showDottedGrid={false} />
 
+#### Surface scale
+
+Each surface sits inside the one before it. `bg-surface-75` and `bg-surface-100` use the same color. `bg-surface-200` and `bg-surface-400` are translucent, so their color depends on the surface behind them.
+
+<ComponentPreview name="color-usage-surface-stack" padded={false} showDottedGrid={false} />
+
 #### Data grid and frame space
 
 Data grids use an alternative background color for empty space to add depth to the layout.
