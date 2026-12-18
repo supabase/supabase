@@ -35,6 +35,7 @@ import {
   useCreateLogDrainMutation,
 } from '@/data/log-drains/create-log-drain-mutation'
 import { LogDrainData, useLogDrainsQuery } from '@/data/log-drains/log-drains-query'
+import { useTestUnsavedLogDrainMutation } from '@/data/log-drains/test-unsaved-log-drain-mutation'
 import { useUpdateLogDrainMutation } from '@/data/log-drains/update-log-drain-mutation'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
@@ -95,6 +96,18 @@ function LogDrainsSettings() {
     },
   })
 
+  const { mutate: testUnsavedLogDrain, isPending: isTestingLogDrain } =
+    useTestUnsavedLogDrainMutation({
+      onSuccess: (result) => {
+        if (result['connected?']) {
+          toast.success('Log drain connection test succeeded')
+          return
+        }
+        const reason = result.reason ? `: ${result.reason}` : ''
+        toast.error(`Log drain connection test failed${reason}`)
+      },
+    })
+
   const isLoading = createLoading || updateLoading
 
   function handleUpdateClick(drain: LogDrainData) {
@@ -136,6 +149,10 @@ function LogDrainsSettings() {
           onSaveClick={(type) => {
             track('log_drain_save_button_clicked', { destination: type })
           }}
+          onTestConnection={({ name: _name, description: _description, type, ...config }) => {
+            testUnsavedLogDrain({ projectRef: ref, type, config })
+          }}
+          isTesting={isTestingLogDrain}
           onSubmit={({ name, description, type, ...values }) => {
             const logDrainValues = {
               name,
