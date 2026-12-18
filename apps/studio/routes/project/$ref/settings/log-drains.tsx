@@ -27,6 +27,7 @@ import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { LogDrainDestinationSheetForm } from '@/components/interfaces/LogDrains/LogDrainDestinationSheetForm'
 import { LogDrains } from '@/components/interfaces/LogDrains/LogDrains'
 import { LogDrainType } from '@/components/interfaces/LogDrains/LogDrains.constants'
+import { pickEditedConfig } from '@/components/interfaces/LogDrains/LogDrains.utils'
 import { useEnabledLogDrainTypes } from '@/components/interfaces/LogDrains/useEnabledLogDrainTypes'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { Shortcut } from '@/components/ui/Shortcut'
@@ -154,11 +155,13 @@ function LogDrainsSettings() {
           }}
           isTesting={isTestingLogDrain}
           onSubmit={({ name, description, type, ...values }) => {
+            const config =
+              mode === 'update' ? pickEditedConfig(values, selectedLogDrain?.config) : values
             const logDrainValues = {
               name,
               description: description || '',
               type,
-              config: values as any, // TODO: fix generated API types from backend
+              config: config as any, // TODO: fix generated API types from backend
               id: selectedLogDrain?.id,
               projectRef: ref,
               token: selectedLogDrain?.token,
