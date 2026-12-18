@@ -402,9 +402,8 @@ export const formatFunctionBodyToFiles = ({
             return file
           }
 
-          // prepend "/" to turn relative paths to absolute
-          file.name = relative('/' + base_path, '/' + file.name)
-          return file
+          // The ZIP downloader still needs the original paths from the query cache.
+          return { ...file, name: relative('/' + base_path, '/' + file.name) }
         } catch (e) {
           console.error(e)
           // return unmodified file
