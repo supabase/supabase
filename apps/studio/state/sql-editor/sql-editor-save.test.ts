@@ -1,6 +1,7 @@
 import { untrustedSql } from '@supabase/pg-meta'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { statusOnDiscard, statusOnEdit } from './sql-editor-lifecycle'
 import { createSaveMechanism, type SaveMechanismStore } from './sql-editor-save'
 import type { StateSnippet } from './types'
 import type { SnippetFolder } from '@/data/content/sql-folders-query'
@@ -482,7 +483,7 @@ describe('save mechanism — overlapping saves', () => {
   })
 
   it.each(['closed', 'reopened'])(
-    'ignores a failed save after discard with the tab %s',
+    'silently rolls back a failed favorite after discard with the tab %s',
     async (tab) => {
       const storeSnippet = makeStateSnippet({ status: 'saved', favorite: true })
       const t = setup({ snippets: { 'snippet-1': storeSnippet } })
@@ -495,13 +496,44 @@ describe('save mechanism — overlapping saves', () => {
       })
       storeSnippet.snippet = { ...storeSnippet.snippet, name: 'Generated title' }
       storeSnippet.snippet.content = undefined
-      storeSnippet.snippet.status = 'saved'
+      storeSnippet.snippet.status = statusOnDiscard(storeSnippet.snippet.status)
       if (tab === 'reopened') storeSnippet.snippet.content = makeStateSnippet().snippet.content
       pending[0].reject(new Error('boom'))
       await saving
 
-      expect(storeSnippet.snippet).toMatchObject({ status: 'saved', favorite: true })
+      expect(storeSnippet.snippet).toMatchObject({ status: 'saved', favorite: false })
       expect(t.notify.error).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each([
+    { edited: false, expected: 'saved' },
+    { edited: true, expected: 'unsaved' },
+  ])(
+    'keeps a reopened snippet $expected when the discarded save succeeds',
+    async ({ edited, expected }) => {
+      const storeSnippet = makeStateSnippet({ status: 'saved', favorite: true })
+      const t = setup({ snippets: { 'snippet-1': storeSnippet } })
+      const pending = deferredUpserts(t)
+      const { snippet } = storeSnippet
+      snippet.content!.unchecked_sql = untrustedSql('select 2')
+
+      const saving = t.mechanism.saveFavorite({
+        id: 'snippet-1',
+        projectRef: 'ref',
+        previousFavorite: false,
+      })
+      snippet.content = undefined
+      snippet.status = statusOnDiscard(snippet.status)
+      snippet.content = makeStateSnippet().snippet.content
+      if (edited) {
+        snippet.content!.unchecked_sql = untrustedSql('select 3')
+        snippet.status = statusOnEdit(snippet.status)
+      }
+      pending[0].resolve()
+      await saving
+
+      expect(storeSnippet.snippet.status).toBe(expected)
     }
   )
 

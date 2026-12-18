@@ -106,7 +106,7 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
 
   type PersistResult =
     | { status: 'skipped' | 'success' }
-    | { status: 'error'; error: unknown; isCurrent: boolean }
+    | { status: 'error'; error: unknown; isLatest: boolean; isCurrent: boolean }
 
   // The most recent save started for each snippet. Only it may settle the snippet's status, so an
   // older request that finishes late can't overwrite a newer request's outcome. An older request
@@ -139,26 +139,24 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     snippet.status = statusOnSaveStart(snippet.status)
     try {
       await upsertContent({ projectRef, payload })
-      if (isLatest()) {
+      settle((live) => {
+        // Discard ends the save. Reopening can load older SQL or start a new edit.
+        if (!isLatest() || !isSaving(live.status)) return statusOnPersisted(live.status)
+
         // A generated title can arrive during the save without changing the SQL.
-        // Compare every persisted field unless the user discarded the content.
-        settle((live) =>
-          !isLoadedSnippet(live) || isEqual(buildPayload(live, id), payload)
-            ? statusOnSaveSuccess()
-            : statusOnEdit(statusOnSaveSuccess())
-        )
-      } else {
-        settle((live) => statusOnPersisted(live.status))
-      }
+        return !isLoadedSnippet(live) || isEqual(buildPayload(live, id), payload)
+          ? statusOnSaveSuccess()
+          : statusOnEdit(statusOnSaveSuccess())
+      })
       snippetsWithFailureNotified.delete(id)
       return { status: 'success' }
     } catch (error) {
       const live = state.snippets[id]?.snippet
-      // Discard ends the save even if the tab reopens and reloads content before rejection.
+      const latest = isLatest()
       const isCurrent =
-        isLatest() && live !== undefined && isLoadedSnippet(live) && isSaving(live.status)
+        latest && live !== undefined && isLoadedSnippet(live) && isSaving(live.status)
       if (isCurrent) live.status = statusOnSaveError(live.status)
-      return { status: 'error', error, isCurrent }
+      return { status: 'error', error, isLatest: latest, isCurrent }
     } finally {
       if (isLatest()) latestSaves.delete(id)
     }
@@ -211,14 +209,17 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     const result = await persistSnippet(id, projectRef)
     if (result.status === 'success') {
       await invalidate(projectRef)
-    } else if (result.status === 'error' && result.isCurrent) {
+    } else if (result.status === 'error' && result.isLatest) {
       const storeSnippet = state.snippets[id]
-      if (!storeSnippet || !isLoadedSnippet(storeSnippet.snippet)) return
+      if (!storeSnippet) return
 
+      // Discard clears the content but leaves the optimistic favorite in the store.
       storeSnippet.snippet = { ...storeSnippet.snippet, favorite: previousFavorite }
-      notify.error(
-        `Failed to update favorite: ${getErrorMessage(result.error) ?? GENERIC_ERROR_MESSAGE}`
-      )
+      if (result.isCurrent) {
+        notify.error(
+          `Failed to update favorite: ${getErrorMessage(result.error) ?? GENERIC_ERROR_MESSAGE}`
+        )
+      }
     }
   }
 
