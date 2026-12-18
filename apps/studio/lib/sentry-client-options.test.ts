@@ -559,6 +559,21 @@ describe('which errors Studio sends to Sentry', () => {
     })
   })
 
+  it('keeps a long error_code readable but still scrubs a malformed one', () => {
+    const attributes = (error_code: string) =>
+      beforeSendMetric({
+        name: 'support.prefilled_landing',
+        type: 'counter',
+        value: 1,
+        attributes: { error_code },
+      })?.attributes
+
+    expect(attributes('oauth_provider_not_supported')).toEqual({
+      error_code: 'oauth_provider_not_supported',
+    })
+    expect(attributes('jane.doe@example.com')).toEqual({ error_code: undefined })
+  })
+
   it('drops errors from outside the app', async () => {
     expect(await beforeSend({ type: undefined, tags: { third_party_code: true } }, {})).toBeNull()
   })
