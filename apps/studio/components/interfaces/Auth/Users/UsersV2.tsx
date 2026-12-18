@@ -915,6 +915,7 @@ export const UsersV2 = () => {
           filterKeywords={filterKeywords}
           selectedProviders={selectedProviders}
           specificFilterColumn={specificFilterColumn}
+          improvedSearchEnabled={improvedSearchEnabled}
         />
       </div>
 
