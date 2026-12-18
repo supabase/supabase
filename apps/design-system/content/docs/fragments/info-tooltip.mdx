@@ -3,8 +3,8 @@ title: Info Tooltip
 description: InfoTooltip provides a tooltip with an information icon.
 component: true
 links:
-  doc: https://www.radix-ui.com/docs/primitives/components/avatar
-  api: https://www.radix-ui.com/docs/primitives/components/avatar#api-reference
+  doc: https://www.radix-ui.com/docs/primitives/components/tooltip
+  api: https://www.radix-ui.com/docs/primitives/components/tooltip#api-reference
 source:
   radix: true
   shadcn: true
@@ -15,9 +15,14 @@ source:
 ## Usage
 
 ```tsx
-import { InfoTooltip } from 'ui'
+import { TooltipProvider } from 'ui'
+import { InfoTooltip } from 'ui-patterns/info-tooltip'
 ```
 
 ```tsx
-<InfoTooltip side="top">This is the tooltip content</InfoTooltip>
+<TooltipProvider>
+  <InfoTooltip label="About file size" side="bottom">
+    Size before compression
+  </InfoTooltip>
+</TooltipProvider>
 ```

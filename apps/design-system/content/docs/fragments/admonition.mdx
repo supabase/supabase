@@ -37,14 +37,14 @@ import { Admonition } from 'ui-patterns/Admonition'
 
 ### Buttons
 
-Style the color of the button based upon the _context_ of the Admonition, not its inherited `type`. For example, the below `warning` Admonition has an encouraged action, so its button has `type="default"`. The `destructive` Admonition has a button that is destructive, so the button has `type="danger"`.
+Choose the button `variant` based on what the action does. The warning example uses the default button variant. The delete action uses `variant="danger"`.
 
 <ComponentPreview
   name="admonition-button"
   className="[&_.preview>[data-orientation=vertical]]:sm:max-w-[70%]"
 />
 
-Only ever use the `primary` (green) button `type` on a `default` Admonition. Even then—given that Admonition is an isolated callout—the `primary` button `type` should rarely be used.
+Use `variant="primary"` sparingly and only on an Admonition with `type="default"`.
 
 ### Split button with dropdown
 
