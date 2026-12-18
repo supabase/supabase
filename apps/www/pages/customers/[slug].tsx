@@ -79,6 +79,7 @@ function CaseStudyPage(props: any) {
     meta_title,
     misc,
     name,
+    partner_logo,
     slug,
     stats,
     title,
@@ -168,26 +169,55 @@ function CaseStudyPage(props: any) {
                     <div className="col-span-12 lg:col-span-4 lg:block xl:col-span-4">
                       <div className="space-y-8 lg:sticky lg:top-24 lg:mb-24">
                         {/* Logo */}
-                        <div className="relative h-16 w-32 lg:mt-5">
-                          <Image
-                            fill
-                            src={logo}
-                            alt={`${title} logo`}
-                            priority
-                            placeholder="blur"
-                            blurDataURL="/images/blur.png"
-                            draggable={false}
-                            className="
-                              bg-no-repeat
-                              object-left
-                              object-contain
-                              m-0
+                        <div className="flex items-center gap-4 lg:mt-5">
+                          <div className="relative h-16 w-32 shrink-0">
+                            <Image
+                              fill
+                              src={logo}
+                              alt={`${title} logo`}
+                              sizes="128px"
+                              priority
+                              placeholder="blur"
+                              blurDataURL="/images/blur.png"
+                              draggable={false}
+                              className="
+                                bg-no-repeat
+                                object-left
+                                object-contain
+                                m-0
 
-                              in-data-[theme*=dark]:brightness-200
-                              in-data-[theme*=dark]:contrast-0
-                              in-data-[theme*=dark]:filter
-                            "
-                          />
+                                in-data-[theme*=dark]:brightness-200
+                                in-data-[theme*=dark]:contrast-0
+                                in-data-[theme*=dark]:filter
+                              "
+                            />
+                          </div>
+                          {partner_logo && (
+                            <>
+                              <span className="text-foreground-lighter" aria-hidden>
+                                ×
+                              </span>
+                              <div className="relative h-16 w-20 shrink-0">
+                                <Image
+                                  fill
+                                  src={partner_logo}
+                                  alt="Expo logo"
+                                  sizes="80px"
+                                  draggable={false}
+                                  className="
+                                    bg-no-repeat
+                                    object-left
+                                    object-contain
+                                    m-0
+
+                                    in-data-[theme*=dark]:brightness-200
+                                    in-data-[theme*=dark]:contrast-0
+                                    in-data-[theme*=dark]:filter
+                                  "
+                                />
+                              </div>
+                            </>
+                          )}
                         </div>
 
                         <div className="flex flex-col space-y-2">
