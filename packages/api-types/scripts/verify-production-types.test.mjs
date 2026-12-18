@@ -153,6 +153,17 @@ test('rejects malformed OpenAPI responses', async () => {
   await rejectsFetch(respondWith('{"status":"ok"}'))
 })
 
+test('accepts OpenAPI 3.1 and rejects unsupported versions before generation', async () => {
+  const spec = { openapi: '3.1.0' }
+  assert.deepEqual(
+    await run(fetchOpenApiSpecifications([specifications[0]]), respondWith(JSON.stringify(spec))),
+    [{ name: 'api-v1', spec }]
+  )
+  for (const openapi of ['bogus', '2.0', '3.2.0']) {
+    await rejectsFetch(respondWith(JSON.stringify({ openapi })))
+  }
+})
+
 test('rejects failed OpenAPI requests', () =>
   rejectsFetch(
     httpClient((request) =>

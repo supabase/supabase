@@ -333,6 +333,23 @@ test('keeps path parameters separate from operation overrides', () => {
 })
 
 for (const ref of ['#/components/schemas/Box/$defs/Value', '#/$defs/Value']) {
+  test(`preserves nullable allOf definitions referenced through ${ref}`, () => {
+    const output = generateOpenApiTypesSource({
+      components: {
+        schemas: {
+          Box: {
+            $id: 'https://example.com/box',
+            $defs: { Value: { type: 'string' } },
+            allOf: [{ $ref: ref }],
+            nullable: true,
+          },
+        },
+      },
+    })
+    const value = output.match(/export type Box = ([\w$]+) \| null/)?.[1]
+    assert.ok(output.includes(`export type ${value} = string`))
+  })
+
   test(`preserves component definitions referenced through ${ref}`, () => {
     const output = generateOpenApiTypesSource({
       components: {
@@ -427,4 +444,99 @@ test('keeps parameter-local definitions in scope when building parameter groups'
   const id = output.match(/export type FindQuery = \{ readonly "id"\?: ([\w$]+) \}/)?.[1]
   assert.ok(output.includes(`export type ${id} = number`))
   assert.match(output, /export type Id = boolean/)
+})
+
+test('renders structured constants and mixed enums as readonly objects and exact tuples', () => {
+  const output = generateOpenApiTypesSource({
+    components: {
+      schemas: {
+        Flag: { type: 'object', const: { enabled: true } },
+        EmptyObject: { const: {} },
+        Pair: { const: ['first', { count: 2 }] },
+        EmptyArray: { const: [] },
+        Choice: { enum: [{ contains: false }, 'off'] },
+        Maybe: { const: { example: 'keep', nullable: false }, nullable: true },
+      },
+    },
+  })
+
+  assert.match(output, /export type Flag = \{ readonly "enabled": true \}/)
+  assert.match(output, /export type EmptyObject = \{ readonly \[x: string\]: never \}/)
+  assert.match(output, /export type Pair = readonly \["first", \{ readonly "count": 2 \}\]/)
+  assert.match(output, /export type EmptyArray = readonly \[\]/)
+  assert.match(output, /export type Choice = \{ readonly "contains": false \} \| "off"/)
+  assert.match(
+    output,
+    /export type Maybe = \{ readonly "example": "keep", readonly "nullable": false \} \| null/
+  )
+})
+
+test('intersects a structured enum with sibling constraints from local definitions', () => {
+  const output = generateOpenApiTypesSource({
+    components: {
+      schemas: {
+        Flag: {
+          $defs: { Disabled: { type: 'object', properties: { enabled: { const: false } } } },
+          $ref: '#/$defs/Disabled',
+          enum: [{ enabled: true }, { enabled: false }],
+        },
+      },
+    },
+  })
+
+  assert.match(output, /export type Flag = \{ readonly "enabled": false \}\n/)
+})
+
+test('ignores contains constraints while keeping a property named contains and its item type', () => {
+  const output = generateOpenApiTypesSource({
+    components: {
+      schemas: {
+        Group: {
+          type: 'object',
+          properties: {
+            contains: {
+              type: 'array',
+              items: { type: 'number' },
+              contains: { const: 1 },
+              minContains: 1,
+              maxContains: 2,
+            },
+          },
+        },
+      },
+    },
+  })
+
+  assert.match(
+    output,
+    /export type Group = \{ readonly "contains"\?: globalThis\.ReadonlyArray<number> \}/
+  )
+})
+
+test('emits inline and reusable webhook path items, including keyword names', () => {
+  const output = generateOpenApiTypesSource({
+    openapi: '3.1.0',
+    webhooks: {
+      example: {
+        post: {
+          operationId: 'onEvent',
+          requestBody: { required: true, ...json({ type: 'string' }) },
+          responses: { 204: {} },
+        },
+      },
+      nullable: { $ref: '#/components/pathItems/Event' },
+    },
+    components: {
+      pathItems: { Event: { post: { operationId: 'onChange', responses: { 200: {} } } } },
+    },
+  })
+
+  assert.match(
+    output,
+    /export interface webhooks \{\s*example: \{[\s\S]*?post: operations\["onEvent"\]/
+  )
+  assert.match(output, /nullable: components\["pathItems"\]\["Event"\]/)
+  assert.match(output, /post: operations\["onChange"\]/)
+  assert.match(output, /export interface operations \{\s*onEvent: \{[\s\S]*?onChange: \{/)
+  assert.match(output, /export type OnEventRequestApplicationJson = string/)
 })

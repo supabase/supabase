@@ -44,19 +44,24 @@ const withoutJson = (node) => {
 }
 
 const NULL_SCHEMA = { type: 'null' }
-// Keyed by names rather than keywords, so their keys are kept and only their values converted.
-const NAMED_MAPS = new Set([
+const SCHEMA_MAPS = new Set([
   'properties',
   'patternProperties',
   'dependentSchemas',
   '$defs',
   'definitions',
+])
+// Keyed by names rather than keywords, so their keys are kept and only their values converted.
+const NAMED_MAPS = new Set([
+  ...SCHEMA_MAPS,
   'schemas',
   'parameters',
   'requestBodies',
   'responses',
   'headers',
   'pathItems',
+  'paths',
+  'webhooks',
 ])
 // Hold JSON literal values rather than schemas, so their contents must not be rewritten.
 const LITERAL_KEYS = new Set(['const', 'enum', 'default'])
@@ -65,13 +70,22 @@ const EXCLUSIVE_BOUNDS = [
   ['maximum', 'exclusiveMaximum'],
 ]
 
+// Moving a resource's ID or definitions inside a combinator would break existing pointers.
+function wrapSchema({ $id, $defs, ...branch }, wrap) {
+  return {
+    ...($id !== undefined ? { $id } : {}),
+    ...($defs !== undefined ? { $defs } : {}),
+    ...wrap(branch),
+  }
+}
+
 // Adds `null` to a schema the way OpenAPI 3.0's `nullable: true` intends.
 function withNull(schema) {
   const { type, anyOf, oneOf, allOf, $ref, enum: values } = schema
   // Combinators, $ref, and const constrain the whole value, so wrap the full non-null schema
   // rather than widening `type` alone (which leaves sibling constraints rejecting `null`).
   if (anyOf || oneOf || allOf?.length || $ref || 'const' in schema)
-    return { anyOf: [schema, NULL_SCHEMA] }
+    return wrapSchema(schema, (branch) => ({ anyOf: [branch, NULL_SCHEMA] }))
   // An enum rejects `null` unless it lists it, whatever `type` allows.
   if (values && !values.includes(null)) return withNull({ ...schema, enum: [...values, null] })
   if (Predicate.isString(type)) return { ...schema, type: [type, 'null'] }
@@ -163,10 +177,75 @@ function scopeDefinitions(schema, name) {
   return scoped
 }
 
+// Effect only imports primitive literals. A closed tuple also needs minItems because
+// prefixItems alone permits every shorter prefix of the literal.
+function literalSchema(value) {
+  if (Array.isArray(value)) {
+    return {
+      type: 'array',
+      prefixItems: value.map(literalSchema),
+      minItems: value.length,
+      items: false,
+    }
+  }
+  if (!Predicate.isObject(value)) return { const: value }
+  const required = Object.keys(value)
+  if (!required.length) return { type: 'object', additionalProperties: false }
+  return {
+    type: 'object',
+    properties: Record.map(value, literalSchema),
+    required,
+    additionalProperties: false,
+  }
+}
+
+const SCHEMA_ARRAYS = new Set(['allOf', 'anyOf', 'oneOf', 'prefixItems'])
+const SUBSCHEMAS = new Set([
+  'items',
+  'additionalProperties',
+  'propertyNames',
+  'unevaluatedProperties',
+  'unevaluatedItems',
+  'not',
+  'if',
+  'then',
+  'else',
+  'contentSchema',
+])
+
+const isStructuredLiteral = (value) => Array.isArray(value) || Predicate.isObject(value)
+
+function lowerForEffect(schema) {
+  if (!Predicate.isObject(schema)) return schema
+  // TypeScript cannot enforce contains counts. Only visit schema positions so these names
+  // remain intact in property maps, annotations, and literal values.
+  const { contains: _contains, minContains: _min, maxContains: _max, ...rest } = schema
+  const out = Record.map(rest, (value, key) => {
+    if (SCHEMA_MAPS.has(key)) return Record.map(value, lowerForEffect)
+    if (SCHEMA_ARRAYS.has(key)) return value.map(lowerForEffect)
+    if (SUBSCHEMAS.has(key)) return lowerForEffect(value)
+    return value
+  })
+  const constraints = []
+  if (isStructuredLiteral(out.const)) {
+    constraints.push(literalSchema(out.const))
+    delete out.const
+  }
+  if (out.enum?.some(isStructuredLiteral)) {
+    constraints.push({ anyOf: out.enum.map(literalSchema) })
+    delete out.enum
+  }
+  if (!constraints.length) return out
+  return wrapSchema(out, (siblings) => {
+    if (Object.keys(siblings).length) constraints.unshift(siblings)
+    return constraints.length === 1 ? constraints[0] : { allOf: constraints }
+  })
+}
+
 function convertSchema(schema) {
   // Effect's OpenAPI importer expects an object and would turn false into {}.
   if (typeof schema === 'boolean') return schema
-  const doc = JsonSchema.fromSchemaOpenApi3_1(schema)
+  const doc = JsonSchema.fromSchemaOpenApi3_1(lowerForEffect(schema))
   if (Object.keys(doc.definitions).length === 0) return doc.schema
   return { ...doc.schema, $defs: doc.definitions }
 }
@@ -346,9 +425,12 @@ export function generateOpenApiTypesSource(openApiSpec) {
     return [['parameters', parameterGroups(identifier(path), pathParameters)], ...methods]
   }
 
-  const paths = sortedEntries(spec.paths)
-    .filter(([, item]) => Predicate.isObject(item))
-    .map(([path, item]) => [propertyKey(path), entryType('pathItems', item, path, pathItemType)])
+  const pathItems = (items) =>
+    sortedEntries(items)
+      .filter(([, item]) => Predicate.isObject(item))
+      .map(([name, item]) => [propertyKey(name), entryType('pathItems', item, name, pathItemType)])
+  const paths = pathItems(spec.paths)
+  const webhooks = pathItems(spec.webhooks)
 
   // Collect inline schemas from reusable components before Codegen allocates names.
   const componentMap = (kind, build) => {
@@ -398,7 +480,7 @@ export function generateOpenApiTypesSource(openApiSpec) {
 
   module.add(code`export interface paths ${object(paths)}
 
-export type webhooks = Record<string, never>
+${webhooks.length ? code`export interface webhooks ${object(webhooks)}` : 'export type webhooks = Record<string, never>'}
 
 export interface components ${object(componentTypes)}
 
