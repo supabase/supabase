@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { CalculatedColumn, RenderCellProps } from 'react-data-grid'
 
 import { DefaultValue } from '../components/common/DefaultValue'
@@ -14,6 +15,10 @@ import { BooleanFormatter } from '../components/formatter/BooleanFormatter'
 import { DefaultFormatter } from '../components/formatter/DefaultFormatter'
 import { ForeignKeyFormatter } from '../components/formatter/ForeignKeyFormatter'
 import { JsonFormatter } from '../components/formatter/JsonFormatter'
+import {
+  SensitiveColumnFormatter,
+  SensitiveForeignKeyFormatter,
+} from '../components/formatter/SensitiveColumnFormatter'
 import { AddColumn } from '../components/grid/AddColumn'
 import { ColumnHeader } from '../components/grid/ColumnHeader'
 import { SelectColumn } from '../components/grid/SelectColumn'
@@ -39,6 +44,7 @@ import {
   isTimeColumn,
 } from './types'
 import { COLUMN_MIN_WIDTH } from '@/components/grid/constants'
+import { isSensitiveComment } from '@/lib/sensitive-column-comment'
 
 export const ESTIMATED_CHARACTER_PIXEL_WIDTH = 9
 
@@ -53,6 +59,7 @@ export function getGridColumns(
     onExpandTextEditor: (column: string, row: SupaRow) => void
   }
 ): any[] {
+  const hasSensitiveColumns = table.columns.some((column) => isSensitiveComment(column.comment))
   const columns = table.columns.map((x, idx) => {
     const columnType = getColumnType(x)
     const columnDefaultWidth = getColumnDefaultWidth(x)
@@ -95,6 +102,7 @@ export function getGridColumns(
         : undefined,
       renderCell: getCellRenderer(x, columnType, {
         tableId: options?.tableId,
+        hasSensitiveColumns,
       }),
 
       // [Next 18 Refactor] Double check if this is correct
@@ -193,10 +201,10 @@ function getCellEditor(
 }
 
 function withPendingAddPlaceholders(
-  Formatter: React.ComponentType<RenderCellProps<SupaRow, unknown>>,
+  renderFormattedCell: (props: RenderCellProps<SupaRow, unknown>) => ReactNode,
   columnDef: SupaColumn
 ) {
-  return function PendingAwareFormatter(props: RenderCellProps<SupaRow, unknown>) {
+  return function renderPendingAwareCell(props: RenderCellProps<SupaRow, unknown>) {
     const value = props.row[props.column.key]
 
     if (isPendingAddRow(props.row) && (value === undefined || value === null || value === '')) {
@@ -208,45 +216,44 @@ function withPendingAddPlaceholders(
       }
     }
 
-    return <Formatter {...props} />
+    return renderFormattedCell(props)
   }
 }
 
 function getCellRenderer(
   columnDef: SupaColumn,
   columnType: ColumnType,
-  metadata: { tableId?: number }
+  { tableId, hasSensitiveColumns }: { tableId?: number; hasSensitiveColumns: boolean }
 ) {
-  let formatter: React.ComponentType<RenderCellProps<SupaRow, unknown>>
-
-  switch (columnType) {
-    case 'boolean': {
-      formatter = BooleanFormatter
-      break
-    }
-    case 'foreign_key': {
-      if (!columnDef.isUpdatable) {
-        formatter = DefaultFormatter
-      } else {
-        formatter = (p: any) => <ForeignKeyFormatter {...p} tableId={metadata.tableId} />
-      }
-      break
-    }
-    case 'binary': {
-      formatter = BinaryFormatter
-      break
-    }
-    case 'json': {
-      formatter = JsonFormatter
-      break
-    }
-    default: {
-      formatter = DefaultFormatter
-    }
+  if (columnType === 'foreign_key' && columnDef.isUpdatable) {
+    return withPendingAddPlaceholders(
+      hasSensitiveColumns
+        ? (props) => <SensitiveForeignKeyFormatter {...props} tableId={tableId} />
+        : (props) => <ForeignKeyFormatter {...props} tableId={tableId} isMasked={false} />,
+      columnDef
+    )
   }
 
-  // Wrap all formatters to handle pending add row placeholders
-  return withPendingAddPlaceholders(formatter, columnDef)
+  let Formatter = DefaultFormatter
+
+  switch (columnType) {
+    case 'boolean':
+      Formatter = BooleanFormatter
+      break
+    case 'binary':
+      Formatter = BinaryFormatter
+      break
+    case 'json':
+      Formatter = JsonFormatter
+      break
+  }
+
+  return withPendingAddPlaceholders(
+    isSensitiveComment(columnDef.comment)
+      ? (props) => <SensitiveColumnFormatter {...props} Formatter={Formatter} />
+      : (props) => <Formatter {...props} isMasked={false} />,
+    columnDef
+  )
 }
 
 export function getColumnType(columnDef: SupaColumn): ColumnType {
