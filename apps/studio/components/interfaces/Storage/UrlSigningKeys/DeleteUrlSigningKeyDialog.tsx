@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { TextConfirmModal } from '@/components/ui/TextConfirmModalWrapper'
 import { useUrlSigningKeyDeleteMutation } from '@/data/storage/url-signing-key-delete-mutation'
 import type { UrlSigningKey } from '@/data/storage/url-signing-keys-query'
+import { useLatest } from '@/hooks/misc/useLatest'
 import { useTrack } from '@/lib/telemetry/track'
 
 interface DeleteUrlSigningKeyDialogProps {
@@ -17,29 +18,32 @@ export const DeleteUrlSigningKeyDialog = ({
   onClose,
 }: DeleteUrlSigningKeyDialogProps) => {
   const track = useTrack()
+  const selectedKeyRef = useLatest(selectedKey)
 
-  const { mutate: deleteKey, isPending } = useUrlSigningKeyDeleteMutation({
-    onSuccess: () => {
+  const {
+    mutate: deleteKey,
+    isPending,
+    variables,
+  } = useUrlSigningKeyDeleteMutation({
+    onSuccess: (_data, deletedKey) => {
       track('storage_url_signing_key_removed')
       toast.success('URL signing key deleted')
-      onClose()
+      // The dialog can be dismissed while the request is in flight, and the parent may have opened
+      // another dialog since. Only close if this one is still showing the key that was deleted.
+      if (selectedKeyRef.current?.kid === deletedKey.kid) onClose()
     },
   })
 
   return (
     <TextConfirmModal
       visible={!!selectedKey}
-      loading={isPending}
+      loading={isPending && variables?.kid === selectedKey?.kid}
       variant="destructive"
       title="Delete URL signing key"
       confirmString={selectedKey?.kid ?? ''}
       confirmPlaceholder="Type the key ID to confirm"
       confirmLabel="Delete key"
-      // Dismissing mid-request would let the success handler below close whichever dialog is open
-      // by the time the response arrives.
-      onCancel={() => {
-        if (!isPending) onClose()
-      }}
+      onCancel={onClose}
       onConfirm={() => {
         if (selectedKey) deleteKey({ projectRef, kid: selectedKey.kid })
       }}

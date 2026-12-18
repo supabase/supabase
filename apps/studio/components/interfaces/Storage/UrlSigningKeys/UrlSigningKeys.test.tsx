@@ -260,7 +260,7 @@ describe('UrlSigningKeys', () => {
     expect(deleted).toEqual(['revoked-key'])
   })
 
-  test('keeps the delete dialog open while the request is in flight', async () => {
+  test('lets the delete dialog be dismissed mid-request without closing a newer dialog', async () => {
     mockKeys([ACTIVE, REVOKED])
     let respond: () => void = () => {}
     let requested = false
@@ -285,13 +285,17 @@ describe('UrlSigningKeys', () => {
       'revoked-key'
     )
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete key' }))
-
     await waitFor(() => expect(requested).toBe(true))
+
     await userEvent.keyboard('{Escape}')
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create standby key' }))
+    expect(await screen.findByText('Create standby key', { selector: 'h2' })).toBeInTheDocument()
 
     respond()
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(mockTrack).toHaveBeenCalledWith('storage_url_signing_key_removed'))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
   test('does not offer to delete standby keys', async () => {
