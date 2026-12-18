@@ -254,7 +254,7 @@ export function hasBlockingIssues(issues: PotentialIssues, force: boolean): bool
  * flows so the lookup isn't duplicated.
  */
 export function resolveConnectionString(
-  databases: Database[] | undefined,
+  databases: readonly Database[] | undefined,
   selectedDatabaseId: string | undefined
 ): string | undefined {
   return (

@@ -69,7 +69,10 @@ export function useSupportForm(
     const prefilledSubject = params.subject.trim().slice(0, 100)
     if (prefilledSubject) {
       Sentry.metrics.count('support.prefilled_landing', 1, {
-        attributes: { subject: prefilledSubject },
+        attributes: {
+          subject: prefilledSubject,
+          ...(params.errorCode ? { error_code: params.errorCode } : {}),
+        },
       })
     }
 

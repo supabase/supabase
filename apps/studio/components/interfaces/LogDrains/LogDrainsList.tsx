@@ -37,7 +37,7 @@ export function LogDrainsList({
   onDeleteDrain,
   onTestDrain,
 }: {
-  logDrains: LogDrainData[] | undefined
+  logDrains: readonly LogDrainData[] | undefined
   isLoading: boolean
   isError: boolean
   error: StudioError | null

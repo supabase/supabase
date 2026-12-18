@@ -4,7 +4,7 @@ import type { components } from 'api-types'
 import { get, handleError } from '@/data/fetchers'
 import { organizationKeys } from '@/data/organizations/keys'
 import type { StudioError } from '@/lib/errors/studio-errors'
-import { EMPTY_ARR } from '@/lib/void'
+import { arrayOrEmpty } from '@/lib/void'
 import { UseCustomQueryOptions } from '@/types'
 
 export type FeatureKey =
@@ -36,7 +36,7 @@ export async function getEntitlements(
 
   return {
     ...data,
-    entitlements: Array.isArray(data?.entitlements) ? data.entitlements : EMPTY_ARR,
+    entitlements: arrayOrEmpty(data?.entitlements),
   }
 }
 
