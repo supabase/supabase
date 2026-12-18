@@ -12,25 +12,27 @@ The `gamelift` edge function and the Lambda also need a hosted Supabase project 
 
 ## Project setup
 
-The edge function and the migration are in the [edge functions examples](../edge-functions/supabase/functions/gamelift/README.md):
+The edge function and the migration are in the [`supabase` folder of the game backend example](../supabase/functions/gamelift/README.md):
 
-- `../edge-functions/supabase/functions/gamelift/`: the `gamelift` function
-- `../edge-functions/supabase/functions/_shared/`: the helpers it imports (`helper.ts`, `validation-helper.ts`, `db-error.ts` and `gamelift/`)
-- `../edge-functions/supabase/migrations/20261207120000_gamelift.sql`: the `gamelift` schema
+- `../supabase/functions/gamelift/`: the `gamelift` function
+- `../supabase/functions/_shared/`: the helpers it imports (`helper.ts`, `validation-helper.ts`, `db-error.ts` and `gamelift/`)
+- `../supabase/migrations/20261207120000_gamelift.sql`: the `gamelift` schema
 
-Deploy from `examples/edge-functions`, or copy those files into your own project with the same layout. Link the project once:
+Deploy from `examples/game-backend`, or copy those files into your own project with the same layout. Link the project once:
 
 ```bash
-cd ../edge-functions
+cd ..
 supabase link --project-ref <project-ref>
 ```
 
-`withSupabase` checks the user's JWT itself, so the gateway shouldn't. Add this to `supabase/config.toml`:
+`withSupabase` checks the user's JWT itself, so the gateway shouldn't. `supabase/config.toml` already turns gateway JWT verification off for the function:
 
 ```toml
 [functions.gamelift]
 verify_jwt = false
 ```
+
+If you copy the function into your own project, add this to that project's `supabase/config.toml`.
 
 ## Database
 

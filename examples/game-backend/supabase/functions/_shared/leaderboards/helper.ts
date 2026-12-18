@@ -1,4 +1,4 @@
-import { withSupabase, type SupabaseContext } from 'npm:@supabase/server@^1'
+import { type SupabaseContext } from 'npm:@supabase/server@^1'
 
 import { dbErrorResponse } from '../db-error.ts'
 import { json } from '../helper.ts'

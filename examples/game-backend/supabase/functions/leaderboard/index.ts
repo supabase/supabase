@@ -48,7 +48,6 @@ app.patch('/config/:configId', async (c) => {
 
 // submit scores to multiple leaderboards
 app.post('/submit', async (c) => {
-  const deviceId = c.req.param('deviceId')
   const body = await readJson(c.req.raw)
   return submitScore(c.env.ctx, body)
 })

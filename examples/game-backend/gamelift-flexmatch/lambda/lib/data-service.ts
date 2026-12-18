@@ -4,12 +4,9 @@ import type { match } from './db-models.js'
 import type {
   AcceptMatchCompletedDetail,
   AcceptMatchDetail,
-  EventBridgeMessage,
   GameLiftDataService,
-  GameLiftEvent,
   MatchmakingCancelledDetail,
   MatchmakingDetail,
-  MatchmakingEvent,
   MatchmakingFailedDetail,
   MatchmakingSearchingDetail,
   MatchmakingSucceededDetail,

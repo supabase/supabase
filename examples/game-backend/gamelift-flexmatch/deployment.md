@@ -2,7 +2,7 @@
 
 How to deploy the AWS side of GameLift matchmaking: the event pipeline, the IAM roles and buckets, the game server build, the fleet and FlexMatch, and the `gamelift-events` Lambda.
 
-Run every command from `examples/gamelift-flexmatch` in a Bash shell (Git Bash on Windows).
+Run every command from `examples/game-backend/gamelift-flexmatch` in a Bash shell (Git Bash on Windows).
 
 The following examples use the region **eu-west-1** and there exists a profile named `supabase_admin`. This profile has sufficient privileges to deploy gamelift and lambdas.
 

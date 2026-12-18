@@ -26,7 +26,7 @@ Every route needs a signed-in user's access token (`Authorization: Bearer <acces
 
 ## Run locally
 
-From `examples/edge-functions`:
+From `examples/game-backend`:
 
 ```bash
 supabase start                      # applies the migrations in supabase/migrations

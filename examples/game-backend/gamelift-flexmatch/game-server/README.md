@@ -88,7 +88,7 @@ sudo chmod +x /local/game/gameserver/fakegame
 
 ### Package the Linux build
 
-Run from `examples/gamelift-flexmatch` in Git Bash. This stages only the Linux files and zips them with Windows' `tar.exe`:
+Run from `examples/game-backend/gamelift-flexmatch` in Git Bash. This stages only the Linux files and zips them with Windows' `tar.exe`:
 
 ```bash
 STAGE=$(mktemp -d)

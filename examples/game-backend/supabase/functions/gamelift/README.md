@@ -8,7 +8,7 @@ One Edge Function built with [Hono](https://hono.dev), with auth from [`@supabas
 
 1. `GET /locations` lists the AWS locations the client can ping.
 2. The client measures its latency to each location and sends them to `POST /match`. The function calls `StartMatchmaking` and stores the ticket.
-3. FlexMatch sends status changes to EventBridge. A queue and a Lambda function ([`examples/gamelift-flexmatch`](../../../../gamelift-flexmatch/README.md)) update `gamelift.match` with each change.
+3. FlexMatch sends status changes to EventBridge. A queue and a Lambda function ([`examples/game-backend/gamelift-flexmatch`](../../../gamelift-flexmatch/README.md)) update `gamelift.match` with each change.
 4. A trigger on `gamelift.match` broadcasts each change on the private Realtime channel `match_ticket:<ticket_id>`, so the client can listen instead of polling.
 5. `GET /match/{ticketId}` returns the stored match, after refreshing its status from GameLift.
 
@@ -49,11 +49,11 @@ The function needs AWS credentials allowed to call `gamelift:StartMatchmaking` o
 | `AWS_SECRET_ACCESS_KEY` | Its secret key                                                       |
 | `AWS_REGION`            | The region of the matchmaking configuration, for example `eu-west-1` |
 
-The function also needs a FlexMatch matchmaking configuration named `fakegame`, with a game session queue and fleet behind it, plus the EventBridge rule, queue and Lambda function that write status changes back to `gamelift.match`. The CloudFormation templates, the Lambda function and the deployment steps for all of these are in [`examples/gamelift-flexmatch`](../../../../gamelift-flexmatch/README.md).
+The function also needs a FlexMatch matchmaking configuration named `fakegame`, with a game session queue and fleet behind it, plus the EventBridge rule, queue and Lambda function that write status changes back to `gamelift.match`. The CloudFormation templates, the Lambda function and the deployment steps for all of these are in [`examples/game-backend/gamelift-flexmatch`](../../../gamelift-flexmatch/README.md).
 
 ## Run locally
 
-From `examples/edge-functions`:
+From `examples/game-backend`:
 
 ```bash
 cp supabase/.env.local.example supabase/.env.local   # then fill in the gamelift section

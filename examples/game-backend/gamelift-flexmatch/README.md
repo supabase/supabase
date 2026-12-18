@@ -2,7 +2,7 @@
 
 Player matchmaking with [Amazon GameLift FlexMatch](https://docs.aws.amazon.com/gamelift/latest/flexmatchguide/match-intro.html), using Supabase for auth, match storage and live status updates.
 
-This folder holds the AWS side: CloudFormation templates, the Lambda function that writes FlexMatch events to the database, and the game server setup. The Supabase Edge Function that players call is in the [edge functions examples](../edge-functions/supabase/functions/gamelift/README.md).
+This folder holds the AWS side: CloudFormation templates, the Lambda function that writes FlexMatch events to the database, and the game server setup. The Supabase Edge Function that players call is in [`supabase/functions/gamelift`](../supabase/functions/gamelift/README.md).
 
 ## How it works
 
