@@ -19,10 +19,49 @@ export interface LifecycleFormPolicy {
   expirationMode: ExpirationMode
 }
 
+type LifecycleRule = BucketLifecycle['rules'][number]
+
+type MultipartOnlyRule = LifecycleRule & {
+  status: BucketLifecycleRuleInput['status']
+  abort_incomplete_multipart_upload: NonNullable<LifecycleRule['abort_incomplete_multipart_upload']>
+}
+
+/** Doesn't touch versions, so the retention fields leave it as it is. */
+const isMultipartOnlyRule = (rule: LifecycleRule): rule is MultipartOnlyRule =>
+  (rule.status === 'Enabled' || rule.status === 'Disabled') &&
+  rule.noncurrent_version_expiration === undefined &&
+  rule.abort_incomplete_multipart_upload !== undefined
+
+const toMultipartOnlyRuleInput = (rule: MultipartOnlyRule): BucketLifecycleRuleInput => ({
+  ...(rule.id ? { id: rule.id } : {}),
+  status: rule.status,
+  filter: {},
+  abort_incomplete_multipart_upload: {
+    days_after_initiation: rule.abort_incomplete_multipart_upload.days_after_initiation,
+  },
+})
+
+/**
+ * The update endpoint replaces the whole policy, so multipart-only rules from `stored` are
+ * re-sent after the retention rules the form builds.
+ */
 export const toLifecycleRules = (
   values: Pick<
     BucketVersioningFormValues,
     'enable_versioning' | 'version_expiry_days' | 'max_noncurrent_versions' | 'expiration_mode'
+  >,
+  stored?: BucketLifecycle | null
+): BucketLifecycleRuleInput[] => {
+  const multipartRules = (stored?.rules ?? [])
+    .filter(isMultipartOnlyRule)
+    .map(toMultipartOnlyRuleInput)
+  return [...toRetentionRules(values), ...multipartRules]
+}
+
+const toRetentionRules = (
+  values: Pick<
+    BucketVersioningFormValues,
+    'version_expiry_days' | 'max_noncurrent_versions' | 'expiration_mode'
   >
 ): BucketLifecycleRuleInput[] => {
   const days = values.version_expiry_days === '' ? null : values.version_expiry_days
@@ -66,10 +105,12 @@ export const toLifecycleRules = (
   ]
 }
 
-type LifecycleRule = BucketLifecycle['rules'][number]
-
+// A rule that also aborts multipart uploads isn't modeled: rewriting it from the retention
+// fields would drop that action.
 const isModeledRule = (rule: LifecycleRule) =>
-  rule.status === 'Enabled' && rule.noncurrent_version_expiration !== undefined
+  rule.status === 'Enabled' &&
+  rule.noncurrent_version_expiration !== undefined &&
+  rule.abort_incomplete_multipart_upload === undefined
 
 const isCappedRule = (rule: LifecycleRule) =>
   rule.noncurrent_version_expiration?.newer_noncurrent_versions !== undefined
@@ -97,7 +138,8 @@ export const hasLifecyclePolicyChanged = (
  * multi-rule shape the form writes; a policy set elsewhere can hold more.
  */
 export const hasUnsupportedLifecycleRules = (lifecycle?: BucketLifecycle | null) => {
-  const rules = lifecycle?.rules ?? []
+  // `toLifecycleRules` carries these over unchanged.
+  const rules = (lifecycle?.rules ?? []).filter((rule) => !isMultipartOnlyRule(rule))
 
   if (!rules.every(isModeledRule)) return true
   if (rules.length <= 1) return false

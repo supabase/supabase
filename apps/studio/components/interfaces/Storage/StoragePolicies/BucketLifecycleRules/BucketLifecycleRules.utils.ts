@@ -4,36 +4,84 @@ import type { BucketLifecycleRuleInput } from '@/data/storage/bucket-lifecycle-u
 
 export type LifecycleRuleStatus = BucketLifecycleRuleInput['status']
 
-/** The editable fields of a single rule, in the API's own terms. */
+/** Starting value for a new multipart abort action. */
+export const DEFAULT_ABORT_MULTIPART_DAYS = 7
+
+export interface NoncurrentVersionExpirationValues {
+  noncurrentDays: number
+  newerNoncurrentVersions: number | null
+}
+
+/**
+ * The editable fields of a single rule, in the API's own terms. A `null` action is left out
+ * of the rule; the API needs at least one of them.
+ */
 export interface LifecycleRuleValues {
   id: string
   status: LifecycleRuleStatus
-  noncurrentDays: number
-  newerNoncurrentVersions: number | null
+  noncurrentVersionExpiration: NoncurrentVersionExpirationValues | null
+  abortMultipartDaysAfterInitiation: number | null
 }
 
 const isRuleStatus = (status: string): status is LifecycleRuleStatus =>
   status === 'Enabled' || status === 'Disabled'
 
+const toActionInputs = ({
+  noncurrentVersionExpiration,
+  abortMultipartDaysAfterInitiation,
+}: Pick<
+  LifecycleRuleValues,
+  'noncurrentVersionExpiration' | 'abortMultipartDaysAfterInitiation'
+>) => ({
+  ...(noncurrentVersionExpiration === null
+    ? {}
+    : {
+        noncurrent_version_expiration: {
+          noncurrent_days: noncurrentVersionExpiration.noncurrentDays,
+          ...(noncurrentVersionExpiration.newerNoncurrentVersions === null
+            ? {}
+            : { newer_noncurrent_versions: noncurrentVersionExpiration.newerNoncurrentVersions }),
+        },
+      }),
+  ...(abortMultipartDaysAfterInitiation === null
+    ? {}
+    : {
+        abort_incomplete_multipart_upload: {
+          days_after_initiation: abortMultipartDaysAfterInitiation,
+        },
+      }),
+})
+
+const getNoncurrentVersionExpiration = (
+  rule: BucketLifecycleRule
+): NoncurrentVersionExpirationValues | null => {
+  const expiration = rule.noncurrent_version_expiration
+  if (expiration === undefined) return null
+  return {
+    noncurrentDays: expiration.noncurrent_days,
+    newerNoncurrentVersions: expiration.newer_noncurrent_versions ?? null,
+  }
+}
+
 /**
  * The response is looser than the request body: newer Storage versions may return actions
- * other than noncurrent version expiration, or statuses the body doesn't accept. Those can't
- * be sent back, so they come out as `null`.
+ * this doesn't know, or statuses the body doesn't accept. A rule left with no known action,
+ * or with such a status, can't be sent back, so it comes out as `null`.
  */
 export const toRuleInput = (rule: BucketLifecycleRule): BucketLifecycleRuleInput | null => {
-  const expiration = rule.noncurrent_version_expiration
-  if (expiration === undefined || !isRuleStatus(rule.status)) return null
+  const noncurrentVersionExpiration = getNoncurrentVersionExpiration(rule)
+  const abortMultipartDaysAfterInitiation =
+    rule.abort_incomplete_multipart_upload?.days_after_initiation ?? null
+  if (!isRuleStatus(rule.status)) return null
+  if (noncurrentVersionExpiration === null && abortMultipartDaysAfterInitiation === null) {
+    return null
+  }
 
   return {
     ...(rule.id ? { id: rule.id } : {}),
     status: rule.status,
     filter: {},
-    noncurrent_version_expiration: {
-      noncurrent_days: expiration.noncurrent_days,
-      ...(expiration.newer_noncurrent_versions === undefined
-        ? {}
-        : { newer_noncurrent_versions: expiration.newer_noncurrent_versions }),
-    },
+    ...toActionInputs({ noncurrentVersionExpiration, abortMultipartDaysAfterInitiation }),
   }
 }
 
@@ -52,12 +100,7 @@ export const fromRuleValues = (values: LifecycleRuleValues): BucketLifecycleRule
     ...(id.length > 0 ? { id } : {}),
     status: values.status,
     filter: {},
-    noncurrent_version_expiration: {
-      noncurrent_days: values.noncurrentDays,
-      ...(values.newerNoncurrentVersions === null
-        ? {}
-        : { newer_noncurrent_versions: values.newerNoncurrentVersions }),
-    },
+    ...toActionInputs(values),
   }
 }
 
@@ -105,28 +148,73 @@ export const setRuleStatus = (
     return [i === index ? { ...input, status } : input]
   })
 
-export const toRuleValues = (rule?: BucketLifecycleRule): LifecycleRuleValues => ({
-  id: rule?.id ?? '',
-  status: rule !== undefined && isRuleStatus(rule.status) ? rule.status : 'Enabled',
-  noncurrentDays:
-    rule?.noncurrent_version_expiration?.noncurrent_days ??
-    PROJECT_VERSIONING_DEFAULTS.versionExpiryDays,
-  newerNoncurrentVersions: rule?.noncurrent_version_expiration?.newer_noncurrent_versions ?? null,
+/**
+ * A new rule starts with the action that does something in this bucket: noncurrent versions
+ * only exist once versioning has been on.
+ */
+export const toRuleValues = (
+  rule: BucketLifecycleRule | undefined,
+  { isVersionedBucket }: { isVersionedBucket: boolean }
+): LifecycleRuleValues => {
+  if (rule === undefined) {
+    return {
+      id: '',
+      status: 'Enabled',
+      noncurrentVersionExpiration: isVersionedBucket
+        ? {
+            noncurrentDays: PROJECT_VERSIONING_DEFAULTS.versionExpiryDays,
+            newerNoncurrentVersions: null,
+          }
+        : null,
+      abortMultipartDaysAfterInitiation: isVersionedBucket ? null : DEFAULT_ABORT_MULTIPART_DAYS,
+    }
+  }
+
+  return {
+    id: rule.id ?? '',
+    status: isRuleStatus(rule.status) ? rule.status : 'Enabled',
+    noncurrentVersionExpiration: getNoncurrentVersionExpiration(rule),
+    abortMultipartDaysAfterInitiation:
+      rule.abort_incomplete_multipart_upload?.days_after_initiation ?? null,
+  }
+}
+
+type RuleActions = Pick<
+  BucketLifecycleRuleInput,
+  'noncurrent_version_expiration' | 'abort_incomplete_multipart_upload'
+>
+
+export const getRuleActionProperties = (rule: RuleActions) => ({
+  hasNoncurrentVersionExpiration: rule.noncurrent_version_expiration !== undefined,
+  hasMultipartUploadAbort: rule.abort_incomplete_multipart_upload !== undefined,
 })
 
 /** Other rule IDs in the bucket, for the uniqueness check while editing `index`. */
 export const getOtherRuleIds = (rules: readonly BucketLifecycleRule[], index: number | null) =>
   rules.flatMap((rule, i) => (i !== index && rule.id ? [rule.id] : []))
 
+const formatDays = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`
+
 export const describeRule = (rule: BucketLifecycleRule) => {
   const expiration = rule.noncurrent_version_expiration
-  if (expiration === undefined) return 'Unsupported action'
+  const abort = rule.abort_incomplete_multipart_upload
+  const descriptions: string[] = []
 
-  const days = `${expiration.noncurrent_days} ${expiration.noncurrent_days === 1 ? 'day' : 'days'}`
-  if (expiration.newer_noncurrent_versions === undefined) {
-    return `Expire noncurrent versions after ${days}`
+  if (expiration !== undefined) {
+    const days = formatDays(expiration.noncurrent_days)
+    descriptions.push(
+      expiration.newer_noncurrent_versions === undefined
+        ? `Expire noncurrent versions after ${days}`
+        : `Expire noncurrent versions after ${days}, keeping the newest ${expiration.newer_noncurrent_versions}`
+    )
   }
-  return `Expire noncurrent versions after ${days}, keeping the newest ${expiration.newer_noncurrent_versions}`
+  if (abort !== undefined) {
+    descriptions.push(
+      `Abort incomplete multipart uploads ${formatDays(abort.days_after_initiation)} after they start`
+    )
+  }
+
+  return descriptions.length === 0 ? 'Unsupported action' : descriptions.join('. ')
 }
 
 export interface LifecycleRequestPreview {

@@ -228,7 +228,7 @@ export const EditBucketModal = ({ visible, bucket, onClose }: EditBucketModalPro
         await updateLifecycle({
           projectRef: ref,
           bucketId: bucket.id,
-          rules: toLifecycleRules(values),
+          rules: toLifecycleRules(values, lifecycle),
         })
       } catch {
         // The mutation raises its own toast; leave the modal open to retry.

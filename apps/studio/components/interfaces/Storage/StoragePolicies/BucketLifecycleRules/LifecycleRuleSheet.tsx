@@ -7,11 +7,7 @@ import {
   Form,
   FormControl,
   FormField,
-  FormInputGroupInput,
   Input,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupText,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -23,17 +19,23 @@ import {
 } from 'ui'
 import { CodeBlock } from 'ui-patterns/CodeBlock'
 import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
-import { z } from 'zod'
 
 import {
   buildLifecycleRequestPreview,
   getOtherRuleIds,
-  toRuleValues,
+  getRuleActionProperties,
   upsertRule,
   withRule,
 } from './BucketLifecycleRules.utils'
-import { MIN_NONCURRENT_DAYS } from '@/components/interfaces/Storage/FilesBuckets/BucketVersioningFields/BucketVersioningFields.lifecycle'
-import { S3_MAX_NONCURRENT_VERSIONS } from '@/components/interfaces/Storage/FilesBuckets/FilesBucket.schema'
+import { LifecycleRuleActionFields } from './LifecycleRuleActionFields'
+import {
+  createRuleSchema,
+  fromFormValues,
+  toDraftRule,
+  toFormValues,
+  type RuleFormValues,
+} from './LifecycleRuleSheet.schema'
+import { getBucketVersioningState } from '@/components/interfaces/Storage/StorageVersioning.constants'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import type { BucketLifecycleRule } from '@/data/storage/bucket-lifecycle-query'
 import { useBucketLifecycleUpdateMutation } from '@/data/storage/bucket-lifecycle-update-mutation'
@@ -41,57 +43,13 @@ import type { Bucket } from '@/data/storage/buckets-query'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { useTrack } from '@/lib/telemetry/track'
 
-/** S3 caps lifecycle rule IDs at 255 characters. */
-const MAX_RULE_ID_LENGTH = 255
-
-const createRuleSchema = (otherRuleIds: string[]) =>
-  z.object({
-    id: z
-      .string()
-      .trim()
-      .max(MAX_RULE_ID_LENGTH, `Must be ${MAX_RULE_ID_LENGTH} characters or fewer`)
-      .refine((id) => !otherRuleIds.includes(id), 'Must be unique within the bucket'),
-    enabled: z.boolean(),
-    noncurrentDays: z
-      .union([
-        z.literal(''),
-        z.number().int().gte(MIN_NONCURRENT_DAYS, `Must be at least ${MIN_NONCURRENT_DAYS} day`),
-      ])
-      // An explicit boolean keeps TS from inferring a type guard that narrows out ''.
-      .refine((days): boolean => days !== '', 'Required'),
-    newerNoncurrentVersions: z.union([
-      z.literal(''),
-      z
-        .number()
-        .int()
-        .gte(1, 'Must be at least 1 version')
-        .lte(S3_MAX_NONCURRENT_VERSIONS, `Cannot exceed ${S3_MAX_NONCURRENT_VERSIONS} versions`),
-    ]),
-  })
-
-type RuleFormValues = z.infer<ReturnType<typeof createRuleSchema>>
-
-const toFieldValue = (rawInput: string): '' | number => {
-  const digits = rawInput.replace(/[^0-9]/g, '')
-  return digits === '' ? '' : Number(digits)
-}
-
-const toFormValues = (rule?: BucketLifecycleRule): RuleFormValues => {
-  const values = toRuleValues(rule)
-  return {
-    id: values.id,
-    enabled: values.status === 'Enabled',
-    noncurrentDays: values.noncurrentDays,
-    newerNoncurrentVersions: values.newerNoncurrentVersions ?? '',
-  }
-}
-
 interface LifecycleRuleSheetProps {
   projectRef: string
   bucket: Bucket
   rules: readonly BucketLifecycleRule[]
   /** `null` adds a new rule, otherwise the position of the rule being edited. */
   index: number | null
+  isMultipartAbortEnabled: boolean
   onClose: () => void
 }
 
@@ -101,18 +59,27 @@ export const LifecycleRuleSheet = ({
   bucket,
   rules,
   index,
+  isMultipartAbortEnabled,
   onClose,
 }: LifecycleRuleSheetProps) => {
   const formId = useId()
   const track = useTrack()
   const isNewRule = index === null
+  const storedRule = index === null ? undefined : rules[index]
+  const isVersionedBucket = getBucketVersioningState(bucket) !== 'disabled'
+
+  // An action the rule already has is always shown, so saving can't drop it unseen.
+  const showNoncurrentVersionExpiration =
+    isVersionedBucket || storedRule?.noncurrent_version_expiration !== undefined
+  const showAbortIncompleteMultipartUpload =
+    isMultipartAbortEnabled || storedRule?.abort_incomplete_multipart_upload !== undefined
 
   const otherRuleIds = useMemo(() => getOtherRuleIds(rules, index), [rules, index])
   const schema = useMemo(() => createRuleSchema(otherRuleIds), [otherRuleIds])
 
   const form = useForm<RuleFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: toFormValues(index === null ? undefined : rules[index]),
+    defaultValues: toFormValues(storedRule, { isVersionedBucket }),
   })
 
   const {
@@ -124,23 +91,36 @@ export const LifecycleRuleSheet = ({
     onClose,
   })
 
-  const [id, enabled, noncurrentDays, newerNoncurrentVersions] = useWatch({
+  const [
+    id,
+    enabled,
+    expireNoncurrentVersions,
+    noncurrentDays,
+    newerNoncurrentVersions,
+    abortIncompleteMultipartUploads,
+    daysAfterInitiation,
+  ] = useWatch({
     control: form.control,
-    name: ['id', 'enabled', 'noncurrentDays', 'newerNoncurrentVersions'],
+    name: [
+      'id',
+      'enabled',
+      'expireNoncurrentVersions',
+      'noncurrentDays',
+      'newerNoncurrentVersions',
+      'abortIncompleteMultipartUploads',
+      'daysAfterInitiation',
+    ],
   })
 
-  // Mirrors the body a save sends, including the half-typed values it would reject.
-  const draftRule = {
-    ...(id.trim().length > 0 ? { id: id.trim() } : {}),
-    status: enabled ? 'Enabled' : 'Disabled',
-    filter: {},
-    noncurrent_version_expiration: {
-      noncurrent_days: noncurrentDays === '' ? null : noncurrentDays,
-      ...(newerNoncurrentVersions === ''
-        ? {}
-        : { newer_noncurrent_versions: newerNoncurrentVersions }),
-    },
-  }
+  const draftRule = toDraftRule({
+    id,
+    enabled,
+    expireNoncurrentVersions,
+    noncurrentDays,
+    newerNoncurrentVersions,
+    abortIncompleteMultipartUploads,
+    daysAfterInitiation,
+  })
   const requestPreview = buildLifecycleRequestPreview({
     projectRef,
     bucketId: bucket.id,
@@ -149,12 +129,17 @@ export const LifecycleRuleSheet = ({
 
   const { mutate: updateLifecycle, isPending } = useBucketLifecycleUpdateMutation({
     onSuccess: (_data, variables) => {
-      const status = enabled ? 'Enabled' : 'Disabled'
+      // Every rule is writable while the sheet is open, so positions line up with `rules`.
+      const savedRule = variables.rules[index ?? variables.rules.length - 1]
       track(
         isNewRule
           ? 'storage_bucket_lifecycle_rule_created'
           : 'storage_bucket_lifecycle_rule_updated',
-        { ruleStatus: status, ruleCount: variables.rules.length }
+        {
+          ruleStatus: savedRule.status,
+          ruleCount: variables.rules.length,
+          ...getRuleActionProperties(savedRule),
+        }
       )
       toast.success(isNewRule ? 'Lifecycle rule added' : 'Lifecycle rule updated')
       onClose()
@@ -165,19 +150,10 @@ export const LifecycleRuleSheet = ({
   })
 
   const handleSubmit = (values: RuleFormValues) => {
-    // The schema's refine already rejects an empty age.
-    if (values.noncurrentDays === '') return
-
     updateLifecycle({
       projectRef,
       bucketId: bucket.id,
-      rules: upsertRule(rules, index, {
-        id: values.id,
-        status: values.enabled ? 'Enabled' : 'Disabled',
-        noncurrentDays: values.noncurrentDays,
-        newerNoncurrentVersions:
-          values.newerNoncurrentVersions === '' ? null : values.newerNoncurrentVersions,
-      }),
+      rules: upsertRule(rules, index, fromFormValues(values)),
     })
   }
 
@@ -192,8 +168,7 @@ export const LifecycleRuleSheet = ({
           <SheetHeader>
             <SheetTitle>{isNewRule ? 'Add lifecycle rule' : 'Edit lifecycle rule'}</SheetTitle>
             <SheetDescription>
-              Expires noncurrent versions of objects in{' '}
-              <span className="text-foreground">{bucket.name}</span>
+              Applies to the whole <span className="text-foreground">{bucket.name}</span> bucket
             </SheetDescription>
           </SheetHeader>
 
@@ -227,7 +202,6 @@ export const LifecycleRuleSheet = ({
                   render={({ field }) => (
                     <FormItemLayout
                       layout="flex-row-reverse"
-                      // label="Enabled"
                       label={
                         <>
                           Enabled <code className="text-xs ml-1">status</code>
@@ -255,65 +229,10 @@ export const LifecycleRuleSheet = ({
                   <Input readOnly disabled value="Whole bucket" aria-label="Scope" />
                 </FormItemLayout>
 
-                <FormField
+                <LifecycleRuleActionFields
                   control={form.control}
-                  name="noncurrentDays"
-                  render={({ field }) => (
-                    <FormItemLayout
-                      layout="vertical"
-                      label="Noncurrent days"
-                      labelOptional={<code className="text-xs">noncurrent_days</code>}
-                      description="Days after a version becomes noncurrent before it expires"
-                    >
-                      <FormControl>
-                        <InputGroup>
-                          <FormInputGroupInput
-                            name={field.name}
-                            ref={field.ref}
-                            onBlur={field.onBlur}
-                            type="number"
-                            inputMode="numeric"
-                            value={field.value}
-                            onChange={(e) => field.onChange(toFieldValue(e.target.value))}
-                          />
-                          <InputGroupAddon align="inline-end">
-                            <InputGroupText>days</InputGroupText>
-                          </InputGroupAddon>
-                        </InputGroup>
-                      </FormControl>
-                    </FormItemLayout>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="newerNoncurrentVersions"
-                  render={({ field }) => (
-                    <FormItemLayout
-                      layout="vertical"
-                      label="Newer noncurrent versions"
-                      labelOptional={<code className="text-xs">newer_noncurrent_versions</code>}
-                      description="Keeps this many of the newest noncurrent versions, whatever their age. Leave blank to expire every version past the age."
-                    >
-                      <FormControl>
-                        <InputGroup>
-                          <FormInputGroupInput
-                            name={field.name}
-                            ref={field.ref}
-                            onBlur={field.onBlur}
-                            type="number"
-                            inputMode="numeric"
-                            placeholder="—"
-                            value={field.value}
-                            onChange={(e) => field.onChange(toFieldValue(e.target.value))}
-                          />
-                          <InputGroupAddon align="inline-end">
-                            <InputGroupText>versions</InputGroupText>
-                          </InputGroupAddon>
-                        </InputGroup>
-                      </FormControl>
-                    </FormItemLayout>
-                  )}
+                  showNoncurrentVersionExpiration={showNoncurrentVersionExpiration}
+                  showAbortIncompleteMultipartUpload={showAbortIncompleteMultipartUpload}
                 />
               </SheetSection>
 

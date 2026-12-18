@@ -2,13 +2,21 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { components } from 'api-types'
 import { toast } from 'sonner'
 
+import type { AbortIncompleteMultipartUpload } from './bucket-lifecycle-query'
 import { storageKeys } from './keys'
 import { del, handleError, put } from '@/data/fetchers'
 import type { StudioError } from '@/lib/errors/studio-errors'
 import type { UseCustomMutationOptions } from '@/types'
 
-export type UpdateBucketLifecycleBody = components['schemas']['UpdateBucketLifecycleBody']
-export type BucketLifecycleRuleInput = UpdateBucketLifecycleBody['rules'][number]
+type UpdateBucketLifecycleBody = components['schemas']['UpdateBucketLifecycleBody']
+type GeneratedRuleInput = UpdateBucketLifecycleBody['rules'][number]
+
+// TODO(STORAGE-1101): drop once api-types are regenerated with multipart lifecycle support.
+// Each rule needs at least one action; the API rejects a rule with neither.
+export type BucketLifecycleRuleInput = Omit<GeneratedRuleInput, 'noncurrent_version_expiration'> & {
+  noncurrent_version_expiration?: GeneratedRuleInput['noncurrent_version_expiration']
+  abort_incomplete_multipart_upload?: AbortIncompleteMultipartUpload
+}
 
 export type BucketLifecycleUpdateVariables = {
   projectRef: string
@@ -35,7 +43,8 @@ async function updateBucketLifecycle({
 
   const { data, error } = await put('/platform/storage/{ref}/buckets/{id}/lifecycle', {
     params: { path: { ref: projectRef, id: bucketId } },
-    body: { rules },
+    // TODO(STORAGE-1101): remove the cast with the widened rule type above.
+    body: { rules } as UpdateBucketLifecycleBody,
   })
 
   if (error) handleError(error)

@@ -179,6 +179,16 @@ export const useIsStorageVersioningEnabled = () => {
   )
 }
 
+/**
+ * Builds on storage versioning, whose preview owns lifecycle rules. Kept behind its own
+ * ConfigCat flag until Storage accepts multipart abort rules on write (STORAGE-1101).
+ */
+export const useIsStorageLifecycleMultipartEnabled = () => {
+  const isStorageVersioningEnabled = useIsStorageVersioningEnabled()
+  const isMultipartAbortEnabled = useFlag('storageLifecycleMultipartAbort')
+  return isStorageVersioningEnabled && isMultipartAbortEnabled
+}
+
 /** Two gates: the ConfigCat kill switch and the user's opt-in. */
 export const useIsTracesEnabled = () => {
   const { flags } = useFeaturePreviewContext()

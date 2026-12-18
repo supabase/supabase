@@ -9,6 +9,13 @@ import {
   toLifecycleRules,
 } from './BucketVersioningFields.lifecycle'
 
+const AGE_RULE = {
+  id: AGE_RULE_ID,
+  status: 'Enabled',
+  filter: {},
+  noncurrent_version_expiration: { noncurrent_days: 30 },
+}
+
 const form = {
   enable_versioning: true as const,
   version_expiry_days: 30 as '' | number,
@@ -16,11 +23,36 @@ const form = {
   expiration_mode: 'and' as const,
 }
 
+const multipartRule = {
+  id: 'abort-uploads',
+  status: 'Enabled',
+  filter: {},
+  abort_incomplete_multipart_upload: { days_after_initiation: 7 },
+}
+
 describe('toLifecycleRules', () => {
   it('sends no rules when neither condition is set', () => {
     expect(
       toLifecycleRules({ ...form, version_expiry_days: '', max_noncurrent_versions: '' })
     ).toEqual([])
+  })
+
+  it('re-sends stored multipart-only rules after the retention rules', () => {
+    const stored = {
+      rules: [
+        { ...AGE_RULE, noncurrent_version_expiration: { noncurrent_days: 5 } },
+        multipartRule,
+      ],
+    }
+
+    expect(toLifecycleRules({ ...form, max_noncurrent_versions: '' }, stored)).toEqual([
+      AGE_RULE,
+      multipartRule,
+    ])
+    // Clearing retention must not delete the configuration while a multipart rule remains.
+    expect(
+      toLifecycleRules({ ...form, version_expiry_days: '', max_noncurrent_versions: '' }, stored)
+    ).toEqual([multipartRule])
   })
 
   it('sends an age-only rule when no cap is set', () => {
@@ -230,6 +262,19 @@ describe('hasUnsupportedLifecycleRules', () => {
     ).toBe(true)
     expect(
       hasUnsupportedLifecycleRules({ rules: [ageRule, { ...cappedRule, status: 'Disabled' }] })
+    ).toBe(true)
+  })
+
+  it('ignores multipart-only rules, which a save carries over', () => {
+    expect(hasUnsupportedLifecycleRules({ rules: [multipartRule] })).toBe(false)
+    expect(hasUnsupportedLifecycleRules({ rules: [ageRule, multipartRule] })).toBe(false)
+  })
+
+  it('is true for a rule that also aborts multipart uploads', () => {
+    expect(
+      hasUnsupportedLifecycleRules({
+        rules: [{ ...ageRule, abort_incomplete_multipart_upload: { days_after_initiation: 3 } }],
+      })
     ).toBe(true)
   })
 

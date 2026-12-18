@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { Card } from 'ui'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { BucketLifecycleRules } from './BucketLifecycleRules'
 import type { BucketLifecycle } from '@/data/storage/bucket-lifecycle-query'
@@ -13,11 +13,17 @@ import { addAPIMock } from '@/tests/lib/msw'
 
 mockAnimationsApi()
 
+const flags = vi.hoisted(() => ({ isMultipartAbortEnabled: false }))
+
 vi.mock(
   '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext',
   async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>()
-    return { ...actual, useIsStorageVersioningEnabled: () => true }
+    return {
+      ...actual,
+      useIsStorageVersioningEnabled: () => true,
+      useIsStorageLifecycleMultipartEnabled: () => flags.isMultipartAbortEnabled,
+    }
   }
 )
 
@@ -66,6 +72,10 @@ describe('BucketLifecycleRules', () => {
       // @ts-expect-error only the fields the permission check reads
       response: { id: 1, ref: 'default', organization_id: 1, status: 'ACTIVE_HEALTHY' },
     })
+  })
+
+  afterEach(() => {
+    flags.isMultipartAbortEnabled = false
   })
 
   test('renders nothing for a bucket that has never been versioned', () => {
@@ -199,5 +209,113 @@ describe('BucketLifecycleRules', () => {
       'aria-disabled',
       'true'
     )
+  })
+  test('adds a multipart abort rule to an unversioned bucket when multipart abort is on', async () => {
+    flags.isMultipartAbortEnabled = true
+    mockLifecycle({ rules: [] })
+    const requests: unknown[] = []
+    addAPIMock({
+      method: 'put',
+      path: LIFECYCLE_PATH,
+      response: async ({ request }) => {
+        requests.push(await request.json())
+        return HttpResponse.json<BucketLifecycle>({ rules: [] })
+      },
+    })
+
+    renderRules({ bucket: { ...bucket, versioning_status: 'DISABLED' } })
+
+    expect(
+      await screen.findByText(/Incomplete multipart uploads are kept until you abort them/)
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Add rule' })).not.toHaveAttribute(
+        'aria-disabled',
+        'true'
+      )
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Add rule' }))
+
+    // Noncurrent versions don't exist in an unversioned bucket, so that action isn't offered.
+    expect(await screen.findByLabelText('Days after initiation')).toHaveValue(7)
+    expect(screen.queryByLabelText('Noncurrent days')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add rule' }).at(-1)!)
+
+    await waitFor(() =>
+      expect(requests).toEqual([
+        {
+          rules: [
+            {
+              status: 'Enabled',
+              filter: {},
+              abort_incomplete_multipart_upload: { days_after_initiation: 7 },
+            },
+          ],
+        },
+      ])
+    )
+  })
+
+  test('sends both actions when both are turned on in a versioned bucket', async () => {
+    flags.isMultipartAbortEnabled = true
+    mockLifecycle({ rules: [] })
+    const requests: unknown[] = []
+    addAPIMock({
+      method: 'put',
+      path: LIFECYCLE_PATH,
+      response: async ({ request }) => {
+        requests.push(await request.json())
+        return HttpResponse.json<BucketLifecycle>({ rules: [] })
+      },
+    })
+
+    renderRules()
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Add rule' })).not.toHaveAttribute(
+        'aria-disabled',
+        'true'
+      )
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Add rule' }))
+    await userEvent.click(
+      await screen.findByRole('switch', { name: /Abort incomplete multipart uploads/ })
+    )
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add rule' }).at(-1)!)
+
+    await waitFor(() =>
+      expect(requests).toEqual([
+        {
+          rules: [
+            {
+              status: 'Enabled',
+              filter: {},
+              noncurrent_version_expiration: { noncurrent_days: 30 },
+              abort_incomplete_multipart_upload: { days_after_initiation: 7 },
+            },
+          ],
+        },
+      ])
+    )
+  })
+
+  test('asks for at least one action when both are turned off', async () => {
+    flags.isMultipartAbortEnabled = true
+    mockLifecycle({ rules: [] })
+
+    renderRules()
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Add rule' })).not.toHaveAttribute(
+        'aria-disabled',
+        'true'
+      )
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Add rule' }))
+    await userEvent.click(await screen.findByRole('switch', { name: /Expire noncurrent versions/ }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add rule' }).at(-1)!)
+
+    expect(await screen.findByText('Turn on at least one action')).toBeInTheDocument()
   })
 })

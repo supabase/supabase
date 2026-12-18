@@ -3568,6 +3568,10 @@ export interface StorageBucketLifecycleRuleCreatedEvent {
     ruleStatus: 'Enabled' | 'Disabled'
     /** How many rules the bucket's lifecycle configuration holds after the save. */
     ruleCount: number
+    /** Whether the rule expires noncurrent object versions. */
+    hasNoncurrentVersionExpiration: boolean
+    /** Whether the rule aborts incomplete multipart uploads. */
+    hasMultipartUploadAbort: boolean
   }
   groups: TelemetryGroups
 }
@@ -3586,6 +3590,10 @@ export interface StorageBucketLifecycleRuleUpdatedEvent {
     ruleStatus: 'Enabled' | 'Disabled'
     /** How many rules the bucket's lifecycle configuration holds after the save. */
     ruleCount: number
+    /** Whether the rule expires noncurrent object versions. */
+    hasNoncurrentVersionExpiration: boolean
+    /** Whether the rule aborts incomplete multipart uploads. */
+    hasMultipartUploadAbort: boolean
   }
   groups: TelemetryGroups
 }

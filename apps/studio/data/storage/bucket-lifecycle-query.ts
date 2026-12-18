@@ -5,8 +5,17 @@ import { storageKeys } from './keys'
 import { get, handleError } from '@/data/fetchers'
 import { IS_PLATFORM } from '@/lib/constants'
 
-export type BucketLifecycle = components['schemas']['BucketLifecycleResponse_Output']
-export type BucketLifecycleRule = BucketLifecycle['rules'][number]
+type GeneratedBucketLifecycle = components['schemas']['BucketLifecycleResponse_Output']
+
+// TODO(STORAGE-1101): drop once api-types are regenerated with multipart lifecycle support.
+export type AbortIncompleteMultipartUpload = { readonly days_after_initiation: number }
+
+export type BucketLifecycleRule = GeneratedBucketLifecycle['rules'][number] & {
+  readonly abort_incomplete_multipart_upload?: AbortIncompleteMultipartUpload
+}
+export type BucketLifecycle = Omit<GeneratedBucketLifecycle, 'rules'> & {
+  readonly rules: readonly BucketLifecycleRule[]
+}
 
 export type BucketLifecycleVariables = {
   projectRef?: string

@@ -28,13 +28,29 @@ const countRule: BucketLifecycleRule = {
   noncurrent_version_expiration: { noncurrent_days: 1, newer_noncurrent_versions: 5 },
 }
 
+const multipartRule: BucketLifecycleRule = {
+  id: 'multipart',
+  status: 'Enabled',
+  filter: {},
+  abort_incomplete_multipart_upload: { days_after_initiation: 7 },
+}
+
+const bothActionsRule: BucketLifecycleRule = {
+  ...countRule,
+  id: 'both',
+  abort_incomplete_multipart_upload: { days_after_initiation: 3 },
+}
+
 // A newer Storage version may return actions the request body can't express.
 const unknownActionRule: BucketLifecycleRule = { id: 'other', status: 'Enabled', filter: {} }
 
 describe('toRuleInput', () => {
-  test('keeps every field the request body accepts', () => {
-    expect(toRuleInput(countRule)).toEqual(countRule)
-  })
+  test.each([countRule, multipartRule, bothActionsRule])(
+    'keeps every action of rule $id when re-sending it',
+    (rule) => {
+      expect(toRuleInput(rule)).toEqual(rule)
+    }
+  )
 
   test('omits a missing ID instead of sending an empty one', () => {
     const { id: _, ...withoutId } = ageRule
@@ -50,7 +66,7 @@ describe('toRuleInput', () => {
 describe('canWriteRules', () => {
   test('allows an empty or fully modeled configuration', () => {
     expect(canWriteRules([])).toBe(true)
-    expect(canWriteRules([ageRule, countRule])).toBe(true)
+    expect(canWriteRules([ageRule, countRule, multipartRule, bothActionsRule])).toBe(true)
   })
 
   test('blocks writes that would drop an unsupported rule', () => {
@@ -58,13 +74,14 @@ describe('canWriteRules', () => {
   })
 })
 
+const expirationValues = {
+  noncurrentVersionExpiration: { noncurrentDays: 7, newerNoncurrentVersions: null },
+  abortMultipartDaysAfterInitiation: null,
+}
+
 describe('fromRuleValues', () => {
   test('trims the ID and omits it when blank', () => {
-    const values = {
-      status: 'Enabled' as const,
-      noncurrentDays: 7,
-      newerNoncurrentVersions: null,
-    }
+    const values = { status: 'Enabled' as const, ...expirationValues }
     expect(fromRuleValues({ ...values, id: '  keep-week  ' }).id).toBe('keep-week')
     expect(fromRuleValues({ ...values, id: '   ' })).not.toHaveProperty('id')
   })
@@ -73,8 +90,8 @@ describe('fromRuleValues', () => {
     const rule = fromRuleValues({
       id: '',
       status: 'Disabled',
-      noncurrentDays: 7,
-      newerNoncurrentVersions: 3,
+      noncurrentVersionExpiration: { noncurrentDays: 7, newerNoncurrentVersions: 3 },
+      abortMultipartDaysAfterInitiation: null,
     })
     expect(rule).toEqual({
       status: 'Disabled',
@@ -82,15 +99,25 @@ describe('fromRuleValues', () => {
       noncurrent_version_expiration: { noncurrent_days: 7, newer_noncurrent_versions: 3 },
     })
   })
+
+  test('sends only the actions that are set', () => {
+    expect(
+      fromRuleValues({
+        id: '',
+        status: 'Enabled',
+        noncurrentVersionExpiration: null,
+        abortMultipartDaysAfterInitiation: 7,
+      })
+    ).toEqual({
+      status: 'Enabled',
+      filter: {},
+      abort_incomplete_multipart_upload: { days_after_initiation: 7 },
+    })
+  })
 })
 
 describe('upsertRule', () => {
-  const values = {
-    id: 'new',
-    status: 'Enabled' as const,
-    noncurrentDays: 14,
-    newerNoncurrentVersions: null,
-  }
+  const values = { id: 'new', status: 'Enabled' as const, ...expirationValues }
 
   test('appends a new rule after the existing ones', () => {
     const rules = upsertRule([ageRule, countRule], null, values)
@@ -118,24 +145,39 @@ describe('setRuleStatus', () => {
     const rules = setRuleStatus([ageRule, countRule], 1, 'Enabled')
     expect(rules.map((rule) => rule.status)).toEqual(['Enabled', 'Enabled'])
   })
+
+  test('keeps the multipart action of the rule it flips', () => {
+    expect(setRuleStatus([bothActionsRule], 0, 'Enabled')).toEqual([
+      { ...bothActionsRule, status: 'Enabled' },
+    ])
+  })
 })
 
 describe('toRuleValues', () => {
-  test('seeds a new rule with the project defaults', () => {
-    expect(toRuleValues()).toEqual({
+  test('seeds a new rule in a versioned bucket with noncurrent expiration', () => {
+    expect(toRuleValues(undefined, { isVersionedBucket: true })).toEqual({
       id: '',
       status: 'Enabled',
-      noncurrentDays: 30,
-      newerNoncurrentVersions: null,
+      noncurrentVersionExpiration: { noncurrentDays: 30, newerNoncurrentVersions: null },
+      abortMultipartDaysAfterInitiation: null,
     })
   })
 
-  test('reads an existing rule', () => {
-    expect(toRuleValues(countRule)).toEqual({
-      id: 'count',
+  test('seeds a new rule in an unversioned bucket with multipart abort only', () => {
+    expect(toRuleValues(undefined, { isVersionedBucket: false })).toEqual({
+      id: '',
+      status: 'Enabled',
+      noncurrentVersionExpiration: null,
+      abortMultipartDaysAfterInitiation: 7,
+    })
+  })
+
+  test('reads an existing rule, whatever the bucket', () => {
+    expect(toRuleValues(bothActionsRule, { isVersionedBucket: false })).toEqual({
+      id: 'both',
       status: 'Disabled',
-      noncurrentDays: 1,
-      newerNoncurrentVersions: 5,
+      noncurrentVersionExpiration: { noncurrentDays: 1, newerNoncurrentVersions: 5 },
+      abortMultipartDaysAfterInitiation: 3,
     })
   })
 })
@@ -154,6 +196,15 @@ describe('describeRule', () => {
       'Expire noncurrent versions after 1 day, keeping the newest 5'
     )
     expect(describeRule(unknownActionRule)).toBe('Unsupported action')
+  })
+
+  test('summarizes each action of a rule', () => {
+    expect(describeRule(multipartRule)).toBe(
+      'Abort incomplete multipart uploads 7 days after they start'
+    )
+    expect(describeRule(bothActionsRule)).toBe(
+      'Expire noncurrent versions after 1 day, keeping the newest 5. Abort incomplete multipart uploads 3 days after they start'
+    )
   })
 })
 

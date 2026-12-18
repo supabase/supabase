@@ -17,8 +17,17 @@ import { describeRule, type LifecycleRuleStatus } from './BucketLifecycleRules.u
 import { DropdownMenuItemTooltip } from '@/components/ui/DropdownMenuItemTooltip'
 import type { BucketLifecycleRule } from '@/data/storage/bucket-lifecycle-query'
 
+/** Which action columns the table shows. */
+export interface LifecycleRuleColumns {
+  noncurrent: boolean
+  multipart: boolean
+}
+
+const EmptyCell = () => <span className="text-foreground-lighter">—</span>
+
 interface LifecycleRuleRowProps {
   rule: BucketLifecycleRule
+  columns: LifecycleRuleColumns
   canEdit: boolean
   editDisabledReason?: string
   onEdit: () => void
@@ -28,6 +37,7 @@ interface LifecycleRuleRowProps {
 
 export const LifecycleRuleRow = ({
   rule,
+  columns,
   canEdit,
   editDisabledReason,
   onEdit,
@@ -35,6 +45,8 @@ export const LifecycleRuleRow = ({
   onDelete,
 }: LifecycleRuleRowProps) => {
   const expiration = rule.noncurrent_version_expiration
+  const abort = rule.abort_incomplete_multipart_upload
+  const hasKnownAction = expiration !== undefined || abort !== undefined
   const isEnabled = rule.status === 'Enabled'
   const disabledTooltip = {
     content: { side: 'left' as const, text: canEdit ? undefined : editDisabledReason },
@@ -65,16 +77,29 @@ export const LifecycleRuleRow = ({
           <TooltipContent side="bottom">Applies to the whole bucket</TooltipContent>
         </Tooltip>
       </TableCell>
-      <TableCell className="font-mono text-xs">
-        {expiration?.noncurrent_days ?? (
-          <span className="text-foreground-lighter">Unsupported action</span>
-        )}
-      </TableCell>
-      <TableCell className="font-mono text-xs">
-        {expiration?.newer_noncurrent_versions ?? (
-          <span className="text-foreground-lighter">—</span>
-        )}
-      </TableCell>
+      {!hasKnownAction && (
+        <TableCell
+          colSpan={(columns.noncurrent ? 2 : 0) + (columns.multipart ? 1 : 0)}
+          className="text-xs text-foreground-lighter"
+        >
+          Unsupported action
+        </TableCell>
+      )}
+      {hasKnownAction && columns.noncurrent && (
+        <>
+          <TableCell className="font-mono text-xs">
+            {expiration?.noncurrent_days ?? <EmptyCell />}
+          </TableCell>
+          <TableCell className="font-mono text-xs">
+            {expiration?.newer_noncurrent_versions ?? <EmptyCell />}
+          </TableCell>
+        </>
+      )}
+      {hasKnownAction && columns.multipart && (
+        <TableCell className="font-mono text-xs">
+          {abort?.days_after_initiation ?? <EmptyCell />}
+        </TableCell>
+      )}
       <TableCell className="text-right whitespace-nowrap">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

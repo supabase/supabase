@@ -10,13 +10,17 @@ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 import {
   canWriteRules,
   describeRule,
+  getRuleActionProperties,
   removeRule,
   setRuleStatus,
   type LifecycleRuleStatus,
 } from './BucketLifecycleRules.utils'
-import { LifecycleRuleRow } from './LifecycleRuleRow'
+import { LifecycleRuleRow, type LifecycleRuleColumns } from './LifecycleRuleRow'
 import { LifecycleRuleSheet } from './LifecycleRuleSheet'
-import { useIsStorageVersioningEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import {
+  useIsStorageLifecycleMultipartEnabled,
+  useIsStorageVersioningEnabled,
+} from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { getBucketVersioningState } from '@/components/interfaces/Storage/StorageVersioning.constants'
 import { AlertError } from '@/components/ui/AlertError'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
@@ -34,14 +38,34 @@ interface BucketLifecycleRulesProps {
   bucket: Bucket
 }
 
+const getSectionDescription = ({ noncurrent, multipart }: LifecycleRuleColumns) => {
+  if (noncurrent && multipart) {
+    return 'Expire noncurrent versions and abort incomplete multipart uploads in this bucket'
+  }
+  if (multipart) return 'Abort incomplete multipart uploads in this bucket'
+  return 'Expire noncurrent versions of objects in this bucket'
+}
+
+const getEmptyStateDescription = ({ noncurrent, multipart }: LifecycleRuleColumns) => {
+  if (noncurrent && multipart) {
+    return 'No lifecycle rules yet. Noncurrent versions and incomplete multipart uploads are kept until you delete them.'
+  }
+  if (multipart) {
+    return 'No lifecycle rules yet. Incomplete multipart uploads are kept until you abort them.'
+  }
+  return 'No lifecycle rules yet. Noncurrent versions are kept until you delete them.'
+}
+
 /**
- * Lifecycle rules only expire noncurrent versions, so they're shown for buckets that have
- * ever been versioned. Rows mirror the API's rule objects field for field.
+ * Noncurrent version expiration only does something in a bucket that has been versioned,
+ * while multipart abort applies to any bucket. Rows mirror the API's rule objects field for
+ * field.
  */
 export const BucketLifecycleRules = ({ projectRef, bucket }: BucketLifecycleRulesProps) => {
   const isStorageVersioningEnabled = useIsStorageVersioningEnabled()
+  const isMultipartAbortEnabled = useIsStorageLifecycleMultipartEnabled()
   const isVersionedBucket = getBucketVersioningState(bucket) !== 'disabled'
-  const isVisible = isStorageVersioningEnabled && isVersionedBucket
+  const isVisible = isStorageVersioningEnabled && (isVersionedBucket || isMultipartAbortEnabled)
 
   const track = useTrack()
   const [sheetState, setSheetState] = useState<SheetState | null>(null)
@@ -64,6 +88,14 @@ export const BucketLifecycleRules = ({ projectRef, bucket }: BucketLifecycleRule
   const rules = lifecycle?.rules ?? []
   const isWritable = canWriteRules(rules)
   const canEditRules = isSuccess && isWritable && canUpdateBuckets
+  // Stored actions stay visible even where the bucket or flag wouldn't offer them.
+  const columns: LifecycleRuleColumns = {
+    noncurrent:
+      isVersionedBucket || rules.some((rule) => rule.noncurrent_version_expiration !== undefined),
+    multipart:
+      isMultipartAbortEnabled ||
+      rules.some((rule) => rule.abort_incomplete_multipart_upload !== undefined),
+  }
 
   const { mutate: updateLifecycle, isPending: isUpdating } = useBucketLifecycleUpdateMutation({
     onError: (error) => toast.error(`Failed to update lifecycle rules: ${error.message}`),
@@ -82,6 +114,7 @@ export const BucketLifecycleRules = ({ projectRef, bucket }: BucketLifecycleRule
           track('storage_bucket_lifecycle_rule_updated', {
             ruleStatus: status,
             ruleCount: variables.rules.length,
+            ...getRuleActionProperties(variables.rules[index]),
           })
           toast.success(`Lifecycle rule ${status === 'Enabled' ? 'enabled' : 'disabled'}`)
         },
@@ -116,9 +149,7 @@ export const BucketLifecycleRules = ({ projectRef, bucket }: BucketLifecycleRule
         <div className="flex items-center justify-between gap-x-2">
           <div className="flex flex-col gap-y-0.5">
             <p className="text-sm text-foreground">Lifecycle rules</p>
-            <p className="text-sm text-foreground-lighter">
-              Expire noncurrent versions of objects in this bucket
-            </p>
+            <p className="text-sm text-foreground-lighter">{getSectionDescription(columns)}</p>
           </div>
           <ButtonTooltip
             variant="outline"
@@ -155,9 +186,7 @@ export const BucketLifecycleRules = ({ projectRef, bucket }: BucketLifecycleRule
         )}
 
         {isSuccess && rules.length === 0 && (
-          <p className="text-sm text-foreground-lighter">
-            No lifecycle rules yet. Noncurrent versions are kept until you delete them.
-          </p>
+          <p className="text-sm text-foreground-lighter">{getEmptyStateDescription(columns)}</p>
         )}
       </CardContent>
 
@@ -175,13 +204,22 @@ export const BucketLifecycleRules = ({ projectRef, bucket }: BucketLifecycleRule
                 <TableHead className="w-[14%]">
                   <code className="text-xs">filter</code>
                 </TableHead>
-                <TableHead className="w-[18%]">
-                  <code className="text-xs">noncurrent_days</code>
-                </TableHead>
-                <TableHead className="w-[20%]">
-                  <code className="text-xs">newer_noncurrent_versions</code>
-                </TableHead>
-                <TableHead className="text-right">
+                {columns.noncurrent && (
+                  <>
+                    <TableHead>
+                      <code className="text-xs">noncurrent_days</code>
+                    </TableHead>
+                    <TableHead>
+                      <code className="text-xs">newer_noncurrent_versions</code>
+                    </TableHead>
+                  </>
+                )}
+                {columns.multipart && (
+                  <TableHead>
+                    <code className="text-xs">days_after_initiation</code>
+                  </TableHead>
+                )}
+                <TableHead className="w-16 text-right">
                   <span className="sr-only">Actions</span>
                 </TableHead>
               </TableRow>
@@ -191,6 +229,7 @@ export const BucketLifecycleRules = ({ projectRef, bucket }: BucketLifecycleRule
                 <LifecycleRuleRow
                   key={rule.id ?? index}
                   rule={rule}
+                  columns={columns}
                   canEdit={canEditRules && !isUpdating}
                   editDisabledReason={editDisabledReason}
                   onEdit={() => setSheetState({ index })}
@@ -209,6 +248,7 @@ export const BucketLifecycleRules = ({ projectRef, bucket }: BucketLifecycleRule
           bucket={bucket}
           rules={rules}
           index={sheetState.index}
+          isMultipartAbortEnabled={isMultipartAbortEnabled}
           onClose={() => setSheetState(null)}
         />
       )}
@@ -240,7 +280,7 @@ export const BucketLifecycleRules = ({ projectRef, bucket }: BucketLifecycleRule
           )}
           <p>
             {isDeletingLastRule
-              ? 'This is the only rule, so the bucket’s lifecycle configuration will be removed. Noncurrent versions will be kept until you delete them.'
+              ? 'This is the only rule, so the bucket’s lifecycle configuration will be removed.'
               : 'The remaining rules are saved again unchanged.'}
           </p>
         </div>
