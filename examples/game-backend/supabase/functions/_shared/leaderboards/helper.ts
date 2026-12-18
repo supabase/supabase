@@ -314,8 +314,6 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
     return json({ error: 'Invalid request', props: validationResponse.props }, 400)
   }
   const submitScoreRequest = validationResponse.value
-
-  console.debug('submitScoreRequest', submitScoreRequest)
   const leaderboardKeys = getKeys(submitScoreRequest)
 
   //look up the active leaderboard_configs; keys without one are rejected below
@@ -324,7 +322,7 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
     .rpc('get_leaderboard_configs', { p_leaderboard_keys: leaderboardKeys })
     .returns<LeaderboardConfig[]>()
   if (leaderboard_config_error) {
-    return Response.json({ error: leaderboard_config_error.message }, { status: 500 })
+    return dbErrorResponse(leaderboard_config_error, ALLOWED_METHODS)
   }
   const leaderboard_configs = (leaderboard_configs_data ?? []) as LeaderboardConfig[]
 
@@ -360,7 +358,7 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
       .schema('leaderboard')
       .rpc('submit_score', submitScoreParams)
     if (submit_score_error) {
-      return Response.json({ error: submit_score_error.message }, { status: 500 })
+      return dbErrorResponse(submit_score_error, ALLOWED_METHODS)
     }
 
     //get the leaderboards for the submitted data
@@ -376,7 +374,7 @@ export const submitScore = async (ctx: SupabaseContext, body: unknown) => {
     const { data: leaderboardData, error: leaderboardError } = get_leaderboard_user_response
 
     if (leaderboardError) {
-      return Response.json({ error: leaderboardError.message }, { status: 500 })
+      return dbErrorResponse(leaderboardError, ALLOWED_METHODS)
     }
 
     response = { ...response, [key]: leaderboardData }

@@ -20,6 +20,7 @@ export type DbError = { message: string; code?: string }
  */
 const STATUS_BY_CODE: Record<string, number> = {
   // standard SQLSTATEs
+  '22003': 422, // numeric_value_out_of_range, e.g. a Sum leaderboard total past decimal(18,4)
   '22023': 400, // invalid_parameter_value, e.g. quantity <= 0
   '22P02': 400, // invalid_text_representation, e.g. a malformed uuid
   '42501': 403, // insufficient_privilege, e.g. acting on another user's wallet

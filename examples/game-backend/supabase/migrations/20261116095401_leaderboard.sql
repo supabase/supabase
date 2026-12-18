@@ -25,10 +25,16 @@ create table if not exists leaderboard.leaderboard_config
     name                           varchar(512) not null,
     start_date                     timestamp    not null default now(),
     finish_date                    timestamp    null,
+    -- number of rows in leaderboard.leaderboard for this config, kept by submit_score
+    row_count                      bigint       not null default 0,
     Constraint fk_leaderboard_config_leaderboard_processing_type_id foreign key (leaderboard_processing_type_id) references leaderboard.leaderboard_processing_type (id),
     CONSTRAINT pk_leaderboard_config_id PRIMARY KEY (id),
     CONSTRAINT uq_leaderboard_config_key UNIQUE (key)
 );
+
+-- for databases created before row_count existed; it's backfilled once leaderboard.leaderboard exists
+alter table leaderboard.leaderboard_config
+    add column if not exists row_count bigint not null default 0;
 
 -- security_invoker: the view reads leaderboard_config with the caller's rights (and RLS),
 -- not the view owner's.
@@ -44,7 +50,7 @@ create table if not exists leaderboard.leaderboard
 (
     user_id               uuid           not null,
     leaderboard_config_id int            not null,
-    score                 decimal(18,4)  not null,
+    score                 decimal(18, 4)  not null,
 --     Constraint fk_leaderboard_user_id foreign key (user_id) references auth.users (id),
     CONSTRAINT pk_leaderboard_leaderboard_config_id_user_id PRIMARY KEY (leaderboard_config_id, user_id)
 );
@@ -54,6 +60,12 @@ create index if not exists idx_leaderboard_leaderboard_config_id_score_desc_user
 
 -- index used for counting size of leaderboards
 create index if not exists idx_leaderboard_leaderboard_config_id on leaderboard.leaderboard (leaderboard_config_id);
+
+-- Set row_count from the actual rows. Rerunning this also corrects any drift, for example after
+-- rows were deleted directly. Scores submitted while it runs can be missed, so run it when quiet.
+update leaderboard.leaderboard_config c
+set row_count = (select count(*) from leaderboard.leaderboard l where l.leaderboard_config_id = c.id)
+where c.row_count is distinct from (select count(*) from leaderboard.leaderboard l where l.leaderboard_config_id = c.id);
 
 
 /*
@@ -69,7 +81,7 @@ create or replace function leaderboard.get_leaderboard(
             (
                 user_id               uuid,
                 leaderboard_config_id int,
-                score                 decimal(12, 4),
+                score                 decimal(18, 4),
                 "position"            bigint,
                 total_rows            bigint,
                 total_pages           bigint,
@@ -84,9 +96,11 @@ $func$
 declare
     v_processing_type_name varchar;
     v_processing_type_rank_ascending bool;
+    v_total bigint;
 begin
-    select lpt.name, lpt.rank_ascending
-    into v_processing_type_name, v_processing_type_rank_ascending
+    -- row_count is the stored leaderboard size, so pages don't count(*) the whole leaderboard.
+    select lpt.name, lpt.rank_ascending, lc.row_count
+    into v_processing_type_name, v_processing_type_rank_ascending, v_total
     from leaderboard.leaderboard_config lc
     join leaderboard.leaderboard_processing_type lpt on lpt.id = lc.leaderboard_processing_type_id
     where lc.id = p_leaderboard_config_id;
@@ -97,13 +111,9 @@ begin
 
     --If you want rows with identical values to share the same position, use RANK()
     return query
-        -- Count separately: a COUNT(*) OVER () window would force every row through the sort below.
-        with total as (select count(*)::bigint AS total_rows
-                       from leaderboard.leaderboard l
-                       where l.leaderboard_config_id = p_leaderboard_config_id),
-             -- Page first with no window functions, so only p_offset + p_limit rows need ordering
-             -- (a bounded top-N sort instead of sorting the whole leaderboard).
-             page as (select l.user_id,
+        -- Page first with no window functions, so only p_offset + p_limit rows need ordering
+        -- (a bounded top-N sort instead of sorting the whole leaderboard).
+        with page as (select l.user_id,
                              l.leaderboard_config_id,
                              l.score
                       from leaderboard.leaderboard l
@@ -125,8 +135,8 @@ begin
                else
                    (p_offset + ROW_NUMBER() OVER (order by p.score desc, p.user_id asc))
                end ::bigint as position,
-               t.total_rows,
-               case when p_limit = 0 then 0 else CEIL(t.total_rows::numeric / p_limit)::bigint end,
+               v_total,
+               case when p_limit = 0 then 0 else CEIL(v_total::numeric / p_limit)::bigint end,
                jsonb_build_object(
                        'user_id', p.user_id,
                        -- nullif(btrim(…), ''): an empty or whitespace-only value falls through to the next one.
@@ -138,7 +148,6 @@ begin
                        'last_sign_in_at', u.last_sign_in_at
                )
         from page p
-        cross join total t
         left join auth.users u on u.id = p.user_id
         order by 4;
 end;
@@ -154,7 +163,7 @@ create or replace function leaderboard.get_leaderboard_user(
             (
                 user_id               uuid,
                 leaderboard_config_id int,
-                score                 decimal(12, 4),
+                score                 decimal(18, 4),
                 "position"            bigint,
                 total_rows            bigint,
                 total_pages           bigint,
@@ -164,18 +173,26 @@ create or replace function leaderboard.get_leaderboard_user(
     -- security definer: reads auth.users on behalf of the caller, so callers need no access to the auth schema.
     SECURITY DEFINER
     SET search_path = ''
+    -- SSD cost for random reads (the default, 4, assumes spinning disks). With 4 the planner counts
+    -- the players ahead with a seq scan of the whole table, every leaderboard, instead of an
+    -- index-only scan of this one: ~870 ms vs ~30-105 ms on 1M rows locally.
+    SET random_page_cost = 1.1
 AS
 $func$
 declare
-    v_score    decimal(12, 4);
+    v_score    decimal(18, 4);
     v_position bigint;
     v_total    bigint;
     v_limit    int := greatest(coalesce(p_limit, 0), 0);
     v_processing_type_name varchar;
     v_processing_type_rank_ascending bool;
+    v_probe    bigint := 10000; -- first bound for counting each side; grows 4x per round
+    v_higher   bigint;
+    v_lower    bigint;
 begin
-    select lpt.name, lpt.rank_ascending
-    into v_processing_type_name, v_processing_type_rank_ascending
+    -- row_count is the stored leaderboard size (kept by submit_score).
+    select lpt.name, lpt.rank_ascending, lc.row_count
+    into v_processing_type_name, v_processing_type_rank_ascending, v_total
     from leaderboard.leaderboard_config lc
     join leaderboard.leaderboard_processing_type lpt on lpt.id = lc.leaderboard_processing_type_id
     where lc.id = p_leaderboard_config_id;
@@ -195,32 +212,78 @@ begin
         return;
     end if;
 
-    -- Position = 1 + rows ahead of the user in (score desc, user_id asc) order.
-    -- Two counts rather than one OR: the index is (leaderboard_config_id, score desc, user_id asc),
-    -- so each condition is one contiguous index range and both are index-only scans.
-    select 1 +
-            (
-                -- all rows in leaderboard with a better score
-                select count(*)
-                from leaderboard.leaderboard l
-                where l.leaderboard_config_id = p_leaderboard_config_id
-                and case when v_processing_type_rank_ascending then l.score < v_score else l.score > v_score end
-            )
-               +
-           (
-                -- all users with the same score less than the user_id (row number uses userid as second factor to determine position)
-                select count(*)
-                from leaderboard.leaderboard l
-                where l.leaderboard_config_id = p_leaderboard_config_id
-                and l.score = v_score
-                and case when v_processing_type_rank_ascending then l.user_id > p_user_id else l.user_id < p_user_id end
-            )
-    into v_position;
+    -- Position, counted from whichever end of the leaderboard is nearer:
+    --   position = 1 + rows ahead = row_count - rows behind
+    -- Counting every row ahead of a player near the bottom of a 1M-row leaderboard took ~1.8 s.
+    -- Instead, count both sides with a LIMIT and raise it 4x per round until one side comes in
+    -- under it; that side's count is exact. The loop always ends once v_probe > row_count.
+    -- Worst case is a player in the middle (~half the rows counted, plus the earlier rounds).
+    --
+    -- The two sides are "higher" and "lower" in index order (leaderboard_config_id, score desc,
+    -- user_id asc), written as plain predicates with no CASE on v_processing_type_rank_ascending.
+    -- Each is ties first, then the score range, so both are contiguous index ranges even in a
+    -- generic (parameterised) plan; with a CASE, Postgres switched to a generic plan after a few
+    -- calls (the LIMIT makes it look cheap) and scanned the whole leaderboard.
+    --   Descending boards (score desc, user_id asc): ahead = higher, behind = lower.
+    --   Ascending boards  (score asc, user_id desc): ahead = lower,  behind = higher.
+    loop
+        -- higher: same score with a lower user_id, then all higher scores
+        select count(*)
+        into v_higher
+        from (
+            (select 1
+             from leaderboard.leaderboard l
+             where l.leaderboard_config_id = p_leaderboard_config_id
+               and l.score = v_score
+               and l.user_id < p_user_id)
+            union all
+            (select 1
+             from leaderboard.leaderboard l
+             where l.leaderboard_config_id = p_leaderboard_config_id
+               and l.score > v_score)
+            limit v_probe
+        ) s;
 
-    select count(*)
-    into v_total
-    from leaderboard.leaderboard l
-    where l.leaderboard_config_id = p_leaderboard_config_id;
+        if v_higher < v_probe then
+            if v_processing_type_rank_ascending then
+                v_position := v_total - v_higher;
+            else
+                v_position := 1 + v_higher;
+            end if;
+            exit;
+        end if;
+
+        -- lower: same score with a higher user_id, then all lower scores
+        select count(*)
+        into v_lower
+        from (
+            (select 1
+             from leaderboard.leaderboard l
+             where l.leaderboard_config_id = p_leaderboard_config_id
+               and l.score = v_score
+               and l.user_id > p_user_id)
+            union all
+            (select 1
+             from leaderboard.leaderboard l
+             where l.leaderboard_config_id = p_leaderboard_config_id
+               and l.score < v_score)
+            limit v_probe
+        ) s;
+
+        if v_lower < v_probe then
+            if v_processing_type_rank_ascending then
+                v_position := 1 + v_lower;
+            else
+                v_position := v_total - v_lower;
+            end if;
+            exit;
+        end if;
+
+        v_probe := v_probe * 4;
+    end loop;
+
+    -- The bottom-half answer relies on row_count; keep the position in range if it ever drifts.
+    v_position := greatest(1, least(v_position, greatest(v_total, 1)));
 
     return query
         -- Up to v_limit rows directly ahead of the user, read backwards from the user's place in the index.
@@ -348,7 +411,7 @@ AS
 $func$
 begin
     return query
-        select c.id, c.key, c.leaderboard_processing_type_id, c.name, c.start_date, c.finish_date
+        select c.id, c.key, c.leaderboard_processing_type_id, c.name, c.start_date, c.finish_date, c.row_count
         from leaderboard.leaderboard_config_view c
         where c.key = any (p_leaderboard_keys);
 end;
@@ -361,7 +424,7 @@ record a score into the leaderboard
 create or replace function leaderboard.submit_score(
     p_user_id uuid,
     p_leaderboard_config_id int,
-    p_score decimal(12, 4)
+    p_score decimal(18, 4)
 )
     RETURNS SETOF leaderboard.leaderboard
     LANGUAGE plpgsql
@@ -372,6 +435,8 @@ AS
 $func$
 declare
     v_processing_type_name varchar;
+    v_result leaderboard.leaderboard;
+    v_inserted bool;
 begin
 
     -- check that the user submitting the score is the user parameter passed in
@@ -396,16 +461,28 @@ begin
             v_processing_type_name, p_leaderboard_config_id;
     end if;
 
-        return query
-            insert into leaderboard.leaderboard as l (user_id, leaderboard_config_id, score)
-            values (p_user_id, p_leaderboard_config_id, p_score)
-            on conflict (leaderboard_config_id, user_id) do update
-                set score = case v_processing_type_name
-                                when 'Max' then greatest(l.score, excluded.score)
-                                when 'Sum' then l.score + excluded.score
-                                when 'Min' then least(l.score, excluded.score)
-                    end
-            returning l.user_id, l.leaderboard_config_id, l.score;
+    -- xmax = 0 means the row was inserted, not updated by ON CONFLICT (an update locks the
+    -- existing row, which sets xmax). Postgres 18 can say this directly with RETURNING old/new.
+    insert into leaderboard.leaderboard as l (user_id, leaderboard_config_id, score)
+    values (p_user_id, p_leaderboard_config_id, p_score)
+    on conflict (leaderboard_config_id, user_id) do update
+        set score = case v_processing_type_name
+                        when 'Max' then greatest(l.score, excluded.score)
+                        when 'Sum' then l.score + excluded.score
+                        when 'Min' then least(l.score, excluded.score)
+            end
+    returning l.user_id, l.leaderboard_config_id, l.score, (l.xmax = 0)
+    into v_result.user_id, v_result.leaderboard_config_id, v_result.score, v_inserted;
+
+    -- A new player: count them. This locks the config row until the transaction ends, so new
+    -- players on the same leaderboard are counted one at a time; score updates don't take the lock.
+    if v_inserted then
+        update leaderboard.leaderboard_config
+        set row_count = row_count + 1
+        where id = p_leaderboard_config_id;
+    end if;
+
+    return next v_result;
 end;
 $func$;
 

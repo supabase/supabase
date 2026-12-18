@@ -238,7 +238,7 @@ export const assignCurrency = async (ctx: SupabaseContext, body: unknown): Promi
 
   const db = supabase.schema('inventory')
 
-  const { data: _, error: currency_error } = await db
+  const { error: currency_error } = await db
     .rpc('assign_currency', params)
     .overrideTypes<Ledger[], { merge: false }>()
 
