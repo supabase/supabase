@@ -14,40 +14,6 @@ source:
 
 Sonner is built and maintained by [emilkowalski\_](https://twitter.com/emilkowalski_).
 
-## Installation
-
-<Steps>
-
-<Step>Install the following dependencies:</Step>
-
-```bash
-npm install sonner next-themes
-```
-
-<Step>Copy and paste the following code into your project.</Step>
-
-<ComponentSource name="sonner" />
-
-<Step>Add the Toaster component</Step>
-
-```tsx title="app/layout.tsx" {1,9}
-import { Toaster } from '@/components/ui/sonner'
-
-export default function RootLayout({ children }) {
-  return (
-    <html lang="en">
-      <head />
-      <body>
-        <main>{children}</main>
-        <Toaster />
-      </body>
-    </html>
-  )
-}
-```
-
-</Steps>
-
 ## Usage
 
 ```tsx
@@ -110,3 +76,37 @@ You can customize the type of toast you want to render, and pass an options obje
 ## Upload example
 
 <ComponentPreview name="sonner-upload" />
+
+## Standalone installation
+
+<Steps>
+
+<Step>Install the following dependencies:</Step>
+
+```bash
+npm install sonner next-themes
+```
+
+<Step>Copy and paste the following code into your project.</Step>
+
+<ComponentSource name="sonner" />
+
+<Step>Add the Toaster component</Step>
+
+```tsx title="app/layout.tsx" {1,9}
+import { Toaster } from '@/components/ui/sonner'
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <head />
+      <body>
+        <main>{children}</main>
+        <Toaster />
+      </body>
+    </html>
+  )
+}
+```
+
+</Steps>
