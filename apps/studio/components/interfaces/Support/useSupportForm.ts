@@ -23,6 +23,8 @@ const supportFormDefaultValues: DefaultValues<SupportFormValues> = {
   severity: 'Low',
   category: undefined,
   library: '',
+  securityIssueType: '',
+  mfaResetMemberEmail: '',
   subject: '',
   message: '',
   affectedServices: '',
