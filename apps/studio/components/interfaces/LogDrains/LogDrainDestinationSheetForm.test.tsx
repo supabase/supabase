@@ -136,6 +136,32 @@ describe('LogDrainDestinationSheetForm', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it('tests the entered settings without saving them', async () => {
+    const user = userEvent.setup()
+    const onTestConnection = vi.fn()
+    const { onSubmit } = renderForm({ onTestConnection })
+
+    await screen.findByRole('dialog')
+
+    await fillRequiredFields(user)
+    await user.click(screen.getByRole('button', { name: 'Test connection' }))
+
+    await waitFor(() =>
+      expect(onTestConnection).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'webhook', url: 'https://logs.example.com/ingest' })
+      )
+    )
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('hides the test button when the destination cannot be tested before saving', async () => {
+    renderForm()
+
+    await screen.findByRole('dialog')
+
+    expect(screen.queryByRole('button', { name: 'Test connection' })).not.toBeInTheDocument()
+  })
+
   it('invokes onSaveClick with the destination type when saving', async () => {
     const user = userEvent.setup()
     const onSaveClick = vi.fn()

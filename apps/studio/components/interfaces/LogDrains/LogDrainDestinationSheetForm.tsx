@@ -306,6 +306,8 @@ export function LogDrainDestinationSheetForm({
   mode,
   existingDrainNames = [],
   onSaveClick,
+  onTestConnection,
+  isTesting,
 }: {
   open: boolean
   onOpenChange: (v: boolean) => void
@@ -315,6 +317,8 @@ export function LogDrainDestinationSheetForm({
   mode: 'create' | 'update'
   existingDrainNames?: string[]
   onSaveClick?: (type: LogDrainType) => void
+  onTestConnection?: (values: LogDrainDestinationSubmitValues) => void
+  isTesting?: boolean
 }) {
   // NOTE(kamil): This used to be `any` for a long long time, but after moving to Zod,
   // it produces a correct union type of all possible configs. Unfortunately, this type was not designed correctly
@@ -994,16 +998,28 @@ export function LogDrainDestinationSheetForm({
               </span>
               <TaxDisclaimer />
             </div>
-            <Shortcut
-              id={SHORTCUT_IDS.LOG_DRAINS_SAVE_DESTINATION}
-              onTrigger={() => formRef.current?.requestSubmit()}
-              options={{ enabled: open && !isLoading }}
-              side="top"
-            >
-              <Button form={FORM_ID} loading={isLoading} type="submit" variant="primary">
-                Save destination
-              </Button>
-            </Shortcut>
+            <div className="flex items-center gap-2">
+              {onTestConnection && (
+                <Button
+                  type="button"
+                  variant="default"
+                  loading={isTesting}
+                  onClick={form.handleSubmit((values) => onTestConnection(toSubmitValues(values)))}
+                >
+                  Test connection
+                </Button>
+              )}
+              <Shortcut
+                id={SHORTCUT_IDS.LOG_DRAINS_SAVE_DESTINATION}
+                onTrigger={() => formRef.current?.requestSubmit()}
+                options={{ enabled: open && !isLoading }}
+                side="top"
+              >
+                <Button form={FORM_ID} loading={isLoading} type="submit" variant="primary">
+                  Save destination
+                </Button>
+              </Shortcut>
+            </div>
           </SheetFooter>
         </div>
       </SheetContent>
