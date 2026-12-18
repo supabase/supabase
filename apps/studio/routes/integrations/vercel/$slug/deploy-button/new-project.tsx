@@ -206,7 +206,12 @@ function VercelIntegration() {
         <VercelConnectionError
           projectRef={newProjectRef}
           message={missingIntegrationMessage}
-          onRetry={() => void refetchIntegrations()}
+          onRetry={() => {
+            // A stale error from an earlier attempt would otherwise mask the restored integration
+            // and block the effect from reconnecting
+            setConnectionError(undefined)
+            void refetchIntegrations()
+          }}
         />
       )
     }

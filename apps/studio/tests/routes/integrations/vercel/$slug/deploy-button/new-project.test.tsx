@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
 
 import { API_URL } from '@/lib/constants'
@@ -213,4 +213,55 @@ test('shows a recoverable error when the Vercel integration disappears after pro
 
   expect(await screen.findByText('Project connected')).toBeInTheDocument()
   expect(connectionRequests).toBe(1)
+})
+
+test('clears a previous connection error when retrying after the Vercel integration disappears', async () => {
+  const user = userEvent.setup()
+  let integrationsRequests = 0
+  let connectionRequests = 0
+
+  mswServer.use(
+    http.get(`${API_URL}/platform/integrations`, async () => {
+      integrationsRequests += 1
+      if (integrationsRequests === 2) {
+        // Resolve the refetch only after the first connection attempt has failed
+        await delay(200)
+        return HttpResponse.json([GITHUB_INTEGRATION])
+      }
+      return HttpResponse.json([VERCEL_INTEGRATION])
+    }),
+    http.get(`${API_URL}/platform/integrations/vercel/projects/:id`, () =>
+      HttpResponse.json({ projects: [] })
+    ),
+    http.get(`${API_URL}/platform/projects/:ref/settings`, () =>
+      HttpResponse.json({ service_api_keys: [{ tags: 'anon' }] })
+    ),
+    http.post(`${API_URL}/platform/integrations/vercel/connections`, () => {
+      connectionRequests += 1
+      return connectionRequests === 1
+        ? HttpResponse.json({ message: 'Connection request failed' }, { status: 500 })
+        : HttpResponse.json({})
+    })
+  )
+
+  await renderRoute(Route, {
+    routeId: ROUTE_ID,
+    url: '/integrations/vercel/acme/deploy-button/new-project?currentProjectId=vercel-project-id',
+  })
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Create project and refetch integrations' })
+  )
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Connection request failed')
+  expect(
+    await screen.findByText('Vercel integration not found for this organization.', {
+      exact: false,
+    })
+  ).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Retry connection' }))
+
+  expect(await screen.findByText('Project connected')).toBeInTheDocument()
+  expect(connectionRequests).toBe(2)
 })
