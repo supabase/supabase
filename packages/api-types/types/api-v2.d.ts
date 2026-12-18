@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+  '/v2/organizations/{slug}/billing/subscription': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get the billing subscription of an organization
+     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-organization-billing-subscription']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v2/organizations/{slug}/integrations/github/connections': {
     parameters: {
       query?: never
@@ -172,6 +194,52 @@ export interface paths {
      * @description Returns a list of org-level roles for the organization.
      */
     get: operations['v2-list-organization-roles']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/organizations/{slug}/usage/meters/{meter}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get the usage of a meter for an organization
+     * @description Returns the usage of one meter over a window of at most 60 days, as a summary and as hourly, daily or weekly buckets, each split by variant and by the breakdown of the meter.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-get-organization-usage-meter']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v2/organizations/{slug}/usage/meters/{meter}/top-projects': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List the projects with the most usage of a meter
+     * @description Returns the projects of an organization ranked by their usage of one meter over a window of at most 60 days, highest first, each split by variant and by the breakdown of the meter. Branches are ranked on their own.
+     *
+     *     Use `page[after]` and `page[before]` to navigate pages and `page[size]` to control the number of projects returned per page.
+     *
+     *     This endpoint is currently in its **Alpha** stage.
+     */
+    get: operations['v2-list-organization-usage-meter-top-projects']
     put?: never
     post?: never
     delete?: never
@@ -1546,6 +1614,10 @@ export interface components {
         | 'project_not_found'
         | 'project_privatelink_disabled'
         | 'project_transfer_disabled'
+        | 'usage_meter_variant_invalid'
+        | 'usage_time_range_invalid'
+        | 'usage_query_too_large'
+        | 'usage_time_range_too_long'
         | 'delivery_not_found'
         | 'endpoint_disabled'
         | 'endpoint_event_type_not_subscribed'
@@ -2462,7 +2534,7 @@ export interface components {
           }[]
           require_sso?: boolean
           /**
-           * @description Role name to assign. Must be on an Enterprise plan to use the read-only or no-access roles. no-access grants no project visibility until project-scoped roles are assigned separately.
+           * @description Role name to assign. The read-only and no-access roles are only available on eligible plans. no-access grants no organization-wide permissions and no project visibility until project-scoped roles are assigned separately.
            * @example developer
            * @enum {string}
            */
@@ -2546,6 +2618,10 @@ export interface components {
           | 'project_not_found'
           | 'project_privatelink_disabled'
           | 'project_transfer_disabled'
+          | 'usage_meter_variant_invalid'
+          | 'usage_time_range_invalid'
+          | 'usage_query_too_large'
+          | 'usage_time_range_too_long'
           | 'delivery_not_found'
           | 'endpoint_disabled'
           | 'endpoint_event_type_not_subscribed'
@@ -2873,6 +2949,10 @@ export interface components {
           | 'project_not_found'
           | 'project_privatelink_disabled'
           | 'project_transfer_disabled'
+          | 'usage_meter_variant_invalid'
+          | 'usage_time_range_invalid'
+          | 'usage_query_too_large'
+          | 'usage_time_range_too_long'
           | 'delivery_not_found'
           | 'endpoint_disabled'
           | 'endpoint_event_type_not_subscribed'
@@ -2960,6 +3040,502 @@ export interface components {
          * @enum {string}
          */
         type: 'environment_variable'
+      }
+    }
+    V2GetBillingSubscriptionResponse_Output: {
+      data: {
+        attributes: {
+          /**
+           * @description Who bills the subscription: the platform itself, or the billing partner.
+           * @example platform
+           * @enum {string}
+           */
+          billed_via: 'platform' | 'aws_marketplace' | 'vercel_marketplace'
+          billing_cycle: {
+            /**
+             * Format: date-time
+             * @description End of the current billing cycle.
+             */
+            end: string
+            /**
+             * Format: date-time
+             * @description Start of the current billing cycle.
+             */
+            start: string
+          }
+          /** @description Discounts that apply to more than a single rate or fee. */
+          discounts: {
+            /**
+             * @description Amount taken off per billing cycle.
+             * @example 10
+             */
+            amount?: string
+            /** @description Charges the entry applies to. */
+            applies_to: {
+              /**
+               * @description Applies to all charges.
+               * @enum {boolean}
+               */
+              all?: true
+              /** @description Charge types the entry applies to. */
+              charge_types?: {
+                /** @enum {string} */
+                type: 'usage' | 'fee'
+              }[]
+              /** @description Charges excluded from the selection. */
+              exclude?: {
+                /** @description Charge types the entry applies to. */
+                charge_types?: {
+                  /** @enum {string} */
+                  type: 'usage' | 'fee'
+                }[]
+                /** @description Fees the entry applies to. */
+                fees?: {
+                  id: string
+                }[]
+                /** @description Meters the entry applies to, across all of their variants. */
+                meters?: {
+                  /** @example egress */
+                  id: string
+                }[]
+                /** @description Rates the entry applies to. */
+                rates?: {
+                  meter: string
+                  variant: string | null
+                }[]
+              }
+              /** @description Fees the entry applies to. */
+              fees?: {
+                id: string
+              }[]
+              /** @description Meters the entry applies to, across all of their variants. */
+              meters?: {
+                /** @example egress */
+                id: string
+              }[]
+              /** @description Rates the entry applies to. */
+              rates?: {
+                meter: string
+                variant: string | null
+              }[]
+            }
+            /**
+             * Format: date-time
+             * @description When this entry stops applying, or null when it has no end.
+             */
+            effective_to: string | null
+            /** @enum {string} */
+            interval?: 'billing_cycle'
+            /**
+             * @description Percentage taken off, between 0 and 100.
+             * @example 10
+             */
+            percent?: string
+            /** @description Usage quantity taken off. */
+            quantity?: number
+            /** @enum {string} */
+            type: 'amount' | 'percentage' | 'usage'
+          }[]
+          /** @description Recurring fees of the subscription. */
+          fees: {
+            /**
+             * @description Amount per unit per interval.
+             * @example 320
+             */
+            amount: string
+            /** @description Discounts on this fee only. */
+            discounts: (
+              | {
+                  /**
+                   * @description Amount taken off per billing cycle.
+                   * @example 10
+                   */
+                  amount: string
+                  /** @enum {string} */
+                  interval: 'billing_cycle'
+                  /** @enum {string} */
+                  type: 'amount'
+                }
+              | {
+                  /**
+                   * @description Percentage taken off, between 0 and 100.
+                   * @example 10
+                   */
+                  percent: string
+                  /** @enum {string} */
+                  type: 'percentage'
+                }
+            )[]
+            /** @example HIPAA */
+            display_name: string
+            /**
+             * Format: date-time
+             * @description When this entry stops applying, or null when it has no end.
+             */
+            effective_to: string | null
+            /**
+             * @description Fee identifier, as referenced by the fees of a selector.
+             * @example hipaa
+             */
+            id: string
+            /** @enum {string} */
+            interval: 'month' | 'quarter' | 'year'
+            /**
+             * @description Number of units billed.
+             * @example 1
+             */
+            quantity: number
+            /** @enum {string} */
+            type: 'plan' | 'org_addon'
+          }[]
+          /** @description Minimum spend commitments. */
+          minimums: {
+            /**
+             * @description Minimum amount per billing cycle.
+             * @example 1000
+             */
+            amount: string
+            /** @description Charges the entry applies to. */
+            applies_to: {
+              /**
+               * @description Applies to all charges.
+               * @enum {boolean}
+               */
+              all?: true
+              /** @description Charge types the entry applies to. */
+              charge_types?: {
+                /** @enum {string} */
+                type: 'usage' | 'fee'
+              }[]
+              /** @description Charges excluded from the selection. */
+              exclude?: {
+                /** @description Charge types the entry applies to. */
+                charge_types?: {
+                  /** @enum {string} */
+                  type: 'usage' | 'fee'
+                }[]
+                /** @description Fees the entry applies to. */
+                fees?: {
+                  id: string
+                }[]
+                /** @description Meters the entry applies to, across all of their variants. */
+                meters?: {
+                  /** @example egress */
+                  id: string
+                }[]
+                /** @description Rates the entry applies to. */
+                rates?: {
+                  meter: string
+                  variant: string | null
+                }[]
+              }
+              /** @description Fees the entry applies to. */
+              fees?: {
+                id: string
+              }[]
+              /** @description Meters the entry applies to, across all of their variants. */
+              meters?: {
+                /** @example egress */
+                id: string
+              }[]
+              /** @description Rates the entry applies to. */
+              rates?: {
+                meter: string
+                variant: string | null
+              }[]
+            }
+            /**
+             * Format: date-time
+             * @description When this entry stops applying, or null when it has no end.
+             */
+            effective_to: string | null
+            /** @enum {string} */
+            interval: 'billing_cycle'
+            /** @enum {string} */
+            level: 'invoice' | 'line'
+          }[]
+          /**
+           * @description Days between invoice issue and due date. 0 means due on issue.
+           * @example 30
+           */
+          net_terms: number
+          plan: {
+            /**
+             * @description Plan identifier.
+             * @example pro
+             * @enum {string}
+             */
+            id: 'free' | 'pro' | 'team' | 'enterprise' | 'platform'
+            /**
+             * @description Customer-facing plan name.
+             * @example Pro
+             */
+            name: string
+          }
+          /** @description Usage rates of the subscription. */
+          rates: {
+            /** @description Discounts on this rate only. */
+            discounts: (
+              | {
+                  /**
+                   * @description Amount taken off per billing cycle.
+                   * @example 10
+                   */
+                  amount: string
+                  /** @enum {string} */
+                  interval: 'billing_cycle'
+                  /** @enum {string} */
+                  type: 'amount'
+                }
+              | {
+                  /**
+                   * @description Percentage taken off, between 0 and 100.
+                   * @example 10
+                   */
+                  percent: string
+                  /** @enum {string} */
+                  type: 'percentage'
+                }
+            )[]
+            /** @example Egress (Cached egress) */
+            display_name: string
+            /**
+             * Format: date-time
+             * @description When this entry stops applying, or null when it has no end.
+             */
+            effective_to: string | null
+            /** @description Usage included per billing cycle, or null when none is included. */
+            included: {
+              /** @description Included quantity in base units. */
+              quantity: number
+              /**
+               * @description Whether the quantity is included once for the whole organization, or for each project.
+               * @example organization
+               * @enum {string}
+               */
+              scope: 'organization' | 'project'
+            } | null
+            /**
+             * @description Usage meter identifier.
+             * @example egress
+             */
+            meter: string
+            /**
+             * @description What happens to usage beyond the included quantity. `billed`: charged at the price. `billed_in_future`: not charged yet, but billing is planned. `fair_use`: only the feature is restricted. `service_restriction`: the project gets restricted after a grace period.
+             * @example billed
+             * @enum {string}
+             */
+            overage_behaviour: 'billed' | 'billed_in_future' | 'fair_use' | 'service_restriction'
+            /** @description Price of the rate, or null when usage is not charged. */
+            price:
+              | (
+                  | {
+                      /** @enum {string} */
+                      model: 'unit'
+                      /**
+                       * @description Price per unit.
+                       * @example 0.09
+                       */
+                      unit_price: string
+                    }
+                  | {
+                      /** @enum {string} */
+                      model: 'package'
+                      /**
+                       * @description Price per started package.
+                       * @example 2
+                       */
+                      package_price: string
+                      /** @description Package size in base units. */
+                      package_size: number
+                    }
+                  | {
+                      /** @enum {string} */
+                      model: 'tiered'
+                      tiers: {
+                        /**
+                         * @description Price per unit within the tier.
+                         * @example 0.09
+                         */
+                        unit_price: string
+                        /** @description Upper bound of the tier in base units, or null for the last tier. */
+                        up_to: number | null
+                      }[]
+                    }
+                )
+              | null
+            unit: {
+              /**
+               * @description Number of the meter base units in one unit.
+               * @example 1000000000
+               */
+              base_units: number
+              /**
+               * @description Unit of the meter.
+               * @example GB
+               */
+              name: string
+            }
+            /**
+             * @description Meter variant, or null when the rate is not tied to a variant.
+             * @example cached
+             */
+            variant: string | null
+          }[]
+        }
+        /**
+         * @description Organization slug.
+         * @example my-org
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'billing_subscription'
+      }
+    }
+    V2GetOrganizationUsageMeterResponse_Output: {
+      data: {
+        attributes: {
+          /**
+           * @description How hourly values combine into a bucket and buckets into the summary: `sum` adds them, `max` takes the peak and `last` the latest value.
+           * @enum {string}
+           */
+          aggregation: 'sum' | 'max' | 'last'
+          /** @description Usage per bucket, in time order. The first and last buckets are cut to the window. Buckets without usage have a quantity of 0. */
+          buckets: {
+            /** @description Usage split by the breakdown of the meter. Empty for meters without one. */
+            breakdown: {
+              /**
+               * @description Breakdown key, as listed for the meter in the usage meter catalog.
+               * @example storage
+               */
+              key: string
+              /** @description Usage in the base unit of the meter. */
+              quantity: number
+            }[]
+            /**
+             * Format: date-time
+             * @description End of the bucket, exclusive.
+             */
+            end_at: string
+            /** @description Usage in the base unit of the meter. */
+            quantity: number
+            /**
+             * Format: date-time
+             * @description Start of the bucket, inclusive.
+             */
+            start_at: string
+            /** @description Usage per variant. Empty for meters without variants. */
+            variants: {
+              /** @description Usage split by the breakdown of the meter. Empty for meters without one. */
+              breakdown: {
+                /**
+                 * @description Breakdown key, as listed for the meter in the usage meter catalog.
+                 * @example storage
+                 */
+                key: string
+                /** @description Usage in the base unit of the meter. */
+                quantity: number
+              }[]
+              /** @description Usage in the base unit of the meter. */
+              quantity: number
+              /**
+               * @description Variant, as listed for the meter in the usage meter catalog.
+               * @example uncached
+               */
+              variant: string
+            }[]
+          }[]
+          /**
+           * Format: date-time
+           * @description End of the usage window, rounded up to the hour.
+           */
+          end_at: string
+          /**
+           * @description Length of the buckets, chosen from the length of the window: hourly up to 2 days, daily up to 31 days, weekly beyond. Days and weeks start at midnight UTC, weeks on Monday.
+           * @enum {string}
+           */
+          granularity: 'hour' | 'day' | 'week'
+          /**
+           * Format: date-time
+           * @description Start of the usage window, rounded down to the hour.
+           */
+          start_at: string
+          /** @description Usage over the whole window. */
+          summary: {
+            /** @description Usage split by the breakdown of the meter. Empty for meters without one. */
+            breakdown: {
+              /**
+               * @description Breakdown key, as listed for the meter in the usage meter catalog.
+               * @example storage
+               */
+              key: string
+              /** @description Usage in the base unit of the meter. */
+              quantity: number
+            }[]
+            /** @description Usage in the base unit of the meter. */
+            quantity: number
+            /** @description Usage per variant. Empty for meters without variants. */
+            variants: {
+              /** @description Usage split by the breakdown of the meter. Empty for meters without one. */
+              breakdown: {
+                /**
+                 * @description Breakdown key, as listed for the meter in the usage meter catalog.
+                 * @example storage
+                 */
+                key: string
+                /** @description Usage in the base unit of the meter. */
+                quantity: number
+              }[]
+              /** @description Usage in the base unit of the meter. */
+              quantity: number
+              /**
+               * @description Variant, as listed for the meter in the usage meter catalog.
+               * @example uncached
+               */
+              variant: string
+            }[]
+          }
+        }
+        /**
+         * @description Usage meter identifier.
+         * @example egress
+         * @enum {string}
+         */
+        id:
+          | 'compute_hours'
+          | 'replica_compute_hours'
+          | 'branching_compute_hours'
+          | 'active_compute_minutes'
+          | 'disk_size_provisioned'
+          | 'disk_iops_provisioned'
+          | 'disk_throughput_provisioned'
+          | 'database_size'
+          | 'storage_size'
+          | 'image_transformations'
+          | 'egress'
+          | 'custom_domains'
+          | 'ipv4_addresses'
+          | 'realtime_peak_connections'
+          | 'realtime_messages'
+          | 'function_invocations'
+          | 'monthly_active_users'
+          | 'auth_mfa_phone'
+          | 'auth_mfa_web_authn'
+          | 'point_in_time_recovery'
+          | 'log_drains'
+          | 'log_drain_events'
+          | 'logs_ingested'
+          | 'logs_queried'
+          | 'pipelines'
+          | 'pipeline_data_transfer'
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'organization_usage_meter'
       }
     }
     V2ListComputeInstancesResponse_Output: {
@@ -3359,6 +3935,83 @@ export interface components {
         prev: string | null
       }
     }
+    V2ListOrganizationUsageMeterTopProjectsResponse_Output: {
+      data: {
+        attributes: {
+          /** @description Usage split by the breakdown of the meter. Empty for meters without one. */
+          breakdown: {
+            /**
+             * @description Breakdown key, as listed for the meter in the usage meter catalog.
+             * @example storage
+             */
+            key: string
+            /** @description Usage in the base unit of the meter. */
+            quantity: number
+          }[]
+          /**
+           * @description Project name, or null when the project no longer exists.
+           * @example My project
+           */
+          name: string | null
+          /** @description Project the branch was branched from, or null when the project is not a branch. */
+          parent_project_ref: string | null
+          /** @description Usage in the base unit of the meter. */
+          quantity: number
+          /** @description Usage per variant. Empty for meters without variants. */
+          variants: {
+            /** @description Usage split by the breakdown of the meter. Empty for meters without one. */
+            breakdown: {
+              /**
+               * @description Breakdown key, as listed for the meter in the usage meter catalog.
+               * @example storage
+               */
+              key: string
+              /** @description Usage in the base unit of the meter. */
+              quantity: number
+            }[]
+            /** @description Usage in the base unit of the meter. */
+            quantity: number
+            /**
+             * @description Variant, as listed for the meter in the usage meter catalog.
+             * @example uncached
+             */
+            variant: string
+          }[]
+        }
+        /**
+         * @description Project ref.
+         * @example abcdefghijklmnopqrst
+         */
+        id: string
+        /**
+         * @description Resource type.
+         * @enum {string}
+         */
+        type: 'organization_usage_meter_project'
+      }[]
+      links: {
+        /**
+         * @description URL path to the first page if available.
+         * @example /v2/organizations/{slug}/usage/meters/{meter}/top-projects?page[size]=10
+         */
+        first?: string | null
+        /**
+         * @description URL path to the last page if available.
+         * @example /v2/organizations/{slug}/usage/meters/{meter}/top-projects?page[size]=10&page[after]=019adf7d-4513-71ba-b264-21900edb4295
+         */
+        last?: string | null
+        /**
+         * @description URL path to the next page.
+         * @example /v2/organizations/{slug}/usage/meters/{meter}/top-projects?page[size]=10&page[after]=019adf7d-4513-7062-b292-78b86cc470a4
+         */
+        next: string | null
+        /**
+         * @description URL path to the previous page.
+         * @example /v2/organizations/{slug}/usage/meters/{meter}/top-projects?page[size]=10&page[before]=019adf7d-4513-74c5-bb9a-f1bc0f7a95d7
+         */
+        prev: string | null
+      }
+    }
     V2ListPrivateLinkAssociationsResponse_Output: {
       data: {
         attributes: {
@@ -3429,6 +4082,7 @@ export interface components {
             identifier: string
             /** @enum {string} */
             infra_compute_size?:
+              | 'spark'
               | 'pico'
               | 'nano'
               | 'micro'
@@ -5847,6 +6501,64 @@ export interface components {
 }
 export type $defs = Record<string, never>
 export interface operations {
+  'v2-get-organization-billing-subscription': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2GetBillingSubscriptionResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Organization not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
   'v2-list-organization-github-connections': {
     parameters: {
       query?: {
@@ -6157,7 +6869,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description This feature requires the Team, or Enterprise organization plan. */
+      /** @description This feature requires the Enterprise organization plan. */
       402: {
         headers: {
           [name: string]: unknown
@@ -6249,7 +6961,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description This feature requires the Team, or Enterprise organization plan. */
+      /** @description This feature requires the Enterprise organization plan. */
       402: {
         headers: {
           [name: string]: unknown
@@ -6311,7 +7023,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description This feature requires the Team, or Enterprise organization plan. */
+      /** @description This feature requires the Enterprise organization plan. */
       402: {
         headers: {
           [name: string]: unknown
@@ -6382,7 +7094,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseBody']
         }
       }
-      /** @description This feature requires the Team, or Enterprise organization plan. */
+      /** @description This feature requires the Enterprise organization plan. */
       402: {
         headers: {
           [name: string]: unknown
@@ -6519,6 +7231,228 @@ export interface operations {
       }
       /** @description Forbidden action */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-get-organization-usage-meter': {
+    parameters: {
+      query: {
+        /** @description End of the usage window, exclusive, as an ISO 8601 timestamp with offset. Rounded up to the hour. */
+        end_at: string
+        /** @description Comma-separated project refs to restrict usage to. Accepts up to 50. Branches are matched on their own ref, not their parent's. Defaults to the whole organization, which needs an organization role: members with only project roles must name their projects or branches of them. */
+        project_refs?: string
+        /** @description Start of the usage window, inclusive, as an ISO 8601 timestamp with offset. Rounded down to the hour. At most 60 days before `end_at`. */
+        start_at: string
+        /** @description Comma-separated variants of the meter to restrict usage to, as listed for the meter in the usage meter catalog. Defaults to every variant. */
+        variants?: string
+      }
+      header?: never
+      path: {
+        /** @description Usage meter identifier from the usage meter catalog. */
+        meter:
+          | 'compute_hours'
+          | 'replica_compute_hours'
+          | 'branching_compute_hours'
+          | 'active_compute_minutes'
+          | 'disk_size_provisioned'
+          | 'disk_iops_provisioned'
+          | 'disk_throughput_provisioned'
+          | 'database_size'
+          | 'storage_size'
+          | 'image_transformations'
+          | 'egress'
+          | 'custom_domains'
+          | 'ipv4_addresses'
+          | 'realtime_peak_connections'
+          | 'realtime_messages'
+          | 'function_invocations'
+          | 'monthly_active_users'
+          | 'auth_mfa_phone'
+          | 'auth_mfa_web_authn'
+          | 'point_in_time_recovery'
+          | 'log_drains'
+          | 'log_drain_events'
+          | 'logs_ingested'
+          | 'logs_queried'
+          | 'pipelines'
+          | 'pipeline_data_transfer'
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2GetOrganizationUsageMeterResponse_Output']
+        }
+      }
+      /** @description Invalid window, a variant that does not belong to the meter, or more usage than one request can read */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Organization not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+    }
+  }
+  'v2-list-organization-usage-meter-top-projects': {
+    parameters: {
+      query: {
+        /** @description End of the usage window, exclusive, as an ISO 8601 timestamp with offset. Rounded up to the hour. */
+        end_at: string
+        page?: {
+          /** @description Cursor in cursor-based pagination to return up to `page[size]` records after (exclusive) the entry specified by this query param. */
+          after?: string
+          /** @description Cursor in cursor-based pagination to return up to `page[size]` records before (exclusive) the entry specified by this query param. */
+          before?: string
+          /**
+           * @description String-encoded number specifying up to how many records to return. Default: 20.
+           *
+           *     Minimum: 1. Maximum: 20.
+           * @default 20
+           * @example 10
+           */
+          size?: string
+        }
+        /** @description Comma-separated project refs to restrict usage to. Accepts up to 50. Branches are matched on their own ref, not their parent's. Defaults to the whole organization, which needs an organization role: members with only project roles must name their projects or branches of them. */
+        project_refs?: string
+        /** @description Start of the usage window, inclusive, as an ISO 8601 timestamp with offset. Rounded down to the hour. At most 60 days before `end_at`. */
+        start_at: string
+        /** @description Comma-separated variants of the meter to restrict usage to, as listed for the meter in the usage meter catalog. Defaults to every variant. */
+        variants?: string
+      }
+      header?: never
+      path: {
+        /** @description Usage meter identifier from the usage meter catalog. */
+        meter:
+          | 'compute_hours'
+          | 'replica_compute_hours'
+          | 'branching_compute_hours'
+          | 'active_compute_minutes'
+          | 'disk_size_provisioned'
+          | 'disk_iops_provisioned'
+          | 'disk_throughput_provisioned'
+          | 'database_size'
+          | 'storage_size'
+          | 'image_transformations'
+          | 'egress'
+          | 'custom_domains'
+          | 'ipv4_addresses'
+          | 'realtime_peak_connections'
+          | 'realtime_messages'
+          | 'function_invocations'
+          | 'monthly_active_users'
+          | 'auth_mfa_phone'
+          | 'auth_mfa_web_authn'
+          | 'point_in_time_recovery'
+          | 'log_drains'
+          | 'log_drain_events'
+          | 'logs_ingested'
+          | 'logs_queried'
+          | 'pipelines'
+          | 'pipeline_data_transfer'
+        /** @description Organization slug */
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['V2ListOrganizationUsageMeterTopProjectsResponse_Output']
+        }
+      }
+      /** @description Invalid window or cursor, a variant that does not belong to the meter, or more usage than one request can read */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponseBody']
+        }
+      }
+      /** @description Organization not found */
+      404: {
         headers: {
           [name: string]: unknown
         }

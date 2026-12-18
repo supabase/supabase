@@ -3931,6 +3931,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/platform/projects/{ref}/read-replicas/promote': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Promote a read replica
+     * @description This is an **experimental** endpoint. It is subject to change or removal in future versions. Use it with caution, as it may not remain supported or stable.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    post: operations['v0-promote-a-read-replica']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/platform/projects/{ref}/resize': {
     parameters: {
       query?: never
@@ -5233,7 +5255,8 @@ export interface paths {
     /** Activates or deactivates a jwk */
     put: operations['StorageJwksController_toggleJwk']
     post?: never
-    delete?: never
+    /** Deletes an inactive jwk */
+    delete: operations['StorageJwksController_deleteJwk']
     options?: never
     head?: never
     patch?: never
@@ -5732,7 +5755,7 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Reconcile the staging Warehouse registry for this project */
+    /** Reconcile the Warehouse registry for this project */
     post: operations['WarehouseController_resync']
     delete?: never
     options?: never
@@ -6071,7 +6094,7 @@ export interface components {
         /** @description The highest-privilege organization role of the user */
         role: {
           /**
-           * @description The role level; `no-access` means the user has no role at the level that was checked
+           * @description The role level; `no-access` means the user has no organization-wide permissions, but may have project-scoped roles on specific projects
            * @enum {string}
            */
           name: 'owner' | 'administrator' | 'developer' | 'read-only' | 'no-access'
@@ -6894,7 +6917,7 @@ export interface components {
           }[]
           require_sso?: boolean
           /**
-           * @description Role name to assign. Must be on a Team, Platform, or Enterprise plan to use the read-only or no-access roles. no-access grants no project visibility until project-scoped roles are assigned separately.
+           * @description Role name to assign. The read-only and no-access roles are only available on eligible plans. no-access grants no organization-wide permissions and no project visibility until project-scoped roles are assigned separately.
            * @example developer
            * @enum {string}
            */
@@ -7588,6 +7611,7 @@ export interface components {
       id: number
       /** @enum {string} */
       infra_compute_size?:
+        | 'spark'
         | 'pico'
         | 'nano'
         | 'micro'
@@ -10693,6 +10717,8 @@ export interface components {
     ListJwksResponse_Output: {
       data: {
         active: boolean
+        /** Format: date-time */
+        createdAt?: string
         kid: string
         kind: string
         type: string
@@ -10971,6 +10997,7 @@ export interface components {
         id: number
         /** @enum {string} */
         infra_compute_size?:
+          | 'spark'
           | 'pico'
           | 'nano'
           | 'micro'
@@ -11247,7 +11274,7 @@ export interface components {
             /** @description The highest-privilege organization role of the user, which is not an owner or administrator */
             role: {
               /**
-               * @description The role level; `no-access` means the user has no role at the level that was checked
+               * @description The role level; `no-access` means the user has no organization-wide permissions, but may have project-scoped roles on specific projects
                * @enum {string}
                */
               name: 'owner' | 'administrator' | 'developer' | 'read-only' | 'no-access'
@@ -11261,7 +11288,7 @@ export interface components {
             /** @description The highest-privilege organization role of the user */
             role: {
               /**
-               * @description The role level; `no-access` means the user has no role at the level that was checked
+               * @description The role level; `no-access` means the user has no organization-wide permissions, but may have project-scoped roles on specific projects
                * @enum {string}
                */
               name: 'owner' | 'administrator' | 'developer' | 'read-only' | 'no-access'
@@ -11282,7 +11309,7 @@ export interface components {
               /** @description The highest-privilege role of the user that applies to the project */
               role: {
                 /**
-                 * @description The role level; `no-access` means the user has no role at the level that was checked
+                 * @description The role level; `no-access` means the user has no role on this project
                  * @enum {string}
                  */
                 name: 'owner' | 'administrator' | 'developer' | 'read-only' | 'no-access'
@@ -11321,6 +11348,7 @@ export interface components {
           identifier: string
           /** @enum {string} */
           infra_compute_size?:
+            | 'spark'
             | 'pico'
             | 'nano'
             | 'micro'
@@ -11513,6 +11541,12 @@ export interface components {
       is_trusted_partner: boolean
       name: string
       opt_in_tags: string[]
+      organization_contacts: {
+        /** @description Abuse contact of the organization. */
+        abuse: string | null
+        /** @description Receives security emails, such as leaked secret keys and OAuth app authorizations, instead of the organization's owners and administrators. */
+        security: string | null
+      }
       plan: {
         /** @enum {string} */
         id: 'free' | 'pro' | 'team' | 'enterprise' | 'platform'
@@ -12763,6 +12797,7 @@ export interface components {
       active_projects: {
         /** @enum {string} */
         instance_size?:
+          | 'spark'
           | 'pico'
           | 'nano'
           | 'micro'
@@ -12811,6 +12846,7 @@ export interface components {
           amount?: number
           /** @enum {string} */
           project_db_instance_size?:
+            | 'spark'
             | 'pico'
             | 'nano'
             | 'micro'
@@ -13049,6 +13085,7 @@ export interface components {
       id: number
       /** @enum {string} */
       infra_compute_size?:
+        | 'spark'
         | 'pico'
         | 'nano'
         | 'micro'
@@ -13177,6 +13214,9 @@ export interface components {
     ProjectWakeResponse_Output: {
       connection_string: string | null
       connection_string_read_only: string | null
+    }
+    PromoteReadReplicaBody: {
+      database_identifier: string
     }
     PublicationDetailsResponse_Output: {
       config:
@@ -14154,6 +14194,7 @@ export interface components {
           amount?: number
           /** @enum {string} */
           project_db_instance_size?:
+            | 'spark'
             | 'pico'
             | 'nano'
             | 'micro'
@@ -14305,6 +14346,7 @@ export interface components {
                   breakdown: {
                     /** @enum {string} */
                     project_db_instance_size?:
+                      | 'spark'
                       | 'pico'
                       | 'nano'
                       | 'micro'
@@ -14430,6 +14472,7 @@ export interface components {
                   breakdown: {
                     /** @enum {string} */
                     project_db_instance_size?:
+                      | 'spark'
                       | 'pico'
                       | 'nano'
                       | 'micro'
@@ -14639,6 +14682,7 @@ export interface components {
                   breakdown: {
                     /** @enum {string} */
                     project_db_instance_size?:
+                      | 'spark'
                       | 'pico'
                       | 'nano'
                       | 'micro'
@@ -14764,6 +14808,7 @@ export interface components {
                   breakdown: {
                     /** @enum {string} */
                     project_db_instance_size?:
+                      | 'spark'
                       | 'pico'
                       | 'nano'
                       | 'micro'
@@ -15889,12 +15934,31 @@ export interface components {
         | 'AI_DATA_GENERATOR_OPT_IN'
         | 'AI_LOG_GENERATOR_OPT_IN'
       )[]
+      /** @description Contacts to change. A contact that is not given stays as it is. */
+      organization_contacts?: {
+        /**
+         * Format: email
+         * @description Abuse contact of the organization. `null` removes it.
+         */
+        abuse?: string | null
+        /**
+         * Format: email
+         * @description Receives security emails, such as leaked secret keys and OAuth app authorizations, instead of the organization's owners and administrators. `null` removes it.
+         */
+        security?: string | null
+      }
     }
     UpdateOrganizationResponse_Output: {
       billing_email?: string
       id: number
       name: string
       opt_in_tags: string[]
+      organization_contacts: {
+        /** @description Abuse contact of the organization. */
+        abuse: string | null
+        /** @description Receives security emails, such as leaked secret keys and OAuth app authorizations, instead of the organization's owners and administrators. */
+        security: string | null
+      }
       slug: string
       stripe_customer_id: string
     }
@@ -21602,6 +21666,13 @@ export interface operations {
       }
       /** @description Forbidden action */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The organization contacts changed during the request */
+      409: {
         headers: {
           [name: string]: unknown
         }
@@ -32345,6 +32416,58 @@ export interface operations {
       }
     }
   }
+  'v0-promote-a-read-replica': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PromoteReadReplicaBody']
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to promote read replica */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   ResizeController_resizeDatabase: {
     parameters: {
       query?: never
@@ -37519,6 +37642,70 @@ export interface operations {
         content?: never
       }
       /** @description Failed to toggle project storage jwk */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  StorageJwksController_deleteJwk: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Storage jwk id */
+        kid: string
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Jwk not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description An active jwk cannot be deleted. Deactivate it first. */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to delete project storage jwk */
       500: {
         headers: {
           [name: string]: unknown

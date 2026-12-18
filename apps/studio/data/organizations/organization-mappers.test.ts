@@ -33,6 +33,7 @@ const baseOrganizationSlugResponse = {
   id: 1,
   integration_source: null,
   is_trusted_partner: false,
+  organization_contacts: { abuse: null, security: null },
   name: 'Toolshed',
   opt_in_tags: [] as string[],
   plan: { id: 'pro' as const, name: 'Pro' },

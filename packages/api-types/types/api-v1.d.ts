@@ -604,53 +604,11 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Scrape a project's metrics
-     * @description This Prometheus scrape endpoint returns the metrics of a project in the Prometheus or OpenMetrics text format. It accepts a Management API access token.
-     *
-     *     Use a scoped access token with **Logs** set to **Read only**. By default, this endpoint accepts up to 10 requests per minute for each user and project. All the scrape jobs that use your tokens for the same project share this limit, so keep the scrapes of one project at 10 requests per minute or fewer.
-     *
-     *     Without `instance_id`, the response contains the metrics of the primary database. Set `instance_id` to the project ref for the primary database, or to the identifier of an active read replica of the project. Any other value returns a 404.
-     *
-     *     The endpoint returns the full set of metrics on each request, so scrape once per minute.
-     *
-     *     Example Prometheus scrape configuration:
-     *
-     *     ```yaml
-     *     scrape_configs:
-     *       - job_name: supabase
-     *         scrape_interval: 60s
-     *         scrape_timeout: 15s
-     *         scheme: https
-     *         metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics
-     *         authorization:
-     *           type: Bearer
-     *           credentials: 'YOUR_ACCESS_TOKEN'
-     *         static_configs:
-     *           - targets: ['api.supabase.com:443']
-     *       # To scrape a read replica, uncomment this job:
-     *       # - job_name: supabase-read-replica
-     *       #   scrape_interval: 60s
-     *       #   scrape_timeout: 15s
-     *       #   scheme: https
-     *       #   metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/endpoints/metrics
-     *       #   params:
-     *       #     instance_id: ['YOUR_READ_REPLICA_ID']
-     *       #   authorization:
-     *       #     type: Bearer
-     *       #     credentials: 'YOUR_ACCESS_TOKEN'
-     *       #   static_configs:
-     *       #     - targets: ['api.supabase.com:443']
-     *     ```
-     *
-     *     Replace `YOUR_PROJECT_REF` with your project ref, and `YOUR_ACCESS_TOKEN` with your token.
-     *
-     *     The request to the project times out after 10 seconds, so set `scrape_timeout` to more than 10 seconds.
-     *
-     *     To scrape a read replica, uncomment the `supabase-read-replica` job and replace `YOUR_READ_REPLICA_ID` with the identifier of the read replica. The job sends it as the `instance_id` query parameter.
-     *
-     *     For setup guides and dashboards, see the [Metrics API documentation](https://supabase.com/docs/guides/observability/metrics).
+     * Scrape a project's metrics (deprecated path)
+     * @deprecated
+     * @description This path is deprecated. Use `GET /v1/projects/{ref}/analytics/metrics` instead. Both paths return the same response and share one rate limit.
      */
-    get: operations['v1-scrape-project-metrics']
+    get: operations['v1-scrape-project-metrics-legacy']
     put?: never
     post?: never
     delete?: never
@@ -685,6 +643,69 @@ export interface paths {
     }
     /** Gets project's usage api requests count */
     get: operations['v1-get-project-usage-request-count']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/projects/{ref}/analytics/metrics': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Scrape a project's metrics
+     * @description This Prometheus scrape endpoint returns the metrics of a project in the Prometheus or OpenMetrics text format. It accepts a Management API access token.
+     *
+     *     Use a scoped access token with **Logs** set to **Read only**. By default, this endpoint accepts up to 10 requests per minute for each user and project. All the scrape jobs that use your tokens for the same project share this limit, so keep the scrapes of one project at 10 requests per minute or fewer.
+     *
+     *     Without `instance_id`, the response contains the metrics of the primary database. Set `instance_id` to the project ref for the primary database, or to the identifier of an active read replica of the project. Any other value returns a 404.
+     *
+     *     The endpoint returns the full set of metrics on each request, so scrape once per minute.
+     *
+     *     Example Prometheus scrape configuration:
+     *
+     *     ```yaml
+     *     scrape_configs:
+     *       - job_name: supabase
+     *         scrape_interval: 60s
+     *         scrape_timeout: 15s
+     *         scheme: https
+     *         metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/metrics
+     *         authorization:
+     *           type: Bearer
+     *           credentials: 'YOUR_ACCESS_TOKEN'
+     *         static_configs:
+     *           - targets: ['api.supabase.com:443']
+     *       # To scrape a read replica, uncomment this job:
+     *       # - job_name: supabase-read-replica
+     *       #   scrape_interval: 60s
+     *       #   scrape_timeout: 15s
+     *       #   scheme: https
+     *       #   metrics_path: /v1/projects/YOUR_PROJECT_REF/analytics/metrics
+     *       #   params:
+     *       #     instance_id: ['YOUR_READ_REPLICA_ID']
+     *       #   authorization:
+     *       #     type: Bearer
+     *       #     credentials: 'YOUR_ACCESS_TOKEN'
+     *       #   static_configs:
+     *       #     - targets: ['api.supabase.com:443']
+     *     ```
+     *
+     *     Replace `YOUR_PROJECT_REF` with your project ref, and `YOUR_ACCESS_TOKEN` with your token.
+     *
+     *     The request to the project times out after 10 seconds, so set `scrape_timeout` to more than 10 seconds.
+     *
+     *     To scrape a read replica, uncomment the `supabase-read-replica` job and replace `YOUR_READ_REPLICA_ID` with the identifier of the read replica. The job sends it as the `instance_id` query parameter.
+     *
+     *     For setup guides and dashboards, see the [Metrics API documentation](https://supabase.com/docs/guides/observability/metrics).
+     */
+    get: operations['v1-scrape-project-metrics']
     put?: never
     post?: never
     delete?: never
@@ -1947,6 +1968,28 @@ export interface paths {
      *     This endpoint is currently in its **Alpha** stage.
      */
     post: operations['v1-review-network-restrictions']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/projects/{ref}/oauth/token': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Exchange a workload token for a short-lived project JWT
+     * @description RFC 8693 token exchange (`urn:ietf:params:oauth:grant-type:token-exchange`). Trades a Vercel Integrations OIDC token for a short-lived JWT signed with the project key, which project services such as Auth admin and Edge Functions accept. Needs no client credentials: the subject token is the credential. Use `/v1/oauth/token` for Management API tokens.
+     *
+     *     This endpoint is currently in its **Beta** stage.
+     */
+    post: operations['v1-exchange-project-token']
     delete?: never
     options?: never
     head?: never
@@ -4075,6 +4118,7 @@ export interface components {
           identifier: string
           /** @enum {string} */
           infra_compute_size?:
+            | 'spark'
             | 'pico'
             | 'nano'
             | 'micro'
@@ -4245,6 +4289,32 @@ export interface components {
       created_by: string
       expires_at: string
       token_alias: string
+    }
+    /** @example {
+     *       "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+     *       "subject_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.example.signature",
+     *       "subject_token_type": "urn:ietf:params:oauth:token-type:jwt"
+     *     } */
+    ProjectOAuthTokenBody: {
+      /** @description When given, must equal the project ref in the path. */
+      audience?: string
+      /** @description Must be urn:ietf:params:oauth:grant-type:token-exchange. */
+      grant_type?: string
+      /** @description Only urn:ietf:params:oauth:token-type:access_token is supported. */
+      requested_token_type?: string
+      /** @description Token to exchange. Beta - accepts Vercel Integrations OIDC tokens. */
+      subject_token?: string
+      /** @description Accepted values depend on the issuer. Vercel Integrations uses urn:ietf:params:oauth:token-type:jwt. */
+      subject_token_type?: string
+    }
+    ProjectOAuthTokenResponse_Output: {
+      /** @description JWT signed with the project key. */
+      access_token: string
+      expires_in: number
+      /** @enum {string} */
+      issued_token_type: 'urn:ietf:params:oauth:token-type:access_token'
+      /** @enum {string} */
+      token_type: 'Bearer'
     }
     ProjectUpgradeEligibilityResponse_Output: {
       current_app_version: string
@@ -6656,6 +6726,7 @@ export interface operations {
         client_id: string
         code_challenge?: string
         code_challenge_method?: 'plain' | 'sha256' | 'S256'
+        idp_hint?: string
         /** @description Organization slug */
         organization_slug?: string
         /** @description Project ref */
@@ -8037,7 +8108,7 @@ export interface operations {
       }
     }
   }
-  'v1-scrape-project-metrics': {
+  'v1-scrape-project-metrics-legacy': {
     parameters: {
       query?: {
         /** @description Identifier of the instance to scrape, either the project ref/primary database identifier or a read replica identifier. Defaults to the project ref. */
@@ -8200,6 +8271,75 @@ export interface operations {
         content?: never
       }
       /** @description Failed to get project's usage api requests count */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  'v1-scrape-project-metrics': {
+    parameters: {
+      query?: {
+        /** @description Identifier of the instance to scrape, either the project ref/primary database identifier or a read replica identifier. Defaults to the project ref. */
+        instance_id?: string
+      }
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Prometheus / OpenMetrics text exposition */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/openmetrics-text': string
+          'text/plain': string
+        }
+      }
+      /** @description Project must be active and healthy, or metrics are not available for this project */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description `instance_id` is not the project ref or an active read replica of the project */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Failed to fetch project's metrics */
       500: {
         headers: {
           [name: string]: unknown
@@ -13654,6 +13794,53 @@ export interface operations {
       }
       /** @description Failed to resolve the network restrictions review */
       500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  'v1-exchange-project-token': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Project ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/x-www-form-urlencoded': components['schemas']['ProjectOAuthTokenBody']
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ProjectOAuthTokenResponse_Output']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden action */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Rate limit exceeded */
+      429: {
         headers: {
           [name: string]: unknown
         }

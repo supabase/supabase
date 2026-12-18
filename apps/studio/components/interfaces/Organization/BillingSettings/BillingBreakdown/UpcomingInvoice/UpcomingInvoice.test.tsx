@@ -126,6 +126,7 @@ const mockOrganization = () => {
         has_oriole_project: false,
         integration_source: null,
         is_trusted_partner: false,
+        organization_contacts: { abuse: null, security: null },
         opt_in_tags: [],
         restriction_data: null,
         restriction_status: null,

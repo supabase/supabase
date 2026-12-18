@@ -68,6 +68,7 @@ const renderApp = async ({
         has_oriole_project: false,
         created_at: '2026-11-01T00:00:00Z',
         is_trusted_partner: isTrustedPartner ?? false,
+        organization_contacts: { abuse: null, security: null },
       })
     },
   })
