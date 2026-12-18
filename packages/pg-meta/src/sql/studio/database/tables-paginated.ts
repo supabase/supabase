@@ -46,8 +46,9 @@ export const getTablesPaginatedSql = ({
           )`
       : safeSql``
 
+  // Materialized: referenced once inside the per-table subquery below, an inlined CTE re-runs for every table.
   const columnsCte = includeColumns
-    ? safeSql`, columns as (${getColumnsSql({
+    ? safeSql`, columns as materialized (${getColumnsSql({
         filter: { column: 'oid', predicate: safeSql`in (select oid from page)` },
       })})`
     : safeSql``
