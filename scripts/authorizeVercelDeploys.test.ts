@@ -51,6 +51,18 @@ test('keeps only the latest status per context', () => {
   )
 })
 
+test('skips the studio deployment', () => {
+  const statuses = [
+    status('Vercel – studio', 'Authorization required to deploy.'),
+    status('Vercel – docs', 'Authorization required to deploy.'),
+  ]
+
+  assert.deepEqual(
+    pendingDeploymentStatuses(statuses).map((s) => s.context),
+    ['Vercel – docs']
+  )
+})
+
 test('reads the job and the team from the target URL', () => {
   const request = extractAuthorizationRequest(targetUrl('job_1'))
 

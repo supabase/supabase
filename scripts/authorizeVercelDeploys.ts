@@ -22,7 +22,8 @@ export interface GitHubStatus {
 }
 
 const AUTHORIZATION_REQUIRED = 'Authorization required to deploy.'
-const SKIPPED_CONTEXTS = new Set(['Vercel - studio'])
+// Vercel writes status contexts with an en dash (U+2013), not a hyphen.
+const SKIPPED_CONTEXTS = new Set(['Vercel – studio'])
 
 const jobInfoSchema = z.object({
   job: z.object({
