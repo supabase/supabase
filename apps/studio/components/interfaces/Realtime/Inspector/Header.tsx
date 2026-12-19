@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { IS_PLATFORM } from 'common'
 import { PlayCircleIcon, StopCircleIcon } from 'lucide-react'
 import { Dispatch, SetStateAction, useCallback } from 'react'
@@ -12,8 +13,7 @@ import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { getTemporaryAPIKey } from '@/data/api-keys/temp-api-keys-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface HeaderProps {
   config: RealtimeConfig
@@ -56,7 +56,7 @@ export const Header = ({
     }
   }, [config, onChangeConfig, track])
 
-  useShortcut(SHORTCUT_IDS.INSPECTOR_TOGGLE_LISTENING, handleToggleListening, {
+  useHotkey(appHotkeys['realtime-inspector.toggle-listening'], handleToggleListening, {
     enabled: canToggleListening,
   })
 
@@ -84,7 +84,7 @@ export const Header = ({
         />
         <RealtimeTokensPopover config={config} onChangeConfig={onChangeConfig} />
         {canToggleListening ? (
-          <ShortcutTooltip shortcutId={SHORTCUT_IDS.INSPECTOR_TOGGLE_LISTENING} side="bottom">
+          <ShortcutTooltip shortcutId={'realtime-inspector.toggle-listening'} side="bottom">
             {listeningButton}
           </ShortcutTooltip>
         ) : (

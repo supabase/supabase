@@ -1,29 +1,25 @@
 // @vitest-environment jsdom
+import { HotkeyManager } from '@tanstack/react-hotkeys'
 import { act, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { useConnectSheetShortcut } from '../useConnectSheetShortcut'
 import { PROJECT_STATUS } from '@/lib/constants'
 import { searchBoolean } from '@/lib/search-params'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { customRenderHook } from '@/tests/lib/custom-render'
+import { getAppHotkeyRegistration } from '@/tests/lib/hotkeys'
 
 const showConnectSchema = z.object({
   showConnect: searchBoolean(),
 })
 
-const {
-  mockSetCommandMenuOpen,
-  mockSetConnectSheetSource,
-  mockUseSelectedProjectQuery,
-  mockUseShortcut,
-} = vi.hoisted(() => ({
-  mockSetCommandMenuOpen: vi.fn(),
-  mockSetConnectSheetSource: vi.fn(),
-  mockUseSelectedProjectQuery: vi.fn(),
-  mockUseShortcut: vi.fn(),
-}))
+const { mockSetCommandMenuOpen, mockSetConnectSheetSource, mockUseSelectedProjectQuery } =
+  vi.hoisted(() => ({
+    mockSetCommandMenuOpen: vi.fn(),
+    mockSetConnectSheetSource: vi.fn(),
+    mockUseSelectedProjectQuery: vi.fn(),
+  }))
 
 vi.mock('ui-patterns/CommandMenu', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ui-patterns/CommandMenu')>()
@@ -41,15 +37,14 @@ vi.mock('@/state/app-state', () => ({
   useAppStateSnapshot: () => ({ setConnectSheetSource: mockSetConnectSheetSource }),
 }))
 
-vi.mock('@/state/shortcuts/useShortcut', () => ({
-  useShortcut: mockUseShortcut,
-}))
+afterEach(() => {
+  HotkeyManager.resetInstance()
+})
 
 describe('useConnectSheetShortcut', () => {
   beforeEach(() => {
     mockSetCommandMenuOpen.mockReset()
     mockSetConnectSheetSource.mockReset()
-    mockUseShortcut.mockReset()
     mockUseSelectedProjectQuery.mockReturnValue({
       data: { status: PROJECT_STATUS.ACTIVE_HEALTHY },
     })
@@ -61,11 +56,7 @@ describe('useConnectSheetShortcut', () => {
       searchValidator: showConnectSchema,
     })
 
-    expect(mockUseShortcut).toHaveBeenCalledWith(
-      SHORTCUT_IDS.CONNECT_OPEN_SHEET,
-      expect.any(Function),
-      { enabled: true }
-    )
+    expect(getAppHotkeyRegistration('connect.open-sheet')?.status).toBe('active')
   })
 
   it('opens the Connect sheet from the keyboard shortcut', async () => {
@@ -74,9 +65,8 @@ describe('useConnectSheetShortcut', () => {
       searchValidator: showConnectSchema,
     })
 
-    const shortcutCallback = mockUseShortcut.mock.calls[0][1]
     act(() => {
-      shortcutCallback()
+      getAppHotkeyRegistration('connect.open-sheet')?.trigger()
     })
 
     expect(mockSetConnectSheetSource).toHaveBeenCalledWith('keyboard_shortcut')
@@ -96,10 +86,6 @@ describe('useConnectSheetShortcut', () => {
       searchValidator: showConnectSchema,
     })
 
-    expect(mockUseShortcut).toHaveBeenCalledWith(
-      SHORTCUT_IDS.CONNECT_OPEN_SHEET,
-      expect.any(Function),
-      { enabled: false }
-    )
+    expect(getAppHotkeyRegistration('connect.open-sheet')?.status).toBe('disabled')
   })
 })

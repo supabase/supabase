@@ -1,9 +1,9 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { Dispatch, RefObject, SetStateAction } from 'react'
 
 import { STORAGE_BUCKET_SORT } from '../Storage.constants'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface UseFilesBucketsShortcutsParams {
   searchInputRef: RefObject<HTMLInputElement | null>
@@ -26,28 +26,28 @@ export function useFilesBucketsShortcuts({
     FGA_PERMISSIONS.PROJECT.STORAGE_WRITE
   )
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search buckets' }
+    { meta: { name: 'Search buckets' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setCreateVisible(true), {
-    label: 'Create new bucket',
+  useHotkey(appHotkeys['list-page.new-item'], () => setCreateVisible(true), {
     enabled: canCreateBuckets,
+    meta: { name: 'Create new bucket' },
   })
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  useHotkey(appHotkeys['list-page.reset-filters'], () => {
     setFilterString('')
   })
 
-  useShortcut(SHORTCUT_IDS.STORAGE_BUCKETS_REFRESH, onRefresh)
+  useHotkey(appHotkeys['storage-buckets.refresh'], onRefresh)
 
-  useShortcut(
-    SHORTCUT_IDS.STORAGE_BUCKETS_CLEAR_SORT,
+  useHotkey(
+    appHotkeys['storage-buckets.clear-sort'],
     () => setSortBucket(STORAGE_BUCKET_SORT.CREATED_AT),
     { enabled: sortBucket !== STORAGE_BUCKET_SORT.CREATED_AT }
   )

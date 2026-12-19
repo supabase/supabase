@@ -28,7 +28,6 @@ import {
 } from '@/components/interfaces/Organization/PrivateApps/PrivateAppsContext'
 import { OrganizationSettingsLayout } from '@/components/layouts/ProjectLayout/OrganizationSettingsLayout'
 import { Shortcut } from '@/components/ui/Shortcut'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const Route = createFileRoute('/_app/org/$slug/private-apps/')({
   component: OrgPrivateApps,
@@ -76,7 +75,7 @@ function PrivateAppsContent() {
             {!isLoading && apps.length > 0 && (
               <PageSectionAside>
                 <Shortcut
-                  id={SHORTCUT_IDS.ORG_PRIVATE_APPS_CREATE}
+                  id={'org.private-apps-create'}
                   onTrigger={() => setShowCreate(true)}
                   side="bottom"
                   tooltipOpen={showCreate ? false : undefined}
@@ -95,7 +94,7 @@ function PrivateAppsContent() {
           <PageSectionContent>
             <AppsList
               onCreateApp={() => setShowCreate(true)}
-              createShortcutId={SHORTCUT_IDS.ORG_PRIVATE_APPS_CREATE}
+              createShortcutId={'org.private-apps-create'}
             />
           </PageSectionContent>
         </PageSection>

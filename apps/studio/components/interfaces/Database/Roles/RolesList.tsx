@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { partition, sortBy } from 'lodash'
 import { PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
@@ -21,8 +22,7 @@ import { useMaxConnectionsQuery } from '@/data/database/max-connections-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const RolesList = () => {
   const { data: project } = useSelectedProjectQuery()
@@ -33,16 +33,16 @@ export const RolesList = () => {
 
   const { can: canUpdateRoles } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_WRITE)
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search roles' }
+    { meta: { name: 'Search roles' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  useHotkey(appHotkeys['list-page.reset-filters'], () => {
     setFilterString('')
     setFilterType('all')
   })
@@ -208,7 +208,7 @@ export const RolesList = () => {
           </Tooltip>
           {canUpdateRoles ? (
             <Shortcut
-              id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
+              id={'list-page.new-item'}
               label="Add new role"
               onTrigger={() => setIsCreatingRole(true)}
               side="bottom"

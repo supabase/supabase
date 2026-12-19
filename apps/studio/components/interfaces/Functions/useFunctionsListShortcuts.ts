@@ -1,8 +1,8 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { Dispatch, RefObject, SetStateAction } from 'react'
 
 import type { EdgeFunctionsSort } from '@/components/interfaces/EdgeFunctions/EdgeFunctionsSortDropdown'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 const DEFAULT_SORT: EdgeFunctionsSort = 'name:asc'
 
@@ -25,27 +25,27 @@ export function useFunctionsListShortcuts({
   onCreateNew,
   onRefresh,
 }: UseFunctionsListShortcutsParams) {
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search functions' }
+    { meta: { name: 'Search functions' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, onCreateNew, {
+  useHotkey(appHotkeys['list-page.new-item'], onCreateNew, {
     enabled: canCreateNew,
-    label: 'Deploy a new function',
+    meta: { name: 'Deploy a new function' },
   })
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  useHotkey(appHotkeys['list-page.reset-filters'], () => {
     setSearch('')
   })
 
-  useShortcut(SHORTCUT_IDS.FUNCTIONS_LIST_REFRESH, onRefresh)
+  useHotkey(appHotkeys['functions-list.refresh'], onRefresh)
 
-  useShortcut(SHORTCUT_IDS.FUNCTIONS_LIST_CLEAR_SORT, () => setSort(DEFAULT_SORT), {
+  useHotkey(appHotkeys['functions-list.clear-sort'], () => setSort(DEFAULT_SORT), {
     enabled: sort !== DEFAULT_SORT,
   })
 }

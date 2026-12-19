@@ -1,3 +1,5 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
+import type { AppHotkeyId } from '@tanstack/react-hotkeys'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { Badge, Menu } from 'ui'
@@ -12,14 +14,13 @@ import {
 } from '@/data/config/project-storage-config-query'
 import { useDeploymentMode } from '@/hooks/misc/useDeploymentMode'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { navigateToUrl } from '@/lib/navigation'
-import { SHORTCUT_IDS, type ShortcutId } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
 
-const BUCKET_TYPE_SHORTCUTS: Record<keyof typeof BUCKET_TYPES, ShortcutId> = {
-  files: SHORTCUT_IDS.NAV_STORAGE_FILES,
-  analytics: SHORTCUT_IDS.NAV_STORAGE_ANALYTICS,
-  vectors: SHORTCUT_IDS.NAV_STORAGE_VECTORS,
+const BUCKET_TYPE_SHORTCUTS: Record<keyof typeof BUCKET_TYPES, AppHotkeyId> = {
+  files: 'nav.storage-files',
+  analytics: 'nav.storage-analytics',
+  vectors: 'nav.storage-vectors',
 }
 
 export const StorageMenuV2 = () => {
@@ -43,11 +44,11 @@ export const StorageMenuV2 = () => {
   const goTo = (path: string) => () =>
     void navigateToUrl(navigate, `/project/${ref}/storage/${path}`)
 
-  useShortcut(SHORTCUT_IDS.NAV_STORAGE_FILES, goTo('files'))
-  useShortcut(SHORTCUT_IDS.NAV_STORAGE_ANALYTICS, goTo('analytics'), { enabled: showAnalytics })
-  useShortcut(SHORTCUT_IDS.NAV_STORAGE_VECTORS, goTo('vectors'), { enabled: showVectors })
-  useShortcut(SHORTCUT_IDS.NAV_STORAGE_S3, goTo('s3'), { enabled: isPlatform })
-  useShortcut(SHORTCUT_IDS.NAV_STORAGE_SIGNING_KEYS, goTo('signing-keys'), { enabled: isPlatform })
+  useHotkey(appHotkeys['nav.storage-files'], goTo('files'))
+  useHotkey(appHotkeys['nav.storage-analytics'], goTo('analytics'), { enabled: showAnalytics })
+  useHotkey(appHotkeys['nav.storage-vectors'], goTo('vectors'), { enabled: showVectors })
+  useHotkey(appHotkeys['nav.storage-s3'], goTo('s3'), { enabled: isPlatform })
+  useHotkey(appHotkeys['nav.storage-signing-keys'], goTo('signing-keys'), { enabled: isPlatform })
 
   const bucketTypes = Object.entries(BUCKET_TYPES).filter(([key]) => {
     if (key === 'analytics') return showAnalytics
@@ -98,7 +99,7 @@ export const StorageMenuV2 = () => {
               <Menu.Group title={<span className="uppercase font-mono">Configuration</span>} />
 
               <ShortcutTooltip
-                shortcutId={SHORTCUT_IDS.NAV_STORAGE_S3}
+                shortcutId={'nav.storage-s3'}
                 side="right"
                 delayDuration={1000}
               >
@@ -110,7 +111,7 @@ export const StorageMenuV2 = () => {
               </ShortcutTooltip>
 
               <ShortcutTooltip
-                shortcutId={SHORTCUT_IDS.NAV_STORAGE_SIGNING_KEYS}
+                shortcutId={'nav.storage-signing-keys'}
                 side="right"
                 delayDuration={1000}
               >

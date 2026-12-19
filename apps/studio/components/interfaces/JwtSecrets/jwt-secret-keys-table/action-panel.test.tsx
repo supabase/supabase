@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ActionPanel } from './action-panel'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const { mockShortcut } = vi.hoisted(() => ({
   mockShortcut: vi.fn(({ children }: any) => <div data-testid="shortcut">{children}</div>),
@@ -25,13 +24,13 @@ describe('ActionPanel', () => {
         buttonLabel="Create Standby Key"
         onClick={onClick}
         loading={false}
-        shortcutId={SHORTCUT_IDS.JWT_KEYS_CREATE_STANDBY}
+        shortcutId={'jwt-keys.create-standby'}
       />
     )
 
     expect(mockShortcut).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: SHORTCUT_IDS.JWT_KEYS_CREATE_STANDBY,
+        id: 'jwt-keys.create-standby',
         onTrigger: onClick,
         options: { enabled: true },
       }),

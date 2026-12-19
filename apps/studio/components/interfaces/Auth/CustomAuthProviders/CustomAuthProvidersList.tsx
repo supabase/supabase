@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'common'
 import {
@@ -58,8 +59,7 @@ import { useOAuthCustomProviderUpdateMutation } from '@/data/oauth-custom-provid
 import { useOAuthCustomProvidersQuery } from '@/data/oauth-custom-providers/oauth-custom-providers-query'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 const CUSTOM_PROVIDERS_SORT_VALUES = [
   'name:asc',
@@ -227,16 +227,16 @@ export const CustomAuthProvidersList = () => {
     setFilteredEnabledStatuses([])
   }
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search custom providers' }
+    { meta: { name: 'Search custom providers' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, handleResetFilters)
+  useHotkey(appHotkeys['list-page.reset-filters'], handleResetFilters)
 
   const handleSortChange = (column: CustomProvidersSortColumn) => {
     const [currentCol, currentOrder] = sort.split(':') as [
@@ -392,7 +392,7 @@ export const CustomAuthProvidersList = () => {
               </HoverCard>
             ) : (
               <Shortcut
-                id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
+                id={'list-page.new-item'}
                 label="Create new provider"
                 onTrigger={() => setShowCreateSheet(true)}
                 side="bottom"

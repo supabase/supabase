@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { PlusIcon } from 'lucide-react'
@@ -26,8 +27,7 @@ import {
   useAsyncCheckUserContentPermissions,
 } from '@/hooks/misc/useCheckPermissionsV2'
 import { IS_PLATFORM } from '@/lib/constants'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const ObservabilityMenu = () => {
   const navigate = useNavigate()
@@ -83,8 +83,8 @@ export const ObservabilityMenu = () => {
       })
   }
 
-  useShortcut(
-    SHORTCUT_IDS.OBSERVABILITY_NEW_REPORT,
+  useHotkey(
+    appHotkeys['observability.new-report'],
     () => {
       setShowNewReportModal(true)
     },

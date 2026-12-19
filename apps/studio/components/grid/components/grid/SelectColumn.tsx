@@ -14,7 +14,6 @@ import type { SupaRow } from '../../types'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 
@@ -129,7 +128,7 @@ function SelectCellFormatter({
   return (
     <div className="sb-grid-select-cell__formatter">
       <ShortcutTooltip
-        shortcutId={SHORTCUT_IDS.TABLE_EDITOR_TOGGLE_ROW_SELECTION}
+        shortcutId={'table-editor.toggle-row-selection'}
         delayDuration={1000}
         side="left"
       >
@@ -197,11 +196,8 @@ function SelectCellHeader({
   return (
     <div className="sb-grid-select-cell__header">
       <Shortcut
-        id={SHORTCUT_IDS.TABLE_EDITOR_TOGGLE_ALL_ROW_SELECTION}
+        id={'table-editor.toggle-all-row-selection'}
         onTrigger={() => onChange(!value, false)}
-        options={{
-          registerInCommandMenu: true,
-        }}
       >
         <input
           ref={inputRef}

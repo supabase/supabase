@@ -40,7 +40,6 @@ import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { DOCS_URL } from '@/lib/constants'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const Route = createFileRoute('/project/$ref/settings/log-drains')({
   component: LogDrainsSettings,
@@ -220,7 +219,7 @@ function LogDrainsSettings() {
               {!(logDrains?.length === 0) && (
                 <div className="flex items-center">
                   <Shortcut
-                    id={SHORTCUT_IDS.LOG_DRAINS_ADD_DESTINATION}
+                    id={'log-drains.add-destination'}
                     onTrigger={handleAddDestinationClick}
                     options={{ enabled: hasAccessToLogDrains && canManageLogDrains }}
                     side="bottom"

@@ -32,7 +32,6 @@ import { Shortcut } from '@/components/ui/Shortcut'
 import { useAPIKeyCreateMutation } from '@/data/api-keys/api-key-create-mutation'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const NAME_SCHEMA = z
   .string()
@@ -111,7 +110,7 @@ export const CreateSecretAPIKeyDialog = () => {
     <Dialog open={visible === 'secret'} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Shortcut
-          id={SHORTCUT_IDS.API_KEYS_NEW_SECRET}
+          id={'api-keys.new-secret'}
           onTrigger={openDialog}
           side="bottom"
           // Hide the shortcut hint while blocked so the permission tooltip shows instead
@@ -206,7 +205,7 @@ export const CreateSecretAPIKeyDialog = () => {
         </DialogSection>
         <DialogFooter>
           <Shortcut
-            id={SHORTCUT_IDS.API_KEYS_CREATE_SECRET}
+            id={'api-keys.create-secret'}
             onTrigger={() => formRef.current?.requestSubmit()}
             options={{ enabled: visible === 'secret' && !isCreatingAPIKey }}
             side="top"

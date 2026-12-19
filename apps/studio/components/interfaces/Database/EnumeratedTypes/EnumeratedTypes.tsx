@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { EditIcon, MoreVerticalIcon, SearchIcon, TrashIcon } from 'lucide-react'
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
@@ -37,8 +38,7 @@ import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const EnumeratedTypes = () => {
   const { data: project } = useSelectedProjectQuery()
@@ -90,16 +90,16 @@ export const EnumeratedTypes = () => {
 
   const { isSchemaLocked } = useIsProtectedSchema({ schema: selectedSchema })
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search enumerated types' }
+    { meta: { name: 'Search enumerated types' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  useHotkey(appHotkeys['list-page.reset-filters'], () => {
     setSearch('')
   })
 
@@ -136,7 +136,7 @@ export const EnumeratedTypes = () => {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 flex-wrap">
         <div className="flex flex-col lg:flex-row lg:items-center gap-2 flex-wrap">
           <Shortcut
-            id={SHORTCUT_IDS.LIST_PAGE_FOCUS_SCHEMA}
+            id={'list-page.focus-schema'}
             onTrigger={() => setSchemaSelectorOpen(true)}
             side="bottom"
             tooltipOpen={schemaSelectorOpen ? false : undefined}
@@ -167,7 +167,7 @@ export const EnumeratedTypes = () => {
           <DocsButton href="https://www.postgresql.org/docs/current/datatype-enum.html" />
           {!isSchemaLocked && (
             <Shortcut
-              id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
+              id={'list-page.new-item'}
               label="Create new enumerated type"
               onTrigger={() => setShowCreateTypePanel(true)}
               side="bottom"

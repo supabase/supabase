@@ -12,6 +12,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { acceptUntrustedSql } from '@supabase/pg-meta'
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQueryClient } from '@tanstack/react-query'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import {
@@ -90,8 +91,7 @@ import {
   useCurrentNotebook,
   useNotebooksStateSnapshot,
 } from '@/state/notebooks/notebooks-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
 export const ExplorerNotebookTab = () => {
@@ -298,7 +298,7 @@ export const ExplorerNotebookTab = () => {
     persistNotebook()
   }
 
-  useShortcut(SHORTCUT_IDS.EXPLORER_NOTEBOOK_SAVE, handleSaveNotebook, {
+  useHotkey(appHotkeys['explorer.notebook-save'], handleSaveNotebook, {
     enabled: !!content && !isUpdating,
   })
 
@@ -438,11 +438,7 @@ export const ExplorerNotebookTab = () => {
           >
             Analyze
           </ExplorerToolbarAction>
-          <ShortcutTooltip
-            side="bottom"
-            shortcutId={SHORTCUT_IDS.EXPLORER_NOTEBOOK_SAVE}
-            label="Save changes"
-          >
+          <ShortcutTooltip side="bottom" shortcutId={'explorer.notebook-save'} label="Save changes">
             <ExplorerToolbarAction
               aria-label="Save changes"
               icon={<SaveIcon size={16} strokeWidth={2} />}

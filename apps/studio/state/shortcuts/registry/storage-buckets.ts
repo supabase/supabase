@@ -1,4 +1,4 @@
-import { RegistryDefinations } from '../types'
+import { defineAppHotkeys } from '@tanstack/react-hotkeys'
 
 /**
  * Shortcuts scoped to the Storage Files (bucket list) page.
@@ -6,27 +6,15 @@ import { RegistryDefinations } from '../types'
  * The shared list-page shortcuts (focus search, create new item) are reused
  * directly from `list-page.ts`. Only bucket-specific actions live here.
  */
-export const STORAGE_BUCKETS_SHORTCUT_IDS = {
-  STORAGE_BUCKETS_REFRESH: 'storage-buckets.refresh',
-  STORAGE_BUCKETS_CLEAR_SORT: 'storage-buckets.clear-sort',
-}
-
-export type StorageBucketsShortcutId =
-  (typeof STORAGE_BUCKETS_SHORTCUT_IDS)[keyof typeof STORAGE_BUCKETS_SHORTCUT_IDS]
-
-export const storageBucketsRegistry: RegistryDefinations<StorageBucketsShortcutId> = {
-  [STORAGE_BUCKETS_SHORTCUT_IDS.STORAGE_BUCKETS_REFRESH]: {
-    id: STORAGE_BUCKETS_SHORTCUT_IDS.STORAGE_BUCKETS_REFRESH,
-    label: 'Refresh buckets',
-    sequence: ['Shift+R'],
-    showInSettings: false,
-    options: { ignoreInputs: true, registerInCommandMenu: true },
+export const storageBucketsHotkeys = defineAppHotkeys({
+  'storage-buckets.refresh': {
+    hotkey: 'Shift+R',
+    meta: { name: 'Refresh buckets', showInSettings: false, commandMenu: true },
+    options: { ignoreInputs: true },
   },
-  [STORAGE_BUCKETS_SHORTCUT_IDS.STORAGE_BUCKETS_CLEAR_SORT]: {
-    id: STORAGE_BUCKETS_SHORTCUT_IDS.STORAGE_BUCKETS_CLEAR_SORT,
-    label: 'Reset bucket sort',
-    sequence: ['S', 'C'],
-    showInSettings: false,
-    options: { ignoreInputs: true, registerInCommandMenu: true },
+  'storage-buckets.clear-sort': {
+    hotkey: ['S', 'C'],
+    meta: { name: 'Reset bucket sort', showInSettings: false, commandMenu: true },
+    options: { ignoreInputs: true },
   },
-}
+})

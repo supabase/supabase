@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useCallback, useState } from 'react'
@@ -14,8 +15,7 @@ import { useFDWsQuery } from '@/data/fdw/fdws-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const WrappersTab = () => {
   const { id } = useParams()
@@ -30,9 +30,9 @@ export const WrappersTab = () => {
     FGA_PERMISSIONS.PROJECT.DATABASE_WRITE
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_NEW_ITEM, () => setIsCreating(true), {
-    label: 'Add new wrapper',
+  useHotkey(appHotkeys['list-page.new-item'], () => setIsCreating(true), {
     enabled: canCreateWrapper,
+    meta: { name: 'Add new wrapper' },
   })
 
   const { data } = useFDWsQuery({

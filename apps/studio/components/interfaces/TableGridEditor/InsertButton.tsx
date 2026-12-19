@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { ArrowUpIcon, ChevronDownIcon, FileTextIcon } from 'lucide-react'
 import {
   Button,
@@ -11,8 +12,7 @@ import {
 import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { useTableEditorStateSnapshot } from '@/state/table-editor'
 import { useTableEditorTableStateSnapshot } from '@/state/table-editor-table'
 
@@ -32,16 +32,13 @@ export const InsertButton = () => {
 
   const canAddNew = onAddRow !== undefined || onAddColumn !== undefined
 
-  useShortcut(SHORTCUT_IDS.TABLE_EDITOR_INSERT_ROW, () => onAddRow?.(), {
-    registerInCommandMenu: true,
+  useHotkey(appHotkeys['table-editor.insert-row'], () => onAddRow?.(), {
     enabled: onAddRow !== undefined && canAddNew && canCreateColumns,
   })
-  useShortcut(SHORTCUT_IDS.TABLE_EDITOR_INSERT_COLUMN, () => onAddColumn?.(), {
-    registerInCommandMenu: true,
+  useHotkey(appHotkeys['table-editor.insert-column'], () => onAddColumn?.(), {
     enabled: onAddColumn !== undefined && canAddNew && canCreateColumns,
   })
-  useShortcut(SHORTCUT_IDS.TABLE_EDITOR_IMPORT_CSV, () => onImportData?.(), {
-    registerInCommandMenu: true,
+  useHotkey(appHotkeys['table-editor.import-csv'], () => onImportData?.(), {
     enabled: onImportData !== undefined && canAddNew && canCreateColumns,
   })
 
@@ -79,10 +76,7 @@ export const InsertButton = () => {
                     />
                   </div>
                   <p className="flex-1 min-w-0 pr-4">Insert row</p>
-                  <ShortcutBadge
-                    shortcutId={SHORTCUT_IDS.TABLE_EDITOR_INSERT_ROW}
-                    className="shrink-0"
-                  />
+                  <ShortcutBadge shortcutId={'table-editor.insert-row'} className="shrink-0" />
                 </DropdownMenuItem>,
               ]
             : []),
@@ -100,10 +94,7 @@ export const InsertButton = () => {
                     />
                   </div>
                   <p className="flex-1 min-w-0 pr-4">Insert column</p>
-                  <ShortcutBadge
-                    shortcutId={SHORTCUT_IDS.TABLE_EDITOR_INSERT_COLUMN}
-                    className="shrink-0"
-                  />
+                  <ShortcutBadge shortcutId={'table-editor.insert-column'} className="shrink-0" />
                 </DropdownMenuItem>,
               ]
             : []),
@@ -129,10 +120,7 @@ export const InsertButton = () => {
                     />
                   </div>
                   <p className="flex-1 min-w-0 pr-4">Import data from CSV</p>
-                  <ShortcutBadge
-                    shortcutId={SHORTCUT_IDS.TABLE_EDITOR_IMPORT_CSV}
-                    className="shrink-0"
-                  />
+                  <ShortcutBadge shortcutId={'table-editor.import-csv'} className="shrink-0" />
                 </DropdownMenuItem>,
               ]
             : []),

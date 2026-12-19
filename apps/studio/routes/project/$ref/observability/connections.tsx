@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { createFileRoute } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { CirclePauseIcon, CirclePlayIcon } from 'lucide-react'
@@ -15,8 +16,7 @@ import { useDatabaseActivityQuery } from '@/data/database/activity-query'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAiAssistantStateSnapshot } from '@/state/ai-assistant-state'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 export const Route = createFileRoute('/project/$ref/observability/connections')({
@@ -35,9 +35,7 @@ function DatabaseConnections() {
   const [live, setLive] = useState(true)
   const [now, setNow] = useState(() => dayjs.utc())
 
-  useShortcut(SHORTCUT_IDS.DATA_TABLE_TOGGLE_LIVE, handleToggleLive, {
-    registerInCommandMenu: false,
-  })
+  useHotkey(appHotkeys['data-table.toggle-live'], handleToggleLive)
 
   const {
     data,
@@ -111,7 +109,7 @@ function DatabaseConnections() {
 
         <div className="flex items-center gap-x-2">
           <ShortcutTooltip
-            shortcutId={SHORTCUT_IDS.DATA_TABLE_TOGGLE_LIVE}
+            shortcutId={'data-table.toggle-live'}
             label={live ? 'Pause live mode' : 'Refresh data every 3 seconds'}
             side="bottom"
           >

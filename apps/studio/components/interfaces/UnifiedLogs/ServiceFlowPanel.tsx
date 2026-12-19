@@ -29,7 +29,6 @@ import { JsonCodeBlock } from '@/components/ui/JsonCodeBlock'
 import { ShortcutBadge } from '@/components/ui/ShortcutBadge'
 import { useUnifiedLogsBackend } from '@/data/logs/unified-logs-infinite-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const TAB_TRIGGER_CLASS_NAME = 'py-2.5 data-[state=active]:shadow-none'
 
@@ -186,8 +185,8 @@ export function ServiceFlowPanel({
           )}
           <div className="flex shrink-0 items-center gap-2 border-t py-1.5 pl-4 pr-3 text-xs text-foreground-lighter">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-              <ShortcutBadge shortcutId={SHORTCUT_IDS.UNIFIED_LOGS_EXTEND_PREV_ROW} />
-              <ShortcutBadge shortcutId={SHORTCUT_IDS.UNIFIED_LOGS_EXTEND_NEXT_ROW} />
+              <ShortcutBadge shortcutId={'unified-logs.extend-prev-row'} />
+              <ShortcutBadge shortcutId={'unified-logs.extend-next-row'} />
               <span>Extend selection</span>
             </div>
             <LogPanelNavigation dock={dock} setDock={setDock} />

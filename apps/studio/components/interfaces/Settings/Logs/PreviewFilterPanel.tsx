@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useLocation } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { EyeIcon, EyeOffIcon, RefreshCwIcon, SearchIcon, TerminalIcon, XIcon } from 'lucide-react'
@@ -31,8 +32,7 @@ import { useLoadBalancersQuery } from '@/data/read-replicas/load-balancers-query
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { IS_PLATFORM } from '@/lib/constants'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface PreviewFilterPanelProps {
   defaultSearchValue?: string
@@ -90,7 +90,7 @@ export const PreviewFilterPanel = ({
   const [search, setSearch] = useState('')
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false)
 
-  useShortcut(SHORTCUT_IDS.LOGS_PREVIEW_TOGGLE_DATE_PICKER, () =>
+  useHotkey(appHotkeys['logs-preview.toggle-date-picker'], () =>
     setIsDatePickerOpen((prev) => !prev)
   )
 
@@ -131,7 +131,7 @@ export const PreviewFilterPanel = ({
         >
           <InputGroup className="w-60">
             <ShortcutTooltip
-              shortcutId={SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH}
+              shortcutId={'list-page.focus-search'}
               label="Search logs"
               side="bottom"
             >
@@ -188,7 +188,7 @@ export const PreviewFilterPanel = ({
           </InputGroup>
         </form>
 
-        <ShortcutTooltip shortcutId={SHORTCUT_IDS.LOGS_PREVIEW_REFRESH} side="bottom">
+        <ShortcutTooltip shortcutId={'logs-preview.refresh'} side="bottom">
           <Button
             aria-label="Refresh logs"
             title="refresh"
@@ -256,7 +256,7 @@ export const PreviewFilterPanel = ({
           </div>
         )}
         <div className="flex items-center space-x-2">
-          <ShortcutTooltip shortcutId={SHORTCUT_IDS.LOGS_PREVIEW_TOGGLE_CHART} side="bottom">
+          <ShortcutTooltip shortcutId={'logs-preview.toggle-chart'} side="bottom">
             <Button
               onClick={() => onToggleEventChart()}
               icon={isShowingEventChart ? <EyeIcon /> : <EyeOffIcon />}

@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useParams } from 'common'
 import { SearchIcon } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
@@ -17,8 +18,7 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { onSearchInputEscape } from '@/lib/keyboard'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const PublicationsTables = () => {
   const { id } = useParams()
@@ -32,13 +32,13 @@ export const PublicationsTables = () => {
   const { can: canUpdatePublications, isLoading: isLoadingPermissions } =
     useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_WRITE)
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search publications' }
+    { meta: { name: 'Search publications' } }
   )
 
   const { data: publications = [] } = useDatabasePublicationsQuery({
@@ -69,7 +69,7 @@ export const PublicationsTables = () => {
     <>
       <div className="flex flex-col lg:flex-row lg:items-center gap-2 flex-wrap mb-4">
         <Shortcut
-          id={SHORTCUT_IDS.LIST_PAGE_FOCUS_SCHEMA}
+          id={'list-page.focus-schema'}
           onTrigger={() => setSchemaSelectorOpen(true)}
           side="bottom"
           tooltipOpen={schemaSelectorOpen ? false : undefined}

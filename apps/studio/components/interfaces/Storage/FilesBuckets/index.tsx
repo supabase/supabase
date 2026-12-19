@@ -32,7 +32,6 @@ import { useProjectStorageConfigQuery } from '@/data/config/project-storage-conf
 import { usePaginatedBucketsQuery } from '@/data/storage/buckets-query'
 import { IS_PLATFORM } from '@/lib/constants'
 import { formatBytes } from '@/lib/helpers'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 export const FilesBuckets = () => {
@@ -128,7 +127,7 @@ export const FilesBuckets = () => {
                     <div className="flex grow justify-between gap-x-2 items-center mb-4">
                       <div className="flex items-center gap-x-2">
                         <ShortcutTooltip
-                          shortcutId={SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH}
+                          shortcutId={'list-page.focus-search'}
                           label="Search buckets"
                           side="bottom"
                         >
@@ -167,10 +166,7 @@ export const FilesBuckets = () => {
                             </DropdownMenuRadioGroup>
                           </DropdownMenuContent>
                         </DropdownMenu>
-                        <ShortcutTooltip
-                          shortcutId={SHORTCUT_IDS.STORAGE_BUCKETS_REFRESH}
-                          side="bottom"
-                        >
+                        <ShortcutTooltip shortcutId={'storage-buckets.refresh'} side="bottom">
                           <Button
                             icon={<RefreshCwIcon />}
                             loading={isFetchingBuckets}
@@ -181,7 +177,7 @@ export const FilesBuckets = () => {
                         </ShortcutTooltip>
                       </div>
                       <ShortcutTooltip
-                        shortcutId={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
+                        shortcutId={'list-page.new-item'}
                         label="Create new bucket"
                         side="bottom"
                       >

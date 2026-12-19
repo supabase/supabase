@@ -1,4 +1,5 @@
 import { Monaco, OnMount } from '@monaco-editor/react'
+import { useAppHotkeys } from '@tanstack/react-hotkeys'
 import type { editor as monacoEditor } from 'monaco-editor'
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -13,8 +14,6 @@ import { getEditorSelectionParts } from './utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
 import { constructHeaders } from '@/data/fetchers'
 import { useLatest } from '@/hooks/misc/useLatest'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
 import { useSidebarManagerSnapshot } from '@/state/sidebar-manager-state'
 
 interface AIEditorProps {
@@ -70,7 +69,8 @@ export const AIEditor = ({
   const monacoRef = useRef<Monaco | null>(null)
   const closeActionDisposableRef = useRef<{ dispose: () => void } | null>(null)
 
-  const isCommandMenuHotkeyEnabled = useIsShortcutEnabled(SHORTCUT_IDS.COMMAND_MENU_OPEN)
+  const effectiveHotkeys = useAppHotkeys()
+  const isCommandMenuHotkeyEnabled = effectiveHotkeys['command-menu.open'].hotkey !== null
   const setCommandMenuOpen = useSetCommandMenuOpen()
 
   const executeQueryRef = useLatest(executeQuery)

@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import {
   parseAsArrayOf,
   parseAsBoolean,
@@ -12,8 +13,7 @@ import { MAX_BULK_DELETE } from './Users.constants'
 import type { User } from '@/data/auth/users-infinite-query'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 interface UseAuthUsersShortcutsParams {
   gridRef: RefObject<DataGridHandle | null>
@@ -99,30 +99,30 @@ export function useAuthUsersShortcuts({
     }
   }, [gridRef])
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search users' }
+    { meta: { name: 'Search users' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  useHotkey(appHotkeys['list-page.reset-filters'], () => {
     setSearch('')
     setFilterKeywords('')
     setFilterUserType('all')
     setSelectedProviders([])
   })
 
-  useShortcut(SHORTCUT_IDS.AUTH_USERS_REFRESH, onRefresh)
+  useHotkey(appHotkeys['auth-users.refresh'], onRefresh)
 
-  useShortcut(SHORTCUT_IDS.AUTH_USERS_CLEAR_SORT, () => setSortByValue('created_at:desc'), {
+  useHotkey(appHotkeys['auth-users.clear-sort'], () => setSortByValue('created_at:desc'), {
     enabled: sortByValue !== 'created_at:desc',
   })
 
-  useShortcut(
-    SHORTCUT_IDS.AUTH_USERS_TOGGLE_ALL_SELECTION,
+  useHotkey(
+    appHotkeys['auth-users.toggle-all-selection'],
     () => {
       if (selectedUsers.size === users.length) {
         setSelectedUsers(new Set([]))
@@ -133,12 +133,12 @@ export function useAuthUsersShortcuts({
     { enabled: users.length > 0 && users.length <= MAX_BULK_DELETE }
   )
 
-  useShortcut(SHORTCUT_IDS.AUTH_USERS_DELETE_SELECTED, () => setShowDeleteModal(true), {
+  useHotkey(appHotkeys['auth-users.delete-selected'], () => setShowDeleteModal(true), {
     enabled: selectedUsers.size > 0,
   })
 
-  useShortcut(
-    SHORTCUT_IDS.AUTH_USERS_EXIT_SELECTION,
+  useHotkey(
+    appHotkeys['auth-users.exit-selection'],
     () => {
       setSelectedUsers(new Set([]))
       setHasCellSelected(false)
@@ -147,7 +147,7 @@ export function useAuthUsersShortcuts({
     { enabled: !selectedId && (selectedUsers.size > 0 || hasCellSelected) }
   )
 
-  useShortcut(SHORTCUT_IDS.AUTH_USERS_CLOSE_PANEL, () => setSelectedId(null), {
+  useHotkey(appHotkeys['auth-users.close-panel'], () => setSelectedId(null), {
     enabled: !!selectedId,
   })
 
@@ -156,19 +156,19 @@ export function useAuthUsersShortcuts({
     gridRef.current?.selectCell({ idx: 1, rowIdx: 0 })
   }
 
-  useShortcut(SHORTCUT_IDS.AUTH_USERS_START_NAV_DOWN, startGridNavigation, {
+  useHotkey(appHotkeys['auth-users.start-nav-down'], startGridNavigation, {
     enabled: !hasCellSelected && users.length > 0,
   })
 
-  useShortcut(SHORTCUT_IDS.AUTH_USERS_START_NAV_UP, startGridNavigation, {
+  useHotkey(appHotkeys['auth-users.start-nav-up'], startGridNavigation, {
     enabled: !hasCellSelected && users.length > 0,
   })
 
-  useShortcut(SHORTCUT_IDS.AUTH_USERS_CREATE_USER, () => setCreateVisible(true), {
+  useHotkey(appHotkeys['auth-users.create-user'], () => setCreateVisible(true), {
     enabled: canCreateUsers,
   })
 
-  useShortcut(SHORTCUT_IDS.AUTH_USERS_INVITE_USER, () => setInviteVisible(true), {
+  useHotkey(appHotkeys['auth-users.invite-user'], () => setInviteVisible(true), {
     enabled: canInviteUsers && showSendInvitation,
   })
 

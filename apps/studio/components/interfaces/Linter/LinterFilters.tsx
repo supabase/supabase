@@ -7,7 +7,6 @@ import { DownloadResultsButton } from '@/components/ui/DownloadResultsButton'
 import { FilterPopover } from '@/components/ui/FilterPopover'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { Lint } from '@/data/lint/lint-query'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 interface LinterFiltersProps {
   filterOptions: {
@@ -62,7 +61,7 @@ const LinterFilters = ({
         </div>
       ))}
       <div className="flex items-center gap-x-2">
-        <ShortcutTooltip shortcutId={SHORTCUT_IDS.ADVISORS_REFRESH} side="bottom">
+        <ShortcutTooltip shortcutId={'advisors-page.refresh'} side="bottom">
           <Button
             size="tiny"
             disabled={isLoading}

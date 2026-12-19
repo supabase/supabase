@@ -55,7 +55,6 @@ import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useStorageExplorerStateSnapshot } from '@/state/storage-explorer'
 
 const VIEW_OPTIONS = [
@@ -358,7 +357,7 @@ export const FileExplorerHeader = ({
                   <TooltipContent side="bottom">Navigate</TooltipContent>
                 </Tooltip>
               )}
-              <ShortcutTooltip shortcutId={SHORTCUT_IDS.STORAGE_EXPLORER_REFRESH} side="bottom">
+              <ShortcutTooltip shortcutId={'storage-explorer.refresh'} side="bottom">
                 <Button
                   size="tiny"
                   icon={<RefreshCwIcon />}
@@ -456,7 +455,7 @@ export const FileExplorerHeader = ({
                 />
               </div>
               <ShortcutTooltip
-                shortcutId={SHORTCUT_IDS.STORAGE_EXPLORER_NEW_FOLDER}
+                shortcutId={'storage-explorer.new-folder'}
                 side="bottom"
                 open={!canUpdateStorage ? false : undefined}
               >
@@ -478,7 +477,7 @@ export const FileExplorerHeader = ({
                 </ButtonTooltip>
               </ShortcutTooltip>
               <ShortcutTooltip
-                shortcutId={SHORTCUT_IDS.STORAGE_EXPLORER_UPLOAD}
+                shortcutId={'storage-explorer.upload'}
                 side="bottom"
                 open={!canUpdateStorage ? false : undefined}
               >

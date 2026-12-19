@@ -68,10 +68,6 @@ vi.mock('@/lib/telemetry/track', () => ({
   useTrack: () => vi.fn(),
 }))
 
-vi.mock('@/state/shortcuts/useShortcut', () => ({
-  useShortcut: () => {},
-}))
-
 vi.mock('./AssistantChat', () => ({
   AssistantChat: () => null,
 }))

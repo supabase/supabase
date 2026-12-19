@@ -1,3 +1,4 @@
+import type { AppHotkeyId } from '@tanstack/react-hotkeys'
 import { AppWindowIcon, PlusIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -15,11 +16,10 @@ import { AppsListTable } from './AppsListTable'
 import { Shortcut } from '@/components/ui/Shortcut'
 import { usePlatformAppDeleteMutation } from '@/data/platform-apps/platform-app-delete-mutation'
 import { usePlatformAppInstallationDeleteMutation } from '@/data/platform-apps/platform-app-installation-delete-mutation'
-import type { ShortcutId } from '@/state/shortcuts/registry'
 
 interface AppsListProps {
   onCreateApp: () => void
-  createShortcutId?: ShortcutId
+  createShortcutId?: AppHotkeyId
 }
 
 export function AppsList({ onCreateApp, createShortcutId }: AppsListProps) {

@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { useCallback, useEffect } from 'react'
@@ -7,8 +8,7 @@ import { useSQLEditorContext } from './SQLEditorContext'
 import { detectOS } from '@/lib/helpers'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 type UseSqlEditorShortcutsArgs = {
   isDiffOpen: boolean
@@ -46,13 +46,9 @@ export function useSqlEditorShortcuts({
     void navigateToUrl(navigate, `/project/${ref}/sql/new?skip=true`)
   }, [navigate, ref])
 
-  useShortcut(SHORTCUT_IDS.SQL_EDITOR_FOCUS_EDITOR, refocusEditor, {
-    registerInCommandMenu: true,
-  })
+  useHotkey(appHotkeys['sql-editor.focus-editor'], refocusEditor)
 
-  useShortcut(SHORTCUT_IDS.SQL_EDITOR_NEW_SNIPPET, openNewSnippet, {
-    registerInCommandMenu: true,
-  })
+  useHotkey(appHotkeys['sql-editor.new-snippet'], openNewSnippet)
 
   const prettifyFromShortcut = useCallback(async () => {
     if (await prettifyQuery()) {
@@ -60,9 +56,7 @@ export function useSqlEditorShortcuts({
     }
   }, [prettifyQuery, track])
 
-  useShortcut(SHORTCUT_IDS.SQL_EDITOR_FORMAT, prettifyFromShortcut, {
-    registerInCommandMenu: true,
-  })
+  useHotkey(appHotkeys['sql-editor.format'], prettifyFromShortcut)
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {

@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useDebounce, useIntersectionObserver } from '@uidotdev/usehooks'
@@ -67,8 +68,7 @@ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { onSearchInputEscape } from '@/lib/keyboard'
 import { navigateToUrl } from '@/lib/navigation'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 // Child partitions can only be these types (foreign tables serve e.g. archival partitions)
 const PARTITION_ENTITY_TYPES = [
@@ -189,16 +189,16 @@ export const TableList = ({
 
   const canAddTables = canUpdateTables && !isSchemaLocked
 
-  useShortcut(
-    SHORTCUT_IDS.LIST_PAGE_FOCUS_SEARCH,
+  useHotkey(
+    appHotkeys['list-page.focus-search'],
     () => {
       searchInputRef.current?.focus()
       searchInputRef.current?.select()
     },
-    { label: 'Search tables' }
+    { meta: { name: 'Search tables' } }
   )
 
-  useShortcut(SHORTCUT_IDS.LIST_PAGE_RESET_FILTERS, () => {
+  useHotkey(appHotkeys['list-page.reset-filters'], () => {
     setVisibleTypes(Object.values(ENTITY_TYPE))
     setFilterString('')
   })
@@ -225,7 +225,7 @@ export const TableList = ({
       <div className="flex flex-col lg:flex-row lg:items-center gap-2 flex-wrap">
         {!isViewingPartitions && (
           <Shortcut
-            id={SHORTCUT_IDS.LIST_PAGE_FOCUS_SCHEMA}
+            id={'list-page.focus-schema'}
             onTrigger={() => setSchemaSelectorOpen(true)}
             side="bottom"
             tooltipOpen={schemaSelectorOpen ? false : undefined}
@@ -317,7 +317,7 @@ export const TableList = ({
           !isViewingPartitions &&
           (canAddTables ? (
             <Shortcut
-              id={SHORTCUT_IDS.LIST_PAGE_NEW_ITEM}
+              id={'list-page.new-item'}
               label="Create new table"
               onTrigger={() => onAddTable()}
               side="bottom"

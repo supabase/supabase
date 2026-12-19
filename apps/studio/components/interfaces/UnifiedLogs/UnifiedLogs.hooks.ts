@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import type { ColumnFiltersState, VisibilityState } from '@tanstack/react-table'
 import { useDebounce } from 'common'
 import { useQueryState } from 'nuqs'
@@ -5,8 +6,7 @@ import { useEffect, useMemo, useRef } from 'react'
 
 import { SEARCH_PARAMS_PARSER } from './UnifiedLogs.constants'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export const useFilterSearchSync = ({
   applyFilterSearch,
@@ -44,7 +44,7 @@ export const useLogsTableColumns = (viewKey?: string) => {
 }
 
 export const useResetFocus = () => {
-  useShortcut(SHORTCUT_IDS.UNIFIED_LOGS_RESET_FOCUS, () => {
+  useHotkey(appHotkeys['unified-logs.reset-focus'], () => {
     // FIXME: some dedicated div[tabindex="0"] do not auto-unblur (e.g. the DataTableFilterResetButton)
     // REMINDER: we cannot just document.activeElement?.blur(); as the next tab will focus the next element in line,
     // which is not what we want. We want to reset entirely.

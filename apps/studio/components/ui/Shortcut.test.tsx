@@ -1,19 +1,19 @@
+import { HotkeyManager } from '@tanstack/react-hotkeys'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Shortcut } from './Shortcut'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+import { getAppHotkeyRegistration, getRegistrations } from '@/tests/lib/hotkeys'
 
-const { mockUseShortcut, mockShortcutTooltip } = vi.hoisted(() => ({
-  mockUseShortcut: vi.fn(),
+const { mockShortcutTooltip } = vi.hoisted(() => ({
   mockShortcutTooltip: vi.fn((props: any) => (
     <div data-testid="shortcut-tooltip">{props.children}</div>
   )),
 }))
 
-vi.mock('@/state/shortcuts/useShortcut', () => ({
-  useShortcut: mockUseShortcut,
-}))
+afterEach(() => {
+  HotkeyManager.resetInstance()
+})
 
 vi.mock('./ShortcutTooltip', () => ({
   ShortcutTooltip: mockShortcutTooltip,
@@ -23,7 +23,7 @@ describe('Shortcut', () => {
   describe('rendering', () => {
     it('wraps the child in ShortcutTooltip', () => {
       render(
-        <Shortcut id={SHORTCUT_IDS.COMMAND_MENU_OPEN} onTrigger={() => {}}>
+        <Shortcut id={'command-menu.open'} onTrigger={() => {}}>
           <button tabIndex={0}>Open</button>
         </Shortcut>
       )
@@ -32,90 +32,77 @@ describe('Shortcut', () => {
     })
   })
 
-  describe('useShortcut wiring', () => {
-    it('forwards id and onTrigger to useShortcut', () => {
+  describe('hotkey registration', () => {
+    it('registers the app hotkey and runs onTrigger', () => {
       const handler = vi.fn()
       render(
-        <Shortcut id={SHORTCUT_IDS.ACTION_BAR_SAVE} onTrigger={handler}>
+        <Shortcut id={'action-bar.save'} onTrigger={handler}>
           <button tabIndex={0}>Save</button>
         </Shortcut>
       )
-      expect(mockUseShortcut).toHaveBeenCalledWith(SHORTCUT_IDS.ACTION_BAR_SAVE, handler, undefined)
+      getAppHotkeyRegistration('action-bar.save')?.trigger()
+      expect(handler).toHaveBeenCalledOnce()
     })
 
-    it('forwards options to useShortcut', () => {
-      const handler = vi.fn()
-      const options = { enabled: true, registerInCommandMenu: true }
-      render(
-        <Shortcut id={SHORTCUT_IDS.ACTION_BAR_SAVE} onTrigger={handler} options={options}>
-          <button tabIndex={0}>Save</button>
-        </Shortcut>
-      )
-      expect(mockUseShortcut).toHaveBeenCalledWith(SHORTCUT_IDS.ACTION_BAR_SAVE, handler, options)
-    })
-
-    it('passes updated options to useShortcut on rerender', () => {
-      const handler = vi.fn()
+    it('passes options to the registration', () => {
       const { rerender } = render(
-        <Shortcut
-          id={SHORTCUT_IDS.ACTION_BAR_SAVE}
-          onTrigger={handler}
-          options={{ enabled: false }}
-        >
+        <Shortcut id={'action-bar.save'} onTrigger={vi.fn()} options={{ enabled: false }}>
           <button tabIndex={0}>Save</button>
         </Shortcut>
       )
-      expect(mockUseShortcut).toHaveBeenLastCalledWith(SHORTCUT_IDS.ACTION_BAR_SAVE, handler, {
-        enabled: false,
-      })
+      expect(getAppHotkeyRegistration('action-bar.save')?.status).toBe('disabled')
 
       rerender(
-        <Shortcut id={SHORTCUT_IDS.ACTION_BAR_SAVE} onTrigger={handler} options={{ enabled: true }}>
+        <Shortcut id={'action-bar.save'} onTrigger={vi.fn()} options={{ enabled: true }}>
           <button tabIndex={0}>Save</button>
         </Shortcut>
       )
-      expect(mockUseShortcut).toHaveBeenLastCalledWith(SHORTCUT_IDS.ACTION_BAR_SAVE, handler, {
-        enabled: true,
-      })
+      expect(getAppHotkeyRegistration('action-bar.save')?.status).toBe('active')
     })
 
-    it('passes updated id to useShortcut on rerender', () => {
-      const handler = vi.fn()
+    it('names the registration with label', () => {
+      render(
+        <Shortcut id={'list-page.focus-search'} onTrigger={vi.fn()} label="Search tables">
+          <input />
+        </Shortcut>
+      )
+      expect(getAppHotkeyRegistration('list-page.focus-search')?.options.meta?.name).toBe(
+        'Search tables'
+      )
+    })
+
+    it('moves the registration when the id changes', () => {
       const { rerender } = render(
-        <Shortcut id={SHORTCUT_IDS.NAV_HOME} onTrigger={handler}>
+        <Shortcut id={'nav.home'} onTrigger={vi.fn()}>
           <button tabIndex={0}>Go</button>
         </Shortcut>
       )
-      expect(mockUseShortcut).toHaveBeenLastCalledWith(SHORTCUT_IDS.NAV_HOME, handler, undefined)
-
       rerender(
-        <Shortcut id={SHORTCUT_IDS.NAV_TABLE_EDITOR} onTrigger={handler}>
+        <Shortcut id={'nav.table-editor'} onTrigger={vi.fn()}>
           <button tabIndex={0}>Go</button>
         </Shortcut>
       )
-      expect(mockUseShortcut).toHaveBeenLastCalledWith(
-        SHORTCUT_IDS.NAV_TABLE_EDITOR,
-        handler,
-        undefined
-      )
+      expect(getRegistrations().map((registration) => registration.options.appHotkeyId)).toEqual([
+        'nav.table-editor',
+      ])
     })
   })
 
   describe('ShortcutTooltip wiring', () => {
     it('forwards shortcutId to ShortcutTooltip', () => {
       render(
-        <Shortcut id={SHORTCUT_IDS.NAV_HOME} onTrigger={() => {}}>
+        <Shortcut id={'nav.home'} onTrigger={() => {}}>
           <button tabIndex={0}>Home</button>
         </Shortcut>
       )
       expect(mockShortcutTooltip).toHaveBeenCalled()
-      expect(mockShortcutTooltip.mock.calls.at(-1)![0].shortcutId).toBe(SHORTCUT_IDS.NAV_HOME)
+      expect(mockShortcutTooltip.mock.calls.at(-1)![0].shortcutId).toBe('nav.home')
     })
 
     it('forwards tooltip positioning props', () => {
       render(
         <Shortcut
-          id={SHORTCUT_IDS.NAV_HOME}
+          id={'nav.home'}
           onTrigger={() => {}}
           side="right"
           align="start"
@@ -134,7 +121,7 @@ describe('Shortcut', () => {
 
     it('forwards label override to ShortcutTooltip', () => {
       render(
-        <Shortcut id={SHORTCUT_IDS.NAV_HOME} onTrigger={() => {}} label="Go home">
+        <Shortcut id={'nav.home'} onTrigger={() => {}} label="Go home">
           <button tabIndex={0}>Home</button>
         </Shortcut>
       )
@@ -147,7 +134,7 @@ describe('Shortcut', () => {
       const onClick = vi.fn()
       const onTrigger = vi.fn()
       render(
-        <Shortcut id={SHORTCUT_IDS.COMMAND_MENU_OPEN} onTrigger={onTrigger}>
+        <Shortcut id={'command-menu.open'} onTrigger={onTrigger}>
           <button tabIndex={0} onClick={onClick}>
             Open
           </button>

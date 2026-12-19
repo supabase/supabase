@@ -28,7 +28,6 @@ import { Shortcut } from '@/components/ui/Shortcut'
 import { useAPIKeyCreateMutation } from '@/data/api-keys/api-key-create-mutation'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 const FORM_ID = 'create-publishable-api-key'
 const SCHEMA = z.object({
@@ -99,7 +98,7 @@ export const CreatePublishableAPIKeyDialog = () => {
   return (
     <Dialog open={visible === 'publishable'} onOpenChange={onOpenChange}>
       <Shortcut
-        id={SHORTCUT_IDS.API_KEYS_NEW_PUBLISHABLE}
+        id={'api-keys.new-publishable'}
         onTrigger={openDialog}
         side="bottom"
         // Hide the shortcut hint while blocked so the permission tooltip shows instead
@@ -172,7 +171,7 @@ export const CreatePublishableAPIKeyDialog = () => {
         </DialogSection>
         <DialogFooter>
           <Shortcut
-            id={SHORTCUT_IDS.API_KEYS_CREATE_PUBLISHABLE}
+            id={'api-keys.create-publishable'}
             onTrigger={() => formRef.current?.requestSubmit()}
             options={{ enabled: visible === 'publishable' && !isCreatingAPIKey }}
             side="top"

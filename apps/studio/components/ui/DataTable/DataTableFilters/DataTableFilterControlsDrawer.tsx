@@ -1,3 +1,4 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { FilterIcon } from 'lucide-react'
 import { VisuallyHidden } from 'radix-ui'
 import { useRef } from 'react'
@@ -20,16 +21,21 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { Kbd } from '../primitives/Kbd'
 import { DataTableFilterControls } from './DataTableFilterControls'
 import { UserLogFilterControl } from '@/components/interfaces/UnifiedLogs/components/UserLogFilterControl'
-import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
-import { useShortcut } from '@/state/shortcuts/useShortcut'
+import { appHotkeys } from '@/state/shortcuts/appHotkeys'
 
 export function DataTableFilterControlsDrawer() {
   const triggerButtonRef = useRef<HTMLButtonElement>(null)
   const isMobile = useMediaQuery('(max-width: 640px)')
 
-  useShortcut(SHORTCUT_IDS.DATA_TABLE_TOGGLE_FILTERS, () => {
-    triggerButtonRef.current?.click()
-  })
+  // The trigger button only holds the ref on mobile. On desktop, UnifiedLogs
+  // registers this hotkey to toggle the filter sidebar instead.
+  useHotkey(
+    appHotkeys['data-table.toggle-filters'],
+    () => {
+      triggerButtonRef.current?.click()
+    },
+    { enabled: isMobile }
+  )
 
   return (
     <Drawer>
