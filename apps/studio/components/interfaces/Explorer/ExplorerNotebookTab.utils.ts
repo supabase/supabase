@@ -1,28 +1,106 @@
 import { type Snapshot } from 'valtio'
 
 import { type QueryResult } from './types'
-import { stripQuotedSpans } from '@/components/interfaces/SQLEditor/SQLEditor.utils'
 import { convertResultsToMarkdown } from '@/components/interfaces/SQLEditor/UtilityPanel/Results.utils'
 import { formatTimeRange } from '@/components/ui/AIAssistantPanel/AssistantNotebookPreview.utils'
 import { type Cell } from '@/data/content/notebooks/notebook-schema'
-import { removeCommentsFromSql } from '@/lib/helpers'
 import { getCodeFence } from '@/lib/markdown'
 
 const MUTATING_STATEMENT_REGEX =
   /^\s*(insert|update|delete|create|alter|drop|truncate|grant|revoke|merge|do|call)\b/i
 
-const EXECUTING_WRAPPER_REGEX = /^\s*(with\b|explain\b[^;]*\banaly[sz]e\b)/i
+const EXECUTING_WRAPPER_REGEX =
+  /^\s*(?:with\b|explain\s+(?:analy[sz]e\b|\([^)]*\banaly[sz]e\b(?!\s+(?:false|off|0|no)\b)))/i
 
 const DATA_MODIFYING_KEYWORD_REGEX =
   /\b(insert|delete|merge)\b|(?<!\bfor\s+(?:no\s+key\s+)?)\bupdate\b/i
 
-const isMutatingStatement = (statement: string) => {
-  const unquoted = stripQuotedSpans(statement)
-  return (
-    MUTATING_STATEMENT_REGEX.test(unquoted) ||
-    (EXECUTING_WRAPPER_REGEX.test(unquoted) && DATA_MODIFYING_KEYWORD_REGEX.test(unquoted))
-  )
+const IDENTIFIER_CHAR_REGEX = /[\w$]/
+
+const DOLLAR_QUOTE_OPENER_REGEX = /\$(?:[A-Za-z_]\w*)?\$/y
+
+const findQuotedSpanEnd = (sql: string, start: number, allowsBackslashEscapes: boolean) => {
+  const quote = sql[start]
+  let index = start + 1
+  while (index < sql.length) {
+    if (allowsBackslashEscapes && sql[index] === '\\') {
+      index += 2
+    } else if (sql[index] !== quote) {
+      index += 1
+    } else if (sql[index + 1] === quote) {
+      index += 2
+    } else {
+      return index + 1
+    }
+  }
+  return sql.length
 }
+
+const findBlockCommentEnd = (sql: string, start: number) => {
+  let depth = 0
+  let index = start
+  while (index < sql.length) {
+    if (sql.startsWith('/*', index)) {
+      depth += 1
+      index += 2
+    } else if (sql.startsWith('*/', index)) {
+      depth -= 1
+      index += 2
+      if (depth === 0) return index
+    } else {
+      index += 1
+    }
+  }
+  return sql.length
+}
+
+const findDollarQuotedSpanEnd = (sql: string, start: number) => {
+  if (IDENTIFIER_CHAR_REGEX.test(sql[start - 1] ?? '')) return undefined
+  DOLLAR_QUOTE_OPENER_REGEX.lastIndex = start
+  const opener = DOLLAR_QUOTE_OPENER_REGEX.exec(sql)?.[0]
+  if (!opener) return undefined
+  const closerStart = sql.indexOf(opener, start + opener.length)
+  return closerStart === -1 ? sql.length : closerStart + opener.length
+}
+
+const isEscapeStringPrefix = (sql: string, quoteIndex: number) =>
+  /[eE]/.test(sql[quoteIndex - 1] ?? '') && !IDENTIFIER_CHAR_REGEX.test(sql[quoteIndex - 2] ?? '')
+
+const splitStatementsWithLiteralsMasked = (sql: string) => {
+  const statements: string[] = []
+  let current = ''
+  let index = 0
+  while (index < sql.length) {
+    const char = sql[index]
+    if (sql.startsWith('--', index)) {
+      const lineEnd = sql.indexOf('\n', index)
+      index = lineEnd === -1 ? sql.length : lineEnd
+      current += ' '
+    } else if (sql.startsWith('/*', index)) {
+      index = findBlockCommentEnd(sql, index)
+      current += ' '
+    } else if (char === "'" || char === '"') {
+      index = findQuotedSpanEnd(sql, index, char === "'" && isEscapeStringPrefix(sql, index))
+      current += char + char
+    } else if (char === '$' && findDollarQuotedSpanEnd(sql, index) !== undefined) {
+      index = findDollarQuotedSpanEnd(sql, index) as number
+      current += '$$'
+    } else if (char === ';') {
+      statements.push(current)
+      current = ''
+      index += 1
+    } else {
+      current += char
+      index += 1
+    }
+  }
+  statements.push(current)
+  return statements
+}
+
+const isMutatingStatement = (statement: string) =>
+  MUTATING_STATEMENT_REGEX.test(statement) ||
+  (EXECUTING_WRAPPER_REGEX.test(statement) && DATA_MODIFYING_KEYWORD_REGEX.test(statement))
 
 export type QueryCellSummary = { id: string; title: string }
 
@@ -75,8 +153,7 @@ export function findQueryCellsMatchingSql<T extends SqlMatchers>({
  * in a multi-statement cell is caught, not just when it leads.
  */
 export function isMutatingSql(sql: string): boolean {
-  const cleanedSql = removeCommentsFromSql(sql)
-  return cleanedSql.split(';').some(isMutatingStatement)
+  return splitStatementsWithLiteralsMasked(sql).some(isMutatingStatement)
 }
 
 /**

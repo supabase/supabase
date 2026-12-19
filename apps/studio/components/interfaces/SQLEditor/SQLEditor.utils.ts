@@ -135,7 +135,7 @@ export function checkDestructiveQuery(sql: string) {
 // by tokens like `UPDATE "where table" SET ...` or `SET name = 'where x'`.
 // Postgres uses doubled quotes to escape, so `''` and `""` are matched as
 // part of the same span rather than terminating it.
-export const stripQuotedSpans = (sql: string) =>
+const stripQuotedSpans = (sql: string) =>
   sql.replace(/'(?:''|[^'])*'/g, "''").replace(/"(?:""|[^"])*"/g, '""')
 
 // Function to check for UPDATE queries without WHERE clause

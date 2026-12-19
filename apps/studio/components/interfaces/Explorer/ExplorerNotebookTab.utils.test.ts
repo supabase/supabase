@@ -53,6 +53,13 @@ describe('isMutatingSql', () => {
     'explain (analyze, buffers) update orders set status = 1',
     'do $$ begin delete from orders; end $$',
     'call archive_orders()',
+    `with t as (select 1 as "it's") delete from orders where status = 'old'`,
+    "with t as (select '--') delete from orders",
+    "with t as (select 'x;y') delete from orders",
+    "with t as (select E'it\\'s') delete from orders",
+    'explain (analyze true) delete from orders',
+    'explain (buffers, analyze) update orders set status = 1',
+    "select 'x;y'; delete from orders",
   ])('returns true for a statement that writes data: %s', (sql) => {
     expect(isMutatingSql(sql)).toBe(true)
   })
@@ -64,6 +71,15 @@ describe('isMutatingSql', () => {
     'with locked as (select * from orders for no key update) select * from locked',
     'explain delete from orders',
     'explain analyze select * from orders',
+    'with t as (select $$delete$$ as v) select * from t',
+    'with t as (select $note$delete; drop table orders$note$ as v) select * from t',
+    "select 'it''s; delete from orders'",
+    "select E'it\\'s; delete from orders'",
+    "select '--'; select 1",
+    'select 1 /* outer /* inner */ delete from orders */',
+    'explain (analyze false) delete from orders',
+    'explain (analyze off, buffers) update orders set status = 1',
+    'select $1::int',
   ])('returns false for a read-only statement: %s', (sql) => {
     expect(isMutatingSql(sql)).toBe(false)
   })
