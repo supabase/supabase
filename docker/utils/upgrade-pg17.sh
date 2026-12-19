@@ -161,16 +161,20 @@ preflight() {
     [ -f docker-compose.pg17.yml ] || die "Missing docker-compose.pg17.yml."
     [ -f .env ] || die "Missing .env file."
 
-    # Resolve db-config volume (exact match on _db-config suffix or bare db-config)
-    db_config_vol=$(docker volume ls --filter "name=db-config" --format '{{.Name}}' \
-        | grep -E '^db-config$|_db-config$' | head -n 1)
-    [ -n "$db_config_vol" ] || die "Could not find db-config volume. Is Supabase running?"
+    docker inspect "$DB_CONTAINER" >/dev/null 2>&1 \
+        || die "Container '$DB_CONTAINER' not found. Is Supabase running?"
+
+    # Resolve db-config from the running db container. A name filter also matches
+    # other Supabase deployments on the same host (Docker's name= filter is a
+    # substring match), and this script chowns the volume and copies the pgsodium
+    # root key out of it, so picking the wrong one can corrupt another deployment.
+    db_config_vol=$(docker inspect "$DB_CONTAINER" \
+        --format '{{ range .Mounts }}{{ if eq .Destination "/etc/postgresql-custom" }}{{ .Name }}{{ end }}{{ end }}')
+    [ -n "$db_config_vol" ] \
+        || die "Could not find the db-config volume mounted by '$DB_CONTAINER' at /etc/postgresql-custom."
 
     pg_password=$(grep '^POSTGRES_PASSWORD=' .env | cut -d '=' -f 2- | sed "s/^['\"]//;s/['\"]$//" | head -n 1)
     [ -n "$pg_password" ] || die "POSTGRES_PASSWORD not set in .env."
-
-    docker inspect "$DB_CONTAINER" >/dev/null 2>&1 \
-        || die "Container '$DB_CONTAINER' not found. Is Supabase running?"
 
     current_image=$(docker inspect "$DB_CONTAINER" --format '{{.Config.Image}}')
     case "$current_image" in
