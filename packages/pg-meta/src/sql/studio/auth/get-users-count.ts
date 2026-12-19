@@ -56,7 +56,7 @@ export const getUsersCountSQL = ({
     if (hasValidKeywords) {
       const escapedFilterKeywords = literal(`%${keywords}%`)
       conditions.push(
-        safeSql`id::text ilike ${escapedFilterKeywords} or email ilike ${escapedFilterKeywords} or phone ilike ${escapedFilterKeywords}`
+        safeSql`id::text ilike ${escapedFilterKeywords} or email ilike ${escapedFilterKeywords} or phone ilike ${escapedFilterKeywords} or raw_user_meta_data->>'full_name' ilike ${escapedFilterKeywords} or raw_user_meta_data->>'first_name' ilike ${escapedFilterKeywords} or raw_user_meta_data->>'last_name' ilike ${escapedFilterKeywords} or raw_user_meta_data->>'display_name' ilike ${escapedFilterKeywords}`
       )
     }
 
