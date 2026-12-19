@@ -9,13 +9,13 @@ import { getCodeFence } from '@/lib/markdown'
 const MUTATING_STATEMENT_REGEX =
   /^\s*(insert|update|delete|create|alter|drop|truncate|grant|revoke|merge|do|call|refresh)\b/i
 
-const SELECT_INTO_REGEX = /^\s*select\b[\s\S]*\binto\b/i
+const SELECT_INTO_REGEX = /^\s*select\b[\s\S]*(?<!\bas\s+)\binto\b/i
 
 const EXECUTING_WRAPPER_REGEX =
   /^\s*(?:with\b|explain(?:\s+analy[sz]e\b|\s*\([^)]*\banaly[sz]e\b(?!\s+(?:false|off|0|no)\b)))/i
 
 const DATA_MODIFYING_KEYWORD_REGEX =
-  /\b(insert|delete|merge|into)\b|(?<!\bfor\s+(?:no\s+key\s+)?)\bupdate\b/i
+  /\b(insert|delete|merge)\b|(?<!\bas\s+)\binto\b|(?<!\bfor\s+(?:no\s+key\s+)?)\bupdate\b/i
 
 const IDENTIFIER_CHAR_REGEX = /[\p{L}\p{N}_$]/u
 
@@ -23,7 +23,12 @@ const DOLLAR_QUOTE_OPENER_REGEX = /\$(?:[\p{L}_][\p{L}\p{N}_]*)?\$/uy
 
 const LINE_BREAK_REGEX = /[\r\n]/g
 
-const NEWLINE_ONLY_WHITESPACE_REGEX = /^\s*[\r\n]\s*$/
+const LINE_COMMENT_REGEX = /--[^\r\n]*/g
+
+const isStringContinuationGap = (gap: string) => {
+  const gapWithoutComments = gap.replace(LINE_COMMENT_REGEX, '')
+  return /^\s*$/.test(gapWithoutComments) && /[\r\n]/.test(gapWithoutComments)
+}
 
 const findQuotedSpanEnd = (sql: string, start: number, allowsBackslashEscapes: boolean) => {
   const quote = sql[start]
@@ -92,8 +97,7 @@ const splitStatementsWithLiteralsMasked = (sql: string) => {
       current += ' '
     } else if (char === "'") {
       const continuesEscapeString =
-        escapeStringEnd !== undefined &&
-        NEWLINE_ONLY_WHITESPACE_REGEX.test(sql.slice(escapeStringEnd, index))
+        escapeStringEnd !== undefined && isStringContinuationGap(sql.slice(escapeStringEnd, index))
       const allowsBackslashEscapes = continuesEscapeString || isEscapeStringPrefix(sql, index)
       index = findQuotedSpanEnd(sql, index, allowsBackslashEscapes)
       escapeStringEnd = allowsBackslashEscapes ? index : undefined

@@ -68,6 +68,7 @@ describe('isMutatingSql', () => {
     'select * into new_orders from orders',
     'with recent as (select 1) select * into recent_orders from recent',
     'refresh materialized view order_totals',
+    "select E'a' -- note\n'x\\'y'; delete from orders",
   ])('returns true for a statement that writes data: %s', (sql) => {
     expect(isMutatingSql(sql)).toBe(true)
   })
@@ -90,6 +91,8 @@ describe('isMutatingSql', () => {
     'select $1::int',
     'explain(analyze false) delete from orders',
     'copy orders to stdout',
+    'select 1 as into',
+    'with t as (select 1 as into) select * from t',
   ])('returns false for a read-only statement: %s', (sql) => {
     expect(isMutatingSql(sql)).toBe(false)
   })
