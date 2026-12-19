@@ -19,6 +19,7 @@ import { HeaderBreadcrumbs } from './HeaderBreadcrumbs'
 import { PageActionButtons } from './PageActionButtons'
 import { AskAiTrigger } from '@/features/SearchV2'
 import { SearchV2IconTrigger } from '@/features/SearchV2/SearchV2Trigger'
+import { useIsHydrated } from '@/hooks/useIsHydrated'
 import { useSendTelemetryEvent } from '@/lib/telemetry'
 
 interface DesktopTopNavBarProps {
@@ -44,6 +45,7 @@ const largeLogo = isFeatureEnabled('branding:large_logo')
 
 export const DesktopTopNavBar = ({ headingSlotRef, updatedAtSlotRef }: DesktopTopNavBarProps) => {
   const sendTelemetryEvent = useSendTelemetryEvent()
+  const isHydrated = useIsHydrated()
 
   function handleSignUpClick() {
     sendTelemetryEvent({
@@ -71,6 +73,13 @@ export const DesktopTopNavBar = ({ headingSlotRef, updatedAtSlotRef }: DesktopTo
         <div className="flex min-w-0 flex-1 items-center gap-4 pl-6 pr-3">
           <HeaderBreadcrumbs headingSlotRef={headingSlotRef} />
           <div className="ml-auto flex shrink-0 items-center gap-3">
+            {/* a guide page script gives the update date before hydration, and this text shows it until the slot fills */}
+            {isHydrated ? null : (
+              <p
+                aria-hidden
+                className="hidden text-sm whitespace-nowrap text-foreground-lighter in-data-updated-at:block before:content-(--updated-at)"
+              />
+            )}
             <div ref={updatedAtSlotRef} className="contents" />
             <PageActionButtons />
           </div>

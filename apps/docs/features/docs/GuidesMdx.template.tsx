@@ -67,6 +67,14 @@ type GuideTemplateProps =
   | WithRequired<BaseGuideTemplateProps, 'children'>
   | WithRequired<BaseGuideTemplateProps, 'content'>
 
+// the page inlines this function's source, so it must not use anything outside its own body
+const markHeaderHints = (hints: Record<string, string>) => {
+  for (const [name, text] of Object.entries(hints)) {
+    document.documentElement.setAttribute(`data-${name}`, '')
+    document.documentElement.style.setProperty(`--${name}`, JSON.stringify(text))
+  }
+}
+
 const formatLastUpdated = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -117,6 +125,15 @@ const GuideTemplate = ({
     </span>
   ) : null
 
+  const toc = content ? getMdxToc(content) : undefined
+  // the root layout header fills its page slots after hydration, so the page html gives their text first
+  const headerHints = JSON.stringify({
+    'heading-crumb': toc?.[0]?.title,
+    'updated-at': lastUpdated ? `Updated ${formatLastUpdated(lastUpdated)}` : undefined,
+  })
+    // a heading can hold "</script", which ends the inline script early
+    .replaceAll('<', '\\u003c')
+
   const pageInfo =
     timeEstimate || updatedAt ? (
       <p className="flex items-center gap-x-3 text-sm text-foreground-lighter">
@@ -126,7 +143,10 @@ const GuideTemplate = ({
     ) : null
 
   return (
-    <TocAnchorsProvider serverToc={content ? getMdxToc(content) : undefined}>
+    <TocAnchorsProvider serverToc={toc}>
+      <script
+        dangerouslySetInnerHTML={{ __html: `(${markHeaderHints.toString()})(${headerHints})` }}
+      />
       <div className={'grid grid-cols-12 relative gap-4'}>
         <GuidesSidebar
           video={meta?.tocVideo}
