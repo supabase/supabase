@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
@@ -35,7 +35,7 @@ export const CreateTableInstructions = ({
   hideHeader?: boolean
   className?: string
 }) => {
-  const { ref, bucketId } = useParams()
+  const { ref, bucketId } = useParams({ from: '/project/$ref/storage/analytics/buckets/$bucketId' })
   const { data: project } = useSelectedProjectQuery()
   const [showKeys, setShowKeys] = useState(false)
   const [isFetchingSecretsOnCopy, setIsFetchingSecretsOnCopy] = useState(false)

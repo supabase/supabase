@@ -1,9 +1,9 @@
 import { SupportCategories } from '@supabase/shared-types/out/constants'
-import { useParams } from 'common'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 
 import { SupportLink } from '../Support/SupportLink'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
 export interface StorageBucketsErrorProps {
@@ -11,7 +11,7 @@ export interface StorageBucketsErrorProps {
 }
 
 const StorageBucketsError = ({ error }: StorageBucketsErrorProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   return (
     <div className="storage-container flex items-center justify-center grow">

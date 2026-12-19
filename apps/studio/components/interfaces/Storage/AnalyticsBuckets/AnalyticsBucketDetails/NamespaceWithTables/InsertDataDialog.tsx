@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { SqlEditor } from 'icons'
 import {
   Button,
@@ -17,6 +16,7 @@ import { CodeBlock } from 'ui-patterns/CodeBlock'
 
 import { DocsButton } from '@/components/ui/DocsButton'
 import { FDWTable } from '@/data/fdw/fdws-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { DOCS_URL } from '@/lib/constants'
 
 interface InsertDataDialogProps {
@@ -25,7 +25,7 @@ interface InsertDataDialogProps {
 }
 
 export const InsertDataDialog = ({ table, fdwTable }: InsertDataDialogProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const sql = /* SQL */ `
 insert into ${fdwTable.schema}.${fdwTable.name} (
@@ -77,11 +77,7 @@ values (
             href={`${DOCS_URL}/guides/database/extensions/wrappers/iceberg#data-insertion`}
           />
           <Button asChild icon={<SqlEditor />}>
-            <Link
-              to="/project/$ref/sql/$id"
-              params={{ ref: ref ?? '_', id: 'new' }}
-              search={{ content: sql }}
-            >
+            <Link to="/project/$ref/sql/$id" params={{ ref, id: 'new' }} search={{ content: sql }}>
               Open in SQL Editor
             </Link>
           </Button>

@@ -14,7 +14,7 @@ import { mockProjectGrantContext } from '@/tests/lib/project-grant-mocks'
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 type Integration = components['schemas']['ThirdPartyAuth_Output']
@@ -38,12 +38,19 @@ function mockIntegrations(onRequest?: () => void) {
   })
 }
 
+const renderForm = () =>
+  render(<ThirdPartyAuthForm />, {
+    profileContext: createMockProfileContext(),
+    initialUrl: '/project/default/auth/third-party',
+    routeId: '/project/$ref/auth/third-party',
+  })
+
 describe('ThirdPartyAuthForm grants', () => {
   it('lists integrations when the read grant is held', async () => {
     mockProjectGrantContext({ ref: 'default' })
     mockIntegrations()
 
-    render(<ThirdPartyAuthForm />, { profileContext: createMockProfileContext() })
+    renderForm()
 
     expect(await screen.findByText(/my-project/)).toBeVisible()
     expect(screen.getByRole('button', { name: 'Delete integration' })).toBeEnabled()
@@ -54,7 +61,7 @@ describe('ThirdPartyAuthForm grants', () => {
     mockProjectGrantContext({ ref: 'default', permissions: NO_PERMISSIONS })
     mockIntegrations(requests)
 
-    render(<ThirdPartyAuthForm />, { profileContext: createMockProfileContext() })
+    renderForm()
 
     expect(await screen.findByText(/need additional permissions to view/)).toBeVisible()
     expect(requests).not.toHaveBeenCalled()
@@ -76,7 +83,7 @@ describe('ThirdPartyAuthForm grants', () => {
     })
     mockIntegrations()
 
-    render(<ThirdPartyAuthForm />, { profileContext: createMockProfileContext() })
+    renderForm()
 
     expect(await screen.findByText(/my-project/)).toBeVisible()
     // ButtonTooltip keeps the button focusable, so it is aria-disabled rather than disabled
@@ -95,7 +102,7 @@ describe('ThirdPartyAuthForm grants', () => {
     mockProjectGrantContext({ ref: 'default' })
     mockPermissionsError()
 
-    render(<ThirdPartyAuthForm />, { profileContext: createMockProfileContext() })
+    renderForm()
 
     expect(
       await screen.findByText(/Failed to check auth provider settings permissions/)

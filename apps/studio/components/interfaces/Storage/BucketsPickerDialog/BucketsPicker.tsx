@@ -1,5 +1,4 @@
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { ArrowDownNarrowWideIcon, SearchIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import {
@@ -26,6 +25,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectStorageConfigQuery } from '@/data/config/project-storage-config-query'
 import { usePaginatedBucketsQuery, type Bucket } from '@/data/storage/buckets-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { IS_PLATFORM } from '@/lib/constants'
 import { formatBytes } from '@/lib/helpers'
 
@@ -36,9 +36,9 @@ export const BucketsPicker = ({
   onSelectBucket: (bucket: Bucket) => void
   allowedBucketType?: AllowedBucketType
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const [createBucketShown, showCreateBucket] = useState(false)
-  const { sortBucket, setSortBucket } = useStoragePreference(projectRef!)
+  const { sortBucket, setSortBucket } = useStoragePreference(projectRef)
 
   const [filterString, setFilterString] = useState('')
   const debouncedFilterString = useDebounce(filterString, 250)
@@ -148,7 +148,7 @@ export const BucketsPicker = ({
               <Card className="min-h-0 flex-1 overflow-hidden">
                 <BucketsTable
                   buckets={fileBuckets}
-                  projectRef={projectRef ?? '_'}
+                  projectRef={projectRef}
                   filterString={filterString}
                   formattedGlobalUploadLimit={formattedGlobalUploadLimit}
                   onSelectBucket={onSelectBucket}

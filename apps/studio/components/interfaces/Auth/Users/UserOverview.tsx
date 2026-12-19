@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import {
   BanIcon,
@@ -31,6 +30,7 @@ import { useUserSendMagicLinkMutation } from '@/data/auth/user-send-magic-link-m
 import { useUserSendOTPMutation } from '@/data/auth/user-send-otp-mutation'
 import { useUserUpdateMutation } from '@/data/auth/user-update-mutation'
 import { User } from '@/data/auth/users-infinite-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { BASE_PATH } from '@/lib/constants'
@@ -48,7 +48,7 @@ interface UserOverviewProps {
 }
 
 export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const isEmailAuth = user.email !== null
   const isPhoneAuth = user.phone !== null
   const isBanned = user.banned_until !== null
@@ -154,12 +154,10 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
 
   const handleDeleteFactors = async () => {
     await timeout(200)
-    if (!projectRef) return console.error('Project ref is required')
     deleteUserMFAFactors({ projectRef, userId: user.id as string })
   }
 
   const handleUnban = () => {
-    if (projectRef === undefined) return console.error('Project ref is required')
     if (user.id === undefined) {
       return toast.error(`Failed to ban user: User ID not found`)
     }
@@ -246,7 +244,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                     <Button asChild className="mt-2">
                       <Link
                         to="/project/$ref/auth/providers"
-                        params={{ ref: projectRef ?? '_' }}
+                        params={{ ref: projectRef }}
                         search={{
                           provider: provider.name === 'SAML' ? 'SAML 2.0' : provider.name,
                         }}
@@ -287,7 +285,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                   isLoading: isResettingPassword,
                   disabled: !canSendRecovery,
                   onClick: () => {
-                    if (projectRef) resetPassword({ projectRef, user })
+                    resetPassword({ projectRef, user })
                   },
                 }}
                 success={
@@ -312,7 +310,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                   isLoading: isSendingMagicLink,
                   disabled: !canSendMagicLink,
                   onClick: () => {
-                    if (projectRef) sendMagicLink({ projectRef, user })
+                    sendMagicLink({ projectRef, user })
                   },
                 }}
                 success={
@@ -338,7 +336,7 @@ export const UserOverview = ({ user, onDeleteSuccess }: UserOverviewProps) => {
                 isLoading: isSendingOTP,
                 disabled: !canSendOtp,
                 onClick: () => {
-                  if (projectRef) sendOTP({ projectRef, user })
+                  sendOTP({ projectRef, user })
                 },
               }}
               success={
