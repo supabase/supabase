@@ -140,7 +140,7 @@ const ComposedChartHandler = ({
 
   const state = useDatabaseSelectorStateSnapshot()
   const [chartStyle, setChartStyle] = useState<string>(defaultChartStyle)
-  const chartHighlight = useChartHighlight()
+  const chartHighlight = useChartHighlight({ startDate, endDate })
 
   const databaseIdentifier = state.selectedDatabaseId
 

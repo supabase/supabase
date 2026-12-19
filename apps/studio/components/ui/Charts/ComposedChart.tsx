@@ -1,6 +1,14 @@
 import { useFlag } from 'common'
 import { useTheme } from 'next-themes'
-import { ComponentProps, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import {
+  type ComponentRef,
+  ComponentProps,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   Area,
   Bar,
@@ -216,6 +224,7 @@ export function ComposedChart({
 
   const { colors, fills } = getStackedChartColors(isDarkMode ?? false)
 
+  const plot = useRef<ComponentRef<typeof RechartComposedChart>>(null)
   const chartRef = useRef<HTMLDivElement>(null)
   const { Container } = useChartSize(size)
 
@@ -613,6 +622,7 @@ export function ComposedChart({
       <ChartHoverContext.Provider value={isActiveHoveredChart}>
         <Container ref={chartRef} className="relative z-10">
           <RechartComposedChart
+            ref={plot}
             data={displayData}
             syncId={syncId}
             syncMethod="value"
@@ -631,29 +641,9 @@ export function ComposedChart({
                 coordinates: activeLabel,
               })
             }}
-            onMouseDown={({ activeLabel, activeTooltipIndex }) => {
-              if (activeTooltipIndex === undefined || activeTooltipIndex === null) return
-
-              const activeTimestamp =
-                data[activeTooltipIndex]?.[xAxisKey] ?? data[activeTooltipIndex]?.timestamp
-
-              const next = data[activeTooltipIndex + 1]
-              const prev = data[activeTooltipIndex - 1]
-              const prevTimestamp = prev?.[xAxisKey] ?? prev?.timestamp
-              const nextTimestamp =
-                next?.[xAxisKey] ??
-                next?.timestamp ??
-                (prevTimestamp != null && activeTimestamp != null
-                  ? Number(activeTimestamp) + (Number(activeTimestamp) - Number(prevTimestamp))
-                  : undefined)
-
-              chartHighlight?.handleMouseDown({
-                activeLabel: activeTimestamp?.toString(),
-                coordinates: activeLabel,
-                nextLabel: nextTimestamp?.toString(),
-                nextCoordinate: nextTimestamp,
-              })
-            }}
+            onMouseDown={(state, event) =>
+              chartHighlight?.handleChartMouseDown(state, event, plot.current?.state)
+            }
             onMouseUp={chartHighlight?.handleMouseUp}
             onMouseLeave={() => {
               setIsActiveHoveredChart(false)
@@ -783,6 +773,16 @@ export function ComposedChart({
                 </ReferenceLine>
               ))}
 
+            {/* Last bucket ends beyond the categorical axis. Mark its start. */}
+            {chartHighlight?.coordinates.left != null &&
+              chartHighlight.coordinates.right == null && (
+                <ReferenceLine
+                  x={chartHighlight.coordinates.left}
+                  stroke={isDarkMode ? '#FFFFFF' : '#0C3925'}
+                  strokeOpacity={0.5}
+                  strokeWidth={4}
+                />
+              )}
             {showHighlightActions && (
               <ReferenceArea
                 x1={chartHighlight?.coordinates.left}

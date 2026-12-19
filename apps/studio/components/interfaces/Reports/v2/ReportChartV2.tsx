@@ -130,7 +130,7 @@ export const ReportChartV2 = ({
   })
 
   const [chartStyle, setChartStyle] = useState<string>(report.defaultChartStyle)
-  const chartHighlight = useChartHighlight()
+  const chartHighlight = useChartHighlight({ startDate, endDate })
 
   if (!isAvailable && !isEntitlementLoading) {
     return <ReportChartUpsell report={report} orgSlug={org?.slug ?? ''} />

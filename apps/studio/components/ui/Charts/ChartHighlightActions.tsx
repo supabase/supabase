@@ -1,8 +1,7 @@
 import dayjs from 'dayjs'
 import { ArrowRightIcon, SearchIcon } from 'lucide-react'
-import { ReactNode, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import {
-  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -11,13 +10,11 @@ import {
   DropdownMenuTrigger,
 } from 'ui'
 
+import { toChartTimestamp } from './Charts.utils'
 import { ChartHighlight } from './useChartHighlight'
 import { useFormatDateTime } from '@/lib/datetime'
 
-const toFormattableDate = (value: string): string | number => {
-  const asNumber = Number(value)
-  return value !== '' && Number.isFinite(asNumber) ? asNumber : value
-}
+const SELECTION_DATE_FORMAT = 'DD MMM, HH:mm'
 
 export type UpdateDateRange = (from: string, to: string) => void
 
@@ -41,106 +38,94 @@ export const ChartHighlightActions = ({
   chartHighlight,
   updateDateRange,
   actions,
+  children,
   chartId,
 }: {
   chartHighlight?: ChartHighlight
   updateDateRange?: UpdateDateRange
+  children?: ReactNode
   actions?: ChartHighlightAction[]
   chartId?: string
 }) => {
   const { left: selectedRangeStart, right: selectedRangeEnd, clearHighlight } = chartHighlight ?? {}
-  const [isOpen, setIsOpen] = useState(!!chartHighlight?.popoverPosition)
   const formatChartDate = useFormatDateTime()
-
-  useEffect(() => {
-    setIsOpen(!!chartHighlight?.popoverPosition)
-  }, [chartHighlight?.popoverPosition])
 
   const ctx: ChartHighlightActionContext | undefined =
     selectedRangeStart && selectedRangeEnd && clearHighlight
       ? { start: selectedRangeStart, end: selectedRangeEnd, clear: clearHighlight, chartId }
       : undefined
 
-  const defaultActions: ChartHighlightAction[] = useMemo(() => {
-    if (!updateDateRange || !ctx) return []
-    const isDisabled = dayjs(ctx.end).diff(dayjs(ctx.start), 'minutes') < 10
+  const position = chartHighlight?.popoverPosition
+  if (!position || !ctx) return null
+
+  const getZoomActions = (): ChartHighlightAction[] => {
+    if (!updateDateRange) return []
+    const start = dayjs(toChartTimestamp(ctx.start))
+    const end = dayjs(toChartTimestamp(ctx.end))
+    if (!start.isValid() || !end.isValid()) return []
+
+    const isDisabled = end.diff(start, 'minute') < 5
     return [
       {
         id: 'zoom-in',
         label: 'Zoom in',
         icon: <SearchIcon className="text-foreground-lighter" size={12} />,
-        rightSlot: isDisabled ? <span className="text-xs">Min. 10 minutes</span> : null,
+        rightSlot: isDisabled ? <span className="text-xs">Min. 5 minutes</span> : null,
         isDisabled: () => isDisabled,
-        onSelect: ({ start, end, clear }) => {
+        onSelect: ({ clear }) => {
           if (isDisabled) return
-          updateDateRange(start, end)
+          updateDateRange(start.toISOString(), end.toISOString())
           clear()
         },
       },
     ]
-  }, [ctx, updateDateRange])
+  }
 
-  const allActions: ChartHighlightAction[] = useMemo(() => {
-    const provided = actions ?? []
-    return [...defaultActions, ...provided]
-  }, [defaultActions, actions])
-
-  const positionKey = chartHighlight?.popoverPosition
-    ? `${chartHighlight.popoverPosition.x}-${chartHighlight.popoverPosition.y}`
-    : 'closed'
+  const allActions = [...getZoomActions(), ...(actions ?? [])]
+  if (!allActions.length && !children) return null
 
   return (
-    <DropdownMenu key={positionKey} open={isOpen} onOpenChange={setIsOpen}>
+    <DropdownMenu
+      open
+      onOpenChange={(open) => {
+        if (!open) ctx.clear()
+      }}
+    >
       <DropdownMenuTrigger
+        tabIndex={-1}
+        aria-label="Chart selection"
         className="w-auto p-0"
         style={{
-          position: 'absolute',
-          left: chartHighlight?.popoverPosition?.x + 'px' || 0,
-          top: chartHighlight?.popoverPosition?.y + 'px' || 0,
+          position: position.fixed ? 'fixed' : 'absolute',
+          left: position.x,
+          top: position.y,
         }}
       />
-      <DropdownMenuContent
-        className="flex flex-col gap-1 p-1 w-fit text-left data-[state=open]:animate-none! data-[state=closed]:animate-none!"
-        onEscapeKeyDown={() => clearHighlight?.()}
-        onInteractOutside={(e) => {
-          const target = e.target as Element | null
-          // If the user clicked on a chart, handleMouseDown will manage the new selection.
-          // Calling clearHighlight here would race with it and clobber the new state.
-          if (target?.closest('.recharts-wrapper')) return
-          clearHighlight?.()
-        }}
-      >
+      <DropdownMenuContent className="flex flex-col gap-1 p-1 w-fit text-left data-[state=open]:animate-none! data-[state=closed]:animate-none!">
         <DropdownMenuLabel className="flex items-center justify-center text-foreground-light font-mono gap-x-2 text-xs">
-          <span>{formatChartDate(toFormattableDate(selectedRangeStart!), 'MMM D, H:mm')}</span>
+          <span>{formatChartDate(toChartTimestamp(ctx.start), SELECTION_DATE_FORMAT)}</span>
           <ArrowRightIcon size={10} />
-          <span>{formatChartDate(toFormattableDate(selectedRangeEnd!), 'MMM D, H:mm')}</span>
+          <span>{formatChartDate(toChartTimestamp(ctx.end), SELECTION_DATE_FORMAT)}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="my-0" />
+        {children}
         {allActions.map((action) => {
-          const disabled = ctx && action.isDisabled ? action.isDisabled(ctx) : false
-          let labelNode: ReactNode = null
-          if (typeof action.label === 'function') {
-            labelNode = ctx ? action.label(ctx) : null
-          } else {
-            labelNode = action.label
-          }
-          let rightNode: ReactNode = null
-          if (typeof action.rightSlot === 'function') {
-            rightNode = ctx ? action.rightSlot(ctx) : null
-          } else {
-            rightNode = action.rightSlot ?? null
-          }
+          const disabled = action.isDisabled?.(ctx) ?? false
+          const rightSlot =
+            typeof action.rightSlot === 'function' ? action.rightSlot(ctx) : action.rightSlot
           return (
-            <DropdownMenuItem asChild key={action.id} disabled={disabled} className={cn('group')}>
+            <DropdownMenuItem asChild key={action.id} disabled={disabled} className="group">
               <button
                 disabled={disabled}
                 tabIndex={-1}
-                onClick={() => ctx && action.onSelect({ ...ctx })}
+                onClick={() => action.onSelect(ctx)}
                 className="w-full flex items-center gap-1.5"
               >
                 {action.icon}
-                <span className="grow text-left">{labelNode}</span>
-                {rightNode}
+                <span className="grow text-left">
+                  {typeof action.label === 'function' ? action.label(ctx) : action.label}
+                </span>
+                {rightSlot}
               </button>
             </DropdownMenuItem>
           )
