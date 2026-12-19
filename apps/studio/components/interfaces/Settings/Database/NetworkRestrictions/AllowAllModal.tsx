@@ -1,4 +1,3 @@
-import { useParams } from 'common/hooks'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,6 +10,7 @@ import {
 } from 'ui'
 
 import { useNetworkRestrictionsApplyMutation } from '@/data/network-restrictions/network-retrictions-apply-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface AllowAllModalProps {
   visible: boolean
@@ -18,14 +18,13 @@ interface AllowAllModalProps {
 }
 
 const AllowAllModal = ({ visible, onClose }: AllowAllModalProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { mutateAsync: applyNetworkRestrictions, isPending: isApplying } =
     useNetworkRestrictionsApplyMutation({
       onSuccess: () => onClose(),
     })
 
   const onSubmit = async () => {
-    if (!ref) return console.error('Project ref is required')
     await applyNetworkRestrictions({
       projectRef: ref,
       dbAllowedCidrs: ['0.0.0.0/0'],

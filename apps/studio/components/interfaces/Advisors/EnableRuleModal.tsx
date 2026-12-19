@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -16,6 +15,7 @@ import {
 import { LintInfo } from '../Linter/Linter.constants'
 import { useLintRuleDeleteMutation } from '@/data/lint/delete-lint-rule-mutation'
 import { LintException } from '@/data/lint/lint-rules-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 interface EnableRuleModalProps {
   lint: LintInfo
@@ -23,7 +23,7 @@ interface EnableRuleModalProps {
 }
 
 export const EnableRuleModal = ({ lint, rule }: EnableRuleModalProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
 
   const [open, setOpen] = useState(false)
 
@@ -35,7 +35,6 @@ export const EnableRuleModal = ({ lint, rule }: EnableRuleModalProps) => {
   })
 
   const onDeleteRule = () => {
-    if (!ref) return console.error('Project ref is required')
     deleteRule({ projectRef: ref, ids: [rule.id] })
   }
 

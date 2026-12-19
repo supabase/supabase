@@ -1,5 +1,4 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -17,6 +16,7 @@ import {
 import { LintInfo } from '../Linter/Linter.constants'
 import { lintInfoMap } from '../Linter/Linter.utils'
 import { useLintRuleCreateMutation } from '@/data/lint/create-lint-rule-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { navigateToUrl } from '@/lib/navigation'
 
 interface DisableRuleModalProps {
@@ -24,7 +24,7 @@ interface DisableRuleModalProps {
 }
 
 export const DisableRuleModal = ({ lint }: DisableRuleModalProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
   const routeCategory = pathname.split('/').pop()
@@ -50,8 +50,6 @@ export const DisableRuleModal = ({ lint }: DisableRuleModalProps) => {
   })
 
   const onCreateRule = () => {
-    if (!ref) return console.error('Project ref is required')
-
     createRule({
       projectRef: ref,
       exception: {

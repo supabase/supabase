@@ -1,18 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { AlertCircleIcon, ArrowUpRightIcon, CheckCircle2Icon } from 'lucide-react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from 'ui'
 
 import { branchesQueryOptions } from '@/data/branches/branches-query'
 import { useGitHubConnectionsQuery } from '@/data/integrations/github-connections-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { BASE_PATH } from '@/lib/constants'
 import { useGrant } from '@/lib/grants'
 
 export const GitHubStatus = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: selectedProject } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
   const parentProjectRef = selectedProject?.parent_project_ref || projectRef

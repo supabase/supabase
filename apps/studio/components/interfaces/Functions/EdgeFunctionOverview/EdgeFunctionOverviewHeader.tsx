@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useParams } from '@tanstack/react-router'
 import dayjs from 'dayjs'
 import { ClockIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -25,7 +25,9 @@ interface EdgeFunctionOverviewHeaderProps {
 }
 
 export const EdgeFunctionOverviewHeader = ({ actions }: EdgeFunctionOverviewHeaderProps) => {
-  const { ref: projectRef, functionSlug } = useParams()
+  const { ref: projectRef, functionSlug } = useParams({
+    from: '/project/$ref/functions/$functionSlug',
+  })
   const { data: selectedFunction, isPending: isLoadingFunction } = useEdgeFunctionQuery({
     projectRef,
     slug: functionSlug,

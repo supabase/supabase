@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { useMemo } from 'react'
 import { EmptyStatePresentational } from 'ui-patterns/EmptyStatePresentational'
@@ -13,6 +12,7 @@ import { AlertError } from '@/components/ui/AlertError'
 import { HighAvailabilityDisabledEmptyState } from '@/components/ui/HighAvailability/HighAvailabilityDisabledEmptyState'
 import { haClusterGatewaysQueryOptions } from '@/data/ha-admin/ha-cluster-gateways-query'
 import { haClusterPoolersQueryOptions } from '@/data/ha-admin/ha-cluster-poolers-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { PROJECT_STATUS } from '@/lib/constants'
 
@@ -34,7 +34,7 @@ const POOLER_STATUS_REFRESH_MS = 30_000
  * read-only multiadmin `/ha-admin` passthrough.
  */
 export const HaInstanceConfiguration = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const isProjectBuilding =

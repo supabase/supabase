@@ -1,6 +1,6 @@
 import { PermissionAction } from '@supabase/shared-types/out/constants'
 import { useQuery } from '@tanstack/react-query'
-import { IS_PLATFORM, useFlag, useParams } from 'common'
+import { IS_PLATFORM, useFlag } from 'common'
 import { AlertCircleIcon, RotateCwIcon, TimerIcon } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { useMemo, useRef, useState } from 'react'
@@ -52,6 +52,7 @@ import {
 } from '@/data/jwt-signing-keys/jwt-signing-keys-query'
 import { useLegacyJWTSigningKeyCreateMutation } from '@/data/jwt-signing-keys/legacy-jwt-signing-key-create-mutation'
 import { legacyJWTSigningKeyQueryOptions } from '@/data/jwt-signing-keys/legacy-jwt-signing-key-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { getWriteGrantToastMessage, getWriteGrantTooltip, useGrant } from '@/lib/grants'
@@ -97,7 +98,7 @@ const JWTSecretKeysTableHeader = ({
 }
 
 export const JWTSecretKeysTable = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project, isPending: isProjectLoading } = useSelectedProjectQuery()
 
   const [selectedKey, setSelectedKey] = useState<JWTSigningKey>()
@@ -257,7 +258,7 @@ export const JWTSecretKeysTable = () => {
     }
     setSelectedKeyToUpdate(keyId)
     updateJWTSigningKey(
-      { projectRef: projectRef!, grant: updateGrant.grant, keyId, status: 'standby' },
+      { projectRef, grant: updateGrant.grant, keyId, status: 'standby' },
       { onSuccess: () => toast.success('Successfully moved key to standby') }
     )
   }
@@ -268,7 +269,7 @@ export const JWTSecretKeysTable = () => {
       return
     }
     updateJWTSigningKey(
-      { projectRef: projectRef!, grant: updateGrant.grant, keyId, status: 'revoked' },
+      { projectRef, grant: updateGrant.grant, keyId, status: 'revoked' },
       { onSuccess: () => toast.success('Successfully revoked key') }
     )
   }
@@ -279,7 +280,7 @@ export const JWTSecretKeysTable = () => {
       return
     }
     deleteJWTSigningKey(
-      { projectRef: projectRef!, grant: deleteGrant.grant, keyId },
+      { projectRef, grant: deleteGrant.grant, keyId },
       { onSuccess: () => toast.success('Successfully deleted key') }
     )
   }
@@ -533,7 +534,7 @@ export const JWTSecretKeysTable = () => {
                   )
                   return
                 }
-                migrateJWTSecret({ projectRef: projectRef!, grant: migrateGrant.grant })
+                migrateJWTSecret({ projectRef, grant: migrateGrant.grant })
               }}
             >
               Migrate JWT secret
@@ -544,7 +545,7 @@ export const JWTSecretKeysTable = () => {
 
       <Dialog open={shownDialog === 'create'} onOpenChange={resetDialog}>
         <DialogContent className="sm:max-w-[425px]">
-          <CreateKeyDialog projectRef={projectRef!} onClose={resetDialog} />
+          <CreateKeyDialog projectRef={projectRef} onClose={resetDialog} />
         </DialogContent>
       </Dialog>
 

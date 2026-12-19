@@ -1,9 +1,9 @@
-import { useParams } from 'common'
 import { useEffect } from 'react'
 
 import { PresetHookResult } from '../Reports/Reports.utils'
 import { QueryPerformanceInfiniteHook } from './useQueryPerformanceQuery'
 import { WithStatements } from './WithStatements/WithStatements'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 
 interface QueryPerformanceProps {
@@ -17,7 +17,7 @@ export const QueryPerformance = ({
   queryPerformanceQuery,
   queryMetrics,
 }: QueryPerformanceProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const state = useDatabaseSelectorStateSnapshot()
 
   useEffect(() => {

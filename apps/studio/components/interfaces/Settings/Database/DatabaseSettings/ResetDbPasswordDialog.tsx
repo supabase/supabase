@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import type { ChangeEvent, ComponentProps, ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -20,6 +19,7 @@ import { FormItemLayout } from 'ui-patterns/form/FormItemLayout/FormItemLayout'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import { PasswordStrengthBar } from '@/components/ui/PasswordStrengthBar'
 import { useDatabasePasswordResetMutation } from '@/data/database/database-password-reset-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useIsProjectActive } from '@/hooks/misc/useSelectedProject'
 import { DEFAULT_MINIMUM_PASSWORD_STRENGTH } from '@/lib/constants'
@@ -43,7 +43,7 @@ export const ResetDbPasswordDialog = ({
   triggerLabel = 'Reset password',
   triggerVariant = 'default',
 }: ResetDbPasswordDialogProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const isProjectActive = useIsProjectActive()
 
   const { can: canResetDbPassword } = useAsyncCheckPermissionsV2(
@@ -104,8 +104,6 @@ export const ResetDbPasswordDialog = ({
   }
 
   const confirmResetDbPass = async () => {
-    if (!ref) return console.error('Project ref is required')
-
     if (
       passwordStrengthResultValueRef.current === password &&
       passwordStrengthScore >= DEFAULT_MINIMUM_PASSWORD_STRENGTH

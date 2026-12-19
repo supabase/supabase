@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { ClockIcon, RouteIcon } from 'lucide-react'
 import { Skeleton } from 'ui'
 
@@ -10,6 +9,7 @@ import { LogTimeline } from './LogTimeline'
 import { AlertError } from '@/components/ui/AlertError'
 import { DetailSectionHeader } from '@/components/ui/DataTable/DetailSectionHeader'
 import { unifiedLogRequestTimelineQueryOptions } from '@/data/logs/unified-log-request-timeline-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useFormatDateTime } from '@/lib/datetime'
 
 const COLLAPSED_STEP_COUNT = 3
@@ -34,7 +34,7 @@ export function LogTimestampHeader({ log }: { log: ColumnSchema }) {
 }
 
 export function RequestTimeline({ row, activeLog, onSelectLog }: RequestTimelineProps) {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const formatDateTime = useFormatDateTime()
   const { data, error, isLoading, isError } = useQuery(
     unifiedLogRequestTimelineQueryOptions({
