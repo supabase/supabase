@@ -1,13 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useParams } from 'common'
 import { EllipsisVerticalIcon, PencilIcon, RotateCwIcon, SendIcon, Trash2Icon } from 'lucide-react'
-import {
-  parseAsArrayOf,
-  parseAsString,
-  parseAsStringLiteral,
-  useQueryState,
-  useQueryStates,
-} from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -36,6 +29,7 @@ import { Admonition } from 'ui-patterns/Admonition'
 import { Input } from 'ui-patterns/DataInputs/Input'
 import { PageContainer } from 'ui-patterns/PageContainer'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
+import { z } from 'zod'
 
 import { DELIVERIES_PAGE_SIZE, PLATFORM_WEBHOOK_EVENT_TYPES } from './PlatformWebhooks.constants'
 import type { WebhookEndpoint, WebhookScope } from './PlatformWebhooks.types'
@@ -86,12 +80,38 @@ import { useWebhookEndpointTestMutation } from '@/data/platform-webhooks/platfor
 import { useWebhookEndpointUpdateMutation } from '@/data/platform-webhooks/platform-webhook-endpoint-update-mutation'
 import { useWebhookEndpointsQuery } from '@/data/platform-webhooks/platform-webhook-endpoints-query'
 import type { WebhookScopeParams } from '@/data/platform-webhooks/platform-webhooks-fetchers'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { navigateToUrl } from '@/lib/navigation'
+import { searchEnum, searchString, searchStringArray } from '@/lib/search-params'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const { useQueryState, useQueryStates } = createQueryHooks()
+
 const PANEL_VALUES = ['create', 'edit'] as const
+type PlatformWebhooksPanel = (typeof PANEL_VALUES)[number]
+
+function deliveryFilterList<const T extends readonly [string, ...string[]]>(values: T) {
+  const allowed = z.enum(values)
+  return searchStringArray(undefined, { acceptLegacyCsv: true }).transform((items) =>
+    items?.filter((item): item is T[number] => allowed.safeParse(item).success)
+  )
+}
+
+export const platformWebhooksSearchSchema = z.object({
+  deliveryId: searchString(),
+  deliveryStatus: deliveryFilterList(DELIVERY_STATUS_FILTER_VALUES),
+  deliveryResponse: searchEnum(DELIVERY_RESPONSE_FILTER_VALUES),
+  deliveryTime: searchEnum(DELIVERY_TIME_RANGE_FILTER_VALUES),
+  deliveryEvent: deliveryFilterList(DELIVERY_EVENT_TYPE_FILTER_VALUES),
+  panel: searchEnum(PANEL_VALUES),
+  search: searchString(),
+})
+
+function isPlatformWebhooksPanel(value: unknown): value is PlatformWebhooksPanel {
+  return value === 'create' || value === 'edit'
+}
 
 interface PlatformWebhooksPageProps {
   scope: WebhookScope
@@ -125,33 +145,24 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
   const testEndpointMutation = useWebhookEndpointTestMutation()
   const retryDeliveryMutation = useWebhookDeliveryRetryMutation()
 
-  const [deliveryId, setDeliveryId] = useQueryState('deliveryId', parseAsString)
-  const [panel, setPanel] = useQueryState('panel', parseAsStringLiteral(PANEL_VALUES))
-  const [search, setSearch] = useQueryState(
-    'search',
-    parseAsString.withDefault('').withOptions({ history: 'replace', clearOnDefault: true })
-  )
-
-  // The filters live in the URL so a filtered view survives a refresh and can be shared.
-  const [deliveryFilters, setDeliveryFilters] = useQueryStates(
-    {
-      status: parseAsArrayOf(parseAsStringLiteral(DELIVERY_STATUS_FILTER_VALUES)).withDefault([]),
-      response: parseAsStringLiteral(DELIVERY_RESPONSE_FILTER_VALUES).withDefault('all'),
-      timeRange: parseAsStringLiteral(DELIVERY_TIME_RANGE_FILTER_VALUES).withDefault('all'),
-      eventType: parseAsArrayOf(
-        parseAsStringLiteral(DELIVERY_EVENT_TYPE_FILTER_VALUES)
-      ).withDefault([]),
-    },
-    {
-      urlKeys: {
-        status: 'deliveryStatus',
-        response: 'deliveryResponse',
-        timeRange: 'deliveryTime',
-        eventType: 'deliveryEvent',
-      },
-      history: 'replace',
-      clearOnDefault: true,
-    }
+  const [deliveryId = null, setDeliveryId] = useQueryState('deliveryId')
+  const [rawPanel, setPanel] = useQueryState('panel')
+  const panel = isPlatformWebhooksPanel(rawPanel) ? rawPanel : null
+  const [search = '', setSearch] = useQueryState('search')
+  const [deliveryQuery, setDeliveryFilters] = useQueryStates([
+    'deliveryStatus',
+    'deliveryResponse',
+    'deliveryTime',
+    'deliveryEvent',
+  ])
+  const deliveryFilters = useMemo<DeliveryFilters>(
+    () => ({
+      status: deliveryQuery.deliveryStatus ?? [],
+      response: deliveryQuery.deliveryResponse ?? 'all',
+      timeRange: deliveryQuery.deliveryTime ?? 'all',
+      eventType: deliveryQuery.deliveryEvent ?? [],
+    }),
+    [deliveryQuery]
   )
 
   const [endpointIdPendingDelete, setEndpointIdPendingDelete] = useState<string | null>(null)
@@ -248,7 +259,12 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
   // A cursor points into the list that was on screen when it was taken, so after the filters change
   // it would point into a different list. Go back to page 1 instead of reusing it.
   const handleDeliveryFiltersChange = (filters: DeliveryFilters) => {
-    setDeliveryFilters(filters)
+    void setDeliveryFilters({
+      deliveryStatus: filters.status.length ? filters.status : undefined,
+      deliveryResponse: filters.response === 'all' ? undefined : filters.response,
+      deliveryTime: filters.timeRange === 'all' ? undefined : filters.timeRange,
+      deliveryEvent: filters.eventType.length ? filters.eventType : undefined,
+    })
     if (selectedEndpoint) setDeliveryPages({ endpointId: selectedEndpoint.id, cursors: [] })
   }
 
@@ -396,7 +412,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
       })
       navigateToUrl(navigate, `${webhooksHref}/${encodeURIComponent(created.id)}`)
       setSigningSecretReveal({ signingSecret: input.signingSecret })
-      setPanel(null)
+      void setPanel(null)
       setEditEnabledOverride(null)
       toast.success('Endpoint created')
       return
@@ -413,7 +429,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
         console.error('Failed to update webhook endpoint', error)
         return
       }
-      setPanel(null)
+      void setPanel(null)
       setEditEnabledOverride(null)
       toast.success('Endpoint updated')
     }
@@ -510,7 +526,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
 
   useEffect(() => {
     if (!selectedEndpoint && !!deliveryId) {
-      setDeliveryId(null)
+      void setDeliveryId(null)
     }
   }, [deliveryId, selectedEndpoint, setDeliveryId])
 
@@ -518,7 +534,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
     const deliveryUnavailable =
       (isSelectedDeliveryLoaded && !selectedDelivery) || isSelectedDeliveryError
     if (!!deliveryId && deliveryUnavailable) {
-      setDeliveryId(null)
+      void setDeliveryId(null)
     }
   }, [
     deliveryId,
@@ -549,7 +565,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                 id={SHORTCUT_IDS.PLATFORM_WEBHOOKS_EDIT_ENDPOINT}
                 onTrigger={() => {
                   setEditEnabledOverride(null)
-                  setPanel('edit')
+                  void setPanel('edit')
                 }}
                 options={{ enabled: !isEndpointSheetOpen }}
               >
@@ -557,7 +573,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                   icon={<PencilIcon size={14} />}
                   onClick={() => {
                     setEditEnabledOverride(null)
-                    setPanel('edit')
+                    void setPanel('edit')
                   }}
                 >
                   Edit
@@ -603,12 +619,12 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                 filteredEndpoints={filteredEndpoints}
                 search={search}
                 webhooksHref={webhooksHref}
-                onCreateEndpoint={() => setPanel('create')}
+                onCreateEndpoint={() => void setPanel('create')}
                 onDeleteEndpoint={(id) => setEndpointIdPendingDelete(id)}
-                onSearchChange={setSearch}
+                onSearchChange={(nextSearch) => void setSearch(nextSearch || null)}
                 onViewEndpoint={(id) => {
                   navigateToUrl(navigate, `${webhooksHref}/${encodeURIComponent(id)}`)
-                  setPanel(null)
+                  void setPanel(null)
                 }}
               />
             ) : (
@@ -637,7 +653,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
                 onPreviousPage={handlePreviousPage}
                 onOpenDelivery={(id) => {
                   setDeliveryDetailsTab('event')
-                  setDeliveryId(id)
+                  void setDeliveryId(id)
                 }}
                 onRetryDelivery={handleRetryDelivery}
               />
@@ -653,7 +669,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
         open={!!selectedDelivery}
         selectedDelivery={selectedDelivery}
         onCopy={handleCopy}
-        onOpenChange={(open) => !open && setDeliveryId(null)}
+        onOpenChange={(open) => !open && void setDeliveryId(null)}
         onRetryDelivery={handleRetryDelivery}
         onTabChange={setDeliveryDetailsTab}
       />
@@ -667,7 +683,7 @@ export const PlatformWebhooksPage = ({ scope, endpointId }: PlatformWebhooksPage
         enabledOverride={panel === 'edit' ? editEnabledOverride : null}
         eventTypes={eventTypeOptions}
         onClose={() => {
-          setPanel(null)
+          void setPanel(null)
           setEditEnabledOverride(null)
         }}
         onSubmit={handleUpsertEndpoint}

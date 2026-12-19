@@ -22,7 +22,6 @@ export const ORG_SIZE_TYPES = {
 export const ORG_SIZE_DEFAULT = '1'
 
 export type OrgKind = keyof typeof ORG_KIND_TYPES
-export type OrgSize = keyof typeof ORG_SIZE_TYPES
 
 const orgKindValues = [
   'PERSONAL',
