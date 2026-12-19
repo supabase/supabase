@@ -3,26 +3,25 @@ import { Badge, StatusIcon } from 'ui'
 import type { BranchData } from '@/data/branches/branch-query'
 import type { Branch } from '@/data/branches/branches-query'
 
-type Status = Branch['status'] | BranchData['status']
+type Status = NonNullable<Branch['preview_project_status']> | BranchData['status']
 
 export interface BranchStatusBadgeProps {
-  status: Status
+  status?: Status
 }
 
-const UNHEALTHY_STATUES: Status[] = [
+export const UNHEALTHY_STATUES: Status[] = [
   'ACTIVE_UNHEALTHY',
   'INIT_FAILED',
   'UNKNOWN',
-  'MIGRATIONS_FAILED',
-  'FUNCTIONS_FAILED',
+  'RESTORE_FAILED',
+  'PAUSE_FAILED',
 ]
-const WAITING_STATUSES: Status[] = [
+export const WAITING_STATUSES: Status[] = [
   'COMING_UP',
   'GOING_DOWN',
   'PAUSING',
   'RESTORING',
   'UPGRADING',
-  'RUNNING_MIGRATIONS',
 ]
 
 const STATUS_TO_LABEL: Record<Status, string> = {
@@ -40,19 +39,13 @@ const STATUS_TO_LABEL: Record<Status, string> = {
   RESIZING: 'Resizing',
   RIGHTSIZING: 'Rightsizing',
   PROMOTING: 'Promoting',
-  CREATING_PROJECT: 'Creating project',
-  RUNNING_MIGRATIONS: 'Running migrations',
-  MIGRATIONS_FAILED: 'Migrations failed',
-  MIGRATIONS_PASSED: 'Migrations applied successfully',
-  FUNCTIONS_DEPLOYED: 'Functions deployed',
-  FUNCTIONS_FAILED: 'Functions failed to deploy',
   RESTARTING: 'Restarting',
   RESTORE_FAILED: 'Failed to restore',
   PAUSE_FAILED: 'Failed to pause',
 }
 
 const BranchStatusBadge = ({ status }: BranchStatusBadgeProps) => {
-  if (status === 'ACTIVE_HEALTHY' || status === 'MIGRATIONS_PASSED') {
+  if (!status || status === 'ACTIVE_HEALTHY') {
     return null
   }
 

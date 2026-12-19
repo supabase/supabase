@@ -18,7 +18,7 @@ import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { ActionStatusBadge, ActionStatusBadgeCondensed, STATUS_TO_LABEL } from './ActionStatusBadge'
-import BranchStatusBadge from './BranchStatusBadge'
+import BranchStatusBadge, { UNHEALTHY_STATUES, WAITING_STATUSES } from './BranchStatusBadge'
 import { AlertError } from '@/components/ui/AlertError'
 import { ActionRunData } from '@/data/actions/action-detail-query'
 import { useActionRunLogsQuery } from '@/data/actions/action-logs-query'
@@ -33,13 +33,8 @@ interface WorkflowLogsProps {
   branch: Branch
 }
 
-type StatusType = Branch['status']
-
-const HEALTHY_STATUSES: StatusType[] = ['FUNCTIONS_DEPLOYED', 'MIGRATIONS_PASSED']
-const UNHEALTHY_STATUSES: StatusType[] = ['MIGRATIONS_FAILED', 'FUNCTIONS_FAILED']
-
 export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
-  const { project_ref: projectRef, status, name } = branch
+  const { project_ref: projectRef, preview_project_status: status, name } = branch
   const [isOpen, setIsOpen] = useState(false)
 
   const {
@@ -63,8 +58,8 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
     { enabled: isOpen && Boolean(selectedWorkflowRun) }
   )
 
-  const showStatusIcon = !HEALTHY_STATUSES.includes(status)
-  const isUnhealthy = UNHEALTHY_STATUSES.includes(status)
+  const isUnhealthy = status !== undefined && UNHEALTHY_STATUES.includes(status)
+  const showStatusIcon = isUnhealthy || (status !== undefined && WAITING_STATUSES.includes(status))
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
