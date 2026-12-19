@@ -1,9 +1,10 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { UnlockIcon } from 'lucide-react'
 import { Button, Popover, PopoverContent, PopoverTrigger } from 'ui'
 
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { type Lint } from '@/data/lint/lint-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export const SecurityDefinerViewPopover = ({
   lint,
@@ -12,7 +13,7 @@ export const SecurityDefinerViewPopover = ({
   lint: Lint | null
   onAutofix?: () => void
 }) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const isIssuesInboxEnabled = useFlag('issuesInbox')
 
   return (

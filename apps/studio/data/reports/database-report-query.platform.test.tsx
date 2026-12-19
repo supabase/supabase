@@ -24,7 +24,9 @@ test('refresh loads updated database size data', async () => {
     connectionString: 'postgresql://test:password@localhost:5432/postgres',
   })
   queryClient.setQueryData(replicaKeys.list('default'), [])
-  const { result } = customRenderHook(() => useDatabaseReport(), { queryClient })
+  const { result } = customRenderHook(() => useDatabaseReport({ projectRef: 'default' }), {
+    queryClient,
+  })
 
   await waitFor(() => expect(result.current.data.largeObjects).toEqual([{ size: 100 }]))
 

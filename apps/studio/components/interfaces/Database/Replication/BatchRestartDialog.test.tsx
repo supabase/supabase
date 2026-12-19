@@ -20,11 +20,6 @@ import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
 
 type PipelineStatusResponse = components['schemas']['PipelineStatusResponse_Output']
-
-vi.mock('common', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('common')>()),
-  useParams: () => ({ ref: 'default', pipelineId: '9' }),
-}))
 vi.mock('./RestartCostEstimate', () => ({
   RestartCostEstimate: ({ tables }: { tables: { schema: string; name: string }[] }) => (
     <div data-testid="copy-targets">
@@ -44,6 +39,11 @@ const table = (
   table_name: `public.table_${id}`,
   state,
 })
+
+const pipelineRouteOptions = {
+  initialUrl: '/project/default/database/pipelines/9',
+  routeId: '/project/$ref/database/pipelines/$pipelineId',
+}
 
 describe('BatchRestartDialog', () => {
   it('describes every table reset by the all-errored backend target', async () => {
@@ -91,7 +91,8 @@ describe('BatchRestartDialog', () => {
           tables={tables}
           tableSyncCopy={{ type: 'include_tables', table_ids: [1, 2] }}
         />
-      </PipelineRequestStatusProvider>
+      </PipelineRequestStatusProvider>,
+      pipelineRouteOptions
     )
 
     expect(screen.getByText(/saved replication progress for 3 failed tables/)).toBeInTheDocument()
@@ -121,7 +122,8 @@ describe('BatchRestartDialog', () => {
           tables={[table(1, { name: 'following_wal' })]}
           tableSyncCopy={{ type: 'include_tables', table_ids: [1] }}
         />
-      </PipelineRequestStatusProvider>
+      </PipelineRequestStatusProvider>,
+      pipelineRouteOptions
     )
 
     const dialog = screen.getByRole('alertdialog')
@@ -141,7 +143,8 @@ describe('BatchRestartDialog', () => {
           pipelineStatusName={PipelineStatusName.STOPPED}
           onOpenChange={vi.fn()}
         />
-      </PipelineRequestStatusProvider>
+      </PipelineRequestStatusProvider>,
+      pipelineRouteOptions
     )
 
     const dialog = screen.getByRole('alertdialog')
@@ -223,7 +226,7 @@ describe('BatchRestartDialog', () => {
             onResetComplete={onResetComplete}
           />
         </PipelineRequestStatusProvider>,
-        { queryClient }
+        { ...pipelineRouteOptions, queryClient }
       )
       await screen.findByText(initialStatus === 'started' ? 'Running' : 'Stopped')
       const dialog = screen.getByRole('alertdialog')
@@ -298,7 +301,8 @@ describe('BatchRestartDialog', () => {
             onResetStart={onResetStart}
             onResetComplete={onResetComplete}
           />
-        </PipelineRequestStatusProvider>
+        </PipelineRequestStatusProvider>,
+        pipelineRouteOptions
       )
 
       await screen.findByText('Running')

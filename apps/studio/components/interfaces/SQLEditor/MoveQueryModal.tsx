@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { CheckIcon, CodeIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -42,6 +42,7 @@ import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation
 import { useSQLSnippetFolderCreateMutation } from '@/data/content/sql-folder-create-mutation'
 import { Snippet } from '@/data/content/sql-folders-query'
 import type { SnippetWithContent } from '@/data/content/sql-folders-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
 import { useSnippetFolders, useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
@@ -62,7 +63,7 @@ interface MoveQueryModalProps {
  */
 
 export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryModalProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const snapV2 = useSqlEditorV2StateSnapshot()
   const tabsSnap = useTabsStateSnapshot()
   const navigate = useNavigate()
@@ -107,7 +108,7 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
     defaultValues: { name: '' },
   })
 
-  const folders = useSnippetFolders(ref as string)
+  const folders = useSnippetFolders(ref)
   const selectedFolder =
     selectedId === 'root'
       ? 'Root of the editor'
@@ -122,8 +123,6 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
     ((!snippets[0].folder_id && selectedId === 'root') || snippets[0].folder_id === selectedId)
 
   const onConfirmMove = async (values: z.infer<typeof FormSchema>) => {
-    if (!ref) return console.error('Project ref is required')
-
     try {
       let folderId = selectedId
 

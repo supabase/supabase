@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import {
   PageSection,
   PageSectionAside,
@@ -14,10 +13,11 @@ import { hasCollationIssues } from './Collation.utils'
 import { CollationIssuesDialog } from './CollationIssuesDialog'
 import { useIsCollationUpgradeUxEnabled } from './useIsCollationUpgradeUxEnabled'
 import { dbIntegrityQueryOptions } from '@/data/database/db-integrity-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { IS_PLATFORM } from '@/lib/constants'
 
 const CollationSectionContent = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   // A check result only changes when a new check runs, so reuse what the project load already read
   const { data: check } = useQuery({
     ...dbIntegrityQueryOptions({ projectRef, operation: 'collation_check' }),

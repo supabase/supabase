@@ -1,11 +1,10 @@
-import { useParams } from 'common'
-
 import { getStatusName } from './Pipeline.utils'
 import { getReplicationDestinationType } from './Replication.utils'
 import { useReplicationDestinationByIdQuery } from '@/data/replication/destination-by-id-query'
 import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import { useReplicationPipelinesQuery } from '@/data/replication/pipelines-query'
 import { useReplicationSourcesQuery } from '@/data/replication/sources-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 export const useDestinationInformation = ({
   id,
@@ -15,7 +14,7 @@ export const useDestinationInformation = ({
   /** The cluster this destination belongs to. `undefined` means the default cluster. */
   clusterId: string | undefined
 }) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
 
   const { data: sourcesData, isSuccess: isSourcesSuccess } = useReplicationSourcesQuery({
     projectRef,
