@@ -50,6 +50,13 @@ export const getUsersCountSQL = ({
         const upperUUID = prefixToUUID(keywords, true)
         conditions.push(safeSql`id >= ${literal(lowerUUID)} and id < ${literal(upperUUID)}`)
       }
+    } else if (column === 'name') {
+      const range = stringRange(keywords)
+      const lowerBound = literal(range[0])
+      const upperBound = range[1] ? literal(range[1]) : null
+      conditions.push(
+        safeSql`raw_user_meta_data->>'name' >= ${lowerBound}${upperBound ? safeSql` and raw_user_meta_data->>'name' < ${upperBound}` : safeSql``}`
+      )
     }
   } else {
     // Unified search mode - apply all filters

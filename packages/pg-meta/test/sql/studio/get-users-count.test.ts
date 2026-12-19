@@ -237,6 +237,20 @@ withTestDatabase('optimized phone search works correctly', async ({ executeQuery
   expect(result[0].count).toBe(2)
 })
 
+withTestDatabase('optimized name search works correctly', async ({ executeQuery }) => {
+  await executeQuery(`
+    INSERT INTO auth.users (id, email, instance_id, raw_user_meta_data, created_at)
+    VALUES 
+      ('${randomUUID()}', 'ada@supabase.io', '00000000-0000-0000-0000-000000000000', '{"name": "Ada Lovelace"}', NOW()),
+      ('${randomUUID()}', 'grace@supabase.io', '00000000-0000-0000-0000-000000000000', '{"name": "Grace Hopper"}', NOW())
+  `)
+
+  // Optimized search by name prefix
+  const nameSql = getUsersCountSQL({ column: 'name', keywords: 'Ada', forceExactCount: true })
+  const result = await executeQuery<Array<{ count: number }>>(nameSql)
+  expect(result[0].count).toBe(1)
+})
+
 withTestDatabase('optimized id search works correctly', async ({ executeQuery }) => {
   const userId1 = 'abc12300-0000-4000-8000-000000000001'
   const userId2 = 'abc12300-0000-4000-8000-000000000002'
