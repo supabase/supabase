@@ -71,6 +71,9 @@ function getLoginSessionProperties(sessionId: string | undefined) {
   return sessionId && LOGIN_SESSION_ID_PATTERN.test(sessionId) ? { loginSessionId: sessionId } : {}
 }
 
+// A stuck flag fetch falls back to the click, never to a token created on load.
+const FLAGS_TIMEOUT_MS = 5000
+
 const PRIMARY_ACTION_LABEL = {
   authorize: 'Authorize',
   authorizing: 'Authorizing...',
@@ -79,7 +82,7 @@ const PRIMARY_ACTION_LABEL = {
 type CliLoginStatus =
   | { _tag: 'loading' }
   | { _tag: 'authorize' }
-  | { _tag: 'authorizing' }
+  | { _tag: 'authorizing'; isAutomatic: boolean }
   | { _tag: 'ready'; deviceCode: string }
   | { _tag: 'missing-params'; missingParameters: string[] }
   | { _tag: 'error'; message?: string }
@@ -106,7 +109,10 @@ export const CliLoginScreen = ({
   const pendingRequestRef = useRef<{ sessionId: string; accountName?: string } | undefined>(
     undefined
   )
-  const autoAuthorizedSessionIdsRef = useRef(new Set<string>())
+  const [autoAuthorizedSessionIds, setAutoAuthorizedSessionIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  )
+  const [flagWait, setFlagWait] = useState<'waiting' | 'settled' | 'timed-out'>('waiting')
   const navigateRef = useLatest(navigate)
   const [createdCode, setCreatedCode] = useState<{
     deviceCode: string
@@ -121,9 +127,21 @@ export const CliLoginScreen = ({
   const isAccountPending = !displayName && isProfileLoading
   const flags = useFeatureFlags()
   // Only an explicit off, evaluated for this user, skips the click: a token created on load can't be taken back.
+  const areFlagsSettled = Boolean(
+    flags.hasLoaded && flags.hasFlagsForSignedInUser && !flags.isConfigCatStale
+  )
   const isAuthorizeStepSkipped =
-    Boolean(flags.hasLoaded && flags.hasFlagsForSignedInUser && !flags.isConfigCatStale) &&
+    areFlagsSettled &&
+    flagWait !== 'timed-out' &&
     flags.configcatEvaluated?.cliLoginAuthorizeStep === false
+  // The skeleton stays up until the flags say which path this is, so the flag-off path never shows the Approve step.
+  const isAwaitingFlags = status._tag === 'authorize' && flagWait === 'waiting' && !areFlagsSettled
+  // Moving to another session and back clears pendingRequestRef; one automatic request per session per mount.
+  const isAutoAuthorizeDue =
+    isAuthorizeStepSkipped &&
+    status._tag === 'authorize' &&
+    !!sessionId &&
+    !autoAuthorizedSessionIds.has(sessionId)
 
   const getAccountProperties = () => {
     const isNewAccount = isRecentlyCreated(user?.created_at)
@@ -174,13 +192,13 @@ export const CliLoginScreen = ({
   )
 
   // Each request creates a full-access, non-expiring token, so only a click or the rollout flag sends one.
-  const handleAuthorize = async () => {
+  const handleAuthorize = async ({ isAutomatic = false }: { isAutomatic?: boolean } = {}) => {
     if (!sessionId || !publicKey) return
     // A second click lands before the disabled button re-renders.
     if (pendingRequestRef.current) return
     const request = { sessionId, accountName: displayName }
     pendingRequestRef.current = request
-    setStatus({ _tag: 'authorizing' })
+    setStatus({ _tag: 'authorizing', isAutomatic })
 
     try {
       const { nonce } = await createCliLoginSession(request.sessionId, publicKey, tokenName)
@@ -209,17 +227,31 @@ export const CliLoginScreen = ({
     }
   }
 
-  // Moving to another session and back clears pendingRequestRef; one automatic request per session per mount.
+  useEffect(() => {
+    if (flagWait !== 'waiting') return
+    if (areFlagsSettled) {
+      setFlagWait('settled')
+      return
+    }
+    const timeout = setTimeout(() => setFlagWait('timed-out'), FLAGS_TIMEOUT_MS)
+    return () => clearTimeout(timeout)
+  }, [areFlagsSettled, flagWait])
+
   const authorizeForRollout = useEffectEvent(() => {
-    if (!sessionId || autoAuthorizedSessionIdsRef.current.has(sessionId)) return
-    autoAuthorizedSessionIdsRef.current.add(sessionId)
-    void handleAuthorize()
+    if (!sessionId) return
+    setAutoAuthorizedSessionIds((sessionIds) => new Set(sessionIds).add(sessionId))
+    void handleAuthorize({ isAutomatic: true })
   })
   useEffect(() => {
-    if (isAuthorizeStepSkipped && status._tag === 'authorize') authorizeForRollout()
-  }, [isAuthorizeStepSkipped, status._tag])
+    if (isAutoAuthorizeDue) authorizeForRollout()
+  }, [isAutoAuthorizeDue])
 
-  if (status._tag === 'loading') {
+  if (
+    status._tag === 'loading' ||
+    isAwaitingFlags ||
+    isAutoAuthorizeDue ||
+    (status._tag === 'authorizing' && status.isAutomatic)
+  ) {
     return (
       <CliLoginInterstitial
         title={<ShimmeringLoader className="mx-auto h-7 w-32 max-w-full py-0" />}
@@ -391,7 +423,7 @@ export const CliLoginScreen = ({
               size="medium"
               loading={isAuthorizing}
               disabled={!displayName}
-              onClick={handleAuthorize}
+              onClick={() => handleAuthorize()}
             >
               {PRIMARY_ACTION_LABEL[status._tag]}
             </Button>

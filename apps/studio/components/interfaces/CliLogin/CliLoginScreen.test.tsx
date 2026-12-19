@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { CliLoginScreen } from '@/components/interfaces/CliLogin/CliLoginScreen'
 import type { ProfileContextType } from '@/lib/profile'
@@ -76,6 +76,24 @@ function renderScreen(props: Partial<Parameters<typeof CliLoginScreen>[0]> = {})
   return { ...result, navigate }
 }
 
+const APPROVE_STEP_TEXT = 'Full access to every organization'
+
+/** Records whether the Approve step was ever in the document, including between two renders. */
+function watchForApproveStep() {
+  let wasShown = false
+  const check = (records: MutationRecord[]) => {
+    const added = records.flatMap((record) => Array.from(record.addedNodes))
+    if (added.some((node) => node.textContent?.includes(APPROVE_STEP_TEXT))) wasShown = true
+  }
+  const observer = new MutationObserver(check)
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+  return () => {
+    check(observer.takeRecords())
+    observer.disconnect()
+    return wasShown
+  }
+}
+
 function clickAuthorize() {
   fireEvent.click(screen.getByRole('button', { name: 'Authorize' }))
 }
@@ -113,20 +131,96 @@ describe('CliLoginScreen', () => {
       expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
     })
 
-    test.each([
-      { name: 'flags have not loaded', flags: { hasLoaded: false } },
-      { name: 'flags were fetched before sign-in', flags: { hasFlagsForSignedInUser: false } },
-      { name: 'flags are being re-evaluated', flags: { isConfigCatStale: true } },
-    ])('waits for the click while $name', async ({ flags }) => {
+    test('shows the loading state, never the Approve step, on the way to the automatic request', async () => {
       mockFlags.current = {
-        ...mockFlags.current,
-        ...flags,
+        hasLoaded: false,
+        configcat: {},
         configcatEvaluated: { cliLoginAuthorizeStep: false },
       }
-      renderScreen()
-
-      expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
+      let resolveSession: (value: { nonce: string }) => void = () => {}
+      createCliLoginSessionMock.mockImplementation(
+        () =>
+          new Promise<{ nonce: string }>((resolve) => {
+            resolveSession = resolve
+          })
+      )
+      const wasApproveStepShown = watchForApproveStep()
+      const { navigate, rerender } = renderScreen()
       expect(createCliLoginSessionMock).not.toHaveBeenCalled()
+
+      mockFlags.current = { ...mockFlags.current, hasLoaded: true, hasFlagsForSignedInUser: true }
+      rerender(
+        <CliLoginScreen
+          isLoggedIn
+          sessionId="session-test"
+          publicKey="public-key-test"
+          navigate={navigate}
+        />
+      )
+      await waitFor(() => expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1))
+      resolveSession({ nonce: 'ABCDEFGH12345678' })
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cli/login?device_code=ABCDEFGH'))
+
+      expect(wasApproveStepShown()).toBe(false)
+    })
+
+    describe('while the flags are not settled', () => {
+      beforeEach(() => {
+        vi.useFakeTimers()
+      })
+      afterEach(() => {
+        vi.useRealTimers()
+      })
+
+      test.each([
+        { name: 'flags have not loaded', flags: { hasLoaded: false } },
+        { name: 'flags were fetched before sign-in', flags: { hasFlagsForSignedInUser: false } },
+        { name: 'flags are being re-evaluated', flags: { isConfigCatStale: true } },
+      ])('shows the Approve step after a timeout while $name', ({ flags }) => {
+        mockFlags.current = {
+          ...mockFlags.current,
+          ...flags,
+          configcatEvaluated: { cliLoginAuthorizeStep: false },
+        }
+        renderScreen()
+        act(() => {
+          vi.advanceTimersByTime(4999)
+        })
+        expect(screen.queryByText(APPROVE_STEP_TEXT)).not.toBeInTheDocument()
+
+        act(() => {
+          vi.advanceTimersByTime(1)
+        })
+
+        expect(screen.getByRole('button', { name: 'Authorize' })).toBeEnabled()
+        expect(createCliLoginSessionMock).not.toHaveBeenCalled()
+      })
+
+      test('keeps waiting for the click when the flags load as off after the timeout', () => {
+        mockFlags.current = { hasLoaded: false, configcat: {} }
+        const { navigate, rerender } = renderScreen()
+        act(() => {
+          vi.advanceTimersByTime(5000)
+        })
+
+        mockFlags.current = {
+          hasLoaded: true,
+          hasFlagsForSignedInUser: true,
+          configcat: {},
+          configcatEvaluated: { cliLoginAuthorizeStep: false },
+        }
+        rerender(
+          <CliLoginScreen
+            isLoggedIn
+            sessionId="session-test"
+            publicKey="public-key-test"
+            navigate={navigate}
+          />
+        )
+
+        expect(screen.getByRole('button', { name: 'Authorize' })).toBeEnabled()
+        expect(createCliLoginSessionMock).not.toHaveBeenCalled()
+      })
     })
 
     test('waits for the click when the flag does not exist', async () => {
@@ -158,7 +252,7 @@ describe('CliLoginScreen', () => {
             navigate={navigate}
           />
         )
-      expect(await screen.findByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
+      await waitFor(() => expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1))
 
       renderSession('session-other')
       await waitFor(() => expect(createCliLoginSessionMock).toHaveBeenCalledTimes(2))
@@ -172,7 +266,7 @@ describe('CliLoginScreen', () => {
       mockFlags.current.configcatEvaluated = { cliLoginAuthorizeStep: false }
       createCliLoginSessionMock.mockImplementation(() => new Promise(() => {}))
       const { navigate, rerender } = renderScreen()
-      expect(await screen.findByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
+      await waitFor(() => expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1))
 
       rerender(<CliLoginScreen isLoggedIn sessionId="session-test" navigate={navigate} />)
       rerender(
@@ -184,7 +278,8 @@ describe('CliLoginScreen', () => {
         />
       )
 
-      expect(screen.getByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
+      expect(screen.queryByText('Missing sign-in parameters')).not.toBeInTheDocument()
+      expect(screen.queryByText(APPROVE_STEP_TEXT)).not.toBeInTheDocument()
       expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
     })
 
