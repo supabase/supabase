@@ -60,6 +60,8 @@ export async function trackFeatureFlag(API_URL: string, body: TrackFeatureFlagVa
 export type FeatureFlagContextType = {
   API_URL?: string
   configcat: { [key: string]: boolean | number | string | null }
+  /** ConfigCat values before override cookies, which are unsigned. Use these for security decisions. */
+  configcatEvaluated?: { [key: string]: boolean | number | string | null }
   posthog: CallFeatureFlagsResponse
   hasLoaded?: boolean
   /**
@@ -177,6 +179,7 @@ export const FeatureFlagProvider = ({
 
       let flagStore: FeatureFlagStore = {
         configcat: {},
+        configcatEvaluated: {},
         posthog: {},
         configCatFetcher: getConfigCatFlags,
         userId: user?.id,
@@ -255,9 +258,10 @@ export const FeatureFlagProvider = ({
         } catch {}
 
         flagValues.forEach((item) => {
+          const evaluated = item.settingValue === null ? null : (item.settingValue ?? false)
+          flagStore.configcatEvaluated![item.settingKey] = evaluated
           flagStore['configcat'][item.settingKey] =
-            overridesCookieValue[item.settingKey] ??
-            (item.settingValue === null ? null : (item.settingValue ?? false))
+            overridesCookieValue[item.settingKey] ?? evaluated
         })
       }
 

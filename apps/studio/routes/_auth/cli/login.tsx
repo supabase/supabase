@@ -29,7 +29,7 @@ function CliLoginPage() {
         publicKey={public_key}
         tokenName={token_name}
         deviceCode={device_code}
-        navigate={(destination) => void navigate({ href: destination })}
+        navigate={(destination) => void navigate({ href: destination, replace: true })}
       />
     </>
   )
