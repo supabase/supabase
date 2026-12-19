@@ -10,13 +10,13 @@ const navigation = vi.hoisted(() => ({
 }))
 
 // the real hook reads the router, which renders memoized links again on a route change
-vi.mock('~/features/IaNav', async () => {
+vi.mock('next/navigation', async () => {
   const { useSyncExternalStore } = await import('react')
   const subscribe = (listener: () => void) => {
     navigation.listeners.add(listener)
     return () => navigation.listeners.delete(listener)
   }
-  return { useDocsPathname: () => useSyncExternalStore(subscribe, () => navigation.pathname) }
+  return { usePathname: () => useSyncExternalStore(subscribe, () => navigation.pathname) }
 })
 
 const MENU = {

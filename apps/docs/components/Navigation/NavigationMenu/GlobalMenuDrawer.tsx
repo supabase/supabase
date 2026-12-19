@@ -8,8 +8,8 @@ import { MobileNavTabs } from 'ui-patterns/MobileNav/MobileNavTabs'
 import type { DropdownMenuItem } from '../Navigation.types'
 import { MenuItem } from './GlobalNavigationMenu'
 import NavigationMenu, { MenuId } from './NavigationMenu'
+import { GLOBAL_MENU_ITEMS } from './NavigationMenu.constants'
 import { isMenuLevel } from './NavigationMenu.utils'
-import { IA_NAV_PENDING_CLASS, useIaNavReady, useNavItems } from '@/features/IaNav'
 import { useSendTelemetryEvent } from '@/lib/telemetry'
 
 const SectionMenuItems = ({
@@ -63,18 +63,13 @@ export const GlobalMenuDrawerSection = ({
   onGroupPick: (label: string) => void
   className?: string
 }) => {
-  const { GLOBAL_MENU_ITEMS } = useNavItems()
-  const isNavReady = useIaNavReady()
   const sections = GLOBAL_MENU_ITEMS.filter((section) => section[0].enabled !== false)
   const selectedSection = sections.find((section) => section[0].label === selectedLabel)
   // a group without menu items, such as start, opens its own sidebar nav in place
   const selectedMenuId = Object.values(MenuId).find((id) => id === selectedSection?.[0].level)
 
   return (
-    <section
-      aria-label="All docs"
-      className={cn('flex flex-col gap-3', !isNavReady && IA_NAV_PENDING_CLASS, className)}
-    >
+    <section aria-label="All docs" className={cn('flex flex-col gap-3', className)}>
       <MobileNavTabs
         tabs={sections.map(([section]) => ({
           label: section.label,
