@@ -71,7 +71,6 @@ function getLoginSessionProperties(sessionId: string | undefined) {
   return sessionId && LOGIN_SESSION_ID_PATTERN.test(sessionId) ? { loginSessionId: sessionId } : {}
 }
 
-// A stuck flag fetch falls back to the click, never to a token created on load.
 const FLAGS_TIMEOUT_MS = 5000
 
 const PRIMARY_ACTION_LABEL = {
@@ -126,15 +125,14 @@ export const CliLoginScreen = ({
     : undefined
   const isAccountPending = !displayName && isProfileLoading
   const flags = useFeatureFlags()
-  // Only an explicit off, evaluated for this user, skips the click: a token created on load can't be taken back.
   const areFlagsSettled = Boolean(
     flags.hasLoaded && flags.hasFlagsForSignedInUser && !flags.isConfigCatStale
   )
+  // Only an explicit off, evaluated for this user, skips the click: a token created on load can't be taken back.
   const isAuthorizeStepSkipped =
     areFlagsSettled &&
     flagWait !== 'timed-out' &&
     flags.configcatEvaluated?.cliLoginAuthorizeStep === false
-  // The skeleton stays up until the flags say which path this is, so the flag-off path never shows the Approve step.
   const isAwaitingFlags = status._tag === 'authorize' && flagWait === 'waiting' && !areFlagsSettled
   // Moving to another session and back clears pendingRequestRef; one automatic request per session per mount.
   const isAutoAuthorizeDue =
