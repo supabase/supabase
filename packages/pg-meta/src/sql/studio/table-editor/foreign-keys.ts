@@ -23,7 +23,11 @@ export const getAddForeignKeySQL = ({
       ? safeSql`ON UPDATE CASCADE`
       : action === FOREIGN_KEY_CASCADE_ACTION.RESTRICT
         ? safeSql`ON UPDATE RESTRICT`
-        : safeSql``
+        : action === FOREIGN_KEY_CASCADE_ACTION.SET_DEFAULT
+          ? safeSql`ON UPDATE SET DEFAULT`
+          : action === FOREIGN_KEY_CASCADE_ACTION.SET_NULL
+            ? safeSql`ON UPDATE SET NULL`
+            : safeSql``
 
   const stmts = foreignKeys.map((relation) => {
     const { deletionAction, updateAction } = relation
