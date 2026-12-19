@@ -44,6 +44,8 @@
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.1.1",
+    "@storybook/addon-docs": "catalog:",
+    "@storybook/react": "catalog:",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
@@ -56,6 +58,7 @@
     "@typescript/native": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "config": "workspace:*",
+    "storybook": "catalog:",
     "tsconfig": "workspace:*",
     "tsx": "catalog:",
     "typescript": "catalog:",
