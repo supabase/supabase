@@ -63,7 +63,7 @@ import { useIsHighAvailability, useSelectedProjectQuery } from '@/hooks/misc/use
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 import { useFormatDateTime } from '@/lib/datetime'
 import { formatBytes } from '@/lib/helpers'
-import { searchString } from '@/lib/search-params'
+import { searchBoolean, searchString } from '@/lib/search-params'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { useMemoryCommitmentPreview } from '@/state/metrics-preview'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -72,6 +72,7 @@ import { useShortcut } from '@/state/shortcuts/useShortcut'
 const databaseReportSearchSchema = z.object({
   chart: searchString(),
   db: searchString(),
+  show_increase_disk_size_modal: searchBoolean(),
 })
 
 export const Route = createFileRoute('/project/$ref/observability/database')({

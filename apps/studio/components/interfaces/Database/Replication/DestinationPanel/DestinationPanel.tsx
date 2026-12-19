@@ -1,5 +1,4 @@
-import { useFeatureFlags, useParams } from 'common'
-import { parseAsInteger, parseAsStringEnum, useQueryState } from 'nuqs'
+import { useFeatureFlags } from 'common'
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import {
@@ -28,16 +27,19 @@ import { usePreferredPipelineClusterId } from '../usePreferredPipelineClusterId'
 import { DestinationForm } from './DestinationForm'
 import { NoDestinationsAvailable } from './DestinationForm/NoDestinationsAvailable'
 import { DESTINATION_DOCS_PATHS } from './DestinationPanel.constants'
-import { DestinationType } from './DestinationPanel.types'
 import { DestinationTypeSelection } from './DestinationTypeSelection'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { useReplicationDestinationsQuery } from '@/data/replication/destinations-query'
 import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useConfirmOnClose } from '@/hooks/ui/useConfirmOnClose'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
+
+const { useQueryStates } = createQueryHooks()
 
 interface DestinationPanelProps {
   /** The cluster of the destination being added or edited. `undefined` means the default cluster. */
@@ -45,7 +47,7 @@ interface DestinationPanelProps {
 }
 
 export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { hasLoaded: flagsLoaded } = useFeatureFlags()
   const { isPending: isOrganizationPending } = useSelectedOrganizationQuery()
   const hasPipelinesDestinationAccess = useIsPipelinesEnabled()
@@ -53,26 +55,12 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
   const { error: destinationsError } = useReplicationDestinationsQuery({ projectRef, clusterId })
   const isLocalPipelinesNotSetUp = checkLocalPipelinesNotSetUp(destinationsError)
 
-  const [urlDestinationType, setDestinationType] = useQueryState(
-    'destinationType',
-    parseAsStringEnum<DestinationType>([
-      'BigQuery',
-      'DuckLake',
-      'Snowflake',
-      'ClickHouse',
-    ]).withOptions({
-      history: 'push',
-      clearOnDefault: true,
-    })
+  const [{ destinationType: type, edit: editId }, setDestination] = useQueryStates(
+    ['destinationType', 'edit'],
+    { history: 'push' }
   )
-
-  const [edit, setEdit] = useQueryState(
-    'edit',
-    parseAsInteger.withOptions({
-      history: 'push',
-      clearOnDefault: true,
-    })
-  )
+  const urlDestinationType = type && type !== 'Read Replica' ? type : null
+  const edit = typeof editId === 'number' ? editId : null
 
   const visible = urlDestinationType !== null || edit !== null
   const editMode = edit !== null
@@ -170,8 +158,7 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
 
   const onClose = () => {
     checkIsDirtyRef.current = () => false
-    setDestinationType(null)
-    setEdit(null)
+    void setDestination(null)
   }
 
   const { confirmOnClose, handleOpenChange, modalProps } = useConfirmOnClose({
@@ -187,9 +174,9 @@ export const DestinationPanel = ({ clusterId }: DestinationPanelProps) => {
   useEffect(() => {
     if (edit !== null && invalidExistingDestination) {
       toast(`Unable to find destination ID ${edit}`)
-      setEdit(null)
+      void setDestination({ edit: null })
     }
-  }, [edit, invalidExistingDestination, setEdit])
+  }, [edit, invalidExistingDestination, setDestination])
 
   const typeSelection = (
     <>

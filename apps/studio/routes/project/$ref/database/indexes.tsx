@@ -11,12 +11,23 @@ import {
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
 import { PageSection, PageSectionContent } from 'ui-patterns/PageSection'
+import { z } from 'zod'
 
 import { Indexes } from '@/components/interfaces/Database/Indexes/Indexes'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { DOCS_URL } from '@/lib/constants'
+import { searchBoolean, searchString } from '@/lib/search-params'
+
+const databaseIndexesSearchSchema = z.object({
+  search: searchString(),
+  table: searchString(),
+  new: searchBoolean(),
+  edit: searchString(),
+  delete: searchString(),
+})
 
 export const Route = createFileRoute('/project/$ref/database/indexes')({
+  validateSearch: databaseIndexesSearchSchema,
   component: IndexesPage,
   staticData: {
     databaseLayoutTitle: 'Indexes',
