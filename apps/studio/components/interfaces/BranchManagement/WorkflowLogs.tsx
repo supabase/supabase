@@ -119,7 +119,6 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
                           className="flex items-center gap-2 w-full justify-between"
                         >
                           <div className="flex items-center gap-4">
-                            <RunStatusIcon steps={workflowRun.run_steps} />
                             {workflowRun.run_steps.length > 0 ? (
                               <RunSteps steps={workflowRun.run_steps} />
                             ) : (
@@ -174,13 +173,6 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
       </DialogContent>
     </Dialog>
   )
-}
-
-function RunStatusIcon({ steps }: { steps: ReadonlyArray<ActionRunStep> }) {
-  // Failed runs carry the warning icon in their step badge, successful runs need no indicator
-  if (getActionRunStatus(steps) !== 'RUNNING') return null
-
-  return <StatusIcon variant="default" hideBackground />
 }
 
 function RunSteps({ steps }: { steps: ReadonlyArray<ActionRunStep> }) {
