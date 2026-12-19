@@ -223,6 +223,33 @@ describe('CliLoginScreen', () => {
       })
     })
 
+    test('keeps waiting for the click when the flags are re-evaluated as off after the Approve step showed', async () => {
+      mockFlags.current.configcatEvaluated = { cliLoginAuthorizeStep: true }
+      const { navigate, rerender } = renderScreen()
+      const renderAgain = () =>
+        rerender(
+          <CliLoginScreen
+            isLoggedIn
+            sessionId="session-test"
+            publicKey="public-key-test"
+            navigate={navigate}
+          />
+        )
+      expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
+
+      mockFlags.current = { ...mockFlags.current, hasFlagsForSignedInUser: false }
+      renderAgain()
+      mockFlags.current = {
+        ...mockFlags.current,
+        hasFlagsForSignedInUser: true,
+        configcatEvaluated: { cliLoginAuthorizeStep: false },
+      }
+      renderAgain()
+
+      expect(screen.getByRole('button', { name: 'Authorize' })).toBeEnabled()
+      expect(createCliLoginSessionMock).not.toHaveBeenCalled()
+    })
+
     test('waits for the click when the flag does not exist', async () => {
       renderScreen()
 

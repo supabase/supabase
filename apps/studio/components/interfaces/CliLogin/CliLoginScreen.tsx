@@ -111,7 +111,7 @@ export const CliLoginScreen = ({
   const [autoAuthorizedSessionIds, setAutoAuthorizedSessionIds] = useState<ReadonlySet<string>>(
     () => new Set()
   )
-  const [flagWait, setFlagWait] = useState<'waiting' | 'settled' | 'timed-out'>('waiting')
+  const [isClickRequired, setIsClickRequired] = useState(false)
   const navigateRef = useLatest(navigate)
   const [createdCode, setCreatedCode] = useState<{
     deviceCode: string
@@ -129,11 +129,10 @@ export const CliLoginScreen = ({
     flags.hasLoaded && flags.hasFlagsForSignedInUser && !flags.isConfigCatStale
   )
   // Only an explicit off, evaluated for this user, skips the click: a token created on load can't be taken back.
-  const isAuthorizeStepSkipped =
-    areFlagsSettled &&
-    flagWait !== 'timed-out' &&
-    flags.configcatEvaluated?.cliLoginAuthorizeStep === false
-  const isAwaitingFlags = status._tag === 'authorize' && flagWait === 'waiting' && !areFlagsSettled
+  const isFlagOff = areFlagsSettled && flags.configcatEvaluated?.cliLoginAuthorizeStep === false
+  // Once the Approve step has been offered, a later flag value never creates the token without the click.
+  const isAuthorizeStepSkipped = isFlagOff && !isClickRequired
+  const isAwaitingFlags = status._tag === 'authorize' && !areFlagsSettled && !isClickRequired
   // Moving to another session and back clears pendingRequestRef; one automatic request per session per mount.
   const isAutoAuthorizeDue =
     isAuthorizeStepSkipped &&
@@ -226,14 +225,14 @@ export const CliLoginScreen = ({
   }
 
   useEffect(() => {
-    if (flagWait !== 'waiting') return
+    if (isClickRequired) return
     if (areFlagsSettled) {
-      setFlagWait('settled')
+      if (!isFlagOff) setIsClickRequired(true)
       return
     }
-    const timeout = setTimeout(() => setFlagWait('timed-out'), FLAGS_TIMEOUT_MS)
+    const timeout = setTimeout(() => setIsClickRequired(true), FLAGS_TIMEOUT_MS)
     return () => clearTimeout(timeout)
-  }, [areFlagsSettled, flagWait])
+  }, [areFlagsSettled, isClickRequired, isFlagOff])
 
   const authorizeForRollout = useEffectEvent(() => {
     if (!sessionId) return
