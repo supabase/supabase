@@ -3,7 +3,7 @@
 import { Feedback } from '~/components/Feedback'
 import { VideoPreview } from '~/components/VideoPreview'
 import { HeadingSlotCrumb } from '~/layouts/HeadingSlot'
-import { RightRailPortal } from '~/layouts/RightRail'
+import { RightRail } from '~/layouts/RightRail'
 import { useSendTelemetryEvent } from '~/lib/telemetry'
 import { isFeatureEnabled } from 'common'
 import { PREFERRED_SOURCE_URL } from 'common/markdown-affordance'
@@ -55,7 +55,7 @@ const GuidesSidebar = ({ video, videoTitle, hideToc, editHref }: GuidesSidebarPr
   const tocVideoPreview = `https://img.youtube.com/vi/${video}/0.jpg`
 
   return (
-    <RightRailPortal>
+    <RightRail>
       <div className="flex min-h-0 flex-1 flex-col gap-8 px-6 pt-6">
         {video ? (
           <ExpandableVideo
@@ -74,7 +74,7 @@ const GuidesSidebar = ({ video, videoTitle, hideToc, editHref }: GuidesSidebarPr
         <GuidePageLinks editHref={editHref} />
       </footer>
       <HeadingSlotCrumb key={pathname} heading={toc[activeIndex]} index={activeIndex} />
-    </RightRailPortal>
+    </RightRail>
   )
 }
 

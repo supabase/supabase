@@ -127,6 +127,12 @@ const GuideTemplate = ({
   return (
     <TocAnchorsProvider>
       <div className={'grid grid-cols-12 relative gap-4'}>
+        <GuidesSidebar
+          video={meta?.tocVideo}
+          videoTitle={meta?.title ? mdToPlainText(meta.title) : undefined}
+          hideToc={hideToc}
+          editHref={editHref}
+        />
         <div
           className={cn(
             'relative',
@@ -186,12 +192,6 @@ const GuideTemplate = ({
             </footer>
           </article>
         </div>
-        <GuidesSidebar
-          video={meta?.tocVideo}
-          videoTitle={meta?.title ? mdToPlainText(meta.title) : undefined}
-          hideToc={hideToc}
-          editHref={editHref}
-        />
       </div>
     </TocAnchorsProvider>
   )

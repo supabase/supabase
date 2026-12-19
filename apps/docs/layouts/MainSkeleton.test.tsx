@@ -5,7 +5,6 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { SidebarSkeleton } from './MainSkeleton'
-import { RightRailPortal } from './RightRail'
 
 // common reads matchMedia on import, and the radix scroll area needs ResizeObserver. jsdom has neither
 vi.hoisted(() => {
@@ -25,8 +24,6 @@ const { TopNavBarStub, Passthrough } = vi.hoisted(() => ({
   TopNavBarStub: () => 'top bar',
   Passthrough: ({ children }: PropsWithChildren) => <>{children}</>,
 }))
-
-const railContent = <RightRailPortal>page toc</RightRailPortal>
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }))
 vi.mock('next/dynamic', () => ({ default: () => () => null }))
@@ -54,12 +51,6 @@ describe('SidebarSkeleton', () => {
     const { container } = render(<SidebarSkeleton hideSideNav>home</SidebarSkeleton>)
 
     expect(container.querySelector('[data-menu-id]')?.getAttribute('data-menu-id')).toBe('none')
-  })
-
-  it('moves the rail content into the rail', () => {
-    const { container } = render(<SidebarSkeleton hasRightRail>{railContent}</SidebarSkeleton>)
-
-    expect(container.querySelector('[data-docs-right-rail]')?.textContent).toBe('page toc')
   })
 
   it('renders the rail slot in the server html', () => {

@@ -23,7 +23,6 @@ import { DOCS_CONTENT_CONTAINER_ID } from '~/features/ui/helpers.constants'
 import { menuState, useMenuMobileOpen } from '~/hooks/useMenuState'
 import { HeadingSlotProvider } from '~/layouts/HeadingSlot'
 import { MobileHeaderSlotsContext } from '~/layouts/MobileHeaderSlots'
-import { RightRailProvider } from '~/layouts/RightRail'
 import { UpdatedAtSlotProvider } from '~/layouts/UpdatedAtSlot'
 // End of third-party imports
 
@@ -161,7 +160,6 @@ interface SkeletonSideNavProps extends PropsWithChildren {
 
 interface SkeletonRightRailProps extends PropsWithChildren {
   hasRightRail: boolean
-  onTargetChange: (target: HTMLElement | null) => void
 }
 
 interface SkeletonProps extends PropsWithChildren {
@@ -189,18 +187,24 @@ const SkeletonSideNav = ({
   </DocsSidebarNavProvider>
 )
 
-const SkeletonRightRail = ({ hasRightRail, onTargetChange, children }: SkeletonRightRailProps) => {
+const SkeletonRightRail = ({ hasRightRail, children }: SkeletonRightRailProps) => {
   if (!hasRightRail) return null
+  // a page puts its own rail over this empty column, and a sticky box here would take its clicks
+  if (!children) {
+    return (
+      <div
+        data-docs-right-rail
+        className="order-last hidden lg:block w-(--docs-side-column-width) shrink-0 border-l"
+      />
+    )
+  }
 
   return (
     <aside
       data-docs-right-rail
       className="order-last hidden lg:block w-(--docs-side-column-width) shrink-0 border-l"
     >
-      <div
-        ref={onTargetChange}
-        className="sticky top-(--header-height) flex h-[calc(100vh-var(--header-height))] flex-col"
-      >
+      <div className="sticky top-(--header-height) flex h-[calc(100vh-var(--header-height))] flex-col">
         {children}
       </div>
     </aside>
@@ -243,7 +247,6 @@ function SidebarSkeleton({
   const [tocSlot, setTocSlot] = useState<HTMLDivElement | null>(null)
   const [scrolledTitle, setScrolledTitle] = useState<string | null>(null)
   const [pickedGroupLabel, setPickedGroupLabel] = useState<string>()
-  const [rightRailTarget, setRightRailTarget] = useState<HTMLElement | null>(null)
   const { GLOBAL_MENU_ITEMS } = NavItems
   // getMenuId falls back to the getting started group, but a page without a sidebar is in no group
   const treeGroupLabel = hideSideNav ? undefined : getMenuGroupLabel(menuId, GLOBAL_MENU_ITEMS)
@@ -290,38 +293,34 @@ function SidebarSkeleton({
   )
 
   return (
-    <RightRailProvider value={rightRailTarget}>
-      <div className={cn('flex flex-row h-full relative', className)}>
-        <SkeletonSideNav
-          toggleRef={menuButtonRef}
-          menuId={hideSideNav ? undefined : menuId}
-          additionalNavItems={additionalNavItems}
-        >
-          {navigationMenu}
-        </SkeletonSideNav>
-        {/* the rail comes before the long page content in the html, so a slow parse paints it with the first content */}
-        <SkeletonRightRail hasRightRail={hasRightRail} onTargetChange={setRightRailTarget}>
-          {rightRail}
-        </SkeletonRightRail>
-        <Container>
-          <div className="sticky top-0 z-20 lg:hidden">
-            <MobileTopNavBar
-              isMenuOpen={mobileMenuOpen}
-              onMenuToggle={handleMenuToggle}
-              scrolledTitle={mobileMenuOpen ? null : scrolledTitle}
-              menuButtonRef={menuButtonRef}
-            />
-            <div ref={setTocSlot} />
-          </div>
-          <div className="grow flex flex-col">
-            <MobileHeaderSlotsContext value={{ tocSlot, onTitleScroll: setScrolledTitle }}>
-              <div className="grow">{children}</div>
-            </MobileHeaderSlotsContext>
-            {hideFooter ? null : <Footer className="mt-16" />}
-          </div>
-        </Container>
-      </div>
-    </RightRailProvider>
+    <div className={cn('flex flex-row h-full relative', className)}>
+      <SkeletonSideNav
+        toggleRef={menuButtonRef}
+        menuId={hideSideNav ? undefined : menuId}
+        additionalNavItems={additionalNavItems}
+      >
+        {navigationMenu}
+      </SkeletonSideNav>
+      {/* the rail comes before the long page content in the html, so a slow parse paints it with the first content */}
+      <SkeletonRightRail hasRightRail={hasRightRail}>{rightRail}</SkeletonRightRail>
+      <Container>
+        <div className="sticky top-0 z-20 lg:hidden">
+          <MobileTopNavBar
+            isMenuOpen={mobileMenuOpen}
+            onMenuToggle={handleMenuToggle}
+            scrolledTitle={mobileMenuOpen ? null : scrolledTitle}
+            menuButtonRef={menuButtonRef}
+          />
+          <div ref={setTocSlot} />
+        </div>
+        <div className="grow flex flex-col">
+          <MobileHeaderSlotsContext value={{ tocSlot, onTitleScroll: setScrolledTitle }}>
+            <div className="grow">{children}</div>
+          </MobileHeaderSlotsContext>
+          {hideFooter ? null : <Footer className="mt-16" />}
+        </div>
+      </Container>
+    </div>
   )
 }
 

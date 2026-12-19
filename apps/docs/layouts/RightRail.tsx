@@ -1,19 +1,8 @@
-'use client'
+import type { PropsWithChildren } from 'react'
 
-import { createContext, useContext, type PropsWithChildren } from 'react'
-import { createPortal } from 'react-dom'
-
-interface SlotProviderProps extends PropsWithChildren {
-  value: HTMLElement | null
-}
-
-const RightRailContext = createContext<HTMLElement | null>(null)
-
-export const RightRailProvider = ({ value, children }: SlotProviderProps) => (
-  <RightRailContext value={value}>{children}</RightRailContext>
+// a portal renders only after hydration, so a page puts its rail over the rail column of the layout
+export const RightRail = ({ children }: PropsWithChildren) => (
+  <div className="fixed top-(--header-height) right-0 bottom-0 hidden w-(--docs-side-column-width) flex-col border-l border-transparent lg:flex">
+    {children}
+  </div>
 )
-
-export const RightRailPortal = ({ children }: PropsWithChildren) => {
-  const target = useContext(RightRailContext)
-  return target ? createPortal(children, target) : null
-}
