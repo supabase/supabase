@@ -614,9 +614,7 @@ export const ForeignKeySelector = ({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {FOREIGN_KEY_CASCADE_OPTIONS.filter((option) =>
-                            ['no-action', 'cascade', 'restrict'].includes(option.key)
-                          ).map((option) => (
+                          {FOREIGN_KEY_CASCADE_OPTIONS.map((option) => (
                             <SelectItem key={option.key} value={option.value}>
                               {option.label}
                             </SelectItem>
