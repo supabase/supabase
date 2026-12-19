@@ -190,7 +190,7 @@ export const StorageExplorerNavigationProvider = ({
     if (previewedFileId === item.id) return
 
     snap.setSelectedFilePreview({ ...item, columnIndex: snap.columns.length - 1 })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [
     isBucketReady,
     isLastColumnReady,

@@ -116,7 +116,7 @@ export function useBillingCustomerDataForm({
     setIsAddressDirty(false)
     setAddressCountry(initialStripeAddressValue.address.country || undefined)
     setResetKey((c) => c + 1)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [initialStripeAddressValue, initialTaxIdValues])
 
   const onAddressChange = useCallback((evt: StripeAddressElementChangeEvent) => {

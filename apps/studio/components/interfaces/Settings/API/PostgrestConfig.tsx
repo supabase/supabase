@@ -286,7 +286,7 @@ export const PostgrestConfig = () => {
     if (isReady) {
       resetFormRef.current()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [isReady])
 
   const watchedDbSchema = useWatch({ control: form.control, name: 'dbSchema' })

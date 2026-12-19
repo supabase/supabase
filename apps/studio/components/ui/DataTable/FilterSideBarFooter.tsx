@@ -58,7 +58,7 @@ export function FilterSideBarFooter() {
       setActiveId(nextItem.id)
     }, ROTATE_INTERVAL_MS)
     return () => clearTimeout(timeout)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [activeItem.id, items.length])
 
   const transition = shouldReduceMotion ? { duration: 0 } : { duration: 0.2 }
