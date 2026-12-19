@@ -33,11 +33,6 @@ interface WorkflowLogsProps {
   branch: Branch
 }
 
-const RUN_STATUS_TO_ICON_VARIANT = {
-  SUCCESS: 'success',
-  RUNNING: 'default',
-} as const
-
 export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
   const { project_ref: projectRef, preview_project_status: status, name } = branch
   const [isOpen, setIsOpen] = useState(false)
@@ -182,11 +177,10 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
 }
 
 function RunStatusIcon({ steps }: { steps: ReadonlyArray<ActionRunStep> }) {
-  const status = getActionRunStatus(steps)
-  // The failed step badge already carries the warning icon
-  if (status === 'FAILED') return null
+  // Failed runs carry the warning icon in their step badge, successful runs need no indicator
+  if (getActionRunStatus(steps) !== 'RUNNING') return null
 
-  return <StatusIcon variant={RUN_STATUS_TO_ICON_VARIANT[status]} hideBackground />
+  return <StatusIcon variant="default" hideBackground />
 }
 
 function RunSteps({ steps }: { steps: ReadonlyArray<ActionRunStep> }) {
