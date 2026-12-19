@@ -176,11 +176,14 @@ test('reports challengeShown per run, not per page load', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Sign up' }))
   await waitFor(() => expect(signUpRequests).toHaveBeenCalledTimes(2))
 
-  const completed = captchaEvents(events).filter(
-    (event) => event.action === 'sign_up_captcha_completed'
-  )
-  expect(completed.map((event) => event.custom_properties)).toMatchObject([
-    { challengeShown: true },
-    { challengeShown: false },
-  ])
+  await waitFor(() => {
+    const completedEventProperties = captchaEvents(events)
+      .filter((event) => event.action === 'sign_up_captcha_completed')
+      .map((event) => event.custom_properties)
+
+    expect(completedEventProperties).toMatchObject([
+      { challengeShown: true }, // first attempt
+      { challengeShown: false }, // retry
+    ])
+  })
 })
