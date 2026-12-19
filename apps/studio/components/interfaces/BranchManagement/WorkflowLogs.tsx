@@ -18,7 +18,6 @@ import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { ActionStatusBadge, ActionStatusBadgeCondensed, STATUS_TO_LABEL } from './ActionStatusBadge'
-import BranchStatusBadge from './BranchStatusBadge'
 import { AlertError } from '@/components/ui/AlertError'
 import { getActionRunStatus, type ActionRunData } from '@/data/actions/action-detail-query'
 import { useActionRunLogsQuery } from '@/data/actions/action-logs-query'
@@ -34,7 +33,7 @@ interface WorkflowLogsProps {
 }
 
 export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
-  const { project_ref: projectRef, preview_project_status: status, name } = branch
+  const { project_ref: projectRef, name } = branch
   const [isOpen, setIsOpen] = useState(false)
 
   const {
@@ -119,10 +118,8 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
                           className="flex items-center gap-2 w-full justify-between"
                         >
                           <div className="flex items-center gap-4">
-                            {workflowRun.run_steps.length > 0 ? (
+                            {workflowRun.run_steps.length > 0 && (
                               <RunSteps steps={workflowRun.run_steps} />
-                            ) : (
-                              <BranchStatusBadge status={status} />
                             )}
 
                             <TimestampInfo

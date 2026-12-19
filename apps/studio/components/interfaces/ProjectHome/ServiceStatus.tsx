@@ -11,7 +11,6 @@ import { cn, HoverCard, HoverCardContent, HoverCardTrigger, InfoIcon } from 'ui'
 
 import { useUnifiedLogsPreview } from '../App/FeaturePreview/FeaturePreviewContext'
 import type { ProjectServiceStatus } from './ServiceStatus.utils'
-import { UNHEALTHY_STATUES } from '@/components/interfaces/BranchManagement/BranchStatusBadge'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { SingleStat } from '@/components/ui/SingleStat'
@@ -89,9 +88,17 @@ const extractDbSchema = (response: ServiceHealthResponse | undefined) => {
   return undefined
 }
 
+const UNHEALTHY_PROJECT_STATUSES: Project['status'][] = [
+  'ACTIVE_UNHEALTHY',
+  'INIT_FAILED',
+  'UNKNOWN',
+  'RESTORE_FAILED',
+  'PAUSE_FAILED',
+]
+
 const getMigrationsStatus = (projectStatus?: Project['status']): ProjectServiceStatus => {
   if (projectStatus === 'ACTIVE_HEALTHY') return 'ACTIVE_HEALTHY'
-  if (projectStatus && UNHEALTHY_STATUES.includes(projectStatus)) return 'UNHEALTHY'
+  if (projectStatus && UNHEALTHY_PROJECT_STATUSES.includes(projectStatus)) return 'UNHEALTHY'
   return 'COMING_UP'
 }
 
