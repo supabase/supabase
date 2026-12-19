@@ -2,12 +2,14 @@ import { QueryClient, useQueryClient } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { components } from 'api-types'
+import { FeatureFlagContext } from 'common'
 import { mockAnimationsApi } from 'jsdom-testing-mocks'
 import { HttpResponse } from 'msw'
 import { ReactNode, useRef } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { PipelineClusterScope } from './PipelineClusterScope'
+import { PipelineSettings } from './PipelineSettings'
 import { ReplicationPipelineLayout } from './ReplicationPipelineLayout'
 import { ReplicationPipelineStatus } from './ReplicationPipelineStatus/ReplicationPipelineStatus'
 import type { DestinationWireResponse, PipelineWireResponse } from '@/data/replication/api-types'
@@ -243,6 +245,195 @@ describe('ReplicationPipelineLayout', () => {
     expect(await screen.findByText(label)).toBeVisible()
     expect(screen.getByText(code)).toBeVisible()
     expect(screen.queryByText('Pipeline region:')).not.toBeInTheDocument()
+  })
+
+  test.each(['started', 'stopped'] as const)('saves all settings once when %s', async (status) => {
+    const user = userEvent.setup()
+    const queryClient = new QueryClient()
+    queryClient.setQueryData<ReplicationClustersData>(replicationKeys.clusters(), {
+      default_cluster_id: '1',
+      regions: [
+        {
+          cluster_id: '1',
+          region_code: 'ap-southeast-1',
+          region_name: 'Singapore',
+          accepts_new_pipelines: true,
+        },
+        {
+          cluster_id: 'eu-west-1',
+          region_code: 'eu-west-1',
+          region_name: 'Ireland',
+          accepts_new_pipelines: true,
+        },
+      ],
+    })
+    let destinationName = PIPELINE.destination_name
+    let datasetId = 'analytics'
+    const updates: unknown[] = []
+    mockStatus(status)
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/destinations/:destination_id',
+      response: () =>
+        HttpResponse.json<DestinationResponse>({
+          ...DESTINATION,
+          name: destinationName,
+          config: {
+            big_query: {
+              project_id: 'acme-analytics',
+              dataset_id: datasetId,
+              connection_pool_size: 8,
+            },
+          },
+        }),
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/:ref/pipelines/:pipeline_id',
+      response: ({ request }) => {
+        const isIreland = new URL(request.url).searchParams.get('cluster_id') === 'eu-west-1'
+        return HttpResponse.json<PipelineResponse>({
+          ...PIPELINE,
+          destination_name: destinationName,
+          cluster_id: isIreland ? 'eu-west-1' : '1',
+          config: { publication_name: isIreland ? 'ireland_publication' : 'default_publication' },
+        })
+      },
+    })
+
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/v2/:ref/sources/:source_id/publications',
+      response: () =>
+        HttpResponse.json<components['schemas']['ReadPublicationsResponse_Output']>({
+          publications: [{ name: 'ireland_publication' }],
+        }),
+    })
+    addAPIMock({
+      method: 'get',
+      path: '/platform/replication/v2/:ref/sources/:source_id/publications/:publication_name',
+      response: () =>
+        HttpResponse.json<components['schemas']['PublicationDetailsResponse_Output']>({
+          name: 'ireland_publication',
+          config: { type: 'all_tables', operations: ['insert'], publish_via_partition_root: false },
+          tables: [],
+        }),
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/replication/:ref/destinations-pipelines/:destination_id/:pipeline_id',
+      response: async ({ request }) => {
+        if (new URL(request.url).searchParams.get('cluster_id') !== 'eu-west-1') {
+          return HttpResponse.json<APIErrorBody>({ message: 'Wrong cluster' }, { status: 404 })
+        }
+        const values = await request.json()
+        if (
+          typeof values !== 'object' ||
+          values === null ||
+          !('destination_name' in values) ||
+          typeof values.destination_name !== 'string'
+        ) {
+          return HttpResponse.json<APIErrorBody>({ message: 'Missing name' }, { status: 400 })
+        }
+        updates.push(values)
+        destinationName = values.destination_name
+        datasetId = 'analytics_renamed'
+        return HttpResponse.json({})
+      },
+    })
+
+    customRender(
+      <FeatureFlagContext.Provider
+        value={{
+          hasLoaded: true,
+          configcat: { etlEnableBigQueryPrivateAlpha: 'all' },
+          posthog: {},
+        }}
+      >
+        <PipelineClusterScope>
+          <ReplicationPipelineLayout isSettings>
+            <PipelineSettings />
+          </ReplicationPipelineLayout>
+        </PipelineClusterScope>
+      </FeatureFlagContext.Provider>,
+      {
+        queryClient,
+        initialUrl: '/project/default/database/pipelines/42/settings',
+        nuqs: { searchParams: { cluster_id: 'eu-west-1' } },
+      }
+    )
+
+    const general = within(await screen.findByRole('region', { name: 'General' }))
+    const name = await general.findByDisplayValue('Analytics warehouse')
+    expect(general.getByText('Pipeline region')).toBeVisible()
+    expect(general.getByText('Ireland')).toBeVisible()
+    expect(general.getByText('eu-west-1')).toBeVisible()
+    expect(general.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Data' })).toBeVisible()
+    expect(screen.getByText('ireland_publication')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Partitioning and clustering' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Performance' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Recovery' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Connection' })).toBeVisible()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    const connection = within(screen.getByRole('region', { name: 'Connection' }))
+    const dataset = connection.getByDisplayValue('analytics')
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
+
+    await user.type(dataset, '_discarded')
+    await user.type(name, ' discarded')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    const discard = await screen.findByRole('alertdialog', { name: 'Unsaved changes' })
+    await user.click(within(discard).getByRole('button', { name: 'Keep editing' }))
+    expect(name).toHaveValue('Analytics warehouse discarded')
+    expect(dataset).toHaveValue('analytics_discarded')
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    const confirmDiscard = await screen.findByRole('alertdialog', { name: 'Unsaved changes' })
+    await user.click(within(confirmDiscard).getByRole('button', { name: 'Discard changes' }))
+    expect(name).toHaveValue('Analytics warehouse')
+    expect(dataset).toHaveValue('analytics')
+
+    await user.type(name, ' renamed')
+    await user.type(dataset, '_renamed')
+    const save = screen.getByRole('button', { name: 'Save changes' })
+    await waitFor(() => expect(save).toBeEnabled())
+    await user.click(save)
+
+    if (status === 'started') {
+      const confirmation = await screen.findByRole('alertdialog', {
+        name: 'Restart pipeline',
+      })
+      expect(updates).toHaveLength(0)
+      await user.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
+      expect(name).toHaveValue('Analytics warehouse renamed')
+      expect(dataset).toHaveValue('analytics_renamed')
+
+      await user.click(save)
+      const reopened = await screen.findByRole('alertdialog', {
+        name: 'Restart pipeline',
+      })
+      await user.click(within(reopened).getByRole('button', { name: 'Save and restart' }))
+    } else {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    }
+
+    expect(
+      await screen.findByRole('heading', { name: 'Analytics warehouse renamed' })
+    ).toBeVisible()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
+    )
+    expect(dataset).toHaveValue('analytics_renamed')
+    expect(updates).toEqual([
+      expect.objectContaining({
+        destination_name: 'Analytics warehouse renamed',
+        destination_config: expect.objectContaining({
+          big_query: expect.objectContaining({ dataset_id: 'analytics_renamed' }),
+        }),
+      }),
+    ])
   })
 
   test.each(['started', 'stopped', 'failed'] as const)(

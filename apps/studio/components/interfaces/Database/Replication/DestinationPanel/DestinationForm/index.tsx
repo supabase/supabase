@@ -2,16 +2,33 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useParams } from 'common'
 import { Loader2Icon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { RefObject, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { RefObject, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Button, DialogSectionSeparator, Form, SheetFooter, SheetSection } from 'ui'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  cn,
+  DialogSectionSeparator,
+  Form,
+  SheetFooter,
+  SheetSection,
+} from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import * as z from 'zod'
 
 import { PipelineConnectionSection } from '../../CreatePipeline/PipelineConnectionSection'
 import { PipelineDataSection } from '../../CreatePipeline/PipelineDataSection'
 import { PipelineValidationAdmonition } from '../../CreatePipeline/PipelineValidationAdmonition'
+import { usePipelineNavigationGuard } from '../../CreatePipeline/usePipelineNavigationGuard'
+import { PipelineStatusName } from '../../Replication.constants'
 import {
   useIsPipelinesBigQueryEnabled,
   useIsPipelinesClickHouseEnabled,
@@ -24,10 +41,15 @@ import {
   BIGQUERY_SERVICE_ACCOUNT_JSON_MESSAGE,
   getBigQueryValidationIssues,
 } from './BigQuery/BigQuery.utils'
+import { BigQueryConnectionFields } from './BigQuery/ConnectionFields'
 import { BigQueryFields } from './BigQuery/Fields'
+import { TableOptions } from './BigQuery/TableOptions'
 import { getClickHouseValidationIssues } from './ClickHouse/ClickHouse.utils'
 import { ClickHouseFields } from './ClickHouse/Fields'
-import { DestinationPanelFormSchema as FormSchema } from './DestinationForm.schema'
+import {
+  DestinationPanelFormSchema as FormSchema,
+  type DestinationPanelSchemaType,
+} from './DestinationForm.schema'
 import {
   areValidationFailuresEqual,
   buildTableSyncCopyConfig,
@@ -36,13 +58,17 @@ import {
   pruneStaleTableOptions,
 } from './DestinationForm.utils'
 import { DestinationNameInput } from './DestinationNameInput'
+import { DuckLakeConnectionFields } from './DuckLake/ConnectionFields'
 import { DUCKLAKE_MODE_SUPABASE } from './DuckLake/DuckLake.constants'
 import { getDucklakeValidationIssues } from './DuckLake/DuckLake.utils'
 import { DuckLakeFields } from './DuckLake/Fields'
 import { NewPublicationPanel } from './NewPublicationPanel'
 import { PipelineCostDialog } from './PipelineCostDialog'
 import { PipelineRegionField } from './PipelineRegionField'
+import { PipelineSettingsCard } from './PipelineSettingsCard'
 import { PublicationSelection } from './PublicationSelection'
+import { ReplicationFields } from './ReplicationFields'
+import { SnowflakeConnectionFields } from './Snowflake/ConnectionFields'
 import { SnowflakeFields } from './Snowflake/Fields'
 import {
   getSnowflakeValidationIssues,
@@ -53,7 +79,9 @@ import { useDestinationForm } from './useDestinationForm'
 import { ValidationFailuresSection } from './ValidationFailuresSection'
 import { ValidationWarningsDialog } from './ValidationWarningsDialog'
 import { usePipelineCreationPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
+import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
+import { FloatingActionBar } from '@/components/ui/FloatingActionBar'
 import { useReplicationDestinationByIdQuery } from '@/data/replication/destination-by-id-query'
 import { useReplicationPipelineByIdQuery } from '@/data/replication/pipeline-by-id-query'
 import { useReplicationPublicationNamesQuery } from '@/data/replication/publication-names-query'
@@ -63,13 +91,61 @@ import { useLatest } from '@/hooks/misc/useLatest'
 import { useIsOrioleDb, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import type { StudioError } from '@/lib/errors/studio-errors'
 
-const formId = 'destination-editor'
+const PipelineSettingsActions = ({
+  formId,
+  isDirty,
+  isSaving,
+  isSubmitting,
+  isSubmitDisabled,
+  onDiscard,
+}: {
+  formId: string
+  isDirty: boolean
+  isSaving: boolean
+  isSubmitting: boolean
+  isSubmitDisabled: boolean
+  onDiscard: () => void
+}) => {
+  const isBusy = isSubmitting || isSaving
+  const { modalProps, requestDiscard } = usePipelineNavigationGuard(isDirty, () => isBusy)
+
+  return (
+    <>
+      <FloatingActionBar
+        visible={isDirty || isSaving}
+        status={<span role="status">{isSaving ? 'Saving changes…' : 'Unsaved changes'}</span>}
+      >
+        <Button
+          type="button"
+          size="tiny"
+          variant="outline"
+          disabled={isBusy}
+          onClick={() => requestDiscard(onDiscard)}
+        >
+          Cancel
+        </Button>
+        <Button
+          variant="primary"
+          size="tiny"
+          type="submit"
+          form={formId}
+          disabled={isSubmitDisabled || isSubmitting}
+          loading={isSaving}
+        >
+          Save changes
+        </Button>
+      </FloatingActionBar>
+      <DiscardChangesConfirmationDialog {...modalProps} />
+    </>
+  )
+}
 
 interface DestinationFormProps {
   selectedType: DestinationType
   /** The cluster this destination belongs to. `undefined` means the default cluster. */
   clusterId: string | undefined
   visible: boolean
+  layout?: 'sheet' | 'settings'
   existingDestination?: ExistingDestination
   typeSelection?: ReactNode
   checkIsDirtyRef?: RefObject<() => boolean>
@@ -86,6 +162,7 @@ export const DestinationForm = ({
   selectedType,
   clusterId,
   visible,
+  layout = 'sheet',
   existingDestination,
   typeSelection,
   checkIsDirtyRef,
@@ -97,6 +174,9 @@ export const DestinationForm = ({
   regionPreparationFailure,
   onStartCreationValidation,
 }: DestinationFormProps) => {
+  const formId = useId()
+  const isSettings = layout === 'settings'
+  const [showRestartConfirmation, setShowRestartConfirmation] = useState(false)
   const { ref: projectRef } = useParams()
   const isOrioleDb = useIsOrioleDb({ enabled: selectedType === 'DuckLake' })
   const {
@@ -174,60 +254,58 @@ export const DestinationForm = ({
       }),
     [destinationData, pipelineData, isEditing]
   )
-  const form = useForm<z.infer<typeof FormSchema>>({
+  const validationSchema = FormSchema.superRefine((data, ctx) => {
+    const addRequiredFieldError = (path: string, message: string) => {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message,
+        path: [path],
+      })
+    }
+
+    if (
+      (data.tableSyncCopyMode === 'include_tables' || data.tableSyncCopyMode === 'skip_tables') &&
+      data.tableSyncCopyTableIds.length === 0
+    ) {
+      addRequiredFieldError('tableSyncCopyTableIds', 'Select at least one table')
+    }
+
+    if (selectedType === 'BigQuery') {
+      getBigQueryValidationIssues(data, {
+        secretsOptional: isEditing,
+        validateJson: false,
+      }).forEach(({ path, message }) => {
+        addRequiredFieldError(path, message)
+      })
+    } else if (selectedType === 'DuckLake') {
+      getDucklakeValidationIssues(data, { secretsOptional: isEditing, isOrioleDb }).forEach(
+        ({ path, message }) => {
+          addRequiredFieldError(path, message)
+        }
+      )
+    } else if (selectedType === 'Snowflake') {
+      getSnowflakeValidationIssues(data, {
+        secretsOptional: isEditing,
+        validatePrivateKeyFormat: false,
+      }).forEach(({ path, message }) => {
+        addRequiredFieldError(path, message)
+      })
+    } else if (selectedType === 'ClickHouse') {
+      getClickHouseValidationIssues(data).forEach(({ path, message }) => {
+        addRequiredFieldError(path, message)
+      })
+    }
+  })
+  const form = useForm<DestinationPanelSchemaType>({
     mode: 'onSubmit',
     reValidateMode: 'onChange',
-    resolver: zodResolver(
-      FormSchema.superRefine((data, ctx) => {
-        const addRequiredFieldError = (path: string, message: string) => {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message,
-            path: [path],
-          })
-        }
-
-        if (
-          (data.tableSyncCopyMode === 'include_tables' ||
-            data.tableSyncCopyMode === 'skip_tables') &&
-          data.tableSyncCopyTableIds.length === 0
-        ) {
-          addRequiredFieldError('tableSyncCopyTableIds', 'Select at least one table')
-        }
-
-        if (selectedType === 'BigQuery') {
-          getBigQueryValidationIssues(data, {
-            secretsOptional: isEditing,
-            validateJson: false,
-          }).forEach(({ path, message }) => {
-            addRequiredFieldError(path, message)
-          })
-        } else if (selectedType === 'DuckLake') {
-          getDucklakeValidationIssues(data, { secretsOptional: isEditing, isOrioleDb }).forEach(
-            ({ path, message }) => {
-              addRequiredFieldError(path, message)
-            }
-          )
-        } else if (selectedType === 'Snowflake') {
-          getSnowflakeValidationIssues(data, {
-            secretsOptional: isEditing,
-            validatePrivateKeyFormat: false,
-          }).forEach(({ path, message }) => {
-            addRequiredFieldError(path, message)
-          })
-        } else if (selectedType === 'ClickHouse') {
-          getClickHouseValidationIssues(data).forEach(({ path, message }) => {
-            addRequiredFieldError(path, message)
-          })
-        }
-      })
-    ),
+    resolver: zodResolver(validationSchema),
     defaultValues,
   })
 
   // Always destructure formState values otherwise they won't be updated
   // See https://react-hook-form.com/docs/useform/formstate
-  const { isDirty } = form.formState
+  const { isDirty, isSubmitting } = form.formState
 
   const ducklakeMode = useWatch({ control: form.control, name: 'ducklakeMode' })
   const isManagedDuckLake = selectedType === 'DuckLake' && ducklakeMode === DUCKLAKE_MODE_SUPABASE
@@ -260,20 +338,29 @@ export const DestinationForm = ({
       : []
 
   const isDatabaseRegionBlockedRef = useLatest(isDatabaseRegionBlocked)
-  const isSubmitDisabled =
+  const isFormBlocked =
     isSaving ||
     (isManagedDuckLake && isDuckLakeProjectBlocked) ||
     isPreparingRegion ||
     isDatabaseRegionBlocked ||
     !!regionPreparationFailure ||
     !isExistingConfigReady ||
-    !isSuccessPublicationNames ||
+    !isSuccessPublicationNames
+
+  const hasSettledStatus =
+    existingDestination?.statusName === PipelineStatusName.STARTED ||
+    existingDestination?.statusName === PipelineStatusName.STOPPED ||
+    existingDestination?.statusName === PipelineStatusName.FAILED
+  const isSubmitDisabled =
+    isFormBlocked ||
     (!!publicationName && !isSuccessPublication) ||
-    isSelectedPublicationMissing
+    isSelectedPublicationMissing ||
+    (isSettings && !hasSettledStatus)
 
   const getSubmitButtonText = () => {
     if (isEditing) {
-      return existingDestination?.enabled ? 'Apply and restart pipeline' : 'Apply changes'
+      if (existingDestination?.enabled) return 'Apply and restart pipeline'
+      return 'Apply changes'
     } else {
       if (hasRunValidation && validationWarnings.length > 0 && !hasValidationFailures) {
         return 'Start pipeline anyway'
@@ -297,18 +384,17 @@ export const DestinationForm = ({
     setShowCostDialog(true)
   }
 
-  const onSubmit = async (rawData: z.infer<typeof FormSchema>) => {
+  const onSubmit = async (rawData: DestinationPanelSchemaType, restartConfirmed = false) => {
     if (isPreparingRegion || isDatabaseRegionBlocked || regionPreparationFailure) return
     if (rawData.ducklakeMode === DUCKLAKE_MODE_SUPABASE && isDuckLakeProjectBlocked) return
-
+    if (isSettings && (isSubmitDisabled || !isDirty)) return
     if (!isSuccessPublication || !selectedPublication) {
       toast.error('Publication tables are unavailable. Refresh and try again.')
       return
     }
 
-    // Drop any previously selected id that has since fallen out of the
-    // publication before validating a create or submitting an edit.
-    const data: z.infer<typeof FormSchema> = {
+    // Keep table selections tied to the publication's current tables.
+    const data: DestinationPanelSchemaType = {
       ...rawData,
       tableSyncCopyTableIds: pruneStaleSelectedTableIds({
         mode: rawData.tableSyncCopyMode,
@@ -355,11 +441,23 @@ export const DestinationForm = ({
     // account for resources already owned by an existing pipeline. Edits keep
     // the established direct-update flow after pruning stale table ids.
     if (isEditing) {
+      if (
+        isSettings &&
+        existingDestination.statusName === PipelineStatusName.STARTED &&
+        !restartConfirmed
+      ) {
+        setShowRestartConfirmation(true)
+        return
+      }
+
       await submitPipeline({
         data,
         existingDestination,
         existingBatch: pipelineData?.config.batch,
-        onSuccess: () => form.reset(defaultValues),
+        onSuccess: () => {
+          form.reset(defaultValues)
+          setShowRestartConfirmation(false)
+        },
         onClose,
       })
       return
@@ -450,14 +548,26 @@ export const DestinationForm = ({
     }
   }, [visible, defaultValues, form, isDirty, resetValidation])
 
+  const destinationFieldClassName = isSettings ? 'p-0' : undefined
   const destinationFields = (
     <>
       {selectedType === 'BigQuery' && isBigQueryEnabled && (
-        <BigQueryFields form={form} editMode={isEditing} />
+        <BigQueryFields
+          form={form}
+          editMode={isEditing}
+          className={destinationFieldClassName}
+          showHeading={!isSettings}
+        />
       )}
       {selectedType === 'DuckLake' && isDuckLakeEnabled && (
         <>
-          <p role="status" className="px-5 pt-5 text-sm text-foreground-light empty:sr-only">
+          <p
+            role="status"
+            className={cn(
+              'text-sm text-foreground-light empty:sr-only',
+              !isSettings && 'px-5 pt-5'
+            )}
+          >
             {isManagedDuckLake && isProjectPending && !isProjectFetched
               ? 'Checking project compatibility...'
               : ''}
@@ -467,7 +577,7 @@ export const DestinationForm = ({
             isProjectFetched &&
             (!isProjectSuccess || isOrioleDb === undefined) && (
               <AlertError
-                className="mx-5 mt-5"
+                className={isSettings ? undefined : 'mx-5 mt-5'}
                 subject="Failed to load project"
                 showInstructions={false}
                 hideContactSupport
@@ -484,14 +594,14 @@ export const DestinationForm = ({
                 }
               />
             )}
-          <DuckLakeFields form={form} editMode={isEditing} />
+          <DuckLakeFields form={form} editMode={isEditing} className={destinationFieldClassName} />
         </>
       )}
       {selectedType === 'Snowflake' && isSnowflakeEnabled && (
-        <SnowflakeFields form={form} editMode={isEditing} />
+        <SnowflakeFields form={form} editMode={isEditing} className={destinationFieldClassName} />
       )}
       {selectedType === 'ClickHouse' && isClickHouseEnabled && (
-        <ClickHouseFields form={form} editMode={isEditing} />
+        <ClickHouseFields form={form} editMode={isEditing} className={destinationFieldClassName} />
       )}
     </>
   )
@@ -507,14 +617,72 @@ export const DestinationForm = ({
     isRetrying: isPreparingRegion,
   }
 
+  const FieldsContainer = isSettings ? 'div' : SheetSection
+  const showSettingsActions = isSettings && (isDirty || isSaving)
+  const publicationFields = (
+    <>
+      <PublicationSelection
+        form={form}
+        clusterId={clusterId}
+        onSelectNewPublication={() => setPublicationPanelVisible(true)}
+      />
+      <TableCopySelection form={form} isEditing={isEditing} clusterId={clusterId} />
+    </>
+  )
+
+  const actions = (
+    <>
+      <AnimatePresence mode="wait">
+        {isValidating || isSaving ? (
+          <motion.div
+            className="flex items-center gap-x-2"
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 5 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+          >
+            <Loader2Icon className="animate-spin" size={14} />
+            <p className="text-foreground-light text-sm">{getSavingMessage()}</p>
+          </motion.div>
+        ) : (
+          <div />
+        )}
+      </AnimatePresence>
+      <div className="flex items-center gap-x-2">
+        <Button type="button" disabled={isSaving} onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          variant="primary"
+          disabled={isSubmitDisabled}
+          loading={isSaving}
+          form={formId}
+          type="submit"
+        >
+          {getSubmitButtonText()}
+        </Button>
+      </div>
+    </>
+  )
+
   return (
     <>
-      <SheetSection className="grow overflow-auto px-0 py-0">
+      <FieldsContainer
+        className={cn(
+          !isSettings && 'grow overflow-auto px-0 py-0',
+          showSettingsActions && 'pb-16'
+        )}
+      >
         {typeSelection}
         <Form {...form}>
-          <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
+          <form id={formId} onSubmit={form.handleSubmit((data) => onSubmit(data))}>
             <fieldset
-              disabled={!isExistingConfigReady || isPreparingRegion || isDatabaseRegionBlocked}
+              disabled={
+                !isExistingConfigReady ||
+                isPreparingRegion ||
+                isDatabaseRegionBlocked ||
+                (isSettings && isSubmitting)
+              }
               className="contents"
             >
               {shouldShowConnectionSection && (
@@ -525,14 +693,63 @@ export const DestinationForm = ({
                   <DialogSectionSeparator />
                 </>
               )}
-              {shouldShowConnectionSection ? (
+              {isSettings && (
+                <>
+                  {isErrorExistingConfig && (
+                    <Admonition type="warning" title="Failed to load saved settings">
+                      Refresh the page before making changes.
+                    </Admonition>
+                  )}
+                  <PipelineSettingsCard title="General">
+                    <DestinationNameInput
+                      form={form}
+                      destinationType={selectedType}
+                      autoFocus={false}
+                    />
+                    <PipelineRegionField
+                      clusterId={pipelineData?.cluster_id ?? clusterId}
+                      isEditing
+                    />
+                  </PipelineSettingsCard>
+                  <PipelineSettingsCard title="Connection">
+                    {destinationFields}
+                    {selectedType === 'BigQuery' && (
+                      <BigQueryConnectionFields control={form.control} />
+                    )}
+                    {selectedType === 'DuckLake' && (
+                      <DuckLakeConnectionFields control={form.control} />
+                    )}
+                    {selectedType === 'Snowflake' && (
+                      <SnowflakeConnectionFields control={form.control} />
+                    )}
+                  </PipelineSettingsCard>
+                  {selectedType === 'BigQuery' && (
+                    <PipelineSettingsCard
+                      title="Partitioning and clustering"
+                      description="Set the layout of BigQuery tables when they are created or reset."
+                      contentClassName="p-0"
+                    >
+                      <TableOptions control={form.control} clusterId={clusterId} inCard />
+                    </PipelineSettingsCard>
+                  )}
+                  <PipelineSettingsCard title="Data">{publicationFields}</PipelineSettingsCard>
+                  <PipelineSettingsCard title="Performance">
+                    <ReplicationFields control={form.control} group="performance" />
+                  </PipelineSettingsCard>
+                  <PipelineSettingsCard title="Recovery">
+                    <ReplicationFields control={form.control} group="recovery" />
+                  </PipelineSettingsCard>
+                </>
+              )}
+              {!isSettings && shouldShowConnectionSection && (
                 <PipelineDataSection
                   clusterId={clusterId}
                   type={selectedType}
                   form={form}
                   onSelectNewPublication={() => setPublicationPanelVisible(true)}
                 />
-              ) : (
+              )}
+              {!isSettings && !shouldShowConnectionSection && (
                 <>
                   <div className="p-5 flex flex-col gap-y-6">
                     {isErrorExistingConfig && (
@@ -547,12 +764,7 @@ export const DestinationForm = ({
 
                     <div className="flex flex-col gap-y-4">
                       <DestinationNameInput form={form} destinationType={selectedType} />
-                      <PublicationSelection
-                        form={form}
-                        clusterId={clusterId}
-                        onSelectNewPublication={() => setPublicationPanelVisible(true)}
-                      />
-                      <TableCopySelection form={form} isEditing={isEditing} clusterId={clusterId} />
+                      {publicationFields}
                       <PipelineRegionField {...regionProps} />
                     </div>
                   </div>
@@ -593,40 +805,46 @@ export const DestinationForm = ({
             </fieldset>
           </form>
         </Form>
-      </SheetSection>
+      </FieldsContainer>
 
-      <SheetFooter className="justify-between!">
-        <AnimatePresence mode="wait">
-          {isValidating || isSaving ? (
-            <motion.div
-              className="flex items-center gap-x-2"
-              initial={{ opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 5 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-            >
-              <Loader2Icon className="animate-spin" size={14} />
-              <p className="text-foreground-light text-sm">{getSavingMessage()}</p>
-            </motion.div>
-          ) : (
-            <div />
-          )}
-        </AnimatePresence>
-        <div className="flex items-center gap-x-2">
-          <Button disabled={isSaving} onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            disabled={isSubmitDisabled}
-            loading={isSaving}
-            form={formId}
-            type="submit"
-          >
-            {getSubmitButtonText()}
-          </Button>
-        </div>
-      </SheetFooter>
+      {isSettings ? (
+        <>
+          <PipelineSettingsActions
+            formId={formId}
+            isDirty={isDirty}
+            isSaving={isSaving}
+            isSubmitting={isSubmitting}
+            isSubmitDisabled={isSubmitDisabled}
+            onDiscard={() => form.reset(defaultValues)}
+          />
+          <AlertDialog open={showRestartConfirmation} onOpenChange={setShowRestartConfirmation}>
+            <AlertDialogContent size="tiny">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Restart pipeline</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Saving these changes restarts the pipeline. Replication pauses during the restart.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  variant="warning"
+                  loading={isSaving}
+                  disabled={isSubmitDisabled || isSubmitting}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    void form.handleSubmit((data) => onSubmit(data, true))()
+                  }}
+                >
+                  Save and restart
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </>
+      ) : (
+        <SheetFooter className="justify-between!">{actions}</SheetFooter>
+      )}
 
       <NewPublicationPanel
         visible={publicationPanelVisible && !isDatabaseRegionBlocked}

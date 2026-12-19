@@ -39,6 +39,26 @@ describe('usePipelineNavigationGuard', () => {
     expect(unload()).toBe(false)
   })
 
+  it('still protects new edits after discarding changes on the same page', () => {
+    const discard = vi.fn()
+    const exit = vi.fn()
+    const { result, rerender } = renderHook(({ dirty }) => usePipelineNavigationGuard(dirty), {
+      initialProps: { dirty: true },
+    })
+
+    act(() => result.current.requestDiscard(discard))
+    act(() => result.current.modalProps.onClose())
+    expect(discard).toHaveBeenCalledOnce()
+
+    rerender({ dirty: false })
+    expect(unload()).toBe(false)
+    rerender({ dirty: true })
+    expect(unload()).toBe(true)
+    act(() => result.current.requestNavigation(exit))
+    expect(result.current.modalProps.visible).toBe(true)
+    expect(exit).not.toHaveBeenCalled()
+  })
+
   it('leaves immediately without changes', () => {
     const exit = vi.fn()
     const { result } = renderHook(() => usePipelineNavigationGuard(false))

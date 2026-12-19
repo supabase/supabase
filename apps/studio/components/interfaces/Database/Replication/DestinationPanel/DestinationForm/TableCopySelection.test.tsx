@@ -108,19 +108,21 @@ const TableCopySelectionHarness = ({
 }
 
 describe('TableCopySelection', () => {
-  it('explains that editing the policy does not recopy synchronized tables', async () => {
-    mockSourcesEndpoint()
-    mockPublicationsSuccess()
+  it.each(['include_all_tables', 'include_tables'] as const)(
+    'explains that changing %s does not recopy synchronized tables',
+    async (mode) => {
+      mockSourcesEndpoint()
+      mockPublicationsSuccess()
 
-    customRender(
-      <TableCopySelectionHarness isEditing mode="include_tables" selectedTableIds={['101']} />
-    )
+      customRender(<TableCopySelectionHarness isEditing mode={mode} selectedTableIds={['101']} />)
 
-    expect(
-      await screen.findByText(/Changes only affect tables whose initial sync/)
-    ).toBeInTheDocument()
-    expect(screen.getByText('Tables to include*')).toBeInTheDocument()
-  })
+      const initialSync = await screen.findByRole('combobox', { name: 'Initial sync' })
+      expect(initialSync).toHaveAccessibleDescription(/Changes apply to tables.*Reset table/)
+      if (mode === 'include_tables') {
+        expect(screen.getByText('Tables to include', { exact: true })).toBeVisible()
+      }
+    }
+  )
 
   it('does not show the edit-mode explanation while creating a pipeline', async () => {
     mockSourcesEndpoint()
@@ -130,7 +132,7 @@ describe('TableCopySelection', () => {
 
     await screen.findByText('All tables')
     expect(
-      screen.queryByText(/Changes only affect tables whose initial sync/)
+      screen.queryByText(/Changes apply to tables that haven’t finished initial sync/)
     ).not.toBeInTheDocument()
   })
 

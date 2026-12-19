@@ -16,9 +16,14 @@ const PIPELINE_NAME_PLACEHOLDERS: Record<DestinationType, string> = {
 type DestinationNameInputProps = {
   form: UseFormReturn<DestinationPanelSchemaType>
   destinationType: DestinationType
+  autoFocus?: boolean
 }
 
-export const DestinationNameInput = ({ form, destinationType }: DestinationNameInputProps) => {
+export const DestinationNameInput = ({
+  form,
+  destinationType,
+  autoFocus = true,
+}: DestinationNameInputProps) => {
   return (
     <FormField
       control={form.control}
@@ -32,7 +37,7 @@ export const DestinationNameInput = ({ form, destinationType }: DestinationNameI
           <FormControl>
             <Input
               {...field}
-              autoFocus
+              autoFocus={autoFocus}
               placeholder={PIPELINE_NAME_PLACEHOLDERS[destinationType]}
               data-1p-ignore
               data-lpignore="true"
