@@ -54,6 +54,10 @@
       "import": "./src/AuthenticatedDropdownMenu/index.tsx",
       "types": "./src/AuthenticatedDropdownMenu/index.tsx"
     },
+    "./Banners/Banner": {
+      "import": "./src/Banners/Banner.tsx",
+      "types": "./src/Banners/Banner.tsx"
+    },
     "./Banners/Countdown": {
       "import": "./src/Banners/Countdown.tsx",
       "types": "./src/Banners/Countdown.tsx"
