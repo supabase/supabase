@@ -7,17 +7,23 @@ import { type Cell } from '@/data/content/notebooks/notebook-schema'
 import { getCodeFence } from '@/lib/markdown'
 
 const MUTATING_STATEMENT_REGEX =
-  /^\s*(insert|update|delete|create|alter|drop|truncate|grant|revoke|merge|do|call)\b/i
+  /^\s*(insert|update|delete|create|alter|drop|truncate|grant|revoke|merge|do|call|refresh)\b/i
+
+const SELECT_INTO_REGEX = /^\s*select\b[\s\S]*\binto\b/i
 
 const EXECUTING_WRAPPER_REGEX =
-  /^\s*(?:with\b|explain\s+(?:analy[sz]e\b|\([^)]*\banaly[sz]e\b(?!\s+(?:false|off|0|no)\b)))/i
+  /^\s*(?:with\b|explain(?:\s+analy[sz]e\b|\s*\([^)]*\banaly[sz]e\b(?!\s+(?:false|off|0|no)\b)))/i
 
 const DATA_MODIFYING_KEYWORD_REGEX =
-  /\b(insert|delete|merge)\b|(?<!\bfor\s+(?:no\s+key\s+)?)\bupdate\b/i
+  /\b(insert|delete|merge|into)\b|(?<!\bfor\s+(?:no\s+key\s+)?)\bupdate\b/i
 
-const IDENTIFIER_CHAR_REGEX = /[\w$]/
+const IDENTIFIER_CHAR_REGEX = /[\p{L}\p{N}_$]/u
 
-const DOLLAR_QUOTE_OPENER_REGEX = /\$(?:[A-Za-z_]\w*)?\$/y
+const DOLLAR_QUOTE_OPENER_REGEX = /\$(?:[\p{L}_][\p{L}\p{N}_]*)?\$/uy
+
+const LINE_BREAK_REGEX = /[\r\n]/g
+
+const NEWLINE_ONLY_WHITESPACE_REGEX = /^\s*[\r\n]\s*$/
 
 const findQuotedSpanEnd = (sql: string, start: number, allowsBackslashEscapes: boolean) => {
   const quote = sql[start]
@@ -34,6 +40,11 @@ const findQuotedSpanEnd = (sql: string, start: number, allowsBackslashEscapes: b
     }
   }
   return sql.length
+}
+
+const findLineCommentEnd = (sql: string, start: number) => {
+  LINE_BREAK_REGEX.lastIndex = start
+  return LINE_BREAK_REGEX.exec(sql)?.index ?? sql.length
 }
 
 const findBlockCommentEnd = (sql: string, start: number) => {
@@ -70,18 +81,26 @@ const splitStatementsWithLiteralsMasked = (sql: string) => {
   const statements: string[] = []
   let current = ''
   let index = 0
+  let escapeStringEnd: number | undefined
   while (index < sql.length) {
     const char = sql[index]
     if (sql.startsWith('--', index)) {
-      const lineEnd = sql.indexOf('\n', index)
-      index = lineEnd === -1 ? sql.length : lineEnd
+      index = findLineCommentEnd(sql, index)
       current += ' '
     } else if (sql.startsWith('/*', index)) {
       index = findBlockCommentEnd(sql, index)
       current += ' '
-    } else if (char === "'" || char === '"') {
-      index = findQuotedSpanEnd(sql, index, char === "'" && isEscapeStringPrefix(sql, index))
-      current += char + char
+    } else if (char === "'") {
+      const continuesEscapeString =
+        escapeStringEnd !== undefined &&
+        NEWLINE_ONLY_WHITESPACE_REGEX.test(sql.slice(escapeStringEnd, index))
+      const allowsBackslashEscapes = continuesEscapeString || isEscapeStringPrefix(sql, index)
+      index = findQuotedSpanEnd(sql, index, allowsBackslashEscapes)
+      escapeStringEnd = allowsBackslashEscapes ? index : undefined
+      current += "''"
+    } else if (char === '"') {
+      index = findQuotedSpanEnd(sql, index, false)
+      current += '""'
     } else if (char === '$' && findDollarQuotedSpanEnd(sql, index) !== undefined) {
       index = findDollarQuotedSpanEnd(sql, index) as number
       current += '$$'
@@ -100,6 +119,7 @@ const splitStatementsWithLiteralsMasked = (sql: string) => {
 
 const isMutatingStatement = (statement: string) =>
   MUTATING_STATEMENT_REGEX.test(statement) ||
+  SELECT_INTO_REGEX.test(statement) ||
   (EXECUTING_WRAPPER_REGEX.test(statement) && DATA_MODIFYING_KEYWORD_REGEX.test(statement))
 
 export type QueryCellSummary = { id: string; title: string }

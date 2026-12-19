@@ -60,6 +60,14 @@ describe('isMutatingSql', () => {
     'explain (analyze true) delete from orders',
     'explain (buffers, analyze) update orders set status = 1',
     "select 'x;y'; delete from orders",
+    'explain(analyze) delete from orders',
+    'select 1 as é$$; delete from orders',
+    'with t as (select $é$--$é$) delete from orders',
+    'select 1; -- comment\rdelete from orders',
+    "select E'a'\n'\\'';\ndelete from orders",
+    'select * into new_orders from orders',
+    'with recent as (select 1) select * into recent_orders from recent',
+    'refresh materialized view order_totals',
   ])('returns true for a statement that writes data: %s', (sql) => {
     expect(isMutatingSql(sql)).toBe(true)
   })
@@ -80,6 +88,8 @@ describe('isMutatingSql', () => {
     'explain (analyze false) delete from orders',
     'explain (analyze off, buffers) update orders set status = 1',
     'select $1::int',
+    'explain(analyze false) delete from orders',
+    'copy orders to stdout',
   ])('returns false for a read-only statement: %s', (sql) => {
     expect(isMutatingSql(sql)).toBe(false)
   })
