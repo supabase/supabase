@@ -103,10 +103,16 @@ export const CliLoginScreen = ({
   const user = useUser()
   const track = useTrack()
   const [status, setStatus] = useState<CliLoginStatus>({ _tag: 'loading' })
-  const pendingRequestRef = useRef<{ sessionId: string } | undefined>(undefined)
+  const pendingRequestRef = useRef<{ sessionId: string; accountName?: string } | undefined>(
+    undefined
+  )
   const autoAuthorizedSessionIdsRef = useRef(new Set<string>())
   const navigateRef = useLatest(navigate)
-  const [createdCode, setCreatedCode] = useState<{ deviceCode: string; sessionId: string }>()
+  const [createdCode, setCreatedCode] = useState<{
+    deviceCode: string
+    sessionId: string
+    accountName?: string
+  }>()
   // The cached profile can outlive an account switch in another tab; the request uses the live session.
   const isProfileForSession = Boolean(user?.id) && profile?.gotrue_id === user?.id
   const displayName = isProfileForSession
@@ -141,6 +147,10 @@ export const CliLoginScreen = ({
       return
     }
 
+    // A request already sent owns the status until it settles, or until the page moves to another session.
+    const pendingSessionId = pendingRequestRef.current?.sessionId
+    if (pendingSessionId && (!sessionId || pendingSessionId === sessionId)) return
+
     const missingParameters = [
       !sessionId ? 'session_id' : undefined,
       !publicKey ? 'public_key' : undefined,
@@ -152,8 +162,6 @@ export const CliLoginScreen = ({
       return
     }
 
-    // A request already sent for this session owns the status until it settles.
-    if (pendingRequestRef.current?.sessionId === sessionId) return
     pendingRequestRef.current = undefined
     setStatus({ _tag: 'authorize' })
   }, [deviceCode, isLoggedIn, publicKey, sessionId])
@@ -170,7 +178,7 @@ export const CliLoginScreen = ({
     if (!sessionId || !publicKey) return
     // A second click lands before the disabled button re-renders.
     if (pendingRequestRef.current) return
-    const request = { sessionId }
+    const request = { sessionId, accountName: displayName }
     pendingRequestRef.current = request
     setStatus({ _tag: 'authorizing' })
 
@@ -185,7 +193,11 @@ export const CliLoginScreen = ({
           ...getLoginSessionProperties(request.sessionId),
         })
         const code = nonce.substring(0, 8)
-        setCreatedCode({ deviceCode: code, sessionId: request.sessionId })
+        setCreatedCode({
+          deviceCode: code,
+          sessionId: request.sessionId,
+          accountName: request.accountName,
+        })
         navigateRef.current(`/cli/login?device_code=${code}`)
       } else {
         setStatus({ _tag: 'error', message: 'The CLI sign-in session did not return a code.' })
@@ -197,7 +209,7 @@ export const CliLoginScreen = ({
     }
   }
 
-  // Params can drop out and come back mid-request, which clears pendingRequestRef; one automatic request per session per mount.
+  // Moving to another session and back clears pendingRequestRef; one automatic request per session per mount.
   const authorizeForRollout = useEffectEvent(() => {
     if (!sessionId || autoAuthorizedSessionIdsRef.current.has(sessionId)) return
     autoAuthorizedSessionIdsRef.current.add(sessionId)
@@ -294,8 +306,8 @@ export const CliLoginScreen = ({
 
           {createdCode?.deviceCode === status.deviceCode && (
             <p className="rounded-md border border-muted bg-surface-75 px-3 py-2.5 text-center text-xs text-foreground-lighter">
-              {displayName
-                ? `Token created for ${displayName}\u00a0· every organization\u00a0· never expires`
+              {createdCode.accountName
+                ? `Token created for ${createdCode.accountName}\u00a0· every organization\u00a0· never expires`
                 : 'Token created\u00a0· every organization\u00a0· never expires'}
             </p>
           )}

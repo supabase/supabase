@@ -184,7 +184,7 @@ describe('CliLoginScreen', () => {
         />
       )
 
-      expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
       expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
     })
 
@@ -331,14 +331,20 @@ describe('CliLoginScreen', () => {
     expect(screen.getByRole('button', { name: 'Authorize' })).toBeDisabled()
   })
 
-  test('returns to Authorize when params drop out and come back mid-request', async () => {
-    createCliLoginSessionMock.mockImplementation(() => new Promise(() => {}))
+  test('keeps the request when params drop out and come back mid-request', async () => {
+    let resolveSession: (value: { nonce: string }) => void = () => {}
+    createCliLoginSessionMock.mockImplementation(
+      () =>
+        new Promise<{ nonce: string }>((resolve) => {
+          resolveSession = resolve
+        })
+    )
     const { navigate, rerender } = renderScreen()
     clickAuthorize()
     expect(await screen.findByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
 
     rerender(<CliLoginScreen isLoggedIn sessionId="session-test" navigate={navigate} />)
-    expect(screen.getByText('Missing sign-in parameters')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
 
     rerender(
       <CliLoginScreen
@@ -348,7 +354,14 @@ describe('CliLoginScreen', () => {
         navigate={navigate}
       />
     )
-    expect(await screen.findByRole('button', { name: 'Authorize' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Authorize' })).not.toBeInTheDocument()
+
+    resolveSession({ nonce: 'ABCDEFGH12345678' })
+    await waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/cli/login?device_code=ABCDEFGH')
+    })
+    expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
   })
 
   test('drops a late failure after the page moves to a different code', async () => {
@@ -437,6 +450,18 @@ describe('CliLoginScreen', () => {
     clickAuthorize()
     await waitFor(() => expect(navigate).toHaveBeenCalled())
 
+    rerender(<CliLoginScreen isLoggedIn deviceCode="ABCDEFGH" navigate={navigate} />)
+
+    expect(screen.getByText(/Token created for test@example.com/)).toBeInTheDocument()
+  })
+
+  test('keeps naming the account that authorized after the session changes account', async () => {
+    createCliLoginSessionMock.mockResolvedValue({ nonce: 'ABCDEFGH12345678' })
+    const { navigate, rerender } = renderScreen()
+    clickAuthorize()
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+
+    mockUser.current = { id: 'gotrue-other' }
     rerender(<CliLoginScreen isLoggedIn deviceCode="ABCDEFGH" navigate={navigate} />)
 
     expect(screen.getByText(/Token created for test@example.com/)).toBeInTheDocument()

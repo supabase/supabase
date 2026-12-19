@@ -92,6 +92,23 @@ describe('FeatureFlagProvider hasFlagsForSignedInUser', () => {
   })
 })
 
+describe('FeatureFlagProvider configcatEvaluated', () => {
+  it('keeps the ConfigCat value when an override cookie changes the flag', async () => {
+    document.cookie = `vercel-flag-overrides=${encodeURIComponent(JSON.stringify({ someFlag: false }))}`
+    try {
+      renderProvider(createMockAuthContext(), async () => [
+        { settingKey: 'someFlag', settingValue: true },
+      ])
+      await flagsLoaded()
+
+      expect(flags.configcat.someFlag).toBe(false)
+      expect(flags.configcatEvaluated?.someFlag).toBe(true)
+    } finally {
+      document.cookie = 'vercel-flag-overrides=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+    }
+  })
+})
+
 describe('FeatureFlagProvider PostHog flags for a user with MFA enabled', () => {
   it('loads the flags refused to the pre-MFA token once the challenge is verified', async () => {
     const onAuthStateChange = vi.spyOn(gotrueClient, 'onAuthStateChange')
