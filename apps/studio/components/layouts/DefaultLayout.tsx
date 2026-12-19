@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router'
-import { LOCAL_STORAGE_KEYS, useBreakpoint, useFlag, useParams } from 'common'
+import { LOCAL_STORAGE_KEYS, useBreakpoint, useFlag } from 'common'
 import { PropsWithChildren, useEffect, useState } from 'react'
 import { ResizablePanel, ResizablePanelGroup, SidebarProvider, usePanelRef } from 'ui'
 import { SkipToContent } from 'ui-patterns/SkipToContent'
@@ -19,6 +19,7 @@ import { AppBannerWrapper } from '@/components/interfaces/App/AppBannerWrapper'
 import { GitHubConfigDriftBanner } from '@/components/interfaces/App/GitHubConfigDriftBanner'
 import { OnboardingSurveyFollowUpCard } from '@/components/interfaces/OnboardingSurvey/OnboardingSurveyFollowUpCard'
 import { DEFAULT_SIDEBAR_BEHAVIOR, Sidebar } from '@/components/interfaces/Sidebar'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
 import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
 import { useCheckLatestDeploy } from '@/hooks/use-check-latest-deploy'
@@ -49,7 +50,7 @@ export const DefaultLayout = ({
 }: PropsWithChildren<DefaultLayoutProps>) => {
   useCheckLatestDeploy()
 
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef()
   const pathname = useLocation({ select: (location) => location.pathname })
   const panelRef = usePanelRef()
   const isMobile = useBreakpoint('md')

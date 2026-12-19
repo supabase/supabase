@@ -1,5 +1,3 @@
-import { useParams } from 'common'
-
 import { useIsColumnLevelPrivilegesEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { useIsPipelinesEnabled } from '@/components/interfaces/Database/Replication/useIsPipelinesEnabled'
 import type {
@@ -7,13 +5,14 @@ import type {
   ProductMenuGroupItem,
 } from '@/components/ui/ProductMenu/ProductMenu.types'
 import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 
 export const useGenerateDatabaseMenu = (): ProductMenuGroup[] => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const { databaseReplication: showPipelines, databaseRoles: showRoles } = useIsFeatureEnabled([

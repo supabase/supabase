@@ -1,10 +1,3 @@
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router'
 import { screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProjectDropdown } from './ProjectDropdown'
 import type { OrganizationProjectSelector } from '@/components/ui/OrganizationProjectSelector'
 import { MANAGED_BY } from '@/lib/constants/infrastructure'
-import { createMockOrganization, render } from '@/tests/helpers'
+import { createMockOrganization } from '@/tests/helpers'
+import { customRender } from '@/tests/lib/custom-render'
 
 type OrganizationProjectSelectorProps = ComponentProps<typeof OrganizationProjectSelector>
 
@@ -23,14 +17,6 @@ const { mockSelectedOrganization, mockSelectedProject, mockSelectorProject, mock
     mockSelectorProject: vi.fn(),
     mockSelectorProps: vi.fn(),
   }))
-
-vi.mock('common', async (importOriginal) => {
-  const original = (await importOriginal()) as typeof import('common')
-  return {
-    ...original,
-    useParams: () => ({ ref: 'proj_1' }),
-  }
-})
 
 vi.mock('@/lib/constants', async (importOriginal) => {
   const original = (await importOriginal()) as typeof import('@/lib/constants')
@@ -115,7 +101,7 @@ describe('ProjectDropdown', () => {
       })
     )
 
-    render(<ProjectDropdown />)
+    customRender(<ProjectDropdown />, { initialUrl: '/project/proj_1' })
 
     expect(screen.getAllByTestId('partner-icon')).toHaveLength(2)
   })
@@ -143,7 +129,7 @@ describe('ProjectDropdown', () => {
       integration_source: null,
     })
 
-    render(<ProjectDropdown />)
+    customRender(<ProjectDropdown />, { initialUrl: '/project/proj_1' })
 
     expect(screen.queryAllByTestId('partner-icon')).toHaveLength(0)
   })
@@ -170,7 +156,7 @@ describe('ProjectDropdown', () => {
       integration_source: null,
     })
 
-    render(<ProjectDropdown />)
+    customRender(<ProjectDropdown />, { initialUrl: '/project/proj_1' })
 
     expect(screen.getAllByTestId('partner-icon')).toHaveLength(1)
     expect(screen.getByTestId('partner-icon')).toHaveAttribute(
@@ -179,20 +165,11 @@ describe('ProjectDropdown', () => {
     )
   })
 
-  it('provides project command items with links that preserve the current route', async () => {
-    const rootRoute = createRootRoute()
-    const settingsRoute = createRoute({
-      getParentRoute: () => rootRoute,
-      path: '/project/$ref/settings',
-      component: () => <ProjectDropdown />,
+  it('provides project command items with links that preserve the current route', () => {
+    customRender(<ProjectDropdown />, {
+      initialUrl: '/project/proj_1/settings',
+      routeId: '/project/$ref/settings',
     })
-    const router = createRouter({
-      routeTree: rootRoute.addChildren([settingsRoute]),
-      history: createMemoryHistory({ initialEntries: ['/project/proj_1/settings'] }),
-    })
-    await router.load()
-
-    render(<RouterProvider router={router} />)
 
     const selectorProps = mockSelectorProps.mock.lastCall?.[0]
     expect(selectorProps.getItemHref({ ref: 'proj_2' })).toBe('/project/proj_2/settings')

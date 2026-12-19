@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { ExternalLinkIcon } from 'lucide-react'
 import { Admonition } from 'ui-patterns/Admonition'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
@@ -6,12 +5,13 @@ import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 import { DownloadBackupsSection } from './DownloadBackupsSection'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { useProjectPauseStatusQuery } from '@/data/projects/project-pause-status-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, PROJECT_STATUS } from '@/lib/constants'
 import { formatRestoreWindow } from '@/lib/helpers'
 
 export const PauseDisabledState = () => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
 
   const { data: pauseStatus } = useProjectPauseStatusQuery(

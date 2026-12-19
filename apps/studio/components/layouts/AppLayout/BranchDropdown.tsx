@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'common'
 import { useState } from 'react'
 import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
 
@@ -13,6 +12,7 @@ import { BranchDropdownCommandContent } from './BranchDropdownCommandContent'
 import { useEmbeddedCloseHandler } from './useEmbeddedCloseHandler'
 import { branchesQueryOptions } from '@/data/branches/branches-query'
 import type { Branch } from '@/data/branches/branches-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { useGrant } from '@/lib/grants'
 import { useAppStateSnapshot } from '@/state/app-state'
@@ -28,7 +28,7 @@ export const BranchDropdown = ({
   className,
   onClose,
 }: BranchDropdownProps = {}) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const snap = useAppStateSnapshot()
   const { data: projectDetails } = useSelectedProjectQuery()
 
@@ -64,7 +64,7 @@ export const BranchDropdown = ({
   const defaultMainBranch = {
     id: 'main',
     name: 'main',
-    project_ref: projectRef ?? ref ?? '',
+    project_ref: projectRef,
     is_default: true,
   } as unknown as Branch
 

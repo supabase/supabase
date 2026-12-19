@@ -1,4 +1,4 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import {
   BookOpenIcon,
   CheckIcon,
@@ -43,6 +43,7 @@ import {
   toOtelFieldSchemas,
 } from '@/components/interfaces/Settings/Logs/Logs.fieldReference'
 import { useOtelLogKeysQuery } from '@/data/logs/otel-log-keys-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { DOCS_URL } from '@/lib/constants'
 
 export interface LogsExplorerHeaderProps {
@@ -57,7 +58,7 @@ const LogsExplorerHeader = ({ subtitle }: LogsExplorerHeaderProps) => {
   const [selectedRef, setSelectedRef] = useState(schemas[0]?.reference)
   const selectedSchema = schemas.find((s) => s.reference === selectedRef) ?? schemas[0]
 
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: discoveredKeys, isPending: isLoadingKeys } = useOtelLogKeysQuery(
     { projectRef, source: selectedRef },
     { enabled: useOtel && showReference }

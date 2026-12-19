@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { useDebounce } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { CheckIcon, Loader2Icon } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -37,6 +36,7 @@ import { useGitHubAuthorizationQuery } from '@/data/integrations/github-authoriz
 import { useCheckGithubBranchValidity } from '@/data/integrations/github-branch-check-query'
 import { useGitHubConnectionsQuery } from '@/data/integrations/github-connections-query'
 import { useBranchGrant } from '@/hooks/branches/useBranchGrant'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { BASE_PATH } from '@/lib/constants'
@@ -49,7 +49,7 @@ interface EditBranchModalProps {
 }
 
 export const EditBranchModal = ({ branch, visible, onClose }: EditBranchModalProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: projectDetails } = useSelectedProjectQuery()
   const { data: selectedOrg } = useSelectedOrganizationQuery()
 

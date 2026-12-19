@@ -1,8 +1,9 @@
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 import { ArrowUpRightIcon } from 'lucide-react'
 import { createElement } from 'react'
 
 import type { ProductMenuGroup } from '@/components/ui/ProductMenu/ProductMenu.types'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { IS_PLATFORM } from '@/lib/constants'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
@@ -209,7 +210,7 @@ export function generateAuthMenu(options: GenerateAuthMenuOptions): ProductMenuG
 }
 
 export const useGenerateAuthMenu = (): ProductMenuGroup[] => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const showOverview = useFlag('authOverviewPage')
   const enablePasskeyAuth = useFlag('enablePasskeyAuth')
 

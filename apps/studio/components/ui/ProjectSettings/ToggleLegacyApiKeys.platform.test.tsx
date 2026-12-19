@@ -20,7 +20,7 @@ vi.mock('@/lib/telemetry/track', () => ({ useTrack: () => mockTrack }))
 
 vi.mock('common', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('common')
-  return { ...actual, useIsLoggedIn: () => true, useParams: () => ({ ref: 'default' }) }
+  return { ...actual, useIsLoggedIn: () => true }
 })
 
 function permissionsWithout(...excluded: string[]): PermissionsV2Response {
@@ -62,7 +62,11 @@ describe('ToggleLegacyApiKeysPanel grants', () => {
     mockProjectGrantContext({ ref: 'default' })
     mockLegacyEndpoints()
 
-    render(<ToggleLegacyApiKeysPanel />, { profileContext: createMockProfileContext() })
+    render(<ToggleLegacyApiKeysPanel />, {
+      initialUrl: '/project/default',
+      routeId: '/project/$ref/',
+      profileContext: createMockProfileContext(),
+    })
 
     expect(await screen.findByRole('button', { name: 'Disable JWT-based API keys' })).toBeEnabled()
   })
@@ -76,7 +80,11 @@ describe('ToggleLegacyApiKeysPanel grants', () => {
       response: { enabled: false },
     })
 
-    render(<ToggleLegacyApiKeysPanel />, { profileContext: createMockProfileContext() })
+    render(<ToggleLegacyApiKeysPanel />, {
+      initialUrl: '/project/default',
+      routeId: '/project/$ref/',
+      profileContext: createMockProfileContext(),
+    })
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disable JWT-based API keys' }))
     expect(mockTrack).not.toHaveBeenCalled()
@@ -99,7 +107,11 @@ describe('ToggleLegacyApiKeysPanel grants', () => {
     mockProjectGrantContext({ ref: 'default', permissions: NO_PERMISSIONS })
     mockLegacyEndpoints(requests)
 
-    render(<ToggleLegacyApiKeysPanel />, { profileContext: createMockProfileContext() })
+    render(<ToggleLegacyApiKeysPanel />, {
+      initialUrl: '/project/default',
+      routeId: '/project/$ref/',
+      profileContext: createMockProfileContext(),
+    })
 
     expect(await screen.findByText(/need additional permissions to view/)).toBeVisible()
     expect(requests).not.toHaveBeenCalled()
@@ -112,7 +124,11 @@ describe('ToggleLegacyApiKeysPanel grants', () => {
     })
     mockLegacyEndpoints()
 
-    render(<ToggleLegacyApiKeysPanel />, { profileContext: createMockProfileContext() })
+    render(<ToggleLegacyApiKeysPanel />, {
+      initialUrl: '/project/default',
+      routeId: '/project/$ref/',
+      profileContext: createMockProfileContext(),
+    })
 
     expect(
       await screen.findByRole('button', { name: 'Disable JWT-based API keys' })
@@ -126,7 +142,11 @@ describe('ToggleLegacyApiKeysPanel grants', () => {
     })
     mockLegacyEndpoints()
 
-    render(<ToggleLegacyApiKeysPanel />, { profileContext: createMockProfileContext() })
+    render(<ToggleLegacyApiKeysPanel />, {
+      initialUrl: '/project/default',
+      routeId: '/project/$ref/',
+      profileContext: createMockProfileContext(),
+    })
 
     expect(await screen.findByRole('button', { name: 'Disable JWT-based API keys' })).toBeEnabled()
   })
@@ -136,7 +156,11 @@ describe('ToggleLegacyApiKeysPanel grants', () => {
     mockLegacyEndpoints()
     mockPermissionsError()
 
-    render(<ToggleLegacyApiKeysPanel />, { profileContext: createMockProfileContext() })
+    render(<ToggleLegacyApiKeysPanel />, {
+      initialUrl: '/project/default',
+      routeId: '/project/$ref/',
+      profileContext: createMockProfileContext(),
+    })
 
     expect(await screen.findByText(/Failed to check legacy API keys permissions/)).toBeVisible()
   })

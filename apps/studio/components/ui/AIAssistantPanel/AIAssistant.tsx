@@ -1,6 +1,5 @@
 import type { UIMessage as MessageType } from '@ai-sdk/react'
-import { getRouteApi, useLocation, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common/hooks'
+import { getRouteApi, useLocation, useNavigate, useParams } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
 import { toast } from 'sonner'
 
@@ -13,6 +12,7 @@ import {
   consumeAssistantHandoff,
 } from '@/components/interfaces/Support/SupportAssistant.utils'
 import { SIDEBAR_KEYS } from '@/components/layouts/ProjectLayout/LayoutSidebar/LayoutSidebarProvider'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import type { SearchRecord } from '@/lib/router-search-params'
 import { useTrack } from '@/lib/telemetry/track'
@@ -44,7 +44,8 @@ export const AIAssistant = ({ className }: AIAssistantProps) => {
   const handoffToken = useLocation({
     select: (location) => (location.search as SearchRecord)[ASSISTANT_HANDOFF_QUERY_PARAM],
   })
-  const { id: entityId, ref: routeRef } = useParams()
+  const entityId = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
+  const routeRef = useProjectRef()
   const sourceParam = rootRouteApi.useSearch({ select: (s) => s.source })
   const snap = useAiAssistantStateSnapshot()
   const state = useAiAssistantState()

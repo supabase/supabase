@@ -1,4 +1,3 @@
-import { useParams } from 'common'
 import { Table2Icon } from 'lucide-react'
 import type { CommandOptions } from 'ui-patterns/CommandMenu'
 import { useRegisterCommands } from 'ui-patterns/CommandMenu'
@@ -31,10 +30,7 @@ export function useProjectLevelTableEditorCommands(options?: CommandOptions) {
   )
 }
 
-export function useTableEditorGotoCommands(options?: CommandOptions) {
-  let { ref } = useParams()
-  ref ||= '_'
-
+export function useTableEditorGotoCommands(ref: string, options?: CommandOptions) {
   useRegisterCommands(
     COMMAND_MENU_SECTIONS.TABLE,
     [

@@ -1,6 +1,6 @@
-import { useParams } from 'common'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'ui'
 
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 import { setMemoryCommitmentPreview, useMemoryCommitmentPreview } from '@/state/metrics-preview'
 
 const env = process.env.NEXT_PUBLIC_ENVIRONMENT
@@ -13,7 +13,7 @@ const OPTIONS = [
 ] as const
 
 export const MetricsTab = () => {
-  const { ref } = useParams()
+  const ref = useOptionalProjectRef()
   const preview = useMemoryCommitmentPreview(ref)
   if (!IS_ENABLED) return null
 

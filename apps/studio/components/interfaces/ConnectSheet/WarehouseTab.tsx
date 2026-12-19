@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
@@ -13,6 +12,7 @@ import { WarehouseConnectionCard } from '../Integrations/Warehouse/WarehouseConn
 import { AlertError } from '@/components/ui/AlertError'
 import { checkLocalPipelinesNotSetUp } from '@/data/replication/utils'
 import { useWarehouseSetupStatusQuery } from '@/data/warehouse/warehouse-setup-status-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 
 const getNotProvisionedContent = (setupStatus?: WarehouseSetupStatus) => {
   if (isWarehouseSettingUp(setupStatus)) {
@@ -46,7 +46,7 @@ const getNotProvisionedContent = (setupStatus?: WarehouseSetupStatus) => {
  * replicate, and disabling it all live on the Warehouse integration instead.
  */
 export const WarehouseTab = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data, isPending, isFetching, isError, error, refetch } = useWarehouseSetupStatusQuery({
     projectRef,
   })
@@ -92,7 +92,7 @@ export const WarehouseTab = () => {
           <Button key="open-warehouse" asChild variant="default">
             <Link
               to="/project/$ref/integrations/$id/$pageId"
-              params={{ ref: projectRef ?? '_', id: 'warehouse', pageId: 'overview' }}
+              params={{ ref: projectRef, id: 'warehouse', pageId: 'overview' }}
             >
               {action}
             </Link>
@@ -114,7 +114,7 @@ export const WarehouseTab = () => {
                 <Button key="view-progress" asChild variant="default">
                   <Link
                     to="/project/$ref/integrations/$id/$pageId"
-                    params={{ ref: projectRef ?? '_', id: 'warehouse', pageId: 'overview' }}
+                    params={{ ref: projectRef, id: 'warehouse', pageId: 'overview' }}
                   >
                     View progress
                   </Link>
@@ -128,7 +128,7 @@ export const WarehouseTab = () => {
           <Button asChild variant="default" size="tiny">
             <Link
               to="/project/$ref/integrations/$id/$pageId"
-              params={{ ref: projectRef ?? '_', id: 'warehouse', pageId: 'overview' }}
+              params={{ ref: projectRef, id: 'warehouse', pageId: 'overview' }}
             >
               Manage Warehouse
             </Link>

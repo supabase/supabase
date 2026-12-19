@@ -1,3 +1,4 @@
+import { useSearch } from '@tanstack/react-router'
 import { useFlag, useIsLoggedIn } from 'common'
 
 import { useStorageGotoCommands } from '../interfaces/Storage/Storage.Commands'
@@ -12,28 +13,39 @@ import { useIssuesGoToCommands } from './IssuesLayout/Issues.Commands'
 import { useLogsGotoCommands } from './LogsLayout/Logs.Commands'
 import { useProjectSettingsGotoCommands } from './ProjectSettingsLayout/ProjectSettings.Commands'
 import { useReportsGotoCommands } from './ReportsLayout/Reports.Commands'
-import { useSqlEditorGotoCommands } from './SQLEditorLayout/SqlEditor.Commands'
+import { useSnippetCommands, useSqlEditorGotoCommands } from './SQLEditorLayout/SqlEditor.Commands'
 import { useTableEditorGotoCommands } from './TableEditorLayout/TableEditor.Commands'
+import { parseSecretsParams } from '@/components/interfaces/MCP/Secrets/McpSecrets.params'
 import { useApiDocsGotoCommands } from '@/components/interfaces/ProjectAPIDocs/ProjectAPIDocs.Commands'
+import { useOptionalProjectRef } from '@/hooks/misc/routeParams'
 
 export function useLayoutNavCommands() {
+  const pathRef = useOptionalProjectRef()
+  const secretsRef = useSearch({
+    from: '/mcp/secrets',
+    shouldThrow: false,
+    select: ({ ref }) => parseSecretsParams({ ref }).ref,
+  })
+  const projectRef = pathRef ?? secretsRef
+  const ref = projectRef || '_'
   const isLoggedIn = useIsLoggedIn()
   const isIssuesInboxEnabled = useFlag('issuesInbox')
   const computeEnabled = useFlag('compute')
 
-  useTableEditorGotoCommands({ enabled: isLoggedIn })
-  useSqlEditorGotoCommands({ enabled: isLoggedIn })
-  useDatabaseGotoCommands({ enabled: isLoggedIn })
-  useAuthGotoCommands({ enabled: isLoggedIn })
-  useAdvisorsGoToCommands({ enabled: isLoggedIn && !isIssuesInboxEnabled })
-  useIssuesGoToCommands({ enabled: isLoggedIn && isIssuesInboxEnabled })
-  useStorageGotoCommands({ enabled: isLoggedIn })
-  useFunctionsGotoCommands({ enabled: isLoggedIn })
-  useComputeGotoCommands({ enabled: isLoggedIn && computeEnabled })
-  useLogsGotoCommands({ enabled: isLoggedIn })
-  useReportsGotoCommands({ enabled: isLoggedIn })
-  useApiDocsGotoCommands({ enabled: isLoggedIn })
-  useProjectSettingsGotoCommands({ enabled: isLoggedIn })
-  useIntegrationsGotoCommands({ enabled: isLoggedIn })
+  useSnippetCommands(projectRef)
+  useTableEditorGotoCommands(ref, { enabled: isLoggedIn })
+  useSqlEditorGotoCommands(ref, { enabled: isLoggedIn })
+  useDatabaseGotoCommands(ref, { enabled: isLoggedIn })
+  useAuthGotoCommands(ref, { enabled: isLoggedIn })
+  useAdvisorsGoToCommands(ref, { enabled: isLoggedIn && !isIssuesInboxEnabled })
+  useIssuesGoToCommands(ref, { enabled: isLoggedIn && isIssuesInboxEnabled })
+  useStorageGotoCommands(ref, { enabled: isLoggedIn })
+  useFunctionsGotoCommands(ref, { enabled: isLoggedIn })
+  useComputeGotoCommands(ref, { enabled: isLoggedIn && computeEnabled })
+  useLogsGotoCommands(ref, { enabled: isLoggedIn })
+  useReportsGotoCommands(ref, { enabled: isLoggedIn })
+  useApiDocsGotoCommands(ref, { enabled: isLoggedIn })
+  useProjectSettingsGotoCommands(ref, { enabled: isLoggedIn, isProjectRoute: !!pathRef })
+  useIntegrationsGotoCommands(ref, { enabled: isLoggedIn })
   useBillingGotoCommands({ enabled: isLoggedIn })
 }

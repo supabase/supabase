@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { partition } from 'lodash'
 import {
   ClockIcon,
@@ -41,6 +40,7 @@ import { useBranchUpdateMutation } from '@/data/branches/branch-update-mutation'
 import type { Branch } from '@/data/branches/branches-query'
 import { branchKeys } from '@/data/branches/keys'
 import { useBranchGrant } from '@/hooks/branches/useBranchGrant'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { IS_PLATFORM } from '@/lib/constants'
@@ -76,7 +76,7 @@ export const Overview = ({
     aliveBranches,
     (branch) => branch.persistent
   )
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: selectedOrg } = useSelectedOrganizationQuery()
 
   const { hasAccess: hasAccessToPersistentBranching, isLoading: isLoadingEntitlement } =
@@ -106,7 +106,7 @@ export const Overview = ({
           <div className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-surface-100">
             <Link
               to="/project/$ref"
-              params={{ ref: projectRef ?? '_' }}
+              params={{ ref: projectRef }}
               className="text-foreground block w-full"
             >
               <div className="flex items-center gap-x-3">

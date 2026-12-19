@@ -1,7 +1,6 @@
 import type { PGColumn } from '@supabase/pg-meta'
 import { useNavigate } from '@tanstack/react-router'
 import { useDebounce, useIntersectionObserver } from '@uidotdev/usehooks'
-import { useParams } from 'common'
 import { AlertTriangleIcon, CodeIcon, Loader2Icon, Table2Icon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cn, CommandGroup, CommandItem, CommandList } from 'ui'
@@ -27,6 +26,7 @@ import { COMMAND_MENU_SECTIONS } from '@/components/interfaces/App/CommandMenu/C
 import { orderCommandSectionsByPriority } from '@/components/interfaces/App/CommandMenu/ordering'
 import { type SnippetWithContent } from '@/data/content/sql-folders-query'
 import { useSqlSnippetsQuery } from '@/data/content/sql-snippets-query'
+import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import {
   useInfiniteTablesQuery,
   usePrefetchTables,
@@ -38,10 +38,7 @@ import {
 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 
-export function useSqlEditorGotoCommands(options?: CommandOptions) {
-  let { ref } = useParams()
-  ref ||= '_'
-
+export function useSqlEditorGotoCommands(ref: string, options?: CommandOptions) {
   useRegisterCommands(
     COMMAND_MENU_SECTIONS.NAVIGATE,
     [
@@ -58,17 +55,17 @@ export function useSqlEditorGotoCommands(options?: CommandOptions) {
 
 const SNIPPET_PAGE_NAME = 'Snippets'
 
-export function useSnippetCommands() {
-  const { data: project } = useSelectedProjectQuery()
+export function useSnippetCommands(ref: string | undefined) {
+  const { data: project } = useProjectDetailQuery({ ref })
   const setPage = useSetPage()
 
   useRegisterPage(
     SNIPPET_PAGE_NAME,
     {
       type: PageType.Component,
-      component: () => <RunSnippetPage />,
+      component: () => (project ? <RunSnippetPage projectRef={project.ref} /> : null),
     },
-    { enabled: !!project }
+    { enabled: !!project, deps: [project?.ref] }
   )
 
   useRegisterCommands(
@@ -89,15 +86,14 @@ export function useSnippetCommands() {
   )
 }
 
-function RunSnippetPage() {
-  const { ref } = useParams()
+function RunSnippetPage({ projectRef }: { projectRef: string }) {
   const {
     data: snippetPages,
     isPending: isLoading,
     isError,
     isSuccess,
   } = useSqlSnippetsQuery({
-    projectRef: ref,
+    projectRef,
   })
 
   const snippets = snippetPages?.pages.flatMap((page) => page.contents)
@@ -121,10 +117,14 @@ function RunSnippetPage() {
       {isLoading && <LoadingState />}
       {isError && <ErrorState />}
       {isSuccess && (!snippets || snippets.length === 0) && (
-        <EmptyState projectRef={ref} canCreateNew={canCreateSQLSnippet} />
+        <EmptyState projectRef={projectRef} canCreateNew={canCreateSQLSnippet} />
       )}
       {isSuccess && !!snippets && snippets.length > 0 && (
-        <SnippetSelector projectRef={ref} canCreateNew={canCreateSQLSnippet} snippets={snippets} />
+        <SnippetSelector
+          projectRef={projectRef}
+          canCreateNew={canCreateSQLSnippet}
+          snippets={snippets}
+        />
       )}
     </CommandWrapper>
   )
@@ -152,13 +152,7 @@ function ErrorState() {
   )
 }
 
-function EmptyState({
-  projectRef,
-  canCreateNew,
-}: {
-  projectRef: string | undefined
-  canCreateNew: boolean
-}) {
+function EmptyState({ projectRef, canCreateNew }: { projectRef: string; canCreateNew: boolean }) {
   const navigate = useNavigate()
 
   return (
@@ -172,7 +166,7 @@ function EmptyState({
             onSelect={() =>
               void navigate({
                 to: '/project/$ref/sql/$id',
-                params: { ref: projectRef ?? '_', id: 'new' },
+                params: { ref: projectRef, id: 'new' },
               })
             }
           >
@@ -189,7 +183,7 @@ function SnippetSelector({
   snippets,
   canCreateNew,
 }: {
-  projectRef: string | undefined
+  projectRef: string
   snippets: Array<SnippetWithContent> | undefined
   canCreateNew: boolean
 }) {
@@ -218,7 +212,7 @@ function SnippetSelector({
                 onSelect={() =>
                   void navigate({
                     to: '/project/$ref/sql/$id',
-                    params: { ref: projectRef ?? '_', id: snippet.id },
+                    params: { ref: projectRef, id: snippet.id },
                   })
                 }
               >
@@ -237,7 +231,7 @@ function SnippetSelector({
                 onSelect={() =>
                   void navigate({
                     to: '/project/$ref/sql/$id',
-                    params: { ref: projectRef ?? '_', id: 'new' },
+                    params: { ref: projectRef, id: 'new' },
                   })
                 }
                 forceMount={true}

@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { ExplorerNotebookTabCoordinator } from '../ExplorerNotebookTabCoordinator'
 import { createQueryCellSkeleton } from '../utils'
@@ -11,14 +11,6 @@ import type { Notebook } from '@/state/notebooks/types'
 import { createTabId, createTabsState, TabsStateContext } from '@/state/tabs'
 import { customRender } from '@/tests/lib/custom-render'
 import type { Notebooks } from '@/types'
-
-vi.mock('common', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('common')>()
-  return {
-    ...actual,
-    useParams: () => ({ ref: 'default' }),
-  }
-})
 
 const NOTEBOOK_ID = 'notebook-coordinator-test'
 

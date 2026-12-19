@@ -1,5 +1,5 @@
 import { getRouteApi, useLocation } from '@tanstack/react-router'
-import { useFlag, useParams } from 'common'
+import { useFlag } from 'common'
 
 import {
   generateOrganizationSettingsSections,
@@ -7,6 +7,7 @@ import {
 } from './OrganizationSettingsLayout'
 import { useIsPlatformWebhooksEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import { SubMenu } from '@/components/ui/ProductMenu/SubMenu'
+import { useOptionalOrganizationSlug } from '@/hooks/misc/routeParams'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 
 export interface OrganizationSettingsMenuProps {
@@ -17,7 +18,7 @@ const rootRouteApi = getRouteApi('__root__')
 
 export function OrganizationSettingsMenu({ onCloseSheet }: OrganizationSettingsMenuProps) {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { slug } = useParams()
+  const slug = useOptionalOrganizationSlug()
   const orgSlug = rootRouteApi.useSearch({ select: (s) => s.orgSlug })
   const organizationSlug = slug ?? orgSlug ?? ''
 

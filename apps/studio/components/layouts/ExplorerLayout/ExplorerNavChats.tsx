@@ -1,10 +1,10 @@
-import { useLocation } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useLocation, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { ExplorerNavResourceWrapper } from './ExplorerLayout.constants'
 import { ExplorerNavItem } from './ExplorerNavItem'
 import { useExplorerDeleteItem } from './ExplorerProvider'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import type { ChatSession } from '@/state/ai-assistant-state'
 import { useAiAssistantChatList } from '@/state/ai-assistant-state'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
@@ -21,7 +21,8 @@ const getVisibleChats = (chats: ChatSession[], search: string): ChatSession[] =>
 export const ExplorerNavChats = () => {
   const [search, setSearch] = useState('')
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { id, ref } = useParams()
+  const ref = useProjectRef()
+  const id = useParams({ strict: false, shouldThrow: false, select: (p) => p?.id })
   const chatList = useAiAssistantChatList()
   const tabs = useTabsStateSnapshot()
   const { onSelectDelete } = useExplorerDeleteItem()
