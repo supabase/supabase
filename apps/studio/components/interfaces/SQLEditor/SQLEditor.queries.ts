@@ -1543,7 +1543,7 @@ as $$
     is_admin boolean;
   begin
     -- Check if the user is marked as admin in the profiles table
-    select is_admin into is_admin from profiles where user_id = (event->>'user_id')::uuid;
+    select p.is_admin into is_admin from public.profiles as p where p.user_id = (event->>'user_id')::uuid;
 
     -- Proceed only if the user is an admin
     if is_admin then
@@ -1575,7 +1575,12 @@ revoke execute
   on function public.custom_access_token_hook
   from authenticated, anon, public;
 
-grant usage on schema public to supabase_auth_admin;`.trim(),
+grant usage on schema public to supabase_auth_admin;
+
+-- Allow the hook to read the profiles table
+grant select
+  on table public.profiles
+  to supabase_auth_admin;`.trim(),
   },
 
   {
