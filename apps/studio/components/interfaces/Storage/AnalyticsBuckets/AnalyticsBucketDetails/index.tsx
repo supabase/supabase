@@ -1,7 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { uniq } from 'lodash'
-import { parseAsBoolean, useQueryState } from 'nuqs'
 import { useMemo } from 'react'
 import { Button, Card, CardContent } from 'ui'
 import { PageContainer } from 'ui-patterns/PageContainer'
@@ -31,12 +29,16 @@ import {
 import { AlertError } from '@/components/ui/AlertError'
 import { useDatabaseExtensionsQuery } from '@/data/database-extensions/database-extensions-query'
 import { useIcebergNamespacesQuery } from '@/data/storage/iceberg-namespaces-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { navigateToUrl } from '@/lib/navigation'
 
+const { useQueryState } = createQueryHooks('/project/$ref/storage/analytics/buckets/$bucketId')
+
 export const AnalyticBucketDetails = () => {
   const navigate = useNavigate()
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const { state: extensionState } = useIcebergWrapperExtension()
   const {
@@ -46,10 +48,7 @@ export const AnalyticBucketDetails = () => {
     isError: isErrorBucket,
   } = useSelectedAnalyticsBucket()
 
-  const [showDeleteModal, setShowDeleteModal] = useQueryState(
-    'delete',
-    parseAsBoolean.withDefault(false).withOptions({ history: 'push', clearOnDefault: true })
-  )
+  const [showDeleteModal = false, setShowDeleteModal] = useQueryState('delete', { history: 'push' })
   const { icebergWrapper: wrapperInstance, isLoadingWrapperInstance } =
     useAnalyticsBucketAssociatedEntities({
       projectRef,
@@ -176,7 +175,7 @@ export const AnalyticBucketDetails = () => {
                 <Button
                   variant="danger"
                   disabled={!bucket?.name || !isSuccessBucket}
-                  onClick={() => setShowDeleteModal(true)}
+                  onClick={() => void setShowDeleteModal(true)}
                 >
                   Delete bucket
                 </Button>
@@ -189,7 +188,7 @@ export const AnalyticBucketDetails = () => {
       <DeleteAnalyticsBucketModal
         visible={showDeleteModal}
         bucketId={bucket?.name}
-        onClose={() => setShowDeleteModal(false)}
+        onClose={() => void setShowDeleteModal(null)}
         onSuccess={() => void navigateToUrl(navigate, `/project/${projectRef}/storage/analytics`)}
       />
     </>

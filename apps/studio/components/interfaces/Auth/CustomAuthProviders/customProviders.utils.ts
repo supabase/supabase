@@ -1,5 +1,26 @@
 import type { CustomOAuthProvider } from '@supabase/auth-js'
 
+export const CUSTOM_PROVIDERS_SORT_VALUES = [
+  'name:asc',
+  'name:desc',
+  'identifier:asc',
+  'identifier:desc',
+  'provider_type:asc',
+  'provider_type:desc',
+  'created_at:asc',
+  'created_at:desc',
+] as const
+
+export type CustomProvidersSort = (typeof CUSTOM_PROVIDERS_SORT_VALUES)[number]
+export type CustomProvidersSortColumn = CustomProvidersSort extends `${infer Column}:${string}`
+  ? Column
+  : unknown
+export type CustomProvidersSortOrder = CustomProvidersSort extends `${string}:${infer Order}`
+  ? Order
+  : unknown
+
+export const DEFAULT_CUSTOM_PROVIDERS_SORT: CustomProvidersSort = 'name:asc'
+
 /** Next plan to upgrade to for more custom providers: Free → Pro, Pro → Team */
 export function getNextPlanForCustomProviders(planId: string | undefined): 'Pro' | 'Team' | null {
   if (planId === 'free') return 'Pro'

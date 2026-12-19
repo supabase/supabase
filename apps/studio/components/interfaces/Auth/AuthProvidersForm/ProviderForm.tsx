@@ -1,7 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'common'
 import { useTheme } from 'next-themes'
-import { useQueryState } from 'nuqs'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -31,6 +29,8 @@ import { ResourceItem } from '@/components/ui/Resource/ResourceItem'
 import type { components } from '@/data/api'
 import { useAuthConfigUpdateMutation } from '@/data/auth/auth-config-update-mutation'
 import { useProjectApiUrl } from '@/data/config/project-endpoint-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useHasEntitlementAccess } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -41,6 +41,8 @@ interface ProviderFormProps {
   provider: Provider
   isActive: boolean
 }
+
+const { useQueryState } = createQueryHooks('/project/$ref/auth/providers')
 
 const doubleNegativeKeys = ['SMS_AUTOCONFIRM', 'EXTERNAL_EMAIL_MAGIC_LINK_DISABLED']
 
@@ -53,9 +55,10 @@ const isMissingOptionalKey = (config: object, key: string) =>
 
 export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) => {
   const { resolvedTheme } = useTheme()
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const { data: organization } = useSelectedOrganizationQuery()
-  const [urlProvider, setUrlProvider] = useQueryState('provider', { defaultValue: '' })
+  const [providerName, setProvider] = useQueryState('provider')
+  const isProviderInQuery = providerName.toLowerCase() === provider.title.toLowerCase()
 
   const [open, setOpen] = useState(false)
   const { mutate: updateAuthConfig, isPending: isUpdatingConfig } = useAuthConfigUpdateMutation()
@@ -141,11 +144,11 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
     }
 
     updateAuthConfig(
-      { projectRef: projectRef!, config: payload },
+      { projectRef, config: payload },
       {
         onSuccess: (newValues) => {
           setOpen(false)
-          setUrlProvider(null)
+          void setProvider('')
           form.reset(getValuesForProvider(newValues))
           toast.success('Successfully updated settings')
         },
@@ -154,18 +157,17 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
   }
 
   // Handle clicking on a provider in the list
-  const handleProviderClick = () => setUrlProvider(provider.title)
+  const handleProviderClick = () => void setProvider(provider.title)
 
   const handleOpenChange = (isOpen: boolean) => {
     // Remove provider query param from URL when closed
-    if (!isOpen) setUrlProvider(null)
+    if (!isOpen) void setProvider('')
   }
 
   // Open or close the form based on the query parameter
   useEffect(() => {
-    const isProviderInQuery = urlProvider.toLowerCase() === provider.title.toLowerCase()
     setOpen(isProviderInQuery)
-  }, [urlProvider, provider.title])
+  }, [isProviderInQuery])
 
   const form = useForm({
     defaultValues: INITIAL_VALUES,
@@ -278,7 +280,7 @@ export const ProviderForm = ({ config, provider, isActive }: ProviderFormProps) 
                   type="reset"
                   onClick={() => {
                     setOpen(false)
-                    setUrlProvider(null)
+                    void setProvider('')
                     form.reset()
                   }}
                   disabled={isUpdatingConfig}
