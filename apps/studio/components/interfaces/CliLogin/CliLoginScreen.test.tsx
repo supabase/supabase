@@ -364,6 +364,28 @@ describe('CliLoginScreen', () => {
     expect(createCliLoginSessionMock).toHaveBeenCalledTimes(1)
   })
 
+  test('keeps the request when the session id drops out mid-request', async () => {
+    let resolveSession: (value: { nonce: string }) => void = () => {}
+    createCliLoginSessionMock.mockImplementation(
+      () =>
+        new Promise<{ nonce: string }>((resolve) => {
+          resolveSession = resolve
+        })
+    )
+    const { navigate, rerender } = renderScreen()
+    clickAuthorize()
+    expect(await screen.findByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
+
+    rerender(<CliLoginScreen isLoggedIn navigate={navigate} />)
+    expect(screen.getByRole('button', { name: 'Authorizing...' })).toBeInTheDocument()
+    expect(screen.queryByText('Missing sign-in parameters')).not.toBeInTheDocument()
+
+    resolveSession({ nonce: 'ABCDEFGH12345678' })
+    await waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/cli/login?device_code=ABCDEFGH')
+    })
+  })
+
   test('drops a late failure after the page moves to a different code', async () => {
     let rejectRequest: (reason: Error) => void = () => {}
     createCliLoginSessionMock.mockReturnValue(
