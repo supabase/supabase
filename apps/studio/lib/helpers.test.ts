@@ -513,6 +513,20 @@ SELECT * FROM users
       'select 1  from t'
     )
   })
+
+  it('should keep dollar-quoted strings and E-string escapes intact', () => {
+    expect(removeCommentsFromSql("select $$it's$$")).toEqual("select $$it's$$")
+    expect(removeCommentsFromSql("select $tag$it's -- still a string$tag$")).toEqual(
+      "select $tag$it's -- still a string$tag$"
+    )
+    expect(removeCommentsFromSql("select E'it\\'s'")).toEqual("select E'it\\'s'")
+  })
+
+  it('should end line comments at a carriage return', () => {
+    expect(removeCommentsFromSql('select 1 -- comment\rselect 2')).toEqual(
+      'select 1 \rselect 2'
+    )
+  })
 })
 
 describe('getSemanticVersion', () => {
