@@ -188,7 +188,6 @@ export const CliLoginScreen = ({
     []
   )
 
-  // Each request creates a full-access, non-expiring token, so only a click or the rollout flag sends one.
   const handleAuthorize = async ({ isAutomatic = false }: { isAutomatic?: boolean } = {}) => {
     if (!sessionId || !publicKey) return
     // A second click lands before the disabled button re-renders.
