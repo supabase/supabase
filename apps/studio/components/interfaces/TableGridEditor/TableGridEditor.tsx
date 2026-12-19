@@ -1,6 +1,4 @@
-import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { Button } from 'ui'
 import { Admonition } from 'ui-patterns/Admonition'
@@ -27,6 +25,8 @@ import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { TableEditorTableStateContextProvider } from '@/state/table-editor-table'
 import { useTabRouter, useTabsStateSnapshot } from '@/state/tabs'
 
+const editorEntityRoute = getRouteApi('/project/$ref/editor/$id')
+
 export interface TableGridEditorProps {
   isLoadingSelectedTable?: boolean
   selectedTable?: Entity
@@ -37,7 +37,7 @@ export const TableGridEditor = ({
   selectedTable,
 }: TableGridEditorProps) => {
   const router = useTabRouter()
-  const { ref: projectRef, id } = useParams()
+  const { ref: projectRef, id } = editorEntityRoute.useParams()
   const { setLastVisitedTable } = useDashboardHistory()
   const { selectedSchema } = useQuerySchemaState()
 
@@ -48,7 +48,9 @@ export const TableGridEditor = ({
     table: selectedTable,
   })
 
-  const [selectedView] = useQueryState('view', parseAsString.withDefault('data'))
+  const selectedView = editorEntityRoute.useSearch({
+    select: (search) => search.view ?? 'data',
+  })
 
   const { can: canEditTables } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_WRITE)
   const { can: canEditColumns } = useAsyncCheckPermissionsV2(FGA_PERMISSIONS.PROJECT.DATABASE_WRITE)
@@ -70,7 +72,7 @@ export const TableGridEditor = ({
   const { isSchemaLocked } = useIsProtectedSchema({ schema: selectedTable?.schema ?? '' })
 
   // NOTE: DO NOT PUT HOOKS AFTER THIS LINE
-  if (isLoadingSelectedTable || !projectRef) {
+  if (isLoadingSelectedTable) {
     return (
       <>
         <div className="flex flex-col">
@@ -131,14 +133,14 @@ export const TableGridEditor = ({
                 <Button asChild className="mt-2" onClick={() => setLastVisitedTable(undefined)}>
                   <Link
                     to="/project/$ref/editor/$id"
-                    params={{ ref: projectRef ?? '_', id: openTabs[0].split('-')[1] }}
+                    params={{ ref: projectRef, id: openTabs[0].split('-')[1] }}
                   >
                     Close tab
                   </Link>
                 </Button>
               ) : (
                 <Button asChild className="mt-2" onClick={() => setLastVisitedTable(undefined)}>
-                  <Link to="/project/$ref/editor" params={{ ref: projectRef ?? '_' }}>
+                  <Link to="/project/$ref/editor" params={{ ref: projectRef }}>
                     Head back
                   </Link>
                 </Button>
