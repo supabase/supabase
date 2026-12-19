@@ -17,6 +17,7 @@ import {
   cn,
 } from 'ui'
 
+import { isSharedReferencePath } from './DocsSidebarNav.utils'
 import MenuIconPicker from './MenuIconPicker'
 
 interface HeaderBreadcrumbsProps {
@@ -62,7 +63,11 @@ export const HeaderBreadcrumbs = ({ headingSlotRef, className }: HeaderBreadcrum
             ) : null}
             <BreadcrumbCrumb
               crumb={crumb}
-              isCurrent={index === crumbs.length - 1 && crumb.url === pathname}
+              isCurrent={
+                index === crumbs.length - 1 &&
+                crumb.url === pathname &&
+                !isSharedReferencePath(pathname)
+              }
               hasIcon={crumb !== linkedCrumbs[0]}
             />
             {crumb.version ? (
