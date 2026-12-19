@@ -44,6 +44,29 @@ describe('isMutatingSql', () => {
     expect(isMutatingSql('-- delete this table later\nselect 1')).toBe(false)
     expect(isMutatingSql('/* create table foo */\nselect 1')).toBe(false)
   })
+
+  it.each([
+    'with stale as (select id from orders) delete from orders where id in (select id from stale)',
+    'with archived as (delete from orders returning *) insert into orders_archive select * from archived',
+    'WITH new_rows AS (SELECT 1 AS id) UPDATE orders SET status = 1 FROM new_rows',
+    'explain analyze delete from orders',
+    'explain (analyze, buffers) update orders set status = 1',
+    'do $$ begin delete from orders; end $$',
+    'call archive_orders()',
+  ])('returns true for a statement that writes data: %s', (sql) => {
+    expect(isMutatingSql(sql)).toBe(true)
+  })
+
+  it.each([
+    'with recent as (select * from orders) select * from recent',
+    "with labels as (select 'delete' as action) select * from labels",
+    'with locked as (select * from orders for update) select * from locked',
+    'with locked as (select * from orders for no key update) select * from locked',
+    'explain delete from orders',
+    'explain analyze select * from orders',
+  ])('returns false for a read-only statement: %s', (sql) => {
+    expect(isMutatingSql(sql)).toBe(false)
+  })
 })
 
 describe('findMutatingQueryCells', () => {

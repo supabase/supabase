@@ -1,6 +1,7 @@
 import { type Snapshot } from 'valtio'
 
 import { type QueryResult } from './types'
+import { stripQuotedSpans } from '@/components/interfaces/SQLEditor/SQLEditor.utils'
 import { convertResultsToMarkdown } from '@/components/interfaces/SQLEditor/UtilityPanel/Results.utils'
 import { formatTimeRange } from '@/components/ui/AIAssistantPanel/AssistantNotebookPreview.utils'
 import { type Cell } from '@/data/content/notebooks/notebook-schema'
@@ -8,7 +9,20 @@ import { removeCommentsFromSql } from '@/lib/helpers'
 import { getCodeFence } from '@/lib/markdown'
 
 const MUTATING_STATEMENT_REGEX =
-  /^\s*(insert|update|delete|create|alter|drop|truncate|grant|revoke|merge)\b/i
+  /^\s*(insert|update|delete|create|alter|drop|truncate|grant|revoke|merge|do|call)\b/i
+
+const EXECUTING_WRAPPER_REGEX = /^\s*(with\b|explain\b[^;]*\banaly[sz]e\b)/i
+
+const DATA_MODIFYING_KEYWORD_REGEX =
+  /\b(insert|delete|merge)\b|(?<!\bfor\s+(?:no\s+key\s+)?)\bupdate\b/i
+
+const isMutatingStatement = (statement: string) => {
+  const unquoted = stripQuotedSpans(statement)
+  return (
+    MUTATING_STATEMENT_REGEX.test(unquoted) ||
+    (EXECUTING_WRAPPER_REGEX.test(unquoted) && DATA_MODIFYING_KEYWORD_REGEX.test(unquoted))
+  )
+}
 
 export type QueryCellSummary = { id: string; title: string }
 
@@ -62,7 +76,7 @@ export function findQueryCellsMatchingSql<T extends SqlMatchers>({
  */
 export function isMutatingSql(sql: string): boolean {
   const cleanedSql = removeCommentsFromSql(sql)
-  return cleanedSql.split(';').some((statement) => MUTATING_STATEMENT_REGEX.test(statement))
+  return cleanedSql.split(';').some(isMutatingStatement)
 }
 
 /**
