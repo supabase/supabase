@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import {
@@ -15,7 +14,7 @@ import type { ProjectServiceStatus } from './ServiceStatus.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
 import { InlineLink } from '@/components/ui/InlineLink'
 import { SingleStat } from '@/components/ui/SingleStat'
-import { branchesQueryOptions } from '@/data/branches/branches-query'
+import type { Project } from '@/data/projects/project-detail-query'
 import { useEdgeFunctionServiceStatusQuery } from '@/data/service-status/edge-functions-status-query'
 import {
   useProjectServiceStatusQuery,
@@ -24,7 +23,6 @@ import {
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL } from '@/lib/constants'
-import { useGrant } from '@/lib/grants'
 
 const SERVICE_STATUS_THRESHOLD = 5 // minutes
 
@@ -90,6 +88,20 @@ const extractDbSchema = (response: ServiceHealthResponse | undefined) => {
   return undefined
 }
 
+const UNHEALTHY_PROJECT_STATUSES: Project['status'][] = [
+  'ACTIVE_UNHEALTHY',
+  'INIT_FAILED',
+  'UNKNOWN',
+  'RESTORE_FAILED',
+  'PAUSE_FAILED',
+]
+
+const getMigrationsStatus = (projectStatus?: Project['status']): ProjectServiceStatus => {
+  if (projectStatus === 'ACTIVE_HEALTHY') return 'ACTIVE_HEALTHY'
+  if (projectStatus && UNHEALTHY_PROJECT_STATUSES.includes(projectStatus)) return 'UNHEALTHY'
+  return 'COMING_UP'
+}
+
 /**
  * [Joshen] JFYI before we go live with this, we need to revisit the migrations section
  * as I don't think it should live in the ServiceStatus component since its not indicative
@@ -127,26 +139,6 @@ export const ServiceStatus = () => {
 
   const isBranch = project?.parentRef !== project?.ref
 
-  // Get branches data when on a branch
-  const branchesProjectRef = isBranch ? project?.parentRef : undefined
-  const branchesGrant = useGrant('GET /v1/projects/{ref}/branches', {
-    projectRef: branchesProjectRef,
-  })
-  const { data: branches, isPending: isBranchesPending } = useQuery(
-    branchesQueryOptions(
-      { projectRef: branchesProjectRef, grant: branchesGrant.grant },
-      { enabled: isBranch }
-    )
-  )
-  const isBranchesLoading =
-    isBranch &&
-    (branchesGrant.status === 'loading' ||
-      (branchesGrant.status === 'granted' && isBranchesPending))
-
-  const currentBranch = isBranch
-    ? branches?.find((branch) => branch.project_ref === ref)
-    : undefined
-
   // [Joshen] Need pooler service check eventually
   const { data: status, isPending: isLoading } = useProjectServiceStatusQuery(
     { projectRef: ref },
@@ -178,13 +170,6 @@ export const ServiceStatus = () => {
   const realtimeStatus = status?.find((service) => service.name === 'realtime')
   const storageStatus = status?.find((service) => service.name === 'storage')
   const dbStatus = status?.find((service) => service.name === 'db')
-
-  const isMigrationLoading =
-    project?.status === 'COMING_UP' ||
-    (isBranch &&
-      (isBranchesLoading ||
-        currentBranch?.status === 'CREATING_PROJECT' ||
-        currentBranch?.status === 'RUNNING_MIGRATIONS'))
 
   // [Joshen] Need individual troubleshooting docs for each service eventually for users to self serve
   const services: {
@@ -276,17 +261,8 @@ export const ServiceStatus = () => {
             name: 'Migrations',
             error: undefined,
             docsUrl: undefined,
-            isLoading: isBranchesLoading,
-            status: isBranch
-              ? currentBranch?.status === 'FUNCTIONS_DEPLOYED'
-                ? ('ACTIVE_HEALTHY' as const)
-                : currentBranch?.status === 'FUNCTIONS_FAILED' ||
-                    currentBranch?.status === 'MIGRATIONS_FAILED'
-                  ? ('UNHEALTHY' as const)
-                  : ('COMING_UP' as const)
-              : isMigrationLoading
-                ? 'COMING_UP'
-                : 'ACTIVE_HEALTHY',
+            isLoading: false,
+            status: getMigrationsStatus(project?.status),
             logsUrl: isBranch ? '/branches' : '/logs/database-logs',
           },
         ]
@@ -302,11 +278,7 @@ export const ServiceStatus = () => {
   // Check if project or branch is in a startup state
   const isProjectNew =
     dayjs.utc().diff(dayjs.utc(project?.inserted_at), 'minute') < SERVICE_STATUS_THRESHOLD ||
-    project?.status === 'COMING_UP' ||
-    (isBranch &&
-      (currentBranch?.status === 'CREATING_PROJECT' ||
-        currentBranch?.status === 'RUNNING_MIGRATIONS' ||
-        isMigrationLoading))
+    project?.status === 'COMING_UP'
 
   const isProjectComingUp = ['COMING_UP', 'UNKNOWN'].includes(project?.status ?? '')
 
