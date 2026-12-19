@@ -191,6 +191,18 @@ export const getTableRowsSql = ({
     sorts.forEach((x) => {
       queryChains = queryChains.order(x.table, x.column, x.ascending, x.nullsFirst)
     })
+
+    if (sorts.length > 0) {
+      const sortedColumns = new Set(
+        sorts.filter((x) => x.table === table.name).map((x) => x.column)
+      )
+      const primaryKeyColumns = (table as PGTable).primary_keys?.map((pk) => pk.name) ?? []
+      primaryKeyColumns
+        .filter((col) => !sortedColumns.has(col) && !sortExcludedColumns.includes(col))
+        .forEach((col) => {
+          queryChains = queryChains.order(table.name, col)
+        })
+    }
   }
 
   // getPagination is expecting to start from 0

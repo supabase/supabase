@@ -65,6 +65,50 @@ describe('Table Row Query', () => {
   })
 
   describe('getTableRowsSql', () => {
+    test('should append primary key columns as tie-breakers to sorted queries', () => {
+      const table = {
+        name: 'films',
+        schema: 'public',
+        primary_keys: [{ name: 'id' }],
+        columns: [
+          { name: 'id', data_type: 'integer', format: 'int4', ordinal_position: 1 },
+          { name: 'tier', data_type: 'text', format: 'text', ordinal_position: 2 },
+        ],
+      } as any
+
+      const sql = getTableRowsSql({
+        table,
+        sorts: [{ table: 'films', column: 'tier', ascending: false, nullsFirst: false }],
+        page: 1,
+        limit: 10,
+      })
+
+      expect(sql).toContain(
+        'order by films.tier desc nulls last, films.id asc nulls last limit 10 offset 0'
+      )
+    })
+
+    test('should not repeat a primary key column that is already sorted', () => {
+      const table = {
+        name: 'films',
+        schema: 'public',
+        primary_keys: [{ name: 'id' }],
+        columns: [
+          { name: 'id', data_type: 'integer', format: 'int4', ordinal_position: 1 },
+          { name: 'tier', data_type: 'text', format: 'text', ordinal_position: 2 },
+        ],
+      } as any
+
+      const sql = getTableRowsSql({
+        table,
+        sorts: [{ table: 'films', column: 'id', ascending: false, nullsFirst: false }],
+        page: 1,
+        limit: 10,
+      })
+
+      expect(sql).toContain('order by films.id desc nulls last limit 10 offset 0')
+    })
+
     withTestDatabase('should handle array of enums correctly', async (db) => {
       // Create an enum type and a table with an array of that enum
       await db.executeQuery(`
@@ -1321,7 +1365,7 @@ describe('Table Row Query', () => {
       // Verify SQL generation with snapshot
       expect(sql).toMatchInlineSnapshot(
         `
-        "with _base_query as (select * from public.test_sql_sort order by test_sql_sort.name asc nulls last, test_sql_sort.value desc nulls first limit 10 offset 0)
+        "with _base_query as (select * from public.test_sql_sort order by test_sql_sort.name asc nulls last, test_sql_sort.value desc nulls first, test_sql_sort.id asc nulls last limit 10 offset 0)
           select id,case
                 when octet_length(name::text) > 10240 
                 then left(name::text, 10240) || '...'
@@ -1969,7 +2013,7 @@ describe('Table Row Query', () => {
 
     // Verify the ORDER BY clause properly quotes the collation column
     expect(sqlWithOrder).toMatchInlineSnapshot(`
-      "with _base_query as (select * from public.test order by test."collation" asc nulls last limit 100 offset 0)
+      "with _base_query as (select * from public.test order by test."collation" asc nulls last, test.id asc nulls last limit 100 offset 0)
         select id,case
               when octet_length("collation"::text) > 10240 
               then left("collation"::text, 10240) || '...'
