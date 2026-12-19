@@ -12,7 +12,20 @@ source:
 
 <ComponentPreview name="popover-demo" peekCode wide />
 
-## Installation
+## Usage
+
+```tsx
+import { Popover, PopoverContent, PopoverTrigger } from 'ui'
+```
+
+```tsx
+<Popover>
+  <PopoverTrigger>Open</PopoverTrigger>
+  <PopoverContent>Place content for the popover here.</PopoverContent>
+</Popover>
+```
+
+## Standalone installation
 
 <Tabs defaultValue="cli">
 
@@ -49,16 +62,3 @@ npm install @radix-ui/react-popover
 </TabsContent>
 
 </Tabs>
-
-## Usage
-
-```tsx
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-```
-
-```tsx
-<Popover>
-  <PopoverTrigger>Open</PopoverTrigger>
-  <PopoverContent>Place content for the popover here.</PopoverContent>
-</Popover>
-```

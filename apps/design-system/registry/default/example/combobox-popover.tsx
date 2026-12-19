@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import * as React from 'react'
 import {
+  cn,
   Button,
   Command,
   CommandEmpty,
@@ -22,8 +23,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from 'ui'
-
-import { cn } from '@/lib/utils'
 
 type Status = {
   value: string
