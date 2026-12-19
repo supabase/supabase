@@ -1,7 +1,7 @@
 import { safeSql } from '@supabase/pg-meta/src/pg-format'
-import { LOCAL_STORAGE_KEYS, useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
+import { LOCAL_STORAGE_KEYS } from 'common'
 import { RefreshCwIcon, RotateCcwIcon, XIcon } from 'lucide-react'
-import { parseAsString, useQueryStates } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, cn, LoadingLine } from 'ui'
@@ -22,6 +22,7 @@ import { unguarded } from '@/data/fetchers'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import { formatDatabaseID } from '@/data/read-replicas/replicas.utils'
 import { executeSql } from '@/data/sql/execute-sql-mutation'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { useLocalStorageQuery } from '@/hooks/misc/useLocalStorage'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
@@ -36,12 +37,14 @@ interface WithStatementsProps {
   queryMetrics: PresetHookResult
 }
 
+const queryPerformanceRouteApi = getRouteApi('/project/$ref/observability/query-performance')
+
 export const WithStatements = ({
   queryHitRate,
   queryPerformanceQuery,
   queryMetrics,
 }: WithStatementsProps) => {
-  const { ref } = useParams()
+  const ref = useProjectRef()
   const { data: project } = useSelectedProjectQuery()
   const state = useDatabaseSelectorStateSnapshot()
   const {
@@ -68,8 +71,8 @@ export const WithStatements = ({
     true
   )
 
-  const [{ indexAdvisor }] = useQueryStates({
-    indexAdvisor: parseAsString.withDefault('false'),
+  const indexAdvisor = queryPerformanceRouteApi.useSearch({
+    select: (search) => search.indexAdvisor,
   })
 
   const handleRefresh = () => {
@@ -86,7 +89,7 @@ export const WithStatements = ({
   })
 
   const processedData = useMemo(() => {
-    return transformStatementDataToRows(data || [], indexAdvisor === 'true')
+    return transformStatementDataToRows(data || [], indexAdvisor)
   }, [data, indexAdvisor])
 
   const { data: databases } = useReadReplicasQuery({ projectRef: ref })

@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { ArrowRightIcon, RefreshCwIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from 'ui'
+import { z } from 'zod'
 
 import { OBSERVABILITY_DOCS_HREFS } from '@/components/interfaces/Observability/Observability.constants'
 import ReportFilterBar from '@/components/interfaces/Reports/ReportFilterBar'
@@ -22,11 +22,18 @@ import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { realtimeReports } from '@/data/reports/v2/realtime.config'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
 import { useFormatDateTime } from '@/lib/datetime'
+import { searchString } from '@/lib/search-params'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
 
+const realtimeReportSearchSchema = z.object({
+  chart: searchString(),
+  db: searchString(),
+})
+
 export const Route = createFileRoute('/project/$ref/observability/realtime')({
+  validateSearch: realtimeReportSearchSchema,
   component: RealtimeReport,
   staticData: {
     observabilityLayoutTitle: 'Realtime',
@@ -48,7 +55,8 @@ const REPORT_TITLE = 'Realtime'
 const RealtimeUsage = () => {
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [showDatePicker, setShowDatePicker] = useState(false)
-  const { db, chart, ref } = useParams()
+  const { ref } = Route.useParams()
+  const { db, chart } = Route.useSearch()
 
   const {
     selectedDateRange,
@@ -84,7 +92,7 @@ const RealtimeUsage = () => {
 
   const reportConfig = useMemo(() => {
     return realtimeReports({
-      projectRef: ref!,
+      projectRef: ref,
       startDate: selectedDateRange?.period_start?.date ?? '',
       endDate: selectedDateRange?.period_end?.date ?? '',
       interval: selectedDateRange?.interval ?? 'minute',
@@ -206,7 +214,7 @@ const RealtimeUsage = () => {
                   key={`${report.id}`}
                   queryGroup="realtime"
                   report={report}
-                  projectRef={ref!}
+                  projectRef={ref}
                   interval={selectedDateRange.interval}
                   startDate={selectedDateRange?.period_start?.date}
                   endDate={selectedDateRange?.period_end?.date}

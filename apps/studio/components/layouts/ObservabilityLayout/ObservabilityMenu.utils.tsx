@@ -5,7 +5,6 @@ import { useContentQuery, type Content, type ContentBase } from '@/data/content/
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useIsWarehouseEnabled } from '@/hooks/misc/useIsWarehouseEnabled'
 import { IS_PLATFORM } from '@/lib/constants'
-import type { SearchRecord } from '@/lib/router-search-params'
 import { SHORTCUT_IDS, type ShortcutId } from '@/state/shortcuts/registry'
 import { type Dashboards } from '@/types'
 
@@ -26,12 +25,19 @@ const usePreservedQueryParams = () => {
   // Preserve date range query parameters when navigating
   return useLocation({
     select: (location) => {
-      const { its, ite, isHelper, helperText } = location.search as SearchRecord
+      const its: unknown = location.search.its
+      const ite: unknown = location.search.ite
+      const isHelper: unknown = location.search.isHelper
+      const helperText: unknown = location.search.helperText
       const params = new URLSearchParams()
 
       if (its && typeof its === 'string') params.set('its', its)
       if (ite && typeof ite === 'string') params.set('ite', ite)
-      if (isHelper && typeof isHelper === 'string') params.set('isHelper', isHelper)
+      if (typeof isHelper === 'boolean') {
+        params.set('isHelper', String(isHelper))
+      } else if (isHelper && typeof isHelper === 'string') {
+        params.set('isHelper', isHelper)
+      }
       if (helperText && typeof helperText === 'string') params.set('helperText', helperText)
 
       const queryString = params.toString()
