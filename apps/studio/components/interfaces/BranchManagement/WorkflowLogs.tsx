@@ -18,7 +18,7 @@ import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 import { TimestampInfo } from 'ui-patterns/TimestampInfo'
 
 import { ActionStatusBadge, ActionStatusBadgeCondensed, STATUS_TO_LABEL } from './ActionStatusBadge'
-import BranchStatusBadge, { UNHEALTHY_STATUES, WAITING_STATUSES } from './BranchStatusBadge'
+import BranchStatusBadge from './BranchStatusBadge'
 import { AlertError } from '@/components/ui/AlertError'
 import { getActionRunStatus, type ActionRunData } from '@/data/actions/action-detail-query'
 import { useActionRunLogsQuery } from '@/data/actions/action-logs-query'
@@ -68,9 +68,6 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
   const latestWorkflowRun = workflowRuns?.[0]
   const isLatestRunFailed =
     latestWorkflowRun !== undefined && getActionRunStatus(latestWorkflowRun.run_steps) === 'FAILED'
-  const isUnhealthy =
-    isLatestRunFailed || (status !== undefined && UNHEALTHY_STATUES.includes(status))
-  const showStatusIcon = isUnhealthy || (status !== undefined && WAITING_STATUSES.includes(status))
 
   return (
     <Dialog
@@ -82,11 +79,7 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
     >
       <DialogTrigger asChild>
         <Button
-          icon={
-            showStatusIcon ? (
-              <StatusIcon variant={isUnhealthy ? 'destructive' : 'default'} hideBackground />
-            ) : undefined
-          }
+          icon={isLatestRunFailed ? <StatusIcon variant="destructive" hideBackground /> : undefined}
           onClick={(e) => e.stopPropagation()}
         >
           View Logs
