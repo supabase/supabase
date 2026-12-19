@@ -490,6 +490,29 @@ SELECT * FROM users
 SELECT * FROM users
         `)
   })
+
+  it('should keep comment markers inside string literals and identifiers', () => {
+    expect(removeCommentsFromSql("select '-- not a comment'")).toEqual("select '-- not a comment'")
+    expect(removeCommentsFromSql("select '/* not a comment */'")).toEqual(
+      "select '/* not a comment */'"
+    )
+    expect(removeCommentsFromSql('select "--" from t')).toEqual('select "--" from t')
+  })
+
+  it('should keep statements that follow a string literal containing a comment marker', () => {
+    expect(removeCommentsFromSql("select '--'; drop table users")).toEqual(
+      "select '--'; drop table users"
+    )
+  })
+
+  it('should still remove real comments around string literals', () => {
+    expect(removeCommentsFromSql("select '--' -- trailing comment\nfrom t")).toEqual(
+      "select '--' \nfrom t"
+    )
+    expect(removeCommentsFromSql('select 1 /* outer /* inner */ still outer */ from t')).toEqual(
+      'select 1  from t'
+    )
+  })
 })
 
 describe('getSemanticVersion', () => {

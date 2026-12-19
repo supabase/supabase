@@ -305,14 +305,66 @@ export const extractUrls = (text: string, options?: ExtractUrlsOptions): string[
 
 /**
  * Helper function to remove comments from SQL.
- * Disclaimer: Doesn't work as intended for nested comments.
+ * Comment markers inside quoted strings and identifiers are left untouched.
  */
 export const removeCommentsFromSql = (sql: string) => {
-  // Removing single-line comments:
-  let cleanedSql = sql.replace(/--.*$/gm, '')
+  let cleanedSql = ''
+  let index = 0
 
-  // Removing multi-line comments:
-  cleanedSql = cleanedSql.replace(/\/\*[\s\S]*?\*\//gm, '')
+  while (index < sql.length) {
+    const char = sql[index]
+    const nextChar = sql[index + 1]
+
+    // Copy quoted strings and identifiers verbatim: a comment marker inside
+    // them is data, not a comment. Doubled quotes are Postgres escapes.
+    if (char === "'" || char === '"') {
+      cleanedSql += char
+      index++
+      while (index < sql.length) {
+        cleanedSql += sql[index]
+        if (sql[index] !== char) {
+          index++
+          continue
+        }
+        if (sql[index + 1] === char) {
+          cleanedSql += sql[index + 1]
+          index += 2
+          continue
+        }
+        index++
+        break
+      }
+      continue
+    }
+
+    // Remove single-line comments, keeping the newline that ends them.
+    if (char === '-' && nextChar === '-') {
+      index += 2
+      while (index < sql.length && sql[index] !== '\n') index++
+      continue
+    }
+
+    // Remove block comments, including nested ones.
+    if (char === '/' && nextChar === '*') {
+      index += 2
+      let depth = 1
+      while (index < sql.length && depth > 0) {
+        if (sql[index] === '/' && sql[index + 1] === '*') {
+          depth++
+          index += 2
+        } else if (sql[index] === '*' && sql[index + 1] === '/') {
+          depth--
+          index += 2
+        } else {
+          index++
+        }
+      }
+      continue
+    }
+
+    cleanedSql += char
+    index++
+  }
 
   return cleanedSql
 }
