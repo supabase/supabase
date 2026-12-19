@@ -6,6 +6,7 @@ import {
   MoreVerticalIcon,
   RotateCwIcon,
   ShieldOffIcon,
+  Trash2Icon,
   TimerIcon,
 } from 'lucide-react'
 import { useRef, useState, type Ref } from 'react'
@@ -25,6 +26,7 @@ import {
 import { GenericSkeletonLoader } from 'ui-patterns/ShimmeringLoader'
 
 import { CreateStandbyKeyDialog } from './CreateStandbyKeyDialog'
+import { DeleteUrlSigningKeyDialog } from './DeleteUrlSigningKeyDialog'
 import { RevokeUrlSigningKeyDialog } from './RevokeUrlSigningKeyDialog'
 import { RotateUrlSigningKeyDialog } from './RotateUrlSigningKeyDialog'
 import { groupUrlSigningKeys } from './UrlSigningKeys.utils'
@@ -43,6 +45,7 @@ type DialogState =
   | { type: 'create' }
   | { type: 'rotate'; key: UrlSigningKey }
   | { type: 'revoke'; key: UrlSigningKey }
+  | { type: 'delete'; key: UrlSigningKey }
 
 export const UrlSigningKeys = () => {
   const { ref: projectRef } = useParams()
@@ -225,6 +228,7 @@ export const UrlSigningKeys = () => {
                         onMoveToStandby={() =>
                           updateKey({ projectRef, kid: key.kid, active: true })
                         }
+                        onDelete={(trigger) => openDialog({ type: 'delete', key }, trigger)}
                       />
                     )}
                   />
@@ -249,6 +253,11 @@ export const UrlSigningKeys = () => {
       <RevokeUrlSigningKeyDialog
         projectRef={projectRef}
         selectedKey={dialog?.type === 'revoke' ? dialog.key : undefined}
+        onClose={closeDialog}
+      />
+      <DeleteUrlSigningKeyDialog
+        projectRef={projectRef}
+        selectedKey={dialog?.type === 'delete' ? dialog.key : undefined}
         onClose={closeDialog}
       />
     </>
@@ -336,32 +345,46 @@ const RevokedKeyActions = ({
   hasStandbyKey,
   isLoading,
   onMoveToStandby,
+  onDelete,
 }: {
   canUpdateKeys: boolean
   hasStandbyKey: boolean
   isLoading: boolean
   onMoveToStandby: () => void
-}) => (
-  <DropdownMenu>
-    <MoreOptionsTrigger disabled={!canUpdateKeys} loading={isLoading} />
-    <DropdownMenuContent side="bottom" align="end" className="w-52">
-      <DropdownMenuItemTooltip
-        className="gap-x-2"
-        disabled={hasStandbyKey}
-        onSelect={onMoveToStandby}
-        tooltip={{
-          content: {
-            side: 'left',
-            text: hasStandbyKey ? 'You may only have one standby key at a time' : undefined,
-          },
-        }}
-      >
-        <CircleArrowUpIcon size={14} />
-        Move to standby key
-      </DropdownMenuItemTooltip>
-    </DropdownMenuContent>
-  </DropdownMenu>
-)
+  onDelete: (trigger: HTMLElement | null) => void
+}) => {
+  const moreOptionsRef = useRef<HTMLButtonElement>(null)
+
+  return (
+    <DropdownMenu>
+      <MoreOptionsTrigger
+        triggerRef={moreOptionsRef}
+        disabled={!canUpdateKeys}
+        loading={isLoading}
+      />
+      <DropdownMenuContent side="bottom" align="end" className="w-52">
+        <DropdownMenuItemTooltip
+          className="gap-x-2"
+          disabled={hasStandbyKey}
+          onSelect={onMoveToStandby}
+          tooltip={{
+            content: {
+              side: 'left',
+              text: hasStandbyKey ? 'You may only have one standby key at a time' : undefined,
+            },
+          }}
+        >
+          <CircleArrowUpIcon size={14} />
+          Move to standby key
+        </DropdownMenuItemTooltip>
+        <DropdownMenuItem className="gap-x-2" onSelect={() => onDelete(moreOptionsRef.current)}>
+          <Trash2Icon size={14} />
+          Delete key
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 const getCreateDisabledReason = ({
   canUpdateKeys,
