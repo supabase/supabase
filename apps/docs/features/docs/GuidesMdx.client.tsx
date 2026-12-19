@@ -3,6 +3,7 @@
 import { MobileTocSlotPortal } from '~/layouts/MobileHeaderSlots'
 import { useEffect, useState, type PropsWithChildren } from 'react'
 import { AnchorProvider, TocMenu } from 'ui-patterns/Toc'
+import type { TOCItemType } from 'ui-patterns/Toc/server/get-toc'
 
 import { TocAnchorsContext, useSubscribeTocRerender, useTocAnchors } from './GuidesMdx.state'
 
@@ -13,16 +14,21 @@ interface TOCHeader {
   level: number
 }
 
-const TocAnchorsProvider = ({ children }: PropsWithChildren) => {
-  const [tocList, setTocList] = useState<TOCHeader[]>([])
+interface TocAnchorsProviderProps extends PropsWithChildren {
+  serverToc?: TOCItemType[]
+}
+
+const TocAnchorsProvider = ({ serverToc = [], children }: TocAnchorsProviderProps) => {
+  const [tocList, setTocList] = useState<TOCHeader[]>()
   useSubscribeTocRerender()
 
-  const displayedList = tocList
-  const toc = displayedList.map((item) => ({
-    title: item.text,
-    url: item.link,
-    depth: item.level,
-  }))
+  // the page html has the toc from the mdx source, and the headings in the dom replace it after hydration
+  const toc =
+    tocList?.map((item) => ({
+      title: item.text,
+      url: item.link,
+      depth: item.level,
+    })) ?? serverToc
 
   useEffect(() => {
     /**

@@ -1,6 +1,7 @@
 import Breadcrumbs from '~/components/Breadcrumbs'
 import { GuidePageLinks, GuidesSidebar } from '~/components/GuidesSidebar'
 import { GuideTocMenu, TocAnchorsProvider } from '~/features/docs/GuidesMdx.client'
+import { getMdxToc } from '~/features/docs/MdxBase.toc'
 import { MDXRemoteBase } from '~/features/docs/MdxBase'
 import type { WithRequired } from '~/features/helpers.types'
 import { PageTitleObserver } from '~/layouts/MobileHeaderSlots'
@@ -125,7 +126,7 @@ const GuideTemplate = ({
     ) : null
 
   return (
-    <TocAnchorsProvider>
+    <TocAnchorsProvider serverToc={content ? getMdxToc(content) : undefined}>
       <div className={'grid grid-cols-12 relative gap-4'}>
         <GuidesSidebar
           video={meta?.tocVideo}
