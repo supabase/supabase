@@ -35,7 +35,6 @@ interface WorkflowLogsProps {
 
 const RUN_STATUS_TO_ICON_VARIANT = {
   SUCCESS: 'success',
-  FAILED: 'destructive',
   RUNNING: 'default',
 } as const
 
@@ -125,14 +124,7 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
                           className="flex items-center gap-2 w-full justify-between"
                         >
                           <div className="flex items-center gap-4">
-                            <StatusIcon
-                              variant={
-                                RUN_STATUS_TO_ICON_VARIANT[
-                                  getActionRunStatus(workflowRun.run_steps)
-                                ]
-                              }
-                              hideBackground
-                            />
+                            <RunStatusIcon steps={workflowRun.run_steps} />
                             {workflowRun.run_steps.length > 0 ? (
                               <RunSteps steps={workflowRun.run_steps} />
                             ) : (
@@ -187,6 +179,14 @@ export const WorkflowLogs = ({ branch }: WorkflowLogsProps) => {
       </DialogContent>
     </Dialog>
   )
+}
+
+function RunStatusIcon({ steps }: { steps: ReadonlyArray<ActionRunStep> }) {
+  const status = getActionRunStatus(steps)
+  // The failed step badge already carries the warning icon
+  if (status === 'FAILED') return null
+
+  return <StatusIcon variant={RUN_STATUS_TO_ICON_VARIANT[status]} hideBackground />
 }
 
 function RunSteps({ steps }: { steps: ReadonlyArray<ActionRunStep> }) {
