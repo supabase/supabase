@@ -51,6 +51,17 @@ policy = "per_worker"
   manually restart it by running `supabase functions serve`.
 </Note>
 
+### Set up the environment variables
+
+Within the `supabase/functions` directory, create a new `.env` file and add the following variables:
+
+```dotenv
+# Find / create an API key at https://elevenlabs.io/app/developers/api-keys
+ELEVENLABS_API_KEY=your_api_key
+# The ID of a voice available to your ElevenLabs account
+ELEVENLABS_VOICE_ID=your_voice_id
+```
+
 ## Run locally
 
 To run the function locally, run the following commands:
@@ -93,7 +104,7 @@ The function is designed in a way that it can be used directly as a source for a
 
 ```html
 <audio
-  src="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/elevenlabs-text-to-speech?text=Hello%2C%20world!&voiceId=JBFqnCBsd6RMkjVDRZzb"
+  src="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/elevenlabs-text-to-speech?text=Hello%2C%20world!"
   controls
 />
 ```
@@ -112,7 +123,7 @@ The function is designed in a way that it can be used directly as a source for a
 
 ```html
 <audio
-  src="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/elevenlabs-text-to-speech?text=Hello%2C%20world!&voiceId=JBFqnCBsd6RMkjVDRZzb"
+  src="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/elevenlabs-text-to-speech?text=Hello%2C%20world!"
   controls
 />
 ```
