@@ -15,6 +15,15 @@ export type ActionRun = components['schemas']['ActionRunResponse_Output'] & {
   status?: 'SUCCESS' | 'FAILED' | 'RUNNING'
 }
 
+export const getActionRunStatus = (
+  runSteps: ActionRun['run_steps']
+): NonNullable<ActionRun['status']> => {
+  if (runSteps.length === 0) return 'RUNNING'
+  if (runSteps.every((x) => ['EXITED', 'PAUSED'].includes(x.status))) return 'SUCCESS'
+  if (runSteps.some((x) => x.status === 'DEAD')) return 'FAILED'
+  return 'RUNNING'
+}
+
 export async function getActionRun(
   { projectRef, runId }: ActionRunVariables,
   signal?: AbortSignal
@@ -30,13 +39,9 @@ export async function getActionRun(
 
   if (error) handleError(error)
 
-  const isRunning = data.run_steps.length === 0
-  const isSuccess = data?.run_steps.every((x) => ['EXITED', 'PAUSED'].includes(x.status))
-  const isFailed = data?.run_steps.some((x) => x.status === 'DEAD')
-
   return {
     ...data,
-    status: isRunning ? 'RUNNING' : isSuccess ? 'SUCCESS' : isFailed ? 'FAILED' : 'RUNNING',
+    status: getActionRunStatus(data.run_steps),
   } as ActionRun
 }
 
