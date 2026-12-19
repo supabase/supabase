@@ -37,7 +37,21 @@ export default {
     const url = new URL(req.url)
     const params = new URLSearchParams(url.search)
     const text = params.get('text')
-    const voiceId = params.get('voiceId') ?? 'JBFqnCBsd6RMkjVDRZzb'
+    const voiceId = params.get('voiceId') || Deno.env.get('ELEVENLABS_VOICE_ID')
+
+    if (!text) {
+      return Response.json({ error: 'Text parameter is required' }, { status: 400 })
+    }
+
+    if (!voiceId) {
+      return Response.json(
+        {
+          error:
+            'No ElevenLabs voice configured. Pass a voiceId parameter or set the ELEVENLABS_VOICE_ID environment variable to a voice available to your ElevenLabs account.',
+        },
+        { status: 500 }
+      )
+    }
 
     const requestHash = hash.MD5({ text, voiceId })
     console.log('Request hash', requestHash)
@@ -51,10 +65,6 @@ export default {
       console.log('Audio file found in storage', data)
       const storageRes = await fetch(data.signedUrl)
       if (storageRes.ok) return storageRes
-    }
-
-    if (!text) {
-      return Response.json({ error: 'Text parameter is required' }, { status: 400 })
     }
 
     try {
