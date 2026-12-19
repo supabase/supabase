@@ -262,6 +262,11 @@ export const docsConfig: DocsConfig = {
           href: '/docs/fragments/skip-to-content',
           items: [],
         },
+        {
+          title: 'Prediction Cone',
+          href: '/docs/fragments/prediction-cone',
+          items: [],
+        },
       ],
     },
     {

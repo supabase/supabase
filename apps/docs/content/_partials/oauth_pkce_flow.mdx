@@ -1,4 +1,4 @@
-For a PKCE flow, for example in Server-Side Auth, you need an extra step to handle the code exchange. When calling `signInWithOAuth`, provide a `redirectTo` URL which points to a callback route. This redirect URL should be added to your [redirect allow list](/docs/guides/auth/redirect-urls).
+For a PKCE flow, for example in Server-Side Auth, you need an extra step to handle the code exchange. When calling `signInWithOAuth`, provide a `redirectTo` URL which points to a callback route. Add this URL to your [redirect allowlist](/docs/guides/auth/redirect-urls). If the URL isn't allowed, Supabase Auth ignores it and redirects elsewhere, usually to your Site URL.
 
 <Tabs
   scrollable
@@ -11,12 +11,21 @@ For a PKCE flow, for example in Server-Side Auth, you need an extra step to hand
 
 In the browser, `signInWithOAuth` automatically redirects to the OAuth provider's authentication endpoint, which then redirects to your endpoint.
 
-```js
-import { createClient, type Provider } from '@supabase/supabase-js';
-const supabase = createClient('https://your-project-id.supabase.co', 'sb_publishable_...')
+In a server-side rendering (SSR) app, call `signInWithOAuth` with the browser client from `@supabase/ssr`, which you create in [Creating a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client). This client always uses the PKCE flow. It stores the session and the PKCE code verifier in cookies. Your callback route on the server reads the verifier from them to exchange the code.
+
+<Admonition type="caution">
+
+In an SSR app, sign-in started with `createClient` from `@supabase/supabase-js` leaves your server with no session. That client defaults to the [implicit flow](/docs/guides/auth/sessions/implicit-flow) and stores the session in `localStorage`. Supabase Auth then redirects back with tokens in the URL fragment instead of a `code`, so your callback route has nothing to exchange.
+
+</Admonition>
+
+```ts
+import { createBrowserClient } from '@supabase/ssr'
+import type { Provider } from '@supabase/supabase-js'
+
+const supabase = createBrowserClient('https://your-project-id.supabase.co', 'sb_publishable_...')
 const provider = 'provider' as Provider
 
-// ---cut---
 await supabase.auth.signInWithOAuth({
   provider,
   options: {
@@ -87,7 +96,7 @@ When your framework sets cookies on the response for you, such as `cookies()` in
 
 </Tabs>
 
-At the callback endpoint, handle the code exchange to save the user session.
+At the callback endpoint, handle the code exchange to save the user session. Before you use the Next.js or SvelteKit example, create the server client in [Creating a Supabase client for SSR](/docs/guides/auth/server-side/creating-a-client#create-a-client).
 
 <Tabs
   scrollable
@@ -104,7 +113,7 @@ Create a new file at `app/auth/callback/route.ts` and populate with the followin
 import { NextResponse } from 'next/server'
 
 // The client you created from the Server-Side Auth instructions
-import { createClient } from '@/utils/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
@@ -184,7 +193,8 @@ Create a new file at `src/pages/auth/callback.ts` and populate with the followin
 import { createServerClient, parseCookieHeader } from '@supabase/ssr'
 import { type APIRoute } from 'astro'
 
-export const GET: APIRoute = async ({ request, cookies, redirect }) => {
+export const GET: APIRoute = async ({ request, cookies }) => {
+  const responseHeaders = new Headers()
   const requestUrl = new URL(request.url)
   const code = requestUrl.searchParams.get('code')
   // Keep "next" only when it points to this site
@@ -204,12 +214,11 @@ export const GET: APIRoute = async ({ request, cookies, redirect }) => {
       {
         cookies: {
           getAll() {
-            return parseCookieHeader(Astro.request.headers.get('Cookie') ?? '')
+            return parseCookieHeader(request.headers.get('Cookie') ?? '')
           },
-          setAll(cookiesToSet, _headers) {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              Astro.cookies.set(name, value, options)
-            )
+          setAll(cookiesToSet, cacheHeaders) {
+            cookiesToSet.forEach(({ name, value, options }) => cookies.set(name, value, options))
+            Object.entries(cacheHeaders).forEach(([key, value]) => responseHeaders.set(key, value))
           },
         },
       }
@@ -218,12 +227,14 @@ export const GET: APIRoute = async ({ request, cookies, redirect }) => {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
-      return redirect(next)
+      responseHeaders.set('Location', next)
+      return new Response(null, { status: 302, headers: responseHeaders })
     }
   }
 
   // return the user to an error page with instructions
-  return redirect('/auth/auth-code-error')
+  responseHeaders.set('Location', '/auth/auth-code-error')
+  return new Response(null, { status: 302, headers: responseHeaders })
 }
 ```
 
@@ -320,10 +331,14 @@ app.get("/auth/callback", async function (req, res) {
       },
     },
   })
-    await supabase.auth.exchangeCodeForSession(code)
+    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    if (!error) {
+      return res.redirect(303, next)
+    }
   }
 
-  res.redirect(303, next)
+  // return the user to an error page with instructions
+  res.redirect(303, '/auth/auth-code-error')
 })
 ```
 

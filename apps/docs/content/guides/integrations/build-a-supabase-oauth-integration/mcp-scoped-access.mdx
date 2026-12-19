@@ -46,7 +46,7 @@ If a query tries to write data or change the schema, Postgres rejects it and the
 
 <Admonition type="tip" title="Example: read-only SQL integration">
 
-Registering `projects:read` and `database:read` on a static OAuth app with **Ask for specific projects** turned on lets an MCP client call `list_projects` to find granted projects and run read-only queries with `execute_sql`. Writes are blocked because the grant omits `database:write`, and projects the person didn't select are blocked.
+Registering `projects:read` and `database:read` on a static OAuth app with **Which projects can it reach?** set to **Let them choose** lets an MCP client call `list_projects` to find granted projects and run read-only queries with `execute_sql`. Writes are blocked because the grant omits `database:write`, and projects the person didn't select are blocked.
 
 </Admonition>
 

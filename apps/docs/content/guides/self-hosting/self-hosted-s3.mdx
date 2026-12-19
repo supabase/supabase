@@ -55,7 +55,7 @@ rclone ls \
 :s3:your-storage-bucket )
 ```
 
-Use `aws login` and `rclone config` for persistent configuration.
+Use `aws configure --profile supabase-local` and `rclone config` for persistent configuration. Without `--profile`, `aws configure` overwrites the keys in your default AWS profile. Add `--profile supabase-local` to AWS CLI commands that use these keys.
 
 ## How to configure an S3 backend
 

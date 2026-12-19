@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { IS_PLATFORM, useParams } from 'common'
+import { IS_PLATFORM } from 'common'
 import { isEqual } from 'lodash'
 import { CornerDownLeftIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -11,6 +11,8 @@ import { DeployEdgeFunctionWarningModal } from '@/components/interfaces/EdgeFunc
 import {
   formatFunctionBodyToFiles,
   getDefaultSelectedFileId,
+  getEntrypointFileName,
+  getUnimportedFiles,
 } from '@/components/interfaces/EdgeFunctions/EdgeFunctions.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { AlertError } from '@/components/ui/AlertError'
@@ -39,7 +41,7 @@ export const Route = createFileRoute('/project/$ref/functions/$functionSlug/code
 })
 
 function CodePage() {
-  const { ref, functionSlug } = useParams()
+  const { ref, functionSlug } = Route.useParams()
   const { data: project } = useSelectedProjectQuery()
   const { data: org } = useSelectedOrganizationQuery()
 
@@ -113,7 +115,7 @@ function CodePage() {
   }
 
   const onUpdate = async () => {
-    if (isDeploying || !ref || !functionSlug || !selectedFunction || files.length === 0) return
+    if (isDeploying || !selectedFunction || files.length === 0) return
 
     try {
       const entrypoint_path =
@@ -141,6 +143,21 @@ function CodePage() {
       )
     }
   }
+
+  const entrypointFileName = getEntrypointFileName(
+    files,
+    (functionBody?.metadata?.deno2_entrypoint_path ?? selectedFunction?.entrypoint_path)
+      ?.split('/')
+      .pop()
+  )
+  // Deploying is only possible on platform, so there's nothing to warn about when self-hosted
+  const unimportedFiles = IS_PLATFORM
+    ? getUnimportedFiles(
+        files,
+        entrypointFileName,
+        selectedFunction?.import_map_path?.split('/').pop()
+      )
+    : []
 
   const handleDeployClick = () => {
     if (files.length === 0 || isLoadingFiles) return
@@ -236,6 +253,7 @@ function CodePage() {
         <>
           <FileExplorerAndEditor
             files={files}
+            unimportedFileNames={unimportedFiles}
             selectedFileId={selectedFileId ?? defaultSelectedFileId}
             setSelectedFileId={setSelectedFileId}
             onFilesChange={(files) => {
@@ -297,6 +315,8 @@ function CodePage() {
         onCancel={() => setShowDeployWarning(false)}
         onConfirm={handleDeployConfirm}
         isDeploying={isDeploying}
+        entrypointFileName={entrypointFileName}
+        unimportedFiles={unimportedFiles}
       />
       <DiscardChangesConfirmationDialog
         visible={shouldConfirmNavigation}
