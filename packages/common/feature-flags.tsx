@@ -258,10 +258,9 @@ export const FeatureFlagProvider = ({
         } catch {}
 
         flagValues.forEach((item) => {
-          const evaluated = item.settingValue === null ? null : (item.settingValue ?? false)
-          flagStore.configcatEvaluated![item.settingKey] = evaluated
-          flagStore['configcat'][item.settingKey] =
-            overridesCookieValue[item.settingKey] ?? evaluated
+          const value = item.settingValue === null ? null : (item.settingValue ?? false)
+          flagStore.configcatEvaluated![item.settingKey] = item.settingValue ?? null
+          flagStore['configcat'][item.settingKey] = overridesCookieValue[item.settingKey] ?? value
         })
       }
 

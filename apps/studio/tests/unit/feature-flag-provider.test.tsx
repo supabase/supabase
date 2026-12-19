@@ -107,6 +107,16 @@ describe('FeatureFlagProvider configcatEvaluated', () => {
       document.cookie = 'vercel-flag-overrides=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
     }
   })
+
+  it('does not read an undefined ConfigCat value as false', async () => {
+    renderProvider(createMockAuthContext(), async () => [
+      { settingKey: 'someFlag', settingValue: undefined },
+    ])
+    await flagsLoaded()
+
+    expect(flags.configcat.someFlag).toBe(false)
+    expect(flags.configcatEvaluated?.someFlag).toBeNull()
+  })
 })
 
 describe('FeatureFlagProvider PostHog flags for a user with MFA enabled', () => {
