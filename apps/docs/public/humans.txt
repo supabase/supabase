@@ -96,6 +96,7 @@ Colin Goodheart-Smithe
 Colum Ferry
 Connor Davis
 Craig Cannon
+Daisy Chaffee
 Dane Harrigan
 Daniel Bergqvist
 Daniel Chapman
@@ -131,6 +132,7 @@ Eduardo Gurgel
 Eleftheria Trivyzaki
 Eliot Daigneault-Mestre
 Eliot Whalan
+Emily Chang
 Emmett Folger
 Erfi Anugrah
 Eric Kharitonashvili
@@ -216,6 +218,7 @@ John Jarvis
 John Kerry
 John Murret
 John Pena
+John Stokvis
 Jon M
 Jonathan Eng
 Jonathan Smock
@@ -379,6 +382,7 @@ Shane Adams
 Shardul Borhade
 Shaun Newman
 Shreekar Shetty
+Silas Sao
 Simon Tomlinson
 Sreyas Udayavarman
 Stephanie Jackson (stejacks)
@@ -412,6 +416,7 @@ Tom McAtee
 Tomás Pozo
 Tomás Torgal
 Tomohiro Mitani
+Topher Fox
 Tyler Fontaine
 Tyler Hillery
 Tyler Shukert

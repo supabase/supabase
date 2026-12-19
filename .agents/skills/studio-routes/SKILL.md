@@ -12,10 +12,19 @@ Routes live under `apps/studio/routes/**` using TanStack Start file-based routin
 
 ## File Routes & Layouts (`routes/**`)
 
-- Use native TanStack Router APIs (`createFileRoute`, `Link`, `useNavigate`, `Route.useParams()` / `Route.useSearch()` inside route files, `useParams` / `useSearch` / `getRouteApi`) — never import from `next/*`. Outside `routes/**`, use `useParams({ from: '/project/$ref', select })` / `useParams({ from: '/_app/org/$slug', select })` (or `useParams({ strict: false, shouldThrow: false, select })` in global/multi-route chrome) for route params, and `getRouteApi(from).useSearch({ select })` + `useUpdateSearch(from?)` for search params.
+- Use native TanStack Router APIs (`createFileRoute`, `Link`, `useNavigate`, `Route.useParams()` / `Route.useSearch()` inside route files, `useParams` / `useSearch` / `getRouteApi`) — never import from `next/*`. Use `useProjectRef()` from `@/hooks/misc/routeParams` under the project layout. Shared components that can render outside those layouts use `useOptionalProjectRef()` or `useOptionalOrganizationSlug()`. For other path parameters or multiple parameters from the same match, use TanStack Router `useParams` with `from` or `getRouteApi(from).useParams()`. Use `getRouteApi(from).useSearch({ select })` for read-only search and `createQueryHooks(from)` for editable search state.
 - Route files export only `Route`. Shared components live in `components/**`; avoid trivial pass-through wrappers (`function FooPage() { return <FooContent /> }`).
 - Layouts are pathless (`routes/_app.tsx`, `routes/_auth.tsx`) or sibling-file shells (`routes/project/$ref/database.tsx` wraps `routes/project/$ref/database/**`); layouts like `routes/_app.tsx` and section shells read route metadata via `staticData`.
 - In layout shells, always pass `select` to `useMatches({ select })` — calling `useMatches()` without `select` returns a fresh array on every router tick and re-renders the entire shell subtree.
+
+## Search state
+
+- Declare parsing and defaults in the owning route's `validateSearch` schema. Bind `const { useQueryState, useQueryStates } = createQueryHooks('/project/$ref')` at module scope with `createQueryHooks` from `@/hooks/misc/createQueryHooks`. You can also pass the `id` of a `getRouteApi` instance.
+- Use `const [tab, setTab] = useQueryState('connectTab')` for one key. Use `const [connect, setConnect] = useQueryStates(['showConnect', 'connectTab'])` for related keys that change together. A partial update preserves omitted keys. Pass `null` to clear a key or reset the selected group to its defaults.
+- Setters replace history by default. Pass `{ history: 'push' }` to the hook or an individual write when Back should undo the change.
+- Use `useSetQueryState('connectTab')` or `useSetQueryStates(['showConnect', 'connectTab'])` from the same factory for write-only actions without subscribing to the URL. Keep `useSearch` selectors for read-only state.
+- Prefer a route ID for precise keys and types. For shared components on disjoint routes, `createQueryHooks()` reads from the nearest match. When a component needs a specific route only if matched, `createQueryHooks(from, { strict: false })` returns undefined values outside that route.
+- Search updates preserve the hash and scroll position by default. Pass `{ hash: false }` to clear a fragment or `{ hash: 'section' }` to set it.
 
 ## Navigation, Params & Redirects
 

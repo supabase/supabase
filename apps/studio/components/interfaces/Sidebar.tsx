@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { getRouteApi, useLocation, useNavigate } from '@tanstack/react-router'
 import { LOCAL_STORAGE_KEYS, useFlag, useIsMFAEnabled, useMountEffect, useParams } from 'common'
 import { Home } from 'icons'
 import { isUndefined } from 'lodash'
@@ -402,9 +402,12 @@ const ProjectLinks = () => {
   )
 }
 
+const rootRouteApi = getRouteApi('__root__')
+
 const OrganizationLinks = () => {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { slug, orgSlug } = useParams()
+  const { slug } = useParams()
+  const orgSlug = rootRouteApi.useSearch({ select: (s) => s.orgSlug })
 
   const organizationSlug: string = slug ?? orgSlug ?? ''
 

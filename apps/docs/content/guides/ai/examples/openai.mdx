@@ -31,7 +31,7 @@ A new edge function will now exist under `./supabase/functions/openai/index.ts`.
 
 We'll design the function to take your user's query (via POST request) and forward it to OpenAI's API.
 
-```ts index.ts
+```ts name=index.ts
 import OpenAI from 'https://deno.land/x/openai@v4.24.0/mod.ts'
 
 Deno.serve(async (req) => {

@@ -37,7 +37,7 @@ const TestSection = ({
       {group === 'data' ? (
         <AdvancedSettings type={type} form={form} group="data" />
       ) : (
-        <PipelineConnectionSection type={type} form={form}>
+        <PipelineConnectionSection type={type} form={form} region={{}}>
           <p>Credentials</p>
         </PipelineConnectionSection>
       )}

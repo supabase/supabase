@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent, useState } from 'react'
 
 import { useNotebookQuery } from '@/data/content/notebooks/notebook-query'
+import { type QuerySourceBinding } from '@/data/query-sources/query-source-registry'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { generateUuid } from '@/lib/api/snippets.browser'
@@ -207,13 +208,20 @@ export const useCreateQuery = () => {
   const createQuery = ({
     sql,
     name,
+    source,
     autoRun,
     replace = false,
-  }: { sql?: string; name?: string; autoRun?: boolean; replace?: boolean } = {}) => {
+  }: {
+    sql?: string
+    name?: string
+    source?: QuerySourceBinding
+    autoRun?: boolean
+    replace?: boolean
+  } = {}) => {
     if (!project) return console.error('Project is required')
 
     const id = generateUuid()
-    querySnap.createDraft({ id, projectRef: project.ref, sql, name, autoRun })
+    querySnap.createDraft({ id, projectRef: project.ref, sql, name, source, autoRun })
 
     void navigate({
       to: '/project/$ref/explorer/query/$id',

@@ -4,7 +4,7 @@ import type { GlobalMenuItems } from '~/components/Navigation/Navigation.types'
 import { MenuId } from '~/components/Navigation/NavigationMenu/NavigationMenu'
 import type { ICommonItem } from '~/components/reference/Reference.types'
 import type { Json } from '~/features/helpers.types'
-import { menuListsPage } from '~/features/IaNav/navTree'
+import { menuListsPage } from '~/components/Navigation/NavigationMenu/navTree'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
@@ -169,7 +169,7 @@ export const getMenuId = (pathname: string | null) => {
   }
 }
 
-// option-1 (layout v2) trees list some pages outside their url prefix, so the tree that lists the page wins
+// some trees list pages outside their url prefix, so the tree that lists the page wins
 export const getListedMenuId = ({ pathname, navItems }: ListedMenuIdOptions): MenuId => {
   const prefixMenuId = getMenuId(pathname)
   return (
