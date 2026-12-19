@@ -1,5 +1,3 @@
-import { type AnyRouter, useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { RewindIcon } from 'lucide-react'
 import { PropsWithChildren, useEffect, useRef, useState } from 'react'
@@ -26,14 +24,16 @@ import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useReadReplicasQuery } from '@/data/read-replicas/replicas-query'
 import useLogsPreview from '@/hooks/analytics/useLogsPreview'
 import { useLogsUrlState } from '@/hooks/analytics/useLogsUrlState'
-import { useSelectedLog } from '@/hooks/analytics/useSelectedLog'
 import useSingleLog from '@/hooks/analytics/useSingleLog'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useUpgradePrompt } from '@/hooks/misc/useUpgradePrompt'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
+
+const { useQueryStates } = createQueryHooks()
 
 /**
  * Acts as a container component for the entire log display
@@ -54,6 +54,7 @@ interface LogsPreviewerProps {
   EmptyState?: React.ReactNode
   filterPanelClassName?: string
 }
+
 export const LogsPreviewer = ({
   projectRef,
   queryType,
@@ -64,9 +65,13 @@ export const LogsPreviewer = ({
   EmptyState,
   filterPanelClassName,
 }: PropsWithChildren<LogsPreviewerProps>) => {
-  const navigate = useNavigate()
   const routePattern = useRoutePattern()
-  const { db, iso_timestamp_start, iso_timestamp_end } = useParams()
+  const [{ db, iso_timestamp_start, iso_timestamp_end }, setReplica] = useQueryStates([
+    'db',
+    'f',
+    'iso_timestamp_start',
+    'iso_timestamp_end',
+  ])
   const { data: organization } = useSelectedOrganizationQuery()
   const state = useDatabaseSelectorStateSnapshot()
 
@@ -76,8 +81,17 @@ export const LogsPreviewer = ({
     getDefaultDatePickerValue()
   )
 
-  const { search, setSearch, timestampStart, timestampEnd, setTimeRange, filters, setFilters } =
-    useLogsUrlState()
+  const {
+    search,
+    setSearch,
+    timestampStart,
+    timestampEnd,
+    setTimeRange,
+    selectedLogId,
+    setSelectedLogId,
+    filters,
+    setFilters,
+  } = useLogsUrlState()
 
   useEffect(() => {
     if (timestampStart && timestampEnd) {
@@ -90,7 +104,6 @@ export const LogsPreviewer = ({
     }
   }, [timestampStart, timestampEnd])
 
-  const [selectedLogId, setSelectedLogId] = useSelectedLog()
   const { data: databases, isSuccess } = useReadReplicasQuery({ projectRef })
 
   // TODO: Move this to useLogsUrlState to simplify LogsPreviewer. - Jordi
@@ -201,13 +214,7 @@ export const LogsPreviewer = ({
       if (database !== undefined) state.setSelectedDatabaseId(db)
     } else if (state.selectedDatabaseId !== undefined && state.selectedDatabaseId !== projectRef) {
       if (LOG_ROUTES_WITH_REPLICA_SUPPORT.includes(routePattern)) {
-        navigate<AnyRouter, string>({
-          to: '.',
-          search: (prev: Record<string, unknown>) => ({
-            ...prev,
-            db: state.selectedDatabaseId,
-          }),
-        })
+        void setReplica({ db: state.selectedDatabaseId })
       } else {
         state.setSelectedDatabaseId(projectRef)
       }
@@ -236,13 +243,11 @@ export const LogsPreviewer = ({
     isShowingEventChart: showChart,
     onToggleEventChart: () => setShowChart(!showChart),
     onSelectedDatabaseChange: (id: string) => {
-      setFilters({ ...filters, database: id !== projectRef ? id : undefined })
-      navigate<AnyRouter, string>({
-        to: '.',
-        search: (prev: Record<string, unknown>) => {
-          const { db: _db, ...params } = prev
-          return id !== projectRef ? { ...params, db: id } : params
-        },
+      const { database: _prevDatabase, ...restFilters } = filters
+      const nextFilters = id !== projectRef ? { ...restFilters, database: id } : restFilters
+      void setReplica({
+        f: Object.keys(nextFilters).length > 0 ? nextFilters : undefined,
+        db: id !== projectRef ? id : undefined,
       })
     },
     selectedDatePickerValue,

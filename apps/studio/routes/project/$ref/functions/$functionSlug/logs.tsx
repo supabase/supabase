@@ -1,5 +1,6 @@
-import { createFileRoute, useLocation, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, stripSearchParams, useLocation } from '@tanstack/react-router'
 import { useCallback, useMemo } from 'react'
+import { z } from 'zod'
 
 import { useUnifiedLogsPreview } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
 import {
@@ -9,10 +10,25 @@ import {
 import { useFunctionLogsMigration } from '@/components/interfaces/Functions/useFunctionLogsMigration'
 import { LogsPreviewer } from '@/components/interfaces/Settings/Logs/LogsPreviewer'
 import { UnifiedLogs } from '@/components/interfaces/UnifiedLogs/UnifiedLogs'
+import {
+  UNIFIED_LOGS_SEARCH_DEFAULTS,
+  unifiedLogsSearchShape,
+} from '@/components/interfaces/UnifiedLogs/UnifiedLogs.constants'
 import { useEdgeFunctionQuery } from '@/data/edge-functions/edge-function-query'
+import { legacyLogsSearchShape } from '@/hooks/analytics/useLogsUrlState'
+
+// Supports both Unified Logs params and legacy LogsPreviewer/bookmark migration params.
+const functionLogsSearchSchema = z.object({
+  ...unifiedLogsSearchShape,
+  ...legacyLogsSearchShape,
+})
 
 export const Route = createFileRoute('/project/$ref/functions/$functionSlug/logs')({
   component: LogPage,
+  validateSearch: functionLogsSearchSchema,
+  search: {
+    middlewares: [stripSearchParams(UNIFIED_LOGS_SEARCH_DEFAULTS)],
+  },
   staticData: {
     edgeFunctionDetailsTitle: 'Logs',
   },
@@ -20,7 +36,7 @@ export const Route = createFileRoute('/project/$ref/functions/$functionSlug/logs
 
 function LogPage() {
   const { href: asPath } = useLocation()
-  const navigate = useNavigate()
+  const navigate = Route.useNavigate()
   const { ref, functionSlug } = Route.useParams()
   const { isEnabled: isUnifiedLogsEnabled, isLoading: isLoadingPreview } = useUnifiedLogsPreview()
 
