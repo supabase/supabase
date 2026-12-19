@@ -59,10 +59,12 @@ type BuildVercelInstallRouteQueryArgs = {
   next?: string
 }
 
-function removeUndefinedValues(query: Record<string, string | undefined>) {
+function removeUndefinedValues<T extends Record<string, string | undefined>>(
+  query: T
+): Partial<{ [K in keyof T]: string }> {
   return Object.fromEntries(
     Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined)
-  )
+  ) as Partial<{ [K in keyof T]: string }>
 }
 
 export function buildVercelInstallRouteQuery({

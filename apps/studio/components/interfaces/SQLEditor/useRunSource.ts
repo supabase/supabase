@@ -1,4 +1,4 @@
-import { useParams } from 'common'
+import { useSearch } from '@tanstack/react-router'
 import { useMemo } from 'react'
 
 import { isLogsSource, resolveSnippetSource } from './querySource'
@@ -22,7 +22,10 @@ import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state
  * immediately rather than flashing the database controls until the user types.
  */
 export function useRunSource(id: string): QuerySourceBinding {
-  const { source: sourceParam } = useParams()
+  const sourceParam = useSearch({
+    strict: false,
+    select: (s) => (typeof s.source === 'string' ? s.source : undefined),
+  })
   const snapV2 = useSqlEditorV2StateSnapshot()
   const sessionSnap = useSqlEditorSessionSnapshot()
 

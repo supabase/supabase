@@ -1,5 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 
@@ -12,6 +11,7 @@ import { DocViewError } from '@/components/interfaces/Integrations/DataApi/DocVi
 import { DocViewLoading } from '@/components/interfaces/Integrations/DataApi/DocViewLoading'
 import { useProjectSettingsV2Query } from '@/data/config/project-settings-v2-query'
 import { useProjectJsonSchemaQuery } from '@/data/docs/project-json-schema-query'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { navigateToUrl } from '@/lib/navigation'
 
 interface DocViewProps {
@@ -21,7 +21,16 @@ interface DocViewProps {
 
 export const DocView = ({ selectedLang, selectedApiKey }: DocViewProps) => {
   const navigate = useNavigate()
-  const { ref: projectRef, page, resource, rpc } = useParams()
+  const projectRef = useProjectRef()
+  const { page, resource, rpc } = useSearch({
+    strict: false,
+    select: (s) => ({
+      page: typeof s.page === 'string' ? s.page : undefined,
+      resource: typeof s.resource === 'string' ? s.resource : undefined,
+      rpc: typeof s.rpc === 'string' ? s.rpc : undefined,
+    }),
+    structuralSharing: true,
+  })
 
   const { data: settings, error: settingsError } = useProjectSettingsV2Query({ projectRef })
   const {

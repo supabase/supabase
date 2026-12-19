@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { IS_PLATFORM, useParams } from 'common'
-import { parseAsString, useQueryState } from 'nuqs'
+import { IS_PLATFORM } from 'common'
 import { useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Card, Table, TableBody, TableHead, TableHeader, TableRow } from 'ui'
@@ -13,11 +12,15 @@ import { FormHeader } from '@/components/ui/Forms/FormHeader'
 import { NoPermission } from '@/components/ui/NoPermission'
 import { useAPIKeyDeleteMutation } from '@/data/api-keys/api-key-delete-mutation'
 import { apiKeysQueryOptions, type APIKeysData } from '@/data/api-keys/api-keys-query'
+import { createQueryHooks } from '@/hooks/misc/createQueryHooks'
+import { useProjectRef } from '@/hooks/misc/routeParams'
 import { getWriteGrantToastMessage, useGrant } from '@/lib/grants'
 import { useTrack } from '@/lib/telemetry/track'
 
+const { useQueryState } = createQueryHooks('/project/$ref/settings/api-keys/')
+
 export const SecretAPIKeys = () => {
-  const { ref: projectRef } = useParams()
+  const projectRef = useProjectRef()
   const track = useTrack()
   // Lists keys without their secret values (revealing happens per key), so a plain grant is enough
   const apiKeysGrant = useGrant('GET /v1/projects/{ref}/api-keys', { projectRef })
@@ -42,7 +45,7 @@ export const SecretAPIKeys = () => {
 
   const empty = secretApiKeys?.length === 0 && !isLoadingApiKeys
 
-  const [deleteId, setDeleteId] = useQueryState('deleteSecretKey', parseAsString)
+  const [deleteId = null, setDeleteId] = useQueryState('deleteSecretKey')
   const apiKeyToDelete = secretApiKeys?.find((key) => key.id === deleteId)
 
   const {

@@ -1,4 +1,5 @@
-import { useFeatureFlags, useFlag, useParams } from 'common'
+import { getRouteApi } from '@tanstack/react-router'
+import { useFeatureFlags, useFlag } from 'common'
 import { useMemo } from 'react'
 
 import { InterstitialTerminalScreen } from '../InterstitialTerminalScreen'
@@ -11,9 +12,13 @@ import { useSecretRequest } from './useSecretRequest'
 import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
 
 const PAUSED_STATE = { status: 'paused' } as const
+const mcpSecretsRouteApi = getRouteApi('/mcp/secrets')
 
 export const McpSecrets = () => {
-  const searchParams = useParams()
+  const searchParams = mcpSecretsRouteApi.useSearch({
+    select: ({ ref, name, i, state }) => ({ ref, name, i, state }),
+    structuralSharing: true,
+  })
   const params = useMemo(() => parseSecretsParams(searchParams), [searchParams])
 
   const { hasLoaded } = useFeatureFlags()

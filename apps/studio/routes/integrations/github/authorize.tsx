@@ -1,17 +1,25 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useParams } from 'common'
 import { useEffect } from 'react'
+import { z } from 'zod'
 
 import { useGitHubAuthorizationCreateMutation } from '@/data/integrations/github-authorization-create-mutation'
+import { searchString } from '@/lib/search-params'
+
+const githubAuthorizeSearchSchema = z.object({
+  code: searchString(),
+  setup_action: searchString(),
+  state: searchString(),
+})
 
 export const Route = createFileRoute('/integrations/github/authorize')({
+  validateSearch: githubAuthorizeSearchSchema,
   component: GitHubIntegrationAuthorize,
 })
 
 // Top-level rather than under _app: this page renders bare, without
 // AppLayout/DefaultLayout.
 function GitHubIntegrationAuthorize() {
-  const { code, state, setup_action } = useParams()
+  const { code, state, setup_action } = Route.useSearch()
 
   const { mutate, isSuccess, isError, isPending } = useGitHubAuthorizationCreateMutation({
     onSuccess() {
