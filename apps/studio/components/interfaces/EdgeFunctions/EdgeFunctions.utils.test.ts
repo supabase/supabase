@@ -62,6 +62,18 @@ describe('formatFunctionBodyToFiles', () => {
     expect(result.map((f) => f.name)).toEqual(['index.ts', 'unrelated/other.ts'])
   })
 
+  it('lists a file once when the body contains it more than once', () => {
+    const files = [
+      { name: 'functions/hello/index.ts', content: 'a' },
+      { name: 'functions/hello/helper.mjs', content: 'b' },
+      { name: 'functions/hello/helper.mjs', content: 'b' },
+    ]
+    const result = formatFunctionBodyToFiles({
+      functionBody: { files, metadata: { deno2_entrypoint_path: 'functions/hello/index.ts' } },
+    })
+    expect(result.map((f) => f.name)).toEqual(['helper.mjs', 'index.ts'])
+  })
+
   it('assigns sequential ids and preserves content', () => {
     const files = [
       { name: 'a.ts', content: 'foo' },

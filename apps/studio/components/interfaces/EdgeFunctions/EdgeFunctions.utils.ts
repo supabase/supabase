@@ -412,8 +412,18 @@ export const formatFunctionBodyToFiles = ({
         }
       })
 
+    // A bundle can list the same file twice, once as a module and once as a static file
+    // (`.mjs`/`.mts` are bundled when imported and also matched by static_patterns), and both
+    // copies arrive with the same name. Keep the first entry per name so the editor lists it once.
+    const seenNames = new Set<string>()
+    const uniqueFiles = filesWithRelPath.filter((file) => {
+      if (seenNames.has(file.name)) return false
+      seenNames.add(file.name)
+      return true
+    })
+
     // sort by displayed (relative) name before assigning ids, so ids follow list order
-    const sortedFiles = [...filesWithRelPath].sort((a, b) =>
+    const sortedFiles = [...uniqueFiles].sort((a, b) =>
       a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })
     )
 
