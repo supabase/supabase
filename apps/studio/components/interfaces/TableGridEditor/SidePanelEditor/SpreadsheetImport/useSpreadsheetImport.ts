@@ -167,13 +167,19 @@ export function useSpreadsheetImport({
         toast.error(csvParseErrorMessage)
       }
 
-      setState({
-        _tag: 'file_parsed',
-        file,
-        selectedHeaders: headers,
-        emptyStringAsNullHeaders: resolvedEmptyStringAsNullHeaders,
-        data: { headers, rows: previewRows, rowCount, columnTypeMap },
-        errors,
+      setState((prev) => {
+        // New input moves to a parsing state first. If this file is already parsed, only the
+        // empty cell setting changed, so keep the user's column choices.
+        const current = prev._tag === 'file_parsed' && prev.file === file ? prev : undefined
+        return {
+          _tag: 'file_parsed',
+          file,
+          selectedHeaders: current?.selectedHeaders ?? headers,
+          emptyStringAsNullHeaders:
+            current?.emptyStringAsNullHeaders ?? resolvedEmptyStringAsNullHeaders,
+          data: { headers, rows: previewRows, rowCount, columnTypeMap },
+          errors,
+        }
       })
     },
     [resetAbortController, setParseProgress]
@@ -201,13 +207,18 @@ export function useSpreadsheetImport({
         toast.error(csvParseErrorMessage)
       }
 
-      setState({
-        _tag: 'text_parsed',
-        text,
-        selectedHeaders: headers,
-        emptyStringAsNullHeaders: resolvedEmptyStringAsNullHeaders,
-        data: { headers, rows, rowCount: rows.length, columnTypeMap },
-        errors,
+      setState((prev) => {
+        // Same as in processFile: keep the column choices when only the setting changed
+        const current = prev._tag === 'text_parsed' && prev.text === text ? prev : undefined
+        return {
+          _tag: 'text_parsed',
+          text,
+          selectedHeaders: current?.selectedHeaders ?? headers,
+          emptyStringAsNullHeaders:
+            current?.emptyStringAsNullHeaders ?? resolvedEmptyStringAsNullHeaders,
+          data: { headers, rows, rowCount: rows.length, columnTypeMap },
+          errors,
+        }
       })
     },
     [resetAbortController]
