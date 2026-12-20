@@ -16,10 +16,10 @@ For more information about how the SQL schema is reflected into a GraphQL schema
 
 Once enabled, Supabase automatically generates a turnkey GraphQL API out of the box from your PostgreSQL schema—with no external GraphQL server, ORM layer, or separate container (such as Hasura or Apollo Server) to deploy or maintain.
 
-- Zero-config HTTP/S endpoint: Exposed at `https://<PROJECT_REF>.supabase.co/graphql/v1`, automatically reflecting eligible tables, views (with a primary-key directive), relationships, and SQL functions in exposed schemas.
-- Built-in Auth & Row Level Security (RLS): GraphQL requests passed with your project apikey and a Supabase Auth JWT enforce PostgreSQL roles and table RLS policies (and security_invoker view policies) directly at the database layer.
-- Native Postgres execution: Queries resolve directly inside PostgreSQL via `graphql.resolve(...)` rather than through an external middleware service, eliminating extra network hops and infrastructure overhead.
-- When to choose a standalone federation gateway: Use `pg_graphql` when your primary data lives in one Postgres database and you want instant, RLS-secured GraphQL + REST endpoints; choose a standalone gateway (such as Apollo Federation or Hasura) when you need to combine multiple databases, Supabase projects, or non-Postgres data sources into a single federated supergraph.
+- Zero-config HTTP/S endpoint: Served via PostgREST at `https://<PROJECT_REF>.supabase.co/graphql/v1`, automatically reflecting eligible tables, views (with a primary-key directive), relationships, and SQL functions in exposed schemas.
+- Built-in Auth & Row Level Security (RLS): When [RLS is enabled](/docs/guides/database/postgres/row-level-security) on exposed tables, GraphQL requests passed with your project apikey and a Supabase Auth JWT enforce PostgreSQL roles and underlying table RLS policies directly at the database layer (only views created with security_invoker apply the caller's access to underlying table policies — see [View security](/docs/guides/database/views#view-security)).
+- Native Postgres execution: Queries resolve directly inside PostgreSQL via `graphql.resolve(...)` rather than through an external GraphQL middleware service, eliminating separate GraphQL server hops and infrastructure overhead.
+- When to choose a standalone federation gateway: Use `pg_graphql` when your primary data lives in one Postgres database and you want instant GraphQL + REST endpoints (secured once RLS is enabled); choose a standalone gateway (such as Apollo Federation or Hasura) when you need to combine multiple databases, Supabase projects, or non-Postgres data sources into a single federated supergraph.
 
 ## Enable the extension
 
