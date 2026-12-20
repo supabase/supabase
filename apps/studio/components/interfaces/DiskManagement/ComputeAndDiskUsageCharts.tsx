@@ -1,9 +1,10 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import dayjs from 'dayjs'
 import { ActivityIcon, BarChart2Icon, DatabaseIcon } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, type ComponentProps } from 'react'
 import type { ChartConfig } from 'ui'
-import { cn } from 'ui'
+import { cn, DropdownMenuItem } from 'ui'
 import {
   Chart,
   ChartCard,
@@ -23,12 +24,19 @@ import {
   getUsageMetricStatus,
   type UsageMetricStatus,
 } from './ComputeAndDiskUsageCharts.utils'
+import { isStartOutsideRetention } from '@/components/interfaces/Settings/Logs/Logs.utils'
+import { ChartHighlightActions } from '@/components/ui/Charts/ChartHighlightActions'
+import { DateTimeFormats } from '@/components/ui/Charts/Charts.constants'
+import { toChartTimestamp } from '@/components/ui/Charts/Charts.utils'
+import { useChartHighlight } from '@/components/ui/Charts/useChartHighlight'
 import type { InfraMonitoringAttribute } from '@/data/analytics/infra-monitoring-query'
 import {
   getInfraMonitoringAttributes,
   useInfraMonitoringAttributesQuery,
 } from '@/data/analytics/infra-monitoring-query'
+import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
+import { useFormatDateTime } from '@/lib/datetime'
 import { formatBytes } from '@/lib/helpers'
 
 const USAGE_ATTRIBUTES = [
@@ -42,6 +50,7 @@ const USAGE_ATTRIBUTES = [
 ] satisfies InfraMonitoringAttribute[]
 
 const ROLLING_WINDOW_DAYS = 7
+const USAGE_INTERVAL = '10m'
 
 const getRollingWindow = () => {
   const now = dayjs()
@@ -114,7 +123,7 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
       attributes: USAGE_ATTRIBUTES,
       startDate,
       endDate,
-      interval: '1d',
+      interval: USAGE_INTERVAL,
     },
     {
       queryFn: ({ signal }) =>
@@ -123,7 +132,7 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
             projectRef,
             attributes: USAGE_ATTRIBUTES,
             ...getRollingWindow(),
-            interval: '1d',
+            interval: USAGE_INTERVAL,
           },
           signal
         ),
@@ -224,7 +233,7 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
               }
             >
               <div className="h-48 px-card pb-4 pt-2">
-                <ChartLine
+                <UsageChartLine
                   data={computeChartData}
                   dataKey="maxCpuUsage"
                   dataKeys={
@@ -232,12 +241,7 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
                       ? ['maxCpuUsage', 'ramUsage', 'diskIoBalance']
                       : ['maxCpuUsage', 'ramUsage']
                   }
-                  DateTimeFormat="MMM D"
-                  isFullHeight
-                  showGrid
-                  showYAxis
                   config={COMPUTE_CHART_CONFIG}
-                  YAxisProps={PERCENTAGE_Y_AXIS_PROPS}
                 />
               </div>
             </ChartContent>
@@ -306,16 +310,11 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
               }
             >
               <div className="h-48 px-card pb-4 pt-2">
-                <ChartLine
+                <UsageChartLine
                   data={diskChartData}
                   dataKey="databaseUsagePercent"
                   dataKeys={['databaseUsagePercent', 'walUsagePercent', 'systemUsagePercent']}
-                  DateTimeFormat="MMM D"
-                  isFullHeight
-                  showGrid
-                  showYAxis
                   config={DISK_CHART_CONFIG}
-                  YAxisProps={PERCENTAGE_Y_AXIS_PROPS}
                 />
               </div>
             </ChartContent>
@@ -323,5 +322,57 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
         </Chart>
       </div>
     </div>
+  )
+}
+
+function UsageChartLine(
+  props: Pick<ComponentProps<typeof ChartLine>, 'data' | 'dataKey' | 'dataKeys' | 'config'>
+) {
+  const { ref } = useParams()
+  const { getEntitlementNumericValue } = useCheckEntitlements('log.retention_days')
+  const formatDateTime = useFormatDateTime()
+  const highlight = useChartHighlight(getRollingWindow())
+  const { left, right, coordinates, popoverPosition } = highlight
+  const start = left && popoverPosition ? dayjs(toChartTimestamp(left)) : undefined
+  const end = right && popoverPosition ? dayjs(toChartTimestamp(right)) : undefined
+  const outsideRetention = isStartOutsideRetention(
+    start?.toISOString(),
+    getEntitlementNumericValue()
+  )
+
+  return (
+    <>
+      <ChartLine
+        {...props}
+        formatTimestamp={(time) => formatDateTime(time, DateTimeFormats.FULL)}
+        isFullHeight
+        showGrid
+        showYAxis
+        YAxisProps={PERCENTAGE_Y_AXIS_PROPS}
+        chartHighlight={{
+          ...highlight,
+          coordinates: { left: coordinates.left?.toString(), right: coordinates.right?.toString() },
+          clearHighlight: undefined,
+        }}
+      />
+      {ref && start && end && end.isAfter(start) && (
+        <ChartHighlightActions chartHighlight={highlight}>
+          {outsideRetention ? (
+            <DropdownMenuItem disabled>Outside report retention</DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem asChild>
+              <Link
+                to="/project/$ref/observability/database"
+                params={{ ref }}
+                search={{ its: start.toISOString(), ite: end.toISOString(), db: ref }}
+              >
+                <BarChart2Icon size={14} className="mr-1.5" />
+                Go to reports
+              </Link>
+            </DropdownMenuItem>
+          )}
+        </ChartHighlightActions>
+      )}
+    </>
   )
 }

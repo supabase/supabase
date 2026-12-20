@@ -61,7 +61,7 @@ import { ThresholdZoneLine } from './ThresholdZoneLine'
 import { ChartHighlight } from './useChartHighlight'
 import { clearChartHover, setChartHover } from './useChartHoverState'
 import { formatDateTime, useFormatDateTime } from '@/lib/datetime'
-import { formatBytes, formatBytesMinMB } from '@/lib/helpers'
+import { formatBytes, formatBytesMinMB, formatCapacityBytes } from '@/lib/helpers'
 
 export interface ComposedChartProps<D = Datum> extends CommonChartProps<D> {
   chartId?: string
@@ -288,7 +288,7 @@ export function ComposedChart({
     if (shouldFormatBytes) {
       const bytesValue = isNetworkChart ? Math.abs(value) : value
       if (isMemoryChart) return formatBytesMinMB(bytesValue, valuePrecision)
-      if (isDBSizeChart) return formatBytes(bytesValue, valuePrecision)
+      if (isDBSizeChart) return formatCapacityBytes(bytesValue, valuePrecision)
       const formatted = formatBytes(bytesValue, valuePrecision)
       return format === 'bytes-per-second' ? `${formatted}/s` : formatted
     }

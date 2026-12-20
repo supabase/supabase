@@ -3,7 +3,7 @@
 import { useReducedMotion } from 'common'
 import dayjs from 'dayjs'
 import { useTheme } from 'next-themes'
-import { ReactNode, useId, useState } from 'react'
+import { type ComponentRef, type MouseEvent, ReactNode, useId, useRef } from 'react'
 import {
   Area,
   CartesianGrid,
@@ -33,7 +33,17 @@ export type ChartLineTick =
     }
 
 export type ChartHighlight = {
-  handleMouseDown: (e: { activeLabel?: string; coordinates?: string }) => void
+  handleChartMouseDown?: (
+    state: CategoricalChartState,
+    event: MouseEvent<HTMLElement>,
+    plot: CategoricalChartState | undefined
+  ) => void
+  handleMouseDown: (e: {
+    activeLabel?: string
+    coordinates?: string
+    chartX?: number
+    chartY?: number
+  }) => void
   handleMouseMove: (e: { activeLabel?: string; coordinates?: string }) => void
   handleMouseUp: (e: { chartX?: number; chartY?: number }) => void
   coordinates: { left?: string; right?: string }
@@ -65,11 +75,13 @@ export interface ChartLineProps {
   tooltipDetails?: (datum: ChartLineTick, key: string, value: unknown) => ReactNode
   onLineClick?: (datum: ChartLineTick, tooltipData?: CategoricalChartState) => void
   DateTimeFormat?: string
+  formatTimestamp?: (timestamp: string | number) => string
   isFullHeight?: boolean
   className?: string
   color?: string
   chartHighlight?: ChartHighlight
   syncId?: string
+  syncMethod?: 'index' | 'value'
   showHighlightArea?: boolean
   cursor?: string
   showGrid?: boolean
@@ -103,11 +115,13 @@ export const ChartLine = ({
   tooltipDetails,
   onLineClick,
   DateTimeFormat = 'MMM D, YYYY, hh:mma',
+  formatTimestamp = (timestamp) => dayjs(timestamp).format(DateTimeFormat),
   isFullHeight = false,
   className,
   color = CHART_COLORS.PRIMARY,
   chartHighlight,
   syncId,
+  syncMethod,
   showHighlightArea = true,
   cursor,
   showGrid = false,
@@ -119,10 +133,11 @@ export const ChartLine = ({
   referenceLines,
 }: ChartLineProps) => {
   const prefersReducedMotion = useReducedMotion()
-  const [focusDataIndex, setFocusDataIndex] = useState<number | null>(null)
   const gradientPrefix = `chart-line-fill-${useId().replace(/:/g, '')}`
   const { resolvedTheme } = useTheme()
   const isDarkMode = resolvedTheme?.includes('dark')
+
+  const plot = useRef<ComponentRef<typeof RechartAreaChart>>(null)
 
   if (data.length === 0) {
     return null
@@ -212,16 +227,14 @@ export const ChartLine = ({
         config={chartConfig}
       >
         <RechartAreaChart
+          ref={plot}
           accessibilityLayer
           data={data}
           syncId={syncId}
+          syncMethod={syncMethod}
           margin={margin}
           style={{ cursor: chartCursor }}
           onMouseMove={(e: any) => {
-            if (e.activeTooltipIndex !== focusDataIndex) {
-              setFocusDataIndex(e.activeTooltipIndex)
-            }
-
             if (chartHighlight) {
               const activeTimestamp = data[e.activeTooltipIndex]?.[xKey]
               chartHighlight.handleMouseMove({
@@ -230,12 +243,18 @@ export const ChartLine = ({
               })
             }
           }}
-          onMouseDown={(e: any) => {
-            if (chartHighlight && e.activeTooltipIndex !== undefined) {
+          onMouseDown={(e, event) => {
+            if (chartHighlight?.handleChartMouseDown) {
+              chartHighlight.handleChartMouseDown(e, event, plot.current?.state)
+              return
+            }
+            if (chartHighlight && e?.activeTooltipIndex !== undefined) {
               const activeTimestamp = data[e.activeTooltipIndex]?.[xKey]
               chartHighlight.handleMouseDown({
                 activeLabel: activeTimestamp?.toString(),
                 coordinates: e.activeLabel,
+                chartX: e.chartX,
+                chartY: e.chartY,
               })
             }
           }}
@@ -248,7 +267,6 @@ export const ChartLine = ({
             }
           }}
           onMouseLeave={() => {
-            setFocusDataIndex(null)
             if (chartHighlight?.clearHighlight) {
               chartHighlight.clearHighlight()
             }
@@ -281,7 +299,7 @@ export const ChartLine = ({
               <ChartTooltipContent
                 className="text-foreground-light -mt-5"
                 labelFormatter={(v: string) =>
-                  xKey === 'timestamp' ? dayjs(v).format(DateTimeFormat) : 'Value'
+                  xKey === 'timestamp' ? formatTimestamp(v) : 'Value'
                 }
                 formatter={(value, name, item) => {
                   const key = String(item.dataKey || name || dataKey)
@@ -312,6 +330,17 @@ export const ChartLine = ({
               />
             }
           />
+          {/* Last bucket ends beyond the categorical axis. Mark its start. */}
+          {showHighlightArea &&
+            chartHighlight?.coordinates.left != null &&
+            chartHighlight.coordinates.right == null && (
+              <ReferenceLine
+                x={chartHighlight.coordinates.left}
+                stroke={isDarkMode ? '#FFFFFF' : '#0C3925'}
+                strokeOpacity={0.5}
+                strokeWidth={4}
+              />
+            )}
           {showHighlightActions && (
             <ReferenceArea
               x1={chartHighlight?.coordinates.left}
@@ -335,7 +364,7 @@ export const ChartLine = ({
             <Area
               key={key}
               type="step"
-              isAnimationActive={prefersReducedMotion ? false : undefined}
+              isAnimationActive={prefersReducedMotion || chartHighlight ? false : undefined}
               dataKey={key}
               fill={`url(#${gradientPrefix}-${index})`}
               fillOpacity={0.1}
@@ -352,8 +381,8 @@ export const ChartLine = ({
           className="text-foreground-lighter flex h-4 items-center justify-between text-[10px] font-mono"
           style={{ paddingLeft: yAxisWidth + margin.left }}
         >
-          <span>{dayjs(data[0][xKey]).format(DateTimeFormat)}</span>
-          <span>{dayjs(data[data.length - 1]?.[xKey]).format(DateTimeFormat)}</span>
+          <span>{formatTimestamp(data[0][xKey])}</span>
+          <span>{formatTimestamp(data[data.length - 1][xKey])}</span>
         </div>
       )}
     </div>

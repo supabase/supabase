@@ -17,10 +17,15 @@ function renderUsage(
     hasError?: boolean
     responseReady?: Promise<void>
     instanceType?: string
+    diskSizes?: string[]
     walBytes?: string | null
   } = {}
 ) {
-  const windows: Array<{ startDate: string | null; endDate: string | null }> = []
+  const windows: Array<{
+    interval: string | null
+    startDate: string | null
+    endDate: string | null
+  }> = []
   if (options.instanceType) {
     // Burstability resolves from the primary database's instance configuration;
     // the global databases mock returns an always-bursting t4g.nano.
@@ -55,7 +60,11 @@ function renderUsage(
         return HttpResponse.json<APIErrorBody>({ message: 'Usage unavailable' }, { status: 500 })
       }
       const params = new URL(request.url).searchParams
-      windows.push({ startDate: params.get('startDate'), endDate: params.get('endDate') })
+      windows.push({
+        interval: params.get('interval'),
+        startDate: params.get('startDate'),
+        endDate: params.get('endDate'),
+      })
       const attributes = new URL(request.url).searchParams.get('attributes')?.split(',') ?? []
       const data = balances.map((balance, index) => ({
         period_start: `2026-10-${10 + index}T00:00:00.000Z`,
@@ -67,7 +76,7 @@ function renderUsage(
           pg_database_size: '40',
           disk_fs_used_wal: options.walBytes === null ? undefined : (options.walBytes ?? '5'),
           disk_fs_used_system: '5',
-          disk_fs_size: '100',
+          disk_fs_size: options.diskSizes?.[index] ?? '100',
         },
       }))
       return HttpResponse.json<InfraMonitoringMultiResponse>({ series: {}, data })
@@ -104,6 +113,12 @@ describe('ComputeAndDiskUsageCharts', () => {
     expect(await screen.findByText('99%')).toBeInTheDocument()
     expect(screen.getByText('No disk data')).toBeInTheDocument()
     expect(screen.queryByText('45%')).not.toBeInTheDocument()
+  })
+
+  it('uses the latest capacity after a disk resize', async () => {
+    renderUsage(['99', '99'], 'micro', { diskSizes: ['100', '200'] })
+    expect(await screen.findByText('25%')).toBeInTheDocument()
+    expect(screen.queryByText('50%')).not.toBeInTheDocument()
   })
 
   it('includes genuine zero WAL usage in a complete disk breakdown', async () => {
@@ -143,8 +158,16 @@ describe('ComputeAndDiskUsageCharts', () => {
     )
 
     expect(windows).toEqual([
-      { startDate: '2026-10-05T12:00:00.000Z', endDate: '2026-10-12T12:00:00.000Z' },
-      { startDate: '2026-10-12T12:00:00.000Z', endDate: '2026-10-19T12:00:00.000Z' },
+      {
+        interval: '10m',
+        startDate: '2026-10-05T12:00:00.000Z',
+        endDate: '2026-10-12T12:00:00.000Z',
+      },
+      {
+        interval: '10m',
+        startDate: '2026-10-12T12:00:00.000Z',
+        endDate: '2026-10-19T12:00:00.000Z',
+      },
     ])
   })
 

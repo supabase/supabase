@@ -7,6 +7,8 @@ import {
   detectOS,
   extractUrls,
   formatBytes,
+  formatBytesMinMB,
+  formatCapacityBytes,
   formatCurrency,
   formatRestoreWindow,
   getBasePathURL,
@@ -147,6 +149,15 @@ describe('formatBytes', () => {
 
     expect(result).toEqual('1 MB')
   })
+})
+
+it('rounds MB on capacity charts while retaining GB precision and fractional transfer rates', () => {
+  const mb = 1024 ** 2
+  expect(formatBytesMinMB(656.34 * mb)).toBe('656 MB')
+  expect(formatCapacityBytes(190.36 * mb)).toBe('190 MB')
+  expect(formatBytesMinMB(1.5 * 1024 * mb)).toBe('1.5 GB')
+  expect(formatCapacityBytes(1.25 * 1024 * mb)).toBe('1.25 GB')
+  expect(formatBytes(3.8 * mb, 1)).toBe('3.8 MB')
 })
 
 describe('snakeToCamel', () => {
