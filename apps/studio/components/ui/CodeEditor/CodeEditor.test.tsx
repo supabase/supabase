@@ -272,7 +272,11 @@ describe('CodeEditor iOS Paste button', () => {
       getModel: vi.fn(() => model),
       executeEdits: vi.fn((source: string, edits: Array<{ text: string }>) => {
         versionId += 1
-        return baseInstance.executeEdits(source, edits)
+        const applied = baseInstance.executeEdits(source, edits)
+        // Mirror Monaco's edit -> onChange boundary instead of manually changing
+        // the component state after the paste interaction has finished.
+        act(() => monacoProps.current?.onChange(baseInstance.getValue()))
+        return applied
       }),
     }
     render(<CodeEditor language="pgsql" autofocus={false} showPasteButton />)
@@ -293,7 +297,7 @@ describe('CodeEditor iOS Paste button', () => {
     expect(editorInstance.pushUndoStop).toHaveBeenCalledTimes(2)
     expect(editorInstance.focus).toHaveBeenCalledTimes(1)
 
-    changeContent('SELECT id FROM users;')
+    expect(baseInstance.getValue()).toBe('SELECT id FROM users;')
     expect(queryPasteButton()).not.toBeInTheDocument()
   })
 
