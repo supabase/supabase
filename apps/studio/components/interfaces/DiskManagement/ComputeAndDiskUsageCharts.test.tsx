@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { act, screen } from '@testing-library/react'
+import { act, screen, fireEvent } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -97,9 +97,29 @@ function renderUsage(
 
 describe('ComputeAndDiskUsageCharts', () => {
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.useRealTimers()
   })
 
+  it('opens the selected dates from the keyboard', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-12T12:00:00Z'))
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 640, 160)
+    )
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(640)
+    renderUsage(['54', '52', '51'])
+    const [svg] = await screen.findAllByLabelText(/Use left and right arrows/)
+    fireEvent.focus(svg)
+    fireEvent.keyDown(svg, { key: 'Enter' })
+    fireEvent.keyDown(svg, { key: 'ArrowRight' })
+    fireEvent.keyDown(svg, { key: 'Enter' })
+    const link = await screen.findByText('Go to reports')
+    const params = new URL((link.closest('a') as HTMLAnchorElement).href).searchParams
+    expect(params.get('its')).toBe('2026-10-10T00:00:00.000Z')
+    expect(params.get('ite')).toBe('2026-10-11T00:00:00.000Z')
+    expect(params.get('db')).toBe('default')
+  })
   it('shows empty states without presenting missing disk metrics as zero', async () => {
     renderUsage([])
 
