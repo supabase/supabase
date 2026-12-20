@@ -33,6 +33,8 @@ export type ChartLineTick =
     }
 
 export type ChartHighlight = {
+  onKeyboardSelect?: (timestamp: string, x: number, y: number) => void
+  onKeyboardCancel?: () => void
   handleChartMouseDown?: (
     state: CategoricalChartState,
     event: MouseEvent<HTMLElement>,
@@ -217,6 +219,23 @@ export const ChartLine = ({
   return (
     <div
       data-testid="chart-line"
+      onKeyDown={
+        chartHighlight?.onKeyboardSelect
+          ? (event) => {
+              if (event.key === 'Escape') chartHighlight.onKeyboardCancel?.()
+              if (event.key !== 'Enter' || event.repeat) return
+              const index = plot.current?.state.activeTooltipIndex ?? -1
+              const timestamp = data[index]?.[xKey]
+              if (timestamp == null) return
+              event.preventDefault()
+              chartHighlight.onKeyboardSelect?.(
+                String(timestamp),
+                event.currentTarget.clientWidth / 2,
+                event.currentTarget.clientHeight / 2
+              )
+            }
+          : undefined
+      }
       className={cn('flex flex-col gap-y-3 w-full', isFullHeight ? 'h-full' : 'h-24', className)}
     >
       <ChartContainer
@@ -229,6 +248,11 @@ export const ChartLine = ({
         <RechartAreaChart
           ref={plot}
           accessibilityLayer
+          aria-label={
+            chartHighlight?.onKeyboardSelect
+              ? 'Use left and right arrows to move, Enter to select the start and end, Escape to cancel.'
+              : undefined
+          }
           data={data}
           syncId={syncId}
           syncMethod={syncMethod}
