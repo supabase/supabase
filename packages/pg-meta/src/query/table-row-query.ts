@@ -191,9 +191,6 @@ export const getTableRowsSql = ({
     sorts.forEach((x) => {
       queryChains = queryChains.order(x.table, x.column, x.ascending, x.nullsFirst)
     })
-
-    // Append the primary key columns as tie-breakers so that rows sharing the same sort value
-    // keep a deterministic order. Without this, LIMIT/OFFSET pages can overlap or skip rows.
     if (sorts.length > 0) {
       const sortedColumns = new Set(sorts.map((x) => x.column))
       const primaryKeyColumns = (table as PGTable).primary_keys?.map((pk) => pk.name) ?? []
