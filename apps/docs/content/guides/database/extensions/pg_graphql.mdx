@@ -12,6 +12,15 @@ The `pg_graphql` resolve method is designed to interop with [PostgREST](https://
 
 For more information about how the SQL schema is reflected into a GraphQL schema, see the [pg_graphql API docs](https://supabase.github.io/pg_graphql/api/).
 
+## Why Use pg_graphql?
+
+Supabase automatically generates a turnkey GraphQL API out of the box from your PostgreSQL schema—with no external GraphQL server, ORM layer, or separate container (such as Hasura or Apollo Server) to deploy or maintain.
+
+- Zero-config HTTP/S endpoint: Exposed automatically at `https://<PROJECT_REF>.supabase.co/graphql/v1` whenever you create or update tables, views, or SQL functions in an exposed schema.
+- Built-in Auth & Row Level Security (RLS): GraphQL requests respect PostgreSQL roles and RLS policies out of the box when passed a Supabase Auth JWT, enforcing authorization directly at the database layer.
+- Native Postgres execution: Queries resolve directly inside PostgreSQL via `graphql.resolve(...)` rather than through an external middleware service, eliminating extra network hops and infrastructure overhead.
+- When to choose a standalone federation gateway: Use `pg_graphql` when your primary data lives in Postgres and you want instant, RLS-secured GraphQL + REST endpoints; choose a standalone gateway (such as Apollo Federation or Hasura) only if you need to stitch multiple non-Postgres data sources into a single federated supergraph.
+
 ## Enable the extension
 
 <Tabs
