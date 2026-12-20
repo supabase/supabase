@@ -577,7 +577,7 @@ export const fillTimeseries = (
   timeseriesData: Record<string, unknown>[],
   timestampKey: string,
   valueKey: string | string[],
-  defaultValue: number,
+  defaultValue: number | null,
   min?: string,
   max?: string,
   minPointsToFill: number = 20,
@@ -593,17 +593,16 @@ export const fillTimeseries = (
       const iso = isUnixMicro(timestamp)
         ? unixMicroToIsoTimestamp(timestamp)
         : dayjs.utc(timestamp).toISOString()
-      datum[timestampKey] = iso
-      return datum
+      return { ...datum, [timestampKey]: iso }
     })
   }
 
   if (timeseriesData.length === 1 && !(min && max)) {
     const timestamp = toTimestampInput(timeseriesData[0][timestampKey])
-    timeseriesData[0][timestampKey] = isUnixMicro(timestamp)
+    const iso = isUnixMicro(timestamp)
       ? unixMicroToIsoTimestamp(timestamp)
       : dayjs.utc(timestamp).toISOString()
-    return timeseriesData
+    return [{ ...timeseriesData[0], [timestampKey]: iso }]
   }
   const dates = timeseriesData.map((datum) => {
     const timestamp = toTimestampInput(datum[timestampKey])
@@ -617,14 +616,16 @@ export const fillTimeseries = (
   const truncationSamples = timeseriesData.length > 0 ? dates : [minDate, maxDate]
   let truncation: 'second' | 'minute' | 'hour' | 'day'
   let step = 1
+  let intervalMs: number | undefined
 
   if (interval) {
-    const match = interval.match(/^(\d+)(m|h|d|s)$/)
+    const match = interval.match(/^([1-9]\d*)(m|h|d|s)$/)
     if (match) {
       step = parseInt(match[1], 10)
       const unitChar = match[2] as 'm' | 'h' | 'd' | 's'
       const unitMap = { s: 'second', m: 'minute', h: 'hour', d: 'day' } as const
       truncation = unitMap[unitChar]
+      intervalMs = dayjs.utc(0).add(step, truncation).valueOf()
     } else {
       // Fallback for invalid format
       truncation = getTimestampTruncation(truncationSamples)
@@ -645,35 +646,22 @@ export const fillTimeseries = (
       return { [timestampKey]: iso }
     }
 
-    datum[timestampKey] = iso
-    return datum
+    return { ...datum, [timestampKey]: iso }
   })
 
-  let currentDate = minDate
+  const keys = typeof valueKey === 'string' ? [valueKey] : valueKey
+  const defaults =
+    defaultValue === null ? {} : Object.fromEntries(keys.map((key) => [key, defaultValue]))
+  const timestamps = new Set(dates.map((date) => date.startOf('second').valueOf()))
+  // Match SQL bucket boundaries even when the picker includes seconds or an odd 2m start.
+  let currentDate = intervalMs
+    ? dayjs.utc(Math.floor(minDate.valueOf() / intervalMs) * intervalMs)
+    : minDate
   while (currentDate.isBefore(maxDate) || currentDate.isSame(maxDate)) {
-    const found = dates.find((d_date) => {
-      return (
-        d_date.year() === currentDate.year() &&
-        d_date.month() === currentDate.month() &&
-        d_date.date() === currentDate.date() &&
-        d_date.hour() === currentDate.hour() &&
-        d_date.minute() === currentDate.minute() &&
-        d_date.second() === currentDate.second()
-      )
-    })
-    if (!found) {
-      const keys = typeof valueKey === 'string' ? [valueKey] : valueKey
-
-      const toMerge = keys.reduce(
-        (acc, key) => ({
-          ...acc,
-          [key]: defaultValue,
-        }),
-        {}
-      )
+    if (!timestamps.has(currentDate.startOf('second').valueOf())) {
       newData.push({
         [timestampKey]: currentDate.toISOString(),
-        ...toMerge,
+        ...defaults,
       })
     }
     currentDate = currentDate.add(step, truncation)
