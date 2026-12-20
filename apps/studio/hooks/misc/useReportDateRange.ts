@@ -1,6 +1,7 @@
 import dayjs from 'dayjs'
 import { createParser, useQueryState } from 'nuqs'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
 
 import {
   REPORT_DATERANGE_HELPER_LABELS,
@@ -146,62 +147,52 @@ export const useReportDateRange = (
     return {
       start: defaultStart,
       end: defaultEnd,
-      helper: { isHelper: false },
+      helper: { isHelper: false, text: undefined },
     }
   }, [defaultHelper, hasAccessToHelper, helperTextValue, isHelperValue])
 
-  // Get current effective values (from URL or defaults, but don't set URL)
-  const timestampStart = useMemo(() => {
-    if (timestampStartValue) {
-      // Validate that stored date is reasonable
-      const storedFrom = dayjs(timestampStartValue)
-      const now = dayjs()
-      if (
-        storedFrom.isValid() &&
-        storedFrom.isAfter(now.subtract(90, 'day')) &&
-        storedFrom.isBefore(now.add(1, 'day')) &&
-        !isStartOutsideRetention(timestampStartValue, entitledToAuditLogDays)
-      ) {
-        return timestampStartValue
+  // A URL range is one selection. Never mix a rejected bound with a default.
+  const {
+    start: timestampStart,
+    end: timestampEnd,
+    helper: { isHelper, text: helperText },
+    rejected,
+  } = useMemo(() => {
+    const from = dayjs(timestampStartValue)
+    const to = dayjs(timestampEndValue)
+    const now = dayjs()
+    if (
+      timestampStartValue &&
+      timestampEndValue &&
+      from.isAfter(now.subtract(90, 'day')) &&
+      to.isBefore(now.add(1, 'day')) &&
+      from.isBefore(to) &&
+      !isStartOutsideRetention(timestampStartValue, entitledToAuditLogDays)
+    ) {
+      return {
+        start: timestampStartValue,
+        end: timestampEndValue,
+        helper: { isHelper: Boolean(isHelperValue), text: helperTextValue || undefined },
+        rejected: false,
       }
     }
-    // Return default without setting URL
-    return getDefaultHelper().start
-  }, [timestampStartValue, getDefaultHelper, entitledToAuditLogDays])
+    const fallback = getDefaultHelper()
+    return { ...fallback, rejected: Boolean(timestampStartValue || timestampEndValue) }
+  }, [
+    timestampStartValue,
+    timestampEndValue,
+    isHelperValue,
+    helperTextValue,
+    entitledToAuditLogDays,
+    getDefaultHelper,
+  ])
 
-  const timestampEnd = useMemo(() => {
-    if (timestampEndValue) {
-      // Validate that stored date is reasonable
-      const storedTo = dayjs(timestampEndValue)
-      const now = dayjs()
-      if (
-        storedTo.isValid() &&
-        storedTo.isAfter(now.subtract(90, 'day')) &&
-        storedTo.isBefore(now.add(1, 'day'))
-      ) {
-        return timestampEndValue
-      }
-    }
-    // Return default without setting URL
-    return getDefaultHelper().end
-  }, [timestampEndValue, getDefaultHelper])
-
-  // For helper state, use URL values or defaults from helper when no URL params exist
-  const isHelper = useMemo(() => {
-    if (timestampStartValue && timestampEndValue) {
-      return Boolean(isHelperValue)
-    }
-    // If no URL params, get default from helper
-    return getDefaultHelper().helper.isHelper
-  }, [timestampStartValue, timestampEndValue, isHelperValue, getDefaultHelper])
-
-  const helperText = useMemo(() => {
-    if (timestampStartValue && timestampEndValue) {
-      return helperTextValue || undefined
-    }
-    // If no URL params, get default from helper
-    return getDefaultHelper().helper.text
-  }, [timestampStartValue, timestampEndValue, helperTextValue, getDefaultHelper])
+  useEffect(() => {
+    if (rejected)
+      toast.warning('Selected report range is unavailable. Showing the default range.', {
+        id: 'report-range-unavailable',
+      })
+  }, [rejected])
 
   // Derive selectedDateRange from current values
   const selectedDateRange: ReportDateRange = useMemo(

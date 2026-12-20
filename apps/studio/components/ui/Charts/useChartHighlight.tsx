@@ -62,7 +62,8 @@ export function useChartHighlight({
     clearHighlight()
     if (!e.activeLabel) return
     const anchor = { label: e.activeLabel, coordinate: e.coordinates, atEnd: e.atEnd }
-    const next = e.nextLabel && endDate && time(e.nextLabel) > time(endDate) ? endDate : e.nextLabel
+    const next =
+      endDate && (!e.nextLabel || time(e.nextLabel) > time(endDate)) ? endDate : e.nextLabel
     drag.current = {
       anchor,
       focus: anchor,
