@@ -73,3 +73,29 @@ test('keeps the original start when Warehouse clamps a future end', () => {
   )
   expect(result.current.datePickerValue).toMatchObject({ from: its, to: ite })
 })
+
+test('keeps a valid range when refreshing cached retention fails', async () => {
+  const queryClient = freePlanQueryClient()
+  const its = dayjs().subtract(12, 'hour').toISOString()
+  const ite = dayjs().subtract(2, 'hour').toISOString()
+  const { result, rerender } = customRenderHook(() => useReportDateRange(), {
+    queryClient,
+    nuqs: { hasMemory: true, searchParams: { its, ite } },
+  })
+  expect(result.current.datePickerValue).toMatchObject({ from: its, to: ite })
+
+  await act(async () => {
+    await expect(
+      queryClient.fetchQuery({
+        queryKey: organizationKeys.entitlements('free-org'),
+        queryFn: async () => {
+          throw new Error('Offline')
+        },
+        retry: false,
+        staleTime: 0,
+      })
+    ).rejects.toThrow('Offline')
+  })
+  rerender()
+  expect(result.current.datePickerValue).toMatchObject({ from: its, to: ite })
+})
