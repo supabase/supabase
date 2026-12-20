@@ -11,6 +11,7 @@ import {
   STORAGE_ROW_TYPES,
 } from '@/components/interfaces/Storage/Storage.constants'
 import type { StorageItem } from '@/components/interfaces/Storage/Storage.types'
+import { EMPTY_FOLDER_PLACEHOLDER_FILE_NAME } from '@/components/interfaces/Storage/StorageExplorer/StorageExplorer.utils'
 import { getQueryClient } from '@/data/query-client'
 import type { StorageObject } from '@/data/storage/bucket-objects-list-mutation'
 import type { Bucket } from '@/data/storage/buckets-query'
@@ -487,7 +488,7 @@ describe('bulk downloads', () => {
     {
       source: 'a folder',
       download: downloadFolder,
-      title: 'Downloaded folder "docs". However, 1 file did not download successfully.',
+      title: 'Downloaded 1 out of 2 files from folder "docs". Try again to get the missing files.',
       entries: ['docs/a.txt'],
     },
   ])(
@@ -529,8 +530,11 @@ describe('bulk downloads', () => {
     }
   )
 
-  it('says there is nothing to download when a folder has no files', async () => {
-    mockFiles({ failing: [], names: [] })
+  it.each([
+    { contents: 'no objects', names: [] },
+    { contents: 'only the hidden placeholder', names: [EMPTY_FOLDER_PLACEHOLDER_FILE_NAME] },
+  ])('says there is nothing to download when a folder has $contents', async ({ names }) => {
+    mockFiles({ failing: [], names })
 
     await downloadFolder()
 
@@ -539,6 +543,18 @@ describe('bulk downloads', () => {
     ])
     expect(createObjectURL).not.toHaveBeenCalled()
     expect(clickLink).not.toHaveBeenCalled()
+  })
+
+  it('leaves the hidden placeholder out of a folder download', async () => {
+    const names = [...FILE_NAMES, EMPTY_FOLDER_PLACEHOLDER_FILE_NAME]
+    mockFiles({ failing: ['b.txt'], names })
+
+    await downloadFolder()
+
+    expect(toast.getToasts()).toEqual([
+      expect.objectContaining({ title: expect.stringContaining('1 out of 2 files') }),
+    ])
+    expect(await getZipEntryNames()).toEqual(['docs/a.txt'])
   })
 })
 

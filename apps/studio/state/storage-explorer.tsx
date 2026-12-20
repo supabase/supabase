@@ -872,7 +872,10 @@ export function createStorageExplorerState({
       const toastId = toast.loading('Retrieving files from folder...')
 
       try {
-        const files = await state.getAllItemsAlongFolder(folder)
+        // The placeholder only keeps an empty folder in place, and is hidden in the explorer
+        const files = (await state.getAllItemsAlongFolder(folder)).filter(
+          (file) => file.name !== EMPTY_FOLDER_PLACEHOLDER_FILE_NAME
+        )
 
         if (files.length === 0) {
           toast.info(`Folder "${folder.name}" has no files to download`, {
@@ -998,8 +1001,7 @@ export function createStorageExplorerState({
         link.click()
         link.parentNode?.removeChild(link)
 
-        const numberOfFilesFailed = files.length - downloadedFiles.length
-        if (numberOfFilesFailed === 0) {
+        if (downloadedFiles.length === files.length) {
           toast.success(`Successfully downloaded folder "${folder.name}"`, {
             id: toastId,
             closeButton: true,
@@ -1007,9 +1009,7 @@ export function createStorageExplorerState({
           })
         } else {
           toast.warning(
-            `Downloaded folder "${folder.name}". However, ${numberOfFilesFailed} file${
-              numberOfFilesFailed > 1 ? 's' : ''
-            } did not download successfully.`,
+            `Downloaded ${downloadedFiles.length} out of ${files.length} files from folder "${folder.name}". Try again to get the missing files.`,
             { id: toastId, closeButton: true, duration: SONNER_DEFAULT_DURATION }
           )
         }
