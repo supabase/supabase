@@ -16,8 +16,9 @@ import { DownloadResultsButton } from '@/components/ui/DownloadResultsButton'
 import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation'
 import { Snippet } from '@/data/content/sql-folders-query'
 import { useTrack } from '@/lib/telemetry/track'
+import { useOptionalSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { useSqlEditorSessionSnapshot } from '@/state/sql-editor/sql-editor-session-state'
-import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
+import { sqlEditorState, useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 
 export type UtilityPanelProps = {
   id: string
@@ -52,12 +53,13 @@ export const UtilityPanel = ({
   const { ref } = useParams()
   const track = useTrack()
   const snapV2 = useSqlEditorV2StateSnapshot()
+  const coordinator = useOptionalSqlEditorSaveCoordinator()
   const sessionSnap = useSqlEditorSessionSnapshot()
 
   const snippet = snapV2.snippets[id]?.snippet
   const result = sessionSnap.results[id]?.[0]
 
-  const { mutate: upsertContent } = useContentUpsertMutation({
+  const { mutateAsync: upsertContent } = useContentUpsertMutation({
     invalidateQueriesOnSuccess: false,
     // Optimistic update to the cache
     onMutate: async (newContentSnippet) => {
@@ -99,20 +101,48 @@ export const UtilityPanel = ({
   function onConfigChange(config: ChartConfig) {
     if (!ref || !snippet?.id) return
 
-    upsertContent({
-      projectRef: ref,
-      payload: {
-        ...snippet,
-        id: snippet.id,
-        description: snippet.description || '',
-        project_id: snippet.project_id || 0,
-        content: {
-          ...snippet.content,
-          content_id: id,
-          chart: config,
+    const contentSnapshot = {
+      ...snippet.content,
+      content_id: id,
+      chart: { ...config },
+    }
+    const submittedSql =
+      snippet.content !== undefined && 'unchecked_sql' in snippet.content
+        ? snippet.content.unchecked_sql
+        : undefined
+    const hasLoadedStoreContent = snippet.content !== undefined
+
+    const write = async () => {
+      const currentSnippet = sqlEditorState.snippets[snippet.id]?.snippet ?? snippet
+      await upsertContent({
+        projectRef: ref,
+        payload: {
+          ...currentSnippet,
+          id: currentSnippet.id,
+          description: currentSnippet.description || '',
+          project_id: currentSnippet.project_id || 0,
+          content: contentSnapshot,
         },
-      },
-    })
+      })
+    }
+
+    if (coordinator) {
+      void coordinator
+        .runSnippetWrite({
+          id: snippet.id,
+          persistsCurrentContent: hasLoadedStoreContent,
+          submittedSql,
+          submittedChart: contentSnapshot.chart,
+          write,
+        })
+        .catch(() => {
+          // Error toast is handled by useContentUpsertMutation's onError callback.
+        })
+    } else {
+      void write().catch(() => {
+        // Error toast is handled by useContentUpsertMutation's onError callback.
+      })
+    }
   }
 
   function handleActiveTabChange(tab: string) {

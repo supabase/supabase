@@ -1,5 +1,6 @@
 import { useParams } from 'common'
 import { EyeIcon, UnlockIcon } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 
@@ -7,7 +8,8 @@ import { getContentById } from '@/data/content/content-id-query'
 import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation'
 import { Snippet } from '@/data/content/sql-folders-query'
 import { useTrack } from '@/lib/telemetry/track'
-import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
+import { useOptionalSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
+import { sqlEditorState } from '@/state/sql-editor/sql-editor-state'
 import type { SqlSnippets } from '@/types'
 
 export const ShareSnippetModal = ({
@@ -20,10 +22,11 @@ export const ShareSnippetModal = ({
   onSuccess?: () => void
 }) => {
   const { ref: projectRef } = useParams()
-  const snapV2 = useSqlEditorV2StateSnapshot()
+  const coordinator = useOptionalSqlEditorSaveCoordinator()
   const track = useTrack()
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const { mutate: upsertContent, isPending: isUpserting } = useContentUpsertMutation({
+  const { mutateAsync: upsertContent, isPending: isUpserting } = useContentUpsertMutation({
     onError: (error) => {
       toast.error(`Failed to update query: ${error.message}`)
     },
@@ -35,49 +38,86 @@ export const ShareSnippetModal = ({
 
     track('sql_editor_snippet_share_submitted')
 
-    const storeSnippet = snapV2.snippets[snippet.id]
-    let snippetContent = storeSnippet?.snippet?.content
+    const liveStoreSnippet = sqlEditorState.snippets[snippet.id]?.snippet
+    const loadedStoreContent = liveStoreSnippet?.content
+    let snippetContent: SqlSnippets.Content | undefined =
+      loadedStoreContent !== undefined
+        ? 'chart' in loadedStoreContent && loadedStoreContent.chart !== undefined
+          ? ({
+              ...loadedStoreContent,
+              chart: { ...loadedStoreContent.chart },
+            } as SqlSnippets.Content)
+          : ({ ...loadedStoreContent } as SqlSnippets.Content)
+        : undefined
+    const hasLoadedStoreContent = snippetContent !== undefined
 
-    if (snippetContent === undefined) {
-      const { content } = await getContentById({ projectRef, id: snippet.id })
-      snippetContent = content as unknown as SqlSnippets.Content
-    }
-
-    // [Joshen] Just as a final check - to ensure that the content is minimally there (empty string is fine)
-    if (snippetContent === undefined) {
-      return toast.error('Unable to update snippet visibility: Content is missing')
-    }
-
-    upsertContent(
-      {
-        projectRef,
-        payload: {
-          ...snippet,
-          description: snippet.description ?? undefined,
-          visibility: 'project',
-          folder_id: null,
-          content: snippetContent,
-        },
-      },
-      {
-        onSuccess: () => {
-          snapV2.updateSnippet({
-            id: snippet.id,
-            snippet: { visibility: 'project', folder_id: null },
-            skipSave: true,
-          })
-          toast.success('Snippet is now shared to the project')
-          onSuccess?.()
-          onClose()
-        },
+    setIsSubmitting(true)
+    try {
+      if (snippetContent === undefined) {
+        const { content } = await getContentById({ projectRef, id: snippet.id })
+        snippetContent = content as unknown as SqlSnippets.Content
       }
-    )
+
+      // [Joshen] Just as a final check - to ensure that the content is minimally there (empty string is fine)
+      if (snippetContent === undefined) {
+        toast.error('Unable to update snippet visibility: Content is missing')
+        return
+      }
+
+      const contentToPersist = snippetContent
+      const submittedSql =
+        'unchecked_sql' in contentToPersist ? contentToPersist.unchecked_sql : undefined
+      const submittedChart =
+        liveStoreSnippet?.type === 'sql' && 'chart' in contentToPersist
+          ? contentToPersist.chart
+          : undefined
+
+      const runWrite = async () => {
+        const currentSnippet = sqlEditorState.snippets[snippet.id]?.snippet
+        await upsertContent({
+          projectRef,
+          payload: {
+            ...snippet,
+            name: currentSnippet?.name ?? snippet.name,
+            description: currentSnippet?.description ?? snippet.description ?? undefined,
+            favorite: currentSnippet?.favorite ?? snippet.favorite,
+            visibility: 'project',
+            folder_id: null,
+            content: contentToPersist,
+          },
+        })
+        sqlEditorState.updateSnippet({
+          id: snippet.id,
+          snippet: { visibility: 'project', folder_id: null },
+          skipSave: true,
+        })
+        toast.success('Snippet is now shared to the project')
+        onSuccess?.()
+        onClose()
+      }
+
+      if (coordinator) {
+        await coordinator.runSnippetWrite({
+          id: snippet.id,
+          persistsCurrentContent: hasLoadedStoreContent,
+          submittedSql,
+          submittedChart,
+          write: runWrite,
+        })
+      } else {
+        await runWrite()
+      }
+    } catch {
+      // Error toast is handled by useContentUpsertMutation's onError callback.
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
     <ConfirmationModal
       size="medium"
-      loading={isUpserting}
+      loading={isSubmitting || isUpserting}
       title={`Confirm to share query: ${snippet?.name}`}
       confirmLabel="Share query"
       confirmLabelLoading="Sharing query"

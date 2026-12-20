@@ -35,7 +35,8 @@ import type { SqlSnippet } from '@/data/content/sql-snippets-query'
 import { useOrgAiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 import { IS_PLATFORM } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
-import { useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
+import { useOptionalSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
+import { sqlEditorState, useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
 export interface RenameQueryModalProps {
@@ -99,50 +100,67 @@ const RenameQueryForm = ({ snippet, onCancel, onComplete }: RenameQueryFormProps
   }
 
   const { mutateAsync: upsertContent } = useContentUpsertMutation()
+  const coordinator = useOptionalSqlEditorSaveCoordinator()
 
   const onSubmit: SubmitHandler<z.infer<typeof formSchema>> = async ({ name, description }) => {
     if (!ref) return console.error('Project ref is required')
     if (!id) return console.error('Snippet ID is required')
 
     try {
-      let localSnippet = snippet
+      const write = async () => {
+        let localSnippet = snippet
+        const currentSnippet = sqlEditorState.snippets[id]?.snippet
 
-      // [Joshen] For SQL V2 - content is loaded on demand so we need to fetch the data if its not already loaded in the valtio state
-      if (!('content' in localSnippet)) {
-        const fetched = await getSqlSnippetById({ projectRef: ref, id })
-        snapV2.addSnippet({ projectRef: ref, snippet: fetched })
-        localSnippet = fetched
+        // [Joshen] For SQL V2 - content is loaded on demand so we need to fetch the data if its not already loaded in the valtio state
+        if (!('content' in localSnippet)) {
+          const fetched = await getSqlSnippetById({ projectRef: ref, id })
+          snapV2.addSnippet({ projectRef: ref, snippet: fetched })
+          localSnippet = fetched
+        }
+
+        const changedSnippet = await upsertContent({
+          projectRef: ref,
+          payload: {
+            ...localSnippet,
+            visibility: currentSnippet?.visibility ?? localSnippet.visibility,
+            favorite: currentSnippet?.favorite ?? localSnippet.favorite,
+            folder_id: currentSnippet?.folder_id ?? localSnippet.folder_id,
+            name,
+            description,
+          } as UpsertContentPayload,
+        })
+
+        if (IS_PLATFORM) {
+          snapV2.renameSnippet({ id, name, description })
+
+          const tabId = createTabId('sql', { id })
+          tabsSnap.updateTab(tabId, { label: name })
+        } else if (changedSnippet) {
+          // In self-hosted, the snippet also updates the id when renaming it. This code is to ensure the previous snippet
+          // is removed, new one is added, tab state is updated and the router is updated.
+
+          // remove the old snippet from the state without saving to API
+          snapV2.removeSnippet(id, true)
+
+          snapV2.addSnippet({ projectRef: ref, snippet: changedSnippet })
+
+          // remove the tab for the old snippet if the snippet was open. Renaming can also happen when the tab is not open.
+          const tabId = createTabId('sql', { id })
+          if (tabsSnap.hasTab(tabId)) {
+            tabsSnap.removeTab(tabId)
+            await navigateToUrl(navigate, `/project/${ref}/sql/${changedSnippet.id}`)
+          }
+        }
       }
 
-      const changedSnippet = await upsertContent({
-        projectRef: ref,
-        payload: {
-          ...localSnippet,
-          name,
-          description,
-        } as UpsertContentPayload,
-      })
-
-      if (IS_PLATFORM) {
-        snapV2.renameSnippet({ id, name, description })
-
-        const tabId = createTabId('sql', { id })
-        tabsSnap.updateTab(tabId, { label: name })
-      } else if (changedSnippet) {
-        // In self-hosted, the snippet also updates the id when renaming it. This code is to ensure the previous snippet
-        // is removed, new one is added, tab state is updated and the router is updated.
-
-        // remove the old snippet from the state without saving to API
-        snapV2.removeSnippet(id, true)
-
-        snapV2.addSnippet({ projectRef: ref, snippet: changedSnippet })
-
-        // remove the tab for the old snippet if the snippet was open. Renaming can also happen when the tab is not open.
-        const tabId = createTabId('sql', { id })
-        if (tabsSnap.hasTab(tabId)) {
-          tabsSnap.removeTab(tabId)
-          await navigateToUrl(navigate, `/project/${ref}/sql/${changedSnippet.id}`)
-        }
+      if (coordinator) {
+        await coordinator.runSnippetWrite({
+          id,
+          persistsCurrentContent: false,
+          write,
+        })
+      } else {
+        await write()
       }
 
       toast.success('Successfully renamed snippet!')

@@ -91,7 +91,7 @@ export const EditorPanel = () => {
   const { profile } = useProfile()
   const { closeSidebar } = useSidebarManagerSnapshot()
   const sqlEditorSnap = useSqlEditorV2StateSnapshot()
-  const { requestSave } = useSqlEditorSaveCoordinator()
+  const { requestSave, runSnippetWrite } = useSqlEditorSaveCoordinator()
   const isExplorerEnabled = useIsExplorerEnabled()
   const { createQuery } = useCreateQuery()
   const queryClient = useQueryClient()
@@ -195,7 +195,7 @@ export const EditorPanel = () => {
     ? formatSqlError(error)
     : { header: undefined, lines: [] as string[] }
 
-  const { mutate: upsertContent, isPending: isUpserting } = useContentUpsertMutation({
+  const { mutateAsync: upsertContent, isPending: isUpserting } = useContentUpsertMutation({
     onSuccess: (_, vars) => {
       if (vars.payload.id && ref) {
         queryClient.invalidateQueries({ queryKey: contentKeys.resource(ref, vars.payload.id) })
@@ -661,21 +661,31 @@ export const EditorPanel = () => {
                 if (!ref || !profile || !project) return
                 if (activeSnippet) {
                   setSaveStatus('idle')
-                  upsertContent({
-                    projectRef: ref,
-                    payload: {
-                      id: activeSnippet.id,
-                      type: 'sql',
-                      name: activeSnippet.name,
-                      description: activeSnippet.description ?? '',
-                      visibility: activeSnippet.visibility ?? 'user',
-                      project_id: project.id,
-                      owner_id: profile.id,
-                      content: {
-                        ...activeSnippet.content,
-                        unchecked_sql: untrustedSql(currentValue),
-                      },
+                  const submittedSql = currentValue
+                  void runSnippetWrite({
+                    id: activeSnippet.id,
+                    persistsCurrentContent: true,
+                    submittedSql,
+                    write: async () => {
+                      await upsertContent({
+                        projectRef: ref,
+                        payload: {
+                          id: activeSnippet.id,
+                          type: 'sql',
+                          name: activeSnippet.name,
+                          description: activeSnippet.description ?? '',
+                          visibility: activeSnippet.visibility ?? 'user',
+                          project_id: project.id,
+                          owner_id: profile.id,
+                          content: {
+                            ...activeSnippet.content,
+                            unchecked_sql: untrustedSql(submittedSql),
+                          },
+                        },
+                      })
                     },
+                  }).catch(() => {
+                    // Error state is handled by useContentUpsertMutation's onError callback.
                   })
                 } else {
                   setIsSaveDialogOpen(true)

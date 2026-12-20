@@ -44,7 +44,12 @@ import { Snippet } from '@/data/content/sql-folders-query'
 import type { SnippetWithContent } from '@/data/content/sql-folders-query'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
-import { useSnippetFolders, useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
+import { useOptionalSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
+import {
+  sqlEditorState,
+  useSnippetFolders,
+  useSqlEditorV2StateSnapshot,
+} from '@/state/sql-editor/sql-editor-state'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
 
 interface MoveQueryModalProps {
@@ -64,6 +69,7 @@ interface MoveQueryModalProps {
 export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryModalProps) => {
   const { ref } = useParams()
   const snapV2 = useSqlEditorV2StateSnapshot()
+  const coordinator = useOptionalSqlEditorSaveCoordinator()
   const tabsSnap = useTabsStateSnapshot()
   const navigate = useNavigate()
   const track = useTrack()
@@ -143,52 +149,67 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
 
       await Promise.all(
         snippets.map(async (snippet) => {
-          let snippetContent = (snippet as SnippetWithContent)?.content
-          if (snippetContent === undefined) {
-            // Move only ever operates on database SQL snippets
-            const { content } = await getSqlSnippetById({ projectRef: ref, id: snippet.id })
-            snippetContent = content
-          }
+          const write = async () => {
+            const currentSnippet = sqlEditorState.snippets[snippet.id]?.snippet
+            let snippetContent = (snippet as SnippetWithContent)?.content
+            if (snippetContent === undefined) {
+              // Move only ever operates on database SQL snippets
+              const { content } = await getSqlSnippetById({ projectRef: ref, id: snippet.id })
+              snippetContent = content
+            }
 
-          if (snippetContent === undefined) {
-            return toast.error('Failed to save snippet: Unable to retrieve snippet contents')
-          } else {
-            const movedSnippet = await moveSnippetAsync({
-              projectRef: ref,
-              payload: {
-                id: snippet.id,
-                type: 'sql',
-                name: snippet.name,
-                description: snippet.description ?? undefined,
-                visibility: snippet.visibility,
-                project_id: snippet.project_id,
-                owner_id: snippet.owner_id,
-                folder_id: selectedId === 'root' ? null : folderId,
-                content: snippetContent,
-              },
-            })
-            if (IS_PLATFORM) {
-              snapV2.updateSnippet({
-                id: snippet.id,
-                snippet: { ...snippet, folder_id: selectedId === 'root' ? null : folderId },
-                skipSave: true,
+            if (snippetContent === undefined) {
+              return toast.error('Failed to save snippet: Unable to retrieve snippet contents')
+            } else {
+              const targetFolderId = selectedId === 'root' ? null : folderId
+              const movedSnippet = await moveSnippetAsync({
+                projectRef: ref,
+                payload: {
+                  id: snippet.id,
+                  type: 'sql',
+                  name: currentSnippet?.name ?? snippet.name,
+                  description: currentSnippet?.description ?? snippet.description ?? undefined,
+                  visibility: currentSnippet?.visibility ?? snippet.visibility,
+                  favorite: currentSnippet?.favorite ?? snippet.favorite,
+                  project_id: snippet.project_id,
+                  owner_id: snippet.owner_id,
+                  folder_id: targetFolderId,
+                  content: snippetContent,
+                },
               })
-            } else if (movedSnippet) {
-              // On selfhosted, we need to update the state with the moved snippet because the snippet depends on the
-              // folder_id the moved snippet has a different id than the original snippet.
+              if (IS_PLATFORM) {
+                snapV2.updateSnippet({
+                  id: snippet.id,
+                  snippet: { folder_id: targetFolderId },
+                  skipSave: true,
+                })
+              } else if (movedSnippet) {
+                // On selfhosted, we need to update the state with the moved snippet because the snippet depends on the
+                // folder_id the moved snippet has a different id than the original snippet.
 
-              // remove the old snippet from the state without saving to API
-              snapV2.removeSnippet(snippet.id, true)
+                // remove the old snippet from the state without saving to API
+                snapV2.removeSnippet(snippet.id, true)
 
-              snapV2.addSnippet({ projectRef: ref, snippet: movedSnippet })
+                snapV2.addSnippet({ projectRef: ref, snippet: movedSnippet })
 
-              // remove the tab for the old snippet if the snippet was open. Moving can also happen when the tab is not open.
-              const tabId = createTabId('sql', { id: snippet.id })
-              if (tabsSnap.hasTab(tabId)) {
-                tabsSnap.removeTab(tabId)
-                await navigateToUrl(navigate, `/project/${ref}/sql/${movedSnippet.id}`)
+                // remove the tab for the old snippet if the snippet was open. Moving can also happen when the tab is not open.
+                const tabId = createTabId('sql', { id: snippet.id })
+                if (tabsSnap.hasTab(tabId)) {
+                  tabsSnap.removeTab(tabId)
+                  await navigateToUrl(navigate, `/project/${ref}/sql/${movedSnippet.id}`)
+                }
               }
             }
+          }
+
+          if (coordinator) {
+            await coordinator.runSnippetWrite({
+              id: snippet.id,
+              persistsCurrentContent: false,
+              write,
+            })
+          } else {
+            await write()
           }
         })
       )

@@ -121,6 +121,23 @@ export interface UpdateFolderArgs {
   name: string
 }
 
+export interface RunSnippetWriteArgs<T> {
+  id: string
+  /**
+   * Set to true when this write persists the snippet's current loaded store
+   * content (e.g. Share, Unshare, Chart, EditorPanel). When true and `write`
+   * succeeds, older captured content saves are superseded so they cannot
+   * overwrite the newer persisted SQL.
+   */
+  persistsCurrentContent?: boolean
+  /** SQL snapshot written when `persistsCurrentContent` is true. */
+  submittedSql?: string
+  /** Chart snapshot written when `persistsCurrentContent` is true. */
+  submittedChart?: SqlSnippets.Content['chart']
+  /** Executes the write inside the per-snippet FIFO queue. */
+  write: () => Promise<T>
+}
+
 /**
  * The save *mechanism*: it knows how to persist a snippet or folder and how to
  * reflect that in the store (status transitions, list invalidation, folder
@@ -151,8 +168,13 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
   const saveQueueTails = new Map<string, Promise<void>>()
   const snippetDiscardEpochs = new Map<string, number>()
   const latestFavoriteSeq = new Map<string, number>()
+  const nextCaptureSeqById = new Map<string, number>()
+  const pendingCaptures = new Map<string, Set<number>>()
+  const debouncedCaptureSeq = new Map<string, number>()
+  const persistedContentSeq = new Map<string, number>()
 
   interface PersistCapture {
+    captureSeq: number
     captured: CapturedSnippetContent
     discardEpoch: number
     favoriteOverride?: boolean
@@ -160,6 +182,46 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
   }
 
   type PersistResult = { status: 'skipped' | 'success' } | { status: 'error'; error: unknown }
+
+  function allocateCaptureSeq(id: string): number {
+    const next = (nextCaptureSeqById.get(id) ?? 0) + 1
+    nextCaptureSeqById.set(id, next)
+    return next
+  }
+
+  function addPendingCapture(id: string, seq: number) {
+    let set = pendingCaptures.get(id)
+    if (!set) {
+      set = new Set()
+      pendingCaptures.set(id, set)
+    }
+    set.add(seq)
+  }
+
+  function removePendingCapture(id: string, seq: number) {
+    const set = pendingCaptures.get(id)
+    if (!set) return
+    set.delete(seq)
+    if (set.size === 0) {
+      pendingCaptures.delete(id)
+    }
+  }
+
+  function clearDebouncedCapture(id: string) {
+    const seq = debouncedCaptureSeq.get(id)
+    if (seq === undefined) return
+    debouncedCaptureSeq.delete(id)
+    removePendingCapture(id, seq)
+  }
+
+  function hasNewerPendingCapture(id: string, seq: number): boolean {
+    const set = pendingCaptures.get(id)
+    if (!set) return false
+    for (const pendingSeq of set) {
+      if (pendingSeq > seq) return true
+    }
+    return false
+  }
 
   /**
    * Serialize async work per snippet id in strict FIFO order. Each caller
@@ -196,77 +258,152 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     capture: PersistCapture
   ): Promise<PersistResult> {
     return enqueueSave(id, async () => {
-      const currentSnippet = state.snippets[id]?.snippet
-      // Re-validate after waiting: discard increments the epoch and clears
-      // content, while metadata replacements (share/unshare/move) keep loaded
-      // content (including loaded empty SQL '') and must NOT drop this save.
-      if (
-        (snippetDiscardEpochs.get(id) ?? 0) !== capture.discardEpoch ||
-        currentSnippet === undefined ||
-        !isLoadedSnippet(currentSnippet)
-      ) {
-        return { status: 'skipped' }
-      }
-
-      const snippetToPersist = mergeSnippetWithCapturedContent(
-        currentSnippet,
-        capture.captured,
-        capture.favoriteOverride
-      )
-      const payload = buildPayload(snippetToPersist, id)
-      const submittedSql = snippetToPersist.content.unchecked_sql
-      const submittedChart =
-        snippetToPersist.type === 'sql' ? snippetToPersist.content.chart : undefined
-      const submittedName = snippetToPersist.name
-      const submittedFavorite = snippetToPersist.favorite
-      const submittedVisibility = snippetToPersist.visibility
-      const submittedDescription = snippetToPersist.description
-      const submittedFolder = snippetToPersist.folder_id
-
       try {
-        currentSnippet.status = statusOnSaveStart(currentSnippet.status)
-        await upsertContent({ projectRef, payload })
-        // Any successful persist ends the failure-notification streak, even if
-        // newer local edits are pending.
+        const currentSnippet = state.snippets[id]?.snippet
+        // Re-validate after waiting: discard increments the epoch and clears
+        // content, while metadata replacements (share/unshare/move) keep loaded
+        // content (including loaded empty SQL '') and must NOT drop this save.
+        if (
+          (snippetDiscardEpochs.get(id) ?? 0) !== capture.discardEpoch ||
+          currentSnippet === undefined ||
+          !isLoadedSnippet(currentSnippet)
+        ) {
+          return { status: 'skipped' }
+        }
+
+        // A newer full-content write (e.g. Share/Unshare) already persisted
+        // fresher content; skip this stale content-only capture so it cannot
+        // overwrite it.
+        if (
+          capture.favoriteOverride === undefined &&
+          capture.captureSeq <= (persistedContentSeq.get(id) ?? 0)
+        ) {
+          return { status: 'skipped' }
+        }
+
+        const snippetToPersist = mergeSnippetWithCapturedContent(
+          currentSnippet,
+          capture.captured,
+          capture.favoriteOverride
+        )
+        const payload = buildPayload(snippetToPersist, id)
+        const submittedSql = snippetToPersist.content.unchecked_sql
+        const submittedChart =
+          snippetToPersist.type === 'sql' ? snippetToPersist.content.chart : undefined
+        const submittedName = snippetToPersist.name
+        const submittedFavorite = snippetToPersist.favorite
+        const submittedVisibility = snippetToPersist.visibility
+        const submittedDescription = snippetToPersist.description
+        const submittedFolder = snippetToPersist.folder_id
+
+        try {
+          currentSnippet.status = statusOnSaveStart(currentSnippet.status)
+          await upsertContent({ projectRef, payload })
+          if (capture.captureSeq > (persistedContentSeq.get(id) ?? 0)) {
+            persistedContentSeq.set(id, capture.captureSeq)
+          }
+          // Any successful persist ends the failure-notification streak, even if
+          // newer local edits are pending.
+          snippetsWithFailureNotified.delete(id)
+
+          // Re-read live snippet in case share/unshare/move replaced the object
+          // or discard cleared content while the request was in flight.
+          const latestSnippet = state.snippets[id]?.snippet
+          const wasDiscarded = (snippetDiscardEpochs.get(id) ?? 0) !== capture.discardEpoch
+          if (latestSnippet !== undefined && isLoadedSnippet(latestSnippet) && !wasDiscarded) {
+            // If this was the latest favorite toggle, preserve the persisted flag
+            // even if a skipSave move replaced the snippet object in flight.
+            if (
+              capture.favoriteOverride !== undefined &&
+              capture.favoriteSeq === latestFavoriteSeq.get(id)
+            ) {
+              latestSnippet.favorite = capture.favoriteOverride
+            }
+
+            const latestChart =
+              latestSnippet.type === 'sql' ? latestSnippet.content.chart : undefined
+            const unchanged =
+              latestSnippet.content.unchecked_sql === submittedSql &&
+              areChartsEqual(latestChart, submittedChart) &&
+              latestSnippet.name === submittedName &&
+              latestSnippet.favorite === submittedFavorite &&
+              latestSnippet.visibility === submittedVisibility &&
+              latestSnippet.description === submittedDescription &&
+              latestSnippet.folder_id === submittedFolder
+
+            // The write succeeded, so the snippet now exists remotely even if it
+            // started as 'new'. Newer unpersisted edits or pending captures stay
+            // 'unsaved' rather than reverting to 'new' or marking clean.
+            latestSnippet.status =
+              unchanged && !hasNewerPendingCapture(id, capture.captureSeq)
+                ? statusOnSaveSuccess()
+                : 'unsaved'
+          }
+          return { status: 'success' }
+        } catch (error) {
+          const latestSnippet = state.snippets[id]?.snippet
+          const wasDiscarded = (snippetDiscardEpochs.get(id) ?? 0) !== capture.discardEpoch
+          if (latestSnippet !== undefined && isLoadedSnippet(latestSnippet) && !wasDiscarded) {
+            latestSnippet.status = statusOnSaveError(latestSnippet.status)
+          }
+          return { status: 'error', error }
+        }
+      } finally {
+        removePendingCapture(id, capture.captureSeq)
+      }
+    })
+  }
+
+  /**
+   * Run an external full-snippet write (Share, Unshare, Move, Rename, Chart,
+   * EditorPanel) on the same per-snippet FIFO queue as autosave/manual saves.
+   * When `persistsCurrentContent` is true, advancing `persistedContentSeq` on
+   * success ensures older captured content saves cannot overwrite the newer
+   * persisted SQL, and tracks the write in `pendingCaptures` so older saves
+   * cannot mark the snippet clean prematurely.
+   */
+  function runSnippetWrite<T>({
+    id,
+    persistsCurrentContent = false,
+    submittedSql,
+    submittedChart,
+    write,
+  }: RunSnippetWriteArgs<T>): Promise<T> {
+    if (!persistsCurrentContent) {
+      return enqueueSave(id, write)
+    }
+
+    const writeSeq = allocateCaptureSeq(id)
+    const discardEpoch = snippetDiscardEpochs.get(id) ?? 0
+    addPendingCapture(id, writeSeq)
+
+    return enqueueSave(id, async () => {
+      try {
+        const result = await write()
+        if (writeSeq > (persistedContentSeq.get(id) ?? 0)) {
+          persistedContentSeq.set(id, writeSeq)
+        }
         snippetsWithFailureNotified.delete(id)
 
-        // Re-read live snippet in case share/unshare/move replaced the object
-        // or discard cleared content while the request was in flight.
         const latestSnippet = state.snippets[id]?.snippet
-        const wasDiscarded = (snippetDiscardEpochs.get(id) ?? 0) !== capture.discardEpoch
+        const wasDiscarded = (snippetDiscardEpochs.get(id) ?? 0) !== discardEpoch
         if (latestSnippet !== undefined && isLoadedSnippet(latestSnippet) && !wasDiscarded) {
-          // If this was the latest favorite toggle, preserve the persisted flag
-          // even if a skipSave move replaced the snippet object in flight.
-          if (
-            capture.favoriteOverride !== undefined &&
-            capture.favoriteSeq === latestFavoriteSeq.get(id)
-          ) {
-            latestSnippet.favorite = capture.favoriteOverride
-          }
-
-          const latestChart = latestSnippet.type === 'sql' ? latestSnippet.content.chart : undefined
-          const unchanged =
-            latestSnippet.content.unchecked_sql === submittedSql &&
-            areChartsEqual(latestChart, submittedChart) &&
-            latestSnippet.name === submittedName &&
-            latestSnippet.favorite === submittedFavorite &&
-            latestSnippet.visibility === submittedVisibility &&
-            latestSnippet.description === submittedDescription &&
-            latestSnippet.folder_id === submittedFolder
-
-          // The write succeeded, so the snippet now exists remotely even if it
-          // started as 'new'. Newer unpersisted edits stay 'unsaved' rather
-          // than reverting to 'new'.
-          latestSnippet.status = unchanged ? statusOnSaveSuccess() : 'unsaved'
+          const sqlMatches =
+            submittedSql === undefined || latestSnippet.content.unchecked_sql === submittedSql
+          const chartMatches =
+            submittedChart === undefined ||
+            areChartsEqual(
+              latestSnippet.type === 'sql' ? latestSnippet.content.chart : undefined,
+              submittedChart
+            )
+          latestSnippet.status =
+            sqlMatches && chartMatches && !hasNewerPendingCapture(id, writeSeq)
+              ? statusOnSaveSuccess()
+              : 'unsaved'
         }
-        return { status: 'success' }
-      } catch (error) {
-        const latestSnippet = state.snippets[id]?.snippet
-        const wasDiscarded = (snippetDiscardEpochs.get(id) ?? 0) !== capture.discardEpoch
-        if (latestSnippet !== undefined && isLoadedSnippet(latestSnippet) && !wasDiscarded) {
-          latestSnippet.status = statusOnSaveError(latestSnippet.status)
-        }
-        return { status: 'error', error }
+        return result
+      } finally {
+        removePendingCapture(id, writeSeq)
       }
     })
   }
@@ -275,6 +412,9 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     { id, projectRef, shouldInvalidate }: SaveSnippetArgs,
     capture: PersistCapture
   ) {
+    if (debouncedCaptureSeq.get(id) === capture.captureSeq) {
+      debouncedCaptureSeq.delete(id)
+    }
     const result = await persistSnippet(id, projectRef, capture)
     if (result.status === 'success') {
       if (shouldInvalidate) await invalidate(projectRef)
@@ -298,9 +438,15 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
       if (memoizedSaveSnippet.cache.has(args.id)) {
         memoizedSaveSnippet(args.id).cancel()
       }
+      clearDebouncedCapture(args.id)
       return
     }
+    clearDebouncedCapture(args.id)
+    const captureSeq = allocateCaptureSeq(args.id)
+    debouncedCaptureSeq.set(args.id, captureSeq)
+    addPendingCapture(args.id, captureSeq)
     const capture: PersistCapture = {
+      captureSeq,
       captured: captureSnippetContent(snippet),
       discardEpoch: snippetDiscardEpochs.get(args.id) ?? 0,
     }
@@ -316,6 +462,7 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     if (memoizedSaveSnippet.cache.has(id)) {
       memoizedSaveSnippet(id).cancel()
     }
+    clearDebouncedCapture(id)
     snippetDiscardEpochs.set(id, (snippetDiscardEpochs.get(id) ?? 0) + 1)
   }
 
@@ -343,6 +490,7 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     if (memoizedSaveSnippet.cache.has(id)) {
       memoizedSaveSnippet(id).cancel()
     }
+    clearDebouncedCapture(id)
 
     const snippet = state.snippets[id]?.snippet
     const favoriteSeq = (latestFavoriteSeq.get(id) ?? 0) + 1
@@ -353,7 +501,10 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
       return
     }
 
+    const captureSeq = allocateCaptureSeq(id)
+    addPendingCapture(id, captureSeq)
     const capture: PersistCapture = {
+      captureSeq,
       captured: captureSnippetContent(snippet),
       discardEpoch: snippetDiscardEpochs.get(id) ?? 0,
       favoriteOverride: snippet.favorite,
@@ -417,6 +568,8 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     saveFavorite,
     /** Cancel any pending or queued save for the given snippet id. */
     cancelPendingSave,
+    /** Run an external snippet write coordinated with the per-snippet save queue. */
+    runSnippetWrite,
     /** Persist a new folder, swapping out its local placeholder. */
     createFolder,
     /** Persist a folder rename. */

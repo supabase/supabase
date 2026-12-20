@@ -11,7 +11,7 @@ import {
 import { toast } from 'sonner'
 
 import { hasUnsavedChanges } from './sql-editor-lifecycle'
-import { createSaveMechanism } from './sql-editor-save'
+import { createSaveMechanism, type SaveMechanism } from './sql-editor-save'
 import { createSaveScheduler, type SaveMode, type SaveScheduler } from './sql-editor-save-scheduler'
 import { sqlEditorState } from './sql-editor-state'
 import { useIsSqlEditorManualSaveEnabled } from '@/components/interfaces/App/FeaturePreview/FeaturePreviewContext'
@@ -28,6 +28,7 @@ import { TabsStateContext, type Tab } from '@/state/tabs'
 
 type SaveCoordinator = Pick<SaveScheduler, 'requestSave'> & {
   saveFavorite: (id: string, favorite: boolean) => void
+  runSnippetWrite: SaveMechanism['runSnippetWrite']
 }
 
 const SqlEditorSaveCoordinatorContext = createContext<SaveCoordinator | null>(null)
@@ -98,6 +99,7 @@ export function SqlEditorSaveCoordinatorProvider({ children }: PropsWithChildren
 
           mechanism.saveFavorite({ id, projectRef: storeSnippet.projectRef, previousFavorite })
         },
+        runSnippetWrite: mechanism.runSnippetWrite,
       },
       cancelPendingSave: mechanism.cancelPendingSave,
     }
@@ -177,6 +179,10 @@ export function SqlEditorSaveCoordinatorProvider({ children }: PropsWithChildren
       {children}
     </SqlEditorSaveCoordinatorContext.Provider>
   )
+}
+
+export function useOptionalSqlEditorSaveCoordinator() {
+  return useContext(SqlEditorSaveCoordinatorContext)
 }
 
 export function useSqlEditorSaveCoordinator() {

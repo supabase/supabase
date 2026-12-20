@@ -870,6 +870,409 @@ describe('save mechanism — serialization, metadata replacement, discard, and m
   })
 })
 
+describe('save mechanism — cross-operation coordination and pending capture tracking', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('orders Save A (v0) -> queued Save B (v1) -> Share (v2) so persisted SQL ends as v2', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const snippet = t.state.snippets['snippet-1']!.snippet
+    const reqA = createDeferred<void>()
+    const reqB = createDeferred<void>()
+    const reqShare = createDeferred<void>()
+    const events: string[] = []
+    let persistedSql = 'initial'
+
+    t.upsertContent
+      .mockImplementationOnce(({ payload }) => {
+        const sql = getSubmittedSql({ payload }) ?? ''
+        events.push(`save:${sql}`)
+        persistedSql = sql
+        return reqA.promise
+      })
+      .mockImplementationOnce(({ payload }) => {
+        const sql = getSubmittedSql({ payload }) ?? ''
+        events.push(`save:${sql}`)
+        persistedSql = sql
+        return reqB.promise
+      })
+
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    snippet.content!.unchecked_sql = untrustedSql('v1')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    snippet.content!.unchecked_sql = untrustedSql('v2')
+    const sharePromise = t.mechanism.runSnippetWrite({
+      id: 'snippet-1',
+      persistsCurrentContent: true,
+      submittedSql: 'v2',
+      write: async () => {
+        events.push('share:v2')
+        persistedSql = 'v2'
+        await reqShare.promise
+        t.state.snippets['snippet-1']!.snippet = {
+          ...t.state.snippets['snippet-1']!.snippet,
+          visibility: 'project',
+          folder_id: null,
+        }
+      },
+    })
+
+    expect(events).toEqual(['save:v0'])
+
+    reqA.resolve()
+    await flushMicrotasks()
+    expect(events).toEqual(['save:v0', 'save:v1'])
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saving')
+
+    reqB.resolve()
+    await flushMicrotasks()
+    expect(events).toEqual(['save:v0', 'save:v1', 'share:v2'])
+
+    reqShare.resolve()
+    await sharePromise
+    expect(persistedSql).toBe('v2')
+    expect(t.state.snippets['snippet-1']!.snippet.visibility).toBe('project')
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
+  })
+
+  it('skips a debounced Save B (v1) after Share already persisted newer SQL v2', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const snippet = t.state.snippets['snippet-1']!.snippet
+    const reqA = createDeferred<void>()
+    const reqShare = createDeferred<void>()
+    const events: string[] = []
+    let persistedSql = 'initial'
+
+    t.upsertContent.mockImplementation(({ payload }) => {
+      const sql = getSubmittedSql({ payload }) ?? ''
+      events.push(`save:${sql}`)
+      persistedSql = sql
+      return reqA.promise
+    })
+
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    // Save B captures v1 in debounce (timer has NOT fired yet).
+    snippet.content!.unchecked_sql = untrustedSql('v1')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+
+    // User edits to v2 and Shares before B's timer fires.
+    snippet.content!.unchecked_sql = untrustedSql('v2')
+    const sharePromise = t.mechanism.runSnippetWrite({
+      id: 'snippet-1',
+      persistsCurrentContent: true,
+      submittedSql: 'v2',
+      write: async () => {
+        events.push('share:v2')
+        persistedSql = 'v2'
+        await reqShare.promise
+        t.state.snippets['snippet-1']!.snippet = {
+          ...t.state.snippets['snippet-1']!.snippet,
+          visibility: 'project',
+          folder_id: null,
+        }
+      },
+    })
+
+    reqA.resolve()
+    await flushMicrotasks()
+    expect(events).toEqual(['save:v0', 'share:v2'])
+
+    reqShare.resolve()
+    await sharePromise
+    expect(persistedSql).toBe('v2')
+
+    // When B's timer finally fires, B is skipped because Share already persisted seq > B.seq.
+    await vi.advanceTimersByTimeAsync(1000)
+    await flushMicrotasks()
+    expect(events).toEqual(['save:v0', 'share:v2'])
+    expect(persistedSql).toBe('v2')
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
+  })
+
+  it('orders Unshare (v2) with queued and debounced saves identically to Share', async () => {
+    const t = setup({
+      snippets: {
+        'snippet-1': makeStateSnippet({ status: 'saved', visibility: 'project', folder_id: null }),
+      },
+    })
+    const snippet = t.state.snippets['snippet-1']!.snippet
+    const reqA = createDeferred<void>()
+    const reqUnshare = createDeferred<void>()
+    const events: string[] = []
+    let persistedSql = 'initial'
+
+    t.upsertContent.mockImplementation(({ payload }) => {
+      const sql = getSubmittedSql({ payload }) ?? ''
+      events.push(`save:${sql}`)
+      persistedSql = sql
+      return reqA.promise
+    })
+
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    snippet.content!.unchecked_sql = untrustedSql('v1')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+
+    snippet.content!.unchecked_sql = untrustedSql('v2')
+    const unsharePromise = t.mechanism.runSnippetWrite({
+      id: 'snippet-1',
+      persistsCurrentContent: true,
+      submittedSql: 'v2',
+      write: async () => {
+        events.push('unshare:v2')
+        persistedSql = 'v2'
+        await reqUnshare.promise
+        t.state.snippets['snippet-1']!.snippet = {
+          ...t.state.snippets['snippet-1']!.snippet,
+          visibility: 'user',
+          folder_id: null,
+        }
+      },
+    })
+
+    reqA.resolve()
+    await flushMicrotasks()
+    reqUnshare.resolve()
+    await unsharePromise
+    await vi.advanceTimersByTimeAsync(1000)
+    await flushMicrotasks()
+
+    expect(events).toEqual(['save:v0', 'unshare:v2'])
+    expect(persistedSql).toBe('v2')
+    expect(t.state.snippets['snippet-1']!.snippet.visibility).toBe('user')
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
+  })
+
+  it('does not advance watermark or deadlock when Share fails while a debounced save is pending', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const snippet = t.state.snippets['snippet-1']!.snippet
+    const reqA = createDeferred<void>()
+    const reqB = createDeferred<void>()
+
+    t.upsertContent
+      .mockImplementationOnce(() => reqA.promise)
+      .mockImplementationOnce(() => reqB.promise)
+
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    snippet.content!.unchecked_sql = untrustedSql('v1')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+
+    snippet.content!.unchecked_sql = untrustedSql('v2')
+    const sharePromise = t.mechanism
+      .runSnippetWrite({
+        id: 'snippet-1',
+        persistsCurrentContent: true,
+        submittedSql: 'v2',
+        write: async () => {
+          throw new Error('share failed')
+        },
+      })
+      .catch((error: unknown) => error)
+
+    reqA.resolve()
+    await flushMicrotasks()
+    const shareError = await sharePromise
+    expect(shareError).toBeInstanceOf(Error)
+    expect(t.state.snippets['snippet-1']!.snippet.visibility).toBe('user')
+
+    // Debounced Save B (v1) must still run because Share failed and did not persist v2.
+    await vi.advanceTimersByTimeAsync(1000)
+    await flushMicrotasks()
+    expect(t.upsertContent).toHaveBeenCalledTimes(2)
+    expect(getSubmittedSql(t.upsertContent.mock.calls[1]![0])).toBe('v1')
+
+    reqB.resolve()
+    await flushMicrotasks()
+    // Local SQL is v2 (!== v1), so status remains unsaved.
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('unsaved')
+  })
+
+  it('preserves queued SQL edits when a metadata-only write replaces the snippet object', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const snippet = t.state.snippets['snippet-1']!.snippet
+    const reqA = createDeferred<void>()
+    const reqB = createDeferred<void>()
+
+    t.upsertContent
+      .mockImplementationOnce(() => reqA.promise)
+      .mockImplementationOnce(() => reqB.promise)
+
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    const movePromise = t.mechanism.runSnippetWrite({
+      id: 'snippet-1',
+      persistsCurrentContent: false,
+      write: async () => {
+        t.state.snippets['snippet-1']!.snippet = {
+          ...t.state.snippets['snippet-1']!.snippet,
+          folder_id: 'folder-9',
+        }
+      },
+    })
+
+    // User edits to v1 and queues Save B behind Move.
+    t.state.snippets['snippet-1']!.snippet.content!.unchecked_sql = untrustedSql('v1')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    reqA.resolve()
+    await movePromise
+    await flushMicrotasks()
+
+    expect(t.upsertContent).toHaveBeenCalledTimes(2)
+    expect(t.upsertContent.mock.calls[1]![0].payload).toMatchObject({
+      folder_id: 'folder-9',
+      content: { unchecked_sql: 'v1' },
+    })
+
+    reqB.resolve()
+    await flushMicrotasks()
+    expect(t.state.snippets['snippet-1']!.snippet.status).toBe('saved')
+  })
+
+  it('keeps snippet dirty when Save A (v0) resolves while debounced Save B (v1) is pending even after Undo to v0', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const snippet = t.state.snippets['snippet-1']!.snippet
+    const reqA = createDeferred<void>()
+    const reqB = createDeferred<void>()
+
+    t.upsertContent
+      .mockImplementationOnce(() => reqA.promise)
+      .mockImplementationOnce(() => reqB.promise)
+
+    // 1. Save A submits v0.
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    // 2. User edits to v1 and presses Cmd+S -> B captures v1 (debounced).
+    snippet.content!.unchecked_sql = untrustedSql('v1')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+
+    // 3. User undoes back to v0.
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+
+    // 4. Save A resolves — MUST stay 'unsaved' because Save B is still pending!
+    reqA.resolve()
+    await flushMicrotasks()
+    expect(snippet.status).toBe('unsaved')
+
+    // 5. If B still fires (tab not closed), B persists v1, and because live is v0 !== v1 status stays 'unsaved'.
+    await vi.advanceTimersByTimeAsync(1000)
+    await flushMicrotasks()
+    expect(t.upsertContent).toHaveBeenCalledTimes(2)
+    expect(getSubmittedSql(t.upsertContent.mock.calls[1]![0])).toBe('v1')
+    reqB.resolve()
+    await flushMicrotasks()
+    expect(snippet.status).toBe('unsaved')
+  })
+
+  it('cancels debounced Save B on discard after Save A (v0) + Undo to v0 so v1 is never persisted', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const snippet = t.state.snippets['snippet-1']!.snippet
+    const reqA = createDeferred<void>()
+
+    t.upsertContent.mockImplementationOnce(() => reqA.promise)
+
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    snippet.content!.unchecked_sql = untrustedSql('v1')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+    reqA.resolve()
+    await flushMicrotasks()
+    expect(snippet.status).toBe('unsaved')
+
+    // User closes dirty tab -> cancelPendingSave cancels B's pending timer and capture.
+    t.mechanism.cancelPendingSave('snippet-1')
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushMicrotasks()
+    expect(t.upsertContent).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps snippet dirty when Save A (v0) resolves while queued Save B (v1) waits after Undo to v0', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const snippet = t.state.snippets['snippet-1']!.snippet
+    const reqA = createDeferred<void>()
+    const reqB = createDeferred<void>()
+
+    t.upsertContent
+      .mockImplementationOnce(() => reqA.promise)
+      .mockImplementationOnce(() => reqB.promise)
+
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    snippet.content!.unchecked_sql = untrustedSql('v1')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+    reqA.resolve()
+    await flushMicrotasks()
+    expect(snippet.status).toBe('saving')
+    expect(t.upsertContent).toHaveBeenCalledTimes(2)
+    expect(getSubmittedSql(t.upsertContent.mock.calls[1]![0])).toBe('v1')
+
+    reqB.resolve()
+    await flushMicrotasks()
+    expect(snippet.status).toBe('unsaved')
+  })
+
+  it('does not leak superseded debounced capture seq on rapid autosave paste -> undo', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const snippet = t.state.snippets['snippet-1']!.snippet
+    const reqA = createDeferred<void>()
+    const reqC = createDeferred<void>()
+
+    t.upsertContent
+      .mockImplementationOnce(() => reqA.promise)
+      .mockImplementationOnce(() => reqC.promise)
+
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    // Paste v1 -> immediately undo back to v0 within debounce window.
+    snippet.content!.unchecked_sql = untrustedSql('v1')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    snippet.content!.unchecked_sql = untrustedSql('v0')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+
+    // A resolves while debounced C (v0) is still pending -> stays unsaved.
+    reqA.resolve()
+    await flushMicrotasks()
+    expect(snippet.status).toBe('unsaved')
+
+    // C fires and persists v0 -> becomes saved cleanly (no leaked seq from replaced v1).
+    await vi.advanceTimersByTimeAsync(1000)
+    await flushMicrotasks()
+    expect(getSubmittedSql(t.upsertContent.mock.calls[1]![0])).toBe('v0')
+    reqC.resolve()
+    await flushMicrotasks()
+    expect(snippet.status).toBe('saved')
+  })
+})
+
 describe('save mechanism — saveFavorite', () => {
   it('persists the snippet immediately, without debouncing', async () => {
     const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ favorite: true }) } })
