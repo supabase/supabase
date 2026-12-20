@@ -147,7 +147,8 @@ services:
       # Auth does not check a pooled connection before reusing it, so a
       # database restart leaves closed connections in the pool and each one
       # fails the next request that uses it. Expire idle connections after
-      # 1s so none are left by the time the database is back.
+      # 1s so idle ones are gone by the time the database is back;
+      # connections in use at restart time can still fail once.
       GOTRUE_DB_CONN_MAX_IDLE_TIME: 1s
 
       GOTRUE_SITE_URL: ${SITE_URL}
