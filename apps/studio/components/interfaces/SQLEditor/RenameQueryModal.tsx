@@ -35,6 +35,7 @@ import type { SqlSnippet } from '@/data/content/sql-snippets-query'
 import { useOrgAiOptInLevel } from '@/hooks/misc/useOrgOptedIntoAi'
 import { IS_PLATFORM } from '@/lib/constants'
 import { navigateToUrl } from '@/lib/navigation'
+import { hasUnsavedChanges, wasNeverPersisted } from '@/state/sql-editor/sql-editor-lifecycle'
 import { useOptionalSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { sqlEditorState, useSqlEditorV2StateSnapshot } from '@/state/sql-editor/sql-editor-state'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
@@ -108,11 +109,24 @@ const RenameQueryForm = ({ snippet, onCancel, onComplete }: RenameQueryFormProps
 
     try {
       const write = async () => {
-        let localSnippet = snippet
+        let localSnippet: SqlSnippet | Snippet = snippet
         const currentSnippet = sqlEditorState.snippets[id]?.snippet
 
-        // [Joshen] For SQL V2 - content is loaded on demand so we need to fetch the data if its not already loaded in the valtio state
-        if (!('content' in localSnippet)) {
+        if (currentSnippet !== undefined) {
+          if (
+            currentSnippet.content !== undefined &&
+            (!hasUnsavedChanges(currentSnippet.status) || wasNeverPersisted(currentSnippet.status))
+          ) {
+            localSnippet = currentSnippet
+          } else {
+            const fetched = await getSqlSnippetById({ projectRef: ref, id })
+            if (currentSnippet.content === undefined) {
+              snapV2.setSnippet(ref, fetched)
+            }
+            localSnippet = fetched
+          }
+        } else if (!('content' in localSnippet)) {
+          // [Joshen] For SQL V2 - content is loaded on demand so we need to fetch the data if its not already loaded in the valtio state
           const fetched = await getSqlSnippetById({ projectRef: ref, id })
           snapV2.addSnippet({ projectRef: ref, snippet: fetched })
           localSnippet = fetched

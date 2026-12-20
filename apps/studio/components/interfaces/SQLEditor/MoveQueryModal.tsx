@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
 import { IS_PLATFORM, useParams } from 'common'
 import { CheckIcon, CodeIcon, PlusIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -44,6 +44,7 @@ import { Snippet } from '@/data/content/sql-folders-query'
 import type { SnippetWithContent } from '@/data/content/sql-folders-query'
 import { navigateToUrl } from '@/lib/navigation'
 import { useTrack } from '@/lib/telemetry/track'
+import { hasUnsavedChanges, wasNeverPersisted } from '@/state/sql-editor/sql-editor-lifecycle'
 import { useOptionalSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 import {
   sqlEditorState,
@@ -51,6 +52,7 @@ import {
   useSqlEditorV2StateSnapshot,
 } from '@/state/sql-editor/sql-editor-state'
 import { createTabId, useTabsStateSnapshot } from '@/state/tabs'
+import type { SqlSnippets } from '@/types'
 
 interface MoveQueryModalProps {
   visible: boolean
@@ -76,6 +78,7 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
 
   const [open, setOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string>()
+  const isSubmittingRef = useRef(false)
 
   const { mutateAsync: createFolder, isPending: isCreatingFolder } =
     useSQLSnippetFolderCreateMutation({
@@ -127,8 +130,12 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
     snippets.length === 1 &&
     ((!snippets[0].folder_id && selectedId === 'root') || snippets[0].folder_id === selectedId)
 
+  const isPending = form.formState.isSubmitting || isMovingSnippet || isCreatingFolder
+
   const onConfirmMove = async (values: z.infer<typeof FormSchema>) => {
     if (!ref) return console.error('Project ref is required')
+    if (isSubmittingRef.current) return
+    isSubmittingRef.current = true
 
     try {
       let folderId = selectedId
@@ -151,11 +158,31 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
         snippets.map(async (snippet) => {
           const write = async () => {
             const currentSnippet = sqlEditorState.snippets[snippet.id]?.snippet
-            let snippetContent = (snippet as SnippetWithContent)?.content
-            if (snippetContent === undefined) {
-              // Move only ever operates on database SQL snippets
-              const { content } = await getSqlSnippetById({ projectRef: ref, id: snippet.id })
-              snippetContent = content
+            let snippetContent: SqlSnippets.Content | undefined
+            if (currentSnippet !== undefined) {
+              if (
+                currentSnippet.type === 'sql' &&
+                currentSnippet.content !== undefined &&
+                (!hasUnsavedChanges(currentSnippet.status) ||
+                  wasNeverPersisted(currentSnippet.status))
+              ) {
+                snippetContent = currentSnippet.content
+              } else {
+                // Fetch persisted SQL when unloaded or locally dirty so Move
+                // neither uses a stale selection prop nor leaks unsaved manual edits.
+                const fetched = await getSqlSnippetById({ projectRef: ref, id: snippet.id })
+                if (fetched.type === 'sql') snippetContent = fetched.content
+              }
+            } else {
+              const propSnippet = snippet as SnippetWithContent
+              if (propSnippet.type === 'sql') {
+                snippetContent = propSnippet.content
+              }
+              if (snippetContent === undefined) {
+                // Move only ever operates on database SQL snippets
+                const fetched = await getSqlSnippetById({ projectRef: ref, id: snippet.id })
+                if (fetched.type === 'sql') snippetContent = fetched.content
+              }
             }
 
             if (snippetContent === undefined) {
@@ -230,6 +257,8 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
     } catch (error) {
       // error will be handled by the mutation's onError callback
       console.error('Error moving snippets:', error)
+    } finally {
+      isSubmittingRef.current = false
     }
   }
 
@@ -276,6 +305,7 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
                     <Button
                       block
                       size="small"
+                      disabled={isPending}
                       className="pr-2 justify-between"
                       iconRight={
                         <CodeIcon
@@ -376,12 +406,7 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
                       <FormItem className="flex flex-col gap-y-2">
                         <FormLabel>Provide a name for your new folder</FormLabel>
                         <FormControl>
-                          <Input
-                            autoFocus
-                            {...field}
-                            autoComplete="off"
-                            disabled={isMovingSnippet || isCreatingFolder}
-                          />
+                          <Input autoFocus {...field} autoComplete="off" disabled={isPending} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -392,14 +417,14 @@ export const MoveQueryModal = ({ visible, snippets = [], onClose }: MoveQueryMod
             </DialogSection>
 
             <DialogFooter>
-              <Button disabled={isMovingSnippet || isCreatingFolder} onClick={() => onClose()}>
+              <Button disabled={isPending} onClick={() => onClose()}>
                 Cancel
               </Button>
               <Button
                 variant="primary"
                 type="submit"
-                disabled={isMovingToSameFolder}
-                loading={isMovingSnippet || isCreatingFolder}
+                disabled={isMovingToSameFolder || isPending}
+                loading={isPending}
               >
                 Move file
               </Button>

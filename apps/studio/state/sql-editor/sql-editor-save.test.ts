@@ -1271,6 +1271,42 @@ describe('save mechanism — cross-operation coordination and pending capture tr
     await flushMicrotasks()
     expect(snippet.status).toBe('saved')
   })
+
+  it('evaluates getSubmittedChart after write finishes so merged chart updates mark status accurately', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    const snippet = t.state.snippets['snippet-1']!.snippet
+    if (snippet.type !== 'sql' || !snippet.content) throw new Error('expected sql snippet')
+
+    let persistedChart: {
+      type: 'bar' | 'line'
+      cumulative: boolean
+      xKey: string
+      yKey: string
+    } = { type: 'line', cumulative: false, xKey: 'day', yKey: 'cnt' }
+
+    await t.mechanism.runSnippetWrite({
+      id: 'snippet-1',
+      persistsCurrentContent: true,
+      submittedSql: snippet.content.unchecked_sql,
+      getSubmittedChart: () => persistedChart,
+      write: async () => {
+        snippet.content!.chart = { ...persistedChart }
+      },
+    })
+    expect(snippet.status).toBe('saved')
+
+    // If a newer chart change lands locally while write is in flight, stay 'unsaved'.
+    await t.mechanism.runSnippetWrite({
+      id: 'snippet-1',
+      persistsCurrentContent: true,
+      submittedSql: snippet.content.unchecked_sql,
+      getSubmittedChart: () => persistedChart,
+      write: async () => {
+        snippet.content!.chart = { type: 'bar', cumulative: true, xKey: 'day', yKey: 'sum' }
+      },
+    })
+    expect(snippet.status).toBe('unsaved')
+  })
 })
 
 describe('save mechanism — saveFavorite', () => {

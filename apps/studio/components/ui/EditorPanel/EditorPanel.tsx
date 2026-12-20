@@ -97,6 +97,8 @@ export const EditorPanel = () => {
   const queryClient = useQueryClient()
 
   const [activeSnippet, setActiveSnippet] = useState<Extract<Content, { type: 'sql' }> | null>(null)
+  const [isUpdatingSnippet, setIsUpdatingSnippet] = useState(false)
+  const isUpdatingSnippetRef = useRef(false)
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [titleInput, setTitleInput] = useState('')
   const titleInputRef = useRef<HTMLInputElement>(null)
@@ -649,10 +651,12 @@ export const EditorPanel = () => {
           ) : (
             <Button
               size="tiny"
+              loading={isUpserting || isUpdatingSnippet}
               disabled={
                 !currentValue ||
                 isExecuting ||
                 isUpserting ||
+                isUpdatingSnippet ||
                 (!!activeSnippet &&
                   currentValue === originalSnippetRef.current?.sql &&
                   activeSnippet.name === originalSnippetRef.current?.name)
@@ -660,6 +664,9 @@ export const EditorPanel = () => {
               onClick={() => {
                 if (!ref || !profile || !project) return
                 if (activeSnippet) {
+                  if (isUpdatingSnippetRef.current) return
+                  isUpdatingSnippetRef.current = true
+                  setIsUpdatingSnippet(true)
                   setSaveStatus('idle')
                   const submittedSql = currentValue
                   void runSnippetWrite({
@@ -684,9 +691,14 @@ export const EditorPanel = () => {
                         },
                       })
                     },
-                  }).catch(() => {
-                    // Error state is handled by useContentUpsertMutation's onError callback.
                   })
+                    .catch(() => {
+                      // Error state is handled by useContentUpsertMutation's onError callback.
+                    })
+                    .finally(() => {
+                      isUpdatingSnippetRef.current = false
+                      setIsUpdatingSnippet(false)
+                    })
                 } else {
                   setIsSaveDialogOpen(true)
                 }

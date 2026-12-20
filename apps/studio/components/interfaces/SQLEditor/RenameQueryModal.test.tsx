@@ -7,6 +7,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { RenameQueryModal } from './RenameQueryModal'
 import type { SnippetWithContent } from '@/data/content/sql-folders-query'
+import { sqlEditorState } from '@/state/sql-editor/sql-editor-state'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, mswServer } from '@/tests/lib/msw'
 
@@ -177,5 +178,52 @@ describe('RenameQueryModal', () => {
     )
 
     await waitFor(() => expect(getNameInput()).toHaveValue('First query'))
+  })
+
+  test('uses clean store content instead of a stale content-bearing snippet prop', async () => {
+    mockOpenAIKeyCheck()
+    const requests: Array<{ id: string; name: string; sql?: string }> = []
+    addAPIMock({
+      method: 'put',
+      path: '/platform/projects/:ref/content',
+      response: async ({ request }) => {
+        const body = (await request.json()) as {
+          id: string
+          name: string
+          content?: { sql?: string }
+        }
+        requests.push({ id: body.id, name: body.name, sql: body.content?.sql })
+        return HttpResponse.json({ ...SNIPPET_A, ...body })
+      },
+    })
+    if (SNIPPET_A.type !== 'sql') throw new Error('expected sql snippet')
+    sqlEditorState.snippets = {
+      'snippet-a': {
+        projectRef: 'default',
+        splitSizes: [50, 50],
+        snippet: {
+          ...SNIPPET_A,
+          status: 'saved',
+          content: {
+            content_id: 'snippet-a',
+            schema_version: '1',
+            unchecked_sql: untrustedSql('select latest_saved;'),
+          },
+        },
+      },
+    }
+    const onComplete = vi.fn()
+
+    customRender(
+      <RenameQueryModal snippet={SNIPPET_A} visible onCancel={vi.fn()} onComplete={onComplete} />
+    )
+
+    await enterName('Renamed clean')
+    fireEvent.click(screen.getByRole('button', { name: 'Rename query' }))
+
+    await waitFor(() => expect(onComplete).toHaveBeenCalledOnce())
+    expect(requests).toEqual([
+      { id: 'snippet-a', name: 'Renamed clean', sql: 'select latest_saved;' },
+    ])
   })
 })

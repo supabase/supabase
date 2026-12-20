@@ -1,4 +1,5 @@
 import { useParams } from 'common'
+import { useRef } from 'react'
 import { toast } from 'sonner'
 import {
   Tabs,
@@ -14,7 +15,6 @@ import { ChartConfig } from './ChartConfig'
 import { UtilityTabResults } from './UtilityTabResults'
 import { DownloadResultsButton } from '@/components/ui/DownloadResultsButton'
 import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation'
-import { Snippet } from '@/data/content/sql-folders-query'
 import { useTrack } from '@/lib/telemetry/track'
 import { useOptionalSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { useSqlEditorSessionSnapshot } from '@/state/sql-editor/sql-editor-session-state'
@@ -58,27 +58,10 @@ export const UtilityPanel = ({
 
   const snippet = snapV2.snippets[id]?.snippet
   const result = sessionSnap.results[id]?.[0]
+  const latestChartSeqRef = useRef(0)
 
   const { mutateAsync: upsertContent } = useContentUpsertMutation({
     invalidateQueriesOnSuccess: false,
-    // Optimistic update to the cache
-    onMutate: async (newContentSnippet) => {
-      const { payload } = newContentSnippet
-
-      // No need to update the cache for non-SQL content
-      if (payload.type !== 'sql') return
-      if (!('chart' in payload.content)) return
-
-      const newSnippet = {
-        ...snippet,
-        content: {
-          ...snippet.content,
-          chart: payload.content.chart,
-        },
-      }
-
-      snapV2.updateSnippet({ id, snippet: newSnippet as unknown as Snippet })
-    },
     onError: async (_err, _newContent, _context) => {
       toast.error(`Failed to update chart. Please try again.`)
     },
@@ -99,21 +82,38 @@ export const UtilityPanel = ({
   const chartConfig = getChartConfig()
 
   function onConfigChange(config: ChartConfig) {
-    if (!ref || !snippet?.id) return
+    const liveSnippet = sqlEditorState.snippets[id]?.snippet
+    if (!ref || !liveSnippet?.id || liveSnippet.type !== 'sql' || !liveSnippet.content) return
 
+    const previousChart =
+      liveSnippet.content.chart !== undefined ? { ...liveSnippet.content.chart } : undefined
+    const nextChart = { ...config }
+    const submittedSql = liveSnippet.content.unchecked_sql
     const contentSnapshot = {
-      ...snippet.content,
+      ...liveSnippet.content,
       content_id: id,
-      chart: { ...config },
+      chart: nextChart,
     }
-    const submittedSql =
-      snippet.content !== undefined && 'unchecked_sql' in snippet.content
-        ? snippet.content.unchecked_sql
-        : undefined
-    const hasLoadedStoreContent = snippet.content !== undefined
+
+    // Apply the optimistic chart update immediately before waiting in the queue
+    // so rapid consecutive selections (e.g. X-axis then Y-axis) build on each
+    // other instead of overwriting earlier choices with stale state.
+    liveSnippet.content = contentSnapshot
+    const chartSeq = ++latestChartSeqRef.current
+
+    const rollbackChart = () => {
+      if (latestChartSeqRef.current !== chartSeq) return
+      const latestSnippet = sqlEditorState.snippets[id]?.snippet
+      if (latestSnippet?.type === 'sql' && latestSnippet.content) {
+        latestSnippet.content = {
+          ...latestSnippet.content,
+          chart: previousChart,
+        }
+      }
+    }
 
     const write = async () => {
-      const currentSnippet = sqlEditorState.snippets[snippet.id]?.snippet ?? snippet
+      const currentSnippet = sqlEditorState.snippets[id]?.snippet ?? liveSnippet
       await upsertContent({
         projectRef: ref,
         payload: {
@@ -129,17 +129,19 @@ export const UtilityPanel = ({
     if (coordinator) {
       void coordinator
         .runSnippetWrite({
-          id: snippet.id,
-          persistsCurrentContent: hasLoadedStoreContent,
+          id: liveSnippet.id,
+          persistsCurrentContent: true,
           submittedSql,
-          submittedChart: contentSnapshot.chart,
+          submittedChart: nextChart,
           write,
         })
         .catch(() => {
+          rollbackChart()
           // Error toast is handled by useContentUpsertMutation's onError callback.
         })
     } else {
       void write().catch(() => {
+        rollbackChart()
         // Error toast is handled by useContentUpsertMutation's onError callback.
       })
     }

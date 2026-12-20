@@ -134,6 +134,8 @@ export interface RunSnippetWriteArgs<T> {
   submittedSql?: string
   /** Chart snapshot written when `persistsCurrentContent` is true. */
   submittedChart?: SqlSnippets.Content['chart']
+  /** Dynamic chart snapshot reader evaluated after `write` resolves (when merged inside the queue). */
+  getSubmittedChart?: () => SqlSnippets.Content['chart'] | undefined
   /** Executes the write inside the per-snippet FIFO queue. */
   write: () => Promise<T>
 }
@@ -367,6 +369,7 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     persistsCurrentContent = false,
     submittedSql,
     submittedChart,
+    getSubmittedChart,
     write,
   }: RunSnippetWriteArgs<T>): Promise<T> {
     if (!persistsCurrentContent) {
@@ -388,13 +391,14 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
         const latestSnippet = state.snippets[id]?.snippet
         const wasDiscarded = (snippetDiscardEpochs.get(id) ?? 0) !== discardEpoch
         if (latestSnippet !== undefined && isLoadedSnippet(latestSnippet) && !wasDiscarded) {
+          const effectiveSubmittedChart = getSubmittedChart ? getSubmittedChart() : submittedChart
           const sqlMatches =
             submittedSql === undefined || latestSnippet.content.unchecked_sql === submittedSql
           const chartMatches =
-            submittedChart === undefined ||
+            effectiveSubmittedChart === undefined ||
             areChartsEqual(
               latestSnippet.type === 'sql' ? latestSnippet.content.chart : undefined,
-              submittedChart
+              effectiveSubmittedChart
             )
           latestSnippet.status =
             sqlMatches && chartMatches && !hasNewerPendingCapture(id, writeSeq)

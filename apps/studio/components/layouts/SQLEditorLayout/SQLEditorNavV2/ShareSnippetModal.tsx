@@ -7,6 +7,7 @@ import ConfirmationModal from 'ui-patterns/Dialogs/ConfirmationModal'
 import { getContentById } from '@/data/content/content-id-query'
 import { useContentUpsertMutation } from '@/data/content/content-upsert-mutation'
 import { Snippet } from '@/data/content/sql-folders-query'
+import { getErrorMessage } from '@/lib/get-error-message'
 import { useTrack } from '@/lib/telemetry/track'
 import { useOptionalSqlEditorSaveCoordinator } from '@/state/sql-editor/sql-editor-save-coordinator'
 import { sqlEditorState } from '@/state/sql-editor/sql-editor-state'
@@ -54,8 +55,15 @@ export const ShareSnippetModal = ({
     setIsSubmitting(true)
     try {
       if (snippetContent === undefined) {
-        const { content } = await getContentById({ projectRef, id: snippet.id })
-        snippetContent = content as unknown as SqlSnippets.Content
+        try {
+          const { content } = await getContentById({ projectRef, id: snippet.id })
+          snippetContent = content as unknown as SqlSnippets.Content
+        } catch (error) {
+          toast.error(
+            `Failed to load snippet content: ${getErrorMessage(error) ?? 'an unexpected error occurred'}`
+          )
+          return
+        }
       }
 
       // [Joshen] Just as a final check - to ensure that the content is minimally there (empty string is fine)
@@ -67,13 +75,21 @@ export const ShareSnippetModal = ({
       const contentToPersist = snippetContent
       const submittedSql =
         'unchecked_sql' in contentToPersist ? contentToPersist.unchecked_sql : undefined
-      const submittedChart =
+      let persistedChart: SqlSnippets.Content['chart'] | undefined =
         liveStoreSnippet?.type === 'sql' && 'chart' in contentToPersist
           ? contentToPersist.chart
           : undefined
 
       const runWrite = async () => {
         const currentSnippet = sqlEditorState.snippets[snippet.id]?.snippet
+        const latestChart =
+          currentSnippet?.type === 'sql' && currentSnippet.content?.chart !== undefined
+            ? { ...currentSnippet.content.chart }
+            : undefined
+        const payloadContent: SqlSnippets.Content =
+          latestChart !== undefined ? { ...contentToPersist, chart: latestChart } : contentToPersist
+        persistedChart = payloadContent.chart
+
         await upsertContent({
           projectRef,
           payload: {
@@ -83,7 +99,7 @@ export const ShareSnippetModal = ({
             favorite: currentSnippet?.favorite ?? snippet.favorite,
             visibility: 'project',
             folder_id: null,
-            content: contentToPersist,
+            content: payloadContent,
           },
         })
         sqlEditorState.updateSnippet({
@@ -96,19 +112,21 @@ export const ShareSnippetModal = ({
         onClose()
       }
 
-      if (coordinator) {
-        await coordinator.runSnippetWrite({
-          id: snippet.id,
-          persistsCurrentContent: hasLoadedStoreContent,
-          submittedSql,
-          submittedChart,
-          write: runWrite,
-        })
-      } else {
-        await runWrite()
+      try {
+        if (coordinator) {
+          await coordinator.runSnippetWrite({
+            id: snippet.id,
+            persistsCurrentContent: hasLoadedStoreContent,
+            submittedSql,
+            getSubmittedChart: () => persistedChart,
+            write: runWrite,
+          })
+        } else {
+          await runWrite()
+        }
+      } catch {
+        // Error toast is handled by useContentUpsertMutation's onError callback.
       }
-    } catch {
-      // Error toast is handled by useContentUpsertMutation's onError callback.
     } finally {
       setIsSubmitting(false)
     }
