@@ -1,10 +1,12 @@
 import dayjs from 'dayjs'
+import z from 'zod'
 
 import { ReportConfig } from './reports.types'
 import {
   extractStatusCodesFromData,
   generateStatusCodeAttributes,
   getStatusClassCounts,
+  transformCategoricalCountData,
   transformStatusCodeData,
 } from '@/components/interfaces/Reports/Reports.utils'
 import { NumericFilter } from '@/components/interfaces/Reports/v2/ReportsNumericFilter'
@@ -487,29 +489,16 @@ export const edgeFunctionReports = ({
     dataProvider: async () => {
       const sql = (useOtel ? METRIC_SQL_OTEL : METRIC_SQL).InvocationsByRegion(interval, filters)
       const rawData = await fetchLogs(projectRef, sql, startDate, endDate, useOtel)
-      const data = rawData.result?.map((point: any) => ({
-        ...point,
-        timestamp: isUnixMicro(point.timestamp)
-          ? unixMicroToIsoTimestamp(point.timestamp)
-          : dayjs.utc(point.timestamp).toISOString(),
-      }))
+      const rows = z
+        .array(z.object({ region: z.string() }).catchall(z.unknown()))
+        .parse(rawData.result ?? [])
+      const regions = Array.from(new Set(rows.map((row) => row.region))).sort()
 
-      const attributes = [
-        {
-          attribute: 'region',
-          label: 'Region',
-          provider: 'logs',
-          enabled: true,
-        },
-        {
-          attribute: 'count',
-          label: 'Count',
-          provider: 'logs',
-          enabled: true,
-        },
-      ]
-
-      return { data, attributes, query: sql }
+      return {
+        data: transformCategoricalCountData(rows, 'region', regions),
+        attributes: regions.map((region) => ({ attribute: region, label: region })),
+        query: sql,
+      }
     },
   },
 ]

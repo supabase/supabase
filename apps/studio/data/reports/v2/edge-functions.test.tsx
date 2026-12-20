@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   aggregateInvocationsByTimestamp,
+  edgeFunctionReports,
   filterToWhereClause,
   METRIC_SQL_OTEL,
   transformInvocationData,
@@ -11,6 +12,9 @@ import {
   generateStatusCodeAttributes,
   transformStatusCodeData,
 } from '@/components/interfaces/Reports/Reports.utils'
+
+const executeAnalyticsSql = vi.hoisted(() => vi.fn())
+vi.mock('@/data/logs/execute-analytics-sql', () => ({ executeAnalyticsSql }))
 
 const defaultFilters = {
   status_code: null,
@@ -501,4 +505,32 @@ describe('METRIC_SQL_OTEL', () => {
     )
     expect(out).toContain("AND toFloat64OrZero(log_attributes['execution_time_ms']) >= 100")
   })
+})
+
+it('groups invocations from the same minute into one point with a count per region', async () => {
+  const start = '2026-12-20T17:00:00.000Z'
+  const end = '2026-12-20T17:01:00.000Z'
+  executeAnalyticsSql.mockResolvedValueOnce({
+    result: [
+      { timestamp: start, region: 'us-east-1', count: 1 },
+      { timestamp: start, region: 'eu-west-2', count: 2 },
+      { timestamp: end, region: 'us-east-1', count: 3 },
+    ],
+  })
+  const report = edgeFunctionReports({
+    projectRef: 'test',
+    startDate: start,
+    endDate: end,
+    interval: '1m',
+    functions: [],
+    filters: defaultFilters,
+    useOtel: true,
+  }).find((report) => report.id === 'invocations-by-region')!
+
+  const { data, attributes } = await report.dataProvider('test', start, end, '1m')
+  expect(data).toEqual([
+    { timestamp: start, 'eu-west-2': 2, 'us-east-1': 1 },
+    { timestamp: end, 'eu-west-2': 0, 'us-east-1': 3 },
+  ])
+  expect(attributes?.map((a) => a.attribute)).toEqual(['eu-west-2', 'us-east-1'])
 })
