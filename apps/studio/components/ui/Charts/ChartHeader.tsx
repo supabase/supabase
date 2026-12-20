@@ -277,11 +277,16 @@ export const ChartHeader = ({
   const hoveredRow = statsIndex !== null ? data?.[statsIndex] : undefined
   const headerStats = getHeaderStats?.(hoveredRow ? [hoveredRow] : (data ?? []))
 
+  const displayValue =
+    attributes?.length === 1 && hiddenAttributes?.has(attributes[0].attribute)
+      ? 'Unavailable'
+      : localHighlightedValue
+
   const highlighted = (
     <h4
       className={`text-foreground text-xl font-normal ${minimalHeader ? 'text-base' : 'text-2xl'}`}
     >
-      {localHighlightedValue !== undefined && formatHighlightedValue(localHighlightedValue)}
+      {displayValue !== undefined && formatHighlightedValue(displayValue)}
     </h4>
   )
   const label = <h4 className="text-foreground-lighter text-xs">{localHighlightedLabel}</h4>
