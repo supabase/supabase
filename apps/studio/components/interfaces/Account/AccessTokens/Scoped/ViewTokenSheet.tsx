@@ -43,7 +43,7 @@ const SCOPE_TO_RESOURCE_ACCESS: Record<'user' | 'organization' | 'project', Reso
   project: 'project',
 }
 
-const EMPTY_BINDINGS: string[] = []
+const EMPTY_BINDINGS: readonly string[] = []
 
 export function ViewTokenSheet({ visible, tokenId, onClose }: ViewTokenSheetProps) {
   const { data: permissionScopeMap } = useGetEnabledEndpointsForCapability()

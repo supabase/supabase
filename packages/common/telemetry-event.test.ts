@@ -69,6 +69,14 @@ describe('buildTelemetryEventRequest', () => {
     expect(both?.body).not.toHaveProperty('groups')
   })
 
+  it('removes an Unknown project without adding an absent organization', () => {
+    const request = buildTelemetryEventRequest(API_URL, {
+      action: 'send_feedback_button_clicked',
+      groups: { project: 'Unknown' },
+    })
+    expect(request?.body.groups).toStrictEqual({})
+  })
+
   it('targets the platform endpoint and sets keepalive by action', () => {
     const click = buildTelemetryEventRequest(API_URL, {
       action: 'kb_search_result_clicked',
