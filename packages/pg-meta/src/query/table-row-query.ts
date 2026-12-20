@@ -195,7 +195,7 @@ export const getTableRowsSql = ({
       const sortedColumns = new Set(sorts.map((x) => x.column))
       const primaryKeyColumns = (table as PGTable).primary_keys?.map((pk) => pk.name) ?? []
       primaryKeyColumns
-        .filter((col) => !sortedColumns.has(col))
+        .filter((col) => !sortedColumns.has(col) && !sortExcludedColumns.includes(col))
         .forEach((col) => {
           queryChains = queryChains.order(table.name, col)
         })
