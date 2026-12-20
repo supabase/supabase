@@ -17,6 +17,7 @@ import type { LogsBarChartDatum } from '../ProjectHome/ProjectUsage.metrics'
 import type { UnifiedLogType } from '../UnifiedLogs/UnifiedLogs.utils'
 import { getHealthStatus, type ServiceKey } from './ObservabilityOverview.utils'
 import { DynamicLink } from '@/components/ui/DynamicLink'
+import { useFormatDateTime } from '@/lib/datetime'
 
 type ServiceConfig = {
   key: ServiceKey
@@ -40,7 +41,6 @@ export type ServiceHealthTableProps = {
   services: ServiceConfig[]
   serviceData: Record<string, ServiceData>
   onBarClick: (service: ServiceConfig) => (datum: LogsBarChartDatum) => void
-  datetimeFormat: string
 }
 
 const colorClassMap: Record<string, string> = {
@@ -84,17 +84,11 @@ type ServiceCellProps = {
   service: ServiceConfig
   data: ServiceData
   onBarClick: (datum: LogsBarChartDatum) => void
-  datetimeFormat: string
   className?: string
 }
 
-const ServiceCell = ({
-  service,
-  data,
-  onBarClick,
-  datetimeFormat,
-  className,
-}: ServiceCellProps) => {
+const ServiceCell = ({ service, data, onBarClick, className }: ServiceCellProps) => {
+  const formatDateTime = useFormatDateTime()
   const reportUrl = service.reportUrl || service.logsUrl
   const { color } = getHealthStatus(data.errorRate, data.total)
   const description = SERVICE_DESCRIPTIONS[service.key] || service.description
@@ -182,7 +176,7 @@ const ServiceCell = ({
             hideXAxis
             data={data.eventChartData}
             chartConfig={LEVEL_CHART_CONFIG}
-            DateTimeFormat={datetimeFormat}
+            formatTimestamp={(time) => formatDateTime(time, 'DD MMM, HH:mm')}
             onBarClick={onBarClick}
             EmptyState={<ChartEmptyState className="h-full" description="No traffic" />}
           />
@@ -196,7 +190,6 @@ export const ServiceHealthTable = ({
   services,
   serviceData,
   onBarClick,
-  datetimeFormat,
 }: ServiceHealthTableProps) => {
   return (
     <div>
@@ -220,7 +213,6 @@ export const ServiceHealthTable = ({
                   service={service}
                   data={data}
                   onBarClick={onBarClick(service)}
-                  datetimeFormat={datetimeFormat}
                   className={cn(
                     'border-default border-b',
                     isFirst && 'md:col-span-2',

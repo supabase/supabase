@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { ArrowRightIcon, RefreshCwIcon } from 'lucide-react'
+import { RefreshCwIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from 'ui'
 
@@ -12,16 +12,13 @@ import { REPORT_DATERANGE_HELPER_LABELS } from '@/components/interfaces/Reports/
 import ReportStickyNav from '@/components/interfaces/Reports/ReportStickyNav'
 import { SharedAPIReport } from '@/components/interfaces/Reports/SharedAPIReport/SharedAPIReport'
 import { useSharedAPIReport } from '@/components/interfaces/Reports/SharedAPIReport/SharedAPIReport.constants'
-import {
-  DatePickerValue,
-  LogsDatePicker,
-} from '@/components/interfaces/Settings/Logs/Logs.DatePickers'
+import { LogsDatePicker } from '@/components/interfaces/Settings/Logs/Logs.DatePickers'
 import UpgradePrompt from '@/components/interfaces/Settings/Logs/UpgradePrompt'
+import { ReportSettings } from '@/components/ui/Charts/ReportSettings'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ObservabilityLink } from '@/components/ui/ObservabilityLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
-import { useFormatDateTime } from '@/lib/datetime'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -41,6 +38,7 @@ function PostgRESTReport() {
   )
 }
 
+const CHART_SYNC_ID = 'postgrest-charts'
 const REPORT_TITLE = 'Data API'
 
 const PostgrestReport = () => {
@@ -52,9 +50,8 @@ const PostgrestReport = () => {
     datePickerHelpers,
     showUpgradePrompt,
     setShowUpgradePrompt,
-    handleDatePickerChange: handleDatePickerChangeFromHook,
+    handleDatePickerChange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
-  const formatDateTime = useFormatDateTime()
 
   const {
     data,
@@ -97,15 +94,12 @@ const PostgrestReport = () => {
     }
   }, [state, db, chart])
 
-  const handleDatePickerChange = (values: DatePickerValue) => {
-    handleDatePickerChangeFromHook(values)
-  }
-
   const onRefreshReport = useRefreshHandler(
     datePickerValue,
     datePickerHelpers,
     handleDatePickerChange,
-    refetch
+    refetch,
+    { rangeInQueryKey: true }
   )
 
   useShortcut(SHORTCUT_IDS.OBSERVABILITY_REFRESH, onRefreshReport, {
@@ -128,13 +122,16 @@ const PostgrestReport = () => {
                 side="bottom"
               >
                 <Button
+                  aria-label="Refresh report"
                   disabled={isRefetching}
                   icon={<RefreshCwIcon className={isRefetching ? 'animate-spin' : ''} />}
                   className="w-7"
                   onClick={onRefreshReport}
                 />
               </ShortcutTooltip>
+              <ReportSettings chartId={CHART_SYNC_ID} />
               <LogsDatePicker
+                variant="report"
                 onSubmit={handleDatePickerChange}
                 value={datePickerValue}
                 helpers={datePickerHelpers}
@@ -149,19 +146,6 @@ const PostgrestReport = () => {
                 description="Report data can be stored for a maximum of 3 months depending on the plan that your project is on."
                 source="postgrestReportDateRange"
               />
-              {selectedDateRange && (
-                <div className="order-last flex w-full flex-wrap items-center gap-x-2 text-xs xl:order-none xl:w-auto">
-                  <p className="text-foreground-light">
-                    {formatDateTime(selectedDateRange.period_start.date, 'MMM D, h:mma')}
-                  </p>
-                  <p className="text-foreground-light">
-                    <ArrowRightIcon size={12} />
-                  </p>
-                  <p className="text-foreground-light">
-                    {formatDateTime(selectedDateRange.period_end.date, 'MMM D, h:mma')}
-                  </p>
-                </div>
-              )}
               <DocsButton
                 href={OBSERVABILITY_DOCS_HREFS.dataApi}
                 topic={REPORT_TITLE}
@@ -188,7 +172,7 @@ const PostgrestReport = () => {
             isLoading={isLoading}
             isRefetching={isRefetching}
             sql={sql}
-            syncId="postgrest-charts"
+            syncId={CHART_SYNC_ID}
             dateRange={selectedDateRange}
             updateDateRange={updateDateRange}
           />

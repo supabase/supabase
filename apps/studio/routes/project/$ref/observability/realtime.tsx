@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useParams } from 'common'
-import { ArrowRightIcon, RefreshCwIcon } from 'lucide-react'
+import { RefreshCwIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from 'ui'
 
@@ -16,12 +16,13 @@ import { useSharedAPIReport } from '@/components/interfaces/Reports/SharedAPIRep
 import { ReportChartV2 } from '@/components/interfaces/Reports/v2/ReportChartV2'
 import { LogsDatePicker } from '@/components/interfaces/Settings/Logs/Logs.DatePickers'
 import UpgradePrompt from '@/components/interfaces/Settings/Logs/UpgradePrompt'
+import { ReportSettings } from '@/components/ui/Charts/ReportSettings'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ObservabilityLink } from '@/components/ui/ObservabilityLink'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
+import { reportKeys } from '@/data/reports/keys'
 import { realtimeReports } from '@/data/reports/v2/realtime.config'
 import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
-import { useFormatDateTime } from '@/lib/datetime'
 import { useDatabaseSelectorStateSnapshot } from '@/state/database-selector'
 import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useShortcut } from '@/state/shortcuts/useShortcut'
@@ -41,8 +42,6 @@ function RealtimeReport() {
   )
 }
 
-type UpdateDateRange = (from: string, to: string) => void
-
 const REPORT_TITLE = 'Realtime'
 
 const RealtimeUsage = () => {
@@ -52,14 +51,13 @@ const RealtimeUsage = () => {
 
   const {
     selectedDateRange,
-    updateDateRange: updateDateRangeFromHook,
+    updateDateRange,
     datePickerValue,
     datePickerHelpers,
     showUpgradePrompt,
     setShowUpgradePrompt,
     handleDatePickerChange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
-  const formatDateTime = useFormatDateTime()
   const queryClient = useQueryClient()
   const {
     data,
@@ -101,12 +99,18 @@ const RealtimeUsage = () => {
 
       setIsRefreshing(true)
 
-      queryClient.invalidateQueries({
-        queryKey: ['projects', ref, 'report-v2', { queryGroup: 'realtime' }],
-      })
-      refetch()
-      setTimeout(() => setIsRefreshing(false), 1000)
-    }
+      try {
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: [...reportKeys.charts(ref), { queryGroup: 'realtime' }],
+          }),
+          refetch(),
+        ])
+      } finally {
+        setIsRefreshing(false)
+      }
+    },
+    { rangeInQueryKey: true }
   )
 
   useShortcut(SHORTCUT_IDS.OBSERVABILITY_REFRESH, onRefreshReport, {
@@ -137,10 +141,6 @@ const RealtimeUsage = () => {
     }
   }, [db, chart, state])
 
-  const updateDateRange: UpdateDateRange = (from: string, to: string) => {
-    updateDateRangeFromHook(from, to)
-  }
-
   return (
     <>
       <ReportHeader showDatabaseSelector={false} title={REPORT_TITLE} />
@@ -155,12 +155,15 @@ const RealtimeUsage = () => {
               >
                 <Button
                   disabled={isRefreshing}
+                  aria-label="Refresh report"
                   icon={<RefreshCwIcon className={isRefreshing ? 'animate-spin' : ''} />}
                   className="w-7"
                   onClick={onRefreshReport}
                 />
               </ShortcutTooltip>
+              <ReportSettings chartId={chartSyncId} />
               <LogsDatePicker
+                variant="report"
                 onSubmit={handleDatePickerChange}
                 value={datePickerValue}
                 helpers={datePickerHelpers}
@@ -175,19 +178,6 @@ const RealtimeUsage = () => {
                 description="Report data can be stored for a maximum of 3 months depending on the plan that your project is on."
                 source="realtimeReportDateRange"
               />
-              {selectedDateRange && (
-                <div className="order-last flex w-full flex-wrap items-center gap-x-2 text-xs xl:order-none xl:w-auto">
-                  <p className="text-foreground-light">
-                    {formatDateTime(selectedDateRange.period_start.date, 'MMM D, h:mma')}
-                  </p>
-                  <p className="text-foreground-light">
-                    <ArrowRightIcon size={12} />
-                  </p>
-                  <p className="text-foreground-light">
-                    {formatDateTime(selectedDateRange.period_end.date, 'MMM D, h:mma')}
-                  </p>
-                </div>
-              )}
               <DocsButton
                 href={OBSERVABILITY_DOCS_HREFS.realtime}
                 topic={REPORT_TITLE}
@@ -205,6 +195,7 @@ const RealtimeUsage = () => {
                 <ReportChartV2
                   key={`${report.id}`}
                   queryGroup="realtime"
+                  filters={{ databaseIdentifier: state.selectedDatabaseId }}
                   report={report}
                   projectRef={ref!}
                   interval={selectedDateRange.interval}

@@ -16,6 +16,7 @@ import { REPORT_DATERANGE_HELPER_LABELS } from '@/components/interfaces/Reports/
 import ReportStickyNav from '@/components/interfaces/Reports/ReportStickyNav'
 import ReportWidget from '@/components/interfaces/Reports/ReportWidget'
 import UpgradePrompt from '@/components/interfaces/Settings/Logs/UpgradePrompt'
+import { ReportSettings } from '@/components/ui/Charts/ReportSettings'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ObservabilityLink } from '@/components/ui/ObservabilityLink'
 import { useApiReport } from '@/data/reports/api-report-query'
@@ -28,6 +29,7 @@ export const Route = createFileRoute('/project/$ref/observability/api-overview')
   },
 })
 
+const CHART_SYNC_ID = 'api-gateway-charts'
 const REPORT_TITLE = 'API Gateway'
 
 function ApiReport() {
@@ -47,7 +49,8 @@ function ApiReport() {
     datePickerValue,
     datePickerHelpers,
     handleDatePickerChange,
-    refresh
+    refresh,
+    { rangeInQueryKey: true }
   )
 
   return (
@@ -70,6 +73,7 @@ function ApiReport() {
               className="flex-1 min-w-0"
               showDatabaseSelector={false}
             />
+            <ReportSettings chartId={CHART_SYNC_ID} />
             <DocsButton href={OBSERVABILITY_DOCS_HREFS.apiGateway} topic={REPORT_TITLE} />
             <UpgradePrompt
               show={showUpgradePrompt}
@@ -92,63 +96,65 @@ function ApiReport() {
           contentClassName="p-0 overflow-hidden"
           headerClassName="px-4 pt-4"
         />
-        <ReportWidget
-          isLoading={isLoading}
-          params={params.totalRequests}
-          syncId="api-gateway-charts"
-          interval="1h"
-          updateDateRange={updateDateRange}
-          title="Total Requests"
-          data={data.totalRequests || []}
-          error={error.totalRequests}
-          renderer={TotalRequestsChartRenderer}
-          append={TopApiRoutesRenderer}
-          appendProps={{ data: data.topRoutes || [], params: params.topRoutes }}
-        />
-        <ReportWidget
-          isLoading={isLoading}
-          params={params.errorCounts}
-          syncId="api-gateway-charts"
-          interval="1h"
-          updateDateRange={updateDateRange}
-          title="Response Errors"
-          tooltip="Error responses with 4XX or 5XX status codes"
-          data={data.errorCounts || []}
-          error={error.errorCounts}
-          renderer={ErrorCountsChartRenderer}
-          appendProps={{
-            data: data.topErrorRoutes || [],
-            params: params.topErrorRoutes,
-          }}
-          append={TopApiRoutesRenderer}
-        />
-        <ReportWidget
-          isLoading={isLoading}
-          params={params.responseSpeed}
-          syncId="api-gateway-charts"
-          interval="1h"
-          updateDateRange={updateDateRange}
-          title="Response Speed"
-          tooltip="Average response speed of a request (in ms)"
-          data={data.responseSpeed || []}
-          error={error.responseSpeed}
-          renderer={ResponseSpeedChartRenderer}
-          appendProps={{ data: data.topSlowRoutes || [], params: params.topSlowRoutes }}
-          append={TopApiRoutesRenderer}
-        />
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <ReportWidget
+            isLoading={isLoading}
+            params={params.totalRequests}
+            syncId={CHART_SYNC_ID}
+            interval="1h"
+            updateDateRange={updateDateRange}
+            title="Total Requests"
+            data={data.totalRequests || []}
+            error={error.totalRequests}
+            renderer={TotalRequestsChartRenderer}
+            append={TopApiRoutesRenderer}
+            appendProps={{ data: data.topRoutes || [], params: params.topRoutes }}
+          />
+          <ReportWidget
+            isLoading={isLoading}
+            params={params.errorCounts}
+            syncId={CHART_SYNC_ID}
+            interval="1h"
+            updateDateRange={updateDateRange}
+            title="Response Errors"
+            tooltip="Error responses with 4XX or 5XX status codes"
+            data={data.errorCounts || []}
+            error={error.errorCounts}
+            renderer={ErrorCountsChartRenderer}
+            appendProps={{
+              data: data.topErrorRoutes || [],
+              params: params.topErrorRoutes,
+            }}
+            append={TopApiRoutesRenderer}
+          />
+          <ReportWidget
+            isLoading={isLoading}
+            params={params.responseSpeed}
+            syncId={CHART_SYNC_ID}
+            interval="1h"
+            updateDateRange={updateDateRange}
+            title="Response Speed"
+            tooltip="Average response speed of a request (in ms)"
+            data={data.responseSpeed || []}
+            error={error.responseSpeed}
+            renderer={ResponseSpeedChartRenderer}
+            appendProps={{ data: data.topSlowRoutes || [], params: params.topSlowRoutes }}
+            append={TopApiRoutesRenderer}
+          />
 
-        <ReportWidget
-          isLoading={isLoading}
-          params={params.networkTraffic}
-          syncId="api-gateway-charts"
-          interval="1h"
-          updateDateRange={updateDateRange}
-          error={error.networkTraffic}
-          title="Network Traffic"
-          tooltip="Ingress is measured from request logs."
-          data={data.networkTraffic || []}
-          renderer={NetworkTrafficRenderer}
-        />
+          <ReportWidget
+            isLoading={isLoading}
+            params={params.networkTraffic}
+            syncId={CHART_SYNC_ID}
+            interval="1h"
+            updateDateRange={updateDateRange}
+            error={error.networkTraffic}
+            title="Network Traffic"
+            tooltip="Ingress is measured from request logs."
+            data={data.networkTraffic || []}
+            renderer={NetworkTrafficRenderer}
+          />
+        </div>
       </ReportStickyNav>
       <div className="py-8">
         <ObservabilityLink />

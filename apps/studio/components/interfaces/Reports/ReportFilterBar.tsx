@@ -245,6 +245,7 @@ const ReportFilterBar = ({
             side="bottom"
           >
             <Button
+              aria-label="Refresh report"
               disabled={isLoading}
               icon={<RefreshCwIcon className={isLoading ? 'animate-spin' : ''} />}
               className="w-7"
@@ -254,6 +255,7 @@ const ReportFilterBar = ({
         )}
         {!hideDatepicker && (
           <LogsDatePicker
+            variant="report"
             onSubmit={handleDatepickerChange}
             value={selectedRange}
             helpers={datepickerHelpers}

@@ -2,6 +2,7 @@ import dayjs from 'dayjs'
 import { ClockIcon, HistoryIcon, LockIcon } from 'lucide-react'
 import type { PropsWithChildren } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { TZDate } from 'react-day-picker'
 import {
   Button,
   ButtonProps,
@@ -21,9 +22,11 @@ import { LOGS_LARGE_DATE_RANGE_DAYS_THRESHOLD } from './Logs.constants'
 import { formatDateRange, generateHelpersFromInput } from './Logs.datePickerHelpers'
 import type { DatetimeHelper } from './Logs.types'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
+import type { Time } from '@/components/ui/DatePicker/DatePicker.types'
 import { TimeSplitInput } from '@/components/ui/DatePicker/TimeSplitInput'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
+import { useTimezone } from '@/lib/datetime'
 import type { ShortcutId } from '@/state/shortcuts/registry'
 
 export type DatePickerValue = {
@@ -33,10 +36,31 @@ export type DatePickerValue = {
   text?: string
 }
 
-const toValidDate = (value?: string): Date | null => {
+const pickerDate = (timestamp: number, timezone?: string) =>
+  timezone ? new TZDate(timestamp, timezone) : new Date(timestamp)
+
+const toValidDate = (value: string, timezone?: string): Date | null => {
   if (!value) return null
-  const date = new Date(value)
+  const date = pickerDate(Date.parse(value), timezone)
   return isNaN(date.getTime()) ? null : date
+}
+
+const readTime = (date: Date | null): Time => ({
+  HH: String(date?.getHours() ?? 0).padStart(2, '0'),
+  mm: String(date?.getMinutes() ?? 0).padStart(2, '0'),
+  ss: String(date?.getSeconds() ?? 0).padStart(2, '0'),
+})
+
+const toInstant = (date: Date | null, time: Time, timezone?: string) => {
+  const result = pickerDate(date?.getTime() ?? Date.now(), timezone)
+  // Preserve the exact instant when reopening a repeated hour at DST fall-back.
+  if (
+    result.getHours() !== +time.HH ||
+    result.getMinutes() !== +time.mm ||
+    result.getSeconds() !== +time.ss
+  )
+    result.setHours(+time.HH, +time.mm, +time.ss)
+  return new Date(result.getTime()).toISOString()
 }
 
 interface LogsDatePickerProps {
@@ -55,7 +79,7 @@ interface LogsDatePickerProps {
    * top of the picker. Leave undefined to render no tooltip.
    */
   shortcutId?: ShortcutId
-  variant?: 'popover' | 'inline'
+  variant?: 'popover' | 'inline' | 'report'
 }
 
 export const LogsDatePicker = ({
@@ -71,6 +95,8 @@ export const LogsDatePicker = ({
   shortcutId,
   variant = 'popover',
 }: PropsWithChildren<LogsDatePickerProps>) => {
+  const { timezone } = useTimezone()
+  const timeZone = variant === 'report' ? timezone : undefined
   const [internalOpen, setInternalOpen] = useState(false)
   const isControlled = openProp !== undefined
   const open = variant === 'inline' || (isControlled ? openProp : internalOpen)
@@ -86,42 +112,34 @@ export const LogsDatePicker = ({
     return generated ?? []
   }, [customValue, helpers])
 
-  // Reset when the popover closes, or sync an inline picker with the committed range.
+  const [startDate, setStartDate] = useState(() => toValidDate(value.from, timeZone))
+  const [endDate, setEndDate] = useState<Date | null>(
+    () => toValidDate(value.to, timeZone) ?? pickerDate(Date.now(), timeZone)
+  )
+  const [currentMonth, setCurrentMonth] = useState(
+    () => endDate ?? pickerDate(Date.now(), timeZone)
+  )
+  const [startTime, setStartTime] = useState(() => readTime(startDate))
+  const [endTime, setEndTime] = useState(() => readTime(endDate))
+
   useEffect(() => {
-    if (!open || variant === 'inline') {
-      setCustomValue('')
-      setStartDate(toValidDate(value.from))
-      const defaultEndDate = toValidDate(value.to) ?? new Date()
-      setEndDate(defaultEndDate)
-      setCurrentMonth(new Date(defaultEndDate))
-
-      const fromDate = toValidDate(value.from)
-      const toDate = toValidDate(value.to)
-
-      setStartTime({
-        HH: fromDate?.getHours().toString().padStart(2, '0') || '00',
-        mm: fromDate?.getMinutes().toString().padStart(2, '0') || '00',
-        ss: fromDate?.getSeconds().toString().padStart(2, '0') || '00',
-      })
-
-      const now = new Date()
-      const nowHH = now.getHours().toString().padStart(2, '0')
-      const nowMM = now.getMinutes().toString().padStart(2, '0')
-      const nowSS = now.getSeconds().toString().padStart(2, '0')
-
-      setEndTime({
-        HH: toDate?.getHours().toString().padStart(2, '0') || nowHH,
-        mm: toDate?.getMinutes().toString().padStart(2, '0') || nowMM,
-        ss: toDate?.getSeconds().toString().padStart(2, '0') || nowSS,
-      })
-    }
-  }, [open, value.from, value.to, variant])
+    if (open && variant !== 'inline') return
+    const from = toValidDate(value.from, timeZone)
+    const to = toValidDate(value.to, timeZone) ?? pickerDate(Date.now(), timeZone)
+    setCustomValue('')
+    setStartDate(from)
+    setEndDate(to)
+    setCurrentMonth(to)
+    setStartTime(readTime(from))
+    setEndTime(readTime(to))
+  }, [open, value.from, value.to, variant, timeZone])
 
   const handleHelperChange = (newValue: string) => {
     const selectedHelper = displayedHelpers.find((h) => h.text === newValue)
     if (onSubmit && selectedHelper) {
+      const to = selectedHelper.calcTo()
       onSubmit({
-        to: selectedHelper.calcTo(),
+        to,
         from: selectedHelper.calcFrom(),
         isHelper: true,
         text: selectedHelper.text,
@@ -131,21 +149,6 @@ export const LogsDatePicker = ({
     setOpen(false)
   }
 
-  const [startDate, setStartDate] = useState<Date | null>(toValidDate(value.from))
-  const [endDate, setEndDate] = useState<Date | null>(toValidDate(value.to) ?? new Date())
-  const [currentMonth, setCurrentMonth] = useState<Date>(() => toValidDate(value.to) ?? new Date())
-
-  const [startTime, setStartTime] = useState({
-    HH: startDate?.getHours().toString() || '00',
-    mm: startDate?.getMinutes().toString() || '00',
-    ss: startDate?.getSeconds().toString() || '00',
-  })
-  const [endTime, setEndTime] = useState({
-    HH: endDate?.getHours().toString() || '23',
-    mm: endDate?.getMinutes().toString() || '59',
-    ss: endDate?.getSeconds().toString() || '59',
-  })
-
   function handleDatePickerChange(dates: [from: Date | null, to: Date | null]) {
     const [from, to] = dates
 
@@ -154,16 +157,9 @@ export const LogsDatePicker = ({
   }
 
   function handleApply() {
-    const from = startDate || new Date()
-    const to = endDate || new Date()
-
-    // Add Time to the dates
-    const finalFrom = new Date(from.setHours(+startTime.HH, +startTime.mm, +startTime.ss))
-    const finalTo = new Date(to.setHours(+endTime.HH, +endTime.mm, +endTime.ss))
-
     onSubmit({
-      from: finalFrom.toISOString(),
-      to: finalTo.toISOString(),
+      from: toInstant(startDate, startTime, timeZone),
+      to: toInstant(endDate, endTime, timeZone),
       isHelper: false,
     })
 
@@ -181,7 +177,7 @@ export const LogsDatePicker = ({
     }
   }, [copied])
 
-  function handlePaste() {
+  const handlePaste = useCallback(() => {
     navigator.clipboard
       .readText()
       .then((text) => {
@@ -193,32 +189,20 @@ export const LogsDatePicker = ({
             return
           }
 
-          const fromDate = new Date(json.from)
-          const toDate = new Date(json.to)
+          const fromDate = toValidDate(json.from, timeZone)
+          const toDate = toValidDate(json.to, timeZone)
 
           // Check if dates are valid
-          if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime())) {
+          if (!fromDate || !toDate) {
             console.warn('Invalid date values in clipboard')
             return
           }
 
           setStartDate(fromDate)
           setEndDate(toDate)
-          setCurrentMonth(new Date(toDate))
-
-          // Update time states
-          setStartTime({
-            HH: fromDate.getHours().toString(),
-            mm: fromDate.getMinutes().toString(),
-            ss: fromDate.getSeconds().toString(),
-          })
-
-          setEndTime({
-            HH: toDate.getHours().toString(),
-            mm: toDate.getMinutes().toString(),
-            ss: toDate.getSeconds().toString(),
-          })
-
+          setCurrentMonth(toDate)
+          setStartTime(readTime(fromDate))
+          setEndTime(readTime(toDate))
           setPasted(true)
         } catch (error) {
           console.warn('Failed to parse clipboard content as date range:', error)
@@ -227,27 +211,20 @@ export const LogsDatePicker = ({
       .catch((error) => {
         console.warn('Failed to read clipboard:', error)
       })
-  }
+  }, [timeZone])
 
   const handleCopy = useCallback(() => {
     if (!startDate || !endDate) return
 
-    const fromDate = new Date(startDate)
-    const toDate = new Date(endDate)
-
-    // Add time from time states
-    fromDate.setHours(+startTime.HH, +startTime.mm, +startTime.ss)
-    toDate.setHours(+endTime.HH, +endTime.mm, +endTime.ss)
-
     copyToClipboard(
       JSON.stringify({
-        from: fromDate.toISOString(),
-        to: toDate.toISOString(),
+        from: toInstant(startDate, startTime, timeZone),
+        to: toInstant(endDate, endTime, timeZone),
       })
     )
 
     setCopied(true)
-  }, [startDate, endDate, startTime, endTime])
+  }, [startDate, endDate, startTime, endTime, timeZone])
 
   useEffect(() => {
     if (pasted) {
@@ -258,7 +235,7 @@ export const LogsDatePicker = ({
   }, [pasted])
 
   useEffect(() => {
-    if (open && variant === 'popover') {
+    if (open && variant !== 'inline') {
       document.addEventListener('paste', handlePaste)
       document.addEventListener('copy', handleCopy)
     }
@@ -266,7 +243,7 @@ export const LogsDatePicker = ({
       document.removeEventListener('paste', handlePaste)
       document.removeEventListener('copy', handleCopy)
     }
-  }, [open, variant, startDate, endDate, handleCopy])
+  }, [open, variant, handlePaste, handleCopy])
 
   const isLargeRange =
     Math.abs(dayjs(startDate).diff(dayjs(endDate), 'days')) >
@@ -284,10 +261,18 @@ export const LogsDatePicker = ({
     return true
   }
 
+  // Use the picker offset directly. Day.js can shift the second fall-back hour in the host zone.
+  const formatReportDate = (value: string) => {
+    const date = pickerDate(Date.parse(value), timeZone)
+    return dayjs.utc(value).utcOffset(-date.getTimezoneOffset()).format('DD MMM, HH:mm')
+  }
+  const range = timeZone
+    ? `${formatReportDate(value.from)} – ${formatReportDate(value.to)}`
+    : formatDateRange(value.from, value.to)
   const triggerButton = (
     <PopoverTrigger asChild>
       <Button icon={<ClockIcon size={12} />} {...buttonTriggerProps}>
-        {value.isHelper ? value.text : formatDateRange(value.from, value.to)}
+        {value.isHelper ? value.text : range}
       </Button>
     </PopoverTrigger>
   )
@@ -385,8 +370,9 @@ export const LogsDatePicker = ({
         <div className="border-t">
           <Calendar
             mode="range"
+            timeZone={timeZone}
             month={currentMonth}
-            onMonthChange={(month) => setCurrentMonth(new Date(month))}
+            onMonthChange={setCurrentMonth}
             selected={{ from: startDate ?? undefined, to: endDate ?? undefined }}
             onSelect={(range) => {
               handleDatePickerChange([range?.from ?? null, range?.to ?? null])
@@ -412,10 +398,10 @@ export const LogsDatePicker = ({
 
           <Button
             onClick={() => {
-              const today = new Date()
+              const today = pickerDate(Date.now(), timeZone)
               setCurrentMonth(today)
-              setStartDate(new Date(today))
-              setEndDate(new Date(today))
+              setStartDate(today)
+              setEndDate(today)
             }}
           >
             Today
@@ -439,13 +425,19 @@ export const LogsDatePicker = ({
       ) : (
         triggerButton
       )}
+      {timeZone && (
+        <span className="order-last flex w-full flex-wrap gap-x-2 text-xs text-foreground-light xl:order-none xl:w-auto">
+          {value.isHelper && <span>{range}</span>}
+          <span>{timeZone}</span>
+        </span>
+      )}
       <PopoverContent
         className="flex w-full p-0"
         side="bottom"
         align={align}
         {...popoverContentProps}
       >
-        {content}
+        {open && content}
       </PopoverContent>
     </Popover>
   )

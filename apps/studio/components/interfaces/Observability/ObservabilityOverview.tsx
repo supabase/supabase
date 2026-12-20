@@ -21,7 +21,6 @@ import {
 } from '@/components/interfaces/UnifiedLogs/UnifiedLogs.utils'
 import { DocsButton } from '@/components/ui/DocsButton'
 import { ChartIntervalDropdown } from '@/components/ui/Logs/ChartIntervalDropdown'
-import { CHART_INTERVALS } from '@/components/ui/Logs/logs.utils'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { databaseKeys } from '@/data/database/keys'
 import { useIsDataApiEnabled } from '@/hooks/misc/useIsDataApiEnabled'
@@ -49,13 +48,6 @@ export const ObservabilityOverview = () => {
   const [interval, setInterval] = useState<ChartIntervalKey>(DEFAULT_INTERVAL)
   const [refreshKey, setRefreshKey] = useState(0)
   const [showIntervalDropdown, setShowIntervalDropdown] = useState(false)
-
-  const selectedInterval = CHART_INTERVALS.find((i) => i.key === interval) || CHART_INTERVALS[1]
-
-  const { datetimeFormat } = useMemo(() => {
-    const format = selectedInterval.format || 'MMM D, ha'
-    return { datetimeFormat: format }
-  }, [selectedInterval])
 
   const overviewData = useObservabilityOverviewData(projectRef!, interval, refreshKey)
 
@@ -242,7 +234,6 @@ export const ObservabilityOverview = () => {
           }))}
           serviceData={overviewData.services}
           onBarClick={handleBarClick}
-          datetimeFormat={datetimeFormat}
         />
       </div>
 

@@ -1,5 +1,5 @@
-import { format } from 'date-fns'
 import { useEffect, useState } from 'react'
+import { TZDate } from 'react-day-picker'
 import { cn } from 'ui'
 
 import type { TimeSplitInputProps, TimeType } from './DatePicker.types'
@@ -46,7 +46,13 @@ export const TimeSplitInput = ({
     // Only run time conflicts if
     // startDate and endDate are the same date
 
-    if (format(new Date(startDate), 'dd/mm/yyyy') == format(new Date(endDate), 'dd/mm/yyyy')) {
+    if (
+      startDate &&
+      endDate &&
+      startDate.getFullYear() === endDate.getFullYear() &&
+      startDate.getMonth() === endDate.getMonth() &&
+      startDate.getDate() === endDate.getDate()
+    ) {
       // checks if start time is ahead of end time
 
       if (type === 'start') {
@@ -203,6 +209,8 @@ export const TimeSplitInput = ({
       }
 
       if (date) {
+        const selected = type === 'start' ? startDate : endDate
+        if (selected instanceof TZDate) date = new TZDate(date.getTime(), selected.timeZone)
         // Offset the date by 1s to make sure it will find the logs in that second
         if (type === 'start') {
           date.setSeconds(date.getSeconds() - 1)
