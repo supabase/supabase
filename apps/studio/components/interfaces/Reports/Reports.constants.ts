@@ -35,6 +35,8 @@ export enum REPORT_DATERANGE_HELPER_LABELS {
   LAST_30_MINUTES = 'Last 30 minutes',
   LAST_60_MINUTES = 'Last 60 minutes',
   LAST_3_HOURS = 'Last 3 hours',
+  LAST_6_HOURS = 'Last 6 hours',
+  LAST_12_HOURS = 'Last 12 hours',
   LAST_24_HOURS = 'Last 24 hours',
   LAST_7_DAYS = 'Last 7 days',
   LAST_14_DAYS = 'Last 14 days',
@@ -64,6 +66,18 @@ export const REPORTS_DATEPICKER_HELPERS: ReportsDatetimeHelper[] = [
   {
     text: REPORT_DATERANGE_HELPER_LABELS.LAST_3_HOURS,
     calcFrom: () => dayjs().subtract(3, 'hour').toISOString(),
+    calcTo: () => dayjs().toISOString(),
+    availableIn: ['free', 'pro', 'team', 'enterprise', 'platform'],
+  },
+  {
+    text: REPORT_DATERANGE_HELPER_LABELS.LAST_6_HOURS,
+    calcFrom: (to) => dayjs(to).subtract(6, 'hour').toISOString(),
+    calcTo: () => dayjs().toISOString(),
+    availableIn: ['free', 'pro', 'team', 'enterprise', 'platform'],
+  },
+  {
+    text: REPORT_DATERANGE_HELPER_LABELS.LAST_12_HOURS,
+    calcFrom: (to) => dayjs(to).subtract(12, 'hour').toISOString(),
     calcTo: () => dayjs().toISOString(),
     availableIn: ['free', 'pro', 'team', 'enterprise', 'platform'],
   },

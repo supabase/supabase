@@ -84,3 +84,14 @@ describe('useReportDateRange retention entitlement', () => {
     expect(result.current.selectedDateRange.period_start.date).toBe(stored)
   })
 })
+
+test.each([6, 12])('restores a %ih preset from a shared URL', async (hours) => {
+  const helperText = `Last ${hours} hours`
+  const { result } = render({ isHelper: 'true', helperText })
+  await waitFor(() => expect(result.current.isOrgPlanLoading).toBe(false))
+  const { selectedDateRange, datePickerValue } = result.current
+  expect(datePickerValue.text).toBe(helperText)
+  const elapsed =
+    Date.parse(selectedDateRange.period_end.date) - Date.parse(selectedDateRange.period_start.date)
+  expect(Math.abs(elapsed - hours * 3600000)).toBeLessThan(1000)
+})
