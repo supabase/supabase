@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
+import { Blob as NodeBlob } from 'node:buffer'
+import { BlobReader, ZipReader } from '@zip.js/zip.js'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { toast } from 'sonner'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createStorageExplorerState } from './storage-explorer'
 import {
@@ -345,6 +348,186 @@ describe('fetchMoreFolderContents', () => {
     expect(names).toEqual(files.map((f) => f.name))
     expect(requestedOffsets).toEqual([0, PAGE_SIZE, PAGE_SIZE * 2])
   })
+})
+
+describe('bulk downloads', () => {
+  const FILE_URL = 'http://storage.test/signed'
+  const FILE_NAMES = ['a.txt', 'b.txt']
+
+  let createObjectURL: ReturnType<typeof vi.fn<(zip: Blob) => string>>
+  let clickLink: ReturnType<typeof vi.fn<() => void>>
+
+  beforeEach(() => {
+    // jsdom's Blob has no stream(), which zip.js reads entries through
+    vi.stubGlobal('Blob', NodeBlob)
+    // jsdom has no object URLs or downloads; the zip is handed to the browser through both
+    createObjectURL = vi.fn((_zip: Blob) => 'blob:files.zip')
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static createObjectURL = createObjectURL
+      }
+    )
+    clickLink = vi.fn()
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(clickLink)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    toast.dismiss()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  function mockFiles({ failing }: { failing: string[] }) {
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/list',
+      response: FILE_NAMES.map((name) => ({ ...BUCKET_A_LISTING[0], id: name, name })),
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/sign',
+      response: async ({ request }) => {
+        const { path } = (await request.json()) as { path: string }
+        return HttpResponse.json({ signedUrl: `${FILE_URL}/${path}` })
+      },
+    })
+    addAPIMock({
+      method: 'post',
+      path: '/platform/storage/:ref/buckets/:id/objects/sign-multi',
+      response: async ({ request }) => {
+        const { path: paths } = (await request.json()) as { path: string[] }
+        return HttpResponse.json(
+          paths.map((path) => ({ path, signedUrl: `${FILE_URL}/${path}`, error: null }))
+        )
+      },
+    })
+    mswServer.use(
+      http.get(`${FILE_URL}/docs/:name`, ({ params }) =>
+        failing.includes(String(params.name))
+          ? new HttpResponse(null, { status: 503 })
+          : HttpResponse.text('contents')
+      )
+    )
+  }
+
+  async function downloadSelection() {
+    const state = createState(makeBucket('bucket-a'))
+    await state.downloadSelectedFiles(
+      FILE_NAMES.map((name) => ({
+        id: name,
+        name,
+        path: `docs/${name}`,
+        type: STORAGE_ROW_TYPES.FILE,
+        status: STORAGE_ROW_STATUS.READY,
+        metadata: null,
+        created_at: null,
+        updated_at: null,
+        last_accessed_at: null,
+        isCorrupted: false,
+        columnIndex: 0,
+      }))
+    )
+  }
+
+  async function downloadFolder() {
+    const state = createState(makeBucket('bucket-a'))
+    await state.downloadFolder({
+      id: null,
+      name: 'docs',
+      type: STORAGE_ROW_TYPES.FOLDER,
+      status: STORAGE_ROW_STATUS.READY,
+      metadata: null,
+      created_at: null,
+      updated_at: null,
+      last_accessed_at: null,
+      isCorrupted: false,
+      columnIndex: 0,
+    })
+  }
+
+  async function getZipEntryNames() {
+    const zip = createObjectURL.mock.calls[0][0]
+    const entries = await new ZipReader(new BlobReader(zip)).getEntries()
+    return entries.map((entry) => entry.filename)
+  }
+
+  it.each([
+    {
+      source: 'selected files',
+      download: downloadSelection,
+      title: 'Failed to download 2 files',
+    },
+    {
+      source: 'a folder',
+      download: downloadFolder,
+      title: 'Failed to download files from "docs"',
+    },
+  ])(
+    'reports an error and no zip when every file in $source fails',
+    async ({ download, title }) => {
+      mockFiles({ failing: FILE_NAMES })
+
+      await download()
+
+      expect(toast.getToasts()).toEqual([expect.objectContaining({ type: 'error', title })])
+      expect(createObjectURL).not.toHaveBeenCalled()
+      expect(clickLink).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each([
+    {
+      source: 'selected files',
+      download: downloadSelection,
+      title: 'Downloaded 1 out of 2 files. Try again to get the missing files.',
+      entries: ['a.txt'],
+    },
+    {
+      source: 'a folder',
+      download: downloadFolder,
+      title: 'Downloaded folder "docs". However, 1 file did not download successfully.',
+      entries: ['docs/a.txt'],
+    },
+  ])(
+    'warns about missing files when only some of $source download',
+    async ({ download, title, entries }) => {
+      mockFiles({ failing: ['b.txt'] })
+
+      await download()
+
+      expect(toast.getToasts()).toEqual([expect.objectContaining({ type: 'warning', title })])
+      expect(await getZipEntryNames()).toEqual(entries)
+      expect(clickLink).toHaveBeenCalledOnce()
+    }
+  )
+
+  it.each([
+    {
+      source: 'selected files',
+      download: downloadSelection,
+      title: 'Successfully downloaded 2 files',
+      entries: ['a.txt', 'b.txt'],
+    },
+    {
+      source: 'a folder',
+      download: downloadFolder,
+      title: 'Successfully downloaded folder "docs"',
+      entries: ['docs/a.txt', 'docs/b.txt'],
+    },
+  ])(
+    'reports success when every file in $source downloads',
+    async ({ download, title, entries }) => {
+      mockFiles({ failing: [] })
+
+      await download()
+
+      expect(toast.getToasts()).toEqual([expect.objectContaining({ type: 'success', title })])
+      expect(await getZipEntryNames()).toEqual(entries)
+      expect(clickLink).toHaveBeenCalledOnce()
+    }
+  )
 })
 
 describe('selectRangeItems', () => {
