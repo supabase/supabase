@@ -99,6 +99,7 @@ export const ChartHeader = ({
     syncedIndex = hoveredIndex
     if (hoveredValue !== null && xAxisKey) {
       syncedIndex = data?.findIndex((point) => point[xAxisKey] === hoveredValue) ?? null
+      if (syncedIndex === -1) syncedIndex = null
     }
   }
   const activeIndex = syncedIndex ?? focusedIndex

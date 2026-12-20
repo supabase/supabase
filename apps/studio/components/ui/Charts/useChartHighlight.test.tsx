@@ -102,3 +102,12 @@ describe('useChartHighlight', () => {
     expect(result.current.right).toBe(LATER_BAR)
   })
 })
+
+it('clips a lone hourly bucket to both report bounds', () => {
+  const startDate = '2026-12-15T10:15:00Z'
+  const endDate = '2026-12-15T10:45:00Z'
+  const { result } = renderHook(() => useChartHighlight({ startDate, endDate }))
+  act(() => result.current.handleMouseDown({ activeLabel: '2026-12-15T10:00:00Z', atEnd: true }))
+  act(() => result.current.handleMouseUp({ chartX: 20, chartY: 20 }))
+  expect([result.current.left, result.current.right]).toEqual([startDate, endDate])
+})

@@ -255,7 +255,7 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
             <ChartHeader align="start" className="min-h-[5.5rem]">
               <ChartMetric
                 label="Disk"
-                tooltip="Database, WAL, and system usage as a share of provisioned disk. The percentage uses the latest complete daily sample from the last 7 days."
+                tooltip="Database, WAL, and system usage as a share of provisioned disk. The percentage uses the latest complete 10-minute sample from the last 7 days."
                 value={formatUsagePercent(latestDiskUsage)}
                 status={diskUsageStatus}
               />
@@ -329,7 +329,8 @@ function UsageChartLine(
   props: Pick<ComponentProps<typeof ChartLine>, 'data' | 'dataKey' | 'dataKeys' | 'config'>
 ) {
   const { ref } = useParams()
-  const { getEntitlementNumericValue } = useCheckEntitlements('log.retention_days')
+  const { getEntitlementNumericValue, isLoading: checkingRetention } =
+    useCheckEntitlements('log.retention_days')
   const formatDateTime = useFormatDateTime()
   const highlight = useChartHighlight(getRollingWindow())
   const { left, right, coordinates, popoverPosition } = highlight
@@ -352,12 +353,23 @@ function UsageChartLine(
         chartHighlight={{
           ...highlight,
           coordinates: { left: coordinates.left?.toString(), right: coordinates.right?.toString() },
+          onKeyboardSelect: (timestamp, x, y) => {
+            const point = { activeLabel: timestamp, coordinates: timestamp }
+            if (!highlight.isSelecting) highlight.handleMouseDown(point)
+            else {
+              highlight.handleMouseMove(point)
+              highlight.handleMouseUp({ chartX: x, chartY: y })
+            }
+          },
+          onKeyboardCancel: highlight.clearHighlight,
           clearHighlight: undefined,
         }}
       />
       {ref && start && end && end.isAfter(start) && (
         <ChartHighlightActions chartHighlight={highlight}>
-          {outsideRetention ? (
+          {checkingRetention ? (
+            <DropdownMenuItem disabled>Checking report retention…</DropdownMenuItem>
+          ) : outsideRetention ? (
             <DropdownMenuItem disabled>Outside report retention</DropdownMenuItem>
           ) : (
             <DropdownMenuItem asChild>
