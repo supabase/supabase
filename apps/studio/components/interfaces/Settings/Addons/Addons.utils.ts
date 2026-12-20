@@ -2,7 +2,8 @@ import {
   DISK_LIMITS,
   DiskType,
 } from '@/components/interfaces/DiskManagement/ui/DiskManagement.constants'
-import { formatCurrency } from '@/lib/helpers'
+import { appVersionAtLeast } from '@/hooks/misc/useSelectedProject.utils'
+import { formatCurrency, getDatabaseMajorVersion } from '@/lib/helpers'
 
 export interface IPv4DisabledReasonOptions {
   isAws: boolean
@@ -42,6 +43,15 @@ export const getIPv4DisabledReason = ({
   }
 
   return undefined
+}
+
+export const isPitrVersionSupported = (dbVersion: string | null | undefined) => {
+  if (!dbVersion) return false
+
+  return (
+    getDatabaseMajorVersion(dbVersion) > 14 ||
+    appVersionAtLeast(dbVersion, 'supabase-postgres-14.1.0.44')
+  )
 }
 
 export interface PitrDisabledReasonOptions {

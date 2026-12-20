@@ -13,6 +13,7 @@ import {
   getPitrDisabledReason,
   isAdvancedDiskEnabled,
   isComputeAddonEnabled,
+  isPitrVersionSupported,
 } from './Addons.utils'
 
 describe('getIPv4DisabledReason', () => {
@@ -92,6 +93,21 @@ describe('getIPv4DisabledReason', () => {
         isHighAvailability: false,
       })
     ).toBeUndefined()
+  })
+})
+
+describe('isPitrVersionSupported', () => {
+  it.each([
+    ['supabase-postgres-14.0.5.999', false],
+    ['supabase-postgres-14.1.0.43', false],
+    ['supabase-postgres-14.1.0.44', true],
+    ['supabase-postgres-14.1.1.0', true],
+    ['supabase-postgres-arm64-14.1.0.044-vault-rc1', true],
+    ['supabase-postgres-15.1', true],
+    ['CUSTOM_AMI_SENTINEL', false],
+    [undefined, false],
+  ] as const)('checks the PITR threshold for %s', (version, supported) => {
+    expect(isPitrVersionSupported(version)).toBe(supported)
   })
 })
 
