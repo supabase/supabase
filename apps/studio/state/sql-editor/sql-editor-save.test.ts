@@ -182,6 +182,43 @@ describe('save mechanism — saveSnippet', () => {
     expect(t.state.snippets['snippet-1']!.snippet.status).toBe('save_failed')
   })
 
+  it('keeps an undone paste dirty until the clearing write succeeds', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    let finishPaste!: () => void
+    t.upsertContent.mockImplementationOnce(() => new Promise<void>((resolve) => { finishPaste = resolve }))
+    const snippet = t.state.snippets['snippet-1']!.snippet
+    snippet.content!.unchecked_sql = untrustedSql('pasted SQL')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(t.upsertContent).toHaveBeenCalledTimes(1)
+
+    snippet.content!.unchecked_sql = untrustedSql('')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    finishPaste()
+    await Promise.resolve()
+    expect(snippet.status).not.toBe('saved')
+    await vi.runAllTimersAsync()
+    expect(t.upsertContent).toHaveBeenCalledTimes(2)
+    expect(snippet.status).toBe('saved')
+  })
+
+  it('keeps the cleared snippet dirty when its newer save fails', async () => {
+    const t = setup({ snippets: { 'snippet-1': makeStateSnippet({ status: 'saved' }) } })
+    let finishPaste!: () => void
+    t.upsertContent.mockImplementationOnce(() => new Promise<void>((resolve) => { finishPaste = resolve }))
+    t.upsertContent.mockRejectedValueOnce(new Error('clear failed'))
+    const snippet = t.state.snippets['snippet-1']!.snippet
+    snippet.content!.unchecked_sql = untrustedSql('pasted SQL')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    await vi.advanceTimersByTimeAsync(1000)
+    snippet.content!.unchecked_sql = untrustedSql('')
+    t.mechanism.saveSnippet({ id: 'snippet-1', projectRef: 'ref', shouldInvalidate: false })
+    finishPaste()
+    await vi.runAllTimersAsync()
+    expect(t.upsertContent).toHaveBeenCalledTimes(2)
+    expect(snippet.status).toBe('save_failed')
+  })
+
   it('debounces per snippet id — distinct snippets save independently', async () => {
     const t = setup({
       snippets: {
