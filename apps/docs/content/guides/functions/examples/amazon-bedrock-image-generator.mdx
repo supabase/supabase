@@ -43,7 +43,7 @@ supabase functions new amazon-bedrock
 
 And add the code to the `index.ts` file:
 
-```ts index.ts
+```ts name=index.ts
 // We need to mock the file system for the AWS SDK to work.
 import { prepareVirtualFile } from 'https://deno.land/x/mock_file@v1.1.2/mod.ts'
 import { BedrockRuntimeClient, InvokeModelCommand } from 'npm:@aws-sdk/client-bedrock-runtime@^3'

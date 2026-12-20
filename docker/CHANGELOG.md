@@ -22,6 +22,13 @@ If you depend on any of these overrides, plan to migrate before they are removed
 
 ---
 
+## Unreleased
+
+### Postgres
+- ⚠️ Changed the database initialization to revoke the default privileges of `anon`, `authenticated` and `service_role` on new tables, sequences and functions in `public`, for new installations only (requires `docker-compose.yml` update) - [Changelog](https://github.com/orgs/supabase/discussions/45329)
+
+---
+
 ## [0.8.6](https://github.com/supabase/supabase/releases/tag/self-hosted/v0.8.6) - 2026-11-30
 
 ⚠️ **Note:** This update includes **important changes**. Please check the details below:

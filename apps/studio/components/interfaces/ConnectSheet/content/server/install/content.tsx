@@ -1,5 +1,6 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from 'ui'
 
+import { useTrackConnectCopy } from '@/components/interfaces/ConnectSheet/useTrackConnectCopy'
 import CopyButton from '@/components/ui/CopyButton'
 
 const INSTALL_OPTIONS = [
@@ -10,6 +11,8 @@ const INSTALL_OPTIONS = [
 ]
 
 function ServerInstallContent() {
+  const trackCopy = useTrackConnectCopy({ mode: 'server' })
+
   return (
     <div className="flex flex-col gap-y-2">
       <Tabs defaultValue="npm" className="overflow-hidden rounded-lg border">
@@ -43,6 +46,7 @@ function ServerInstallContent() {
                 iconOnly
                 text={option.command}
                 aria-label={`Copy ${option.name} command`}
+                onCopied={() => trackCopy('Install command')}
               />
             </div>
           </TabsContent>

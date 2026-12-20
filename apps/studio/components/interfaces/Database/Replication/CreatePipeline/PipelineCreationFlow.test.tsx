@@ -446,7 +446,7 @@ describe('PipelineCreationFlow', () => {
       const onClose = vi.fn()
       await reachReview(onClose)
       fireEvent.click(footerButton('Start pipeline'))
-      expect(footerButton('Back')).toBeDisabled()
+      await waitFor(() => expect(footerButton('Back')).toBeDisabled())
       expect(screen.getByDisplayValue('Warehouse')).toBeDisabled()
       fireEvent.click(footerButton('Start pipeline'))
       await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
@@ -650,13 +650,13 @@ describe('PipelineCreationFlow', () => {
     await waitFor(() =>
       expect(screen.queryAllByText(/Project ID is required\./).length).toBeGreaterThan(0)
     )
-    expect(connection.getByLabelText('Connection pool size')).toBeVisible()
+    await waitFor(() => expect(connection.getByLabelText('Connection pool size')).toBeVisible())
     toggleAdvancedSettings(connection)
     expect(
       connection.queryByRole('spinbutton', { name: 'Connection pool size' })
     ).not.toBeInTheDocument()
     fireEvent.click(footerButton('Continue'))
-    expect(connection.getByLabelText('Connection pool size')).toBeVisible()
+    await waitFor(() => expect(connection.getByLabelText('Connection pool size')).toBeVisible())
     fireEvent.change(connection.getByLabelText('Connection pool size'), {
       target: { value: '5' },
     })
@@ -692,7 +692,7 @@ describe('PipelineCreationFlow', () => {
     await next('?step=connection')
     fillConnection()
     clickContinue()
-    expect(footerButton('Back')).toBeDisabled()
+    await waitFor(() => expect(footerButton('Back')).toBeDisabled())
     await waitFor(() => expect(screen.queryByText('Try again')).toBeInTheDocument())
     fireEvent.change(screen.getByLabelText('Project ID'), {
       target: { value: 'retry-project' },

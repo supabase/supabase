@@ -19,7 +19,7 @@ interface OAuthGrantAccordionItemProps {
   title: string
   description: string
   children?: ReactNode
-  sections?: { label: string; values: string[] }[]
+  sections?: ReadonlyArray<{ label: string; values: readonly string[] }>
 }
 
 export const OAuthGrantAccordionItem = ({
