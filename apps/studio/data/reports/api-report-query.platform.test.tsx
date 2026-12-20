@@ -45,23 +45,21 @@ test.each([false, true])(
     ])
     const retentionKey = organizationKeys.entitlements('pro-org')
     let finish!: () => void
-    const pending = new Promise<void>((resolve) => {
-      finish = resolve
-    })
     const retention = queryClient.fetchQuery({
       queryKey: retentionKey,
-      queryFn: async () => {
-        await pending
-        return {
-          entitlements: [
-            {
-              feature: { key: 'log.retention_days' },
-              type: 'numeric',
-              config: { enabled: true, unlimited: false, value: 7 },
-            },
-          ],
-        }
-      },
+      queryFn: () =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              entitlements: [
+                {
+                  feature: { key: 'log.retention_days' },
+                  type: 'numeric',
+                  config: { enabled: true, unlimited: false, value: 7 },
+                },
+              ],
+            })
+        }),
     })
     const end = dayjs().subtract(1, 'hour').toISOString()
     const its = dayjs(end).subtract(24, 'hour').toISOString()
