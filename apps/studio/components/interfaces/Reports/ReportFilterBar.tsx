@@ -241,7 +241,7 @@ const ReportFilterBar = ({
         {onRefresh && (
           <ShortcutTooltip
             shortcutId={SHORTCUT_IDS.OBSERVABILITY_REFRESH}
-            label="Refresh report"
+            label={<span aria-hidden="true">Refresh report</span>}
             side="bottom"
           >
             <Button

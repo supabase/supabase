@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { RefreshCwIcon } from 'lucide-react'
@@ -45,7 +45,7 @@ function RealtimeReport() {
 const REPORT_TITLE = 'Realtime'
 
 const RealtimeUsage = () => {
-  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [isRefetchingReport, setIsRefreshing] = useState(false)
   const [showDatePicker, setShowDatePicker] = useState(false)
   const { db, chart, ref } = useParams()
 
@@ -89,6 +89,11 @@ const RealtimeUsage = () => {
       databaseIdentifier: state.selectedDatabaseId,
     })
   }, [ref, selectedDateRange, state.selectedDatabaseId])
+
+  const activeRequests = useIsFetching({
+    queryKey: [...reportKeys.charts(ref), { queryGroup: 'realtime' }],
+  })
+  const isRefreshing = isRefetchingReport || activeRequests > 0 || isLoadingData || isRefetching
 
   const onRefreshReport = useRefreshHandler(
     datePickerValue,

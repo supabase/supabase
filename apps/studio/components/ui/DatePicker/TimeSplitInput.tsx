@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { TZDate } from 'react-day-picker'
 import { cn } from 'ui'
 
-import type { TimeSplitInputProps, TimeType } from './DatePicker.types'
+import type { Time, TimeSplitInputProps, TimeType } from './DatePicker.types'
 import {
   isUnixMicro,
   unixMicroToIsoTimestamp,
@@ -12,6 +12,26 @@ const inputStyle = cn(
   'w-6 p-0 text-center text-xs text-foreground outline-hidden cursor-text',
   'ring-0 focus:ring-0 ring-none border-none bg-transparent'
 )
+
+// Prefer the original UTC offset when both occurrences of a wall time exist.
+export function withPickerTime(date: Date, time: Time) {
+  const clone = (ms: number) =>
+    date instanceof TZDate ? new TZDate(ms, date.timeZone) : new Date(ms)
+  const seconds =
+    (+time.HH - date.getHours()) * 3600 +
+    (+time.mm - date.getMinutes()) * 60 +
+    (+time.ss - date.getSeconds())
+  const candidate = clone(date.getTime() + seconds * 1000)
+  if (
+    candidate.getHours() === +time.HH &&
+    candidate.getMinutes() === +time.mm &&
+    candidate.getSeconds() === +time.ss
+  )
+    return candidate
+  const result = clone(date.getTime())
+  result.setHours(+time.HH, +time.mm, +time.ss)
+  return result
+}
 
 export const TimeSplitInput = ({
   type,
@@ -51,7 +71,8 @@ export const TimeSplitInput = ({
       endDate &&
       startDate.getFullYear() === endDate.getFullYear() &&
       startDate.getMonth() === endDate.getMonth() &&
-      startDate.getDate() === endDate.getDate()
+      startDate.getDate() === endDate.getDate() &&
+      withPickerTime(startDate, startTime) > withPickerTime(endDate, endTime)
     ) {
       // checks if start time is ahead of end time
 

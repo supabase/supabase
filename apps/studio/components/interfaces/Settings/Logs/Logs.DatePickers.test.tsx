@@ -36,19 +36,35 @@ test('edits the report range in Studio time across midnight and submits UTC inst
   })
 })
 
-test('keeps both occurrences of the same Madrid fall-back time on Apply', async () => {
-  localStorage.setItem(LOCAL_STORAGE_KEYS.UI_TIMEZONE, JSON.stringify('Europe/Madrid'))
-  const onSubmit = vi.fn()
-  const value = { from: '2026-10-25T00:30:00.000Z', to: '2026-10-25T01:30:00.000Z' }
-  const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
-  queryClient.setQueryData(projectKeys.detail('default'), { ref: 'default' })
-  customRender(
-    <TimezoneProvider>
-      <LogsDatePicker variant="report" value={value} helpers={[]} onSubmit={onSubmit} />
-    </TimezoneProvider>,
-    { queryClient }
-  )
-  fireEvent.click(await screen.findByRole('button', { name: '25 Oct, 02:30 – 25 Oct, 02:30' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Apply' }))
-  expect(onSubmit).toHaveBeenCalledWith({ ...value, isHelper: false })
-})
+test.each([
+  ['00:30', '01:30', 1, '31', '00:30', '01:31'],
+  ['00:00', '00:30', 1, '31', '00:00', '00:31'],
+  ['00:45', '01:15', 0, '45', '00:45', '01:15'],
+  ['00:45', '01:15', 1, '15', '00:45', '01:15'],
+] as const)(
+  'preserves Madrid fall-back instants for %s to %s on input %i',
+  async (from, to, index, minute, expectedFrom, expectedTo) => {
+    const utc = (hm: string) => `2026-10-25T${hm}:00.000Z`
+    localStorage.setItem(LOCAL_STORAGE_KEYS.UI_TIMEZONE, JSON.stringify('Europe/Madrid'))
+    const onSubmit = vi.fn()
+    const value = { from: utc(from), to: utc(to) }
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
+    queryClient.setQueryData(projectKeys.detail('default'), { ref: 'default' })
+    customRender(
+      <TimezoneProvider>
+        <LogsDatePicker variant="report" value={value} helpers={[]} onSubmit={onSubmit} />
+      </TimezoneProvider>,
+      { queryClient }
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /25 Oct, 02:.*25 Oct, 02:/ }))
+    const input = (await screen.findAllByLabelText('Minutes'))[index]
+    fireEvent.change(input, { target: { value: minute } })
+    fireEvent.blur(input)
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply' }))
+    expect(onSubmit).toHaveBeenCalledWith({
+      from: utc(expectedFrom),
+      to: utc(expectedTo),
+      isHelper: false,
+    })
+  }
+)

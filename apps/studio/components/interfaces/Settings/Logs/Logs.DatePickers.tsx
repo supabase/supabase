@@ -23,7 +23,7 @@ import { formatDateRange, generateHelpersFromInput } from './Logs.datePickerHelp
 import type { DatetimeHelper } from './Logs.types'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import type { Time } from '@/components/ui/DatePicker/DatePicker.types'
-import { TimeSplitInput } from '@/components/ui/DatePicker/TimeSplitInput'
+import { TimeSplitInput, withPickerTime } from '@/components/ui/DatePicker/TimeSplitInput'
 import { ShortcutTooltip } from '@/components/ui/ShortcutTooltip'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useTimezone } from '@/lib/datetime'
@@ -52,14 +52,7 @@ const readTime = (date: Date | null): Time => ({
 })
 
 const toInstant = (date: Date | null, time: Time, timezone?: string) => {
-  const result = pickerDate(date?.getTime() ?? Date.now(), timezone)
-  // Preserve the exact instant when reopening a repeated hour at DST fall-back.
-  if (
-    result.getHours() !== +time.HH ||
-    result.getMinutes() !== +time.mm ||
-    result.getSeconds() !== +time.ss
-  )
-    result.setHours(+time.HH, +time.mm, +time.ss)
+  const result = withPickerTime(pickerDate(date?.getTime() ?? Date.now(), timezone), time)
   return new Date(result.getTime()).toISOString()
 }
 

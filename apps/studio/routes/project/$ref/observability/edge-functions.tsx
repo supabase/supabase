@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useFlag } from 'common'
 import { RefreshCwIcon } from 'lucide-react'
@@ -94,7 +94,7 @@ const EdgeFunctionsUsage = () => {
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
 
   const queryClient = useQueryClient()
-  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [isRefetchingReport, setIsRefreshing] = useState(false)
   const [showDatePicker, setShowDatePicker] = useState(false)
 
   const reportConfig = useMemo(() => {
@@ -122,6 +122,11 @@ const EdgeFunctionsUsage = () => {
     executionTimeFilter,
     useOtel,
   ])
+
+  const activeRequests = useIsFetching({
+    queryKey: [...reportKeys.charts(ref), { queryGroup: useOtel ? 'edge-otel' : 'edge-bigquery' }],
+  })
+  const isRefreshing = isRefetchingReport || activeRequests > 0
 
   const onRefreshReport = useRefreshHandler(
     datePickerValue,
