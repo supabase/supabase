@@ -885,7 +885,7 @@ export const PREVIEWER_DATEPICKER_HELPERS: DatetimeHelper[] = [
   },
   {
     text: 'Last 24 hours',
-    calcFrom: () => dayjs().subtract(1, 'day').toISOString(),
+    calcFrom: () => dayjs().subtract(24, 'hour').toISOString(),
     calcTo: () => '',
   },
   {
@@ -918,7 +918,7 @@ export const EXPLORER_DATEPICKER_HELPERS: DatetimeHelper[] = [
   },
   {
     text: 'Last 24 hours',
-    calcFrom: () => dayjs().subtract(1, 'day').toISOString(),
+    calcFrom: () => dayjs().subtract(24, 'hour').toISOString(),
     calcTo: () => '',
   },
   {

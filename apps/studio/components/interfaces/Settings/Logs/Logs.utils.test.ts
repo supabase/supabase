@@ -29,6 +29,17 @@ describe('Logs.utils', () => {
   describe('isStartOutsideRetention', () => {
     const hoursAgo = (hours: number) => dayjs().subtract(hours, 'hour').toISOString()
 
+    test('accepts 24 elapsed hours plus the grace minute across spring-forward', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      try {
+        vi.setSystemTime(new Date('2026-03-08T16:00:00Z'))
+        expect(isStartOutsideRetention('2026-03-07T15:59:00Z', 1)).toBe(false)
+        expect(isStartOutsideRetention('2026-03-07T15:58:59Z', 1)).toBe(true)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     test('prompts for a start 36 hours ago with a one-day entitlement', () => {
       expect(isStartOutsideRetention(hoursAgo(36), 1)).toBe(true)
     })

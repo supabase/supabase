@@ -370,7 +370,12 @@ export const isStartOutsideRetention = (
   entitledToDays: number | undefined
 ) => {
   if (!entitledToDays) return false
-  const cutoff = dayjs().subtract(entitledToDays, 'day').subtract(ENTITLEMENT_CUTOFF_GRACE_MS, 'ms')
+  // The shortest plan offers 24 elapsed hours, even on a 23-hour spring-forward day.
+  // Longer presets use calendar days.
+  const now = dayjs()
+  const earliest =
+    entitledToDays === 1 ? now.subtract(24, 'hour') : now.subtract(entitledToDays, 'day')
+  const cutoff = earliest.subtract(ENTITLEMENT_CUTOFF_GRACE_MS, 'ms')
   return dayjs(from).isBefore(cutoff)
 }
 
