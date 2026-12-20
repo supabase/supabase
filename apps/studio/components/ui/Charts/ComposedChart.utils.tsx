@@ -82,6 +82,7 @@ export type MultiAttribute = {
   isMaxValue?: boolean
   type?: 'line' | 'area-bar'
   omitFromTotal?: boolean
+  sortTooltipByValue?: boolean
   tooltip?: string
   customValue?: number
   [key: string]: any
@@ -183,7 +184,7 @@ export const calculateTotalChartAggregate = (
 
 export const CustomTooltip = ({
   active,
-  payload,
+  payload: entries,
   label: _label,
   attributes,
   data,
@@ -195,6 +196,11 @@ export const CustomTooltip = ({
   showTotal,
   isActiveHoveredChart,
 }: TooltipProps) => {
+  // Tooltip rows render in reverse series order. Keep the legend and Recharts payload stable.
+  const payload =
+    active && attributes?.[0]?.sortTooltipByValue
+      ? entries?.slice().sort((a, b) => a.value - b.value)
+      : entries
   const formatDateTime = useFormatDateTime()
   const { timezone } = useTimezone()
   if (active && payload && payload.length) {

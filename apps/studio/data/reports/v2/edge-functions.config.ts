@@ -489,7 +489,11 @@ export const edgeFunctionReports = ({
 
       return {
         data: transformCategoricalCountData(rows, 'region', regions),
-        attributes: regions.map((region) => ({ attribute: region, label: region })),
+        attributes: regions.map((region) => ({
+          attribute: region,
+          label: region,
+          sortTooltipByValue: true,
+        })),
         query: sql,
       }
     },
