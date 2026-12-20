@@ -9,13 +9,13 @@ import { getCodeFence } from '@/lib/markdown'
 const MUTATING_STATEMENT_REGEX =
   /^\s*(insert|update|delete|create|alter|drop|truncate|grant|revoke|merge|do|call|refresh)\b/i
 
-const SELECT_INTO_REGEX = /^\s*select\b[\s\S]*(?<!\bas\s+)\binto\b/i
+const SELECT_INTO_REGEX = /^\s*select\b[\s\S]*(?<!(?<!\bas\s+)\bas\s+)\binto\b/i
 
 const EXECUTING_WRAPPER_REGEX =
   /^\s*(?:with\b|explain(?:\s+analy[sz]e\b|\s*\([^)]*\banaly[sz]e\b(?!\s+(?:false|off|0|no)\b)))/i
 
 const DATA_MODIFYING_KEYWORD_REGEX =
-  /\b(insert|delete|merge)\b|(?<!\bas\s+)\binto\b|(?<!\bfor\s+(?:no\s+key\s+)?)\bupdate\b/i
+  /\b(insert|delete|merge|create)\b|(?<!(?<!\bas\s+)\bas\s+)\binto\b|(?<!\bfor\s+(?:no\s+key\s+)?)\bupdate\b/i
 
 const IDENTIFIER_CHAR_REGEX = /[\p{L}\p{N}_$]/u
 

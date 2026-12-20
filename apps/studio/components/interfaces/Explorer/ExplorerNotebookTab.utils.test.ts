@@ -68,6 +68,10 @@ describe('isMutatingSql', () => {
     'select * into new_orders from orders',
     'with recent as (select 1) select * into recent_orders from recent',
     'refresh materialized view order_totals',
+    'select 1 as as into new_orders',
+    'with t as (select 1) select 1 as as into new_orders from t',
+    'explain analyze create table orders_copy as select * from orders',
+    'explain (analyze) create materialized view order_totals as select count(*) from orders',
     "select E'a' -- note\n'x\\'y'; delete from orders",
   ])('returns true for a statement that writes data: %s', (sql) => {
     expect(isMutatingSql(sql)).toBe(true)
