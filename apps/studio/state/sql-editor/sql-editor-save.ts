@@ -96,6 +96,8 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
   // successful persist (content or favorite) ends the streak.
   const snippetsWithFailureNotified = new Set<string>()
 
+  const inFlightSaves = new Map<string, Promise<void>>()
+
   type PersistResult = { status: 'skipped' | 'success' } | { status: 'error'; error: unknown }
 
   /**
@@ -109,16 +111,40 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     // PUT an empty content body and clobber the stored SQL.
     if (snippet === undefined || !isLoadedSnippet(snippet)) return { status: 'skipped' }
 
+    // Serialize writes per snippet: a newer clear must never be overwritten by
+    // an older request completing after it.
+    const previous = inFlightSaves.get(id)
+    if (previous) await previous
+    if (state.snippets[id]?.snippet !== snippet) return { status: 'skipped' }
+
     const payload = buildPayload(snippet, id)
+    const submittedSql = snippet.content?.unchecked_sql
+    const submittedName = snippet.name
+    const submittedFavorite = snippet.favorite
+    const submittedVisibility = snippet.visibility
+    const submittedDescription = snippet.description
+    const submittedFolder = snippet.folder_id
+    let release!: () => void
+    const current = new Promise<void>((resolve) => { release = resolve })
+    inFlightSaves.set(id, current)
     try {
       snippet.status = statusOnSaveStart(snippet.status)
       await upsertContent({ projectRef, payload })
-      snippet.status = statusOnSaveSuccess()
-      snippetsWithFailureNotified.delete(id)
+      // An edit may have happened while the request was in flight. Its
+      // acknowledgement cannot mark newer, unpersisted content as clean.
+      const unchanged = snippet.content?.unchecked_sql === submittedSql &&
+        snippet.name === submittedName && snippet.favorite === submittedFavorite &&
+        snippet.visibility === submittedVisibility && snippet.description === submittedDescription &&
+        snippet.folder_id === submittedFolder
+      snippet.status = unchanged ? statusOnSaveSuccess() : 'unsaved'
+      if (unchanged) snippetsWithFailureNotified.delete(id)
       return { status: 'success' }
     } catch (error) {
       snippet.status = statusOnSaveError(snippet.status)
       return { status: 'error', error }
+    } finally {
+      if (inFlightSaves.get(id) === current) inFlightSaves.delete(id)
+      release()
     }
   }
 
