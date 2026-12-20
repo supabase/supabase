@@ -101,7 +101,11 @@ describe('ComputeAndDiskUsageCharts', () => {
     vi.useRealTimers()
   })
 
-  it('opens the selected dates from the keyboard', async () => {
+  it.each([
+    [0, '2026-10-11T00:00:00.000Z'],
+    [1, '2026-10-11T00:00:00.000Z'],
+    [2, '2026-10-12T12:00:00.000Z'],
+  ] as const)('opens the selected dates after %i arrow presses', async (steps, expectedEnd) => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-10-12T12:00:00Z'))
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
@@ -112,12 +116,12 @@ describe('ComputeAndDiskUsageCharts', () => {
     const [svg] = await screen.findAllByLabelText(/Use left and right arrows/)
     fireEvent.focus(svg)
     fireEvent.keyDown(svg, { key: 'Enter' })
-    fireEvent.keyDown(svg, { key: 'ArrowRight' })
+    for (let i = 0; i < steps; i++) fireEvent.keyDown(svg, { key: 'ArrowRight' })
     fireEvent.keyDown(svg, { key: 'Enter' })
     const link = await screen.findByText('Go to reports')
     const params = new URL((link.closest('a') as HTMLAnchorElement).href).searchParams
     expect(params.get('its')).toBe('2026-10-10T00:00:00.000Z')
-    expect(params.get('ite')).toBe('2026-10-11T00:00:00.000Z')
+    expect(params.get('ite')).toBe(expectedEnd)
     expect(params.get('db')).toBe('default')
   })
   it('shows empty states without presenting missing disk metrics as zero', async () => {

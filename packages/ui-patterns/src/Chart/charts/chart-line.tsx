@@ -33,7 +33,7 @@ export type ChartLineTick =
     }
 
 export type ChartHighlight = {
-  onKeyboardSelect?: (timestamp: string, x: number, y: number) => void
+  onKeyboardSelect?: (timestamp: string, x: number, y: number, nextTimestamp?: string) => void
   onKeyboardCancel?: () => void
   handleChartMouseDown?: (
     state: CategoricalChartState,
@@ -231,7 +231,8 @@ export const ChartLine = ({
               chartHighlight.onKeyboardSelect?.(
                 String(timestamp),
                 event.currentTarget.clientWidth / 2,
-                event.currentTarget.clientHeight / 2
+                event.currentTarget.clientHeight / 2,
+                data[index + 1]?.[xKey]?.toString()
               )
             }
           : undefined

@@ -201,7 +201,7 @@ export function useChartHighlight({
     handleChartMouseDown,
     handleMouseMove: (e) => {
       if (!drag.current?.controller && e.activeLabel)
-        move({ label: e.activeLabel, coordinate: e.coordinates })
+        move({ label: e.activeLabel, coordinate: e.coordinates, atEnd: e.atEnd })
     },
     handleMouseUp: (e) => {
       if (!drag.current?.controller)
