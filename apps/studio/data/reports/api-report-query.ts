@@ -58,7 +58,7 @@ const fetchApiReportMetric = async ({
   return (data?.result ?? []) as LogData[]
 }
 
-export const useApiReport = (dateRange: ReportDateRange) => {
+export const useApiReport = (dateRange: ReportDateRange, { enabled = true } = {}) => {
   const { ref: projectRef } = useParams()
   const state = useDatabaseSelectorStateSnapshot()
   const flagUseOtel = useFlag('otelReports')
@@ -72,7 +72,7 @@ export const useApiReport = (dateRange: ReportDateRange) => {
   const useOtel = IS_PLATFORM && Boolean(flagUseOtel)
   const resolvedProjectRef = IS_PLATFORM ? projectRef : (projectRef ?? 'default')
   const areQueriesReady =
-    (!IS_PLATFORM || hasLoadedFlags === true) && resolvedProjectRef !== undefined
+    enabled && (!IS_PLATFORM || hasLoadedFlags === true) && resolvedProjectRef !== undefined
   const formattedFilters: ReportFilterItem[] = [
     ...filters,
     ...(identifier !== undefined

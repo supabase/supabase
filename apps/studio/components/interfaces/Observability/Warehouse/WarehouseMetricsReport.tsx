@@ -105,7 +105,7 @@ const WarehouseMetricsReportContent = () => {
     handleDatePickerChange,
     showUpgradePrompt,
     setShowUpgradePrompt,
-  } = useReportDateRange()
+  } = useReportDateRange(undefined, { clampFutureEnd: true })
   const range = resolveWarehouseMetricsRange({
     start: selectedDateRange.period_start.date,
     end: selectedDateRange.period_end.date,

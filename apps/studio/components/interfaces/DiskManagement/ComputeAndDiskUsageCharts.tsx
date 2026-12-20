@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { useParams } from 'common'
+import { IS_PLATFORM, useParams } from 'common'
 import dayjs from 'dayjs'
 import { ActivityIcon, BarChart2Icon, DatabaseIcon } from 'lucide-react'
 import { useMemo, type ComponentProps } from 'react'
@@ -329,20 +329,25 @@ function UsageChartLine(
   props: Pick<ComponentProps<typeof ChartLine>, 'data' | 'dataKey' | 'dataKeys' | 'config'>
 ) {
   const { ref } = useParams()
-  const { getEntitlementNumericValue, isLoading: checkingRetention } =
-    useCheckEntitlements('log.retention_days')
+  const {
+    getEntitlementNumericValue,
+    isLoading: checkingRetention,
+    isSuccess,
+    isEntitlementUnlimited,
+  } = useCheckEntitlements('log.retention_days')
   const formatDateTime = useFormatDateTime()
-  const highlight = useChartHighlight(getRollingWindow())
+  const bounds = useMemo(getRollingWindow, [])
+  const highlight = useChartHighlight(bounds)
   const { left, right, coordinates, popoverPosition } = highlight
   const start = left && popoverPosition ? dayjs(toChartTimestamp(left)) : undefined
   const end = right && popoverPosition ? dayjs(toChartTimestamp(right)) : undefined
-  const outsideRetention = isStartOutsideRetention(
-    start?.toISOString(),
-    getEntitlementNumericValue()
-  )
+  const days = getEntitlementNumericValue()
+  const unknownRetention =
+    IS_PLATFORM && (!isSuccess || (days == null && !isEntitlementUnlimited()))
+  const outsideRetention = isStartOutsideRetention(start?.toISOString(), days)
 
   return (
-    <>
+    <div className="relative h-full">
       <ChartLine
         {...props}
         formatTimestamp={(time) => formatDateTime(time, DateTimeFormats.FULL)}
@@ -353,8 +358,14 @@ function UsageChartLine(
         chartHighlight={{
           ...highlight,
           coordinates: { left: coordinates.left?.toString(), right: coordinates.right?.toString() },
-          onKeyboardSelect: (timestamp, x, y) => {
-            const point = { activeLabel: timestamp, coordinates: timestamp }
+          onKeyboardSelect: (timestamp, x, y, nextLabel) => {
+            const point = {
+              activeLabel: timestamp,
+              coordinates: timestamp,
+              nextLabel,
+              nextCoordinate: nextLabel,
+              atEnd: nextLabel === undefined,
+            }
             if (!highlight.isSelecting) highlight.handleMouseDown(point)
             else {
               highlight.handleMouseMove(point)
@@ -369,6 +380,8 @@ function UsageChartLine(
         <ChartHighlightActions chartHighlight={highlight}>
           {checkingRetention ? (
             <DropdownMenuItem disabled>Checking report retention…</DropdownMenuItem>
+          ) : unknownRetention ? (
+            <DropdownMenuItem disabled>Report retention unavailable</DropdownMenuItem>
           ) : outsideRetention ? (
             <DropdownMenuItem disabled>Outside report retention</DropdownMenuItem>
           ) : (
@@ -385,6 +398,6 @@ function UsageChartLine(
           )}
         </ChartHighlightActions>
       )}
-    </>
+    </div>
   )
 }

@@ -63,3 +63,13 @@ test.each([36, 2])(
     expect(isHelper).toBe(true)
   }
 )
+
+test('keeps the original start when Warehouse clamps a future end', () => {
+  const its = dayjs().subtract(12, 'hour').toISOString()
+  const ite = dayjs().add(2, 'day').toISOString()
+  const { result } = customRenderHook(
+    () => useReportDateRange(undefined, { clampFutureEnd: true }),
+    { queryClient: freePlanQueryClient(), nuqs: { hasMemory: true, searchParams: { its, ite } } }
+  )
+  expect(result.current.datePickerValue).toMatchObject({ from: its, to: ite })
+})
