@@ -874,6 +874,15 @@ export function createStorageExplorerState({
       try {
         const files = await state.getAllItemsAlongFolder(folder)
 
+        if (files.length === 0) {
+          toast.info(`Folder "${folder.name}" has no files to download`, {
+            id: toastId,
+            closeButton: true,
+            duration: SONNER_DEFAULT_DURATION,
+          })
+          return
+        }
+
         toast(
           <SonnerProgress
             progress={0}

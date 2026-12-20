@@ -379,11 +379,11 @@ describe('bulk downloads', () => {
     vi.unstubAllGlobals()
   })
 
-  function mockFiles({ failing }: { failing: string[] }) {
+  function mockFiles({ failing, names = FILE_NAMES }: { failing: string[]; names?: string[] }) {
     addAPIMock({
       method: 'post',
       path: '/platform/storage/:ref/buckets/:id/objects/list',
-      response: FILE_NAMES.map((name) => ({ ...BUCKET_A_LISTING[0], id: name, name })),
+      response: names.map((name) => ({ ...BUCKET_A_LISTING[0], id: name, name })),
     })
     addAPIMock({
       method: 'post',
@@ -528,6 +528,18 @@ describe('bulk downloads', () => {
       expect(clickLink).toHaveBeenCalledOnce()
     }
   )
+
+  it('says there is nothing to download when a folder has no files', async () => {
+    mockFiles({ failing: [], names: [] })
+
+    await downloadFolder()
+
+    expect(toast.getToasts()).toEqual([
+      expect.objectContaining({ type: 'info', title: 'Folder "docs" has no files to download' }),
+    ])
+    expect(createObjectURL).not.toHaveBeenCalled()
+    expect(clickLink).not.toHaveBeenCalled()
+  })
 })
 
 describe('selectRangeItems', () => {
