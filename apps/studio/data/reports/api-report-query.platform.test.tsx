@@ -43,27 +43,39 @@ test.each([false, true])(
     queryClient.setQueryData(organizationKeys.list(), [
       { id: 1, slug: 'pro-org', plan: { id: 'pro' } },
     ])
-    queryClient.setQueryData(organizationKeys.entitlements('pro-org'), {
-      entitlements: [
-        {
-          feature: { key: 'log.retention_days' },
-          type: 'numeric',
-          config: { enabled: true, unlimited: false, value: 7 },
-        },
-      ],
+    const retentionKey = organizationKeys.entitlements('pro-org')
+    let finish!: () => void
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const retention = queryClient.fetchQuery({
+      queryKey: retentionKey,
+      queryFn: async () => {
+        await pending
+        return {
+          entitlements: [
+            {
+              feature: { key: 'log.retention_days' },
+              type: 'numeric',
+              config: { enabled: true, unlimited: false, value: 7 },
+            },
+          ],
+        }
+      },
     })
     const end = dayjs().subtract(1, 'hour').toISOString()
     const its = dayjs(end).subtract(24, 'hour').toISOString()
     const { result } = customRenderHook(
       () => {
         const {
+          isRangePending,
           selectedDateRange,
           updateDateRange,
           datePickerHelpers,
           datePickerValue,
           handleDatePickerChange,
         } = useReportDateRange()
-        const report = useApiReport(selectedDateRange)
+        const report = useApiReport(selectedDateRange, { enabled: !isRangePending })
         const refresh = useRefreshHandler(
           datePickerValue,
           datePickerHelpers,
@@ -90,6 +102,9 @@ test.each([false, true])(
         ),
       }
     )
+    expect(queryClient.isFetching()).toBe(1)
+    finish()
+    await retention
     await waitFor(() => expect(result.current.isLoading).toBe(false))
     expect(requests).toHaveLength(8)
     for (const request of requests) expect(request).toMatchObject({ start: its, end })

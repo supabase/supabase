@@ -71,10 +71,15 @@ export const useReportDateRange = (
   defaultHelper:
     | REPORT_DATERANGE_HELPER_LABELS
     | string
-    | ReportsDatetimeHelper = REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES
+    | ReportsDatetimeHelper = REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES,
+  { clampFutureEnd = false } = {}
 ) => {
   const { plan: orgPlan, isLoading: isOrgPlanLoading } = useCurrentOrgPlan()
-  const { getEntitlementNumericValue } = useCheckEntitlements('log.retention_days')
+  const {
+    getEntitlementNumericValue,
+    isLoading: isRetentionLoading,
+    isSuccess: hasRetention,
+  } = useCheckEntitlements('log.retention_days')
   const entitledToAuditLogDays = getEntitlementNumericValue()
   const [showUpgradePrompt, setShowUpgradePrompt] = useState(false)
 
@@ -165,7 +170,8 @@ export const useReportDateRange = (
       timestampStartValue &&
       timestampEndValue &&
       from.isAfter(now.subtract(90, 'day')) &&
-      to.isBefore(now.add(1, 'day')) &&
+      (clampFutureEnd || to.isBefore(now.add(1, 'day'))) &&
+      (hasRetention || isRetentionLoading) &&
       from.isBefore(to) &&
       !isStartOutsideRetention(timestampStartValue, entitledToAuditLogDays)
     ) {
@@ -184,6 +190,9 @@ export const useReportDateRange = (
     isHelperValue,
     helperTextValue,
     entitledToAuditLogDays,
+    hasRetention,
+    isRetentionLoading,
+    clampFutureEnd,
     getDefaultHelper,
   ])
 
@@ -260,6 +269,7 @@ export const useReportDateRange = (
     datePickerValue,
     datePickerHelpers,
     isOrgPlanLoading,
+    isRangePending: Boolean(timestampStartValue && timestampEndValue && isRetentionLoading),
     orgPlan,
     showUpgradePrompt,
     setShowUpgradePrompt,

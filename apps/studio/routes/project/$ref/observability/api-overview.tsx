@@ -37,12 +37,13 @@ function ApiReport() {
     handleDatePickerChange,
     showUpgradePrompt,
     setShowUpgradePrompt,
+    isRangePending,
     selectedDateRange,
     updateDateRange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
 
   const { data, error, filters, isLoading, params, removeFilters, addFilter, refresh } =
-    useApiReport(selectedDateRange)
+    useApiReport(selectedDateRange, { enabled: !isRangePending })
   const onRefreshReport = useRefreshHandler(
     datePickerValue,
     datePickerHelpers,

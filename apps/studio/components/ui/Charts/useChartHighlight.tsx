@@ -58,6 +58,18 @@ export function useChartHighlight({
     setPopoverPosition(null)
   }
 
+  // Refresh can advance the report while the keyboard menu is still open.
+  useEffect(() => {
+    if (!range || !popoverPosition) return
+    if (
+      (startDate && time(range.right.label) <= time(startDate)) ||
+      (endDate && time(range.left.label) >= time(endDate))
+    ) {
+      setRange(undefined)
+      setPopoverPosition(null)
+    }
+  }, [range, popoverPosition, startDate, endDate])
+
   const handleMouseDown = (e: ChartHighlightMouseEvent) => {
     clearHighlight()
     if (!e.activeLabel) return

@@ -111,3 +111,15 @@ it('clips a lone hourly bucket to both report bounds', () => {
   act(() => result.current.handleMouseUp({ chartX: 20, chartY: 20 }))
   expect([result.current.left, result.current.right]).toEqual([startDate, endDate])
 })
+
+it('dismisses an expired selection when a rolling report advances', () => {
+  const { result, rerender } = renderHook((startDate: string) => useChartHighlight({ startDate }), {
+    initialProps: BAR,
+  })
+  act(() => result.current.handleMouseDown({ activeLabel: BAR, nextLabel: NEXT_BAR }))
+  act(() => result.current.handleMouseUp({ chartX: 20, chartY: 20 }))
+  expect(result.current.popoverPosition).not.toBeNull()
+  rerender(LATER_BAR)
+  expect(result.current.popoverPosition).toBeNull()
+  expect(result.current.left).toBeUndefined()
+})
