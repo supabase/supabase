@@ -165,13 +165,23 @@ const ComposedChartHandler = ({
     const hasError = attributeQueries.some((query: any) => !query.data)
     if (hasError) return undefined
 
+    // Batched infra metrics share rows. Index each distinct timeseries once.
+    const indexes = new Map<DataPoint[], Map<string, DataPoint>>()
     const timestamps = new Set<string>()
-    attributeQueries.forEach((query: any) => {
-      query.data?.data?.forEach((point: any) => {
+    const pointsByTime = attributeQueries.map((query) => {
+      const rows = query.data?.data
+      if (!rows) return
+      const existing = indexes.get(rows)
+      if (existing) return existing
+      const points = new Map<string, DataPoint>()
+      indexes.set(rows, points)
+      rows.forEach((point) => {
         if (point?.period_start) {
           timestamps.add(point.period_start)
+          points.set(point.period_start, point)
         }
       })
+      return points
     })
 
     const referenceLineQueries = attributeQueries.filter(
@@ -181,7 +191,7 @@ const ComposedChartHandler = ({
     const combined = Array.from(timestamps)
       .sort()
       .map((timestamp) => {
-        const point: any = { timestamp }
+        const point: any = { timestamp, period_start: dayjs.utc(timestamp).unix() * 1000 }
 
         attributes.forEach((attr, index) => {
           if (!attr) return
@@ -193,8 +203,7 @@ const ComposedChartHandler = ({
 
           if (attr.provider === 'reference-line') return
 
-          const queryData = attributeQueries[index]?.data?.data
-          const matchingPoint = queryData?.find((p: any) => p.period_start === timestamp)
+          const matchingPoint = pointsByTime[index]?.get(timestamp)
           if (attr.attribute === thresholdZoneAttribute && matchingPoint?.[attr.attribute] == null)
             return
           let value = matchingPoint?.[attr.attribute] ?? 0
@@ -213,12 +222,7 @@ const ComposedChartHandler = ({
           point[attr] = value
         })
 
-        const formattedDataPoint: DataPoint =
-          !('period_start' in point) && 'timestamp' in point
-            ? { ...point, period_start: dayjs.utc(point.timestamp).unix() * 1000 }
-            : point
-
-        return formattedDataPoint
+        return point
       })
 
     return combined as DataPoint[]
@@ -275,7 +279,7 @@ const ComposedChartHandler = ({
     ]
   }, [ref, navigate])
 
-  if (loading) {
+  if (loading || (!isVisible && !combinedData)) {
     return (
       <Card
         className={cn(
@@ -317,7 +321,7 @@ const ComposedChartHandler = ({
           thresholdZoneAttribute={thresholdZoneAttribute}
           data={combinedData as DataPoint[]}
           format={format}
-          // [Joshen] This is where it's messing up
+          isAnimationActive={false}
           xAxisKey="period_start"
           yAxisKey={attributes[0].attribute}
           highlightedValue={_highlightedValue}

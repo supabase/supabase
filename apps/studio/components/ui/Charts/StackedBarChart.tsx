@@ -102,7 +102,6 @@ const StackedBarChart: React.FC<Props> = ({
         <ChartHeader
           title={title}
           format={format}
-          customDateFormat={customDateFormat}
           minimalHeader={minimalHeader}
           highlightedValue={
             typeof resolvedHighlightedValue === 'number'
@@ -113,11 +112,7 @@ const StackedBarChart: React.FC<Props> = ({
           syncId={syncId}
           data={data}
           xAxisKey={xAxisKey}
-          yAxisKey={yAxisKey}
-          xAxisIsDate={xAxisFormatAsDate}
-          displayDateInUtc={displayDateInUtc}
           valuePrecision={valuePrecision}
-          attributes={[]}
         />
       )}
       <Container>
@@ -218,7 +213,7 @@ const StackedBarChart: React.FC<Props> = ({
               fontSize: '12px',
             }}
             wrapperClassName="bg-gray-600 rounded-sm min-w-md"
-            active={!!syncId && syncTooltip && hoveredIndex !== null}
+            active={syncId && syncTooltip ? hoveredIndex !== null : undefined}
           />
         </Chart>
       </Container>

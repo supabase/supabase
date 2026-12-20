@@ -7,14 +7,12 @@ import {
   InfoIcon,
   SquareTerminalIcon,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { type Ref, useImperativeHandle, useState } from 'react'
 import { Badge, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 import { formatPercentage, numberFormatter } from './Charts.utils'
 import { useChartHoverState } from './useChartHoverState'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
-import { formatDateTime, useFormatDateTime } from '@/lib/datetime'
-import { formatBytes, formatBytesMinMB } from '@/lib/helpers'
 
 export interface ChartHeaderStat {
   label: string
@@ -26,9 +24,7 @@ export interface ChartHeaderStat {
 export interface ChartHeaderProps {
   title?: string
   format?: string | ((value: unknown) => string)
-  customDateFormat?: string
   minimalHeader?: boolean
-  displayDateInUtc?: boolean
   highlightedLabel?: number | string | any | null
   highlightedValue?: number | string | any | null
   hideHighlightedValue?: boolean
@@ -43,8 +39,6 @@ export interface ChartHeaderProps {
   syncId?: string
   data?: any[]
   xAxisKey?: string
-  yAxisKey?: string
-  thresholdZoneAttribute?: string
   thresholdZoneWarning?: {
     label: string
     color: string
@@ -52,12 +46,7 @@ export interface ChartHeaderProps {
     badgeLabel?: string
     tooltip: string
   }
-  xAxisIsDate?: boolean
   valuePrecision?: number
-  shouldFormatBytes?: boolean
-  isNetworkChart?: boolean
-  isMemoryChart?: boolean
-  attributes?: any[]
   sql?: string
   titleTooltip?: string
   showNewBadge?: boolean
@@ -66,11 +55,11 @@ export interface ChartHeaderProps {
    * row while a point is hovered.
    */
   getHeaderStats?: (rows: Record<string, unknown>[]) => ChartHeaderStat[]
-  /**
-   * Index of the point hovered on this chart. Used for `getHeaderStats` when hover isn't synced
-   * across charts, in which case the shared hover state doesn't reach the header.
-   */
-  focusedIndex?: number | null
+  ref?: Ref<(index: number | null) => void>
+  getFocusedHighlight?: (index: number) => {
+    value: string | number | undefined
+    label: string | number | undefined
+  }
 }
 
 export const ChartHeader = ({
@@ -91,32 +80,33 @@ export const ChartHeader = ({
   syncId,
   data,
   xAxisKey,
-  yAxisKey,
-  thresholdZoneAttribute,
   thresholdZoneWarning,
-  xAxisIsDate = true,
-  displayDateInUtc,
-  customDateFormat,
   valuePrecision = 2,
-  shouldFormatBytes = false,
-  isNetworkChart = false,
-  attributes,
   sql,
   titleTooltip,
   showNewBadge,
-  isMemoryChart,
   getHeaderStats,
-  focusedIndex,
+  ref: focusRef,
+  getFocusedHighlight,
 }: ChartHeaderProps) => {
   const { ref } = useParams()
-  const { hoveredIndex, isHovered } = useChartHoverState(syncId || 'default')
-  const [localHighlightedValue, setLocalHighlightedValue] = useState(highlightedValue)
-  const [localHighlightedLabel, setLocalHighlightedLabel] = useState(highlightedLabel)
-
-  // When `displayDateInUtc` is set the chart explicitly wants UTC labels.
-  // Otherwise honour the user's selected timezone via the picker.
-  const formatPickerDate = useFormatDateTime()
-
+  // Keep unsynced hover updates local to the header so the plot stays mounted and stable.
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
+  useImperativeHandle(focusRef, () => setFocusedIndex, [])
+  const { hoveredIndex, hoveredValue, isHovered } = useChartHoverState(syncId || 'default')
+  let syncedIndex: number | null = null
+  if (syncId && isHovered) {
+    syncedIndex = hoveredIndex
+    if (hoveredValue !== null && xAxisKey) {
+      syncedIndex = data?.findIndex((point) => point[xAxisKey] === hoveredValue) ?? null
+    }
+  }
+  const activeIndex = syncedIndex ?? focusedIndex
+  const hoveredRow = activeIndex !== null ? data?.[activeIndex] : undefined
+  const focused =
+    activeIndex !== null && hoveredRow ? getFocusedHighlight?.(activeIndex) : undefined
+  const localHighlightedValue = focused ? focused.value : highlightedValue
+  const localHighlightedLabel = focused ? focused.label : highlightedLabel
   const formatHighlightedValue = (value: any) => {
     if (typeof value !== 'number') {
       return value
@@ -124,13 +114,6 @@ export const ChartHeader = ({
 
     if (typeof format === 'function') {
       return format(value)
-    }
-
-    if (shouldFormatBytes) {
-      const bytesValue = isNetworkChart ? Math.abs(value) : value
-      return isMemoryChart
-        ? formatBytesMinMB(bytesValue, valuePrecision)
-        : formatBytes(bytesValue, valuePrecision)
     }
 
     if (format === '%') {
@@ -145,77 +128,6 @@ export const ChartHeader = ({
 
     return formattedValue
   }
-
-  useEffect(() => {
-    if (syncId && hoveredIndex !== null && isHovered && data && xAxisKey && yAxisKey) {
-      const activeDataPoint = data[hoveredIndex]
-      if (activeDataPoint) {
-        // For stacked charts, we need to calculate the total of all attributes
-        // that should be included in the total (excluding reference lines, max values, etc.)
-        const isThresholdValueMissing =
-          thresholdZoneAttribute !== undefined &&
-          !Number.isFinite(activeDataPoint[thresholdZoneAttribute])
-        let newValue = isThresholdValueMissing ? 'Unavailable' : activeDataPoint[yAxisKey]
-
-        // If this is a stacked chart with multiple attributes, calculate the total
-        if (!isThresholdValueMissing && attributes && attributes.length > 1) {
-          const attributesToIgnore =
-            attributes
-              ?.filter((a) => a.omitFromTotal || a.isMaxValue || a.provider === 'reference-line')
-              ?.map((a) => a.attribute) ?? []
-
-          const totalValue = Object.entries(activeDataPoint)
-            .filter(([key, value]) => {
-              // Include only numeric values that are not in the ignore list
-              return (
-                typeof value === 'number' &&
-                key !== 'timestamp' &&
-                key !== 'period_start' &&
-                !attributesToIgnore.includes(key) &&
-                attributes.some((attr) => attr.attribute === key && attr.enabled !== false)
-              )
-            })
-            .reduce((sum, [_, value]) => sum + (value as number), 0)
-
-          newValue = totalValue
-        }
-
-        setLocalHighlightedValue(newValue)
-
-        // Update highlighted label based on sync state
-        let newLabel = highlightedLabel
-        if (xAxisIsDate && activeDataPoint[xAxisKey]) {
-          const value = activeDataPoint[xAxisKey] as number | string
-          const fmt = customDateFormat || 'YYYY-MM-DD HH:mm:ss'
-          newLabel = displayDateInUtc
-            ? formatDateTime(value, { tz: 'UTC', format: fmt })
-            : formatPickerDate(value, fmt)
-        } else if (activeDataPoint[xAxisKey]) {
-          newLabel = activeDataPoint[xAxisKey]
-        }
-        setLocalHighlightedLabel(newLabel)
-      }
-    } else {
-      // Reset to original values when not syncing
-      setLocalHighlightedValue(highlightedValue)
-      setLocalHighlightedLabel(highlightedLabel)
-    }
-  }, [
-    hoveredIndex,
-    isHovered,
-    syncId,
-    data,
-    xAxisKey,
-    yAxisKey,
-    thresholdZoneAttribute,
-    xAxisIsDate,
-    displayDateInUtc,
-    customDateFormat,
-    highlightedValue,
-    highlightedLabel,
-    attributes,
-    formatPickerDate,
-  ])
 
   const chartTitle = (
     <div className="flex flex-row items-center gap-x-2">
@@ -267,9 +179,6 @@ export const ChartHeader = ({
     </div>
   )
 
-  const syncedIndex = syncId && isHovered ? hoveredIndex : null
-  const statsIndex = syncedIndex ?? focusedIndex ?? null
-  const hoveredRow = statsIndex !== null ? data?.[statsIndex] : undefined
   const headerStats = getHeaderStats?.(hoveredRow ? [hoveredRow] : (data ?? []))
 
   const highlighted = (
@@ -289,14 +198,14 @@ export const ChartHeader = ({
       >
         {title && chartTitle}
         <div className="flex flex-row items-baseline gap-x-2">
-          {highlightedValue !== undefined && !hideHighlightedValue && highlighted}
+          {localHighlightedValue !== undefined && !hideHighlightedValue && highlighted}
           {!hideHighlightedLabel && label}
         </div>
       </div>
     )
   }
 
-  const hasHighlightedValue = highlightedValue !== undefined && !hideHighlightedValue
+  const hasHighlightedValue = localHighlightedValue !== undefined && !hideHighlightedValue
 
   return (
     <div
@@ -377,6 +286,8 @@ export const ChartHeader = ({
         )}
         {!hideChartType && onChartStyleChange && (
           <ButtonTooltip
+            aria-label={`View as ${chartStyle === 'bar' ? 'line chart' : 'bar chart'}`}
+            aria-describedby={undefined} // Tooltip repeats the label; screen readers would read it twice
             className="px-1.5"
             icon={chartStyle === 'bar' ? <ActivityIcon /> : <BarChartIcon />}
             onClick={() => onChartStyleChange(chartStyle === 'bar' ? 'line' : 'bar')}

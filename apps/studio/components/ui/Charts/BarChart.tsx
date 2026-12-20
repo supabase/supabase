@@ -62,8 +62,7 @@ function BarChart<D extends Datum = Datum>({
   chartStyle = 'bar',
 }: BarChartProps<D>) {
   const Chart = chartStyle === 'line' ? RechartComposedChart : RechartBarChart
-  const { hoveredIndex, isHovered, isCurrentChart, setHover, clearHover } =
-    useChartHoverState('default')
+  const { setHover, clearHover } = useChartHoverState(syncId || 'default')
   const { Container } = useChartSize(size)
   const [focusDataIndex, setFocusDataIndex] = useState<number | null>(null)
 
@@ -99,7 +98,7 @@ function BarChart<D extends Datum = Datum>({
 
   function getHeaderLabel() {
     if (!xAxisIsDate) {
-      if (!focusDataIndex) return highlightedLabel
+      if (focusDataIndex === null) return highlightedLabel
       return data[focusDataIndex]?.[xAxisKey]
     }
     return (
@@ -134,18 +133,13 @@ function BarChart<D extends Datum = Datum>({
       <ChartHeader
         title={title}
         format={format}
-        customDateFormat={customDateFormat}
         highlightedValue={resolvedHighlightedValue}
         highlightedLabel={resolvedHighlightedLabel}
         minimalHeader={minimalHeader}
         syncId={syncId}
         data={data}
         xAxisKey={xAxisKey}
-        yAxisKey={yAxisKey}
-        xAxisIsDate={xAxisIsDate}
-        displayDateInUtc={displayDateInUtc}
         valuePrecision={valuePrecision}
-        attributes={[]}
       />
       <Container>
         <Chart
@@ -177,21 +171,25 @@ function BarChart<D extends Datum = Datum>({
             key={yAxisKey}
           />
           <XAxis
+            dataKey={xAxisKey}
             {..._XAxisProps}
             axisLine={{ stroke: CHART_COLORS.AXIS }}
             tickLine={{ stroke: CHART_COLORS.AXIS }}
             key={xAxisKey}
           />
           <Tooltip
-            content={(_props) =>
-              syncId && isHovered && isCurrentChart && hoveredIndex !== null ? (
+            filterNull={false}
+            content={({ active, label, payload }) =>
+              active && label != null ? (
                 <div className="bg-black/90 text-white p-2 rounded-sm text-xs">
-                  <div className="font-medium">
-                    {formatChartDate(data[hoveredIndex]?.[xAxisKey] as number | string)}
-                  </div>
+                  <div className="font-medium">{xAxisIsDate ? formatChartDate(label) : label}</div>
                   <div>
-                    {numberFormatter(Number(data[hoveredIndex]?.[yAxisKey]) || 0, valuePrecision)}
-                    {typeof format === 'string' ? format : ''}
+                    {payload?.[0]?.value == null
+                      ? '—'
+                      : typeof format === 'function'
+                        ? format(payload[0].value)
+                        : numberFormatter(Number(payload[0].value), valuePrecision) +
+                          (format ?? '')}
                   </div>
                 </div>
               ) : null
