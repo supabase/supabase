@@ -60,7 +60,7 @@ export function SqlEditorSaveCoordinatorProvider({ children }: PropsWithChildren
     confirmUnsavedChangesRef.current = confirmUnsavedChanges
   }, [confirmUnsavedChanges])
 
-  const coordinator = useMemo(() => {
+  const { coordinator, cancelPendingSave } = useMemo(() => {
     const mechanism = createSaveMechanism({
       state: sqlEditorState,
       upsertContent,
@@ -86,17 +86,20 @@ export function SqlEditorSaveCoordinatorProvider({ children }: PropsWithChildren
     })
 
     return {
-      ...scheduler,
-      saveFavorite: (id: string, favorite: boolean) => {
-        const storeSnippet = sqlEditorState.snippets[id]
-        if (!storeSnippet) return
-        const previousFavorite = storeSnippet.snippet.favorite
+      coordinator: {
+        ...scheduler,
+        saveFavorite: (id: string, favorite: boolean) => {
+          const storeSnippet = sqlEditorState.snippets[id]
+          if (!storeSnippet) return
+          const previousFavorite = storeSnippet.snippet.favorite
 
-        if (favorite) sqlEditorState.addFavorite(id)
-        else sqlEditorState.removeFavorite(id)
+          if (favorite) sqlEditorState.addFavorite(id)
+          else sqlEditorState.removeFavorite(id)
 
-        mechanism.saveFavorite({ id, projectRef: storeSnippet.projectRef, previousFavorite })
+          mechanism.saveFavorite({ id, projectRef: storeSnippet.projectRef, previousFavorite })
+        },
       },
+      cancelPendingSave: mechanism.cancelPendingSave,
     }
   }, [queryClient])
 
@@ -127,6 +130,7 @@ export function SqlEditorSaveCoordinatorProvider({ children }: PropsWithChildren
         if (!snippetHasUnsavedEdits(tab)) return
         const snippetId = getSnippetIdFromTab(tab)
         const projectRef = sqlEditorState.snippets[snippetId]?.projectRef
+        cancelPendingSave(snippetId)
         sqlEditorState.clearSnippetContent(snippetId)
         queryClient.removeQueries({ queryKey: contentKeys.resource(projectRef, snippetId) })
       },
@@ -148,7 +152,7 @@ export function SqlEditorSaveCoordinatorProvider({ children }: PropsWithChildren
         }
       },
     })
-  }, [tabsStore, queryClient, setConfirmUnsavedChanges])
+  }, [tabsStore, queryClient, setConfirmUnsavedChanges, cancelPendingSave])
 
   // Warn before the tab is closed/reloaded while any snippet still has unsaved
   // work (a failed save, a save in flight, or a never-saved snippet). In-app

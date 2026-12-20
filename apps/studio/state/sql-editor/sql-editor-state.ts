@@ -74,6 +74,7 @@ export const sqlEditorState = proxy({
       storeSnippet.snippet.content = undefined
       storeSnippet.snippet.status = statusOnDiscard(storeSnippet.snippet.status)
     }
+    sqlEditorState.needsSaving.delete(id)
   },
 
   /**

@@ -134,3 +134,25 @@ describe('setSql — source-aware branding', () => {
     expect(sqlEditorState.needsSaving.has('logs-1')).toBe(true)
   })
 })
+
+describe('clearSnippetContent', () => {
+  beforeEach(() => {
+    for (const id of Object.keys(sqlEditorState.snippets)) {
+      delete sqlEditorState.snippets[id]
+    }
+    sqlEditorState.needsSaving.clear()
+  })
+
+  it('unloads content, transitions status via statusOnDiscard, and removes from needsSaving', () => {
+    sqlEditorState.addSnippet({ projectRef: 'ref', snippet: makeSnippet('discard-1') })
+    sqlEditorState.setSql({ id: 'discard-1', sql: 'select 2' })
+    expect(sqlEditorState.snippets['discard-1'].snippet.status).toBe('unsaved')
+    expect(sqlEditorState.needsSaving.has('discard-1')).toBe(true)
+
+    sqlEditorState.clearSnippetContent('discard-1')
+
+    expect(sqlEditorState.snippets['discard-1'].snippet.content).toBeUndefined()
+    expect(sqlEditorState.snippets['discard-1'].snippet.status).toBe('saved')
+    expect(sqlEditorState.needsSaving.has('discard-1')).toBe(false)
+  })
+})

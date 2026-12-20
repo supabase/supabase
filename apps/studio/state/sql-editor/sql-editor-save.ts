@@ -1,13 +1,14 @@
 import { debounce, memoize } from 'lodash'
 
 import { statusOnSaveError, statusOnSaveStart, statusOnSaveSuccess } from './sql-editor-lifecycle'
-import { buildUpsertPayload, isLoadedSnippet } from './sql-editor-rules'
+import { buildUpsertPayload, isLoadedSnippet, type LoadedSnippet } from './sql-editor-rules'
 import type { StateSnippet, StateSnippetFolder } from './types'
 import type { UpsertContentPayload } from '@/data/content/content-upsert-mutation'
 import type { SnippetFolder } from '@/data/content/sql-folders-query'
 import { isStudioError } from '@/lib/errors/studio-errors'
 import { getErrorMessage } from '@/lib/get-error-message'
 import type { Notifier } from '@/lib/notifier'
+import type { LogSqlSnippets, SqlSnippets } from '@/types'
 
 const GENERIC_ERROR_MESSAGE = 'an unexpected error occurred'
 const PAYLOAD_TOO_LARGE_STATUS = 413
@@ -18,6 +19,57 @@ function getSnippetSaveErrorMessage(error: unknown): string {
     return 'This snippet is too large to save. Shorten it or split it into smaller snippets.'
   }
   return `Failed to save snippet: ${getErrorMessage(error) ?? GENERIC_ERROR_MESSAGE}`
+}
+
+type CapturedSnippetContent =
+  | { type: 'sql'; content: SqlSnippets.Content }
+  | { type: 'log_sql'; content: LogSqlSnippets.Content }
+
+function captureSnippetContent(snippet: LoadedSnippet): CapturedSnippetContent {
+  if (snippet.type === 'sql') {
+    return {
+      type: 'sql',
+      content:
+        snippet.content.chart !== undefined
+          ? { ...snippet.content, chart: { ...snippet.content.chart } }
+          : { ...snippet.content },
+    }
+  }
+  return {
+    type: 'log_sql',
+    content: { ...snippet.content },
+  }
+}
+
+function mergeSnippetWithCapturedContent(
+  currentSnippet: LoadedSnippet,
+  captured: CapturedSnippetContent,
+  favoriteOverride?: boolean
+): LoadedSnippet {
+  const favorite = favoriteOverride ?? currentSnippet.favorite
+  if (currentSnippet.type === 'sql' && captured.type === 'sql') {
+    return { ...currentSnippet, favorite, content: captured.content }
+  }
+  if (currentSnippet.type === 'log_sql' && captured.type === 'log_sql') {
+    return { ...currentSnippet, favorite, content: captured.content }
+  }
+  return { ...currentSnippet, favorite }
+}
+
+function areChartsEqual(
+  a: SqlSnippets.Content['chart'] | undefined,
+  b: SqlSnippets.Content['chart'] | undefined
+): boolean {
+  if (a === b) return true
+  if (!a || !b) return false
+  return (
+    a.type === b.type &&
+    a.cumulative === b.cumulative &&
+    a.xKey === b.xKey &&
+    a.yKey === b.yKey &&
+    a.showLabels === b.showLabels &&
+    a.showGrid === b.showGrid
+  )
 }
 
 /**
@@ -96,61 +148,134 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
   // successful persist (content or favorite) ends the streak.
   const snippetsWithFailureNotified = new Set<string>()
 
-  const inFlightSaves = new Map<string, Promise<void>>()
+  const saveQueueTails = new Map<string, Promise<void>>()
+  const snippetDiscardEpochs = new Map<string, number>()
+  const latestFavoriteSeq = new Map<string, number>()
+
+  interface PersistCapture {
+    captured: CapturedSnippetContent
+    discardEpoch: number
+    favoriteOverride?: boolean
+    favoriteSeq?: number
+  }
 
   type PersistResult = { status: 'skipped' | 'success' } | { status: 'error'; error: unknown }
 
   /**
-   * Upsert a snippet's full current state and reflect the outcome in its
-   * `status`. Shared by the debounced content save and the immediate favorite
-   * save — the endpoint has no partial update, so both send the whole snippet.
+   * Serialize async work per snippet id in strict FIFO order. Each caller
+   * reserves its queue slot synchronously before awaiting its predecessor so
+   * concurrent callers can never overtake each other or corrupt cleanup.
    */
-  async function persistSnippet(id: string, projectRef: string): Promise<PersistResult> {
-    const snippet = state.snippets[id]?.snippet
-    // Only persist a snippet whose content has been loaded — otherwise we would
-    // PUT an empty content body and clobber the stored SQL.
-    if (snippet === undefined || !isLoadedSnippet(snippet)) return { status: 'skipped' }
-
-    // Serialize writes per snippet: a newer clear must never be overwritten by
-    // an older request completing after it.
-    const previous = inFlightSaves.get(id)
-    if (previous) await previous
-    if (state.snippets[id]?.snippet !== snippet) return { status: 'skipped' }
-
-    const payload = buildPayload(snippet, id)
-    const wasNew = snippet.status === 'new' || snippet.status === 'new_save_failed' || snippet.status === 'new_saving'
-    const submittedSql = snippet.content?.unchecked_sql
-    const submittedName = snippet.name
-    const submittedFavorite = snippet.favorite
-    const submittedVisibility = snippet.visibility
-    const submittedDescription = snippet.description
-    const submittedFolder = snippet.folder_id
+  async function enqueueSave<T>(id: string, task: () => Promise<T>): Promise<T> {
+    const previous = saveQueueTails.get(id) ?? Promise.resolve()
     let release!: () => void
-    const current = new Promise<void>((resolve) => { release = resolve })
-    inFlightSaves.set(id, current)
+    const current = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    saveQueueTails.set(id, current)
     try {
-      snippet.status = statusOnSaveStart(snippet.status)
-      await upsertContent({ projectRef, payload })
-      // An edit may have happened while the request was in flight. Its
-      // acknowledgement cannot mark newer, unpersisted content as clean.
-      const unchanged = snippet.content?.unchecked_sql === submittedSql &&
-        snippet.name === submittedName && snippet.favorite === submittedFavorite &&
-        snippet.visibility === submittedVisibility && snippet.description === submittedDescription &&
-        snippet.folder_id === submittedFolder
-      snippet.status = unchanged ? statusOnSaveSuccess() : (wasNew ? 'new' : 'unsaved')
-      if (unchanged) snippetsWithFailureNotified.delete(id)
-      return { status: 'success' }
-    } catch (error) {
-      snippet.status = statusOnSaveError(snippet.status)
-      return { status: 'error', error }
+      await previous
+      return await task()
     } finally {
-      if (inFlightSaves.get(id) === current) inFlightSaves.delete(id)
+      if (saveQueueTails.get(id) === current) {
+        saveQueueTails.delete(id)
+      }
       release()
     }
   }
 
-  async function saveSnippet({ id, projectRef, shouldInvalidate }: SaveSnippetArgs) {
-    const result = await persistSnippet(id, projectRef)
+  /**
+   * Upsert a snippet using the content captured when the save was requested
+   * merged with live metadata, and reflect the outcome in its `status`. Shared
+   * by the debounced content save and the immediate favorite save — the
+   * endpoint has no partial update, so both send the whole snippet.
+   */
+  function persistSnippet(
+    id: string,
+    projectRef: string,
+    capture: PersistCapture
+  ): Promise<PersistResult> {
+    return enqueueSave(id, async () => {
+      const currentSnippet = state.snippets[id]?.snippet
+      // Re-validate after waiting: discard increments the epoch and clears
+      // content, while metadata replacements (share/unshare/move) keep loaded
+      // content (including loaded empty SQL '') and must NOT drop this save.
+      if (
+        (snippetDiscardEpochs.get(id) ?? 0) !== capture.discardEpoch ||
+        currentSnippet === undefined ||
+        !isLoadedSnippet(currentSnippet)
+      ) {
+        return { status: 'skipped' }
+      }
+
+      const snippetToPersist = mergeSnippetWithCapturedContent(
+        currentSnippet,
+        capture.captured,
+        capture.favoriteOverride
+      )
+      const payload = buildPayload(snippetToPersist, id)
+      const submittedSql = snippetToPersist.content.unchecked_sql
+      const submittedChart =
+        snippetToPersist.type === 'sql' ? snippetToPersist.content.chart : undefined
+      const submittedName = snippetToPersist.name
+      const submittedFavorite = snippetToPersist.favorite
+      const submittedVisibility = snippetToPersist.visibility
+      const submittedDescription = snippetToPersist.description
+      const submittedFolder = snippetToPersist.folder_id
+
+      try {
+        currentSnippet.status = statusOnSaveStart(currentSnippet.status)
+        await upsertContent({ projectRef, payload })
+        // Any successful persist ends the failure-notification streak, even if
+        // newer local edits are pending.
+        snippetsWithFailureNotified.delete(id)
+
+        // Re-read live snippet in case share/unshare/move replaced the object
+        // or discard cleared content while the request was in flight.
+        const latestSnippet = state.snippets[id]?.snippet
+        const wasDiscarded = (snippetDiscardEpochs.get(id) ?? 0) !== capture.discardEpoch
+        if (latestSnippet !== undefined && isLoadedSnippet(latestSnippet) && !wasDiscarded) {
+          // If this was the latest favorite toggle, preserve the persisted flag
+          // even if a skipSave move replaced the snippet object in flight.
+          if (
+            capture.favoriteOverride !== undefined &&
+            capture.favoriteSeq === latestFavoriteSeq.get(id)
+          ) {
+            latestSnippet.favorite = capture.favoriteOverride
+          }
+
+          const latestChart = latestSnippet.type === 'sql' ? latestSnippet.content.chart : undefined
+          const unchanged =
+            latestSnippet.content.unchecked_sql === submittedSql &&
+            areChartsEqual(latestChart, submittedChart) &&
+            latestSnippet.name === submittedName &&
+            latestSnippet.favorite === submittedFavorite &&
+            latestSnippet.visibility === submittedVisibility &&
+            latestSnippet.description === submittedDescription &&
+            latestSnippet.folder_id === submittedFolder
+
+          // The write succeeded, so the snippet now exists remotely even if it
+          // started as 'new'. Newer unpersisted edits stay 'unsaved' rather
+          // than reverting to 'new'.
+          latestSnippet.status = unchanged ? statusOnSaveSuccess() : 'unsaved'
+        }
+        return { status: 'success' }
+      } catch (error) {
+        const latestSnippet = state.snippets[id]?.snippet
+        const wasDiscarded = (snippetDiscardEpochs.get(id) ?? 0) !== capture.discardEpoch
+        if (latestSnippet !== undefined && isLoadedSnippet(latestSnippet) && !wasDiscarded) {
+          latestSnippet.status = statusOnSaveError(latestSnippet.status)
+        }
+        return { status: 'error', error }
+      }
+    })
+  }
+
+  async function saveSnippet(
+    { id, projectRef, shouldInvalidate }: SaveSnippetArgs,
+    capture: PersistCapture
+  ) {
+    const result = await persistSnippet(id, projectRef, capture)
     if (result.status === 'success') {
       if (shouldInvalidate) await invalidate(projectRef)
     } else if (result.status === 'error' && !snippetsWithFailureNotified.has(id)) {
@@ -159,11 +284,39 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     }
   }
 
-  const memoizedSaveSnippet = memoize((_id: string) => debounce(saveSnippet, debounceMs))
+  const memoizedSaveSnippet = memoize((_id: string) =>
+    debounce(
+      (args: SaveSnippetArgs, capture: PersistCapture) => saveSnippet(args, capture),
+      debounceMs
+    )
+  )
 
   /** Debounced per snippet id; rapid edits to one snippet coalesce to one save. */
   function scheduleSaveSnippet(args: SaveSnippetArgs) {
-    memoizedSaveSnippet(args.id)(args)
+    const snippet = state.snippets[args.id]?.snippet
+    if (snippet === undefined || !isLoadedSnippet(snippet)) {
+      if (memoizedSaveSnippet.cache.has(args.id)) {
+        memoizedSaveSnippet(args.id).cancel()
+      }
+      return
+    }
+    const capture: PersistCapture = {
+      captured: captureSnippetContent(snippet),
+      discardEpoch: snippetDiscardEpochs.get(args.id) ?? 0,
+    }
+    memoizedSaveSnippet(args.id)(args, capture)
+  }
+
+  /**
+   * Cancel any pending debounced save for `id` and advance its discard epoch so
+   * queued saves are skipped and already-issued saves cannot overwrite a
+   * discarded or reopened snippet.
+   */
+  function cancelPendingSave(id: string) {
+    if (memoizedSaveSnippet.cache.has(id)) {
+      memoizedSaveSnippet(id).cancel()
+    }
+    snippetDiscardEpochs.set(id, (snippetDiscardEpochs.get(id) ?? 0) + 1)
   }
 
   /**
@@ -187,17 +340,40 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     projectRef: string
     previousFavorite: boolean
   }) {
-    memoizedSaveSnippet(id).cancel()
+    if (memoizedSaveSnippet.cache.has(id)) {
+      memoizedSaveSnippet(id).cancel()
+    }
 
-    const result = await persistSnippet(id, projectRef)
+    const snippet = state.snippets[id]?.snippet
+    const favoriteSeq = (latestFavoriteSeq.get(id) ?? 0) + 1
+    latestFavoriteSeq.set(id, favoriteSeq)
+
+    if (snippet === undefined || !isLoadedSnippet(snippet)) {
+      if (snippet !== undefined) snippet.favorite = previousFavorite
+      return
+    }
+
+    const capture: PersistCapture = {
+      captured: captureSnippetContent(snippet),
+      discardEpoch: snippetDiscardEpochs.get(id) ?? 0,
+      favoriteOverride: snippet.favorite,
+      favoriteSeq,
+    }
+
+    const result = await persistSnippet(id, projectRef, capture)
     if (result.status === 'success') {
       await invalidate(projectRef)
     } else if (result.status === 'error') {
       notify.error(
         `Failed to update favorite: ${getErrorMessage(result.error) ?? GENERIC_ERROR_MESSAGE}`
       )
-      const snippet = state.snippets[id]?.snippet
-      if (snippet) snippet.favorite = previousFavorite
+      if (latestFavoriteSeq.get(id) === favoriteSeq) {
+        const current = state.snippets[id]?.snippet
+        if (current) current.favorite = previousFavorite
+      }
+    } else if (latestFavoriteSeq.get(id) === favoriteSeq) {
+      const current = state.snippets[id]?.snippet
+      if (current) current.favorite = previousFavorite
     }
   }
 
@@ -239,6 +415,8 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     saveSnippet: scheduleSaveSnippet,
     /** Persist a snippet's favorite flag immediately. */
     saveFavorite,
+    /** Cancel any pending or queued save for the given snippet id. */
+    cancelPendingSave,
     /** Persist a new folder, swapping out its local placeholder. */
     createFolder,
     /** Persist a folder rename. */
