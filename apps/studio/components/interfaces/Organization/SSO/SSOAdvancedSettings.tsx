@@ -27,7 +27,7 @@ export const SSOAdvancedSettings = ({ form }: { form: UseFormReturn<SSOConfigFor
         <FormItemLayout
           layout="flex-row-reverse"
           label="ID-JAG Issuer"
-          description="Enter the issuer URL of your identity provider or Claude so that Supabase can verify your members' ID-JAGs."
+          description="Enter the issuer URL of your identity provider, Claude, or ChatGPT so that Supabase can verify your members' ID-JAGs."
         >
           <FormControl>
             <Input placeholder="https://your-org.okta.com" {...field} />

@@ -1,12 +1,12 @@
 import '@xyflow/react/dist/style.css'
 
 import type { PGSchema } from '@supabase/pg-meta'
+import { Link } from '@tanstack/react-router'
 import {
   Background,
   BackgroundVariant,
   ColorMode,
   Edge,
-  MiniMap,
   Node,
   OnSelectionChangeParams,
   Panel,
@@ -22,8 +22,6 @@ import {
   Loader2Icon,
   PlusIcon,
 } from 'lucide-react'
-import { useTheme } from 'next-themes'
-import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -52,6 +50,7 @@ import { DefaultEdge } from './DefaultEdge'
 import { FindTableSelector } from './FindTableSelector'
 import { SchemaGraphContextProvider, SchemaGraphContextType } from './SchemaGraphContext'
 import { SchemaGraphLegend } from './SchemaGraphLegend'
+import { SchemaGraphMiniMap } from './SchemaGraphMiniMap'
 import { EdgeData, TableNodeData } from './Schemas.constants'
 import {
   getEnumsAsMarkdown,
@@ -74,7 +73,11 @@ import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useChe
 import { useLocalStorage } from '@/hooks/misc/useLocalStorage'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
-import { useIsProtectedSchema, useProtectedSchemas } from '@/hooks/useProtectedSchemas'
+import {
+  getDatabaseSchemaType,
+  useIsProtectedSchema,
+  useProtectedSchemas,
+} from '@/hooks/useProtectedSchemas'
 import { tablesToSQL } from '@/lib/helpers'
 import type { SafePostgresTable } from '@/lib/postgres-types'
 import { useTrack } from '@/lib/telemetry/track'
@@ -86,7 +89,6 @@ import { useTableEditorStateSnapshot } from '@/state/table-editor'
 
 export const SchemaGraph = () => {
   const { ref } = useParams()
-  const { resolvedTheme } = useTheme()
   const { data: project } = useSelectedProjectQuery()
   const { selectedSchema, setSelectedSchema } = useQuerySchemaState()
   const [selectedTable, setSelectedTable] = useState<SafePostgresTable | null>(null)
@@ -102,11 +104,6 @@ export const SchemaGraph = () => {
       setTimeout(() => setCopied(false), 2000)
     }
   }, [copied])
-
-  const miniMapNodeColor = '#111318'
-  const miniMapMaskColor = resolvedTheme?.includes('dark')
-    ? 'rgb(17, 19, 24, .8)'
-    : 'rgb(237, 237, 237, .8)'
 
   const reactFlowInstance = useReactFlow()
   const nodeTypes = useMemo(
@@ -299,12 +296,7 @@ export const SchemaGraph = () => {
     setFindTableOpen(false)
     setSelectedSchema(name)
     track('database_schema_selector_updated', {
-      schemaType:
-        name === 'public'
-          ? 'public'
-          : protectedSchemas.some((s) => s.name === name)
-            ? 'protected'
-            : 'custom',
+      schemaType: getDatabaseSchemaType(name, protectedSchemas),
     })
   }
 
@@ -595,7 +587,13 @@ export const SchemaGraph = () => {
                     icon={<PlusIcon />}
                     data-attr="schema-visualizer-new-table"
                   >
-                    <Link href={`/project/${ref}/editor?create=table`}>New table</Link>
+                    <Link
+                      to="/project/$ref/editor"
+                      params={{ ref: ref ?? '_' }}
+                      search={{ create: 'table' }}
+                    >
+                      New table
+                    </Link>
                   </Button>
                 )}
               </Admonition>
@@ -625,17 +623,12 @@ export const SchemaGraph = () => {
                 >
                   <Background
                     gap={16}
-                    className="*:stroke-foreground-muted opacity-25"
+                    className="opacity-25"
+                    patternClassName="stroke-tertiary-foreground"
                     variant={BackgroundVariant.Dots}
                     color={'inherit'}
                   />
-                  <MiniMap
-                    pannable
-                    zoomable
-                    nodeColor={miniMapNodeColor}
-                    maskColor={miniMapMaskColor}
-                    className="border rounded-md shadow-xs mb-11!"
-                  />
+                  <SchemaGraphMiniMap />
                   <SchemaGraphLegend />
                   {hasNextPage && (
                     <Panel position="bottom-center" className="mb-11!">

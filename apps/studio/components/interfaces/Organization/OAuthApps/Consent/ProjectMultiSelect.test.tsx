@@ -169,28 +169,29 @@ describe('ProjectMultiSelect', () => {
     expect(screen.queryByText(CAP_HELPER_TEXT)).not.toBeInTheDocument()
   })
 
-  test('search filters the visible project rows', () => {
+  test('search reports the query and leaves filtering to the parent', () => {
+    const onSearchChange = vi.fn()
+
     customRender(
       <ProjectMultiSelect
         projects={PROJECTS}
         selectedProjects={[]}
         selectedProjectRefs={[]}
         onChange={vi.fn()}
-        onSearchChange={vi.fn()}
+        onSearchChange={onSearchChange}
         onLoadMore={vi.fn()}
       />
     )
 
     fireEvent.click(screen.getByRole('combobox'))
-    expect(screen.getByText('production')).toBeInTheDocument()
-    expect(screen.getByText('staging')).toBeInTheDocument()
-
     fireEvent.change(screen.getByPlaceholderText('Search projects'), {
       target: { value: 'prod' },
     })
 
+    expect(onSearchChange).toHaveBeenCalledWith('prod')
+    // The rows are whatever the parent passes in, since the API does the filtering
     expect(screen.getByText('production')).toBeInTheDocument()
-    expect(screen.queryByText('staging')).not.toBeInTheDocument()
+    expect(screen.getByText('staging')).toBeInTheDocument()
   })
 
   test('has no select-all control', () => {

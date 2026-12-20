@@ -1,6 +1,5 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { parseAsString, useQueryState } from 'nuqs'
 import { useCallback } from 'react'
 import { Button } from 'ui'
@@ -26,7 +25,7 @@ import { useDashboardHistory } from '@/hooks/misc/useDashboardHistory'
 import { useQuerySchemaState } from '@/hooks/misc/useSchemaQueryState'
 import { useIsProtectedSchema } from '@/hooks/useProtectedSchemas'
 import { TableEditorTableStateContextProvider } from '@/state/table-editor-table'
-import { useTabsStateSnapshot } from '@/state/tabs'
+import { useTabRouter, useTabsStateSnapshot } from '@/state/tabs'
 
 export interface TableGridEditorProps {
   isLoadingSelectedTable?: boolean
@@ -37,7 +36,7 @@ export const TableGridEditor = ({
   isLoadingSelectedTable = false,
   selectedTable,
 }: TableGridEditorProps) => {
-  const router = useRouter()
+  const router = useTabRouter()
   const { ref: projectRef, id } = useParams()
   const { setLastVisitedTable } = useDashboardHistory()
   const { selectedSchema } = useQuerySchemaState()
@@ -130,13 +129,18 @@ export const TableGridEditor = ({
                 </Button>
               ) : openTabs.length > 0 ? (
                 <Button asChild className="mt-2" onClick={() => setLastVisitedTable(undefined)}>
-                  <Link href={`/project/${projectRef}/editor/${openTabs[0].split('-')[1]}`}>
+                  <Link
+                    to="/project/$ref/editor/$id"
+                    params={{ ref: projectRef ?? '_', id: openTabs[0].split('-')[1] }}
+                  >
                     Close tab
                   </Link>
                 </Button>
               ) : (
                 <Button asChild className="mt-2" onClick={() => setLastVisitedTable(undefined)}>
-                  <Link href={`/project/${projectRef}/editor`}>Head back</Link>
+                  <Link to="/project/$ref/editor" params={{ ref: projectRef ?? '_' }}>
+                    Head back
+                  </Link>
                 </Button>
               )}
             </Admonition>

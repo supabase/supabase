@@ -10,7 +10,6 @@ import { AlertError } from '@/components/ui/AlertError'
 import { organizationKeys } from '@/data/organizations/keys'
 import { useMfaListFactorsQuery } from '@/data/profile/mfa-list-factors-query'
 import { useMfaUnenrollMutation } from '@/data/profile/mfa-unenroll-mutation'
-import { useRecoveryCodesUnenrollMutation } from '@/data/recovery-codes/recovery-codes-unenroll'
 import { useLastVisitedOrganization } from '@/hooks/misc/useLastVisitedOrganization'
 
 interface DeleteFactorModalProps {
@@ -56,10 +55,8 @@ const RemoveAuthenticatorConfirmation = ({
   ).length
   const lastFactorToBeDeleted = verifiedFactorCount === 1
   const [error, setError] = useState<{ message: string } | null>(null)
-  const [hasRemovedRecoveryCodes, setHasRemovedRecoveryCodes] = useState(false)
   const handleClose = () => {
     setError(null)
-    setHasRemovedRecoveryCodes(false)
     onClose()
   }
 
@@ -78,20 +75,9 @@ const RemoveAuthenticatorConfirmation = ({
     },
   })
 
-  const unenrollRecoveryCodesMutation = useRecoveryCodesUnenrollMutation({
-    onError: setError,
-    onSuccess: () => {
-      setHasRemovedRecoveryCodes(true)
-      if (!factorId) return // Should never happen
-      unenrollMFAMutation.mutate({ factorId })
-    },
-  })
+  const loading = unenrollMFAMutation.isPending
 
-  const loading = unenrollMFAMutation.isPending || unenrollRecoveryCodesMutation.isPending
-
-  const shouldExplainRecoveryCodeRemoval =
-    hasRecoveryCodes || hasRemovedRecoveryCodes || unenrollRecoveryCodesMutation.isPending
-  const lastAuthenticatorDescription = shouldExplainRecoveryCodeRemoval
+  const lastAuthenticatorDescription = hasRecoveryCodes
     ? 'Removing your last MFA method disables MFA and removes your recovery codes.'
     : 'Removing your last MFA method disables MFA.'
 
@@ -109,13 +95,7 @@ const RemoveAuthenticatorConfirmation = ({
       onConfirm={() => {
         if (!factorId || loading || !canRemoveFactor) return
         setError(null)
-        // The API requires recovery codes to be removed before the last verified authenticator.
-        const shouldDeleteRecoveryCodes =
-          lastFactorToBeDeleted && hasRecoveryCodes && !hasRemovedRecoveryCodes
-        if (factorId && !shouldDeleteRecoveryCodes) {
-          return unenrollMFAMutation.mutate({ factorId })
-        }
-        unenrollRecoveryCodesMutation.mutate()
+        unenrollMFAMutation.mutate({ factorId })
       }}
       alert={{
         title: lastFactorToBeDeleted
@@ -135,7 +115,7 @@ const RemoveAuthenticatorConfirmation = ({
             <li>
               You will lose access to any organization that enforces multi-factor authentication
             </li>
-            {shouldExplainRecoveryCodeRemoval && <li>Your recovery codes will be removed too</li>}
+            {hasRecoveryCodes && <li>Your recovery codes will be removed too</li>}
           </>
         ) : (
           <>
@@ -161,13 +141,7 @@ const RemoveAuthenticatorConfirmation = ({
         <AlertError
           className="mt-4"
           subject="Unable to remove MFA method"
-          error={
-            hasRemovedRecoveryCodes
-              ? {
-                  message: `Your recovery codes were removed, but your MFA method is still active. Try again to complete removal. ${error.message}`,
-                }
-              : error
-          }
+          error={error}
           showInstructions={false}
         />
       )}

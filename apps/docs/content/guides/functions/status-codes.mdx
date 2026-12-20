@@ -1,39 +1,37 @@
 ---
 id: 'functions-status-codes'
-title: 'Status codes'
-description: 'Edge Functions can return following status codes.'
+title: 'Edge Functions status codes'
+description: 'Look up the HTTP status codes that Edge Functions return, from 2XX success and 3XX redirects to 401, 404, 405, 500, 503, 504, and 546 errors, with fixes.'
 subtitle: 'Understand HTTP status codes returned by Edge Functions to properly debug issues and handle responses.'
 ---
 
-When invoking an Edge Function, the response may return a variety of HTTP status codes. The most common status codes are listed below.
+Look up what an HTTP status code from an Edge Function means and, for an error, its cause and solution. Check this page when an invocation returns a status code you don't expect, such as when `supabase-js` throws a `FunctionsHttpError` with the message `Edge Function returned a non-2xx status code`.
 
-<Admonition type="note">
+## Status codes
 
-Error responses may also include an `sb-error-code` header that identifies the specific error condition. See [Error Codes](/docs/guides/functions/error-codes) for a complete list of error codes and their meanings.
+The following sections group the status codes by whether the function succeeded, the request had an issue, or the function or platform had an issue.
 
-</Admonition>
+### Success responses
 
-## Success Responses
+These status codes mean your Edge Function ran and returned a response.
 
-### 2XX Success
+#### 2XX Success
 
 Your Edge Function executed successfully and returned a valid response. This includes any status code in the 200-299 range that your function explicitly returns.
 
-### 3XX Redirect
+#### 3XX Redirect
 
 Your Edge Function used the `Response.redirect()` API to redirect the client to a different URL. This is a normal response when implementing authentication flows or URL forwarding.
 
----
-
-## Client Errors
+### Client errors
 
 These errors indicate issues with the request itself, which typically require changing how the function is called.
 
-### 401 Unauthorized
+#### 401 Unauthorized
 
 **Cause:** The Edge Function has JWT verification enabled, but the request was made with an invalid or missing JWT token.
 
-**Solution:**
+**Solution:** Check each of the following:
 
 - Ensure you're passing a valid JWT token in the `Authorization` header
 - Check that your token hasn't expired
@@ -41,42 +39,38 @@ These errors indicate issues with the request itself, which typically require ch
 
 For more on diagnosing 401 responses, see [Edge Function 401 error response](/kb/troubleshooting/edge-function-401-error-response).
 
-### 404 Not Found
+#### 404 Not Found
 
 **Cause:** The requested Edge Function doesn't exist or the URL path is incorrect.
 
-**Solution:**
+**Solution:** Check each of the following:
 
 - Verify the function name and project reference in your request URL
 - Check that the function has been deployed successfully
 
 For more on diagnosing 404 responses, see [Edge Function 404 error response](/kb/troubleshooting/edge-function-404-error-response).
 
-### 405 Method Not Allowed
+#### 405 Method Not Allowed
 
 **Cause:** You're using an unsupported HTTP method. Edge Functions only support: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, and `OPTIONS`.
 
 **Solution:** Update your request to use a supported HTTP method.
 
----
-
-## Server Errors
+### Server errors
 
 These errors indicate issues with the function execution or underlying platform.
 
-### 500 Internal Server Error
+#### 500 Internal Server Error
 
 **Cause:** Your Edge Function threw an uncaught exception (`WORKER_ERROR`).
 
-**Common causes:**
+**Common causes:** This error usually comes from one of the following:
 
 - Unhandled JavaScript errors in your function code
 - Missing error handling for async operations
 - Invalid JSON parsing
 
 **Solution:** Check your Edge Function logs to identify the specific error and add proper error handling to your code.
-
-For more on diagnosing 500 responses, see [Edge Function 500 error response](/kb/troubleshooting/edge-function-500-error-response).
 
 ```tsx
 // ✅ Good error handling
@@ -91,11 +85,13 @@ try {
 
 You can see the output in the [Edge Function Logs](/docs/guides/functions/logging).
 
-### 503 Service Unavailable
+For more on diagnosing 500 responses, see [Edge Function 500 error response](/kb/troubleshooting/edge-function-500-error-response).
+
+#### 503 Service Unavailable
 
 **Cause:** Your Edge Function failed to start (`BOOT_ERROR`).
 
-**Common causes:**
+**Common causes:** This error usually comes from one of the following:
 
 - Syntax errors preventing the function from loading
 - Import errors or missing dependencies
@@ -105,17 +101,17 @@ You can see the output in the [Edge Function Logs](/docs/guides/functions/loggin
 
 For more on diagnosing 503 responses, see [Edge Function 503 response](/kb/troubleshooting/edge-function-503-response).
 
-### 504 Gateway Timeout
+#### 504 Gateway Timeout
 
 **Cause:** Your Edge Function didn't respond within the [request timeout limit](/docs/guides/functions/limits).
 
-**Common causes:**
+**Common causes:** This error usually comes from one of the following:
 
 - Long-running database queries
 - Slow external API calls
 - Infinite loops or blocking operations
 
-**Solution:**
+**Solution:** Try the following:
 
 - Optimize slow operations
 - Add timeout handling to external requests
@@ -123,11 +119,11 @@ For more on diagnosing 503 responses, see [Edge Function 503 response](/kb/troub
 
 For more on diagnosing 504 responses, see [Edge Function 504 error response](/kb/troubleshooting/edge-function-504-error-response).
 
-### 546 Resource Limit (Custom Error Code)
+#### 546 Resource Limit (Custom Error Code)
 
 **Cause:** Your Edge Function execution was stopped due to exceeding resource limits (`WORKER_RESOURCE_LIMIT`, previously it was `WORKER_LIMIT`). Edge Function logs should provide which [resource limit](/docs/guides/functions/limits) was exceeded.
 
-**Common causes:**
+**Common causes:** This error usually comes from one of the following:
 
 - Memory usage exceeded available limits
 - CPU time exceeded execution quotas
@@ -136,3 +132,11 @@ For more on diagnosing 504 responses, see [Edge Function 504 error response](/kb
 **Solution:** Check your Edge Function logs to see which resource limit was exceeded, then optimize your function accordingly.
 
 For more on diagnosing 546 responses, see [Edge Function 546 error response](/kb/troubleshooting/edge-function-546-error-response).
+
+## Related resources
+
+To find the specific error behind a status code, see the following pages:
+
+- [Edge Functions error codes](/docs/guides/functions/error-codes): look up the `sb-error-code` header that an error response can include.
+- [Edge Functions limits](/docs/guides/functions/limits): the limits behind `504` and `546` responses.
+- [Edge Functions logging](/docs/guides/functions/logging): find the error in your function's logs.

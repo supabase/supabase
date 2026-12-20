@@ -1,14 +1,19 @@
 'use client'
 
 import { Feedback } from '~/components/Feedback'
+import { GuideToc } from '~/components/GuidesSidebar'
 import { useTocAnchors } from '~/features/docs/GuidesMdx.state'
 import { MdxAnchor } from '~/features/docs/MdxAnchor'
+import { RightRailPortal } from '~/layouts/RightRail'
 import { isFeatureEnabled } from 'common'
 import { usePathname } from 'next/navigation'
-import { cn } from 'ui'
-import { TocSection } from 'ui-patterns/Toc'
+import { TocPrimitive } from 'ui-patterns/Toc'
 
 export type ReferenceLink = { title: string; href: string }
+
+interface ReferenceSidebarProps {
+  links?: ReferenceLink[]
+}
 
 export function ReferenceLinks({
   links,
@@ -33,34 +38,25 @@ export function ReferenceLinks({
   )
 }
 
-interface ReferenceSidebarProps {
-  className?: string
-  links?: ReferenceLink[]
-}
-
-/**
- * Right-hand sidebar for reference pages that render prose (e.g. the
- * Management API introduction). Mirrors `GuidesSidebar` minus the AI tools,
- * which need a per-page markdown file that reference pages don't have yet,
- * plus a list of additional links.
- */
-export function ReferenceSidebar({ className, links = [] }: ReferenceSidebarProps) {
+export const ReferenceSidebar = ({ links = [] }: ReferenceSidebarProps) => {
   const pathname = usePathname()
   const { toc } = useTocAnchors()
+  const activeIndex = Math.max(TocPrimitive.useTopActiveIndex(toc), 0)
   const showFeedback = isFeatureEnabled('feedback:docs')
 
   return (
-    <div className={cn('thin-scrollbar overflow-y-auto h-fit', 'px-px', className)}>
-      <div className="w-full relative border-l flex flex-col gap-6 lg:gap-8 px-2 h-fit">
-        {showFeedback && (
-          <div className="pl-5">
-            <Feedback key={pathname} />
-          </div>
-        )}
-        {/* `static`: the default sticky offset pins the list while the links below scroll over it */}
-        {toc.length !== 0 && <TocSection items={toc} className="static" />}
-        {links.length !== 0 && <ReferenceLinks links={links} className="pl-5" />}
+    <RightRailPortal>
+      <div className="flex min-h-0 flex-1 flex-col gap-8 px-6 pt-6">
+        {toc.length !== 0 ? <GuideToc toc={toc} activeUrl={toc[activeIndex]?.url} /> : null}
+        {links.length !== 0 ? <ReferenceLinks links={links} className="pb-6" /> : null}
       </div>
-    </div>
+      {showFeedback ? (
+        <footer className="shrink-0 border-t py-2 pl-6 pr-4">
+          <div className="-ml-2.5 flex h-8 items-center">
+            <Feedback key={pathname} variant="rail" className="w-full" />
+          </div>
+        </footer>
+      ) : null}
+    </RightRailPortal>
   )
 }

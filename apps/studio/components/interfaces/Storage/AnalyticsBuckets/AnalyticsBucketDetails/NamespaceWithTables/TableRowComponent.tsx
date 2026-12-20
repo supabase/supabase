@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { SqlEditor, TableEditor } from 'icons'
 import { MoreVerticalIcon, Table2Icon, TrashIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -145,14 +145,20 @@ export const TableRowComponent = ({ table, schema, namespace }: TableRowComponen
               <DropdownMenuContent className="w-fit min-w-[180px]" align="end">
                 <DropdownMenuItem asChild className="flex items-center gap-x-2">
                   <Link
-                    href={`/project/${projectRef}/sql/new?content=${encodeURIComponent(`select * from ${schema}.${table.name};`)}`}
+                    to="/project/$ref/sql/$id"
+                    params={{ ref: projectRef ?? '_', id: 'new' }}
+                    search={{ content: `select * from ${schema}.${table.name};` }}
                   >
                     <SqlEditor size={12} className="text-foreground-lighter" />
                     <p>Query in SQL Editor</p>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="flex items-center gap-x-2">
-                  <Link href={`/project/${projectRef}/editor/${x.id}?schema=${x.schema}`}>
+                  <Link
+                    to="/project/$ref/editor/$id"
+                    params={{ ref: projectRef ?? '_', id: String(x.id) }}
+                    search={{ schema: x.schema }}
+                  >
                     <TableEditor size={12} className="text-foreground-lighter" />
                     <p>View in Table Editor</p>
                   </Link>

@@ -1,6 +1,5 @@
 import { useParams } from 'common'
 import { CheckIcon, ChevronDownIcon, PlusIcon } from 'lucide-react'
-import Link from 'next/link'
 import { HTMLAttributes } from 'react'
 import {
   Badge,
@@ -20,6 +19,7 @@ import {
 
 import { Project, type ForeignProject, type ProjectLinkerProps } from './VercelGithub.types'
 import { CommandItemLink } from '@/components/ui/CommandItemLink'
+import { DynamicLink } from '@/components/ui/DynamicLink'
 import { OrganizationProjectSelector } from '@/components/ui/OrganizationProjectSelector'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
@@ -281,7 +281,7 @@ export const ActionButtons = ({
           className={variant === 'default' ? 'self-end' : undefined}
           loading={isLoading}
         >
-          <Link href={newProjectURL}>Create project</Link>
+          <DynamicLink href={newProjectURL}>Create project</DynamicLink>
         </Button>
       ) : (
         <Button

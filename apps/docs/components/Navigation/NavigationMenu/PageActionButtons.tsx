@@ -1,7 +1,6 @@
 'use client'
 
 import { BASE_PATH, PROD_URL } from '~/lib/constants'
-import { useDocsPathname } from '~/features/IaNav/IaNavRouteProvider'
 import { mdUrl } from '~/lib/md-alternates'
 import { useSendTelemetryEvent } from '~/lib/telemetry'
 import { LOCAL_STORAGE_KEYS } from 'common/constants/local-storage'
@@ -10,6 +9,7 @@ import { safeLocalStorage } from 'common/safe-storage'
 import type { PageActionsOrigin } from 'common/telemetry-constants'
 import { Chatgpt, Claude } from 'icons'
 import { ChevronDown, Copy, createLucideIcon, Link, type LucideIcon } from 'lucide-react'
+import { usePathname } from 'next/navigation'
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   Button,
@@ -107,8 +107,8 @@ const getLinkTarget = (action: LinkPageAction) =>
   action.isExternal ? { target: '_blank', rel: 'noreferrer noopener' } : undefined
 
 export const PageActionButtons = ({ className }: PageActionButtonsProps) => {
-  const pathname = useDocsPathname()
-  // guides built from app routes, like the cli config page, have no markdown version
+  const pathname = usePathname()
+  // a guide missing from the markdown manifest has no markdown version
   const markdownUrl = pathname.startsWith('/guides/')
     ? mdUrl(pathname.slice('/guides/'.length))
     : undefined
@@ -208,7 +208,7 @@ const MarkdownActions = ({ pageUrl, markdownPath, markdownUrl }: MarkdownActions
       id: 'copy-page',
       verb: 'Copy',
       icon: Copy,
-      title: 'Copy page',
+      title: 'Copy Markdown',
       onRun: handleCopyPage,
     },
     {

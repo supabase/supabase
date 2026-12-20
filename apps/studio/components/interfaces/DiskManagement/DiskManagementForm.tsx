@@ -34,6 +34,10 @@ import {
   RESTRICTED_COMPUTE_FOR_THROUGHPUT_ON_GP3,
 } from './ui/DiskManagement.constants'
 import { NoticeBar } from './ui/NoticeBar'
+import {
+  useIsDiskConfigurationSupported,
+  useIsV3DiskModificationEnabled,
+} from '@/components/interfaces/DiskManagement/useIsDiskConfigurationSupported'
 import type { RecommendedComputeForReadReplicas } from '@/components/interfaces/Settings/Infrastructure/ReadReplicas/recommendCompute'
 import { useMainScrollContainer } from '@/components/layouts/MainScrollContainerContext'
 import { UpgradeToPro } from '@/components/ui/UpgradeToPro'
@@ -57,7 +61,6 @@ import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import {
   useIsAwsCloudProvider,
-  useIsAwsK8sCloudProvider,
   useIsAwsNimbusCloudProvider,
   useIsHighAvailability,
   useSelectedProjectQuery,
@@ -99,8 +102,9 @@ export function DiskManagementForm({
   )
   const isReadOnlyMode = projectResourceWarnings?.is_readonly_mode_enabled
   const isAws = useIsAwsCloudProvider()
-  const isAwsK8s = useIsAwsK8sCloudProvider()
   const isAwsNimbus = useIsAwsNimbusCloudProvider()
+  const isV3DiskModificationEnabled = useIsV3DiskModificationEnabled()
+  const isDiskConfigSupported = useIsDiskConfigurationSupported()
   const isHighAvailability = useIsHighAvailability()
 
   const { can: canUpdateDiskConfiguration, isSuccess: isPermissionsLoaded } =
@@ -120,7 +124,7 @@ export function DiskManagementForm({
     {
       refetchInterval,
       refetchOnWindowFocus: false,
-      enabled: project != null && isAws,
+      enabled: project != null && isDiskConfigSupported,
     }
   )
 
@@ -128,13 +132,13 @@ export function DiskManagementForm({
   const { isWithinCooldownWindow, isSuccess: isCooldownSuccess } =
     useRemainingDurationForDiskAttributeUpdate({
       projectRef,
-      enabled: project != null && isAws,
+      enabled: project != null && isDiskConfigSupported,
     })
   const { data: diskUtil, isSuccess: isDiskUtilizationSuccess } = useDiskUtilizationQuery(
     {
       projectRef,
     },
-    { enabled: project != null && isAws }
+    { enabled: project != null && isDiskConfigSupported }
   )
 
   const { data: diskAutoscaleConfig, isSuccess: isDiskAutoscaleConfigSuccess } =
@@ -164,6 +168,7 @@ export function DiskManagementForm({
       CreateDiskStorageSchema({
         defaultTotalSize: defaultValues.totalSize,
         cloudProvider: project?.cloud_provider as CloudProvider,
+        isV3DiskModificationEnabled,
         isSpendCapEnabled,
         currentComputeSize: computeSize,
         currentInstanceLimits: isPerInstance ? projectDiskLimits : undefined,
@@ -224,26 +229,26 @@ export function DiskManagementForm({
   const isDiskTooSmallForCustomIops =
     watchedStorageType === 'gp3' && watchedTotalSize < minDiskSizeForCustomIops
 
-  const isBranch = project?.parent_project_ref !== undefined
-
   const disableDiskSizeInput =
     isRequestingChanges ||
     isPlanUpgradeRequired ||
     isWithinCooldownWindow ||
     isHighAvailability ||
     !canUpdateDiskConfiguration ||
-    !isAws
+    !isDiskConfigSupported
 
   const disableDiskInputs = disableDiskSizeInput || isSpendCapEnabled || isHighAvailability
 
+  const noPermissions = !canUpdateDiskConfiguration
   // Compute resizing is not supported for High Availability projects during Alpha
-  const disableComputeInputs = isPlanUpgradeRequired || isHighAvailability
+  const disableComputeInputs = isPlanUpgradeRequired || isHighAvailability || noPermissions
   const isDirty = !!Object.keys(form.formState.dirtyFields).length
   const isProjectResizing = project?.status === PROJECT_STATUS.RESIZING
   const isProjectRequestingDiskChanges = isRequestingChanges && !isProjectResizing
-  const noPermissions = isPermissionsLoaded && !canUpdateDiskConfiguration
+  const showPermissionsNotice =
+    isEntitlementsLoaded && !isPlanUpgradeRequired && isPermissionsLoaded && noPermissions
 
-  const isDiskNoticeVisible = !isProjectPending && !(isAws || isAwsNimbus)
+  const isDiskNoticeVisible = !isProjectPending && !(isDiskConfigSupported || isAwsNimbus)
 
   const { mutateAsync: updateDiskConfiguration, isPending: isUpdatingDisk } =
     useUpdateDiskAttributesMutation({
@@ -269,15 +274,15 @@ export function DiskManagementForm({
   const isUpdatingConfig = isUpdatingDisk || isUpdatingCompute || isUpdatingDiskAutoscaleConfig
 
   const onSubmit = async (data: DiskStorageSchemaType) => {
+    if (noPermissions) return
+
     let payload = data
     let willUpdateDiskConfiguration = false
     setMessageState(null)
 
-    // [Joshen] Skip disk configuration related stuff for AWS Nimbus
     try {
       if (
-        !isAwsK8s &&
-        !isAwsNimbus &&
+        isDiskConfigSupported &&
         (payload.storageType !== form.formState.defaultValues?.storageType ||
           payload.provisionedIOPS !== form.formState.defaultValues?.provisionedIOPS ||
           payload.throughput !== form.formState.defaultValues?.throughput ||
@@ -295,8 +300,7 @@ export function DiskManagementForm({
       }
 
       if (
-        !isAwsK8s &&
-        !isAwsNimbus &&
+        isAws &&
         (payload.growthPercent !== form.formState.defaultValues?.growthPercent ||
           payload.minIncrementGb !== form.formState.defaultValues?.minIncrementGb ||
           payload.maxSizeGb !== form.formState.defaultValues?.maxSizeGb)
@@ -425,18 +429,6 @@ export function DiskManagementForm({
     recommendedCompute,
   ])
 
-  // Deep links from billing / UpgradePlanButton (e.g. #compute).
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (window.location.hash !== '#compute') return
-
-    const timeoutId = setTimeout(() => {
-      computeSettingsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 100)
-
-    return () => clearTimeout(timeoutId)
-  }, [])
-
   useEffect(() => {
     const fieldErrors = Object.keys(errors)
     if (fieldErrors.length === 0) return
@@ -478,30 +470,6 @@ export function DiskManagementForm({
             </PageSectionContent>
           </PageSection>
 
-          {(isProjectResizing ||
-            isProjectRequestingDiskChanges ||
-            (isEntitlementsLoaded && !isPlanUpgradeRequired && noPermissions)) && (
-            <div className="relative flex flex-col gap-10">
-              <DiskMangementRestartRequiredSection
-                visible={isProjectResizing}
-                title="Your project will now automatically restart."
-                description="Your project will be unavailable for up to 2 mins."
-              />
-              <NoticeBar
-                type="default"
-                visible={isProjectRequestingDiskChanges}
-                title="Disk configuration changes have been requested"
-                description="The requested changes will be applied to your disk shortly"
-              />
-              <NoticeBar
-                type="default"
-                visible={isEntitlementsLoaded && !isPlanUpgradeRequired && noPermissions}
-                title="You do not have permission to update disk configuration"
-                description="Please contact your organization administrator to update your disk configuration"
-              />
-            </div>
-          )}
-
           {beforeScaling}
 
           <PageSection>
@@ -510,6 +478,23 @@ export function DiskManagementForm({
                 <PageSectionTitle>Scaling</PageSectionTitle>
               </PageSectionSummary>
             </PageSectionMeta>
+            <NoticeBar
+              type="default"
+              visible={showPermissionsNotice}
+              title="You need permission to change compute and disk settings"
+              description="Ask an organization administrator to make these changes."
+            />
+            <DiskMangementRestartRequiredSection
+              visible={isProjectResizing}
+              title="Your project will now automatically restart."
+              description="Your project will be unavailable for up to 2 mins."
+            />
+            <NoticeBar
+              type="default"
+              visible={isProjectRequestingDiskChanges}
+              title="Disk configuration changes have been requested"
+              description="The requested changes will be applied to your disk shortly"
+            />
             {isEntitlementsLoaded && isPlanUpgradeRequired && (
               <UpgradeToPro
                 featureProposition="configure compute and disk"
@@ -533,9 +518,6 @@ export function DiskManagementForm({
                 showBillingBadge={showDiskBillingBadge}
                 beforePrice={Number(diskSizePrice.oldPrice)}
                 afterPrice={Number(diskSizePrice.newPrice)}
-                isAws={isAws}
-                isAwsK8s={isAwsK8s}
-                isBranch={isBranch}
                 isNoticeVisible={isDiskNoticeVisible}
                 isReadOnlyMode={!!isReadOnlyMode}
                 usedPercentage={usedPercentage}
@@ -544,7 +526,7 @@ export function DiskManagementForm({
                 disableDiskSizeInput={disableDiskSizeInput}
               />
 
-              {isAws && (
+              {isDiskConfigSupported && (
                 <AdvancedSection
                   form={form}
                   autoscaleSettingsRef={autoscaleSettingsRef}
@@ -554,6 +536,8 @@ export function DiskManagementForm({
                   afterPrice={advancedAfterPrice}
                   disableIopsThroughputConfig={disableIopsThroughputConfig}
                   canUpdateDiskConfiguration={canUpdateDiskConfiguration}
+                  isAutoscaleSupported={isAws}
+                  disableAutoscaleInputs={noPermissions}
                   isDiskTooSmallForCustomIops={isDiskTooSmallForCustomIops}
                   disableDiskInputs={disableDiskInputs}
                   disableDiskSizeInput={disableDiskSizeInput}

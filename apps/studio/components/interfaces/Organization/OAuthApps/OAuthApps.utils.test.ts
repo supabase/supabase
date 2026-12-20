@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 import {
   findTrustedPartnerByRedirectUri,
   getOAuthImpersonationWarning,
+  getRedirectDisplayOrigin,
   getRedirectHostname,
   getRequesterLogo,
   hostMatchesAllowlist,
@@ -48,6 +49,30 @@ describe('getRedirectHostname', () => {
   })
 })
 
+describe('getRedirectDisplayOrigin', () => {
+  test('drops path and query but keeps scheme and port', () => {
+    expect(getRedirectDisplayOrigin('https://www.cursor.com/v1/redirect?query=param')).toBe(
+      'https://www.cursor.com'
+    )
+    expect(getRedirectDisplayOrigin('https://example.com:8443/cb')).toBe('https://example.com:8443')
+  })
+
+  test('shows the real host when userinfo is used to look like another host', () => {
+    expect(getRedirectDisplayOrigin('https://www.cursor.com@evil.com/cb')).toBe('https://evil.com')
+  })
+
+  test('rebuilds the origin for custom schemes', () => {
+    expect(getRedirectDisplayOrigin('cursor://anysphere.cursor-mcp/oauth/callback')).toBe(
+      'cursor://anysphere.cursor-mcp'
+    )
+  })
+
+  test('falls back to the raw URI without a host, and null when unparseable', () => {
+    expect(getRedirectDisplayOrigin('myapp:/cb')).toBe('myapp:/cb')
+    expect(getRedirectDisplayOrigin('not-a-url')).toBe(null)
+  })
+})
+
 describe('findTrustedPartnerByRedirectUri', () => {
   test('resolves Claude from redirect host', () => {
     expect(
@@ -63,7 +88,6 @@ describe('findTrustedPartnerByRedirectUri', () => {
 describe('getRequesterLogo', () => {
   test('uses curated assets when redirect host is allowlisted', () => {
     const trusted = getRequesterLogo({
-      icon: null,
       name: 'Claude',
       redirectUri: 'https://claude.ai/api/mcp/auth_callback',
       useDarkVariant: false,
@@ -77,7 +101,6 @@ describe('getRequesterLogo', () => {
   test('uses curated assets for localhost when the name matches a trusted partner', () => {
     expect(
       getRequesterLogo({
-        icon: null,
         name: 'Claude',
         redirectUri: 'http://127.0.0.1:42813/callback',
         useDarkVariant: false,
@@ -91,7 +114,6 @@ describe('getRequesterLogo', () => {
   test('does not use curated assets from name alone on a remote host', () => {
     expect(
       getRequesterLogo({
-        icon: null,
         name: 'Claude',
         redirectUri: 'https://evil.com/callback',
         useDarkVariant: false,

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { AlertCircleIcon, ArrowUpRightIcon, CheckCircle2Icon } from 'lucide-react'
-import Link from 'next/link'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from 'ui'
 
 import { branchesQueryOptions } from '@/data/branches/branches-query'
@@ -46,7 +46,8 @@ export const GitHubStatus = () => {
     <HoverCard openDelay={300} closeDelay={100}>
       <HoverCardTrigger asChild>
         <Link
-          href={`/project/${parentProjectRef}/settings/integrations`}
+          to="/project/$ref/settings/integrations"
+          params={{ ref: parentProjectRef ?? '_' }}
           className="block w-full transition truncate text-sm text-foreground-light hover:text-foreground"
         >
           <div className="w-full flex items-center justify-between">

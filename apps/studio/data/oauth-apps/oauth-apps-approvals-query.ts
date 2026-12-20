@@ -10,11 +10,15 @@ export type OAuthApprovalsVariables = {
   cursor?: string
 }
 
-export async function getOAuthApprovals({ slug, cursor }: OAuthApprovalsVariables) {
+export async function getOAuthApprovals(
+  { slug, cursor }: OAuthApprovalsVariables,
+  signal?: AbortSignal
+) {
   if (!slug) throw new Error('Organization slug is required')
 
   const { data, error } = await get('/platform/organizations/{slug}/oauth/approvals', {
     params: { path: { slug }, query: { page: { after: cursor } } },
+    signal,
   })
 
   if (error) handleError(error)
@@ -47,7 +51,7 @@ export const useOAuthApprovalsQuery = <TData = OAuthApprovalsData>(
     initialPageParam: cursor,
     getNextPageParam: (lastPage) =>
       lastPage.links.next
-        ? // The URL second paramater does not matter as we only want to extract the search params
+        ? // The URL second parameter does not matter as we only want to extract the search params
           new URL(lastPage.links.next, 'http://localhost').searchParams.get('page[after]')
         : null,
     ...options,

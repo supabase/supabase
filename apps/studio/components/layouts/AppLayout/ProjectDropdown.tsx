@@ -1,7 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import { useParams } from 'common'
 import { BoxIcon, PlusIcon } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
 import { Button, CommandGroup } from 'ui'
@@ -18,11 +17,11 @@ import { getManagedByFromOrganizationPartner } from '@/data/organizations/manage
 import type { OrgProject } from '@/data/projects/org-projects-infinite-query'
 import { useProjectDetailQuery } from '@/data/projects/project-detail-query'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+import { useRoutePattern } from '@/hooks/misc/useRoutePattern'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { IS_PLATFORM } from '@/lib/constants'
 import type { ManagedBy } from '@/lib/constants/infrastructure'
-import { useTrack } from '@/lib/telemetry/track'
 
 // --- Sub-components ---
 
@@ -43,7 +42,8 @@ function ProjectDropdownNewProjectActions({
     return (
       <Button block size="small" asChild icon={<PlusIcon size={14} strokeWidth={1.5} />}>
         <Link
-          href={href}
+          to="/new/$slug"
+          params={{ slug: organizationSlug ?? '_' }}
           onClick={onClose}
           className="text-xs text-foreground-light hover:text-foreground"
         >
@@ -85,7 +85,11 @@ function ProjectDropdownPlatformView({
 }: ProjectDropdownPlatformViewProps) {
   return (
     <div className="flex items-center shrink-0">
-      <Link href={`/project/${projectRef}`} className="flex items-center gap-2 shrink-0 text-sm">
+      <Link
+        to="/project/$ref"
+        params={{ ref: projectRef ?? '_' }}
+        className="flex items-center gap-2 shrink-0 text-sm"
+      >
         <BoxIcon size={14} strokeWidth={1.5} className="text-foreground-lighter" />
         <span title={projectName} className="text-foreground max-w-32 lg:max-w-64 truncate">
           {projectName}
@@ -119,7 +123,7 @@ export const ProjectDropdown = ({
   className,
   onClose,
 }: ProjectDropdownProps = {}) => {
-  const router = useRouter()
+  const routePattern = useRoutePattern()
   const { ref } = useParams()
   const { data: project, isPending: isLoadingProject } = useSelectedProjectQuery()
   const { data: selectedOrganization } = useSelectedOrganizationQuery()
@@ -132,7 +136,6 @@ export const ProjectDropdown = ({
   const selectedProject = parentProject ?? project
 
   const projectCreationEnabled = useIsFeatureEnabled('projects:create')
-  const track = useTrack()
 
   const [open, setOpen] = useState(false)
   const close = useEmbeddedCloseHandler(embedded, onClose, setOpen)
@@ -146,20 +149,15 @@ export const ProjectDropdown = ({
     if (!embedded) return <ShimmeringLoader className="p-2 md:mr-2 md:w-[90px]" />
   }
 
-  const handleSetOpen = embedded
-    ? (_value: boolean) => onClose?.()
-    : (next: boolean) => {
-        if (next) track('header_project_dropdown_opened')
-        setOpen(next)
-      }
+  const handleSetOpen = embedded ? (_value: boolean) => onClose?.() : setOpen
 
   const selectorProps = {
     open,
     setOpen: handleSetOpen,
     selectedRef: ref,
     getItemHref: (project: { ref: string }) => {
-      const sanitizedRoute = sanitizeRoute(router.route, router.query)
-      return sanitizedRoute?.replace('[ref]', project.ref) ?? `/project/${project.ref}`
+      const sanitizedRoute = sanitizeRoute(routePattern)
+      return sanitizedRoute?.replace('$ref', project.ref) ?? `/project/${project.ref}`
     },
     renderRow: (project: Pick<OrgProject, 'ref' | 'name' | 'status' | 'integration_source'>) => (
       <ProjectRowLink project={project} selectedRef={ref} />

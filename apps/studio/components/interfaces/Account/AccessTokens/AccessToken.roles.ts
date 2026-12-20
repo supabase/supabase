@@ -146,6 +146,10 @@ export const FGA_SCOPE_MINIMUM_ROLE: Record<string, TokenRoleLevel> = {
   edge_functions_write: 'developer',
   edge_functions_secrets_read: 'readonly',
   edge_functions_secrets_write: 'administrator',
+  environment_secrets_read: 'readonly',
+  environment_secrets_write: 'administrator',
+  environment_variables_read: 'readonly',
+  environment_variables_write: 'developer',
   infra_add_ons_read: 'readonly',
   infra_add_ons_write: 'administrator',
   infra_disk_config_read: 'readonly',
@@ -281,9 +285,9 @@ export interface TokenAccessEvaluation {
 export interface TokenRoleContextArgs {
   resourceAccess: ResourceAccessMode
   /** Token-bound org slugs (organization mode), or the parent org (project mode, from the form). */
-  organizationSlugs: string[]
+  organizationSlugs: readonly string[]
   /** Token-bound project refs (project mode). */
-  projectRefs: string[]
+  projectRefs: readonly string[]
   /** The user's own ABAC permission rows; undefined while loading. */
   permissions: PermissionsV2Data | undefined
   /** Organizations the user can currently access. */

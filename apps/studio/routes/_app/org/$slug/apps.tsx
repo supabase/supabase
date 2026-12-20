@@ -6,12 +6,19 @@ import {
   PageHeaderSummary,
   PageHeaderTitle,
 } from 'ui-patterns/PageHeader'
+import { z } from 'zod'
 
 import { OAuthApps } from '@/components/interfaces/Organization/OAuthApps/OAuthApps'
 import { OrganizationSettingsLayout } from '@/components/layouts/ProjectLayout/OrganizationSettingsLayout'
+import { searchString } from '@/lib/search-params'
+
+const OrgAppsSearchSchema = z.object({
+  access_app: searchString(),
+})
 
 export const Route = createFileRoute('/_app/org/$slug/apps')({
   component: OrgApps,
+  validateSearch: OrgAppsSearchSchema,
   staticData: {
     orgLayoutTitle: 'OAuth Apps',
   },

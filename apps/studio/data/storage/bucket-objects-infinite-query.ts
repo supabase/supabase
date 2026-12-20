@@ -19,8 +19,6 @@ type StorageObjectsQueryParams = {
   }
 }
 
-export type StorageObjectsPage = components['schemas']['StorageListResponseV2_Output']
-
 export const bucketObjectsInfiniteQueryOptions = (
   { projectRef, bucketId, path, options }: StorageObjectsQueryParams,
   { enabled = true }: { enabled?: boolean } = {}

@@ -15,11 +15,13 @@ type PublicationSelectionProps = {
   form: UseFormReturn<DestinationPanelSchemaType>
   onSelectNewPublication: () => void
   showLoadError?: boolean
+  clusterId?: string
 }
 
 export const PublicationSelection = ({
   form,
   onSelectNewPublication,
+  clusterId,
   showLoadError = true,
 }: PublicationSelectionProps) => {
   const { ref: projectRef } = useParams()
@@ -29,14 +31,14 @@ export const PublicationSelection = ({
     data: sourcesData,
     isError: isSourcesError,
     isSuccess: isSourcesSuccess,
-  } = useReplicationSourcesQuery({ projectRef })
+  } = useReplicationSourcesQuery({ projectRef, clusterId })
   const sourceId = sourcesData?.sources.find((source) => source.name === projectRef)?.id
   const isSourceUnavailable = isSourcesError || (isSourcesSuccess && sourceId === undefined)
 
   const { data: publications, isSuccess: isSuccessPublications } =
-    useReplicationPublicationNamesQuery({ projectRef, sourceId })
+    useReplicationPublicationNamesQuery({ projectRef, clusterId, sourceId })
   const { data: selectedPublication, isError: isPublicationError } = useReplicationPublicationQuery(
-    { projectRef, sourceId, publicationName }
+    { projectRef, clusterId, sourceId, publicationName }
   )
   const isSelectedPublicationMissing =
     isSuccessPublications &&
@@ -84,6 +86,7 @@ export const PublicationSelection = ({
           </span>
           <FormControl>
             <PublicationsComboBox
+              clusterId={clusterId}
               field={{
                 ...field,
                 onChange: (value) => {

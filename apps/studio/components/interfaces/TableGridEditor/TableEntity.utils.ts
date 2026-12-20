@@ -7,7 +7,7 @@ export const getEntityLintDetails = (
   entityName: string,
   lintName: string,
   lintLevels: ('ERROR' | 'WARN' | 'INFO')[],
-  lints: Lint[],
+  lints: readonly Lint[],
   schema: string
 ): { hasLint: boolean; count: number; matchingLint: Lint | null } => {
   const matchingLint =

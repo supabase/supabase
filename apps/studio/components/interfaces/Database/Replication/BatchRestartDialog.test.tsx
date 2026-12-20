@@ -11,16 +11,15 @@ import { PipelineStatusName } from './Replication.constants'
 import { RestartTableDialog } from './RestartTableDialog'
 import { replicationKeys } from '@/data/replication/keys'
 import type { ReplicationPipelineTableStatus } from '@/data/replication/pipeline-replication-status-query'
-import {
-  useReplicationPipelineStatusQuery,
-  type ReplicationPipelineStatusResponse,
-} from '@/data/replication/pipeline-status-query'
+import { useReplicationPipelineStatusQuery } from '@/data/replication/pipeline-status-query'
 import {
   PipelineRequestStatusProvider,
   usePipelineRequestStatus,
 } from '@/state/replication-pipeline-request-status'
 import { customRender } from '@/tests/lib/custom-render'
 import { addAPIMock, type APIErrorBody } from '@/tests/lib/msw'
+
+type PipelineStatusResponse = components['schemas']['PipelineStatusResponse_Output']
 
 vi.mock('common', async (importOriginal) => ({
   ...(await importOriginal<typeof import('common')>()),
@@ -63,7 +62,7 @@ describe('BatchRestartDialog', () => {
       method: 'get',
       path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
       response: () =>
-        HttpResponse.json<ReplicationPipelineStatusResponse>({
+        HttpResponse.json<PipelineStatusResponse>({
           pipeline_id: '9',
           status: { name: 'stopped' },
         }),
@@ -85,6 +84,7 @@ describe('BatchRestartDialog', () => {
     customRender(
       <PipelineRequestStatusProvider>
         <BatchRestartDialog
+          clusterId={undefined}
           open
           onOpenChange={onOpenChange}
           mode="errored"
@@ -114,6 +114,7 @@ describe('BatchRestartDialog', () => {
     customRender(
       <PipelineRequestStatusProvider>
         <BatchRestartDialog
+          clusterId={undefined}
           open
           onOpenChange={vi.fn()}
           mode="all"
@@ -133,6 +134,7 @@ describe('BatchRestartDialog', () => {
     customRender(
       <PipelineRequestStatusProvider>
         <RestartTableDialog
+          clusterId={undefined}
           open
           table={table(1, { name: 'following_wal' })}
           tableSyncCopy={{ type: 'skip_all_tables' }}
@@ -186,7 +188,7 @@ describe('BatchRestartDialog', () => {
       const onResetComplete = vi.fn()
       const requests: unknown[] = []
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      let backendStatus: ReplicationPipelineStatusResponse['status']['name'] = initialStatus
+      let backendStatus: PipelineStatusResponse['status']['name'] = initialStatus
       let complete = () => {}
       const response = new Promise<void>((resolve) => {
         complete = resolve
@@ -195,7 +197,7 @@ describe('BatchRestartDialog', () => {
         method: 'get',
         path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
         response: () =>
-          HttpResponse.json<ReplicationPipelineStatusResponse>({
+          HttpResponse.json<PipelineStatusResponse>({
             pipeline_id: '9',
             status: { name: backendStatus },
           }),
@@ -276,7 +278,7 @@ describe('BatchRestartDialog', () => {
         method: 'get',
         path: '/platform/replication/:ref/pipelines/:pipeline_id/status',
         response: () =>
-          HttpResponse.json<ReplicationPipelineStatusResponse>({
+          HttpResponse.json<PipelineStatusResponse>({
             pipeline_id: '9',
             status: { name: 'started' },
           }),
@@ -348,6 +350,7 @@ const RestartDialogWithStatus = ({
       />
       {target === 'all' ? (
         <BatchRestartDialog
+          clusterId={undefined}
           open
           mode="all"
           tables={[table(1, { name: 'following_wal' })]}
@@ -358,6 +361,7 @@ const RestartDialogWithStatus = ({
         />
       ) : (
         <RestartTableDialog
+          clusterId={undefined}
           open
           table={table(1, { name: 'following_wal' })}
           pipelineStatusName={pipelineStatusName}
