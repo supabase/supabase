@@ -1,15 +1,19 @@
 import Editor, { EditorProps, Monaco, OnChange, OnMount, useMonaco } from '@monaco-editor/react'
 import { merge, noop } from 'lodash'
-import { Loader2Icon } from 'lucide-react'
+import { ClipboardPasteIcon, Loader2Icon } from 'lucide-react'
 import type { editor } from 'monaco-editor'
 import { RefObject, useEffect, useRef, useState } from 'react'
-import { cn } from 'ui'
+import { toast } from 'sonner'
+import { Button, cn } from 'ui'
 import { useSetCommandMenuOpen } from 'ui-patterns/CommandMenu'
 
 import {
   alignEditor,
   BASE_MONACO_EDITOR_OPTIONS,
   getEditorValueOrSelection,
+  isIOSDevice,
+  pasteClipboardIntoEditor,
+  shouldShowPasteButton,
 } from './CodeEditor.utils'
 import { Markdown } from '@/components/interfaces/Markdown'
 import { useLatest } from '@/hooks/misc/useLatest'
@@ -19,6 +23,11 @@ import { SHORTCUT_IDS } from '@/state/shortcuts/registry'
 import { useIsShortcutEnabled } from '@/state/shortcuts/useIsShortcutEnabled'
 
 type CodeEditorActions = { enabled: boolean; callback: (value: any) => void }
+
+const PASTE_PERMISSION_DENIED_MESSAGE =
+  'Clipboard access was denied. Allow paste access and try again.'
+const PASTE_FAILED_MESSAGE = 'Unable to read the clipboard. Copy the text again and retry.'
+const PASTE_EMPTY_MESSAGE = 'Your clipboard is empty'
 
 const DEFAULT_ACTIONS = {
   runQuery: { enabled: false, callback: noop },
@@ -51,6 +60,12 @@ interface CodeEditorProps {
   options?: EditorProps['options']
   value?: string
   placeholder?: string
+  /**
+   * Opt-in accessible Paste button shown over an empty, editable editor on iOS, where
+   * Monaco's touch layer intercepts touchstart and prevents iOS Safari's native paste callout.
+   * Requires a positioned ancestor (e.g. `relative`), matching `placeholder`.
+   */
+  showPasteButton?: boolean
   /* Determines what actions to add for code editor context menu */
   actions?: Partial<{
     runQuery: CodeEditorActions
@@ -81,6 +96,7 @@ export const CodeEditor = ({
   options,
   value,
   placeholder,
+  showPasteButton = false,
   actions,
   editorRef: editorRefProps,
   monacoRef: monacoRefProps,
@@ -113,6 +129,88 @@ export const CodeEditor = ({
   const showPlaceholderDefault = placeholder !== undefined && (value ?? '').trim().length === 0
   const [showPlaceholder, setShowPlaceholder] = useState(showPlaceholderDefault)
 
+  const [isUncontrolledEmpty, setIsUncontrolledEmpty] = useState((defaultValue ?? '').length === 0)
+  const [isEditorMounted, setIsEditorMounted] = useState(false)
+  const [pasteEnv, setPasteEnv] = useState({ isIOS: false, hasClipboard: false })
+  const [isPasting, setIsPasting] = useState(false)
+  const isPastingRef = useRef(false)
+  const isMountedRef = useRef(true)
+  const isReadOnlyRef = useLatest(isReadOnly)
+  const showPasteButtonRef = useLatest(showPasteButton)
+  const idRef = useLatest(id)
+
+  const isEmpty = value !== undefined ? value.length === 0 : isUncontrolledEmpty
+  const canShowPasteButton = shouldShowPasteButton({
+    showPasteButton,
+    isIOS: pasteEnv.isIOS,
+    isEmpty,
+    isReadOnly,
+    hasClipboard: pasteEnv.hasClipboard,
+    isEditorMounted,
+  })
+
+  useEffect(() => {
+    isMountedRef.current = true
+    setPasteEnv({
+      isIOS: isIOSDevice(navigator),
+      hasClipboard: typeof navigator.clipboard?.readText === 'function',
+    })
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (editorRef.current) {
+      setIsUncontrolledEmpty(editorRef.current.getValue().length === 0)
+    }
+  }, [id, editorRef])
+
+  const handlePasteClick = () => {
+    if (isPastingRef.current) return
+    const activeEditor = editorRef.current
+    const activeModel = activeEditor?.getModel() ?? null
+    const initialVersionId = activeModel?.getAlternativeVersionId?.()
+    const initialValue = activeEditor?.getValue()
+    const activeId = id
+    isPastingRef.current = true
+    setIsPasting(true)
+
+    const isPasteTargetActive = () => {
+      if (!isMountedRef.current || !showPasteButtonRef.current) return false
+      if (!activeEditor || editorRef.current !== activeEditor) return false
+      if (idRef.current !== activeId) return false
+      const currentModel = activeEditor.getModel()
+      if (currentModel !== activeModel) return false
+      if (currentModel?.isDisposed?.()) return false
+      if (
+        initialVersionId !== undefined &&
+        currentModel?.getAlternativeVersionId?.() !== initialVersionId
+      ) {
+        return false
+      }
+      if (activeEditor.getValue() !== initialValue) return false
+      return true
+    }
+
+    void pasteClipboardIntoEditor(activeEditor, navigator.clipboard, {
+      isReadOnly: () => isReadOnlyRef.current,
+      isEditorActive: isPasteTargetActive,
+    })
+      .then((result) => {
+        if (!isMountedRef.current) return
+        if (result === 'permission-denied') toast.error(PASTE_PERMISSION_DENIED_MESSAGE)
+        else if (result === 'failed') toast.error(PASTE_FAILED_MESSAGE)
+        else if (result === 'empty') toast.info(PASTE_EMPTY_MESSAGE)
+      })
+      .finally(() => {
+        isPastingRef.current = false
+        if (isMountedRef.current) {
+          setIsPasting(false)
+        }
+      })
+  }
+
   const optionsMerged = merge(
     {
       ...BASE_MONACO_EDITOR_OPTIONS,
@@ -129,11 +227,13 @@ export const CodeEditor = ({
   const handleMount: OnMount = async (editor, monaco) => {
     editorRef.current = editor
     monacoRef.current = monaco
+    setIsEditorMounted(true)
     alignEditor(editor)
 
     hasValue.current = editor.createContextKey('hasValue', false)
     hasValue.current.set(value !== undefined && value.trim().length > 0)
     setShowPlaceholder(showPlaceholderDefault)
+    setIsUncontrolledEmpty(editor.getValue().length === 0)
 
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyK, () => {
       if (commandMenuHotkeyEnabledRef.current) {
@@ -196,6 +296,7 @@ export const CodeEditor = ({
       hasValue.current.set((value ?? '').length > 0)
     }
     setShowPlaceholder(!value)
+    setIsUncontrolledEmpty((value ?? '').length === 0)
     onInputChange(value)
   }
 
@@ -271,6 +372,20 @@ export const CodeEditor = ({
         onMount={handleMount}
         onChange={onChangeContent}
       />
+      {canShowPasteButton && (
+        <Button
+          type="button"
+          variant="default"
+          size="small"
+          loading={isPasting}
+          icon={<ClipboardPasteIcon strokeWidth={1.5} />}
+          aria-label="Paste from clipboard"
+          className="absolute bottom-3 right-4 z-10 min-h-11 min-w-11 px-3 shadow-sm"
+          onClick={handlePasteClick}
+        >
+          Paste
+        </Button>
+      )}
       {placeholder !== undefined && (
         <div
           className={cn(

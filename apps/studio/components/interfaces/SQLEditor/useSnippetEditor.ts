@@ -37,8 +37,8 @@ export function useSnippetEditor({ id, snippetName }: { id: string; snippetName:
   const disableEdit = !!snippet && !canEditSnippet(snippet.snippet, profile?.id)
 
   function handleEditorChange(value: string | undefined) {
+    if (!id || value === undefined || (!snippet && value.length === 0)) return
     tabsSnap.makeActiveTabPermanent()
-    if (!id || !value) return
 
     if (!snippet && ref && profile !== undefined && project !== undefined) {
       const newSnippet = createSqlSnippetSkeletonV2({

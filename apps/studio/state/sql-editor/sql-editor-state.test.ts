@@ -112,6 +112,17 @@ describe('setSql — source-aware branding', () => {
     expect(sqlEditorState.needsSaving.has('db-1')).toBe(true)
   })
 
+  it('queues the cleared content after a pasted edit is undone', () => {
+    sqlEditorState.addSnippet({ projectRef: 'ref', snippet: makeSnippet('paste-undo') })
+
+    sqlEditorState.setSql({ id: 'paste-undo', sql: 'SELECT sensitive_data;' })
+    // Undo must replace the queued content rather than leaving the paste behind.
+    sqlEditorState.setSql({ id: 'paste-undo', sql: '' })
+
+    expect(sqlEditorState.snippets['paste-undo'].snippet.content?.unchecked_sql).toBe('')
+    expect(sqlEditorState.needsSaving.has('paste-undo')).toBe(true)
+  })
+
   it('updates the SQL of a logs snippet and marks it for saving', () => {
     sqlEditorState.addSnippet({ projectRef: 'ref', snippet: makeLogSnippet('logs-1') })
 
