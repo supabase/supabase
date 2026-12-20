@@ -46,3 +46,20 @@ describe('organization log retention', () => {
     }
   )
 })
+
+test.each([36, 2])(
+  'rejects both URL bounds for an expired or inverted start %i hours ago',
+  (age) => {
+    const its = dayjs().subtract(age, 'hour').toISOString()
+    const ite = dayjs().subtract(3, 'hour').toISOString()
+    const { result } = customRenderHook(() => useReportDateRange(), {
+      queryClient: freePlanQueryClient(),
+      nuqs: { hasMemory: true, searchParams: { its, ite } },
+    })
+    const { from, to, isHelper } = result.current.datePickerValue
+    expect(from).not.toBe(its)
+    expect(to).not.toBe(ite)
+    expect(dayjs(from).isBefore(to)).toBe(true)
+    expect(isHelper).toBe(true)
+  }
+)
