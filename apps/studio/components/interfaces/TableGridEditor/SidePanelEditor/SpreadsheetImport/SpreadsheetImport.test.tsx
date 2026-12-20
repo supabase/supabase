@@ -110,6 +110,39 @@ describe.each([
     )
   })
 
+  // Excluding a column also removes it from the NULL setting, and including it again doesn't
+  // add it back, so its empty cells should no longer be NULL
+  it.each([
+    { timing: 'after the data is parsed', changeSetting: () => {} },
+    {
+      timing: 'while the empty cell setting is being applied',
+      changeSetting: () => fireEvent.click(screen.getByRole('option', { name: 'id' })),
+    },
+  ])(
+    'stops converting a column that is excluded and included again $timing',
+    async ({ changeSetting }) => {
+      const user = userEvent.setup()
+      await loadCsv(user, CSV)
+      await openConfiguration(user)
+      await openEmptyCellOptions(user)
+
+      changeSetting()
+      fireEvent.click(getColumnToggle('note'))
+      fireEvent.click(getColumnToggle('note'))
+      await waitForRefresh()
+
+      fireEvent.click(getColumnToggle('extra'))
+      await user.click(screen.getByRole('button', { name: /Import data/ }))
+      expect(saveContent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          selectedHeaders: ['id', 'note'],
+          emptyStringAsNullHeaders: expect.not.arrayContaining(['note']),
+          rows: [{ id: '1', note: '', extra: 'omit' }],
+        })
+      )
+    }
+  )
+
   it('selects every column again when different data is loaded', async () => {
     const user = userEvent.setup()
     await loadCsv(user, CSV)

@@ -310,16 +310,20 @@ export function useSpreadsheetImport({
       if (state._tag === 'file_parsed' || state._tag === 'text_parsed') {
         if (!state.data.headers.includes(header)) return
 
-        const selectedHeaders = state.selectedHeaders.includes(header)
+        const isSelected = state.selectedHeaders.includes(header)
+        const selectedHeaders = isSelected
           ? state.selectedHeaders.filter((h) => h !== header)
           : [...state.selectedHeaders, header]
         const emptyStringAsNullHeaders = state.emptyStringAsNullHeaders.filter((h) =>
           selectedHeaders.includes(h)
         )
+        // Excluding a column removed it from the NULL setting, but the parsed rows can still
+        // hold its converted cells, so parse again when it's included
+        if (!isSelected) processSpreadsheet({ emptyStringAsNullHeaders })
         setState({ ...state, selectedHeaders, emptyStringAsNullHeaders })
       }
     },
-    [state]
+    [processSpreadsheet, state]
   )
 
   const handleSetEmptyStringAsNullHeaders = useCallback(
