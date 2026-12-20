@@ -40,15 +40,17 @@ async function checkRefresh([name, route]: (typeof reports)[number], rolling: bo
     )
   )
   const requests: (string | null)[] = []
-  const record = (request: Request) => {
+  let pending: Promise<void> | undefined
+  const record = async (request: Request) => {
     const params = new URL(request.url).searchParams
     requests.push(params.get('iso_timestamp_end') ?? params.get('endDate'))
+    await pending
   }
   addAPIMock({
     method: 'get',
     path: '/platform/projects/:ref/analytics/endpoints/logs.all.otel',
-    response: ({ request }) => {
-      record(request)
+    response: async ({ request }) => {
+      await record(request)
       return HttpResponse.json<LogsResponse>({ result: [] })
     },
   })
@@ -65,8 +67,8 @@ async function checkRefresh([name, route]: (typeof reports)[number], rolling: bo
   addAPIMock({
     method: 'get',
     path: '/platform/projects/:ref/infra-monitoring',
-    response: ({ request }) => {
-      record(request)
+    response: async ({ request }) => {
+      await record(request)
       return HttpResponse.json({ data: [], format: 'number', total: 0, totalAverage: 0 })
     },
   })
@@ -115,7 +117,20 @@ async function checkRefresh([name, route]: (typeof reports)[number], rolling: bo
   const count = name === 'storage' ? 9 : requests.length
   expect(requests.splice(0).every((value) => value === end)).toBe(true)
   const button = screen.getByRole('button', { name: 'Refresh report' })
-  fireEvent.click(button)
+  await waitFor(() => expect(button).toBeEnabled())
+  if (rolling && (name === 'edge-functions' || name === 'realtime')) {
+    let release!: () => void
+    pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    try {
+      fireEvent.click(button)
+      await waitFor(() => expect(requests.length).toBeGreaterThan(0))
+      await waitFor(() => expect(button).toBeDisabled())
+    } finally {
+      release()
+    }
+  } else fireEvent.click(button)
   await waitFor(() => expect(requests.length).toBeGreaterThanOrEqual(count))
   await waitFor(() => expect(queryClient.isFetching()).toBe(0))
   await waitFor(() => expect(button).toBeEnabled())
