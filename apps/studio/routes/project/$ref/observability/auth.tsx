@@ -400,6 +400,9 @@ const AuthUsage = () => {
               isLoading={isLoading}
               isRefetching={isRefetching}
               sql={sql}
+              syncId={chartSyncId}
+              dateRange={selectedDateRange}
+              updateDateRange={updateDateRange}
             />
           </div>
         </div>

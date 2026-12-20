@@ -204,12 +204,15 @@ type SharedAPIReportParams = {
   projectRef: string
   enabled?: boolean
 }
+export const getSharedAPIInterval = (start: string, end: string, useOtel: boolean) =>
+  useOtel && dayjs(end).diff(dayjs(start), 'minute') <= 60 ? '1m' : '1h'
+
 export const getSharedAPIReportSql = (
   queryName: SharedAPIReportKey,
   filters: ReportFilterItem[],
   { start, end, useOtel }: { start: string; end: string; useOtel: boolean }
 ): SafeLogSqlFragment => {
-  const granularity = dayjs(end).diff(dayjs(start), 'minute') <= 60 ? 'minute' : 'hour'
+  const granularity = getSharedAPIInterval(start, end, useOtel) === '1m' ? 'minute' : 'hour'
   return useOtel
     ? getLogsSql(PRESET_CONFIG.api.queries[queryName], filters, true, granularity)
     : SHARED_API_REPORT_SQL[queryName].safeSql(filters)

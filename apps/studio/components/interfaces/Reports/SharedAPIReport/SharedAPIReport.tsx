@@ -1,3 +1,5 @@
+import { useFlag } from 'common'
+
 import {
   ErrorCountsChartRenderer,
   NetworkTrafficRenderer,
@@ -6,7 +8,10 @@ import {
   TotalRequestsChartRenderer,
 } from '../renderers/ApiRenderers'
 import ReportWidget from '../ReportWidget'
-import { SharedAPIReportKey } from './SharedAPIReport.constants'
+import { getSharedAPIInterval, SharedAPIReportKey } from './SharedAPIReport.constants'
+import type { UpdateDateRange } from '@/components/ui/Charts/ChartHighlightActions'
+import type { ReportDateRange } from '@/hooks/misc/useReportDateRange'
+import { IS_PLATFORM } from '@/lib/constants'
 
 type SharedAPIReportWidgetsProps = {
   data: any
@@ -15,6 +20,9 @@ type SharedAPIReportWidgetsProps = {
   isRefetching: boolean
   hiddenReports?: SharedAPIReportKey[]
   sql: Record<SharedAPIReportKey, string>
+  updateDateRange: UpdateDateRange
+  dateRange: ReportDateRange
+  syncId?: string
 }
 
 export function SharedAPIReport({
@@ -24,7 +32,20 @@ export function SharedAPIReport({
   isRefetching,
   hiddenReports = [],
   sql,
+  updateDateRange,
+  dateRange,
+  syncId,
 }: SharedAPIReportWidgetsProps) {
+  const useOtel = useFlag('otelReports')
+  const interval = getSharedAPIInterval(
+    dateRange.period_start.date,
+    dateRange.period_end.date,
+    IS_PLATFORM && useOtel
+  )
+  const params = {
+    iso_timestamp_start: dateRange.period_start.date,
+    iso_timestamp_end: dateRange.period_end.date,
+  }
   return (
     <div className="grid @4xl:grid-cols-2 gap-4">
       {!hiddenReports.includes('totalRequests') && (
@@ -34,10 +55,14 @@ export function SharedAPIReport({
           data={data.totalRequests || []}
           error={error.totalRequests}
           renderer={TotalRequestsChartRenderer}
+          syncId={syncId}
+          updateDateRange={updateDateRange}
+          interval={interval}
           append={TopApiRoutesRenderer}
           appendProps={{ data: data.topRoutes }}
           queryType="logs"
           params={{
+            ...params,
             sql: sql.totalRequests,
           }}
         />
@@ -50,12 +75,16 @@ export function SharedAPIReport({
           data={data.errorCounts || []}
           error={error.errorCounts}
           renderer={ErrorCountsChartRenderer}
+          syncId={syncId}
+          updateDateRange={updateDateRange}
+          interval={interval}
           appendProps={{
             data: data.topErrorRoutes || [],
           }}
           append={TopApiRoutesRenderer}
           queryType="logs"
           params={{
+            ...params,
             sql: sql.errorCounts,
           }}
         />
@@ -68,10 +97,14 @@ export function SharedAPIReport({
           data={data.responseSpeed || []}
           error={error.responseSpeed}
           renderer={ResponseSpeedChartRenderer}
+          syncId={syncId}
+          updateDateRange={updateDateRange}
+          interval={interval}
           appendProps={{ data: data.topSlowRoutes || [] }}
           append={TopApiRoutesRenderer}
           queryType="logs"
           params={{
+            ...params,
             sql: sql.responseSpeed,
           }}
         />
@@ -84,8 +117,12 @@ export function SharedAPIReport({
           tooltip="Ingress is measured from request logs."
           data={data.networkTraffic || []}
           renderer={NetworkTrafficRenderer}
+          syncId={syncId}
+          updateDateRange={updateDateRange}
+          interval={interval}
           queryType="logs"
           params={{
+            ...params,
             sql: sql.networkTraffic,
           }}
         />

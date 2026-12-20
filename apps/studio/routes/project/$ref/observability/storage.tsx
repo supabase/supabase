@@ -49,6 +49,7 @@ function StorageReport() {
     showUpgradePrompt,
     setShowUpgradePrompt,
     selectedDateRange,
+    updateDateRange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
   const formatDateTime = useFormatDateTime()
 
@@ -145,6 +146,9 @@ function StorageReport() {
       >
         <div className="mt-8 grid @4xl:grid-cols-2 gap-4">
           <ReportWidget
+            syncId="storage-charts"
+            updateDateRange={updateDateRange}
+            interval="1h"
             isLoading={isLoading}
             params={params.totalRequests}
             title="Total Requests"
@@ -155,6 +159,9 @@ function StorageReport() {
             appendProps={{ data: data.topRoutes || [], params: params.topRoutes }}
           />
           <ReportWidget
+            syncId="storage-charts"
+            updateDateRange={updateDateRange}
+            interval="1h"
             isLoading={isLoading}
             params={params.responseSpeed}
             title="Response Speed"
@@ -166,6 +173,9 @@ function StorageReport() {
             append={TopApiRoutesRenderer}
           />
           <ReportWidget
+            syncId="storage-charts"
+            updateDateRange={updateDateRange}
+            interval="1h"
             isLoading={isLoading}
             params={params.networkTraffic}
             error={error.networkTraffic}
@@ -176,8 +186,12 @@ function StorageReport() {
           />
 
           <ReportWidget
+            syncId="storage-charts"
+            updateDateRange={updateDateRange}
+            interval="1h"
             isLoading={isLoading}
             params={params.cacheHitRate}
+            error={error.cacheHitRate}
             title="Request Caching"
             tooltip={
               <div>

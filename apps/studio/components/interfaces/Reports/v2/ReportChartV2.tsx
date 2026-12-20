@@ -116,7 +116,9 @@ export const ReportChartV2 = ({
    * Depending on the source the timestamp key could be 'timestamp' or 'period_start'
    */
   const firstItem = chartData[0]
-  const timestampKey = firstItem?.hasOwnProperty('timestamp') ? 'timestamp' : 'period_start'
+  const timestampKey =
+    report.xAxisKey ??
+    (firstItem && Object.hasOwn(firstItem, 'timestamp') ? 'timestamp' : 'period_start')
 
   const { data: filledChartData } = useFillTimeseriesSorted({
     data: chartData,
@@ -161,7 +163,7 @@ export const ReportChartV2 = ({
               attributes={dynamicAttributes}
               data={filledChartData}
               format={report.format ?? undefined}
-              xAxisKey={report.xAxisKey ?? 'timestamp'}
+              xAxisKey={timestampKey}
               yAxisKey={report.yAxisKey ?? dynamicAttributes[0]?.attribute}
               hideHighlightedValue={report.hideHighlightedValue}
               highlightedValue={headerTotal}
