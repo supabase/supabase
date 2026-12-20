@@ -122,7 +122,7 @@ export interface Filters {
 export interface DatetimeHelper {
   text: string
   calcTo: () => string
-  calcFrom: () => string
+  calcFrom: (end?: string) => string
   default?: boolean
   disabled?: boolean
 }

@@ -120,9 +120,10 @@ export const LogsDatePicker = ({
   const handleHelperChange = (newValue: string) => {
     const selectedHelper = displayedHelpers.find((h) => h.text === newValue)
     if (onSubmit && selectedHelper) {
+      const to = selectedHelper.calcTo()
       onSubmit({
-        to: selectedHelper.calcTo(),
-        from: selectedHelper.calcFrom(),
+        to,
+        from: selectedHelper.calcFrom(to),
         isHelper: true,
         text: selectedHelper.text,
       })
