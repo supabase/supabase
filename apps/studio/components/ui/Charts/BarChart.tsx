@@ -138,6 +138,13 @@ function BarChart<D extends Datum = Datum>({
         minimalHeader={minimalHeader}
         syncId={syncId}
         data={data}
+        getFocusedHighlight={(index) => {
+          const x = data[index][xAxisKey]
+          return {
+            value: data[index][yAxisKey],
+            label: xAxisIsDate ? formatChartDate(x as string | number) : String(x),
+          }
+        }}
         xAxisKey={xAxisKey}
         valuePrecision={valuePrecision}
       />

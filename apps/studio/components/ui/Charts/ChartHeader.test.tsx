@@ -1,10 +1,11 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { createRef } from 'react'
 import { Button, TooltipProvider } from 'ui'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ChartHeader } from './ChartHeader'
 import { memoryCommitmentThresholds } from './Charts.test-fixtures'
-import { useChartHoverState } from './useChartHoverState'
+import { clearChartHover, setChartHover, useChartHoverState } from './useChartHoverState'
 import { edgeFunctionReports } from '@/data/reports/v2/edge-functions.config'
 
 it.each(['Warning', 'Problematic', 'Severe'])(
@@ -104,4 +105,30 @@ describe('header stats', () => {
     expect(screen.queryByText('Warnings')).not.toBeInTheDocument()
     expect(screen.queryByText('Errors')).not.toBeInTheDocument()
   })
+})
+
+it('keeps local focus when a synced timestamp is absent', () => {
+  const ref = createRef<(index: number | null) => void>()
+  render(
+    <TooltipProvider>
+      <ChartHeader
+        title="H"
+        highlightedValue={999}
+        ref={ref}
+        syncId="target"
+        data={[{ timestamp: 10 }, { timestamp: 20 }]}
+        xAxisKey="timestamp"
+        getFocusedHighlight={(i) => ({ value: i + 1, label: 'x' })}
+      />
+    </TooltipProvider>
+  )
+  try {
+    act(() => ref.current?.(0))
+    act(() => setChartHover('src', 1, 20))
+    expect(screen.getByText('2')).toBeInTheDocument()
+    act(() => setChartHover('src', 1, 30))
+    expect(screen.getByText('1')).toBeInTheDocument()
+  } finally {
+    act(() => clearChartHover())
+  }
 })

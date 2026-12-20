@@ -111,6 +111,13 @@ const StackedBarChart: React.FC<Props> = ({
           highlightedLabel={resolvedHighlightedLabel}
           syncId={syncId}
           data={data}
+          getFocusedHighlight={(index) => {
+            const x = data[index][xAxisKey]
+            return {
+              value: data[index][yAxisKey],
+              label: xAxisFormatAsDate ? formatChartDate(x as string | number) : String(x),
+            }
+          }}
           xAxisKey={xAxisKey}
           valuePrecision={valuePrecision}
         />
