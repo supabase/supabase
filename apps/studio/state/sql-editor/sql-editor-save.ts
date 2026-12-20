@@ -118,6 +118,7 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
     if (state.snippets[id]?.snippet !== snippet) return { status: 'skipped' }
 
     const payload = buildPayload(snippet, id)
+    const wasNew = snippet.status === 'new' || snippet.status === 'new_save_failed' || snippet.status === 'new_saving'
     const submittedSql = snippet.content?.unchecked_sql
     const submittedName = snippet.name
     const submittedFavorite = snippet.favorite
@@ -136,7 +137,7 @@ export function createSaveMechanism(deps: SaveMechanismDeps) {
         snippet.name === submittedName && snippet.favorite === submittedFavorite &&
         snippet.visibility === submittedVisibility && snippet.description === submittedDescription &&
         snippet.folder_id === submittedFolder
-      snippet.status = unchanged ? statusOnSaveSuccess() : 'unsaved'
+      snippet.status = unchanged ? statusOnSaveSuccess() : (wasNew ? 'new' : 'unsaved')
       if (unchanged) snippetsWithFailureNotified.delete(id)
       return { status: 'success' }
     } catch (error) {
