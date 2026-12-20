@@ -83,6 +83,7 @@ FROM
       join pg_attribute a on a.attrelid = c.oid and a.attnum = any(i.indkey)
     where
       i.indisprimary${pkScope}
+      and array_position(i.indkey, a.attnum) <= i.indnkeyatts
     group by c.oid
   ) as pk
   on pk.table_id = c.oid
