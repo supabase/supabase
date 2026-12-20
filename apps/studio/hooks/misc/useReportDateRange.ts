@@ -171,7 +171,7 @@ export const useReportDateRange = (
       timestampEndValue &&
       from.isAfter(now.subtract(90, 'day')) &&
       (clampFutureEnd || to.isBefore(now.add(1, 'day'))) &&
-      (hasRetention || isRetentionLoading) &&
+      (hasRetention || isRetentionLoading || entitledToAuditLogDays != null) &&
       from.isBefore(to) &&
       !isStartOutsideRetention(timestampStartValue, entitledToAuditLogDays)
     ) {
