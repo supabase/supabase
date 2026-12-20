@@ -377,7 +377,7 @@ export const CodeEditor = ({
           type="button"
           variant="default"
           size="small"
-          disabled={isPasting}
+          loading={isPasting}
           icon={<ClipboardPasteIcon strokeWidth={1.5} />}
           aria-label="Paste from clipboard"
           className="absolute bottom-3 right-4 z-10 min-h-11 min-w-11 px-3 shadow-sm"
