@@ -27,11 +27,11 @@ import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 
 const s3Client = new S3Client({
   forcePathStyle: true,
-  region: 'project_region',
-  endpoint: 'https://project_ref.storage.supabase.co/storage/v1/s3',
+  region: 'YOUR_PROJECT_REGION',
+  endpoint: 'https://YOUR_PROJECT_REF.storage.supabase.co/storage/v1/s3',
   credentials: {
-    accessKeyId: 'your_access_key_id',
-    secretAccessKey: 'your_secret_access_key',
+    accessKeyId: 'YOUR_ACCESS_KEY_ID',
+    secretAccessKey: 'YOUR_SECRET_ACCESS_KEY',
   },
 })
 
@@ -64,11 +64,11 @@ import { Upload } from '@aws-sdk/lib-storage'
 
 const s3Client = new S3Client({
   forcePathStyle: true,
-  region: 'project_region',
-  endpoint: 'https://project_ref.storage.supabase.co/storage/v1/s3',
+  region: 'YOUR_PROJECT_REGION',
+  endpoint: 'https://YOUR_PROJECT_REF.storage.supabase.co/storage/v1/s3',
   credentials: {
-    accessKeyId: 'your_access_key_id',
-    secretAccessKey: 'your_secret_access_key',
+    accessKeyId: 'YOUR_ACCESS_KEY_ID',
+    secretAccessKey: 'YOUR_SECRET_ACCESS_KEY',
   },
 })
 
