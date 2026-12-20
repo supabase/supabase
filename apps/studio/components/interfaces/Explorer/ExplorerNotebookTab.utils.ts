@@ -9,13 +9,23 @@ import { getCodeFence } from '@/lib/markdown'
 const MUTATING_STATEMENT_REGEX =
   /^\s*(insert|update|delete|create|alter|drop|truncate|grant|revoke|merge|do|call|refresh)\b/i
 
-const SELECT_INTO_REGEX = /^\s*select\b[\s\S]*(?<!(?<!\bas\s+)\bas\s+)\binto\b/i
+const AS_KEYWORD_BEFORE = String.raw`(?<![\p{L}\p{N}_$])as\s+`
 
-const EXECUTING_WRAPPER_REGEX =
-  /^\s*(?:with\b|explain(?:\s+analy[sz]e\b|\s*\([^)]*\banaly[sz]e\b(?!\s+(?:false|off|0|no)\b)))/i
+const INTO_CLAUSE = String.raw`(?<!(?<!${AS_KEYWORD_BEFORE})${AS_KEYWORD_BEFORE})\binto\b`
 
-const DATA_MODIFYING_KEYWORD_REGEX =
-  /\b(insert|delete|merge|create)\b|(?<!(?<!\bas\s+)\bas\s+)\binto\b|(?<!\bfor\s+(?:no\s+key\s+)?)\bupdate\b/i
+const SELECT_INTO_REGEX = new RegExp(String.raw`^\s*select\b[\s\S]*${INTO_CLAUSE}`, 'iu')
+
+const FALSE_BOOLEAN_OPTION = String.raw`(?:f(?:a(?:l(?:se?)?)?)?|no?|off?|0)\b`
+
+const EXECUTING_WRAPPER_REGEX = new RegExp(
+  String.raw`^\s*(?:with\b|explain(?:\s+analy[sz]e\b|\s*\([^)]*\banaly[sz]e\b(?!\s+${FALSE_BOOLEAN_OPTION})))`,
+  'iu'
+)
+
+const DATA_MODIFYING_KEYWORD_REGEX = new RegExp(
+  String.raw`\b(?:insert|delete|merge)\b|(?<!${AS_KEYWORD_BEFORE})\bcreate\b|${INTO_CLAUSE}|(?<!\bfor\s+(?:no\s+key\s+)?)\bupdate\b`,
+  'iu'
+)
 
 const IDENTIFIER_CHAR_REGEX = /[\p{L}\p{N}_$]/u
 

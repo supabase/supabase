@@ -97,6 +97,12 @@ describe('isMutatingSql', () => {
     'copy orders to stdout',
     'select 1 as into',
     'with t as (select 1 as into) select * from t',
+    'select x$as as into from (select 1 as x$as) t',
+    'with t as (select 1 as x$as) select x$as as into from t',
+    'with t as (select 1 as create) select * from t',
+    'explain analyze select 1 as create',
+    'explain (analyze f) delete from orders',
+    'explain (analyze of) delete from orders',
   ])('returns false for a read-only statement: %s', (sql) => {
     expect(isMutatingSql(sql)).toBe(false)
   })
