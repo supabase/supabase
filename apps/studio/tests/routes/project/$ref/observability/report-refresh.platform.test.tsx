@@ -9,6 +9,7 @@ import { expect, test } from 'vitest'
 import type { components } from '@/data/api'
 import { organizationKeys } from '@/data/organizations/keys'
 import { projectKeys } from '@/data/projects/keys'
+import { reportKeys } from '@/data/reports/keys'
 import { Route as ApiOverview } from '@/routes/project/$ref/observability/api-overview'
 import { Route as EdgeFunctions } from '@/routes/project/$ref/observability/edge-functions'
 import { Route as Postgrest } from '@/routes/project/$ref/observability/postgrest'
@@ -119,6 +120,23 @@ async function checkRefresh([name, route]: (typeof reports)[number], rolling: bo
   const button = screen.getByRole('button', { name: 'Refresh report' })
   await waitFor(() => expect(button).toBeEnabled())
   if (rolling && (name === 'edge-functions' || name === 'realtime')) {
+    // A previous range can still be fetching after the user changes dates.
+    const oldKey = [
+      ...reportKeys.charts('default'),
+      {
+        queryGroup: name === 'realtime' ? 'realtime' : 'edge-otel',
+        startDate: dayjs(start).subtract(1, 'day').toISOString(),
+        endDate: start,
+      },
+    ]
+    let finishOld!: () => void
+    const old = queryClient.fetchQuery({
+      queryKey: oldKey,
+      queryFn: () =>
+        new Promise<null>((resolve) => {
+          finishOld = () => resolve(null)
+        }),
+    })
     let release!: () => void
     pending = new Promise<void>((resolve) => {
       release = resolve
@@ -127,7 +145,12 @@ async function checkRefresh([name, route]: (typeof reports)[number], rolling: bo
       fireEvent.click(button)
       await waitFor(() => expect(requests.length).toBeGreaterThan(0))
       await waitFor(() => expect(button).toBeDisabled())
+      release()
+      await waitFor(() => expect(button).toBeEnabled())
+      expect(queryClient.isFetching({ queryKey: oldKey })).toBe(1)
     } finally {
+      finishOld()
+      await old
       release()
     }
   } else fireEvent.click(button)

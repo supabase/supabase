@@ -94,7 +94,6 @@ const EdgeFunctionsUsage = () => {
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
 
   const queryClient = useQueryClient()
-  const [isRefetchingReport, setIsRefreshing] = useState(false)
   const [showDatePicker, setShowDatePicker] = useState(false)
 
   const reportConfig = useMemo(() => {
@@ -123,25 +122,22 @@ const EdgeFunctionsUsage = () => {
     useOtel,
   ])
 
-  const activeRequests = useIsFetching({
-    queryKey: [...reportKeys.charts(ref), { queryGroup: useOtel ? 'edge-otel' : 'edge-bigquery' }],
-  })
-  const isRefreshing = isRefetchingReport || activeRequests > 0
+  const chartKey = [
+    ...reportKeys.charts(ref),
+    {
+      queryGroup: useOtel ? 'edge-otel' : 'edge-bigquery',
+      startDate: selectedDateRange.period_start.date,
+      endDate: selectedDateRange.period_end.date,
+    },
+  ]
+  const activeRequests = useIsFetching({ queryKey: chartKey, type: 'active' })
+  const isRefreshing = activeRequests > 0
 
   const onRefreshReport = useRefreshHandler(
     datePickerValue,
     datePickerHelpers,
     handleDatePickerChange,
-    async () => {
-      if (!selectedDateRange) return
-
-      setIsRefreshing(true)
-      try {
-        await queryClient.invalidateQueries({ queryKey: reportKeys.charts(ref) })
-      } finally {
-        setIsRefreshing(false)
-      }
-    },
+    () => queryClient.invalidateQueries({ queryKey: chartKey }),
     { rangeInQueryKey: true }
   )
 

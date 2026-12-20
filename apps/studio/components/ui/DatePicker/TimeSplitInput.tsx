@@ -37,6 +37,7 @@ export const TimeSplitInput = ({
   type,
   time,
   setTime,
+  onPasteTimestamp,
   setStartTime,
   setEndTime,
   startTime,
@@ -231,14 +232,13 @@ export const TimeSplitInput = ({
 
       if (date) {
         const selected = type === 'start' ? startDate : endDate
-        if (selected instanceof TZDate) date = new TZDate(date.getTime(), selected.timeZone)
-        // Offset the date by 1s to make sure it will find the logs in that second
-        if (type === 'start') {
-          date.setSeconds(date.getSeconds() - 1)
+        // Pad by one elapsed second. Local setters can jump to the other repeated hour.
+        const ms = date.getTime() + (type === 'start' ? -1000 : 1000)
+        if (onPasteTimestamp) {
+          onPasteTimestamp(ms)
+          return
         }
-        if (type === 'end') {
-          date.setSeconds(date.getSeconds() + 1)
-        }
+        date = selected instanceof TZDate ? new TZDate(ms, selected.timeZone) : new Date(ms)
 
         setTime({
           HH: date.getHours().toString().padStart(2, '0'),
@@ -252,7 +252,7 @@ export const TimeSplitInput = ({
   useEffect(() => {
     document.addEventListener('paste', handlePaste)
     return () => document.removeEventListener('paste', handlePaste)
-  }, [startDate, endDate])
+  }, [startDate, endDate, onPasteTimestamp])
 
   return (
     <div

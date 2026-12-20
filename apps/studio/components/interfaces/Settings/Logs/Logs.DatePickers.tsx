@@ -149,7 +149,27 @@ export const LogsDatePicker = ({
     setEndDate(to)
   }
 
+  // During spring-forward a wall time can normalize to a different hour.
+  const invalidTime = (date: Date | null, time: Time) => {
+    if (!date || !timeZone) return false
+    const resolved = withPickerTime(pickerDate(date.getTime(), timeZone), time)
+    return resolved.getHours() !== +time.HH || resolved.getMinutes() !== +time.mm
+  }
+  const skippedTime = invalidTime(startDate, startTime) || invalidTime(endDate, endTime)
+  const reversed = !!(
+    timeZone &&
+    startDate &&
+    endDate &&
+    toInstant(startDate, startTime, timeZone) > toInstant(endDate, endTime, timeZone)
+  )
+  const timeError = skippedTime
+    ? 'This time does not exist in the selected timezone.'
+    : reversed
+      ? 'End time must follow start time.'
+      : null
+
   function handleApply() {
+    if (timeError) return
     onSubmit({
       from: toInstant(startDate, startTime, timeZone),
       to: toInstant(endDate, endTime, timeZone),
@@ -207,7 +227,7 @@ export const LogsDatePicker = ({
   }, [timeZone])
 
   const handleCopy = useCallback(() => {
-    if (!startDate || !endDate) return
+    if (timeError || !startDate || !endDate) return
 
     copyToClipboard(
       JSON.stringify({
@@ -217,7 +237,7 @@ export const LogsDatePicker = ({
     )
 
     setCopied(true)
-  }, [startDate, endDate, startTime, endTime, timeZone])
+  }, [startDate, endDate, startTime, endTime, timeZone, timeError])
 
   useEffect(() => {
     if (pasted) {
@@ -325,6 +345,11 @@ export const LogsDatePicker = ({
               endTime={endTime}
               time={startTime}
               setTime={setStartTime}
+              onPasteTimestamp={(ms) => {
+                const date = pickerDate(ms, timeZone)
+                setStartDate(date)
+                setStartTime(readTime(date))
+              }}
               setStartTime={setStartTime}
               setEndTime={setEndTime}
               startDate={startDate}
@@ -336,6 +361,11 @@ export const LogsDatePicker = ({
               endTime={endTime}
               time={endTime}
               setTime={setEndTime}
+              onPasteTimestamp={(ms) => {
+                const date = pickerDate(ms, timeZone)
+                setEndDate(date)
+                setEndTime(readTime(date))
+              }}
               setStartTime={setStartTime}
               setEndTime={setEndTime}
               startDate={startDate}
@@ -360,6 +390,11 @@ export const LogsDatePicker = ({
             ></ButtonTooltip>
           </div>
         </div>
+        {timeError && (
+          <p className="px-3 pb-2 text-sm text-destructive" role="alert">
+            {timeError}
+          </p>
+        )}
         <div className="border-t">
           <Calendar
             mode="range"
@@ -382,6 +417,7 @@ export const LogsDatePicker = ({
             <Button
               variant="text"
               size="tiny"
+              disabled={!!timeError}
               onClick={handleCopy}
               className={cn({ 'text-brand-link': copied || pasted })}
             >
@@ -399,7 +435,7 @@ export const LogsDatePicker = ({
           >
             Today
           </Button>
-          <Button variant="primary" onClick={handleApply}>
+          <Button variant="primary" disabled={!!timeError} onClick={handleApply}>
             Apply
           </Button>
         </div>

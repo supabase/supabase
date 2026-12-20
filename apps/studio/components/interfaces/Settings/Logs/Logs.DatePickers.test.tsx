@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { LOCAL_STORAGE_KEYS } from 'common'
 import { afterEach, expect, test, vi } from 'vitest'
 
@@ -66,5 +66,55 @@ test.each([
       to: utc(expectedTo),
       isHelper: false,
     })
+  }
+)
+
+test.each(['spring gap', 'repeated hour'])(
+  'validates the Madrid %s before applying',
+  async (scenario) => {
+    const spring = scenario === 'spring gap'
+    localStorage.setItem(LOCAL_STORAGE_KEYS.UI_TIMEZONE, JSON.stringify('Europe/Madrid'))
+    const onSubmit = vi.fn()
+    const value = spring
+      ? { from: '2026-03-29T00:30:00.000Z', to: '2026-03-29T01:00:00.000Z' }
+      : { from: '2026-10-25T00:30:00.000Z', to: '2026-10-25T02:30:00.000Z' }
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
+    queryClient.setQueryData(projectKeys.detail('default'), { ref: 'default' })
+    customRender(
+      <TimezoneProvider>
+        <LogsDatePicker variant="report" value={value} helpers={[]} onSubmit={onSubmit} />
+      </TimezoneProvider>,
+      { queryClient }
+    )
+    fireEvent.click(
+      await screen.findByRole('button', { name: spring ? /29 Mar.*01:30/ : /25 Oct.*02:30/ })
+    )
+    const [start] = await screen.findAllByLabelText('Hours')
+    const apply = screen.getByRole('button', { name: 'Apply' })
+    if (spring) {
+      fireEvent.change(start, { target: { value: '02' } })
+      fireEvent.blur(start)
+      expect(apply).toBeDisabled()
+      expect(screen.getByRole('alert')).toHaveTextContent('does not exist')
+    } else {
+      const clipboard = vi.fn().mockResolvedValue(String(Date.parse('2026-10-25T01:30:00Z')))
+      vi.stubGlobal(
+        'navigator',
+        Object.create(navigator, { clipboard: { value: { readText: clipboard } } })
+      )
+      try {
+        await act(async () => {
+          fireEvent.paste(start)
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+      fireEvent.click(apply)
+      expect(onSubmit).toHaveBeenCalledWith({
+        from: '2026-10-25T01:29:59.000Z',
+        to: '2026-10-25T01:30:01.000Z',
+        isHelper: false,
+      })
+    }
   }
 )

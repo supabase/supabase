@@ -45,7 +45,6 @@ function RealtimeReport() {
 const REPORT_TITLE = 'Realtime'
 
 const RealtimeUsage = () => {
-  const [isRefetchingReport, setIsRefreshing] = useState(false)
   const [showDatePicker, setShowDatePicker] = useState(false)
   const { db, chart, ref } = useParams()
 
@@ -90,30 +89,23 @@ const RealtimeUsage = () => {
     })
   }, [ref, selectedDateRange, state.selectedDatabaseId])
 
-  const activeRequests = useIsFetching({
-    queryKey: [...reportKeys.charts(ref), { queryGroup: 'realtime' }],
-  })
-  const isRefreshing = isRefetchingReport || activeRequests > 0 || isLoadingData || isRefetching
+  const chartKey = [
+    ...reportKeys.charts(ref),
+    {
+      queryGroup: 'realtime',
+      startDate: selectedDateRange.period_start.date,
+      endDate: selectedDateRange.period_end.date,
+    },
+  ]
+  const activeRequests = useIsFetching({ queryKey: chartKey, type: 'active' })
+  const isRefreshing = activeRequests > 0 || isLoadingData || isRefetching
 
   const onRefreshReport = useRefreshHandler(
     datePickerValue,
     datePickerHelpers,
     handleDatePickerChange,
     async () => {
-      if (!selectedDateRange) return
-
-      setIsRefreshing(true)
-
-      try {
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: [...reportKeys.charts(ref), { queryGroup: 'realtime' }],
-          }),
-          refetch(),
-        ])
-      } finally {
-        setIsRefreshing(false)
-      }
+      await Promise.all([queryClient.invalidateQueries({ queryKey: chartKey }), refetch()])
     },
     { rangeInQueryKey: true }
   )
