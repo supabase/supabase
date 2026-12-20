@@ -23,6 +23,14 @@ export const getIntervalGranularity = (from: string, to: string): AnalyticsInter
   return '1d'
 }
 
+export const getDatabaseInterval = (from: string, to: string): AnalyticsInterval => {
+  const hours = dayjs(to).diff(from, 'hour', true)
+  if (hours <= 12) return '1m'
+  if (hours <= 24) return '2m'
+  if (dayjs(to).diff(from, 'day', true) <= 7) return '10m'
+  return '1d'
+}
+
 export const resolveHelperFromUrl = (
   isHelper: boolean,
   helperText: string

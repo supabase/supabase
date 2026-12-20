@@ -56,7 +56,11 @@ import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { FGA_PERMISSIONS, useAsyncCheckPermissionsV2 } from '@/hooks/misc/useCheckPermissionsV2'
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
-import { useRefreshHandler, useReportDateRange } from '@/hooks/misc/useReportDateRange'
+import {
+  getDatabaseInterval,
+  useRefreshHandler,
+  useReportDateRange,
+} from '@/hooks/misc/useReportDateRange'
 import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
 import { useIsHighAvailability, useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
 import { DOCS_URL, IS_PLATFORM } from '@/lib/constants'
@@ -99,6 +103,10 @@ const DatabaseUsage = () => {
     setShowUpgradePrompt,
     handleDatePickerChange,
   } = useReportDateRange(REPORT_DATERANGE_HELPER_LABELS.LAST_60_MINUTES)
+  const interval = getDatabaseInterval(
+    selectedDateRange.period_start.date,
+    selectedDateRange.period_end.date
+  )
   const formatDateTime = useFormatDateTime()
 
   const state = useDatabaseSelectorStateSnapshot()
@@ -118,7 +126,7 @@ const DatabaseUsage = () => {
       attributes: DATABASE_REPORT_SUMMARY_ATTRIBUTES,
       startDate: selectedDateRange?.period_start.date,
       endDate: selectedDateRange?.period_end.date,
-      interval: selectedDateRange?.interval,
+      interval,
       databaseIdentifier: state.selectedDatabaseId,
     },
     { enabled: IS_PLATFORM }
@@ -199,7 +207,7 @@ const DatabaseUsage = () => {
 
       setIsRefreshing(true)
       refresh()
-      const { period_start, period_end, interval } = selectedDateRange
+      const { period_start, period_end } = selectedDateRange
 
       void queryClient.invalidateQueries({
         queryKey: analyticsKeys.infraMonitoringGroup(ref, {
@@ -333,7 +341,7 @@ const DatabaseUsage = () => {
                   data={chartPreviewData}
                   highlightedValue={chartPreviewData?.at(-1)?.ram_commit_used}
                   attributes={chart.attributes as MultiAttribute[]}
-                  interval={selectedDateRange.interval}
+                  interval={interval}
                   startDate={selectedDateRange?.period_start?.date}
                   endDate={selectedDateRange?.period_end?.date}
                   updateDateRange={updateDateRange}
@@ -375,7 +383,7 @@ const DatabaseUsage = () => {
                     'Seconds the read replica is behind its primary. Sustained or growing lag may indicate the replica cannot keep up with write throughput',
                 },
               ]}
-              interval={selectedDateRange.interval}
+              interval={interval}
               startDate={selectedDateRange?.period_start?.date}
               endDate={selectedDateRange?.period_end?.date}
               updateDateRange={updateDateRange}
