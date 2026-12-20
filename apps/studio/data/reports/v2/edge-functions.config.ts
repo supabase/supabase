@@ -154,8 +154,8 @@ order by
 --edgefn-report-execution-time
 select
   timestamp_trunc(timestamp, ${granularity}) as timestamp,
-  function_id,
-  avg(m.execution_time_ms) as avg_execution_time
+  avg(m.execution_time_ms) as avg_execution_time,
+  count(m.execution_time_ms) as execution_count
 from
   function_edge_logs
   cross join unnest(metadata) as m
@@ -163,9 +163,8 @@ from
   cross join unnest(m.response) as response
   cross join unnest(response.headers) as h
   ${whereClause}
-group by
-  timestamp,
-  function_id
+group by timestamp
+having execution_count > 0
 order by
   timestamp desc
 `
@@ -275,13 +274,12 @@ order by
 --edgefn-report-execution-time (otel)
 select
   ${ts} as timestamp,
-  log_attributes['function_id'] as function_id,
-  avg(toFloat64OrZero(log_attributes['execution_time_ms'])) as avg_execution_time
+  avg(toFloat64OrNull(log_attributes['execution_time_ms'])) as avg_execution_time,
+  count(toFloat64OrNull(log_attributes['execution_time_ms'])) as execution_count
 from logs
 ${whereClause}
-group by
-  timestamp,
-  function_id
+group by timestamp
+having execution_count > 0
 order by
   timestamp desc
 `
@@ -432,37 +430,27 @@ export const edgeFunctionReports = ({
       const sql = (useOtel ? METRIC_SQL_OTEL : METRIC_SQL).ExecutionTime(interval, filters)
       const rawData = await fetchLogs(projectRef, sql, startDate, endDate, useOtel)
 
-      if (!rawData?.result) return { data: [] }
-
-      // Transform the raw data to ensure one data point per timestamp
-      const transformedData = rawData.result?.map((point: any) => ({
-        ...point,
-        timestamp: isUnixMicro(point.timestamp)
-          ? unixMicroToIsoTimestamp(point.timestamp)
-          : dayjs.utc(point.timestamp).toISOString(),
-        function_name: functions.find((f) => f.id === point.function_id)?.name ?? point.function_id,
-      }))
-
-      // If we have multiple function IDs, we need to aggregate the execution times per timestamp
-      const aggregatedData = transformedData.reduce((acc: Record<string, any>, item: any) => {
-        const timestamp = item.timestamp
-        if (!acc[timestamp]) {
-          acc[timestamp] = {
-            timestamp,
-            avg_execution_time: item.avg_execution_time,
-            count: 1,
-          }
-        } else {
-          // Calculate weighted average for multiple functions at the same timestamp
-          const totalTime =
-            acc[timestamp].avg_execution_time * acc[timestamp].count + item.avg_execution_time
-          acc[timestamp].count += 1
-          acc[timestamp].avg_execution_time = totalTime / acc[timestamp].count
+      const rows = z
+        .array(
+          z.object({
+            timestamp: z.union([z.number(), z.string()]),
+            avg_execution_time: z.number(),
+            execution_count: z.coerce.number().positive(),
+          })
+        )
+        .parse(rawData.result ?? [])
+      let duration = 0
+      let executions = 0
+      const data = rows.map(({ timestamp, avg_execution_time, execution_count }) => {
+        duration += avg_execution_time * execution_count
+        executions += execution_count
+        return {
+          timestamp: isUnixMicro(timestamp)
+            ? unixMicroToIsoTimestamp(timestamp)
+            : dayjs.utc(timestamp).toISOString(),
+          avg_execution_time,
         }
-        return acc
-      }, {})
-
-      const data = Object.values(aggregatedData).map(({ count, ...item }) => item)
+      })
 
       const attributes = [
         {
@@ -470,7 +458,12 @@ export const edgeFunctionReports = ({
           label: 'Avg. execution time (ms)',
         },
       ]
-      return { data, attributes, query: sql }
+      return {
+        data,
+        attributes,
+        query: sql,
+        defaultHighlight: executions > 0 ? duration / executions : null,
+      }
     },
   },
   {

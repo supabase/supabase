@@ -479,7 +479,7 @@ describe('METRIC_SQL_OTEL', () => {
   it('averages execution_time_ms from log_attributes, coerced to a float', () => {
     const out = sql(METRIC_SQL_OTEL.ExecutionTime('1h'))
     expect(out).toContain(
-      "avg(toFloat64OrZero(log_attributes['execution_time_ms'])) as avg_execution_time"
+      "avg(toFloat64OrNull(log_attributes['execution_time_ms'])) as avg_execution_time"
     )
   })
 
@@ -533,4 +533,47 @@ it('groups invocations from the same minute into one point with a count per regi
     { timestamp: end, 'eu-west-2': 0, 'us-east-1': 3 },
   ])
   expect(attributes?.map((a) => a.attribute)).toEqual(['eu-west-2', 'us-east-1'])
+})
+
+describe('Edge Function Execution Time', () => {
+  const start = '2026-12-20T17:00:00.000Z'
+  const end = '2026-12-20T17:02:00.000Z'
+  const load = (useOtel: boolean) => {
+    const report = edgeFunctionReports({
+      projectRef: 'test',
+      startDate: start,
+      endDate: end,
+      interval: '1m',
+      functions: [],
+      filters: defaultFilters,
+      useOtel,
+    }).find((report) => report.id === 'execution-time')!
+    return report.dataProvider('test', start, end, '1m')
+  }
+
+  it.each([true, false])(
+    'weights each minute by its execution count (OTel %s)',
+    async (useOtel) => {
+      executeAnalyticsSql.mockResolvedValueOnce({
+        result: [
+          { timestamp: start, avg_execution_time: 100, execution_count: 9 },
+          { timestamp: '2026-12-20T17:01:00Z', avg_execution_time: 1000, execution_count: 1 },
+        ],
+      })
+      const { query, data, defaultHighlight } = await load(useOtel)
+      expect(defaultHighlight).toBe(190)
+      expect(data[0]).toEqual({ timestamp: start, avg_execution_time: 100 })
+      expect(String(query)).toContain('as execution_count')
+      expect(String(query)).toMatch(/group by\s+timestamp\s+having/i)
+    }
+  )
+
+  it('distinguishes no measured executions from a measured zero', async () => {
+    executeAnalyticsSql.mockResolvedValueOnce({ result: [] })
+    expect((await load(true)).defaultHighlight).toBeNull()
+    executeAnalyticsSql.mockResolvedValueOnce({
+      result: [{ timestamp: start, avg_execution_time: 0, execution_count: 1 }],
+    })
+    expect((await load(true)).defaultHighlight).toBe(0)
+  })
 })
