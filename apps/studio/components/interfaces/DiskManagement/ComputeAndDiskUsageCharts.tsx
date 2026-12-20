@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { IS_PLATFORM, useParams } from 'common'
 import dayjs from 'dayjs'
@@ -30,10 +31,8 @@ import { DateTimeFormats } from '@/components/ui/Charts/Charts.constants'
 import { toChartTimestamp } from '@/components/ui/Charts/Charts.utils'
 import { useChartHighlight } from '@/components/ui/Charts/useChartHighlight'
 import type { InfraMonitoringAttribute } from '@/data/analytics/infra-monitoring-query'
-import {
-  getInfraMonitoringAttributes,
-  useInfraMonitoringAttributesQuery,
-} from '@/data/analytics/infra-monitoring-query'
+import { getInfraMonitoringAttributes } from '@/data/analytics/infra-monitoring-query'
+import { analyticsKeys } from '@/data/analytics/keys'
 import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
 import { useProjectDiskLimits } from '@/hooks/misc/useProjectDiskLimits'
 import { useFormatDateTime } from '@/lib/datetime'
@@ -114,34 +113,34 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
   const { startDate, endDate } = useMemo(getRollingWindow, [])
 
   const {
-    data: usageData,
+    data: usage,
     isLoading,
     isError,
-  } = useInfraMonitoringAttributesQuery(
-    {
-      projectRef,
-      attributes: USAGE_ATTRIBUTES,
-      startDate,
-      endDate,
-      interval: USAGE_INTERVAL,
+  } = useQuery({
+    queryKey: [
+      ...analyticsKeys.infraMonitoringGroup(projectRef, {
+        attributes: USAGE_ATTRIBUTES,
+        startDate,
+        endDate,
+        interval: USAGE_INTERVAL,
+      }),
+      'rolling',
+    ],
+    enabled: !!projectRef,
+    staleTime: 60_000,
+    queryFn: async ({ signal }) => {
+      const bounds = getRollingWindow()
+      const data = await getInfraMonitoringAttributes(
+        { projectRef, attributes: USAGE_ATTRIBUTES, ...bounds, interval: USAGE_INTERVAL },
+        signal
+      )
+      return { data, bounds }
     },
-    {
-      queryFn: ({ signal }) =>
-        getInfraMonitoringAttributes(
-          {
-            projectRef,
-            attributes: USAGE_ATTRIBUTES,
-            ...getRollingWindow(),
-            interval: USAGE_INTERVAL,
-          },
-          signal
-        ),
-    }
-  )
+  })
 
   const { computeChartData, diskChartData } = useMemo(
-    () => buildUsageChartData(usageData),
-    [usageData]
+    () => buildUsageChartData(usage?.data),
+    [usage?.data]
   )
 
   const {
@@ -234,6 +233,7 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
             >
               <div className="h-48 px-card pb-4 pt-2">
                 <UsageChartLine
+                  bounds={usage?.bounds}
                   data={computeChartData}
                   dataKey="maxCpuUsage"
                   dataKeys={
@@ -311,6 +311,7 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
             >
               <div className="h-48 px-card pb-4 pt-2">
                 <UsageChartLine
+                  bounds={usage?.bounds}
                   data={diskChartData}
                   dataKey="databaseUsagePercent"
                   dataKeys={['databaseUsagePercent', 'walUsagePercent', 'systemUsagePercent']}
@@ -325,9 +326,12 @@ export const ComputeAndDiskUsageCharts = ({ className }: { className?: string })
   )
 }
 
-function UsageChartLine(
-  props: Pick<ComponentProps<typeof ChartLine>, 'data' | 'dataKey' | 'dataKeys' | 'config'>
-) {
+function UsageChartLine({
+  bounds,
+  ...props
+}: Pick<ComponentProps<typeof ChartLine>, 'data' | 'dataKey' | 'dataKeys' | 'config'> & {
+  bounds?: ReturnType<typeof getRollingWindow>
+}) {
   const { ref } = useParams()
   const {
     getEntitlementNumericValue,
@@ -336,7 +340,6 @@ function UsageChartLine(
     isEntitlementUnlimited,
   } = useCheckEntitlements('log.retention_days')
   const formatDateTime = useFormatDateTime()
-  const bounds = useMemo(getRollingWindow, [])
   const highlight = useChartHighlight(bounds)
   const { left, right, coordinates, popoverPosition } = highlight
   const start = left && popoverPosition ? dayjs(toChartTimestamp(left)) : undefined
