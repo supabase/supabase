@@ -337,14 +337,6 @@ const formatSemver = (version: string) => {
 // Windows of a year or more read better as years than day counts
 export const formatRestoreWindow = (days: number) => (days >= 365 ? '1 year' : `${days} days`)
 
-export const getSemanticVersion = (version: string) => {
-  if (!version) return 0
-
-  const formattedSemver = formatSemver(version)
-  if (!formattedSemver) return 0
-  return Number(formattedSemver.split('.').join(''))
-}
-
 export const getDatabaseMajorVersion = (version: string) => {
   if (!version) return 0
 

@@ -77,9 +77,10 @@ import {
   useIsProjectActive,
   useSelectedProjectQuery,
 } from '@/hooks/misc/useSelectedProject'
+import { appVersionAtLeast } from '@/hooks/misc/useSelectedProject.utils'
 import { getComputeSizeLabel } from '@/lib/compute-labels'
 import { DOCS_URL } from '@/lib/constants'
-import { getDatabaseMajorVersion, getSemanticVersion } from '@/lib/helpers'
+import { getDatabaseMajorVersion } from '@/lib/helpers'
 import { useTrack } from '@/lib/telemetry/track'
 import { useAddonsPagePanel } from '@/state/addons-page'
 
@@ -255,11 +256,10 @@ export const Addons = () => {
   const hasHipaaAddon = subscriptionHasHipaaAddon(subscription) && settings?.is_sensitive === true
 
   // Only projects of version greater than supabase-postgrest-14.1.0.44 can use PITR
+  const dbVersion = selectedProject?.dbVersion ?? ''
   const hasSufficientPgVersion =
-    // introduced as generatedSemantic version could be < 141044 even if actual version is indeed past it
-    // eg. 15.1.1.2 leads to 15112
-    getDatabaseMajorVersion(selectedProject?.dbVersion ?? '') > 14 ||
-    getSemanticVersion(selectedProject?.dbVersion ?? '') >= 141044
+    getDatabaseMajorVersion(dbVersion) > 14 ||
+    appVersionAtLeast(dbVersion, 'supabase-postgres-14.1.0.44')
 
   const {
     data: addons,
