@@ -214,6 +214,13 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
         : NO_SCHEMA_ACCESS_MESSAGE
     }
 
+    // Tracing exports the prompt. A project request is bound to its org by getAIDetails; an org
+    // chat has only membership, so it also needs the org's AI data-sharing opt-in.
+    const canTrace =
+      IS_TRACING_ENABLED &&
+      orgId !== undefined &&
+      (scope === 'project' || aiOptInLevel !== 'disabled')
+
     let braintrustSpanId: string | undefined
 
     const result = await generateAssistantResponse({
@@ -228,7 +235,7 @@ async function handlePost({ request, claims }: ApiHandlerContext) {
       chatId,
       chatName,
       // A defined orgId means getAIDetails confirmed the project belongs to the organization.
-      allowTracing: IS_TRACING_ENABLED && orgId !== undefined,
+      allowTracing: canTrace,
       supportMode,
       userId,
       orgId,

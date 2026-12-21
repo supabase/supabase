@@ -117,6 +117,18 @@ describe('buildAssistantContextMessages', () => {
       )
     })
 
+    it('leaves out the logs context even when a message carries a logs snippet', () => {
+      const messages = buildAssistantContextMessages({
+        scope: 'org',
+        orgSlug: 'acme',
+        schemasString: NO_SCHEMA_ACCESS_MESSAGE,
+        includesLogsSnippets: true,
+      })
+
+      expect(messages).toHaveLength(1)
+      expect(messages[0].content).not.toContain('ClickHouse')
+    })
+
     it('still tells the model the opt-in level', () => {
       const messages = buildAssistantContextMessages({
         scope: 'org',

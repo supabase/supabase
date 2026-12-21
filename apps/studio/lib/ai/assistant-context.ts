@@ -103,7 +103,7 @@ export function buildAssistantContextMessages({
     })
   }
 
-  if (includesLogsSnippets) {
+  if (includesLogsSnippets && scope === 'project') {
     messages.push({ role: 'assistant', content: buildLogsSnippetContext() })
   }
 

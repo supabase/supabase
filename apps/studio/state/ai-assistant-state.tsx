@@ -761,6 +761,13 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
       // 3. If state was loaded or migrated, update the valtio state
       if (loadedState) {
         state.loadPersistedState(loadedState)
+      } else {
+        // Nothing stored for this scope: don't let the previous scope's chats carry over, or
+        // the save below would write them under this scope's key. `context` belongs to
+        // mounted components, not to stored history, so it survives the reset.
+        const context = { ...state.context }
+        state.resetAiAssistantPanel()
+        state.context = context
       }
 
       // 4. Ensure an active chat exists and handle URL overrides
