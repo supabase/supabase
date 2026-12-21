@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useReducer,
+  useRef,
   useState,
 } from 'react'
 import { v4 as uuidv4 } from 'uuid'
@@ -732,11 +733,25 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
   const storageKey = getAssistantScopeStorageKey(useAssistantScope())
   // Initialize state. createAiAssistantState now just sets defaults.
   const [state] = useState(() => createAiAssistantState())
+  const previousStorageKeyRef = useRef<string | undefined>(undefined)
 
   // Effect to load state from IndexedDB on mount or projectRef change
   useEffect(() => {
     let isMounted = true
     state.isInitialized = false
+
+    // Leaving one scope for another drops the outgoing chats right away, not after the async
+    // load below: otherwise they'd be saved under the new scope's key, and a reset once the load
+    // finishes would delete a chat the user started in the meantime. Skipped on first mount,
+    // where components have already queued input for this scope. `context` belongs to mounted
+    // components rather than to stored history, so it survives.
+    const previousStorageKey = previousStorageKeyRef.current
+    previousStorageKeyRef.current = storageKey
+    if (previousStorageKey && storageKey && previousStorageKey !== storageKey) {
+      const context = { ...state.context }
+      state.resetAiAssistantPanel()
+      state.context = context
+    }
 
     async function loadAndInitializeState() {
       if (!storageKey || typeof window === 'undefined') {
@@ -761,13 +776,6 @@ export const AiAssistantStateContextProvider = ({ children }: PropsWithChildren)
       // 3. If state was loaded or migrated, update the valtio state
       if (loadedState) {
         state.loadPersistedState(loadedState)
-      } else {
-        // Nothing stored for this scope: don't let the previous scope's chats carry over, or
-        // the save below would write them under this scope's key. `context` belongs to
-        // mounted components, not to stored history, so it survives the reset.
-        const context = { ...state.context }
-        state.resetAiAssistantPanel()
-        state.context = context
       }
 
       // 4. Ensure an active chat exists and handle URL overrides
